@@ -177,7 +177,6 @@ type App struct {
 	strs              map[*string]*ui.Signal[string] // text fields' signals, by the field they edit
 	bools             map[*bool]*ui.Signal[bool]     // popovers' and switches' signals
 	siteN             map[uintptr]int                // elements made at each line in this making
-	ev                events                         // what happened to them since
 	anims             map[string]*anim               // values on their way, by key
 	frameAsked        bool                           // a making of the window is asked for the next frame
 	streams           *ui.Signal[string]             // the text of the reply being written
@@ -192,10 +191,8 @@ type App struct {
 	lay               *ui.Signal[uint64]             // bumped as a seam is dragged: the panes' widths follow it
 	dragAt            float32                        // where the pointer dragging a seam was
 	sigs              map[siteKey]any                // controls' signals, by where they are made
-	submits           map[string]bool                // inputs submitted, not yet seen
 	cardDiffs         map[string]*cardDiff           // diff cards' lines, by call
 	ctx               *ui.Context                    // the window's
-	soon              func()                         // cancels the touch touchSoon asked for
 	strWas            map[*string]string             // what the fields were as their signals were last given them
 	boolWas           map[*bool]bool
 	quietP            map[*bool]bool                   // fields of signals whose changes do not make the window again
@@ -207,7 +204,6 @@ type App struct {
 	siteBools         map[siteKey]*bool  // menus' open, by where they are made
 	webPicked         string             // a suggestion clicked, taken as the window is made
 	projOpen          map[string]*bool   // a project row menu shows
-	wheelAt           time.Time          // the wheel last scrolled
 	boundsAt          map[string]ui.Rect // lastBounds' last laid out
 	themeKey          string
 	sysDark           bool

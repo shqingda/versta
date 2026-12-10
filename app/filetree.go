@@ -222,7 +222,6 @@ func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
 					defer a.touch()
 					a.openFilePreview(cwd, n.rel)
 				})
-				// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 				if a.openIn != nil {
 					m.Item(locales.OpenInEditor()).OnClick(func() {
 						defer a.touch()
@@ -236,7 +235,6 @@ func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
 					})
 				}
 			}
-			// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 			if n.isDir {
 				m.Item(locales.OpenInTerminal()).OnClick(func() {
 					defer a.touch()
@@ -303,11 +301,7 @@ func (a *App) filePreviewView(cwd string, split bool) {
 					sym("arrow-back-up", 14, p.OnSurfaceVariant)
 					ui.Text(locales.Files()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 				})
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-				if a.clicked(back) {
-					a.rv.previewPath = ""
-					return
-				}
+				a.onClick(back, func() { a.rv.previewPath = "" })
 			}
 			crumb := strings.ReplaceAll(rel, string(filepath.Separator), "  ›  ")
 			ui.Text(crumb).Style(s.Font("monospace"), s.FontSize(12.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).TruncateMiddle()
@@ -351,19 +345,21 @@ func (a *App) filePreviewView(cwd string, split bool) {
 				defer a.touch()
 				_ = exec.Command("open", "-R", abs).Start()
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.openIn != nil && a.clicked(a.iconPill("fp-open", "external-link", locales.OpenInEditor()).Style(s.Width(28), s.Height(28))) {
-				edLabel, edApp := a.preferredEditor()
-				if err := a.openIn(edApp, abs); err != nil {
-					if edLabel == "" {
-						edLabel = rel
+			if a.openIn != nil {
+				a.onClick(a.iconPill("fp-open", "external-link", locales.OpenInEditor()).Style(s.Width(28), s.Height(28)), func() {
+					edLabel, edApp := a.preferredEditor()
+					if err := a.openIn(edApp, abs); err != nil {
+						if edLabel == "" {
+							edLabel = rel
+						}
+						a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 					}
-					a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
-				}
+				})
 			}
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if split && a.clicked(a.iconPill("fp-tree-toggle", "layout-sidebar-right", locales.ToggleWorkspaceTree()).Style(s.Width(28), s.Height(28))) {
-				a.rv.treeHidden = !a.rv.treeHidden
+			if split {
+				a.onClick(a.iconPill("fp-tree-toggle", "layout-sidebar-right", locales.ToggleWorkspaceTree()).Style(s.Width(28), s.Height(28)), func() {
+					a.rv.treeHidden = !a.rv.treeHidden
+				})
 			}
 		})
 		switch {

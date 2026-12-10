@@ -64,10 +64,10 @@ func (a *App) mcpPage() {
 	p := a.p
 	st := &a.mcpUI
 	ui.Row().Style(style.Margin(0, 0, 14, 0), style.Align(style.Center)).Children(func() {
-		if next, ok := a.m3Segmented("ext-tabs", locales.SettingsMcp(),
-			[]string{locales.McpServers(), locales.Agents(), locales.Hooks(), locales.Plugins(), locales.Formatters()}, st.tab); ok {
-			st.tab = next
-		}
+		a.m3Segmented("ext-tabs", locales.SettingsMcp(),
+			[]string{locales.McpServers(), locales.Agents(), locales.Hooks(), locales.Plugins(), locales.Formatters()}, st.tab, func(next int) {
+				st.tab = next
+			})
 	})
 	switch st.tab {
 	case 1:
@@ -145,9 +145,9 @@ func (a *App) mcpAddForm() {
 				})
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.mcpProject]
-					if next, ok := a.m3Segmented("mcp-scope", locales.McpServers(), []string{locales.Global(), locales.Project()}, scope); ok {
+					a.m3Segmented("mcp-scope", locales.McpServers(), []string{locales.Global(), locales.Project()}, scope, func(next int) {
 						st.mcpProject = next == 1
-					}
+					})
 					ui.Spacer()
 					a.button("mcp-form-cancel", locales.Cancel(), "", false).OnClick(func() {
 						defer a.touch()
@@ -247,12 +247,13 @@ func (a *App) mcpRow(s proto.MCPServer) {
 		case "ok":
 			ui.Text(locales.ToolCount(len(s.Tools))).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.NoShrink(true)).Tooltip(strings.Join(s.Tools, locales.ListSeparator()))
 		}
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if len(s.Logs) > 0 && a.clicked(a.textButton("mcp-logs:"+s.Name, locales.Logs())) {
-			if a.mcpUI.mcpLogsOpen == nil {
-				a.mcpUI.mcpLogsOpen = map[string]bool{}
-			}
-			a.mcpUI.mcpLogsOpen[s.Name] = !a.mcpUI.mcpLogsOpen[s.Name]
+		if len(s.Logs) > 0 {
+			a.onClick(a.textButton("mcp-logs:"+s.Name, locales.Logs()), func() {
+				if a.mcpUI.mcpLogsOpen == nil {
+					a.mcpUI.mcpLogsOpen = map[string]bool{}
+				}
+				a.mcpUI.mcpLogsOpen[s.Name] = !a.mcpUI.mcpLogsOpen[s.Name]
+			})
 		}
 		a.iconButton("mcp-menu:"+s.Name, "dots", locales.ItemActions(s.Name)).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 			m.Item(locales.Edit()).ID("mcp-edit:" + s.Name).OnClick(func() {
@@ -333,9 +334,9 @@ func (a *App) skillInstallForm() {
 				a.textInput(&st.skillSource).Placeholder(locales.SkillSource()).Label(locales.SkillSource()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.skillProject]
-					if next, ok := a.m3Segmented("skill-install-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
+					a.m3Segmented("skill-install-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope, func(next int) {
 						st.skillProject = next == 1
-					}
+					})
 					ui.Spacer()
 					a.button("skill-install-cancel", locales.Cancel(), "", false).OnClick(func() {
 						defer a.touch()
@@ -371,9 +372,9 @@ func (a *App) skillNewForm() {
 				a.textArea(&st.skillBody).Lines(3, 6).Placeholder(locales.SkillBody()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.Padding(10, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.skillProject]
-					if next, ok := a.m3Segmented("skill-new-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
+					a.m3Segmented("skill-new-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope, func(next int) {
 						st.skillProject = next == 1
-					}
+					})
 					ui.Spacer()
 					a.button("skill-new-cancel", locales.Cancel(), "", false).OnClick(func() {
 						defer a.touch()
@@ -417,7 +418,6 @@ func (a *App) skillRow(sk proto.SkillInfo) {
 				})
 			})
 			enabled := !sk.Disabled
-			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep enabled in a *ui.Signal and pass it
 			a.switchFor(enabled, sk.Name, func(v bool) { a.do(a.C.ToggleSkill(sk.Name, v)) })
 			a.iconButton("skill-menu:"+sk.Name, "dots", locales.ItemActions(sk.Name)).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 				m.Item(locales.Remove()).ID("skill-remove:" + sk.Name).Danger().OnClick(func() {
@@ -487,9 +487,9 @@ func (a *App) hookAddForm() {
 		group(p, func() {
 			ui.Column().Style(style.Padding(14), style.Gap(10)).Children(func() {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-					if next, ok := a.m3Segmented("hook-event-seg", locales.Hooks(), events, st.hookEventIdx); ok {
+					a.m3Segmented("hook-event-seg", locales.Hooks(), events, st.hookEventIdx, func(next int) {
 						st.hookEventIdx = next
-					}
+					})
 					if st.hookEventIdx < 2 {
 						// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.hookMatcher in a *ui.Signal and pass it
 						a.textInput(&st.hookMatcher).
@@ -505,17 +505,16 @@ func (a *App) hookAddForm() {
 					Label(locales.HookCommand()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.hookProject]
-					if next, ok := a.m3Segmented("hook-scope", locales.Hooks(), []string{locales.Global(), locales.Project()}, scope); ok {
+					a.m3Segmented("hook-scope", locales.Hooks(), []string{locales.Global(), locales.Project()}, scope, func(next int) {
 						st.hookProject = next == 1
-					}
+					})
 					ui.Spacer()
 					a.button("hook-cancel", locales.Cancel(), "", false).OnClick(func() {
 						defer a.touch()
 						st.hookFormOpen, st.hookEditing, st.hookEditIdx = false, false, -1
 					})
 					canSave := strings.TrimSpace(st.hookCommand) != ""
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-					if a.clicked(a.button("hook-save", locales.Save(), "", true).Disabled(!canSave)) {
+					a.onClick(a.button("hook-save", locales.Save(), "", true).Disabled(!canSave), func() {
 						matcher := strings.TrimSpace(st.hookMatcher)
 						if st.hookEventIdx == 2 {
 							matcher = ""
@@ -551,7 +550,7 @@ func (a *App) hookAddForm() {
 						a.do(a.C.SaveHooks(st.hookProject, next))
 						st.hookFormOpen, st.hookEditing, st.hookEditIdx = false, false, -1
 						st.hookMatcher, st.hookCommand = "", ""
-					}
+					})
 				})
 			})
 		})
@@ -587,16 +586,17 @@ func (a *App) hookRow(idx int, h proto.HookEntry) {
 					st.hookEventIdx = 0
 				}
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.clicked(a.iconButton(fmt.Sprint("hook-del:", idx), "trash", locales.Delete())) && a.C.Hooks != nil {
-				var next []proto.HookEntry
-				for i, existing := range a.C.Hooks.Hooks {
-					if i != idx && existing.Editable && existing.Project == h.Project {
-						next = append(next, existing)
+			a.onClick(a.iconButton(fmt.Sprint("hook-del:", idx), "trash", locales.Delete()), func() {
+				if a.C.Hooks != nil {
+					var next []proto.HookEntry
+					for i, existing := range a.C.Hooks.Hooks {
+						if i != idx && existing.Editable && existing.Project == h.Project {
+							next = append(next, existing)
+						}
 					}
+					a.do(a.C.SaveHooks(h.Project, next))
 				}
-				a.do(a.C.SaveHooks(h.Project, next))
-			}
+			})
 		}
 	})
 }
@@ -625,9 +625,9 @@ func (a *App) pluginsSection() {
 						Label(locales.PluginSource()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
 					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 						scope := map[bool]int{false: 0, true: 1}[st.pluginProject]
-						if next, ok := a.m3Segmented("plugin-scope", locales.Plugins(), []string{locales.Global(), locales.Project()}, scope); ok {
+						a.m3Segmented("plugin-scope", locales.Plugins(), []string{locales.Global(), locales.Project()}, scope, func(next int) {
 							st.pluginProject = next == 1
-						}
+						})
 						ui.Spacer()
 						a.button("plugin-cancel", locales.Cancel(), "", false).OnClick(func() {
 							defer a.touch()
@@ -688,8 +688,6 @@ func (a *App) pluginRow(pk proto.PluginInfo) {
 			ui.Text(sub).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 		})
 		en := pk.Enabled
-		// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep en in a *ui.Signal and pass it
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		a.switchFor(en, pk.Name, func(v bool) { a.do(a.C.TogglePlugin(pk.Name, v)) })
 		a.iconButton("plug-del:"+pk.Name, "trash", locales.Remove()).OnClick(func() {
 			defer a.touch()

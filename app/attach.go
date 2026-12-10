@@ -144,11 +144,11 @@ func (a *App) prompt() (string, []llm.Image) {
 // row, a picture's own small image in place of the symbol.
 func (a *App) attachmentTokens() {
 	for i, at := range a.attached {
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-		if a.clicked(a.token(fmt.Sprint("unattach:", i), "file", at.thumb, at.name)) {
-			a.attached = append(a.attached[:i:i], a.attached[i+1:]...)
-			return
-		}
+		a.onClick(a.token(fmt.Sprint("unattach:", i), "file", at.thumb, at.name), func() {
+			if i < len(a.attached) {
+				a.attached = append(a.attached[:i:i], a.attached[i+1:]...)
+			}
+		})
 	}
 }
 

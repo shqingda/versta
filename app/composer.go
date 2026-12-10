@@ -85,7 +85,6 @@ func (a *App) queue() {
 			}
 			words.Children(func() {
 				col := p.OnSurfaceVariant
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				hov := col
 				if q.Images == 0 {
 					hov = p.OnSurface
@@ -100,11 +99,10 @@ func (a *App) queue() {
 					a.putBack(q.Text)
 				}
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 			if q.Steer {
 				ui.Text(locales.SteerSoon()).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(p.Primary), s.SingleLine(true), s.NoShrink(true))
-			} else if a.clicked(a.textButton("now:"+q.ID, locales.SendNow())) {
-				a.do(a.C.SendNow(q.ID))
+			} else {
+				a.onClick(a.textButton("now:"+q.ID, locales.SendNow()), func() { a.do(a.C.SendNow(q.ID)) })
 			}
 			a.iconPill("unq:"+q.ID, "x", locales.Unqueue()).OnClick(func() {
 				defer a.touch()
@@ -400,8 +398,6 @@ func (a *App) goButton() {
 	switch {
 	case a.C.Busy && !a.ready():
 		bg := p.ErrorContainer
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hov, prs := bg.MixOklab(p.OnErrorContainer, .08), bg.MixOklab(p.OnErrorContainer, .12)
 		b.Label(locales.Stop()).Tooltip(locales.StopEsc()).Style(s.Background(bg), s.Hover(s.Background(hov)), s.Pressed(s.Background(prs))).Children(func() {
 			glyph(true, p.OnErrorContainer)
@@ -419,8 +415,6 @@ func (a *App) goButton() {
 		})
 	default:
 		bg := p.Primary
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hov, prs := bg.MixOklab(p.OnPrimary, .08), bg.MixOklab(p.OnPrimary, .14)
 		b.Label(locales.Send()).Style(s.Background(bg), s.Hover(s.Background(hov)), s.Pressed(s.Background(prs))).Children(func() { glyph(false, p.OnPrimary) })
 		b.OnClick(func() {

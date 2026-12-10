@@ -266,7 +266,6 @@ func (a *App) modelPill(label string) {
 						fav := favSet[key]
 						selected := m.ID == current || current == "" && m.Default
 						row := ui.Row().Key("m-row:"+sec+":"+m.ID).Style(style.Height(36), style.Padding(0, 8, 0, 12), style.Gap(6), style.Radius(10), style.Align(style.Center))
-						// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 						row.Group()
 						hov := false // shown by the row's hover, with no making
 						fg, sub := p.OnSurface, p.OnSurfaceVariant

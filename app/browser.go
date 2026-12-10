@@ -297,20 +297,22 @@ func (a *App) browserPane() {
 		toolbar.Style(style.BorderWidth(0, 0, 1, 0)).Style(style.BorderColor(p.OutlineVariant.Alpha(.6)))
 	}
 	toolbar.Children(func() {
-		if a.webButton("web-back", "chevron-left", locales.Back(), b != nil && b.back) {
+		a.webButton("web-back", "chevron-left", locales.Back(), b != nil && b.back, func() {
 			b.page.GoBack()
-		}
-		if a.webButton("web-forward", "chevron-right", locales.Forward(), b != nil && b.forward) {
+		})
+		a.webButton("web-forward", "chevron-right", locales.Forward(), b != nil && b.forward, func() {
 			b.page.GoForward()
-		}
+		})
 		if b != nil && b.loading {
-			if a.webButton("web-stop", "x", locales.StopLoading(), true) {
+			a.webButton("web-stop", "x", locales.StopLoading(), true, func() {
 				b.page.Stop()
 				b.loading = false
-			}
-		} else if a.webButton("web-reload", "refresh", locales.Reload(), b != nil && b.shown != "") {
-			b.loading, b.failed = true, ""
-			b.page.Reload()
+			})
+		} else {
+			a.webButton("web-reload", "refresh", locales.Reload(), b != nil && b.shown != "", func() {
+				b.loading, b.failed = true, ""
+				b.page.Reload()
+			})
 		}
 		addr := &a.webAddr
 		h := &a.webInput
@@ -337,7 +339,18 @@ func (a *App) browserPane() {
 			}
 			chosen := a.webPick
 			a.webPick = ""
-			_ = a.textInput(addr).OnSubmit(a.submitter("omnibox")).
+			_ = a.textInput(addr).OnSubmit(func() {
+				wasFirstTab := b == nil
+				a.webSuggest, a.webSuggestOff = -1, *addr
+				a.browse(addressTarget(*addr))
+				if a.activeWeb() != nil {
+					a.webAddr = ""
+					if wasFirstTab {
+						a.webFocus = true
+					}
+				}
+				a.touch()
+			}).
 				Placeholder(locales.BrowserOmnibox()).
 				OnTextKey(func(k ui.TextKey) bool {
 					// History & omnibox suggestions: ↓ and ↑ pick one, Return opens it.
@@ -370,21 +383,11 @@ func (a *App) browserPane() {
 				chosen = pick
 			}
 			wasFirstTab := b == nil && h.Focused()
-			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 			switch {
 			case chosen != "":
 				*addr = chosen
 				a.webSuggest, a.webSuggestOff = -1, chosen
 				a.browse(chosen)
-				if a.activeWeb() != nil {
-					a.webAddr = ""
-					if wasFirstTab {
-						a.webFocus = true
-					}
-				}
-			case a.submitted("omnibox"):
-				a.webSuggest, a.webSuggestOff = -1, *addr
-				a.browse(addressTarget(*addr))
 				if a.activeWeb() != nil {
 					a.webAddr = ""
 					if wasFirstTab {
@@ -398,13 +401,15 @@ func (a *App) browserPane() {
 				})
 			}
 		})
-		if len(a.webTabs) == 0 && a.webButton("web-new-tab", "plus", locales.NewTab(), true) {
-			a.newWebTab("")
-			a.webFocus = true
+		if len(a.webTabs) == 0 {
+			a.webButton("web-new-tab", "plus", locales.NewTab(), true, func() {
+				a.newWebTab("")
+				a.webFocus = true
+			})
 		}
-		if a.webButton("web-ext", "external-link", locales.OpenInBrowser(), b != nil && b.shown != "" && a.openURL != nil) {
+		a.webButton("web-ext", "external-link", locales.OpenInBrowser(), b != nil && b.shown != "" && a.openURL != nil, func() {
 			_ = a.openURL(b.shown)
-		}
+		})
 		a.downloadsButton()
 		a.webMoreMenu()
 	})
@@ -466,7 +471,6 @@ func (a *App) webTabBar() {
 						col, weight = p.OnSurface, 600
 					}
 					ui.Text(title).Style(style.FontSize(13), style.FontWeight(style.Weight(weight)), style.TextColor(col), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					tab.Group()
 					{
 						x := ui.ButtonBase().Key(fmt.Sprint("web-tab-close:", b.id)).Style(style.Width(20), style.Height(20), style.Radius(10), style.Align(style.Center), style.Justify(style.Center), reveal(active)).
@@ -481,20 +485,19 @@ func (a *App) webTabBar() {
 					}
 				})
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.clicked(tab) {
+			a.onClick(tab, func() {
 				a.webActive = i
-			}
+			})
 		}
-		if a.webButton("web-new-tab", "plus", locales.NewTab(), true) {
+		a.webButton("web-new-tab", "plus", locales.NewTab(), true, func() {
 			a.newWebTab("")
 			a.webFocus = true
-		}
+		})
 	})
 }
 
 // webButton is a Chrome/M3 toolbar icon button.
-func (a *App) webButton(key, symbol, tip string, enabled bool) bool {
+func (a *App) webButton(key, symbol, tip string, enabled bool, fn func()) {
 	bt := ui.ButtonBase().Key(key).Style(style.Width(30), style.Height(30), style.Radius(15), style.Align(style.Center), style.Justify(style.Center)).Label(tip).Tooltip(tip).Disabled(!enabled)
 	col := a.p.OnSurfaceVariant.Alpha(.38)
 	if enabled {
@@ -503,8 +506,9 @@ func (a *App) webButton(key, symbol, tip string, enabled bool) bool {
 		col = a.p.OnSurfaceVariant
 	}
 	bt.Children(func() { sym(symbol, 18, col) })
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	return enabled && a.clicked(bt)
+	if enabled {
+		a.onClick(bt, fn)
+	}
 }
 
 // BrowserDriver is the panel's browser for the agent's browser tool

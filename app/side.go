@@ -53,7 +53,13 @@ func (a *App) sideAskCard() {
 
 		ui.Row().Style(s.Padding(10, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
 			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.btwDraft in a *ui.Signal and pass it
-			_ = a.textInput(&a.btwDraft).OnSubmit(a.submitter("btw")).
+			_ = a.textInput(&a.btwDraft).OnSubmit(func() {
+				if q := a.btwDraft; strings.TrimSpace(q) != "" {
+					a.btwDraft = ""
+					a.sendSideAsk(q)
+				}
+				a.touch()
+			}).
 				Placeholder(locales.SideAskPlaceholder()).
 				OnTextKey(func(k ui.TextKey) bool {
 					if (k.Key == ui.KeyEscape && k.Mods == 0) || (k.Key == ui.KeyW && k.Mods == ui.Cmd) {
@@ -67,12 +73,6 @@ func (a *App) sideAskCard() {
 			if a.btwFocus {
 				a.btwFocus = false
 				a.btwInput.Focus()
-			}
-			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-			if a.submitted("btw") && strings.TrimSpace(a.btwDraft) != "" {
-				q := a.btwDraft
-				a.btwDraft = ""
-				a.sendSideAsk(q)
 			}
 			sendBtn := ui.ButtonBase().Key("side-send").Style(s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center)).Label(locales.Send())
 			ready := strings.TrimSpace(a.btwDraft) != "" && a.C.Current != nil && a.C.CanAct()

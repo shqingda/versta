@@ -192,7 +192,6 @@ func (a *App) fold(steps []*client.Entry) {
 			ui.Text(locales.Browse()).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.NoShrink(true))
 			ui.Text(strings.Join(names, " ")).Style(s.Font("monospace"), s.FontSize(12.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0)).PreserveSpaces()
 			ui.Spacer()
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			row.Group()
 			disclosureChevron(key, open, 10, p.OnSurfaceVariant, reveal(open))
 		})

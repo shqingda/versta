@@ -231,71 +231,13 @@ func (a *App) site() siteKey {
 	return siteKey{scope: a.siteScope, pc: pc, n: a.siteN[pc]}
 }
 
-// events are what happened to the elements since the window was made.
-type events struct {
-	clicks, doubles map[siteKey]bool
-	hover, press    map[siteKey]bool
-}
-
-func (a *App) evs() *events {
-	if a.ev.clicks == nil {
-		a.ev = events{clicks: map[siteKey]bool{}, doubles: map[siteKey]bool{}, hover: map[siteKey]bool{}, press: map[siteKey]bool{}}
-	}
-	return &a.ev
-}
-
-// clicked reports whether el was clicked since the window was last made.
-func (a *App) clicked(el ui.Element) bool {
-	k, ev := a.site(), a.evs()
+// onClick runs fn as el is clicked, and makes the window again for what
+// it changed.
+func (a *App) onClick(el ui.Element, fn func()) {
 	el.OnClick(func() {
-		ev.clicks[k] = true
+		fn()
 		a.touch()
 	})
-	if ev.clicks[k] {
-		delete(ev.clicks, k)
-		a.touch() // what the click changed shows in the next making
-		return true
-	}
-	return false
-}
-
-// doubleClicked is clicked for a double click.
-func (a *App) doubleClicked(el ui.Element) bool {
-	k, ev := a.site(), a.evs()
-	el.OnPointer(func(p ui.PointerEvent) {
-		if p.Kind == ui.PointerPress && p.Clicks == 2 {
-			ev.doubles[k] = true
-			a.touch()
-		}
-	})
-	if ev.doubles[k] {
-		delete(ev.doubles, k)
-		a.touch()
-		return true
-	}
-	return false
-}
-
-// isHovered reports whether the pointer is over el.
-func (a *App) isHovered(el ui.Element) bool {
-	k, ev := a.site(), a.evs()
-	el.OnHover(func(in bool) {
-		if ev.hover[k] != in {
-			ev.hover[k] = in
-			a.touchSoon()
-		}
-	})
-	return ev.hover[k]
-}
-
-// isPressed reports whether el is held down.
-func (a *App) isPressed(el ui.Element) bool {
-	k, ev := a.site(), a.evs()
-	// Making the window again while the pointer holds the element would
-	// take the press from it, and its click: the press shows by the
-	// element's s.Pressed style, not here.
-	_, _ = k, ev
-	return false
 }
 
 // anim is a value on its way to a target, as AnimateTo kept one for an
@@ -482,14 +424,7 @@ func (a *App) scrollView() ui.Element {
 		st = ui.NewScrollState()
 		a.scrolls[id] = st
 	}
-	return ui.ScrollView().TrackScroll(st).OnScroll(a.wheel)
-}
-
-// wheel notes when the wheel last scrolled, leaving the scroll to the
-// containers.
-func (a *App) wheel(ui.ScrollEvent) bool {
-	a.wheelAt = a.clock()
-	return false
+	return ui.ScrollView().TrackScroll(st)
 }
 
 // ListState is a list's place, kept by the App across makings of the
@@ -671,51 +606,6 @@ func (a *App) switchFor(on bool, label string, set func(bool)) ui.Element {
 		if v := sig.Peek(); v != on {
 			set(v)
 		}
-		a.touch()
-	})
-}
-
-// submitter is an input's OnSubmit that marks key submitted, for
-// submitted to report once, as the window is made next.
-func (a *App) submitter(key string) func() {
-	return func() {
-		if a.submits == nil {
-			a.submits = map[string]bool{}
-		}
-		a.submits[key] = true
-		a.touch()
-	}
-}
-
-// submitted reports whether the input submitter(key) was given submitted.
-func (a *App) submitted(key string) bool {
-	if a.submits[key] {
-		delete(a.submits, key)
-		a.touch()
-		return true
-	}
-	return false
-}
-
-// touchSoon makes the window again a moment from now, for what follows the
-// pointer: made at once, as the pointer comes to a button to press it,
-// the button would be made again under it.
-func (a *App) touchSoon() {
-	if a.soon != nil {
-		a.soon()
-	}
-	if a.ctx == nil {
-		a.touch()
-		return
-	}
-	// Not on the heels of a scroll: the container made again would lose
-	// the place the wheel just took it to, before the window showed it.
-	wait := time.Duration(0)
-	if d := a.clock().Sub(a.wheelAt); d < 150*time.Millisecond {
-		wait = 150*time.Millisecond - d
-	}
-	a.soon = a.ctx.After(wait, func() {
-		a.soon = nil
 		a.touch()
 	})
 }

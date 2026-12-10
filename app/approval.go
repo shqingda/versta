@@ -144,10 +144,11 @@ func (a *App) ask(ap proto.Approval) {
 			return
 		}
 		ui.Row().Style(style.Gap(8), style.Wrap(true), style.Align(style.Center), style.Margin(12, 0, 0, 0)).Children(func() {
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if ap.Kind == "exec" && ap.Command != "" && a.clicked(a.textButton("edit:"+ap.ID, locales.EditCommand()).Disabled(busy)) {
-				a.editing, a.cmdDraft = ap.ID, ap.Command
-				a.cmdInput.Focus()
+			if ap.Kind == "exec" && ap.Command != "" {
+				a.onClick(a.textButton("edit:"+ap.ID, locales.EditCommand()).Disabled(busy), func() {
+					a.editing, a.cmdDraft = ap.ID, ap.Command
+					a.cmdInput.Focus()
+				})
 			}
 			ui.Spacer()
 			denyHint := a.approvalHint(ap.ID, "esc")
@@ -307,8 +308,6 @@ func (a *App) button(key, label, kbd string, primary bool) ui.Element {
 	fg, hint := p.OnSurface, p.OnSurfaceVariant
 	if primary {
 		bg := p.Primary
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hov, prs := bg.MixOklab(p.OnPrimary, .08), bg.MixOklab(p.OnPrimary, .12)
 		b.Style(style.Background(bg), style.Hover(style.Background(hov)), style.Pressed(style.Background(prs)))
 		fg, hint = p.OnPrimary, p.OnPrimary.Alpha(.75)
@@ -330,8 +329,6 @@ func (a *App) tonalButton(key, label, kbd string) ui.Element {
 	b := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(32), style.Padding(0, 14), style.Gap(6), style.Radius(16), style.Align(style.Center)).Label(label).KeepFocus()
 	m3Focus(b, p)
 	bg := p.SecondaryContainer
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	hov, prs := bg.MixOklab(p.OnSecondaryContainer, .08), bg.MixOklab(p.OnSecondaryContainer, .12)
 	b.Style(style.Background(bg), style.Hover(style.Background(hov)), style.Pressed(style.Background(prs))).Children(func() {
 		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSecondaryContainer), style.SingleLine(true))
@@ -348,8 +345,6 @@ func (a *App) dangerButton(key, label, kbd string) ui.Element {
 	b := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(32), style.Padding(0, 14), style.Gap(6), style.Radius(16), style.Align(style.Center)).Label(label).KeepFocus()
 	m3Focus(b, p)
 	bg := p.Error
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	hov, prs := bg.MixOklab(p.OnError, .08), bg.MixOklab(p.OnError, .12)
 	b.Style(style.Background(bg), style.Hover(style.Background(hov)), style.Pressed(style.Background(prs))).Children(func() {
 		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnError), style.SingleLine(true))

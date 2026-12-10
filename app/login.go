@@ -69,11 +69,12 @@ func (a *App) loginList() {
 	ui.Column().Style(style.Radius(18), style.Background(p.SurfaceContainerLow), style.Overflow(style.Clip)).Children(func() {
 		for i, o := range signIns() {
 			on := s != nil && s.Method == o.method
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.clicked(a.loginRow(i, "login:"+o.method, o.symbol, o.title, o.sub, on)) && !on {
-				a.keyOpen = false
-				a.do(a.C.Login(proto.Login{Provider: o.provider, Method: o.method}))
-			}
+			a.onClick(a.loginRow(i, "login:"+o.method, o.symbol, o.title, o.sub, on), func() {
+				if !on {
+					a.keyOpen = false
+					a.do(a.C.Login(proto.Login{Provider: o.provider, Method: o.method}))
+				}
+			})
 			if on {
 				a.loginWait(o.provider)
 			}

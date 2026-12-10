@@ -253,7 +253,6 @@ func (a *App) editLine(e *client.Entry, path, oldText, newText string) bool {
 		ui.Textf("+%d", st[0]).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Plus), style.NoShrink(true), style.Opacity(nonzero(st[0])))
 		ui.Textf("−%d", st[1]).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Minus), style.NoShrink(true), style.Opacity(nonzero(st[1])))
 		ui.Spacer()
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		row.Group()
 		ui.Box().Style(reveal(open)).Children(func() {
 			sym(map[bool]string{true: "chevron-down", false: "chevron-right"}[open], 10, p.OnSurfaceVariant)

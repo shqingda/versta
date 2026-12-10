@@ -53,7 +53,6 @@ func (a *App) reviewTabs(files int) {
 				m3Focus(b, p)
 				m3State(b, p, style.Transparent, false)
 				fg, weight := p.OnSurfaceVariant, 500
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if on {
 					fg, weight = p.Primary, 600
 				}
@@ -232,14 +231,12 @@ func (a *App) filesPane() {
 							m3State(row, p, style.Transparent, false)
 							file := f
 							row.ContextMenu(a.menuBuild(func(m *ui.Menu) {
-								// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 								if !isDir {
 									m.Item(locales.Preview()).OnClick(func() {
 										defer a.touch()
 										a.openFilePreview(cur.Cwd, file)
 									})
 								}
-								// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 								if isDir {
 									m.Item(locales.OpenInTerminal()).OnClick(func() {
 										defer a.touch()
@@ -268,21 +265,22 @@ func (a *App) filesPane() {
 								sym(icon, 15, p.OnSurfaceVariant)
 								ui.Text(f).Style(style.Font("monospace"), style.FontSize(13), style.TextColor(p.OnSurface), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 							})
-							// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-							if a.clicked(row) && !isDir {
-								abs := filepath.Join(cur.Cwd, f)
-								if _, err := os.Stat(abs); err == nil {
-									a.openFilePreview(cur.Cwd, f)
-								} else if a.openIn != nil {
-									edLabel, edApp := a.preferredEditor()
-									if err := a.openIn(edApp, abs); err != nil {
-										if edLabel == "" {
-											edLabel = f
+							a.onClick(row, func() {
+								if !isDir {
+									abs := filepath.Join(cur.Cwd, f)
+									if _, err := os.Stat(abs); err == nil {
+										a.openFilePreview(cur.Cwd, f)
+									} else if a.openIn != nil {
+										edLabel, edApp := a.preferredEditor()
+										if err := a.openIn(edApp, abs); err != nil {
+											if edLabel == "" {
+												edLabel = f
+											}
+											a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 										}
-										a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 									}
 								}
-							}
+							})
 						}
 					})
 				}

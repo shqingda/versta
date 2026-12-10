@@ -304,12 +304,13 @@ func (a *App) prButton() {
 		if tip != "" {
 			b.Tooltip(tip)
 		}
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if a.clicked(b) && a.openURL != nil {
-			if err := a.openURL(w.PR.URL); err != nil {
-				a.err = err.Error()
+		a.onClick(b, func() {
+			if a.openURL != nil {
+				if err := a.openURL(w.PR.URL); err != nil {
+					a.err = err.Error()
+				}
 			}
-		}
+		})
 		return
 	}
 	if w.Dirty || w.Ahead == 0 || w.Branch == "" || w.Branch == w.Base {

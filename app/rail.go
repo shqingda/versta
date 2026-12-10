@@ -168,7 +168,6 @@ func (a *App) railRow(key, symbol, label, tip string, active, showLabels bool, l
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(13), s.Width(3.5), s.Height(18), s.Radius(1.75), s.Background(p.Primary))
 		}
 		icCol, fg, weight := p.OnSurfaceVariant, p.OnSurfaceVariant, 450
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if active {
 			icCol, fg, weight = p.OnSurface, p.OnSurface, 600
 		}

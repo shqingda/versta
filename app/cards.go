@@ -216,7 +216,6 @@ func (a *App) diffCard(e *client.Entry, path, oldText, newText, note string, fir
 	}
 	box := ui.Column().Key("card:"+e.CallID).Style(s.Margin(8, 0, 14, 0), s.Radius(16), s.Background(p.SurfaceContainerLow), s.Overflow(s.Clip))
 	box.ContextMenu(a.menuBuild(func(m *ui.Menu) {
-		// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 		if path != "" {
 			m.Item(locales.CopyPath()).OnClick(func() {
 				defer a.touch()
@@ -320,14 +319,12 @@ func (a *App) cardStep(e *client.Entry, summary string, failed bool) bool {
 	row := ui.ButtonBase().Key("step:"+e.CallID).Style(s.Direction(s.Horizontal), s.Height(25), s.Gap(8), s.Align(s.Center)).Label(tool.verb + " " + e.Detail).Expanded(open)
 	if e.Detail != "" || e.Output != "" {
 		row.ContextMenu(a.menuBuild(func(m *ui.Menu) {
-			// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 			if e.Detail != "" {
 				m.Item(locales.CopyCommand()).OnClick(func() {
 					defer a.touch()
 					c.WriteClipboard(e.Detail)
 				})
 			}
-			// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 			if e.Output != "" {
 				m.Item(locales.CopyOutput()).OnClick(func() {
 					defer a.touch()
@@ -351,7 +348,6 @@ func (a *App) cardStep(e *client.Entry, summary string, failed bool) bool {
 			color = p.Error
 		}
 		ui.Text(summary).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(color), s.SingleLine(true), s.NoShrink(true))
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		row.Group()
 		disclosureChevron("card:"+e.CallID, open, 10, p.OnSurfaceVariant, reveal(open))
 	})

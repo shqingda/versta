@@ -209,7 +209,6 @@ func (a *App) clearWebDialog() {
 	}
 	open := true
 	p := a.p
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Background(p.Scrim))
@@ -226,7 +225,6 @@ func (a *App) clearWebDialog() {
 					{WebCache, locales.WebCacheKind(), locales.WebCacheKindNote()},
 				} {
 					on := a.clearKinds&k.kind != 0
-					// TODO(mygo 1.0): ui.CheckboxBase takes a signal in 1.0, not a pointer: keep on in a *ui.Signal and pass it
 					kind := k.kind
 					onS := siteSig(a, on)
 					row := ui.CheckboxBase(onS).OnChange(func() {
@@ -261,10 +259,11 @@ func (a *App) clearWebDialog() {
 					openS.Set(false)
 				})
 				ok := a.dangerButton("clear-web-ok", locales.ClearWebOK(), "").Disabled(a.clearKinds == 0)
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if a.clearKinds != 0 && a.clicked(ok) {
-					a.clearWeb(a.clearKinds)
-					openS.Set(false)
+				if a.clearKinds != 0 {
+					a.onClick(ok, func() {
+						a.clearWeb(a.clearKinds)
+						openS.Set(false)
+					})
 				}
 			})
 		})
@@ -728,10 +727,11 @@ func (a *App) downloadsButton() {
 				ui.Row().Style(style.Padding(4, 6, 6, 8), style.Align(style.Center)).Children(func() {
 					ui.Text(locales.Downloads()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface))
 					ui.Spacer()
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-					if len(a.webDownloads) > 0 && a.clicked(a.pushButton("downloads-clear", locales.ClearList()).Style(style.Height(24))) {
-						// Clear the list entries, keeping downloaded files on disk.
-						a.webDownloads = slices.DeleteFunc(a.webDownloads, func(d *webDownload) bool { return d.done && d.staged == "" })
+					if len(a.webDownloads) > 0 {
+						a.onClick(a.pushButton("downloads-clear", locales.ClearList()).Style(style.Height(24)), func() {
+							// Clear the list entries, keeping downloaded files on disk.
+							a.webDownloads = slices.DeleteFunc(a.webDownloads, func(d *webDownload) bool { return d.done && d.staged == "" })
+						})
 					}
 				})
 				if len(a.webDownloads) == 0 {
@@ -778,9 +778,10 @@ func (a *App) downloadRow(d *webDownload) {
 			ui.Text(status).Style(style.FontSize(11.5), style.TextColor(col), style.SingleLine(true), style.Ellipsis("…"))
 		})
 	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if found && a.clicked(row) {
-		_ = exec.Command("open", "-R", d.path).Start()
+	if found {
+		a.onClick(row, func() {
+			_ = exec.Command("open", "-R", d.path).Start()
+		})
 	}
 }
 
@@ -857,31 +858,33 @@ func (a *App) browserSettingsPage() {
 		}
 		r.row("set-dl-dir", locales.DownloadLocation(), where, func() {
 			ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if set.BrowserDownloads != "" && a.clicked(a.pushButton("set-dl-default", locales.UseDownloadsFolder())) {
-					s := set
-					s.BrowserDownloads = ""
-					a.do(a.C.SaveSettings(s))
-				}
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if a.pickDir != nil && a.clicked(a.pushButton("set-dl-change", locales.ChangeFolder())) {
-					pick, update := a.pickDir, a.update
-					save := func(dir string) {
-						s := a.settings()
-						s.BrowserDownloads = dir
+				if set.BrowserDownloads != "" {
+					a.onClick(a.pushButton("set-dl-default", locales.UseDownloadsFolder()), func() {
+						s := set
+						s.BrowserDownloads = ""
 						a.do(a.C.SaveSettings(s))
-					}
-					if update == nil {
-						if dir := pick(); dir != "" {
-							save(dir)
+					})
+				}
+				if a.pickDir != nil {
+					a.onClick(a.pushButton("set-dl-change", locales.ChangeFolder()), func() {
+						pick, update := a.pickDir, a.update
+						save := func(dir string) {
+							s := a.settings()
+							s.BrowserDownloads = dir
+							a.do(a.C.SaveSettings(s))
 						}
-					} else {
-						go func() {
+						if update == nil {
 							if dir := pick(); dir != "" {
-								update(func() { save(dir) })
+								save(dir)
 							}
-						}()
-					}
+						} else {
+							go func() {
+								if dir := pick(); dir != "" {
+									update(func() { save(dir) })
+								}
+							}()
+						}
+					})
 				}
 			})
 		})
@@ -915,7 +918,6 @@ func (a *App) historyRow(r *rows, v webVisit) {
 		})
 		x := ui.ButtonBase().Key("visit-remove:"+v.URL).Style(style.Width(28), style.Height(28), style.Radius(14), style.Align(style.Center), style.Justify(style.Center)).
 			Label(locales.RemoveFromHistory()).Tooltip(locales.RemoveFromHistory())
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		row.Group()
 		x.Style(reveal(false))
 		m3Focus(x, p)
@@ -960,7 +962,6 @@ func (a *App) suggestionList(field ui.Element, text string, sugg []webVisit) str
 	}
 	p := a.p
 	picked := ""
-	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.Popover(field, openS, func(panel ui.Element) {
 		a.live(func() {

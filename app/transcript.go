@@ -78,10 +78,9 @@ func (a *App) bar() {
 	ui.Row().Style(style.Height(sheetBar), style.NoShrink(true), style.Padding(0, 12, 0, 14), style.Gap(10), style.Align(style.Center)).
 		DragWindow().Children(func() {
 		if a.side.noSide {
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-			if exp := a.iconButtonSized("side-expand", "layout-sidebar-left-expand", locales.ShowSidebar(), 18); a.clicked(exp) {
+			a.onClick(a.iconButtonSized("side-expand", "layout-sidebar-left-expand", locales.ShowSidebar(), 18), func() {
 				a.toggleSide()
-			}
+			})
 		}
 		cur := a.C.Current
 		if cur == nil {
@@ -332,7 +331,6 @@ func (a *App) entry(e *client.Entry, live bool) {
 				})
 			}
 			if a.rewindable(e) {
-				// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 				if e.Text != "" {
 					m.Item(locales.EditAndResend()).OnClick(func() {
 						defer a.touch()
@@ -370,7 +368,6 @@ func (a *App) entry(e *client.Entry, live bool) {
 				ts = a.msgTime(a.C.Turns[e.Turn].Start)
 			}
 			if ts != "" || e.Text != "" || a.rewindable(e) {
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				msg.Group()
 				actVisible := false // shown by the group's hover, with no making
 				ui.Row().Style(style.Gap(2), style.Align(style.Center)).Children(func() {
@@ -458,7 +455,6 @@ func (a *App) body(e *client.Entry) {
 				canRetry := a.canRetryTurn(e.Turn)
 				isLast := a.isLastAssistant(e)
 				act := ui.Row().Style(style.Margin(2, 0, 0, -6), style.Gap(2), style.Align(style.Center))
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				msg.Group()
 				actHover := false // shown by the group's hover, with no making
 				if !isLast {
@@ -534,13 +530,15 @@ func (a *App) note(e *client.Entry) {
 				disclosureChevron(key, open, 10, p.OnSurfaceVariant)
 			}
 		})
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if e.Note == "limit" && a.last(e) && !a.C.Busy && a.clicked(a.textButton("go-on", locales.ContinueTurn())) {
-			a.do(a.C.Prompt(locales.ContinueTurn()))
+		if e.Note == "limit" && a.last(e) && !a.C.Busy {
+			a.onClick(a.textButton("go-on", locales.ContinueTurn()), func() {
+				a.do(a.C.Prompt(locales.ContinueTurn()))
+			})
 		}
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if e.Note == "fail" && a.last(e) && !a.C.Busy && a.canRetryTurn(e.Turn) && a.clicked(a.textButton("retry-failed", locales.Retry())) {
-			a.retryTurn(e.Turn)
+		if e.Note == "fail" && a.last(e) && !a.C.Busy && a.canRetryTurn(e.Turn) {
+			a.onClick(a.textButton("retry-failed", locales.Retry()), func() {
+				a.retryTurn(e.Turn)
+			})
 		}
 	})
 	if open {
@@ -581,11 +579,12 @@ func (a *App) step(e *client.Entry) {
 		m3Focus(row, p)
 		m3State(row, p, style.Transparent, false)
 	}
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if a.clicked(row) && canOpen {
-		a.transcriptList().HoldPlace()
-		a.opened[e.CallID] = !open
-	}
+	a.onClick(row, func() {
+		if canOpen {
+			a.transcriptList().HoldPlace()
+			a.opened[e.CallID] = !open
+		}
+	})
 	row.Children(func() {
 		ui.Box().Style(style.Width(16), style.Align(style.Center), style.Justify(style.Center)).Children(func() { sym(t.symbol, 14, p.OnSurfaceVariant) })
 		ui.Text(t.verb).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.NoShrink(true))
@@ -596,7 +595,6 @@ func (a *App) step(e *client.Entry) {
 			}
 		}
 		ui.Spacer()
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		switch {
 		case !e.Done:
 			ui.Box().Style(style.Width(3), style.Height(12), style.Radius(1.5), style.Background(p.Primary))

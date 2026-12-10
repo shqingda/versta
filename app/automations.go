@@ -189,8 +189,6 @@ func (a *App) automationRow(it proto.Automation) {
 			a.do(a.C.RunAutomation(it.ID))
 		})
 		en := it.Enabled
-		// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep en in a *ui.Signal and pass it
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		a.switchFor(en, it.Name, func(v bool) {
 			it.Enabled = v
 			a.do(a.C.UpsertAutomation(it))
@@ -210,7 +208,6 @@ func (a *App) automationDeleteDialog() {
 		return
 	}
 	p := a.p
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(p.Scrim))

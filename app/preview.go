@@ -49,10 +49,11 @@ func (a *App) previewPane() {
 			a.do(a.C.OpenPreview(st.url))
 		})
 		extBtn := a.iconButton("preview-ext", "world", locales.OpenInBrowser())
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if a.clicked(extBtn) && a.openURL != nil {
-			_ = a.openURL(st.url)
-		}
+		a.onClick(extBtn, func() {
+			if a.openURL != nil {
+				_ = a.openURL(st.url)
+			}
+		})
 	})
 
 	snap := a.C.Preview

@@ -575,7 +575,6 @@ func (a *App) termTabButton(sid string, set *termSet, i int, tab *termTab) {
 	on := i == set.active
 	name := termTabLabel(set.tabs, i)
 	row := ui.Row().Key("term-tab:"+tab.id).Style(style.Height(28), style.Padding(0, 4), style.Gap(2), style.Radius(10), style.Align(style.Center), style.Shrink(1), style.MinWidth(76), style.MaxWidth(200))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	row.Group()
 	hover := false // shown by the row's hover, with no making
 	fg, weight := p.OnSurfaceVariant, 500
@@ -704,7 +703,6 @@ func (a *App) terminateDialog() {
 	if a.term.job != "" {
 		body = locales.TerminateBody(a.term.job)
 	}
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Background(p.Scrim))

@@ -231,10 +231,8 @@ func (r *rows) toggle(key, label string, on, disabled bool, set func(bool)) {
 }
 
 // m3Segmented renders a borderless Material You tonal pill segmented track.
-func (a *App) m3Segmented(key, label string, options []string, selected int) (int, bool) {
+func (a *App) m3Segmented(key, label string, options []string, selected int, pick func(int)) {
 	p := a.p
-	chosen := selected
-	changed := false
 	ui.Row().Key(key).Style(mygostyle.Height(32), mygostyle.Padding(3), mygostyle.Radius(16), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Gap(2), mygostyle.Align(mygostyle.Center), mygostyle.NoShrink(true)).Label(label).Children(func() {
 		for i, opt := range options {
 			on := i == selected
@@ -257,14 +255,11 @@ func (a *App) m3Segmented(key, label string, options []string, selected int) (in
 				}
 				ui.Text(opt).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(mygostyle.Weight(weight)), mygostyle.TextColor(fg), mygostyle.SingleLine(true))
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.clicked(b) && i != selected {
-				chosen = i
-				changed = true
+			if !on {
+				a.onClick(b, func() { pick(i) })
 			}
 		}
 	})
-	return chosen, changed
 }
 
 // languages are the app's languages, each named in itself.
@@ -301,11 +296,11 @@ func (a *App) generalPage() {
 		r := rows{p: p}
 		r.row("set-enter", locales.ReturnKey(), "", func() {
 			i := map[bool]int{false: 0, true: 1}[set.EnterSteers]
-			if next, ok := a.m3Segmented("set-enter-seg", locales.ReturnKey(), []string{locales.QueueIt(), locales.SendRightAway()}, i); ok {
+			a.m3Segmented("set-enter-seg", locales.ReturnKey(), []string{locales.QueueIt(), locales.SendRightAway()}, i, func(next int) {
 				s := set
 				s.EnterSteers = next == 1
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 		r.toggle("set-prevent-sleep", locales.PreventSleep(), set.PreventSleep, false, func(on bool) {
 			s := set
@@ -351,11 +346,11 @@ func (a *App) generalPage() {
 		r.row("set-notify-when", locales.NotifyWhen(), "", func() {
 			whens := []string{"", "always", "never"}
 			i := max(slices.Index(whens, set.NotifyWhen), 0)
-			if next, ok := a.m3Segmented("set-notify-seg", locales.NotifyWhen(), []string{locales.NotifyInBackground(), locales.NotifyAlways(), locales.NotifyNever()}, i); ok {
+			a.m3Segmented("set-notify-seg", locales.NotifyWhen(), []string{locales.NotifyInBackground(), locales.NotifyAlways(), locales.NotifyNever()}, i, func(next int) {
 				s := set
 				s.NotifyWhen = whens[next]
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 	})
 }
@@ -446,11 +441,11 @@ func (a *App) appearancePage() {
 		r.row("set-theme", locales.Appearance(), "", func() {
 			modes := []string{"", "light", "dark"}
 			i := max(slices.Index(modes, set.Theme), 0)
-			if next, ok := a.m3Segmented("set-theme-seg", locales.Appearance(), []string{locales.ThemeAuto(), locales.ThemeLight(), locales.ThemeDark()}, i); ok {
+			a.m3Segmented("set-theme-seg", locales.Appearance(), []string{locales.ThemeAuto(), locales.ThemeLight(), locales.ThemeDark()}, i, func(next int) {
 				s := set
 				s.Theme = modes[next]
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 		r.row("set-pure-black", locales.PureBlack(), locales.PureBlackNote(), func() {
 			a.switchFor(set.PureBlack, locales.PureBlack(), func(v bool) {
@@ -464,11 +459,11 @@ func (a *App) appearancePage() {
 			curStyle := NormalizeColorStyle(set.ColorStyle)
 			i := max(slices.Index(styles, curStyle), 0)
 			labels := []string{locales.ColorStyleSoft(), locales.ColorStyleVivid(), locales.ColorStyleTinted(), locales.ColorStyleMonochrome()}
-			if next, ok := a.m3Segmented("set-style-seg", locales.ColorStyle(), labels, i); ok {
+			a.m3Segmented("set-style-seg", locales.ColorStyle(), labels, i, func(next int) {
 				s := set
 				s.ColorStyle = string(styles[next])
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 		r.row("set-seed-color", locales.SeedColor(), "", func() {
 			ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.Wrap(true)).Children(func() {
@@ -502,31 +497,35 @@ func (a *App) appearancePage() {
 		r.row("set-seed-hex", locales.CustomHexColor(), "", func() {
 			ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
 				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.seedDraft in a *ui.Signal and pass it
-				_ = a.textInput(&a.seedDraft).OnSubmit(a.submitter("seed")).
-					Placeholder(DefaultSeedHex).Key("seed-hex-input").Label(locales.CustomHexColor()).
-					Style(mygostyle.PlaceholderColor(p.OnSurfaceVariant), mygostyle.Font("monospace"), mygostyle.FontSize(12.5), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true), mygostyle.Width(104), mygostyle.Height(32), mygostyle.Padding(0, 10), mygostyle.Radius(10), mygostyle.Background(p.SurfaceContainerHighest))
-				parsed, valid := ParseSeedHex(a.seedDraft)
-				apply := a.button("seed-hex-apply", locales.Save(), "", valid && !strings.EqualFold(FormatHex(parsed), activeHex))
-				apply.Disabled(!valid)
-				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if (a.submitted("seed") || a.clicked(apply)) && valid {
+				saveSeed := func() {
+					parsed, valid := ParseSeedHex(a.seedDraft)
+					if !valid {
+						return
+					}
 					norm := FormatHex(parsed)
 					a.seedDraft = norm
 					s := set
 					s.SeedColor = norm
 					a.do(a.C.SaveSettings(s))
+					a.touch()
 				}
+				_ = a.textInput(&a.seedDraft).OnSubmit(saveSeed).
+					Placeholder(DefaultSeedHex).Key("seed-hex-input").Label(locales.CustomHexColor()).
+					Style(mygostyle.PlaceholderColor(p.OnSurfaceVariant), mygostyle.Font("monospace"), mygostyle.FontSize(12.5), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true), mygostyle.Width(104), mygostyle.Height(32), mygostyle.Padding(0, 10), mygostyle.Radius(10), mygostyle.Background(p.SurfaceContainerHighest))
+				parsed, valid := ParseSeedHex(a.seedDraft)
+				apply := a.button("seed-hex-apply", locales.Save(), "", valid && !strings.EqualFold(FormatHex(parsed), activeHex))
+				apply.Disabled(!valid)
+				apply.OnClick(saveSeed)
 			})
 		})
 		r.row("set-size", locales.TextSize(), "", func() {
 			sizes := []string{"small", "", "large"}
 			i := max(slices.Index(sizes, set.TextSize), 0)
-			if next, ok := a.m3Segmented("set-size-seg", locales.TextSize(), []string{locales.TextSmall(), locales.TextDefault(), locales.TextLarge()}, i); ok {
+			a.m3Segmented("set-size-seg", locales.TextSize(), []string{locales.TextSmall(), locales.TextDefault(), locales.TextLarge()}, i, func(next int) {
 				s := set
 				s.TextSize = sizes[next]
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 		r.toggle("set-reduce-motion", locales.ReduceMotion(), set.ReduceMotion, false, func(on bool) {
 			s := set
@@ -541,11 +540,11 @@ func (a *App) appearancePage() {
 		r.row("set-detail", locales.FinishedTurns(), "", func() {
 			details := []string{"", "thinking", "all"}
 			i := max(slices.Index(details, set.Detail), 0)
-			if next, ok := a.m3Segmented("set-detail-seg", locales.FinishedTurns(), []string{locales.DetailPlain(), locales.DetailThinking(), locales.DetailAll()}, i); ok {
+			a.m3Segmented("set-detail-seg", locales.FinishedTurns(), []string{locales.DetailPlain(), locales.DetailThinking(), locales.DetailAll()}, i, func(next int) {
 				s := set
 				s.Detail = details[next]
 				a.do(a.C.SaveSettings(s))
-			}
+			})
 		})
 	})
 	note(p, locales.DetailNote())
@@ -858,7 +857,6 @@ func (a *App) permissionsPage() {
 	ui.RadioGroup(func() {
 		ui.Row().Style(mygostyle.Gap(10), mygostyle.Align(mygostyle.Stretch)).Children(func() {
 			for _, m := range modeRows() {
-				// TODO(mygo 1.0): ui.RadioBase takes a signal in 1.0, not a pointer: keep chosen in a *ui.Signal and pass it
 				modeS := siteSig(a, mode)
 				it := ui.RadioBase(modeS, m.id).OnChange(func() {
 					if v := modeS.Peek(); v != mode {

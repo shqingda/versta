@@ -188,7 +188,6 @@ func (a *App) reviewToggle() {
 	m3Focus(b, p)
 	m3State(b, p, style.Transparent, a.rv.open)
 	fg := p.OnSurfaceVariant
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if a.rv.open {
 		fg = p.OnSecondaryContainer
 	}
@@ -366,13 +365,14 @@ func (a *App) scope() {
 				}
 				ui.Text(s.label).Style(style.FontSize(12), style.FontWeight(style.Weight(weight)), style.TextColor(col), style.SingleLine(true))
 			})
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if a.clicked(b) && !on {
-				a.rv.uncommitted, a.rv.branch, a.rv.sel, a.rv.turn = s.uncommitted, s.branch, "", 0
-				if s.uncommitted || s.branch {
-					a.C.Workspace.BranchStale = true
+			a.onClick(b, func() {
+				if !on {
+					a.rv.uncommitted, a.rv.branch, a.rv.sel, a.rv.turn = s.uncommitted, s.branch, "", 0
+					if s.uncommitted || s.branch {
+						a.C.Workspace.BranchStale = true
+					}
 				}
-			}
+			})
 		}
 	})
 }
@@ -665,7 +665,6 @@ func (a *App) fileHead(key string, f proto.ChangeFile) {
 	head.Children(func() {
 		sym(map[bool]string{true: "chevron-right", false: "chevron-down"}[folded], 14, p.OnSurfaceVariant)
 		name := ui.ButtonBase().Key("name:"+key).Style(style.Direction(style.Horizontal), style.MinWidth(0), style.Shrink(1)).Label(locales.OpenInEditor()).Tooltip(locales.OpenInEditor()).Disabled(gone)
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hover := false
 		if !gone {
 			name.Group()
@@ -773,7 +772,6 @@ func (a *App) diffRow(path string, d *fileDiff, e edit) {
 	if e.op != ' ' {
 		row.Style(style.Background(bg))
 	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	row.Group()
 	row.Children(func() {
 		for i, n := range [2]string{num(e.a), num(e.b)} {

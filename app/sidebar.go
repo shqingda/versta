@@ -57,24 +57,21 @@ func (a *App) sidebar() {
 						}).Key("side-search-in").Ref(&a.sideSearchInput.el).
 						Label(locales.FilterSessions()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13), style.TextColor(p.OnSurface), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Ref(a.autoFocus())
 
-					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-					if clr := a.iconButtonSized("side-search-close", "x", locales.Close(), 13); a.clicked(clr) {
+					a.onClick(a.iconButtonSized("side-search-close", "x", locales.Close(), 13), func() {
 						a.sideSearchOpen, a.sideQuery = false, ""
-					}
+					})
 				})
 			} else {
 				ui.Text(locales.Sessions()).Style(style.FontSize(16), style.FontWeight(600), style.TextColor(p.OnSurface), style.SingleLine(true))
 				ui.Spacer()
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-				if sb := a.iconButtonSized("side-search-btn", "search", locales.Search(), 17); a.clicked(sb) {
+				a.onClick(a.iconButtonSized("side-search-btn", "search", locales.Search(), 17), func() {
 					a.sideSearchOpen = true
 					a.sideSearchInput.Focus()
-				}
+				})
 			}
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
-			if col := a.iconButtonSized("side", "layout-sidebar-left-collapse", locales.HideSidebar(), 18); a.clicked(col) {
+			a.onClick(a.iconButtonSized("side", "layout-sidebar-left-collapse", locales.HideSidebar(), 18), func() {
 				a.toggleSide()
-			}
+			})
 		})
 
 		// Single-row borderless tonal filter track (fits English & Chinese without ellipsis)
@@ -292,21 +289,18 @@ func (a *App) projectGroup(label, cwd string, sessions []proto.Session) {
 	p := a.p
 	collapsed := a.projectCollapsed(cwd)
 	row := ui.Row().Key("proj:"+cwd).Style(style.Height(32), style.Margin(10, 0, 2, 0), style.Padding(0, 4, 0, 8), style.Gap(6), style.Radius(10), style.Align(style.Center))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	row.Style(style.Hover(style.Background(p.Hover)))
 	fillMenu := func(m *ui.Menu) {
 		m.Item(locales.NewSession()).OnClick(func() {
 			defer a.touch()
 			a.do(a.C.NewSessionIn(cwd))
 		})
-		// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 		if cwd != "" {
 			m.Item(locales.RevealInFinder()).OnClick(func() {
 				defer a.touch()
 				_ = exec.Command("open", "-R", cwd).Start()
 			})
 		}
-		// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 		if cwd != "" && a.C.Current != nil {
 			m.Item(locales.OpenInTerminal()).OnClick(func() {
 				defer a.touch()
@@ -346,7 +340,6 @@ func (a *App) projectGroup(label, cwd string, sessions []proto.Session) {
 		}
 		menuOpen := *openP
 		// Show row actions on hover, open menu, or keyboard focus within the row (modern-web-guidance: natural-interactions).
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		row.Group()
 		{
 			more := ui.ButtonBase().Key("proj-more:"+cwd).Style(style.Width(26), style.Height(26), style.Radius(8), style.Align(style.Center), style.Justify(style.Center), reveal(menuOpen)).KeepFocus().Label(label)
@@ -398,7 +391,6 @@ func (a *App) sessionRow(s proto.Session) {
 	st := a.state(s)
 	n := len(a.visibleSessions) // ⌘1..⌘9 number
 	row := ui.ButtonBase().Key("s:"+s.ID).Style(style.Direction(style.Horizontal), style.Height(36), style.Padding(0, 10), style.Gap(9), style.Radius(12), style.Align(style.Center)).Label(title(s))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if !s.Updated.IsZero() {
 		row.Tooltip(ago(a.now(), s.Updated))
 	}
@@ -423,7 +415,6 @@ func (a *App) sessionRow(s proto.Session) {
 	row.Children(func() {
 		slot(p, st)
 		fg, weight := p.OnSurfaceVariant, 450
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if on {
 			fg, weight = p.OnSurface, 600
 		}

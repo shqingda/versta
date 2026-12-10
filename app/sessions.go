@@ -25,7 +25,6 @@ func (a *App) sessionMenu(m *ui.Menu, s proto.Session) {
 		defer a.touch()
 		a.do(a.C.Retitle(s.ID))
 	})
-	// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 	if a.state(s) == "unread" || a.state(s) == "fail" {
 		m.Item(locales.MarkRead()).OnClick(func() {
 			defer a.touch()
@@ -62,7 +61,6 @@ func (a *App) sessionMenu(m *ui.Menu, s proto.Session) {
 		})
 	}
 	m.Separator()
-	// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
 	if s.Archived {
 		m.Item(locales.Unarchive()).OnClick(func() {
 			defer a.touch()
@@ -206,7 +204,6 @@ func (a *App) deleteDialog() {
 		}
 	}
 	p := a.p
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Background(p.Scrim))
@@ -238,7 +235,6 @@ func (a *App) removeProjectDialog() {
 	p := a.p
 	n := len(a.removing)
 	head := locales.RemoveProjectTitle(a.removingName)
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
 		backdrop.Style(style.Background(p.Scrim))
