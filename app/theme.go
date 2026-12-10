@@ -175,10 +175,8 @@ func Theme(p *Palette, isDark bool) *ui.Theme {
 // without wireframe borders.
 func elevation2(e ui.Element, p *Palette) ui.Element {
 	if p.Dark {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
 		return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 20, Spread: -2, Color: s.RGBA(0, 0, 0, .42)}))
 	}
-	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
 	return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 16, Spread: -2, Color: s.RGBA(0, 0, 0, .08)}))
 }
 
@@ -186,10 +184,8 @@ func elevation2(e ui.Element, p *Palette) ui.Element {
 // without borders.
 func elevation3(e ui.Element, p *Palette) ui.Element {
 	if p.Dark {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
 		return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: -4, Color: s.RGBA(0, 0, 0, .55)}))
 	}
-	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
 	return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 12, Blur: 32, Spread: -4, Color: s.RGBA(0, 0, 0, .14)}))
 }
 
@@ -200,9 +196,7 @@ func disclosureChevron(key string, open bool, size float32, col s.Color, attrs .
 		target = 90
 	}
 	wrap := ui.Box().Key("chev:"+key).Style(s.Width(size+2), s.Height(size+2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true))
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	deg := theApp.animLive("chev:"+key, target, ui.Animation{Duration: 200 * time.Millisecond, Ease: easeStandard}, false)
-	// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
 	wrap.Style(s.Rotate(deg)).Style(attrs...).Children(func() {
 		sym("chevron-right", size, col)
 	})
@@ -212,20 +206,16 @@ func disclosureChevron(key string, open bool, size float32, col s.Color, attrs .
 func emptyState(p *Palette, icon, title, subtitle string, action func()) {
 	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(28, 24), s.Gap(10)).Children(func() {
 		if icon != "" {
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(44), s.Height(44), s.Radius(14), s.Background(p.SurfaceContainerHigh), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				sym(icon, 22, p.OnSurfaceVariant)
 			})
 		}
 		if title != "" {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(title).Style(s.FontSize(14.5), s.FontWeight(600), s.TextColor(p.OnSurface), s.TextAlign(s.Center), s.MaxWidth(300))
 		}
 		if subtitle != "" {
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(subtitle).Style(s.FontSize(13), s.LineHeight(1.5), s.TextColor(p.OnSurfaceVariant), s.TextAlign(s.Center), s.MaxWidth(300))
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if action != nil {
 			ui.Box().Style(s.Margin(6, 0, 0, 0)).Children(action)
 		}
@@ -255,6 +245,5 @@ func projectBadgeColor(name string, p *Palette) s.Color {
 // projectSwatch draws a tonal rounded square project badge (replaces Apple halo dot).
 func projectSwatch(p *Palette, name string) {
 	col := projectBadgeColor(name, p)
-	// TODO(mygo 1.0): .Background(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.Background(col), s.NoShrink(true))
 }

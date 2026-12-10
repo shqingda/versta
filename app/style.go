@@ -83,9 +83,6 @@ func (a *App) codeBlock(b *markdown.CodeBlockView) {
 		m3Focus(btn, p)
 		m3State(btn, p, style.Transparent, done)
 		btn.Children(func() {
-			// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-			// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-			// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 			ui.Box().Style(a.enterAs(done, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0), style.Scale(.7)), style.Position(style.Absolute), style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).
 				Key(done).Children(func() {
 				if done {
@@ -95,26 +92,21 @@ func (a *App) codeBlock(b *markdown.CodeBlockView) {
 				}
 			})
 		})
-		// TODO(mygo 1.0): this handler changes copied[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		btn.OnClick(func() {
 			defer a.touch()
 			c.WriteClipboard(b.Code())
 			copied[key] = c.Now()
-			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(2*time.Second, a.touch)
 		})
 		return btn
 	}
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Radius(16), style.Background(p.SurfaceContainerLow), style.Margin(10, 0, 12, 0), style.Overflow(style.Clip)).Children(func() {
 		if b.Language == "" {
 			b.Body()
 			copyButton().Style(style.Position(style.Absolute)).Style(style.Top(6)).Style(style.Right(8))
 			return
 		}
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Height(34), style.Padding(0, 8, 0, 14), style.Align(style.Center), style.Background(p.SurfaceContainerHigh)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(b.Language).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant))
 			ui.Spacer()
 			copyButton()

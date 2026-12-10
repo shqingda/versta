@@ -143,7 +143,6 @@ func (a *App) openFilePreview(cwd, rel string) {
 	a.rv.previewErr = ""
 	a.rv.previewLines = nil
 	a.rv.previewTok = nil
-	// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	a.rv.previewList = ListState{}
 
 	load := func() (lines []string, toks [][]editor.Token, errMsg string) {
@@ -210,7 +209,6 @@ func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
 	st.Key = func(i int) any { return nodes[i].rel }
 	a.list(st, len(nodes), func(i int) {
 		n := nodes[i]
-		// TODO(mygo 1.0): .Padding(float32(8 + n.depth*14)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		row := ui.ButtonBase().Key("ft:"+n.rel).Style(s.Direction(s.Horizontal), s.Height(28), s.Padding(0, 8, 0, float32(8+n.depth*14)), s.Gap(6), s.Radius(8), s.Align(s.Center), s.Justify(s.Start)).Label(n.name)
 		m3Focus(row, p)
 		m3State(row, p, s.Transparent, false)
@@ -263,10 +261,8 @@ func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
 				ui.Box().Style(s.Width(12), s.NoShrink(true))
 				sym("file-text", 14, p.OnSurfaceVariant)
 			}
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(n.name).Style(s.Font("monospace"), s.FontSize(13), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
 			if !n.isDir {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if ch, ok := status[n.rel]; ok {
 					col := p.OnSurfaceVariant
 					if ch == 'A' {
@@ -274,12 +270,10 @@ func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
 					} else if ch == 'D' {
 						col = p.Minus
 					}
-					// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(string(ch)).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(col), s.NoShrink(true))
 				}
 			}
 		})
-		// TODO(mygo 1.0): this handler changes a.rv.treeOpen[n.rel], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		row.OnClick(func() {
 			defer a.touch()
 			if n.isDir {
@@ -300,7 +294,6 @@ func (a *App) filePreviewView(cwd string, split bool) {
 	isMD := strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".markdown")
 	const headerH = 40
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Height(headerH), s.NoShrink(true), s.Padding(0, 10), s.Gap(6), s.Align(s.Center), s.Background(p.SurfaceContainerLow)).Children(func() {
 			if !split {
 				back := ui.ButtonBase().Key("fp-back").Style(s.Direction(s.Horizontal), s.Height(28), s.Padding(0, 8), s.Gap(4), s.Radius(8), s.Align(s.Center)).Label(locales.Close())
@@ -308,7 +301,6 @@ func (a *App) filePreviewView(cwd string, split bool) {
 				m3State(back, p, s.Color{}, false)
 				back.Children(func() {
 					sym("arrow-back-up", 14, p.OnSurfaceVariant)
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(locales.Files()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 				})
 				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
@@ -318,11 +310,8 @@ func (a *App) filePreviewView(cwd string, split bool) {
 				}
 			}
 			crumb := strings.ReplaceAll(rel, string(filepath.Separator), "  ›  ")
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(crumb).Style(s.Font("monospace"), s.FontSize(12.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).TruncateMiddle()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if isMD {
-				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				seg := ui.Row().Key("fp-md-seg").Style(s.Height(28), s.Padding(2), s.Radius(14), s.Background(p.SurfaceContainerHigh), s.Gap(2), s.Align(s.Center), s.NoShrink(true))
 				seg.Children(func() {
 					opts := []struct {
@@ -344,10 +333,8 @@ func (a *App) filePreviewView(cwd string, split bool) {
 							if on {
 								sym("check", 12, fg)
 							}
-							// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(opt.label).Style(s.FontSize(11.5), s.FontWeight(s.Weight(weight)), s.TextColor(fg), s.SingleLine(true))
 						})
-						// TODO(mygo 1.0): this handler changes a.rv.previewRaw, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 						btn.OnClick(func() {
 							defer a.touch()
 							a.rv.previewRaw = opt.raw
@@ -379,7 +366,6 @@ func (a *App) filePreviewView(cwd string, split bool) {
 				a.rv.treeHidden = !a.rv.treeHidden
 			}
 		})
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case a.rv.previewLoading:
 			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(16, 0, 0, 0)).Children(func() {
@@ -405,7 +391,6 @@ func (a *App) filePreviewView(cwd string, split bool) {
 					toks = a.rv.previewTok[i]
 				}
 				ui.Row().Style(s.Height(20), s.Padding(0, 10, 0, 0), s.Align(s.Center)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(strconv.Itoa(i+1)).Style(s.Width(40), s.NoShrink(true), s.Padding(0, 8, 0, 4), s.Font("monospace"), s.FontSize(11.5), s.FixedLineHeight(20), s.TextColor(p.OnSurfaceVariant), s.TextAlign(s.End))
 					ui.Spans(a.codeSpans(strings.TrimRight(line, "\r\n"), toks)).
 						Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)).PreserveSpaces()

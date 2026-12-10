@@ -73,7 +73,6 @@ func TestPreviewPaneAndAutomationsAndHooksPlugins(t *testing.T) {
 	a.C.Workspace.Branch = "main"
 	a.C.Entries = []*client.Entry{{Role: client.User, Text: "hi"}}
 	a.touch()
-	// TODO(mygo 1.0): slashItems reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 	items := a.slashItems()
 	foundWT := false
 	for _, it := range items {

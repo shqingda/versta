@@ -36,17 +36,13 @@ func (a *App) remarksAt(at remark) {
 	}
 	atKey := at.at()
 	p := a.p
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, r := range a.rv.remarks {
 		if r.at() != atKey {
 			continue
 		}
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Key(fmt.Sprintf("remark:%d", i)).Style(s.Margin(4, 12, 4, 92), s.Padding(8, 8, 8, 12), s.Gap(8), s.Radius(12), s.Background(p.SurfaceContainerLow), s.Align(s.Start)).Children(func() {
 			sym("message", 14, p.OnSurfaceVariant)
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(r.text).Style(s.FontSize(13), s.TextColor(p.OnSurface), s.Grow(1), s.MinWidth(0)).Selectable()
-			// TODO(mygo 1.0): this handler changes a.rv.remarks, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			a.iconPill(fmt.Sprintf("unremark:%d", i), "x", locales.RemoveRemark()).Style(s.Width(24), s.Height(24)).OnClick(func() {
 				defer a.touch()
 				a.rv.remarks = append(a.rv.remarks[:i:i], a.rv.remarks[i+1:]...)
@@ -56,13 +52,8 @@ func (a *App) remarksAt(at remark) {
 	if a.rv.writing != atKey {
 		return
 	}
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(p.Primary.Alpha(.55)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Key("remark-new").Style(s.Margin(4, 12, 4, 92), s.Padding(6, 6, 6, 12), s.Gap(6), s.Radius(12), s.Background(p.SurfaceContainerHigh), s.BorderWidth(1), s.BorderColor(p.Primary.Alpha(.55)), s.Align(s.Center)).Children(func() {
 		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.rv.remarkDraft in a *ui.Signal and pass it
-		// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 		a.textInput(&a.rv.remarkDraft).
 			Placeholder(locales.RemarkPlaceholder()).
 			OnTextKey(func(k ui.TextKey) bool {
@@ -75,7 +66,6 @@ func (a *App) remarksAt(at remark) {
 			}).Ref(&a.rv.remarkInput.el).Label(locales.AddRemark()).
 			Style(s.PlaceholderColor(p.OnSurfaceVariant), s.FontSize(13), s.TextColor(p.OnSurface), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 
-		// TODO(mygo 1.0): this handler changes a.rv.writing, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		a.barButton("remark-cancel", "x", locales.Cancel(), func() {}).Style(s.Height(24)).OnClick(func() {
 			defer a.touch()
 			a.rv.writing = ""
@@ -109,14 +99,10 @@ func (a *App) remarksBar() {
 		return
 	}
 	p := a.p
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Height(42), s.NoShrink(true), s.Padding(0, 10, 0, 14), s.Gap(8), s.Align(s.Center), s.Background(p.SurfaceContainerLow), s.BorderColor(p.OutlineVariant.Alpha(.20)), s.BorderWidth(1, 0, 0, 0)).Children(func() {
 		sym("message", 14, p.OnSurfaceVariant)
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.RemarkCount(fmt.Sprint(len(a.rv.remarks)))).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant))
 		ui.Spacer()
-		// TODO(mygo 1.0): this handler changes a.rv.remarks, a.rv.writing, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		a.barButton("remarks-clear", "trash", locales.ClearRemarks(), func() {}).Style(s.Height(26)).OnClick(func() {
 			defer a.touch()
 			a.rv.remarks, a.rv.writing = nil, ""

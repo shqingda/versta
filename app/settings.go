@@ -86,26 +86,20 @@ func (a *App) settingsView() {
 	}
 	title := ""
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Stretch)).Children(func() {
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		side := ui.Column().Style(mygostyle.Width(220), mygostyle.NoShrink(true), mygostyle.Background(p.SurfaceContainerLow))
 		side.Children(func() {
 			ui.Row().Style(mygostyle.Height(barHeight), mygostyle.NoShrink(true), mygostyle.Padding(0, 18), mygostyle.Align(mygostyle.Center)).DragWindow().Children(func() {
-				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.Settings()).Style(mygostyle.FontSize(16), mygostyle.FontWeight(600), mygostyle.LetterSpacing(-.2), mygostyle.TextColor(p.OnSurface))
 			})
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(mygostyle.Height(34), mygostyle.Margin(0, 12, 10, 12), mygostyle.Padding(0, 12), mygostyle.Gap(8), mygostyle.Radius(17), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Align(mygostyle.Center)).Children(func() {
 				sym("search", 14, p.OnSurfaceVariant)
 				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.settingsQuery in a *ui.Signal and pass it
-				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				a.textInput(&a.settingsQuery).
 					Placeholder(locales.Search()).Key("settings-search").Label(locales.SearchSettings()).
 					Style(mygostyle.PlaceholderColor(p.OnSurfaceVariant), mygostyle.FontSize(13), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true), mygostyle.Grow(1), mygostyle.MinWidth(0))
 			})
 			ui.Column().Style(mygostyle.Grow(1), mygostyle.Padding(0, 10, 8, 10), mygostyle.Gap(2)).Children(func() {
 				q := strings.ToLower(strings.TrimSpace(a.settingsQuery))
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, pg := range settingsPages {
 					label := pg.label(locales.In(i18n.Locale()))
 					if pg.id == curPage {
@@ -130,17 +124,14 @@ func (a *App) settingsView() {
 					})
 					it.Children(func() {
 						ui.Box().Style(mygostyle.Width(18), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Children(func() { sym(pg.symbol, 17, iconColor) })
-						// TODO(mygo 1.0): .TextColor(textColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(mygostyle.Weight(weight)), mygostyle.TextColor(textColor), mygostyle.SingleLine(true), mygostyle.Ellipsis("…"), mygostyle.MinWidth(0))
 					})
 				}
 			})
 			a.settingsBuildFoot()
 		})
-		// TODO(mygo 1.0): .Background(p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.MinHeight(0), mygostyle.Background(p.Surface), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
 			ui.Row().Style(mygostyle.Height(barHeight), mygostyle.NoShrink(true), mygostyle.Padding(0, 20), mygostyle.Align(mygostyle.Center)).DragWindow().Children(func() {
-				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(title).Style(mygostyle.FontSize(17), mygostyle.FontWeight(600), mygostyle.LetterSpacing(-.2), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true))
 				ui.Spacer()
 				done := ui.ButtonBase().Key("settings-close").Style(mygostyle.Direction(mygostyle.Horizontal), mygostyle.NoShrink(true), mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).
@@ -148,7 +139,6 @@ func (a *App) settingsView() {
 				m3Focus(done, p)
 				m3State(done, p, mygostyle.Color{}, false)
 				done.Children(func() { sym("x", 16, p.OnSurfaceVariant) })
-				// TODO(mygo 1.0): this handler changes a.settingsOpen, a.navPage, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				done.OnClick(func() {
 					defer a.touch()
 					a.settingsOpen = false
@@ -193,18 +183,15 @@ func section(p *Palette, label string, first bool) {
 	if first {
 		top = 2
 	}
-	// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(label).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.LetterSpacing(.15), mygostyle.TextColor(p.Primary), mygostyle.Margin(top, 4, 6, 4))
 }
 
 // note is the supporting copy under a group card.
 func note(p *Palette, text string) {
-	// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(text).Style(mygostyle.FontSize(12), mygostyle.LineHeight(1.45), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.Margin(8, 6, 0, 6))
 }
 
 func group(p *Palette, children func()) {
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Overflow(mygostyle.Clip)).Children(children)
 }
 
@@ -215,9 +202,7 @@ type rows struct {
 }
 
 func (r *rows) sep() {
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r.n > 0 {
-		// TODO(mygo 1.0): .Background(r.p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(mygostyle.Height(1), mygostyle.NoShrink(true), mygostyle.Background(r.p.OutlineVariant.Alpha(.20)))
 	}
 	r.n++
@@ -229,10 +214,8 @@ func (r *rows) row(key, label, sub string, control func()) {
 	p := r.p
 	ui.Row().Key(key).Style(mygostyle.MinHeight(42), mygostyle.Padding(8, 12, 8, 14), mygostyle.Gap(14), mygostyle.Align(mygostyle.Center)).Children(func() {
 		ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(3)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(500), mygostyle.TextColor(p.OnSurface))
 			if sub != "" {
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(sub).Style(mygostyle.FontSize(12.5), mygostyle.LineHeight(1.45), mygostyle.TextColor(p.OnSurfaceVariant))
 			}
 		})
@@ -252,7 +235,6 @@ func (a *App) m3Segmented(key, label string, options []string, selected int) (in
 	p := a.p
 	chosen := selected
 	changed := false
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Key(key).Style(mygostyle.Height(32), mygostyle.Padding(3), mygostyle.Radius(16), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Gap(2), mygostyle.Align(mygostyle.Center), mygostyle.NoShrink(true)).Label(label).Children(func() {
 		for i, opt := range options {
 			on := i == selected
@@ -264,7 +246,6 @@ func (a *App) m3Segmented(key, label string, options []string, selected int) (in
 				if p.Dark {
 					selBg = p.SurfaceContainerHighest
 				}
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Style(mygostyle.Background(selBg))
 				fg, weight = p.OnSurface, 600
 			} else {
@@ -274,7 +255,6 @@ func (a *App) m3Segmented(key, label string, options []string, selected int) (in
 				if on {
 					sym("check", 13, fg)
 				}
-				// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(opt).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(mygostyle.Weight(weight)), mygostyle.TextColor(fg), mygostyle.SingleLine(true))
 			})
 			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
@@ -407,60 +387,39 @@ func (a *App) themeLivePreview(set proto.Settings) {
 	} else {
 		seedHex = DefaultSeedHex
 	}
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Key("theme-live-preview").Style(mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Padding(12), mygostyle.Gap(8)).Children(func() {
 		ui.Row().Style(mygostyle.Align(mygostyle.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.ThemePreview()).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.TextColor(p.OnSurfaceVariant))
 			ui.Spacer()
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(mygostyle.Height(22), mygostyle.Padding(0, 8), mygostyle.Gap(5), mygostyle.Radius(11), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Align(mygostyle.Center)).Children(func() {
-				// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(8), mygostyle.Height(8), mygostyle.Radius(4), mygostyle.Background(p.Primary))
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Textf("%s · %s", strings.ToUpper(string(style)), seedHex).Style(mygostyle.Font("monospace"), mygostyle.FontSize(10.5), mygostyle.FontWeight(600), mygostyle.TextColor(p.OnSurfaceVariant))
 			})
 		})
-		// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(mygostyle.Height(72), mygostyle.Radius(12), mygostyle.Background(p.SurfaceContainer), mygostyle.Overflow(mygostyle.Clip), mygostyle.Align(mygostyle.Stretch)).Children(func() {
 			// Miniature Navigation Rail
-			// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(mygostyle.Width(28), mygostyle.Padding(8, 0), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Background(p.SurfaceContainer)).Children(func() {
-				// TODO(mygo 1.0): .Background(p.PrimaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.Radius(5), mygostyle.Background(p.PrimaryContainer))
-				// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(18), mygostyle.Height(10), mygostyle.Radius(5), mygostyle.Background(p.SecondaryContainer))
-				// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(10), mygostyle.Height(10), mygostyle.Radius(5), mygostyle.Background(p.OutlineVariant))
 			})
 			// Miniature Session Sidebar
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(mygostyle.Width(92), mygostyle.Padding(8, 6), mygostyle.Gap(5), mygostyle.Background(p.SurfaceContainerLow)).Children(func() {
-				// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(14), mygostyle.Radius(7), mygostyle.Background(p.SecondaryContainer))
-				// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(mygostyle.Percent(78)), mygostyle.Height(8), mygostyle.Radius(4), mygostyle.Background(p.OutlineVariant))
-				// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(mygostyle.Percent(64)), mygostyle.Height(8), mygostyle.Radius(4), mygostyle.Background(p.OutlineVariant))
 			})
 			// Miniature Conversation Stage
-			// TODO(mygo 1.0): .Background(p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(mygostyle.Grow(1), mygostyle.Padding(10, 12), mygostyle.Gap(8), mygostyle.Background(p.Surface)).Children(func() {
 				ui.Row().Style(mygostyle.Justify(mygostyle.End)).Children(func() {
-					// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(mygostyle.Width(96), mygostyle.Height(18), mygostyle.Background(p.SecondaryContainer), mygostyle.Radius(9, 3, 9, 9))
 				})
-				// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8), mygostyle.Gap(5), mygostyle.Radius(10), mygostyle.Background(p.SurfaceContainerLow)).Children(func() {
-					// TODO(mygo 1.0): .Background(p.OnSurface.Alpha(.75)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(mygostyle.Width(mygostyle.Percent(82)), mygostyle.Height(7), mygostyle.Radius(3.5), mygostyle.Background(p.OnSurface.Alpha(.75)))
-					// TODO(mygo 1.0): .Background(p.OnSurfaceVariant.Alpha(.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(mygostyle.Width(mygostyle.Percent(56)), mygostyle.Height(7), mygostyle.Radius(3.5), mygostyle.Background(p.OnSurfaceVariant.Alpha(.5)))
 				})
 				ui.Row().Style(mygostyle.Justify(mygostyle.End)).Children(func() {
-					// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(mygostyle.Width(42), mygostyle.Height(18), mygostyle.Radius(9), mygostyle.Background(p.Primary), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Children(func() {
-						// TODO(mygo 1.0): .Background(p.OnPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(mygostyle.Width(16), mygostyle.Height(4), mygostyle.Radius(2), mygostyle.Background(p.OnPrimary))
 					})
 				})
@@ -513,16 +472,13 @@ func (a *App) appearancePage() {
 		})
 		r.row("set-seed-color", locales.SeedColor(), "", func() {
 			ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.Wrap(true)).Children(func() {
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, ms := range MineralSeeds {
 					swatchCol, _ := ParseSeedHex(ms.Hex)
 					on := strings.EqualFold(activeHex, ms.Hex)
 					label := mineralSeedLabel(ms.ID)
-					// TODO(mygo 1.0): .Background(swatchCol) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					sw := ui.ButtonBase().Key("seed:"+ms.ID).Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(16), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(swatchCol)).Label(label).Tooltip(label + " " + ms.Hex).Checked(on)
 					m3Focus(sw, p)
 					if on {
-						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 						sw.Style(mygostyle.BorderWidth(2), mygostyle.BorderColor(p.OnSurface))
 						sw.Children(func() {
 							fg := mygostyle.RGB(255, 255, 255)
@@ -533,7 +489,6 @@ func (a *App) appearancePage() {
 							sym("check", 15, fg)
 						})
 					}
-					// TODO(mygo 1.0): this handler changes a.seedDraft, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 					sw.OnClick(func() {
 						defer a.touch()
 						s := set
@@ -547,9 +502,6 @@ func (a *App) appearancePage() {
 		r.row("set-seed-hex", locales.CustomHexColor(), "", func() {
 			ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
 				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.seedDraft in a *ui.Signal and pass it
-				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				_ = a.textInput(&a.seedDraft).OnSubmit(a.submitter("seed")).
 					Placeholder(DefaultSeedHex).Key("seed-hex-input").Label(locales.CustomHexColor()).
 					Style(mygostyle.PlaceholderColor(p.OnSurfaceVariant), mygostyle.Font("monospace"), mygostyle.FontSize(12.5), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true), mygostyle.Width(104), mygostyle.Height(32), mygostyle.Padding(0, 10), mygostyle.Radius(10), mygostyle.Background(p.SurfaceContainerHighest))
@@ -624,21 +576,17 @@ func (a *App) settingsBuildFoot() {
 		version = "devel"
 	}
 	tip := strings.TrimSpace(commit + " " + built)
-	// TODO(mygo 1.0): .BorderColor(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(mygostyle.Height(42), mygostyle.NoShrink(true), mygostyle.Padding(0, 14), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(p.OutlineVariant), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		v := ui.Text("Stratum "+version).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.SingleLine(true))
 		if tip != "" {
 			v.Tooltip(tip)
 		}
 		ui.Spacer()
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.checkUpdates != nil {
 			b := ui.ButtonBase().Key("check-updates").Style(mygostyle.MinHeight(26), mygostyle.Padding(4, 10), mygostyle.Radius(13), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(locales.CheckForUpdates())
 			m3Focus(b, p)
 			m3State(b, p, mygostyle.Color{}, false)
 			b.Children(func() {
-				// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.CheckForUpdates()).Style(mygostyle.FontSize(11.5), mygostyle.FontWeight(500), mygostyle.TextColor(p.Primary), mygostyle.SingleLine(true))
 			})
 			b.OnClick(func() {
@@ -658,7 +606,6 @@ func (a *App) accountsAndModelsPage() {
 
 func (a *App) accountsPage() {
 	p := a.p
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(a.C.Accounts) > 0 {
 		group(p, func() {
 			r := rows{p: p}
@@ -686,20 +633,14 @@ func (a *App) accountRow(acc proto.Account) {
 		}
 	}
 	ui.Row().Key("account-row:"+acc.ID).Style(mygostyle.MinHeight(50), mygostyle.Padding(8, 10, 8, 14), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center)).Children(func() {
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.Radius(10), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.NoShrink(true)).Children(func() {
 			sym(providerSymbol(acc.Provider), 16, p.OnSurface)
 		})
 		ui.Column().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(2)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(name).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(500), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true))
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(sub).Style(mygostyle.FontSize(12), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.SingleLine(true), mygostyle.Ellipsis("…"))
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if qText, qCol := formatQuota(a.now(), p, acc.Quota); qText != "" {
-			// TODO(mygo 1.0): .TextColor(qCol) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(qText).Style(mygostyle.FontSize(11.5), mygostyle.FontWeight(500), mygostyle.TextColor(qCol), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Padding(3, 9), mygostyle.Radius(8), mygostyle.SingleLine(true))
 		}
 		outBtn := ui.ButtonBase().Key("logout:"+acc.ID).Style(mygostyle.Height(30), mygostyle.Padding(0, 12), mygostyle.Radius(15), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).
@@ -707,7 +648,6 @@ func (a *App) accountRow(acc proto.Account) {
 		m3Focus(outBtn, p)
 		m3State(outBtn, p, mygostyle.Transparent, false)
 		outBtn.Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.Error) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.SignOut()).Style(mygostyle.FontSize(12.5), mygostyle.FontWeight(500), mygostyle.TextColor(p.Error), mygostyle.SingleLine(true))
 		})
 		outBtn.OnClick(func() {
@@ -917,7 +857,6 @@ func (a *App) permissionsPage() {
 	// has a darker edge.
 	ui.RadioGroup(func() {
 		ui.Row().Style(mygostyle.Gap(10), mygostyle.Align(mygostyle.Stretch)).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, m := range modeRows() {
 				// TODO(mygo 1.0): ui.RadioBase takes a signal in 1.0, not a pointer: keep chosen in a *ui.Signal and pass it
 				modeS := siteSig(a, mode)
@@ -933,20 +872,16 @@ func (a *App) permissionsPage() {
 				m3Focus(it, p)
 				fg, subCol := p.OnSurface, p.OnSurfaceVariant
 				if m.id == mode {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					it.Style(mygostyle.Background(p.SecondaryContainer))
 					fg, subCol = p.OnSecondaryContainer, p.OnSecondaryContainer
 				} else {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					it.Style(mygostyle.Background(p.SurfaceContainerLow))
 				}
 				it.Children(func() {
 					ui.Row().Style(mygostyle.Gap(6), mygostyle.Align(mygostyle.Center)).Children(func() {
 						sym(m.icon, 16, fg)
-						// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(m.label).Style(mygostyle.FontSize(13.5), mygostyle.FontWeight(600), mygostyle.TextColor(fg))
 					})
-					// TODO(mygo 1.0): .TextColor(subCol) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(m.sub).Style(mygostyle.FontSize(12), mygostyle.LineHeight(1.45), mygostyle.TextColor(subCol))
 				})
 			}
@@ -955,9 +890,7 @@ func (a *App) permissionsPage() {
 	section(p, locales.AlwaysAllowed(), false)
 	group(p, func() {
 		r := rows{p: p}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(set.Rules) == 0 {
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.NoRules()).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.Padding(12, 16))
 		}
 		for i, rule := range set.Rules {
@@ -978,13 +911,10 @@ func (a *App) radioDot(on bool) {
 	p := a.p
 	dot := ui.Box().Style(mygostyle.Width(18), mygostyle.Height(18), mygostyle.Radius(9), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center))
 	if !on {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 		dot.Style(mygostyle.BorderWidth(1.5), mygostyle.BorderColor(p.Outline))
 		return
 	}
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 	dot.Style(mygostyle.Background(p.Primary)).Children(func() {
-		// TODO(mygo 1.0): .Background(p.OnPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(mygostyle.Width(6), mygostyle.Height(6), mygostyle.Radius(3), mygostyle.Background(p.OnPrimary))
 	})
 }
@@ -1036,19 +966,15 @@ func shortcuts(steers bool) []struct {
 
 func (a *App) shortcutsPage() {
 	p := a.p
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(mygostyle.Height(38), mygostyle.Margin(4, 0, 8, 0), mygostyle.Padding(0, 14), mygostyle.Gap(8), mygostyle.Radius(19), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Align(mygostyle.Center)).Children(func() {
 		sym("search", 15, p.OnSurfaceVariant)
 		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.keysQuery in a *ui.Signal and pass it
-		// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		a.textInput(&a.keysQuery).
 			Placeholder(locales.Search()).Key("keys-search").Label(locales.SearchShortcuts()).
 			Style(mygostyle.PlaceholderColor(p.OnSurfaceVariant), mygostyle.FontSize(13.5), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true), mygostyle.Grow(1), mygostyle.MinWidth(0))
 	})
 	q := strings.ToLower(strings.TrimSpace(a.keysQuery))
 	found := false
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, g := range shortcuts(a.settings().EnterSteers) {
 		var keys []struct{ label, key string }
 		for _, k := range g.keys {
@@ -1065,8 +991,6 @@ func (a *App) shortcutsPage() {
 			r := rows{p: p}
 			for _, k := range keys {
 				r.row("key:"+k.label, k.label, "", func() {
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(k.key).Style(mygostyle.Font("monospace"), mygostyle.FontSize(12), mygostyle.FontWeight(500), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.Background(p.SurfaceContainerHigh), mygostyle.Padding(3, 8), mygostyle.Radius(8), mygostyle.SingleLine(true))
 				})
 			}
@@ -1085,10 +1009,8 @@ func (a *App) picker(key, prefix, value string) ui.Element {
 	m3State(b, p, p.SurfaceContainerHigh, false)
 	b.Children(func() {
 		if prefix != "" {
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(prefix).Style(mygostyle.FontSize(12.5), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.SingleLine(true))
 		}
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(value).Style(mygostyle.FontSize(13), mygostyle.FontWeight(500), mygostyle.TextColor(p.OnSurface), mygostyle.SingleLine(true))
 		sym("selector", 12, p.OnSurfaceVariant)
 	})
@@ -1102,7 +1024,6 @@ func (a *App) pushButton(key, label string) ui.Element {
 	m3Focus(b, p)
 	m3State(b, p, p.SecondaryContainer, false)
 	b.Children(func() {
-		// TODO(mygo 1.0): .TextColor(p.OnSecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(mygostyle.FontSize(13), mygostyle.FontWeight(500), mygostyle.TextColor(p.OnSecondaryContainer), mygostyle.SingleLine(true))
 	})
 	return b

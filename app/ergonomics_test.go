@@ -429,7 +429,6 @@ func TestErgonomicsUnreadShortcutEditResendAndRewindDigits(t *testing.T) {
 	a.touch()
 
 	// 3. editAndResend puts prompt back in draft and sends MethodRewind(conversation).
-	// TODO(mygo 1.0): editAndResend reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 	a.editAndResend(2, "second prompt")
 	if a.draft != "second prompt" {
 		t.Fatalf("editAndResend draft = %q, want second prompt", a.draft)

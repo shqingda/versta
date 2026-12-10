@@ -143,7 +143,6 @@ func (a *App) agentsSection() {
 	p := a.p
 	a.ensureMCP()
 	list := a.agentInfos()
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, part := range []struct {
 		label string
 		items []proto.AgentInfo
@@ -156,7 +155,6 @@ func (a *App) agentsSection() {
 			r := rows{p: p}
 			for _, ag := range part.items {
 				r.row("agent:"+part.label+":"+ag.Name, agentLabel(ag.Name), agentNote(ag), func() {
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(agentSource(ag)).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Ellipsis("…"), s.MaxWidth(180))
 				})
 			}
@@ -198,7 +196,6 @@ func (a *App) formattersSection() {
 				if f.Disabled {
 					what = locales.SettingOff()
 				}
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(what).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 			})
 		}

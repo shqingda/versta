@@ -172,7 +172,6 @@ func (a *App) fold(steps []*client.Entry) {
 	add(count["git_status"]+count["git_diff"], locales.GitLooks)
 	key := "fold:" + steps[0].CallID
 	open := a.opened[key]
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.inWork && len(count) == 1 && count["read_file"] > 0 {
 		// In a finished turn's work, reads are a step naming the files.
 		var names []string
@@ -182,7 +181,6 @@ func (a *App) fold(steps []*client.Entry) {
 		row := ui.ButtonBase().Key(key).Style(s.Direction(s.Horizontal), s.Height(30), s.Padding(0, 8), s.Margin(0, -8), s.Gap(8), s.Radius(8), s.Align(s.Center)).Label(locales.Browse() + " " + strings.Join(names, " ")).Expanded(open)
 		m3Focus(row, p)
 		m3State(row, p, s.Transparent, false)
-		// TODO(mygo 1.0): this handler changes open, a.opened[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		row.OnClick(func() {
 			defer a.touch()
 			a.transcriptList().HoldPlace()
@@ -191,9 +189,7 @@ func (a *App) fold(steps []*client.Entry) {
 		})
 		row.Children(func() {
 			ui.Box().Style(s.Width(16), s.Align(s.Center), s.Justify(s.Center)).Children(func() { sym("file-search", 15, p.OnSurfaceVariant) })
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.Browse()).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.NoShrink(true))
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(strings.Join(names, " ")).Style(s.Font("monospace"), s.FontSize(12.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0)).PreserveSpaces()
 			ui.Spacer()
 			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
@@ -212,16 +208,11 @@ func (a *App) fold(steps []*client.Entry) {
 		})
 		row.Children(func() {
 			disclosureChevron(key, open, 12, p.OnSurfaceVariant)
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(strings.Join(parts, locales.ClauseSeparator())).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 			ui.Spacer()
 		})
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if open {
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		ui.Column().Style(a.enter(ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}, s.Opacity(0)), s.Margin(2, 0, 8, 0)).
 			Children(func() {
 				for _, e := range steps {

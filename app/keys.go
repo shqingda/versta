@@ -21,7 +21,6 @@ func (a *App) keys() {
 			a.keyRepeat = ev.Repeat
 		}
 	})
-	// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
 	ui.Shortcut(ui.Cmd, ui.KeyN, func() {
 		defer a.touch()
 		if !c.ShortcutRepeated() {

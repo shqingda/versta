@@ -128,8 +128,6 @@ func (a *App) rewindButton(e *client.Entry, shown bool) {
 	if shown || b.Focused() || a.rewind.open && a.rewind.seq == seq {
 		target = 1
 	}
-	// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	b.Style(reveal(target == 1))
 	m3State(b, p, s.Color{}, false)
 	b.Children(func() { sym("history", 14, p.OnSurfaceVariant) })
@@ -169,8 +167,6 @@ func (a *App) editResendButton(e *client.Entry, shown bool) {
 	if shown || b.Focused() {
 		target = 1
 	}
-	// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	b.Style(reveal(target == 1))
 	m3State(b, p, s.Color{}, false)
 	b.Children(func() { sym("pencil", 14, p.OnSurfaceVariant) })
@@ -228,14 +224,9 @@ func (a *App) rewindMenu() {
 		return
 	}
 	p := a.p
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	list := ui.Column().Key("rewind-menu").Style(a.enter(animFast, s.Opacity(0), s.Y(6), s.Scale(.985)), s.Margin(0, 8, 8, 8), s.Padding(6), s.Radius(16), s.Background(p.SurfaceContainerHigh))
 	elevation2(list, p)
 	list.Children(func() {
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.Rewind()).Style(s.FontSize(12), s.FontWeight(600), s.LetterSpacing(.18), s.TextColor(p.OnSurfaceVariant), s.Margin(6, 10, 2, 10))
 		a.scrollView().Style(s.MaxHeight(320)).Children(func() {
 			if w.step == "actions" {
@@ -243,24 +234,19 @@ func (a *App) rewindMenu() {
 				return
 			}
 			prompts := a.rewindPrompts()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(prompts) == 0 {
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.RewindEmpty()).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant), s.Padding(8, 10))
 				return
 			}
 			w.sel = min(w.sel, len(prompts)-1)
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, pr := range prompts {
 				row := ui.ButtonBase().Key("rewind:"+strings.TrimSpace(pr.text)).Style(s.Direction(s.Horizontal), s.Height(34), s.Padding(0, 10), s.Radius(10), s.Align(s.Center), s.Justify(s.Start)).Label(pr.text)
 				m3Focus(row, p)
 				fg, sub := p.OnSurface, p.OnSurfaceVariant
 				if i == w.sel {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					row.Style(s.Background(p.SecondaryContainer))
 					fg = p.OnSecondaryContainer
 					if w.scrollSel {
-						// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
 						row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 						w.scrollSel = false
 					}
@@ -268,14 +254,11 @@ func (a *App) rewindMenu() {
 					m3State(row, p, s.Color{}, false)
 				}
 				row.Children(func() {
-					// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(pr.text).Style(s.FontSize(13), s.TextColor(fg), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
 					if i < 9 {
-						// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(strconv.Itoa(i+1)).Style(s.FontSize(11), s.TextColor(sub), s.FontFeatures("tnum"), s.Margin(0, 0, 0, 8), s.NoShrink(true))
 					}
 				})
-				// TODO(mygo 1.0): this handler changes a.rewind.step, a.rewind.seq, a.rewind.prompt, a.rewind.sel, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				row.OnClick(func() {
 					defer a.touch()
 					a.rewind.step, a.rewind.seq, a.rewind.prompt, a.rewind.sel = "actions", pr.seq, pr.text, 0
@@ -293,19 +276,15 @@ func (a *App) rewindActionRows() {
 		return
 	}
 	w.sel = min(w.sel, len(acts)-1)
-	// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(w.prompt).Style(s.FontSize(12.5), s.TextColor(p.OnSurfaceVariant), s.Margin(2, 10, 4, 10), s.SingleLine(true), s.Ellipsis("…"))
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, act := range acts {
 		row := ui.ButtonBase().Key("rewind-act:"+act.action).Style(s.Direction(s.Horizontal), s.Height(34), s.Padding(0, 10), s.Radius(10), s.Align(s.Center), s.Justify(s.Start)).Label(act.label)
 		m3Focus(row, p)
 		fg, sub := p.OnSurface, p.OnSurfaceVariant
 		if i == w.sel {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			row.Style(s.Background(p.SecondaryContainer))
 			fg = p.OnSecondaryContainer
 			if w.scrollSel {
-				// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
 				row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 				w.scrollSel = false
 			}
@@ -313,10 +292,8 @@ func (a *App) rewindActionRows() {
 			m3State(row, p, s.Color{}, false)
 		}
 		row.Children(func() {
-			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(act.label).Style(s.FontSize(13), s.TextColor(fg), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 			if i < 9 {
-				// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(strconv.Itoa(i+1)).Style(s.FontSize(11), s.TextColor(sub), s.FontFeatures("tnum"), s.Margin(0, 0, 0, 8), s.NoShrink(true))
 			}
 		})
@@ -325,9 +302,7 @@ func (a *App) rewindActionRows() {
 			a.rewindDo(act.action)
 		})
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.rewindShell(w.seq) && len(acts) > 1 {
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.RewindShell()).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.Margin(4, 10, 4, 10))
 	}
 }

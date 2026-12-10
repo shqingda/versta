@@ -63,13 +63,11 @@ func (a *App) rail() {
 	p := a.p
 	active := a.activeNavPage()
 	topPad := float32(10)
-	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
 	if tb := c.TitleBar().Get(); tb.Left > 0 {
 		// Compact macOS traffic-light clearance matching FlClash.
 		topPad = max(tb.Height, 36)
 	}
 
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	wTarget := a.curRailWidth()
 	wF := a.animLive("rail-w", wTarget, animStandard, true)
 	w := wF()
@@ -78,8 +76,6 @@ func (a *App) rail() {
 		return max(0, min(1, (wF()-railWidth-24)/(railExpandedWidth-railWidth-24)))
 	}
 
-	// TODO(mygo 1.0): .Width(w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Key("nav-rail").Style(s.Width(wF), s.NoShrink(true), s.Height(s.Fill), s.Background(p.SurfaceContainer), s.Padding(0, 10, 14, 10), s.Gap(4), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		// Window drag / compact traffic-light clearance
 		ui.Box().Style(s.Width(s.Fill), s.Height(topPad), s.NoShrink(true)).DragWindow()
@@ -101,7 +97,6 @@ func (a *App) rail() {
 			m3Focus(toggle, p)
 			m3State(toggle, p, s.Transparent, false)
 			toggle.Children(func() { sym(toggleIcon, 21, p.OnSurfaceVariant) })
-			// TODO(mygo 1.0): this handler changes a.railExpanded, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			toggle.OnClick(func() {
 				defer a.touch()
 				a.railExpanded = !a.railExpanded
@@ -132,7 +127,6 @@ func (a *App) rail() {
 			a.setNavPage("settings")
 		})
 
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.C.Phase != client.Ready {
 			statusColor := p.Warning
 			statusText := locales.Connecting()
@@ -143,11 +137,9 @@ func (a *App) rail() {
 			ui.Row().Key("rail-status").Style(s.Width(s.Fill), s.Height(28), s.Padding(0, 8), s.Gap(8), s.Align(s.Center)).
 				Label(statusText).Tooltip(statusText).Children(func() {
 				ui.Box().Style(s.Width(40), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
-					// TODO(mygo 1.0): .Background(statusColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(statusColor))
 				})
 				if showLabels {
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(statusText).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Opacity(labelOp))
 				}
 			})
@@ -173,7 +165,6 @@ func (a *App) railRow(key, symbol, label, tip string, active, showLabels bool, l
 	})
 	btn.Children(func() {
 		if active {
-			// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(13), s.Width(3.5), s.Height(18), s.Radius(1.75), s.Background(p.Primary))
 		}
 		icCol, fg, weight := p.OnSurfaceVariant, p.OnSurfaceVariant, 450
@@ -185,7 +176,6 @@ func (a *App) railRow(key, symbol, label, tip string, active, showLabels bool, l
 			symHover(btn, symbol, 22, icCol, p.OnSurface)
 		})
 		if showLabels {
-			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Weight(weight)), s.TextColor(fg), s.GroupHover(s.TextColor(p.OnSurface)), s.Padding(0, 10, 0, 2), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Opacity(labelOp))
 		}
 	})

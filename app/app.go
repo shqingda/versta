@@ -24,8 +24,6 @@ import (
 	"github.com/shqingda/stratum/proto"
 )
 
-// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // App is the state of the window. Everything in it is touched on the UI
 // thread only: frames from the kernel come in through update.
 type App struct {
@@ -253,7 +251,6 @@ type palState struct {
 	filter string // "", "sessions", "actions", "files", "messages"
 }
 
-// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // searchState holds palette search query and message-jump state.
 type searchState struct {
 	query       string // the palette search query
@@ -262,7 +259,6 @@ type searchState struct {
 	searchInput Handle
 }
 
-// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // menuState holds composer/header/account popover menu and model-loading state.
 type menuState struct {
 	session                                                                                           string
@@ -489,7 +485,6 @@ func (a *App) frame() {
 	if isDark {
 		darkTarget = 1
 	}
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	themeMix := a.animTo("theme", darkTarget, animColor)
 	a.p = PaletteLerpBetween(lightP, darkP, themeMix)
 	if set.Theme != "" || themeMix != darkTarget {
@@ -502,7 +497,6 @@ func (a *App) frame() {
 	if z := textZoom(set.TextSize); c.Zoom() != z {
 		c.SetZoom(z)
 	}
-	// TODO(mygo 1.0): .Background(a.p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	c.Root().Style(mygostyle.Background(a.p.SurfaceContainer))
 
 	if a.needsLogin() {
@@ -530,7 +524,6 @@ func (a *App) frame() {
 	a.side.rvOpen = a.animLive("review", rvTarget, animStandard, true)()
 	a.side.rvTarget = rvTarget
 
-	// TODO(mygo 1.0): .Background(a.p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	shell := ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Stretch), mygostyle.Background(a.p.SurfaceContainer))
 	target := float32(1)
 	if a.side.noSide {
@@ -543,23 +536,16 @@ func (a *App) frame() {
 		a.rail()
 		stage := ui.Row().Key("stage").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Padding(8, 8, 8, 0), mygostyle.Align(mygostyle.Stretch))
 		stage.Children(func() {
-			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch activePage {
 			case "settings":
-				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-				// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-				// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 				ui.Box().Key("view-settings").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
 					Children(func() { a.settingsView() })
 				a.visibleSessions = a.sessionOrder()
 			case "automations":
-				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Key("view-automations").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
 					Children(func() { a.automationsView() })
 				a.visibleSessions = a.sessionOrder()
 			case "mcp":
-				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Key("view-extensions").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
 					Children(func() { a.extensionsView() })
 				a.visibleSessions = a.sessionOrder()
@@ -567,13 +553,11 @@ func (a *App) frame() {
 				sw := a.sideWidth()
 				if a.side.sideOpen > 0.001 || sideTarget > 0 {
 					_ = sw
-					// TODO(mygo 1.0): .Width(sideW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Row().Style(mygostyle.Width(func() float32 { a.lay.Get(); return float32(math.Round(float64(a.liveV("side") * a.sideWidth()))) }), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip)).
 						Children(func() { a.sidebar() })
 					if a.side.sideOpen > 0.99 && sideTarget == 1 {
 						a.splitHandle("split-side", func(dx float32) { a.resizeSide(dx) }, a.resetSideWidth)
 					} else {
-						// TODO(mygo 1.0): .Width(8 * a.side.sideOpen) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(mygostyle.Width(func() float32 { return 8 * a.liveV("side") }), mygostyle.NoShrink(true))
 					}
 				} else {
@@ -733,15 +717,12 @@ func (a *App) helloShown() bool {
 func (a *App) main() {
 	c := ui.Current()
 	p := a.p
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.rv.open && a.rv.maximized {
-		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Key("rv-max").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
 			a.reviewPanel()
 		})
 		return
 	}
-	// TODO(mygo 1.0): .Background(p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	sheet := ui.Column().Key("sheet").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(p.Surface), mygostyle.Overflow(mygostyle.Clip))
 	a.hero.sheet = a.lastBounds("sheet", sheet)
 	sheet.Children(func() {
@@ -753,22 +734,16 @@ func (a *App) main() {
 		a.findBar()
 		a.sideAskCard()
 	})
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.side.rvOpen > 0.001 || a.side.rvTarget > 0 {
 		rw := a.reviewWidth()
 		if a.side.rvOverlay {
-			// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 			w := c.Size().Get().Width
 			if w > 0 {
 				rw = min(rw, (w-a.curRailWidth()-16)*0.85)
 			}
-			// TODO(mygo 1.0): .Width(rw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			rvWrap := ui.Row().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Bottom(0), mygostyle.Right(0), mygostyle.Width(rw), mygostyle.ZIndex(20), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip))
 			elevation3(rvWrap, p)
 			if true {
-				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
 				rvWrap.Style(mygostyle.X(func() float32 { return (1 - a.liveV("review")) * 24 }), ui.LiveOpacity(func() float32 { return min(1, a.liveV("review")*1.35) }))
 			}
 			rvWrap.Children(func() {
@@ -778,14 +753,10 @@ func (a *App) main() {
 			if a.side.rvOpen > 0.99 && a.side.rvTarget == 1 {
 				a.splitHandle("split-review", func(dx float32) { a.resizeReview(dx) }, a.resetReviewWidth)
 			} else {
-				// TODO(mygo 1.0): .Width(8 * a.side.rvOpen) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(mygostyle.Width(func() float32 { return 8 * a.liveV("review") }), mygostyle.NoShrink(true))
 			}
-			// TODO(mygo 1.0): .Width(a.side.rvOpen * rw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			rvWrap := ui.Row().Style(mygostyle.Width(func() float32 { a.lay.Get(); return a.liveV("review") * a.reviewWidth() }), mygostyle.NoShrink(true), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip))
 			if true {
-				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
 				rvWrap.Style(mygostyle.X(func() float32 { return (1 - a.liveV("review")) * 12 }), ui.LiveOpacity(func() float32 { return min(1, a.liveV("review")*1.35) }))
 			}
 			rvWrap.Children(func() {
@@ -816,7 +787,6 @@ const minMain = 580
 // the window widens or the panel closes.
 func (a *App) fitPanel() {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w := c.Size().Get().Width
 	stageW := max(0, w-a.curRailWidth()-8)
 	if a.rv.open == a.side.panelWas && stageW == a.side.lastW {
@@ -840,7 +810,6 @@ func (a *App) fitPanel() {
 	a.side.rvOverlay = stageW < a.reviewWidth()+minMain+8
 }
 
-// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // transcriptList returns the scroll state for the active session.
 func (a *App) transcriptList() *ListState {
 	id := ""

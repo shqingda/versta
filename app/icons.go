@@ -42,7 +42,6 @@ func icon(name string) *ui.SVG {
 // that font size.
 func sym(name string, size float32, col style.Color) ui.Element {
 	sf, ok := sfNames[name]
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !ok {
 		return ui.Icon(icon(name)).Style(style.Width(size), style.Height(size), style.TextColor(col), style.NoShrink(true))
 	}

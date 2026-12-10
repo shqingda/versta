@@ -141,7 +141,6 @@ func (a *App) barButton(key, symbol, label string, children func()) ui.Element {
 	m3State(b, p, p.SurfaceContainerHigh, false)
 	b.Children(func() {
 		sym(symbol, 15, p.OnSurfaceVariant)
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
 		children()
 	})
@@ -168,14 +167,12 @@ func (a *App) workspaceCapsule(cur *proto.Session) {
 	m3State(b, p, base, false)
 	b.Children(func() {
 		sym("folder", 17, p.OnSurfaceVariant)
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 		sym("chevron-down", 12, p.OnSurfaceVariant)
 	})
 	b.PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 		menuText := func(it *ui.MenuItem, text string) *ui.MenuItem {
 			return it.Content(func(mc ui.MenuItemContent) {
-				// TODO(mygo 1.0): .TextColor(mc.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(text).Style(style.FontSize(13), style.TextColor(a.p.OnSurface), style.SingleLine(true))
 			})
 		}
@@ -250,10 +247,6 @@ func (a *App) workspaceCapsule(cur *proto.Session) {
 func (a *App) commitField() {
 	p := a.p
 	// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.commitMsg in a *ui.Signal and pass it
-	// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 	a.textInput(&a.commitMsg).Placeholder(strings.TrimSpace(a.C.Current.Title)).Ref(&a.commitInput.el).Label(locales.CommitMessage()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Height(32), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Padding(0, 12))
 }
 
@@ -264,7 +257,6 @@ func (a *App) commitGo() {
 	}
 	b := a.button("commit-go", locales.Commit(), "", true).Label(locales.CommitChanges())
 	b.Disabled(msg == "" || a.C.Workspace.Committing || a.C.Busy)
-	// TODO(mygo 1.0): this handler changes a.commitMsg, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	b.OnClick(func() {
 		defer a.touch()
 		cmds, err := a.C.Commit(msg)

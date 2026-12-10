@@ -74,7 +74,6 @@ func (a *App) sessionMenu(m *ui.Menu, s proto.Session) {
 			a.archive(s, true)
 		})
 	}
-	// TODO(mygo 1.0): this handler changes a.deleting, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	m.Item(locales.DeleteSession()).OnClick(func() {
 		defer a.touch()
 		a.deleting = s.ID
@@ -114,22 +113,15 @@ func (a *App) archivedToast() {
 		a.undone = undo{}
 		return
 	}
-	// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 	c.After(left, a.touch)
 	p := a.p
-	// TODO(mygo 1.0): .Background(p.InverseSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	ui.Row().Style(a.enter(ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0), style.Y(8)), style.Margin(0, 10, 8, 10), style.Height(38), style.Padding(0, 8, 0, 12), style.Gap(8), style.Radius(12), style.Background(p.InverseSurface), style.Align(style.Center)).Children(func() {
 		sym("archive", 14, p.InverseOnSurface)
-		// TODO(mygo 1.0): .TextColor(p.InverseOnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.ArchivedSession(u.title)).Style(style.FontSize(13), style.TextColor(p.InverseOnSurface), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 		undoBtn := ui.ButtonBase().Key("undo-archive").Style(style.Height(26), style.Padding(0, 10), style.Radius(8), style.Align(style.Center), style.Justify(style.Center)).
 			Label(locales.Undo()).Tooltip(locales.Undo() + "  ⌘Z")
 		m3Focus(undoBtn, p)
 		undoBtn.Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.InversePrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.Undo()).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.InversePrimary), style.SingleLine(true))
 		})
 		undoBtn.OnClick(func() {
@@ -176,7 +168,6 @@ func (a *App) toastPill() {
 		a.toast.text = ""
 		return
 	}
-	// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 	if a.toast.timed != t.at {
 		a.toast.timed = t.at
 		c.After(left, a.touch)
@@ -188,16 +179,11 @@ func (a *App) toastPill() {
 	}
 	p := a.p
 	ui.Row().Style(style.Position(style.Absolute), style.Top(barHeight+14), style.Left(0), style.Right(0), style.Justify(style.Center), style.ZIndex(40)).PassThrough(true).Children(func() {
-		// TODO(mygo 1.0): .Background(p.InverseSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		pill := ui.Row().Key("toast-hud").Style(a.enter(ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0), style.Y(-6)), style.Height(36), style.Padding(0, 16), style.Gap(8), style.Radius(12), style.Background(p.InverseSurface), style.Align(style.Center))
 		elevation2(pill, p).Children(func() {
 			if t.icon != "" {
 				sym(t.icon, 14, p.InversePrimary)
 			}
-			// TODO(mygo 1.0): .TextColor(p.InverseOnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(t.text).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.InverseOnSurface))
 		})
 	})
@@ -223,20 +209,12 @@ func (a *App) deleteDialog() {
 	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		backdrop.Style(style.Background(p.Scrim))
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		panel.Style(style.Width(400)).Style(style.Padding(24)).Style(style.Radius(28)).Style(style.Background(p.SurfaceContainerHigh)).Label(locales.DeleteTitle(title(s)))
 		elevation3(panel, p).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.DeleteTitle(title(s))).Style(style.FontSize(18), style.FontWeight(600), style.TextColor(p.OnSurface))
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.DeleteBody()).Style(style.FontSize(14), style.LineHeight(1.5), style.TextColor(p.OnSurfaceVariant), style.Margin(10, 0, 20, 0))
 			ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-				// TODO(mygo 1.0): this handler changes a.deleting, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				a.button("delete-cancel", locales.Cancel(), "esc", false).Ref(a.autoFocus()).OnClick(func() {
 					defer a.touch()
 					a.deleting = ""
@@ -263,20 +241,12 @@ func (a *App) removeProjectDialog() {
 	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		backdrop.Style(style.Background(p.Scrim))
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		panel.Style(style.Width(400)).Style(style.Padding(24)).Style(style.Radius(28)).Style(style.Background(p.SurfaceContainerHigh)).Label(head)
 		elevation3(panel, p).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(head).Style(style.FontSize(18), style.FontWeight(600), style.TextColor(p.OnSurface))
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.RemoveProjectBody(n)).Style(style.FontSize(14), style.LineHeight(1.5), style.TextColor(p.OnSurfaceVariant), style.Margin(10, 0, 20, 0))
 			ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
-				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				a.button("remove-cancel", locales.Cancel(), "esc", false).Ref(a.autoFocus()).OnClick(func() {
 					defer a.touch()
 					openS.Set(false)
@@ -307,8 +277,6 @@ func (a *App) rename(s proto.Session, in string) {
 func (a *App) renameInput(s proto.Session) ui.Element {
 	p := a.p
 	// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.renameDraft in a *ui.Signal and pass it
-	// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 	ti := a.textInput(&a.renameDraft)
 	in := ti.
 		OnTextKey(func(k ui.TextKey) bool {
@@ -386,7 +354,6 @@ func (a *App) markSeen() {
 	if a.keptUnread != "" && a.keptUnread != cur.ID {
 		a.keptUnread = ""
 	}
-	// TODO(mygo 1.0): c.WindowActive() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
 	if c.WindowActive().Get() && !a.C.Busy && len(a.C.Approvals) == 0 && a.keptUnread != cur.ID {
 		a.send(a.C.Seen(cur.ID))
 	}

@@ -66,7 +66,6 @@ func (a *App) attachPNG(b []byte) {
 	a.attached = append(a.attached, attachment{name: locales.PastedImage(), img: &llm.Image{MediaType: "image/png", Data: b}, thumb: thumb})
 }
 
-// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 // paste takes files or a picture on the clipboard as attachments; text
 // pastes as usual.
 func (a *App) paste() bool {
@@ -177,7 +176,6 @@ func (a *App) sentImages(e *client.Entry) {
 		a.thumbs = newLRU[string, ui.ImageSource](64)
 	}
 	ui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i := range e.Images {
 			key := fmt.Sprint(e.Key, ":", i)
 			src, ok := a.thumbs.Get(key)
@@ -192,7 +190,6 @@ func (a *App) sentImages(e *client.Entry) {
 			if h > 0 {
 				w = min(w*120/h, 240)
 			}
-			// TODO(mygo 1.0): .Size(w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Image(func() ui.ImageSource { return src }).Fit(ui.Cover).Key(i).Style(s.Width(w), s.Height(120), s.Radius(12))
 		}
 	})

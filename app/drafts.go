@@ -77,7 +77,6 @@ func (a *App) syncDraft() {
 		d.last, d.since = a.draft, c.Now()
 	}
 	if wait := draftPause - c.Now().Sub(d.since); wait > 0 {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(wait, a.touch)
 		return
 	}

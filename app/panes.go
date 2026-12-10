@@ -32,29 +32,19 @@ func (a *App) reviewTabs(files int) {
 			break
 		}
 	}
-	// TODO(mygo 1.0): .BorderColor(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Height(barHeight), style.NoShrink(true), style.Padding(0, 10, 0, 12), style.Gap(6), style.Align(style.Center), style.BorderColor(p.OutlineVariant), style.BorderWidth(0, 0, 1, 0)).DragWindow().Children(func() {
 		track := ui.Row().Key("rv-tabs").Style(style.Height(style.Fill), style.Align(style.Center))
 		if a.rv.maximized {
-			// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 			track.Style(style.Width(440)).Style(style.Shrink(1))
 		} else {
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 			track.Style(style.Grow(1)).Style(style.MinWidth(0))
 		}
 		trackW := track.Bounds().W
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 		pos := a.animLiveEl("tab-pos", float32(activeIdx), animStandard, false)
 		track.Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if trackW > 8 {
 				segW := trackW / float32(len(tabs))
 				indW := min(float32(36), max(float32(18), segW*0.55))
-				// TODO(mygo 1.0): .Left(pos*segW + (segW-indW)/2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Size(indW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Key("rv-ind").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(func() float32 { return pos()*segW + (segW-indW)/2 }), style.Width(indW), style.Height(3), style.Background(p.Primary), style.ZIndex(2), style.Radius(3, 3, 0, 0)).PassThrough(true)
 			}
 			for _, t := range tabs {
@@ -69,22 +59,16 @@ func (a *App) reviewTabs(files int) {
 				}
 				b.Group()
 				b.Children(func() {
-					// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(t.label).Style(style.FontSize(13.5), style.FontWeight(style.Weight(weight)), style.TextColor(fg), style.GroupHover(style.TextColor(p.OnSurface)), style.SingleLine(true))
 					if t.id == "" && files > 0 {
-						// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(style.Height(18), style.Padding(0, 6), style.Radius(9), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(fmt.Sprint(files)).Style(style.FontSize(11), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.FontFeatures("tnum"), style.SingleLine(true))
 						})
 					}
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if trackW <= 8 && on {
-						// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Box().Style(style.Position(style.Absolute), style.Bottom(0), style.Left(12), style.Right(12), style.Height(3), style.Background(p.Primary), style.Radius(3, 3, 0, 0))
 					}
 				})
-				// TODO(mygo 1.0): this handler changes a.rv.tab, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				b.OnClick(func() {
 					defer a.touch()
 					if t.id == "term" && a.rv.tab != "term" {
@@ -95,7 +79,6 @@ func (a *App) reviewTabs(files int) {
 				})
 			}
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.rv.maximized {
 			ui.Spacer()
 		}
@@ -105,12 +88,10 @@ func (a *App) reviewTabs(files int) {
 			tip = locales.RestorePane()
 			icon = "minimize-2"
 		}
-		// TODO(mygo 1.0): this handler changes a.rv.maximized, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		a.iconButtonSized("rv-maximize", icon, tip, 18).OnClick(func() {
 			defer a.touch()
 			a.rv.maximized = !a.rv.maximized
 		})
-		// TODO(mygo 1.0): this handler changes a.rv.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		a.iconButtonSized("rv-close", "x", locales.HideChanges(), 18).OnClick(func() {
 			defer a.touch()
 			a.rv.open = false
@@ -162,11 +143,8 @@ func (a *App) planPane() {
 			if title == "" {
 				title = locales.Plan()
 			}
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(title).Style(style.FontSize(15), style.FontWeight(600), style.TextColor(p.OnSurface), style.Margin(0, 0, 4, 0))
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.PlanProgress(len(pl.Steps), done)).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.Margin(0, 0, 14, 0))
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, s := range pl.Steps {
 				ui.Row().Style(style.Gap(10), style.Padding(8, 0)).Children(func() {
 					box := ui.Box().Style(style.Width(18), style.Height(18), style.Radius(6), style.NoShrink(true), style.Margin(1, 0, 0, 0), style.Align(style.Center), style.Justify(style.Center))
@@ -174,24 +152,17 @@ func (a *App) planPane() {
 					switch s.Status {
 					case "done":
 						fg = p.OnSurfaceVariant
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						box.Style(style.Background(p.Primary)).Children(func() { sym("check", 12, p.OnPrimary) })
 					case "in_progress":
-						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						box.Style(style.Background(p.PrimaryContainer)).Style(style.BorderWidth(1.5), style.BorderColor(p.Primary)).Children(func() {
-							// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Box().Style(style.Width(6), style.Height(6), style.Radius(2), style.Background(p.Primary))
 						})
 					default:
-						// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 						box.Style(style.BorderWidth(1.5), style.BorderColor(p.Outline))
 					}
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(s.Step).Style(style.FontSize(14), style.LineHeight(1.45), style.TextColor(fg))
 						if s.Note != "" {
-							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(s.Note).Style(style.FontSize(13), style.LineHeight(1.45), style.TextColor(p.OnSurfaceVariant))
 						}
 					})
@@ -212,13 +183,11 @@ func (a *App) filesPane() {
 		a.reviewNote(locales.NoOpenSession())
 		return
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.pierre.wv != nil {
 		a.syncPierre("files", nil)
 		ui.WebView(a.pierre.wv).Style(style.Grow(1))
 		return
 	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w := c.Size().Get().Width
 	split := (a.rv.maximized || a.reviewWidth() >= 560) && w >= 640
 	if !split && a.rv.previewPath != "" {
@@ -297,7 +266,6 @@ func (a *App) filesPane() {
 							}))
 							row.Children(func() {
 								sym(icon, 15, p.OnSurfaceVariant)
-								// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 								ui.Text(f).Style(style.Font("monospace"), style.FontSize(13), style.TextColor(p.OnSurface), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 							})
 							// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
@@ -327,13 +295,11 @@ func (a *App) filesPane() {
 	}
 	ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if a.rv.previewPath != "" {
 				a.filePreviewView(cur.Cwd, true)
 			} else {
 				ui.Row().Style(style.Height(38), style.NoShrink(true), style.Padding(0, 10), style.Align(style.Center)).Children(func() {
 					ui.Spacer()
-					// TODO(mygo 1.0): this handler changes a.rv.treeHidden, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 					a.iconPill("fp-tree-toggle", "layout-sidebar-right", locales.ToggleWorkspaceTree()).Style(style.Width(28), style.Height(28)).OnClick(func() {
 						defer a.touch()
 						a.rv.treeHidden = !a.rv.treeHidden
@@ -342,9 +308,7 @@ func (a *App) filesPane() {
 				emptyState(p, "file-text", locales.SelectFileToPreview(), "", nil)
 			}
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !a.rv.treeHidden {
-			// TODO(mygo 1.0): .BorderColor(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Width(244), style.NoShrink(true), style.BorderColor(p.OutlineVariant), style.BorderWidth(0, 0, 0, 1)).Children(func() {
 				renderTree()
 			})

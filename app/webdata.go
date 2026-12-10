@@ -212,15 +212,9 @@ func (a *App) clearWebDialog() {
 	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
 	openS := a.openSig(&open)
 	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		backdrop.Style(style.Background(p.Scrim))
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		panel.Style(style.Width(420)).Style(style.Padding(24)).Style(style.Radius(28)).Style(style.Background(p.SurfaceContainerHigh)).Label(locales.ClearWebTitle())
 		elevation3(panel, p).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.ClearWebTitle()).Style(style.FontSize(20), style.FontWeight(500), style.TextColor(p.OnSurface))
 			ui.Column().Style(style.Gap(10), style.Margin(16, 0, 12, 0)).Children(func() {
 				for _, k := range []struct {
@@ -247,27 +241,21 @@ func (a *App) clearWebDialog() {
 					row.Children(func() {
 						box := ui.Box().Style(style.Width(18), style.Height(18), style.NoShrink(true), style.Radius(4), style.Margin(1, 0, 0, 0), style.Align(style.Center), style.Justify(style.Center))
 						if on {
-							// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 							box.Style(style.Background(p.Primary)).Children(func() { sym("check", 12, p.OnPrimary) })
 						} else {
-							// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
 							box.Style(style.BorderWidth(1.5), style.BorderColor(p.OnSurfaceVariant))
 						}
 						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
-							// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(k.label).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface))
-							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(k.at).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(p.OnSurfaceVariant))
 						})
 					})
 				}
 			})
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.CantUndo()).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.Margin(0, 0, 16, 0))
 			ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
 				cancel := a.button("clear-web-cancel", locales.Cancel(), "esc", false)
 				cancel.Ref(a.autoFocus())
-				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				cancel.OnClick(func() {
 					defer a.touch()
 					openS.Set(false)
@@ -377,12 +365,10 @@ func (a *App) webMoreMenu() {
 			a.askClearWeb()
 		})
 		m.Separator()
-		// TODO(mygo 1.0): this handler changes a.downloadsOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		m.Item(locales.Downloads()).ID("web-downloads").OnClick(func() {
 			defer a.touch()
 			a.downloadsOpen = true
 		})
-		// TODO(mygo 1.0): this handler changes a.settingsPage, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		m.Item(locales.BrowserSettings() + "…").ID("web-settings").OnClick(func() {
 			defer a.touch()
 			a.openSettings()
@@ -636,7 +622,6 @@ func (a *App) placeDownload(d *webDownload) {
 	}
 	staged, name := d.staged, d.name
 	run := func() {
-		// TODO(mygo 1.0): ask reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 		to, err := ask(name, dir)
 		if err == nil && to != "" {
 			err = moveFile(staged, to)
@@ -730,7 +715,6 @@ func (a *App) downloadsButton() {
 		col = p.Primary
 	}
 	bt.Children(func() { sym("download", 16, col) })
-	// TODO(mygo 1.0): this handler changes a.downloadsOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 	bt.OnClick(func() {
 		defer a.touch()
 		a.downloadsOpen = !a.downloadsOpen
@@ -742,7 +726,6 @@ func (a *App) downloadsButton() {
 			elevation2(panel, p)
 			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 				ui.Row().Style(style.Padding(4, 6, 6, 8), style.Align(style.Center)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(locales.Downloads()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface))
 					ui.Spacer()
 					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
@@ -751,9 +734,7 @@ func (a *App) downloadsButton() {
 						a.webDownloads = slices.DeleteFunc(a.webDownloads, func(d *webDownload) bool { return d.done && d.staged == "" })
 					}
 				})
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if len(a.webDownloads) == 0 {
-					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(locales.NoDownloads()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.Padding(10, 8, 14, 8))
 					return
 				}
@@ -793,9 +774,7 @@ func (a *App) downloadRow(d *webDownload) {
 	row.Children(func() {
 		sym("file", 18, p.OnSurfaceVariant)
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(d.name).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"))
-			// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(status).Style(style.FontSize(11.5), style.TextColor(col), style.SingleLine(true), style.Ellipsis("…"))
 		})
 	})
@@ -837,13 +816,11 @@ func (a *App) browserSettingsPage() {
 	ui.SearchField(a.strSig(&a.historyQuery)).OnChange(a.touchText).Placeholder(locales.SearchHistory()).Label(locales.SearchHistory()).Style(style.Margin(0, 0, 8, 0))
 	visits := a.historyMatches(a.historyQuery, 200)
 	group(p, func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(visits) == 0 {
 			empty := locales.NoHistory()
 			if strings.TrimSpace(a.historyQuery) != "" {
 				empty = locales.NoHistoryFound()
 			}
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(empty).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.Padding(14, 12))
 			return
 		}
@@ -933,9 +910,7 @@ func (a *App) historyRow(r *rows, v webVisit) {
 	row.Children(func() {
 		sym("world", 16, p.OnSurfaceVariant)
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(title).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"))
-			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(shortHost(v.URL)+" · "+ago(a.now(), v.At)).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 		})
 		x := ui.ButtonBase().Key("visit-remove:"+v.URL).Style(style.Width(28), style.Height(28), style.Radius(14), style.Align(style.Center), style.Justify(style.Center)).
@@ -946,7 +921,6 @@ func (a *App) historyRow(r *rows, v webVisit) {
 		m3Focus(x, p)
 		m3State(x, p, style.Color{}, false)
 		x.Children(func() { sym("x", 14, p.OnSurfaceVariant) })
-		// TODO(mygo 1.0): this handler changes removed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		x.OnClick(func() {
 			defer a.touch()
 			a.removeVisits(v.URL)
@@ -1000,7 +974,6 @@ func (a *App) suggestionList(field ui.Element, text string, sugg []webVisit) str
 					}
 					row := ui.ButtonBase().Key("suggest:"+v.URL).Style(style.Direction(style.Horizontal), style.Width(style.Fill), style.Height(40), style.Padding(0, 10), style.Gap(10), style.Radius(10), style.Align(style.Center)).Label(title).KeepFocus()
 					if i == a.webSuggest {
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						row.Style(style.Background(p.SecondaryContainer))
 					} else {
 						m3State(row, p, style.Color{}, false)
@@ -1012,13 +985,10 @@ func (a *App) suggestionList(field ui.Element, text string, sugg []webVisit) str
 						}
 						sym("history", 15, sub)
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-							// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true), style.Ellipsis("…"))
-							// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 							ui.Text(v.URL).Style(style.FontSize(11.5), style.TextColor(sub), style.SingleLine(true), style.Ellipsis("…"))
 						})
 					})
-					// TODO(mygo 1.0): this handler changes picked, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 					row.OnClick(func() {
 						defer a.touch()
 						a.webPicked = v.URL

@@ -47,24 +47,15 @@ func (a *App) dock() {
 	a.rewindMenu()
 	a.mentionMenu()
 	a.slashMenu()
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(a.C.Queued) > 0 {
-		// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Margin(0, 18, -1, 18), s.Background(p.SurfaceContainer), s.Overflow(s.Clip), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: easeStandard}, Size: true}), s.Radius(16, 16, 0, 0)).
 			Children(func() { a.queue() })
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.err != "" {
-		// TODO(mygo 1.0): .Background(p.ErrorContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		ui.Row().Key("composer-err").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, s.Opacity(0), s.Y(4)), s.Gap(6), s.Margin(0, 0, 8, 0), s.Padding(6, 12), s.Radius(10), s.Background(p.ErrorContainer), s.Justify(s.Center), s.Align(s.Center)).
 			Children(func() {
 				sym("alert-circle", 14, p.OnErrorContainer)
-				// TODO(mygo 1.0): .TextColor(p.OnErrorContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(a.err).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnErrorContainer), s.MinWidth(0)).Selectable()
-				// TODO(mygo 1.0): this handler changes a.err, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 				a.iconPill("dismiss-error", "x", locales.Close()).Style(s.Width(24), s.Height(24)).OnClick(func() {
 					defer a.touch()
 					a.err = ""
@@ -76,15 +67,9 @@ func (a *App) dock() {
 
 func (a *App) queue() {
 	p := a.p
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, q := range a.C.Queued {
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		row := ui.Row().Key("q:"+q.ID).Style(a.enter(ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, s.Opacity(0), s.Y(10)), s.Height(36), s.Padding(0, 6, 0, 12), s.Gap(8), s.Align(s.Center))
 		if i > 0 {
-			// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 			row.Style(s.BorderWidth(1, 0, 0, 0)).Style(s.BorderColor(p.OutlineVariant))
 		}
 		row.Children(func() {
@@ -106,7 +91,6 @@ func (a *App) queue() {
 					hov = p.OnSurface
 					words.Group()
 				}
-				// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(client.QueuedLabel(q)).Style(s.FontSize(13.5), s.TextColor(col), s.GroupHover(s.TextColor(hov)), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0))
 			})
 			words.OnClick(func() {
@@ -118,7 +102,6 @@ func (a *App) queue() {
 			})
 			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 			if q.Steer {
-				// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.SteerSoon()).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(p.Primary), s.SingleLine(true), s.NoShrink(true))
 			} else if a.clicked(a.textButton("now:"+q.ID, locales.SendNow())) {
 				a.do(a.C.SendNow(q.ID))
@@ -137,7 +120,6 @@ func (a *App) box() {
 	if p.Dark {
 		dockBg = p.SurfaceContainerHigh
 	}
-	// TODO(mygo 1.0): .Background(dockBg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	box := ui.Column().Style(s.Radius(22), s.Background(dockBg), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, Colors: true}))
 	box.OnFileDrop(func(files []string) {
 		a.dragOver = false
@@ -168,9 +150,7 @@ func (a *App) attachedRow() {
 			if !has {
 				return
 			}
-			// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Wrap(true), s.Gap(6), s.Padding(10, 16, 10, 16), s.Align(s.Center), s.BorderColor(p.OutlineVariant.Alpha(.20)), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.Attached()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Margin(0, 2, 0, 0))
 				a.sessionTokens()
 				a.attachmentTokens()
@@ -182,7 +162,6 @@ func (a *App) attachedRow() {
 func (a *App) token(key, icon string, thumb ui.ImageSource, label string) ui.Element {
 	p := a.p
 	var rm ui.Element
-	// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Key(key).Style(s.Height(26), s.Padding(0, 2, 0, 8), s.Gap(5), s.Radius(10), s.Background(p.SurfaceContainerHighest), s.Align(s.Center), s.MaxWidth(240)).Children(func() {
 		switch {
 		case thumb != nil:
@@ -192,7 +171,6 @@ func (a *App) token(key, icon string, thumb ui.ImageSource, label string) ui.Ele
 		case icon != "":
 			sym(icon, 13, p.OnSurfaceVariant)
 		}
-		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1))
 		rm = ui.ButtonBase().Key(key+":x").Style(s.Width(22), s.Height(22), s.Radius(6), s.Align(s.Center), s.Justify(s.Center)).KeepFocus().Label(locales.AttachRemove(label))
 		m3Focus(rm, p)
@@ -202,13 +180,11 @@ func (a *App) token(key, icon string, thumb ui.ImageSource, label string) ui.Ele
 	return rm
 }
 
-// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 func (a *App) words(dragOver bool) {
 	p := a.p
 	if dragOver {
 		ui.Row().Style(s.Gap(6), s.Padding(2, 4, 8, 4), s.Align(s.Center)).Children(func() {
 			sym("plus", 15, p.Primary)
-			// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.DropToAttach()).Style(s.FontSize(13), s.FontWeight(600), s.TextColor(p.Primary))
 		})
 	}
@@ -218,7 +194,6 @@ func (a *App) words(dragOver bool) {
 	sug := a.activeSuggestion()
 	ui.Row().Style(s.Align(s.Start), s.Gap(8)).Children(func() {
 		// TODO(mygo 1.0): ui.TextAreaBase takes a signal in 1.0, not a pointer: keep a.draft in a *ui.Signal and pass it
-		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 		area := ui.TextAreaBase(a.strSig(&a.draft))
 		// The area is made again with the window: it takes the caret
 		// where the last one had it, unless the app moves it.
@@ -247,18 +222,14 @@ func (a *App) words(dragOver bool) {
 		el := area.Style(s.Grow(1), s.MinWidth(0), s.Padding(2, 2, 10, 2), s.PlaceholderColor(p.OnSurfaceVariant), s.TextColor(p.OnSurface), s.FontSize(14), s.LineHeight(1.5)).
 			Ref(a.autoFocus(&a.composerInput))
 		a.hero.words = a.lastBounds("words", el)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if sug != "" {
-			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			sb := ui.ButtonBase().Key("accept-sug").Style(s.Height(24), s.Padding(0, 8), s.Margin(2, 0, 0, 0), s.Radius(8), s.Background(p.SurfaceContainerHigh), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).
 				Label(locales.AcceptSuggestion()).Tooltip(locales.AcceptSuggestion())
 			m3Focus(sb, p)
 			m3State(sb, p, p.SurfaceContainerHigh, false)
 			sb.Children(func() {
-				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("⇥ Tab").Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 			})
-			// TODO(mygo 1.0): this handler changes a.draft, a.toEnd, a.C.Suggestion, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 			sb.OnClick(func() {
 				defer a.touch()
 				a.draft, a.toEnd, a.C.Suggestion = sug, true, ""
@@ -266,17 +237,13 @@ func (a *App) words(dragOver bool) {
 			})
 		}
 	})
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if _, ok := a.command(); ok {
 		ui.Row().Style(s.Height(26), s.Gap(6), s.Align(s.Center), s.Padding(0, 2), s.NoShrink(true)).Children(func() {
 			sym("terminal-2", 14, p.Primary)
-			// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.RunsInTerminal()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.Primary), s.SingleLine(true))
 		})
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.noImages() {
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.NoImageSupport()).Style(s.FontSize(12.5), s.TextColor(p.OnSurfaceVariant), s.Margin(0, 0, 4, 2))
 	}
 	cur := a.C.Current
@@ -407,7 +374,6 @@ func (a *App) pill(key, symbol, label string, chevron bool) ui.Element {
 		if symbol != "" {
 			sym(symbol, 15, p.OnSurfaceVariant)
 		}
-		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(13.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		if chevron {
 			sym("chevron-down", 12, p.OnSurfaceVariant)
@@ -422,9 +388,6 @@ func (a *App) goButton() {
 	b := ui.ButtonBase().Key("go").Style(s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.Margin(0, 0, 0, 4), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, Colors: true})).KeepFocus()
 	m3Focus(b, p)
 	glyph := func(stop bool, fg s.Color) {
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		ui.Box().Style(a.enterAs(stop, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, s.Opacity(0), s.Scale(.6)), s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).
 			Key(stop).Children(func() {
 			if stop {
@@ -434,14 +397,12 @@ func (a *App) goButton() {
 			}
 		})
 	}
-	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case a.C.Busy && !a.ready():
 		bg := p.ErrorContainer
 		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hov, prs := bg.MixOklab(p.OnErrorContainer, .08), bg.MixOklab(p.OnErrorContainer, .12)
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Label(locales.Stop()).Tooltip(locales.StopEsc()).Style(s.Background(bg), s.Hover(s.Background(hov)), s.Pressed(s.Background(prs))).Children(func() {
 			glyph(true, p.OnErrorContainer)
 			if len(a.C.Approvals) == 0 {
@@ -453,7 +414,6 @@ func (a *App) goButton() {
 			a.do(a.C.Cancel())
 		})
 	case !a.ready() || !a.C.CanAct():
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Label(locales.Send()).Style(s.Background(p.SurfaceContainerHighest)).Children(func() {
 			glyph(false, p.OnSurfaceVariant.Alpha(.55))
 		})
@@ -462,7 +422,6 @@ func (a *App) goButton() {
 		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		hov, prs := bg.MixOklab(p.OnPrimary, .08), bg.MixOklab(p.OnPrimary, .14)
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Label(locales.Send()).Style(s.Background(bg), s.Hover(s.Background(hov)), s.Pressed(s.Background(prs))).Children(func() { glyph(false, p.OnPrimary) })
 		b.OnClick(func() {
 			defer a.touch()
@@ -477,7 +436,6 @@ func (a *App) textButton(key, label string) ui.Element {
 	m3Focus(b, p)
 	m3State(b, p, s.Transparent, false)
 	b.Children(func() {
-		// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.Primary), s.SingleLine(true))
 	})
 	return b
