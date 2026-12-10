@@ -5,17 +5,19 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/locales"
 )
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // find is ⌘F: the rows of the session that hold some words, one at a
 // time.
 type find struct {
 	on         bool
 	query      string
-	input      ui.Handle
+	input      Handle
 	hits       []int // rows of the transcript, in order
 	at         int   // the hit shown
 	move       bool  // scroll to it next frame
@@ -29,9 +31,9 @@ type findLower struct {
 	text, detail, output       string
 }
 
-func (a *App) openFind(c *ui.Context) {
+func (a *App) openFind() {
 	a.find.on, a.find.move = true, true
-	a.find.input.Focus(c)
+	a.find.input.Focus()
 }
 
 func (a *App) closeFind() {
@@ -113,7 +115,7 @@ func (a *App) findIn(items []item) {
 		case it.fold != nil:
 			a.opened["fold:"+it.fold[0].CallID] = true
 		}
-		a.transcriptList().ScrollTo(i, ui.Center)
+		a.transcriptList().ScrollTo(i, style.Center)
 	}
 }
 
@@ -133,47 +135,60 @@ func (a *App) findStep(by int) {
 }
 
 // findBar floats at the top right of the transcript.
-func (a *App) findBar(c *ui.Context) {
+func (a *App) findBar() {
 	f := &a.find
 	if !f.on {
 		return
 	}
 	p := a.p
-	bar := ui.Row(c.Key("find-bar")).Absolute().Top(sheetBar+6).Right(20).Width(320).Height(40).Padding(0, 6, 0, 14).Gap(6).Radius(20).Background(p.SurfaceContainerHigh).AlignItems(ui.Center).
-		Transition(ui.ElementTransition{Enter: &ui.Motion{Y: -6, Scale: .98, Opacity: 0}, Animation: &animFast})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+	bar := ui.Row().Key("find-bar").Style(a.enter(animFast, style.Opacity(0), style.Y(-6), style.Scale(.98)), style.Position(style.Absolute), style.Top(sheetBar+6), style.Right(20), style.Width(320), style.Height(40), style.Padding(0, 6, 0, 14), style.Gap(6), style.Radius(20), style.Background(p.SurfaceContainerHigh), style.Align(style.Center))
 	elevation2(bar, p)
 	bar.Children(func() {
-		sym(c, "search", 15, p.OnSurfaceVariant)
-		ui.TextInputBase(c, &f.query).Bind(&f.input).Label(locales.FindInSession()).Placeholder(locales.FindInSession()).PlaceholderColor(p.OnSurfaceVariant).
-			FontSize(13.5).TextColor(p.OnSurface).Grow(1).MinWidth(0).SingleLine().AutoFocus().OnTextKey(func(k ui.TextKey) bool {
-			f.query = k.Text()
-			switch {
-			case k.Key == ui.KeyEnter && k.Mods == 0, k.Key == ui.KeyDown && k.Mods == 0:
-				a.findStep(1)
-			case k.Key == ui.KeyEnter && k.Mods == ui.Shift, k.Key == ui.KeyUp && k.Mods == 0:
-				a.findStep(-1)
-			default:
-				return false
-			}
-			return true
-		})
+		sym("search", 15, p.OnSurfaceVariant)
+		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep f.query in a *ui.Signal and pass it
+		// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		a.textInput(&f.query).Placeholder(locales.FindInSession()).
+			OnTextKey(func(k ui.TextKey) bool {
+				f.query = k.Text()
+				switch {
+				case k.Key == ui.KeyEnter && k.Mods == 0, k.Key == ui.KeyDown && k.Mods == 0:
+					a.findStep(1)
+				case k.Key == ui.KeyEnter && k.Mods == ui.Shift, k.Key == ui.KeyUp && k.Mods == 0:
+					a.findStep(-1)
+				default:
+					return false
+				}
+				return true
+			}).Label(locales.FindInSession()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Ref(a.autoFocus())
+
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if strings.TrimSpace(f.query) != "" {
 			n := fmt.Sprintf("%d/%d", min(f.at+1, len(f.hits)), len(f.hits))
 			col := p.OnSurfaceVariant
 			if len(f.hits) == 0 {
 				col = p.Minus
 			}
-			ui.Text(c, n).FontSize(12.5).TextColor(col).SingleLine().Shrink(0)
+			// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(n).Style(style.FontSize(12.5), style.TextColor(col), style.SingleLine(true), style.NoShrink(true))
 		}
-		if a.iconPill(c, "find-up", "chevron-up", locales.FindPrevious()).Disabled(len(f.hits) == 0).Clicked() {
+		a.iconPill("find-up", "chevron-up", locales.FindPrevious()).Disabled(len(f.hits) == 0).OnClick(func() {
+			defer a.touch()
 			a.findStep(-1)
-		}
-		if a.iconPill(c, "find-down", "chevron-down", locales.FindNext()).Disabled(len(f.hits) == 0).Clicked() {
+		})
+		a.iconPill("find-down", "chevron-down", locales.FindNext()).Disabled(len(f.hits) == 0).OnClick(func() {
+			defer a.touch()
 			a.findStep(1)
-		}
-		if a.iconPill(c, "find-close", "x", locales.CloseFind()).Clicked() {
+		})
+		a.iconPill("find-close", "x", locales.CloseFind()).OnClick(func() {
+			defer a.touch()
 			a.closeFind()
-		}
+		})
 	})
 }
 

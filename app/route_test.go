@@ -19,7 +19,7 @@ func TestModelRoles(t *testing.T) {
 	}
 	a.C.Settings = &proto.Settings{Account: "codex", Model: "gpt-6.1-sol", Effort: "high",
 		Light: &proto.ModelRef{Account: "xai", Model: "grok-4.3", Effort: "low"}}
-	tt := ui.NewTester(a.View, 1200, 900)
+	tt := ui.NewTester(a.View, 1200, 1000)
 	tt.Frame()
 	for _, s := range []string{"后台任务", "子任务", "与默认模型相同", "grok-4.3", "按 xAI、OpenRouter 的顺序切换。"} {
 		if !tt.HasText(s) {

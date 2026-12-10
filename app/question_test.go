@@ -12,6 +12,7 @@ func TestQuestion(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
 	a.C.Entries = a.C.Entries[:len(a.C.Entries)-1]
+	a.touch()
 	args, _ := json.Marshal(map[string]any{"question": "README 的示例也一起改吗？", "options": []string{"一起改", "只修代码"}})
 	ask := func(id string) {
 		a.C.Approvals = []proto.Approval{{ID: id, Tool: "ask_user", Kind: "question", Args: args,
@@ -19,6 +20,7 @@ func TestQuestion(t *testing.T) {
 	}
 	ask("q1")
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	answered := func() proto.ApprovalAnswer {
 		t.Helper()
 		for {
@@ -52,6 +54,7 @@ func TestQuestion(t *testing.T) {
 	ask("q2")
 	tt.Frame()
 	a.draft = "先别动 README"
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	if ans := answered(); ans.ApprovalID != "q2" || ans.Text != "先别动 README" || a.draft != "" {

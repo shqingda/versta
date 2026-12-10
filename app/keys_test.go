@@ -48,12 +48,15 @@ func TestTask8SessionShortcuts(t *testing.T) {
 		t.Run(fmt.Sprint(i+1), func(t *testing.T) {
 			a := task8App()
 			a.C.Sessions = nil
+			a.touch()
 			for j := range 10 {
 				folder := []string{"a", "b"}[j%2]
 				a.C.Sessions = append(a.C.Sessions, proto.Session{ID: fmt.Sprint(j + 1), Title: "会话" + fmt.Sprint(j+1), Cwd: "/work/" + folder})
+				a.touch()
 			}
 			a.C.Current = &a.C.Sessions[5] // ID "6", at index 7 in sidebar order
 			a.C.Approvals = []proto.Approval{{ID: "oldest", Tool: "shell"}}
+			a.touch()
 			tt := task8Tester(a, false)
 			tt.Key(ui.Cmd, key)
 			if i == 7 {
@@ -95,6 +98,7 @@ func TestTask8ApprovalShortcuts(t *testing.T) {
 			a := task8App()
 			a.C.Busy = true
 			a.C.Approvals = []proto.Approval{{ID: "first", Tool: "shell", Rule: goTest}, {ID: "second", Tool: "write_file"}, {ID: "third", Tool: "edit_file"}}
+			a.touch()
 			tt := task8Tester(a, false)
 			tt.Key(tc.mods, tc.key)
 			var answer proto.ApprovalAnswer
@@ -115,6 +119,7 @@ func TestTask8ComposerConflicts(t *testing.T) {
 	a := task8App()
 	a.C.Busy = true
 	a.C.Approvals = []proto.Approval{{ID: "oldest", Tool: "shell", Rule: goTest}}
+	a.touch()
 	tt := task8Tester(a, false)
 	// Words written while a call waits decline it and say why.
 	tt.Type("别跑这个")
@@ -144,6 +149,7 @@ func TestTask8SearchAndMenuKeepTheirKeys(t *testing.T) {
 	a := task8App()
 	a.C.Busy = true
 	a.C.Approvals = []proto.Approval{{ID: "first", Tool: "shell"}}
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("没有这个")
@@ -153,7 +159,7 @@ func TestTask8SearchAndMenuKeepTheirKeys(t *testing.T) {
 	task8NoCommand(t, a)
 	task8Click(t, tt, "手动")
 	tt.Key(0, ui.KeyEscape)
-	if len(tt.Menu()) != 0 {
+	if len(menuItems(tt)) != 0 {
 		t.Fatal("Escape did not close the mode menu")
 	}
 	task8NoCommand(t, a)
@@ -168,6 +174,7 @@ func TestTask8EscapeStopsWithoutApproval(t *testing.T) {
 	for _, draft := range []string{"", "保留输入"} {
 		a := task8App()
 		a.C.Busy = true
+		a.touch()
 		tt := task8Tester(a, false)
 		tt.Type(draft)
 		tt.Key(0, ui.KeyEscape)
@@ -184,6 +191,7 @@ func TestTask8ApprovalHints(t *testing.T) {
 		a := task8App()
 		a.C.Entries = nil
 		a.C.Approvals = []proto.Approval{{ID: "first", Tool: "shell", Command: "go test ./...", Rule: goTest}, {ID: "second", Tool: "write_file", Paths: []string{"notes.txt"}}}
+		a.touch()
 		tt := task8Tester(a, dark)
 		appearance := map[bool]string{false: "light", true: "dark"}[dark]
 		texts := strings.Join(tt.Texts(), "|")
@@ -210,6 +218,7 @@ func TestTask8HeldApprovalKeyDoesNotAnswerNext(t *testing.T) {
 				a := task8App()
 				a.C.Busy = true
 				a.C.Approvals = []proto.Approval{{ID: "first", Tool: "shell", Rule: goTest}, {ID: "second", Tool: "write_file"}}
+				a.touch()
 				var tt *ui.Tester
 				if composerFocus {
 					tt = task8Tester(a, false)
@@ -218,13 +227,14 @@ func TestTask8HeldApprovalKeyDoesNotAnswerNext(t *testing.T) {
 					tt = ui.NewTester(a.keys, 1200, 780)
 				}
 				tt.HoldModifiers(key.mods)
-				tt.KeyDown(key.key)
+				tt.KeyPress(key.mods, key.key)
 				task8Command(t, a, proto.MethodApprovalRespond, nil)
 				a.C.Approvals = a.C.Approvals[1:]
+				a.touch()
 				tt.Frame()
 				tt.KeyRepeat(key.mods, key.key)
 				task8NoCommand(t, a)
-				tt.KeyUp(key.key)
+				tt.KeyUp(key.mods, key.key)
 				tt.HoldModifiers(0)
 				tt.Key(key.mods, key.key)
 				var answer proto.ApprovalAnswer
@@ -258,6 +268,7 @@ func TestQueueKeys(t *testing.T) {
 	a := task8App()
 	a.C.Busy = true
 	a.C.Entries = append(a.C.Entries, &client.Entry{Key: 99, Role: client.User, Text: "上一条", Done: true})
+	a.touch()
 	tt := task8Tester(a, false)
 
 	tt.Type("排队")
@@ -283,6 +294,7 @@ func TestQueueKeys(t *testing.T) {
 		tt.Key(0, ui.KeyBackspace)
 	}
 	a.C.Queued = []proto.Queued{{ID: "q1", Text: "排队"}}
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	var edit proto.QueueEdit
@@ -298,6 +310,7 @@ func TestQueueKeys(t *testing.T) {
 		t.Fatalf("edit %+v, draft %q", edit, a.draft)
 	}
 	a.draft = ""
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("不发了"); err != nil {
 		t.Fatal(err)
@@ -309,6 +322,7 @@ func TestQueueKeys(t *testing.T) {
 
 	a.C.Queued = nil
 	a.C.Returned = map[string][]string{a.C.Current.ID: {"没发出去的"}}
+	a.touch()
 	tt.Frame()
 	if a.draft != "没发出去的" || len(a.C.Returned) != 0 {
 		t.Fatalf("taken back %q %v", a.draft, a.C.Returned)
@@ -323,6 +337,7 @@ func TestDraftPerSession(t *testing.T) {
 	tt.Type("写给 1 的")
 	tt.Frame()
 	a.C.Current, a.C.Draft = nil, "" // on the way to session 2
+	a.touch()
 	tt.Frame()
 	var d proto.DraftSet
 	task8Command(t, a, proto.MethodDraftSet, &d)
@@ -330,6 +345,7 @@ func TestDraftPerSession(t *testing.T) {
 		t.Fatalf("kept %+v, draft %q", d, a.draft)
 	}
 	a.C.Current, a.C.Draft = &a.C.Sessions[1], "2 的旧稿"
+	a.touch()
 	tt.Frame()
 	if a.draft != "2 的旧稿" {
 		t.Fatalf("draft %q", a.draft)
@@ -359,6 +375,7 @@ func TestBangCommand(t *testing.T) {
 		t.Fatalf("ran %+v, draft %q", sh, a.draft)
 	}
 	a.C.Busy = true
+	a.touch()
 	tt.Type("!ls")
 	tt.Key(0, ui.KeyEnter)
 	task8NoCommand(t, a)
@@ -388,6 +405,7 @@ func TestMention(t *testing.T) {
 		t.Fatalf("asked for %+v", q)
 	}
 	a.C.Files, a.C.FilesFor = []string{"app/composer.go", "app/compact.go"}, "comp"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("composer.go") {
 		t.Fatal("no list")
@@ -403,8 +421,10 @@ func TestMention(t *testing.T) {
 	}
 
 	a.C.Busy = true
+	a.touch()
 	tt.Type(" @c")
 	a.C.FilesFor = "c"
+	a.touch()
 	tt.Frame()
 	for _, ok := next(a); ok; _, ok = next(a) {
 	}
@@ -424,6 +444,7 @@ func TestEnterSteersSetting(t *testing.T) {
 	a := task8App()
 	a.C.Busy = true
 	a.C.Settings = &proto.Settings{EnterSteers: true}
+	a.touch()
 	tt := task8Tester(a, false)
 	var p proto.Prompt
 	for _, k := range []struct {
@@ -440,6 +461,7 @@ func TestEnterSteersSetting(t *testing.T) {
 		}
 	}
 	a.C.Busy = false
+	a.touch()
 	tt.Frame()
 	tt.Type("新的一轮")
 	tt.Key(0, ui.KeyEnter)
@@ -473,6 +495,7 @@ func TestPaletteActions(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.KeyK)
 	a.hasApp = func(name string) bool { return name == "Visual Studio Code" }
+	a.touch()
 	tt.Frame()
 	for _, want := range []string{"切换模型…", "打开终端面板", "用 VS Code 打开", "改名", "归档", "外观：深色"} {
 		if !tt.HasText(want) {
@@ -487,10 +510,12 @@ func TestPaletteFiles(t *testing.T) {
 		a := task8App()
 		var opened string
 		a.openIn = func(app, path string) error { opened = path; return nil }
+		a.touch()
 		tt := task8Tester(a, dark)
 		tt.Key(ui.Cmd, ui.KeyK)
 		tt.Type("sandbox")
 		a.C.FilesFor, a.C.Files = "sandbox", []string{"kernel/sandbox/sandbox.go", "kernel/sandbox/profile.sb"}
+		a.touch()
 		tt.Frame()
 		if !tt.HasText("文件") || !tt.HasText("kernel/sandbox/sandbox.go") {
 			t.Fatalf("no files: %q", tt.Texts())
@@ -514,6 +539,7 @@ func TestMentionRecent(t *testing.T) {
 	}
 	a.C.Files, a.C.FilesFor = []string{"a.go", "new.go"}, ""
 	a.mention.query = ""
+	a.touch()
 	got := a.mentionList()
 	if strings.Join(got, ",") != "new.go,old.go,a.go" {
 		t.Fatalf("%v", got)
@@ -556,6 +582,7 @@ func TestMentionSession(t *testing.T) {
 		}
 	}
 	a.C.Files = nil
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	task8NoCommand(t, a)
@@ -576,6 +603,7 @@ func TestMentionResource(t *testing.T) {
 	a := task8App()
 	a.C.MCP = &proto.MCPList{Resources: []proto.MCPResource{{Server: "notes", URI: "note://today", Name: "today"}}}
 	a.C.MCPFor = a.C.Current.Cwd
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("@today")
 	tt.Frame()
@@ -587,6 +615,7 @@ func TestMentionResource(t *testing.T) {
 		}
 	}
 	a.C.Files = nil
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	task8NoCommand(t, a)
@@ -601,6 +630,7 @@ func TestMentionGroups(t *testing.T) {
 	a.C.Sessions = append(a.C.Sessions, proto.Session{ID: "gone", Title: "已归档", Archived: true, Cwd: a.C.Current.Cwd})
 	a.C.MCP = &proto.MCPList{Resources: []proto.MCPResource{{Server: "notes", URI: "note://today", Name: "today"}}}
 	a.C.MCPFor = a.C.Current.Cwd
+	a.touch()
 	var texts []string
 	groups := a.mentionGroups()
 	for _, g := range groups {
@@ -617,6 +647,7 @@ func TestMentionGroups(t *testing.T) {
 	}
 	a.mention.query = "沙箱"
 	a.C.Files = nil
+	a.touch()
 	got := a.mentionItems()
 	if len(got) != 1 || got[0].text != "session:2" {
 		t.Fatalf("%+v", got)

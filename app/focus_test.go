@@ -14,21 +14,18 @@ import (
 func TestAnswerKeepsComposerFocus(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
-	focused := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.View(c)
-		focused = a.composerInput.Focused(c)
-	}, 1440, 880)
+	a.touch()
+	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	tt.Frame()
-	if !focused {
+	if !a.composerInput.Focused() {
 		t.Fatal("the composer does not have the focus to begin with")
 	}
 	if err := tt.Click("允许"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !focused {
+	if !a.composerInput.Focused() {
 		t.Error("clicking Allow took the focus from the composer")
 	}
 }
@@ -39,6 +36,7 @@ func TestOptionCmdEnterAllowsAlways(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	tt.Key(ui.Cmd|ui.Alt, ui.KeyEnter)
@@ -55,6 +53,7 @@ func TestCmdPlusZoomsText(t *testing.T) {
 	a.C.Busy, a.C.Approvals, a.C.Queued = false, nil, nil
 	a.C.Settings = &proto.Settings{}
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyEqual)
@@ -71,6 +70,7 @@ func TestCmdNumberWithSidebarHidden(t *testing.T) {
 	a := working()
 	a.C.Busy, a.C.Approvals, a.C.Queued = false, nil, nil
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	a.toggleSide()
@@ -78,6 +78,7 @@ func TestCmdNumberWithSidebarHidden(t *testing.T) {
 	tt.Frame()
 	a.C.Sessions = append([]proto.Session{{ID: "new", Title: "新的", Cwd: "/Users/me/Projects/calc", Updated: now}}, a.C.Sessions...)
 	a.C.Current = &a.C.Sessions[1]
+	a.touch()
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.Key1)
 	cmds, ok := next(a)
@@ -91,15 +92,18 @@ func TestCmdNumberWithSidebarHidden(t *testing.T) {
 func TestAttachmentsStayWithSession(t *testing.T) {
 	a := working()
 	a.C.Busy, a.C.Approvals, a.C.Queued = false, nil, nil
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	a.attached = []attachment{{name: "shot.png"}}
 	a.C.Current = &a.C.Sessions[1]
+	a.touch()
 	tt.Frame()
 	if len(a.attached) != 0 {
 		t.Fatalf("the other session's composer holds %d attachments", len(a.attached))
 	}
 	a.C.Current = &a.C.Sessions[0]
+	a.touch()
 	tt.Frame()
 	if len(a.attached) != 1 || a.attached[0].name != "shot.png" {
 		t.Errorf("coming back, attached = %+v", a.attached)
@@ -111,6 +115,7 @@ func TestAttachmentsStayWithSession(t *testing.T) {
 func TestFollowsSystemReduceMotion(t *testing.T) {
 	a := working()
 	a.C.Approvals, a.C.Queued = nil, nil
+	a.touch()
 	tt := ui.NewTesterWith(a.View, 1440, 880, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 	tt.Frame()
 	if !a.reduceMotion() {

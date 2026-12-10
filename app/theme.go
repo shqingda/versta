@@ -3,6 +3,7 @@ package app
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -11,56 +12,56 @@ import (
 type Palette struct {
 	Dark      bool
 	Style     ColorStyle
-	Seed      ui.Color
+	Seed      s.Color
 	PureBlack bool
 
 	// Tonal surface hierarchy
-	Surface                 ui.Color
-	SurfaceDim              ui.Color
-	SurfaceBright           ui.Color
-	SurfaceContainerLowest  ui.Color
-	SurfaceContainerLow     ui.Color
-	SurfaceContainer        ui.Color
-	SurfaceContainerHigh    ui.Color
-	SurfaceContainerHighest ui.Color
+	Surface                 s.Color
+	SurfaceDim              s.Color
+	SurfaceBright           s.Color
+	SurfaceContainerLowest  s.Color
+	SurfaceContainerLow     s.Color
+	SurfaceContainer        s.Color
+	SurfaceContainerHigh    s.Color
+	SurfaceContainerHighest s.Color
 
 	// Accent & semantic roles
-	Primary              ui.Color
-	OnPrimary            ui.Color
-	PrimaryContainer     ui.Color
-	OnPrimaryContainer   ui.Color
-	Secondary            ui.Color
-	OnSecondary          ui.Color
-	SecondaryContainer   ui.Color
-	OnSecondaryContainer ui.Color
-	Tertiary             ui.Color
-	OnTertiary           ui.Color
-	TertiaryContainer    ui.Color
-	OnTertiaryContainer  ui.Color
-	Error                ui.Color
-	OnError              ui.Color
-	ErrorContainer       ui.Color
-	OnErrorContainer     ui.Color
+	Primary              s.Color
+	OnPrimary            s.Color
+	PrimaryContainer     s.Color
+	OnPrimaryContainer   s.Color
+	Secondary            s.Color
+	OnSecondary          s.Color
+	SecondaryContainer   s.Color
+	OnSecondaryContainer s.Color
+	Tertiary             s.Color
+	OnTertiary           s.Color
+	TertiaryContainer    s.Color
+	OnTertiaryContainer  s.Color
+	Error                s.Color
+	OnError              s.Color
+	ErrorContainer       s.Color
+	OnErrorContainer     s.Color
 
 	// Content & structural boundaries
-	OnSurface        ui.Color
-	OnSurfaceVariant ui.Color
-	Outline          ui.Color
-	OutlineVariant   ui.Color
-	InverseSurface   ui.Color
-	InverseOnSurface ui.Color
-	InversePrimary   ui.Color
-	Scrim            ui.Color
+	OnSurface        s.Color
+	OnSurfaceVariant s.Color
+	Outline          s.Color
+	OutlineVariant   s.Color
+	InverseSurface   s.Color
+	InverseOnSurface s.Color
+	InversePrimary   s.Color
+	Scrim            s.Color
 
 	// Interactive state overlays & semantic status/diff roles
-	Hover            ui.Color
-	Sel              ui.Color
-	Plus             ui.Color
-	PlusContainer    ui.Color
-	Minus            ui.Color
-	MinusContainer   ui.Color
-	Warning          ui.Color
-	WarningContainer ui.Color
+	Hover            s.Color
+	Sel              s.Color
+	Plus             s.Color
+	PlusContainer    s.Color
+	Minus            s.Color
+	MinusContainer   s.Color
+	Warning          s.Color
+	WarningContainer s.Color
 }
 
 var (
@@ -90,7 +91,7 @@ func PaletteLerpBetween(a, b *Palette, t float32) *Palette {
 	if t >= 0.999 {
 		return b
 	}
-	mix := func(x, y ui.Color) ui.Color { return x.MixOklab(y, t) }
+	mix := func(x, y s.Color) s.Color { return x.MixOklab(y, t) }
 	darkMode := t >= 0.5
 	style := a.Style
 	pureBlack := a.PureBlack
@@ -174,56 +175,66 @@ func Theme(p *Palette, isDark bool) *ui.Theme {
 // without wireframe borders.
 func elevation2(e ui.Element, p *Palette) ui.Element {
 	if p.Dark {
-		return e.Shadow(0, 6, 20, -2, ui.RGBA(0, 0, 0, .42))
+		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
+		return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 20, Spread: -2, Color: s.RGBA(0, 0, 0, .42)}))
 	}
-	return e.Shadow(0, 4, 16, -2, ui.RGBA(0, 0, 0, .08))
+	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
+	return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 16, Spread: -2, Color: s.RGBA(0, 0, 0, .08)}))
 }
 
 // elevation3 gives top-layer modal dialogs and SearchView clean tonal lift
 // without borders.
 func elevation3(e ui.Element, p *Palette) ui.Element {
 	if p.Dark {
-		return e.Shadow(0, 14, 36, -4, ui.RGBA(0, 0, 0, .55))
+		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
+		return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: -4, Color: s.RGBA(0, 0, 0, .55)}))
 	}
-	return e.Shadow(0, 12, 32, -4, ui.RGBA(0, 0, 0, .14))
+	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
+	return e.Style(s.Shadow(s.BoxShadow{X: 0, Y: 12, Blur: 32, Spread: -4, Color: s.RGBA(0, 0, 0, .14)}))
 }
 
 // disclosureChevron smoothly rotates 0°↔90° with Material 3 standard easing.
-func disclosureChevron(c *ui.Context, key string, open bool, size float32, col ui.Color) {
+func disclosureChevron(key string, open bool, size float32, col s.Color, attrs ...s.Attr) {
 	target := float32(0)
 	if open {
 		target = 90
 	}
-	wrap := ui.Box(c.Key("chev:"+key)).Size(size+2, size+2).Center().Shrink(0)
-	deg := wrap.AnimateTo("deg", target, ui.Animation{Duration: 200 * time.Millisecond, Ease: easeStandard})
-	wrap.Rotate(deg).Children(func() {
-		sym(c, "chevron-right", size, col)
+	wrap := ui.Box().Key("chev:"+key).Style(s.Width(size+2), s.Height(size+2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true))
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	deg := theApp.animLive("chev:"+key, target, ui.Animation{Duration: 200 * time.Millisecond, Ease: easeStandard}, false)
+	// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+	wrap.Style(s.Rotate(deg)).Style(attrs...).Children(func() {
+		sym("chevron-right", size, col)
 	})
 }
 
 // emptyState draws a calm M3 tonal placeholder across panes and destination stages.
-func emptyState(c *ui.Context, p *Palette, icon, title, subtitle string, action func()) {
-	ui.Column(c).Grow(1).Center().Padding(28, 24).Gap(10).Children(func() {
+func emptyState(p *Palette, icon, title, subtitle string, action func()) {
+	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(28, 24), s.Gap(10)).Children(func() {
 		if icon != "" {
-			ui.Box(c).Size(44, 44).Radius(14).Background(p.SurfaceContainerHigh).Center().Children(func() {
-				sym(c, icon, 22, p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(44), s.Height(44), s.Radius(14), s.Background(p.SurfaceContainerHigh), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				sym(icon, 22, p.OnSurfaceVariant)
 			})
 		}
 		if title != "" {
-			ui.Text(c, title).FontSize(14.5).FontWeight(600).TextColor(p.OnSurface).TextAlign(ui.Center).MaxWidth(300)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(title).Style(s.FontSize(14.5), s.FontWeight(600), s.TextColor(p.OnSurface), s.TextAlign(s.Center), s.MaxWidth(300))
 		}
 		if subtitle != "" {
-			ui.Text(c, subtitle).FontSize(13).LineHeight(1.5).TextColor(p.OnSurfaceVariant).TextAlign(ui.Center).MaxWidth(300)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(subtitle).Style(s.FontSize(13), s.LineHeight(1.5), s.TextColor(p.OnSurfaceVariant), s.TextAlign(s.Center), s.MaxWidth(300))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if action != nil {
-			ui.Box(c).Margin(6, 0, 0, 0).Children(action)
+			ui.Box().Style(s.Margin(6, 0, 0, 0)).Children(action)
 		}
 	})
 }
 
 // projectBadgeColor derives a harmonized HCT accent color for a project folder
 // harmonized with the active seed color hue.
-func projectBadgeColor(name string, p *Palette) ui.Color {
+func projectBadgeColor(name string, p *Palette) s.Color {
 	seedH := HctFromColor(p.Seed).Hue
 	var h uint32
 	for i := 0; i < len(name); i++ {
@@ -242,7 +253,8 @@ func projectBadgeColor(name string, p *Palette) ui.Color {
 }
 
 // projectSwatch draws a tonal rounded square project badge (replaces Apple halo dot).
-func projectSwatch(c *ui.Context, p *Palette, name string) {
+func projectSwatch(p *Palette, name string) {
 	col := projectBadgeColor(name, p)
-	ui.Box(c).Size(10, 10).Radius(3).Background(col).Shrink(0)
+	// TODO(mygo 1.0): .Background(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.Background(col), s.NoShrink(true))
 }

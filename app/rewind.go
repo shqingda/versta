@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/locales"
@@ -118,25 +119,28 @@ func (a *App) openRewind() {
 }
 
 // rewindButton sits by a user message and opens the restores for it.
-func (a *App) rewindButton(c *ui.Context, e *client.Entry, shown bool) {
+func (a *App) rewindButton(e *client.Entry, shown bool) {
 	p := a.p
 	seq := a.C.Turns[e.Turn].Seq
-	b := ui.ButtonBase(c.Key("rewind-msg:"+strconv.FormatInt(seq, 10))).Size(28, 28).Radius(14).Center().Label(locales.RewindTo()).Tooltip(locales.RewindTo())
+	b := ui.ButtonBase().Key("rewind-msg:"+strconv.FormatInt(seq, 10)).Style(s.Width(28), s.Height(28), s.Radius(14), s.Align(s.Center), s.Justify(s.Center)).Label(locales.RewindTo()).Tooltip(locales.RewindTo())
 	m3Focus(b, p)
 	target := float32(0)
 	if shown || b.Focused() || a.rewind.open && a.rewind.seq == seq {
 		target = 1
 	}
-	b.Opacity(b.AnimateTo("shown", target, animFast))
-	m3State(b, p, ui.Color{}, false)
-	b.Children(func() { sym(c, "history", 14, p.OnSurfaceVariant) })
-	if b.Clicked() {
+	// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	b.Style(reveal(target == 1))
+	m3State(b, p, s.Color{}, false)
+	b.Children(func() { sym("history", 14, p.OnSurfaceVariant) })
+	b.OnClick(func() {
+		defer a.touch()
 		text := e.Text
 		if text == "" {
 			text = locales.ImagesPlaceholder(len(e.Images))
 		}
 		a.openRewindAt(seq, text)
-	}
+	})
 }
 
 func (a *App) openRewindAt(seq int64, prompt string) {
@@ -144,7 +148,7 @@ func (a *App) openRewindAt(seq int64, prompt string) {
 	a.rewind.step, a.rewind.seq, a.rewind.prompt, a.rewind.bubble = "actions", seq, prompt, true
 }
 
-func (a *App) editAndResend(c *ui.Context, seq int64, text string) {
+func (a *App) editAndResend(seq int64, text string) {
 	a.draft, a.toEnd = text, true
 	a.drafts.kept, a.drafts.last = a.draft, a.draft
 	a.drafts.since = time.Now()
@@ -153,24 +157,27 @@ func (a *App) editAndResend(c *ui.Context, seq int64, text string) {
 	}
 	a.rewind = rewind{}
 	a.do(a.C.Rewind(seq, "conversation"))
-	a.composerInput.Focus(c)
+	a.composerInput.Focus()
 }
 
-func (a *App) editResendButton(c *ui.Context, e *client.Entry, shown bool) {
+func (a *App) editResendButton(e *client.Entry, shown bool) {
 	p := a.p
 	seq := a.C.Turns[e.Turn].Seq
-	b := ui.ButtonBase(c.Key("edit-msg:"+strconv.FormatInt(seq, 10))).Size(28, 28).Radius(14).Center().Label(locales.EditAndResend()).Tooltip(locales.EditAndResend())
+	b := ui.ButtonBase().Key("edit-msg:"+strconv.FormatInt(seq, 10)).Style(s.Width(28), s.Height(28), s.Radius(14), s.Align(s.Center), s.Justify(s.Center)).Label(locales.EditAndResend()).Tooltip(locales.EditAndResend())
 	m3Focus(b, p)
 	target := float32(0)
 	if shown || b.Focused() {
 		target = 1
 	}
-	b.Opacity(b.AnimateTo("shown", target, animFast))
-	m3State(b, p, ui.Color{}, false)
-	b.Children(func() { sym(c, "pencil", 14, p.OnSurfaceVariant) })
-	if b.Clicked() {
-		a.editAndResend(c, seq, e.Text)
-	}
+	// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	b.Style(reveal(target == 1))
+	m3State(b, p, s.Color{}, false)
+	b.Children(func() { sym("pencil", 14, p.OnSurfaceVariant) })
+	b.OnClick(func() {
+		defer a.touch()
+		a.editAndResend(seq, e.Text)
+	})
 }
 
 func (a *App) rewindCount() int {
@@ -215,57 +222,70 @@ func (a *App) rewindDo(action string) {
 }
 
 // rewindMenu is the list over the composer.
-func (a *App) rewindMenu(c *ui.Context) {
+func (a *App) rewindMenu() {
 	w := &a.rewind
 	if !w.open {
 		return
 	}
 	p := a.p
-	list := ui.Column(c.Key("rewind-menu")).Margin(0, 8, 8, 8).Padding(6).Radius(16).Background(p.SurfaceContainerHigh).
-		Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 6, Scale: .985, Opacity: 0}, Animation: &animFast})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+	list := ui.Column().Key("rewind-menu").Style(a.enter(animFast, s.Opacity(0), s.Y(6), s.Scale(.985)), s.Margin(0, 8, 8, 8), s.Padding(6), s.Radius(16), s.Background(p.SurfaceContainerHigh))
 	elevation2(list, p)
 	list.Children(func() {
-		ui.Text(c, locales.Rewind()).FontSize(12).FontWeight(600).LetterSpacing(.18).TextColor(p.OnSurfaceVariant).Margin(6, 10, 2, 10)
-		ui.Scroll(c).MaxHeight(320).Children(func() {
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Rewind()).Style(s.FontSize(12), s.FontWeight(600), s.LetterSpacing(.18), s.TextColor(p.OnSurfaceVariant), s.Margin(6, 10, 2, 10))
+		a.scrollView().Style(s.MaxHeight(320)).Children(func() {
 			if w.step == "actions" {
-				a.rewindActionRows(c)
+				a.rewindActionRows()
 				return
 			}
 			prompts := a.rewindPrompts()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(prompts) == 0 {
-				ui.Text(c, locales.RewindEmpty()).FontSize(13).TextColor(p.OnSurfaceVariant).Padding(8, 10)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.RewindEmpty()).Style(s.FontSize(13), s.TextColor(p.OnSurfaceVariant), s.Padding(8, 10))
 				return
 			}
 			w.sel = min(w.sel, len(prompts)-1)
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, pr := range prompts {
-				row := ui.ButtonBase(c.Key("rewind:"+strings.TrimSpace(pr.text))).Row().Height(34).Padding(0, 10).Radius(10).AlignItems(ui.Center).Justify(ui.Start).Label(pr.text)
+				row := ui.ButtonBase().Key("rewind:"+strings.TrimSpace(pr.text)).Style(s.Direction(s.Horizontal), s.Height(34), s.Padding(0, 10), s.Radius(10), s.Align(s.Center), s.Justify(s.Start)).Label(pr.text)
 				m3Focus(row, p)
 				fg, sub := p.OnSurface, p.OnSurfaceVariant
 				if i == w.sel {
-					row.Background(p.SecondaryContainer)
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+					row.Style(s.Background(p.SecondaryContainer))
 					fg = p.OnSecondaryContainer
 					if w.scrollSel {
-						row.ScrollIntoView()
+						// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
+						row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 						w.scrollSel = false
 					}
 				} else {
-					m3State(row, p, ui.Color{}, false)
+					m3State(row, p, s.Color{}, false)
 				}
 				row.Children(func() {
-					ui.Text(c, pr.text).FontSize(13).TextColor(fg).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+					// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(pr.text).Style(s.FontSize(13), s.TextColor(fg), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
 					if i < 9 {
-						ui.Text(c, strconv.Itoa(i+1)).FontSize(11).TextColor(sub).FontFeatures("tnum").Margin(0, 0, 0, 8).Shrink(0)
+						// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(strconv.Itoa(i+1)).Style(s.FontSize(11), s.TextColor(sub), s.FontFeatures("tnum"), s.Margin(0, 0, 0, 8), s.NoShrink(true))
 					}
 				})
-				if row.Clicked() {
+				// TODO(mygo 1.0): this handler changes a.rewind.step, a.rewind.seq, a.rewind.prompt, a.rewind.sel, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				row.OnClick(func() {
+					defer a.touch()
 					a.rewind.step, a.rewind.seq, a.rewind.prompt, a.rewind.sel = "actions", pr.seq, pr.text, 0
-				}
+				})
 			}
 		})
 	})
 }
 
-func (a *App) rewindActionRows(c *ui.Context) {
+func (a *App) rewindActionRows() {
 	p := a.p
 	w := &a.rewind
 	acts := a.rewindActions()
@@ -273,33 +293,42 @@ func (a *App) rewindActionRows(c *ui.Context) {
 		return
 	}
 	w.sel = min(w.sel, len(acts)-1)
-	ui.Text(c, w.prompt).FontSize(12.5).TextColor(p.OnSurfaceVariant).Margin(2, 10, 4, 10).SingleLine().Ellipsis("…")
+	// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(w.prompt).Style(s.FontSize(12.5), s.TextColor(p.OnSurfaceVariant), s.Margin(2, 10, 4, 10), s.SingleLine(true), s.Ellipsis("…"))
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, act := range acts {
-		row := ui.ButtonBase(c.Key("rewind-act:"+act.action)).Row().Height(34).Padding(0, 10).Radius(10).AlignItems(ui.Center).Justify(ui.Start).Label(act.label)
+		row := ui.ButtonBase().Key("rewind-act:"+act.action).Style(s.Direction(s.Horizontal), s.Height(34), s.Padding(0, 10), s.Radius(10), s.Align(s.Center), s.Justify(s.Start)).Label(act.label)
 		m3Focus(row, p)
 		fg, sub := p.OnSurface, p.OnSurfaceVariant
 		if i == w.sel {
-			row.Background(p.SecondaryContainer)
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			row.Style(s.Background(p.SecondaryContainer))
 			fg = p.OnSecondaryContainer
 			if w.scrollSel {
-				row.ScrollIntoView()
+				// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
+				row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 				w.scrollSel = false
 			}
 		} else {
-			m3State(row, p, ui.Color{}, false)
+			m3State(row, p, s.Color{}, false)
 		}
 		row.Children(func() {
-			ui.Text(c, act.label).FontSize(13).TextColor(fg).SingleLine().Grow(1).MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(act.label).Style(s.FontSize(13), s.TextColor(fg), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 			if i < 9 {
-				ui.Text(c, strconv.Itoa(i+1)).FontSize(11).TextColor(sub).FontFeatures("tnum").Margin(0, 0, 0, 8).Shrink(0)
+				// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(strconv.Itoa(i+1)).Style(s.FontSize(11), s.TextColor(sub), s.FontFeatures("tnum"), s.Margin(0, 0, 0, 8), s.NoShrink(true))
 			}
 		})
-		if row.Clicked() {
+		row.OnClick(func() {
+			defer a.touch()
 			a.rewindDo(act.action)
-		}
+		})
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.rewindShell(w.seq) && len(acts) > 1 {
-		ui.Text(c, locales.RewindShell()).FontSize(12).TextColor(p.OnSurfaceVariant).Margin(4, 10, 4, 10)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.RewindShell()).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.Margin(4, 10, 4, 10))
 	}
 }
 

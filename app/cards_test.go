@@ -139,6 +139,7 @@ func cardApp(e *client.Entry) *App {
 	a := working()
 	a.C.Entries = []*client.Entry{e}
 	a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, false
+	a.touch()
 	return a
 }
 
@@ -166,6 +167,7 @@ func TestToolCardFallbacks(t *testing.T) {
 			e := &client.Entry{Key: 1, CallID: tc.name, Role: client.Tool, Text: tc.tool, Detail: "sample", Args: json.RawMessage(tc.args), Output: tc.output, Done: tc.done, Failed: tc.failed}
 			a := cardApp(e)
 			a.opened[e.CallID] = tc.output != ""
+			a.touch()
 			tt := ui.NewTester(a.View, 1200, 780)
 			if tt.HasText("撤销") || tt.HasText("新写入") || tt.HasText("+1") {
 				t.Fatalf("fallback rendered a success card: %q", tt.Texts())
@@ -209,6 +211,7 @@ func TestToolCardViews(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				a := cardApp(tc.entry)
 				a.opened[tc.entry.CallID] = tc.open
+				a.touch()
 				tt := ui.NewTester(a.View, 1200, 780)
 				tt.SetDark(dark)
 				tt.SetTitleBar(ui.TitleBar{Left: 78, Height: 52})
@@ -240,7 +243,7 @@ func TestToolCardInteractions(t *testing.T) {
 	if a.opened[e.CallID] || !tt.HasText("展开其余 1 行") {
 		t.Fatal("diff did not collapse")
 	}
-	if undo, ok := tt.Access("撤销 a.txt"); !ok || !undo.Disabled {
+	if undo, ok := tt.AccessNamed("撤销 a.txt"); !ok || !undo.Disabled {
 		t.Fatalf("unwired undo must be disabled: %+v, %v", undo, ok)
 	}
 	for _, tool := range []string{"shell", "search", "list_dir"} {
@@ -322,6 +325,7 @@ func TestToolCardNarrowViews(t *testing.T) {
 				}
 				a := cardApp(e)
 				a.opened[e.CallID] = true
+				a.touch()
 				tt := ui.NewTester(a.View, 760, 480)
 				tt.SetDark(dark)
 				tt.SetTitleBar(ui.TitleBar{Left: 78, Height: 52})

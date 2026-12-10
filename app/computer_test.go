@@ -14,11 +14,13 @@ func TestComputerUseIsHiddenUntilTurnedOn(t *testing.T) {
 	t.Setenv("STRATUM_COMPUTER_USE", "")
 	a := working()
 	a.C.Busy, a.C.Approvals = false, nil
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyComma)
 	tt.Frame()
 	a.C.Settings = &proto.Settings{Mode: "auto", ComputerUse: true}
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("按回车") {
 		t.Fatalf("not on the general page: %q", tt.Texts())
@@ -33,11 +35,13 @@ func TestComputerUseIsASettingAndAsks(t *testing.T) {
 	a := working()
 	a.C.Busy, a.C.Approvals = false, nil
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyComma)
 	tt.Frame()
 	a.C.Settings = &proto.Settings{Mode: "auto"}
+	a.touch()
 	tt.Frame()
 	for _, want := range []string{"电脑操控", "让代理查看屏幕并使用鼠标和键盘"} {
 		if !tt.HasText(want) {
@@ -84,6 +88,7 @@ func TestComputerAppsCard(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	args, _ := json.Marshal(map[string]any{"action": "request_access", "apps": []string{"Notes", "Chromium", "Terminal"}, "reason": "把会议纪要写进备忘录"})
 	a.C.Approvals = []proto.Approval{{ID: "apps", Tool: "computer", Kind: "computer", Args: args,
 		Reason: "It asks to see and use these apps until Stratum quits.",

@@ -17,8 +17,8 @@ func TestSessionMenu(t *testing.T) {
 		if err := tt.RightClick(row); err != nil {
 			t.Fatal(err)
 		}
-		if err := tt.ChooseMenuItem(item); err != nil {
-			t.Fatalf("%v in %q", err, tt.Menu())
+		if err := chooseMenu(tt, item); err != nil {
+			t.Fatalf("%v in %q", err, menuItems(tt))
 		}
 		tt.Frame()
 		var f proto.SessionFlag
@@ -46,6 +46,7 @@ func TestSessionMenu(t *testing.T) {
 	}
 	menu("首页文案改写", "归档")
 	a.now = func() time.Time { return task8App().now().Add(6 * time.Second) }
+	a.touch()
 	tt.Frame()
 	if tt.HasText("已归档「首页文案改写」") {
 		t.Fatal("the undo outlived its time")
@@ -55,7 +56,7 @@ func TestSessionMenu(t *testing.T) {
 	if err := tt.RightClick("协议定稿：回执与快照"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("删除…"); err != nil {
+	if err := chooseMenu(tt, "删除…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -96,6 +97,7 @@ func TestNextWaitingAndSeen(t *testing.T) {
 	a := task8App()
 	a.C.Marks = map[string]string{"3": "wait", "1": "unread"}
 	a.C.Sessions[0].Mark = "unread"
+	a.touch()
 	tt := task8Tester(a, false)
 	var f proto.SessionFlag
 	for cmds, ok := next(a); ok; cmds, ok = next(a) {

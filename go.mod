@@ -3,7 +3,7 @@ module github.com/shqingda/stratum
 go 1.27.4
 
 require (
-	github.com/egoist/mygo v0.11.1
+	github.com/egoist/mygo v1.0.0-beta.10
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/term v0.49.0

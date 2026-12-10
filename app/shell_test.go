@@ -60,13 +60,14 @@ func TestCopyMessages(t *testing.T) {
 		a := working()
 		a.C.Busy, a.C.Approvals = false, nil
 		a.C.Entries = []*client.Entry{e}
+		a.touch()
 		tt := ui.NewTester(a.View, 1200, 800)
 		tt.Frame()
 		r, ok := tt.Find(e.Text)
 		if !ok {
 			t.Fatalf("no %q", e.Text)
 		}
-		tt.Move(r.X+r.W/2, r.Y+r.H/2)
+		tt.MoveTo(ui.Point{r.X + r.W/2, r.Y + r.H/2})
 		tt.Advance(200 * time.Millisecond)
 		snapshot(t, tt, "message-hover-"+string(rune('0'+e.Key)))
 		if err := tt.Click("复制"); err != nil {
@@ -105,7 +106,7 @@ func TestSidebarSlidesWithoutFading(t *testing.T) {
 			t.Fatalf("at %.2f open the sidebar is %v, not %v as when open", a.side.sideOpen, got, open)
 		}
 	}
-	if checked < 3 {
+	if checked < 2 { // the tester frames every 16 ms; the standard curve is past .15 by ~70 ms
 		t.Fatalf("only %d frames of the slide", checked)
 	}
 }

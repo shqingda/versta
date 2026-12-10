@@ -10,68 +10,79 @@ import (
 	"github.com/shqingda/stratum/proto"
 )
 
-func (a *App) keys(c *ui.Context) {
+func (a *App) keys() {
 	// A shell reads esc, ⏎, ⇧⇥ and ⌥ with the arrows itself: while the
 	// keyboard is in the terminal, the window leaves those keys to it.
-	inTerm := a.termFocused(c)
-	inWeb := a.browserFocused(c)
+	c := ui.Current()
+	inTerm := a.termFocused
+	inWeb := a.browserFocused
 	c.Root().ObserveInput(func(ev ui.InputEvent) {
 		if ev.Kind == ui.InputKeyDown {
 			a.keyRepeat = ev.Repeat
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyN, func() {
+	// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
+	ui.Shortcut(ui.Cmd, ui.KeyN, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() {
 			a.do(a.C.NewSession())
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyK, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
+		defer a.touch()
 		if a.pal.open {
 			a.pal.open, a.search.query = false, ""
 		} else {
-			a.openPalette(c)
+			a.openPalette()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Shift, ui.KeyP, func() {
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyP, func() {
+		defer a.touch()
 		if a.pal.open {
 			a.pal.open, a.search.query = false, ""
 		} else {
-			a.openPalette(c)
+			a.openPalette()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyW, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyW, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() {
-			a.closeOrDismiss(c)
+			a.closeOrDismiss()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Shift, ui.KeyA, func() {
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyA, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && a.C.Current != nil {
 			s := *a.C.Current
 			a.archive(s, !s.Archived)
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Shift, ui.KeyU, func() {
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyU, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && a.C.Current != nil {
 			a.markUnread(a.C.Current.ID)
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyL, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyL, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
-			if inWeb {
+			if inWeb() {
 				a.webFocus = true
 			} else {
-				a.composerInput.Focus(c)
+				a.composerInput.Focus()
 			}
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeySlash, func() {
+	ui.Shortcut(ui.Cmd, ui.KeySlash, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && a.C.Current != nil && a.C.CanAct() {
 			a.menu.modelMenu = !a.menu.modelMenu
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Alt, ui.KeyC, func() {
+	ui.Shortcut(ui.Cmd|ui.Alt, ui.KeyC, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
-			a.copyLastReply(c)
+			a.copyLastReply()
 		}
 	})
 	for _, z := range []struct {
@@ -79,7 +90,8 @@ func (a *App) keys(c *ui.Context) {
 		key  ui.Key
 		step int
 	}{{ui.Cmd, ui.KeyEqual, 1}, {ui.Cmd | ui.Shift, ui.KeyEqual, 1}, {ui.Cmd, ui.KeyMinus, -1}, {ui.Cmd, ui.Key0, 0}} {
-		c.OnWindowShortcut(z.mods, z.key, func() {
+		ui.Shortcut(z.mods, z.key, func() {
+			defer a.touch()
 			if !c.ShortcutRepeated() {
 				a.zoomText(z.step)
 			}
@@ -87,19 +99,22 @@ func (a *App) keys(c *ui.Context) {
 	}
 	// ⌘Z takes back an archiving while the focus is not in text, which
 	// keeps ⌘Z for its own typing.
-	c.OnWindowShortcut(ui.Cmd, ui.KeyZ, func() {
-		if !c.ShortcutRepeated() && !c.FocusTakesText() && !inTerm {
+	ui.Shortcut(ui.Cmd, ui.KeyZ, func() {
+		defer a.touch()
+		if !c.ShortcutRepeated() && !c.FocusTakesText() && !inTerm() {
 			a.undoArchive()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyPeriod, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyPeriod, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
 			a.stopTurn()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyBracketLeft, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
-			if inWeb {
+			if inWeb() {
 				if b := a.activeWeb(); b != nil && b.back {
 					b.page.GoBack()
 				}
@@ -108,9 +123,10 @@ func (a *App) keys(c *ui.Context) {
 			}
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyBracketRight, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyBracketRight, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
-			if inWeb {
+			if inWeb() {
 				if b := a.activeWeb(); b != nil && b.forward {
 					b.page.GoForward()
 				}
@@ -119,13 +135,15 @@ func (a *App) keys(c *ui.Context) {
 			}
 		}
 	})
-	if !inTerm {
-		c.OnWindowShortcut(ui.Alt, ui.KeyUp, func() {
+	if !inTerm() {
+		ui.Shortcut(ui.Alt, ui.KeyUp, func() {
+			defer a.touch()
 			if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && !c.FocusTakesText() {
 				a.stepSession(-1)
 			}
 		})
-		c.OnWindowShortcut(ui.Alt, ui.KeyDown, func() {
+		ui.Shortcut(ui.Alt, ui.KeyDown, func() {
+			defer a.touch()
 			if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && !c.FocusTakesText() {
 				a.stepSession(1)
 			}
@@ -133,7 +151,8 @@ func (a *App) keys(c *ui.Context) {
 	}
 	// ⌃` shows and hides the terminal, as in Claude's app and Codex; ⌘T
 	// opens another shell beside it, as in Terminal.app.
-	c.OnWindowShortcut(ui.Ctrl, ui.KeyBackquote, func() {
+	ui.Shortcut(ui.Ctrl, ui.KeyBackquote, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
 			a.toggleTerminal()
 		}
@@ -141,12 +160,13 @@ func (a *App) keys(c *ui.Context) {
 	// While the browser shows without the terminal, ⌘T opens a tab and ⌘R reloads its page.
 	web := a.browserShown() && !a.settingsOpen && !a.automationsOpen && !a.pal.open
 	if (a.termShown() || web) && !a.pal.open {
-		c.OnWindowShortcut(ui.Cmd, ui.KeyT, func() {
+		ui.Shortcut(ui.Cmd, ui.KeyT, func() {
+			defer a.touch()
 			switch {
 			case c.ShortcutRepeated():
-			case inTerm:
+			case inTerm():
 				a.addTerminal()
-			case inWeb:
+			case inWeb():
 				a.newWebTab("")
 				a.webFocus = true
 			case a.termShown():
@@ -157,26 +177,30 @@ func (a *App) keys(c *ui.Context) {
 			}
 		})
 	}
-	if b := a.activeWeb(); web && !inTerm && b != nil && b.shown != "" {
-		c.OnWindowShortcut(ui.Cmd, ui.KeyR, func() {
+	if b := a.activeWeb(); web && !inTerm() && b != nil && b.shown != "" {
+		ui.Shortcut(ui.Cmd, ui.KeyR, func() {
+			defer a.touch()
 			if !c.ShortcutRepeated() {
 				b.loading, b.failed = true, ""
 				b.page.Reload()
 			}
 		})
 	}
-	c.OnWindowShortcut(ui.Cmd, ui.KeyF, func() { a.findCommand(c) })
-	c.OnWindowShortcut(ui.Cmd, ui.KeyJ, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyF, func() { a.findCommand() })
+	ui.Shortcut(ui.Cmd, ui.KeyJ, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() {
 			a.nextWaiting()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyComma, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyComma, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen {
 			a.openSettings()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeySemicolon, func() {
+	ui.Shortcut(ui.Cmd, ui.KeySemicolon, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open && a.C.Current != nil {
 			if a.btwOpen {
 				a.btwOpen = false
@@ -185,37 +209,43 @@ func (a *App) keys(c *ui.Context) {
 			}
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyBackslash, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyBackslash, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() {
 			a.toggleSide()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyB, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyB, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen {
 			a.toggleSide()
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Alt, ui.KeyI, func() {
+	ui.Shortcut(ui.Cmd|ui.Alt, ui.KeyI, func() {
+		defer a.touch()
 		if !c.ShortcutRepeated() && !a.settingsOpen && !a.automationsOpen && !a.pal.open {
 			a.rv.open = !a.rv.open
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd, ui.KeyG, func() {
+	ui.Shortcut(ui.Cmd, ui.KeyG, func() {
+		defer a.touch()
 		if a.term.find.on && a.termShown() {
 			a.termFindStep(1)
 		} else if a.find.on {
 			a.findStep(1)
 		}
 	})
-	c.OnWindowShortcut(ui.Cmd|ui.Shift, ui.KeyG, func() {
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyG, func() {
+		defer a.touch()
 		if a.term.find.on && a.termShown() {
 			a.termFindStep(-1)
 		} else if a.find.on {
 			a.findStep(-1)
 		}
 	})
-	if !inTerm {
-		c.OnWindowShortcut(ui.Shift, ui.KeyTab, func() {
+	if !inTerm() {
+		ui.Shortcut(ui.Shift, ui.KeyTab, func() {
+			defer a.touch()
 			if !c.ShortcutRepeated() && !a.pal.open && !a.settingsOpen && a.C.Current != nil && !a.slash.open && !a.mention.open {
 				modes := modeRows()
 				cur := a.C.Current.Mode
@@ -234,18 +264,22 @@ func (a *App) keys(c *ui.Context) {
 	for i, key := range []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9} {
 		if i < len(a.visibleSessions) {
 			id := a.visibleSessions[i]
-			c.OnWindowShortcut(ui.Cmd, key, func() { a.do(a.C.Open(id)) })
+			ui.Shortcut(ui.Cmd, key, func() { a.do(a.C.Open(id)) })
 		}
 	}
 	for _, key := range []struct {
 		mods ui.Modifiers
 		key  ui.Key
 	}{{0, ui.KeyEnter}, {ui.Cmd, ui.KeyEnter}, {ui.Cmd | ui.Alt, ui.KeyEnter}, {0, ui.KeyEscape}} {
-		if inTerm && key.mods == 0 {
+		if inTerm() && key.mods == 0 {
 			continue
 		}
-		c.OnWindowShortcut(key.mods, key.key, func() {
-			if !a.pal.open && !c.ShortcutRepeated() && (!c.FocusTakesText() || key.key == ui.KeyEscape || key.mods&ui.Cmd != 0 && !a.search.searchInput.Focused(c)) {
+		ui.Shortcut(key.mods, key.key, func() {
+			defer a.touch()
+			if a.composerInput.Focused() {
+				return // the composer's own keys gave it to actionKey
+			}
+			if !a.pal.open && !c.ShortcutRepeated() && (!c.FocusTakesText() || key.key == ui.KeyEscape || key.mods&ui.Cmd != 0 && !a.search.searchInput.Focused()) {
 				a.keyRepeat = false
 				a.actionKey(key.mods, key.key)
 			}
@@ -471,11 +505,11 @@ func (a *App) composerKey(k ui.TextKey) bool {
 	return handled
 }
 
-func (a *App) approvalHint(c *ui.Context, id, hint string) string {
+func (a *App) approvalHint(id, hint string) string {
 	if len(a.C.Approvals) == 0 || a.C.Approvals[0].ID != id || a.C.Answering[id] || !a.C.CanAct() {
 		return ""
 	}
-	if hint != "esc" && a.search.searchInput.Focused(c) || hint == "⏎" && strings.TrimSpace(a.draft) != "" {
+	if hint != "esc" && a.search.searchInput.Focused() || hint == "⏎" && strings.TrimSpace(a.draft) != "" {
 		return ""
 	}
 	return hint
@@ -530,7 +564,8 @@ func (a *App) lastAssistantReply() string {
 	return ""
 }
 
-func (a *App) copyLastReply(c *ui.Context) bool {
+func (a *App) copyLastReply() bool {
+	c := ui.Current()
 	if reply := a.lastAssistantReply(); reply != "" {
 		c.WriteClipboard(reply)
 		a.flash("check", locales.CopyLastReply())
@@ -565,11 +600,11 @@ func (a *App) stepSession(delta int) {
 // findCommand is ⌘F: it finds in the terminal while the keyboard is in
 // it, as Find goes to what has the focus in Apple's apps, and in the
 // conversation otherwise.
-func (a *App) findCommand(c *ui.Context) {
+func (a *App) findCommand() {
 	switch {
-	case a.termFocused(c) || a.term.find.on && a.termShown():
-		a.openTermFind(c)
+	case a.termFocused() || a.term.find.on && a.termShown():
+		a.openTermFind()
 	case a.C.Current != nil && len(a.C.Entries) > 0:
-		a.openFind(c)
+		a.openFind()
 	}
 }

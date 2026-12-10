@@ -43,6 +43,7 @@ func TestPreviewPaneAndAutomationsAndHooksPlugins(t *testing.T) {
 		t.Fatalf("automations view missing expected item")
 	}
 	a.automationsOpen = false
+	a.touch()
 
 	// 3. Hooks & Plugins tabs in MCP/Extensions settings
 	a.settingsOpen, a.settingsPage = true, "mcp"
@@ -64,13 +65,16 @@ func TestPreviewPaneAndAutomationsAndHooksPlugins(t *testing.T) {
 		t.Fatalf("plugins tab missing expected plugin")
 	}
 	a.settingsOpen = false
+	a.touch()
 
 	// 4. Mid-session /worktree slash item
 	a.C.Busy = false
 	a.draft = "/"
 	a.C.Workspace.Branch = "main"
 	a.C.Entries = []*client.Entry{{Role: client.User, Text: "hi"}}
-	items := a.slashItems(nil)
+	a.touch()
+	// TODO(mygo 1.0): slashItems reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+	items := a.slashItems()
 	foundWT := false
 	for _, it := range items {
 		if it.name == "worktree" {
@@ -95,15 +99,18 @@ func TestPreviewPaneAndAutomationsAndHooksPlugins(t *testing.T) {
 		},
 	}}
 	a.settingsOpen, a.settingsPage = true, "accounts"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("还剩 74%") {
 		t.Fatalf("expected quota badge in accounts settings")
 	}
 	a.settingsOpen = false
+	a.touch()
 
 	d := &fakeDesk{}
 	a.desk = d
 	a.C.AutomationAlerts = []proto.Automation{{ID: "a1", Name: "Nightly Vet", LastStatus: "ok"}}
+	a.touch()
 	a.watch()
 	if len(d.notes) == 0 || d.notes[0] != "auto:a1 "+locales.AutomationDone() {
 		t.Fatalf("expected automation desktop notification, got %+v", d.notes)

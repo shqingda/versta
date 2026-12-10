@@ -18,6 +18,7 @@ func emptySession(w proto.Workspace) *App {
 	a.C.Entries, a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, nil, false
 	a.C.Workspace.Workspace = w
 	a.C.Workspace.Read = 1
+	a.touch()
 	return a
 }
 
@@ -119,12 +120,13 @@ func TestHelloEmptyFolder(t *testing.T) {
 	}
 	a.C.Entries = []*client.Entry{{Key: 1, Role: client.User, Text: "写一个计算器", Done: true}}
 	a.C.Busy = true
+	a.touch()
 	tt.Frame()
-	tt.Advance(120 * time.Millisecond)
+	tt.Advance(48 * time.Millisecond) // the emphasized curve is mostly done by 120 ms
 	snapshot(t, tt, "hello-empty-falling")
 	mid, _ := tt.Find("手动")
 	if mid.Y <= r.Y+1 || mid.Y >= 780*.9 {
-		t.Errorf("120 ms after, the composer at y %v: not on its way down from %v", mid.Y, r.Y)
+		t.Errorf("48 ms after, the composer at y %v: not on its way down from %v", mid.Y, r.Y)
 	}
 	tt.Advance(time.Second)
 	tt.Frame()
@@ -145,10 +147,12 @@ func TestHelloRemembersFolder(t *testing.T) {
 		t.Fatalf("read: known %v empty %v", known, empty)
 	}
 	a.C.Workspace = client.Workspace{BranchStale: true}
+	a.touch()
 	if known, empty := a.overview(); !known || !empty {
 		t.Errorf("not read yet, the last read of calc stands: known %v empty %v", known, empty)
 	}
 	a.C.Current = &a.C.Sessions[4] // site, never read
+	a.touch()
 	if known, _ := a.overview(); known {
 		t.Error("a folder never read is known")
 	}
@@ -170,6 +174,7 @@ func TestComposerAttached(t *testing.T) {
 	a.attached = []attachment{{name: "screenshot.png", path: "/tmp/screenshot.png"}}
 	a.mentionSessions = []string{"5"}
 	a.draft = "@add_test.go 把计算器的除零改成返回错误"
+	a.touch()
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()
@@ -194,6 +199,7 @@ func TestComposerAttached(t *testing.T) {
 		t.Error("the x of a token does not take it out")
 	}
 	a.C.Current.Mode = "full"
+	a.touch()
 	tt.Frame()
 	if tt.HasText("shield.slash") {
 		t.Error("full access shows a symbol")
@@ -212,6 +218,7 @@ func TestComposerMarksReferences(t *testing.T) {
 	a := emptySession(proto.Workspace{})
 	a.C.MCP = &proto.MCPList{Skills: []proto.SkillInfo{{Name: "review"}}}
 	a.draft = "看看 @add.go 和 @docs/ 用 /review 别管 /usr"
+	a.touch()
 	tt := helloTester(a)
 	snapshot(t, tt, "composer-marks")
 	type span struct{ start, end int }
@@ -239,6 +246,7 @@ func TestComposerKeepsStillWhileRunning(t *testing.T) {
 	a.C.Entries = []*client.Entry{{Key: 1, Role: client.User, Text: "写一个计算器", Done: true}}
 	a.C.Busy = true
 	a.C.Turns = []client.Turn{{Seq: 1, Start: now.Add(-time.Second)}}
+	a.touch()
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()
@@ -250,6 +258,7 @@ func TestComposerKeepsStillWhileRunning(t *testing.T) {
 	}
 	a.C.Busy = false
 	a.C.Turns[0].Done = true
+	a.touch()
 	tt.Frame()
 	tt.Advance(time.Second)
 	if done, _ := tt.Find("手动"); done.Y != idle.Y {
@@ -260,11 +269,13 @@ func TestComposerKeepsStillWhileRunning(t *testing.T) {
 func TestComposerKeepsStillWithAnError(t *testing.T) {
 	a := emptySession(proto.Workspace{Branch: "main", Commits: []proto.CommitSummary{{Hash: "a", Subject: "x", Time: now.Unix()}}})
 	a.C.Entries = []*client.Entry{{Key: 1, Role: client.User, Text: "写一个计算器", Done: true}}
+	a.touch()
 	tt := helloTester(a)
 	tt.Advance(time.Second)
 	tt.Frame()
 	before, _ := tt.Find("手动")
 	a.err = "打不开 Xcode：没有这个应用"
+	a.touch()
 	tt.Frame()
 	tt.Advance(time.Second)
 	tt.Frame()

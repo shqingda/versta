@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/permissionflow"
 	"github.com/egoist/mygo/plugins/updater"
-	"github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/app"
 	"github.com/shqingda/stratum/app/web"
@@ -59,21 +58,21 @@ func main() {
 	a := app.New(client.New(cwd))
 	mygo.SetFrontend(web.Assets())
 	mygo.BindAs("Pierre", a.PierreBridge())
-	mygo.Use(native.Plugin) // checks a day apart; builds without updates never do
+	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
 	mygo.App.WhenReady(func() {
 		mygo.App.SetMenu(menu(a))
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "Stratum",
-			Width:           1240,
-			Height:          800,
-			MinWidth:        760,
-			MinHeight:       480,
-			StateKey:        "main",
+			Title:                "Stratum",
+			Width:                1240,
+			Height:               800,
+			MinWidth:             760,
+			MinHeight:            480,
+			StateKey:             "main",
 			TitleBarStyle:        mygo.TitleBarHidden,
 			TrafficLightPosition: &mygo.Point{X: 12, Y: 12},
 			TitleBarHeight:       36,
 			BackgroundColor:      "light-dark(#eef0f3, #131518)",
-			Content:         ui.View(a.View),
+			Content:              ui.View(a.View),
 		})
 		a.SetCloseWindow(win.Close)
 		// The terminal's tabs and what they showed outlast a quit, as

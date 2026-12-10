@@ -14,6 +14,7 @@ import (
 func TestPlanPane(t *testing.T) {
 	a := screen1()
 	a.rv.tab = "plan"
+	a.touch()
 	plan, _ := json.Marshal(map[string]any{"title": "给 Sub 补表驱动测试", "steps": []map[string]string{
 		{"step": "读 sub.go 和现有测试", "status": "done"},
 		{"step": "写表驱动用例：正数、负数、零、溢出边界", "status": "done"},
@@ -21,6 +22,7 @@ func TestPlanPane(t *testing.T) {
 		{"step": "更新 README 的 Sub 示例", "status": "pending"},
 	}})
 	a.C.Entries = append(a.C.Entries, &client.Entry{Key: 30, Role: client.Tool, Text: "update_plan", Detail: "给 Sub 补表驱动测试", CallID: "p", Args: plan, Done: true})
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.SetScale(2)
 	tt.SetDark(true)
@@ -39,8 +41,10 @@ func TestFilesPane(t *testing.T) {
 	a := screen1()
 	a.C.Files = []string{"src/", "notes.md"}
 	a.C.FilesFor = ""
+	a.touch()
 	var opened string
 	a.openIn = func(_ string, path string) error { opened = path; return nil }
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	if tt.HasText(locales.Plan()) {

@@ -75,6 +75,7 @@ func BenchmarkFrameReviewDiff(b *testing.B) {
 	before, after := longText(2000, "Old"), longText(2000, "New")
 	c.Changes.Diffs = map[string]proto.ChangeDiff{key: {Path: "big.go", Before: &before, After: &after}}
 	a.rv.open, a.rv.sel = true, key
+	a.touch()
 	benchFrames(b, a)
 }
 
@@ -108,11 +109,12 @@ func BenchmarkFrameApproval(b *testing.B) {
 func TestApprovalWaitsStill(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	tt.Advance(3 * time.Second)
 	tt.Frame()
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Fatal("a turn waiting on an approval keeps asking for frames")
 	}
 }

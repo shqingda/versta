@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -21,33 +22,38 @@ const (
 )
 
 // iconButton is a 32-point M3 tonal icon button holding a symbol.
-func (a *App) iconButton(c *ui.Context, key, symbol, tip string) ui.Element {
-	return a.iconButtonSized(c, key, symbol, tip, 18)
+func (a *App) iconButton(key, symbol, tip string) ui.Element {
+	return a.iconButtonSized(key, symbol, tip, 18)
 }
 
-func (a *App) iconButtonSized(c *ui.Context, key, symbol, tip string, size float32) ui.Element {
+func (a *App) iconButtonSized(key, symbol, tip string, size float32) ui.Element {
 	p := a.p
-	b := ui.ButtonBase(c.Key(key)).Size(32, 32).Radius(10).Center().Label(tip).Tooltip(tip)
+	b := ui.ButtonBase().Key(key).Style(style.Width(32), style.Height(32), style.Radius(10), style.Align(style.Center), style.Justify(style.Center)).Label(tip).Tooltip(tip)
 	m3Focus(b, p)
-	m3State(b, p, ui.Transparent, false)
-	b.Children(func() { sym(c, symbol, size, p.OnSurfaceVariant) })
+	m3State(b, p, style.Transparent, false)
+	b.Children(func() { sym(symbol, size, p.OnSurfaceVariant) })
 	return b
 }
 
-func (a *App) sidebar(c *ui.Context) {
+func (a *App) sidebar() {
 	p := a.p
-	side := ui.Column(c).Width(a.sideWidth()).Shrink(0).Radius(18).
-		Background(p.SurfaceContainerLow).Clip()
+	// TODO(mygo 1.0): .Width(a.sideWidth()) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	side := ui.Column().Style(style.Width(func() float32 { a.lay.Get(); return a.sideWidth() }), style.NoShrink(true), style.Radius(18), style.Background(p.SurfaceContainerLow), style.Overflow(style.Clip))
 	side.Children(func() {
 		// M3 Pane Header with FlClash-style in-bar expanding filter search.
-		ui.Row(c).Height(barHeight).Shrink(0).Padding(0, 10, 0, 16).Gap(6).AlignItems(ui.Center).DragWindow().Children(func() {
+		ui.Row().Style(style.Height(barHeight), style.NoShrink(true), style.Padding(0, 10, 0, 16), style.Gap(6), style.Align(style.Center)).DragWindow().Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if a.sideSearchOpen {
-				ui.Row(c).Grow(1).MinWidth(0).Height(32).Radius(16).Background(p.SurfaceContainerHigh).
-					Padding(0, 6, 0, 12).Gap(6).AlignItems(ui.Center).Children(func() {
-					sym(c, "search", 14, p.OnSurfaceVariant)
-					ui.TextInputBase(c.Key("side-search-in"), &a.sideQuery).Bind(&a.sideSearchInput).
-						Label(locales.FilterSessions()).Placeholder(locales.FilterSessions()).PlaceholderColor(p.OnSurfaceVariant).
-						FontSize(13).TextColor(p.OnSurface).Grow(1).MinWidth(0).SingleLine().AutoFocus().
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(32), style.Radius(16), style.Background(p.SurfaceContainerHigh), style.Padding(0, 6, 0, 12), style.Gap(6), style.Align(style.Center)).Children(func() {
+					sym("search", 14, p.OnSurfaceVariant)
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.sideQuery in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+					a.textInput(&a.sideQuery).
+						Placeholder(locales.FilterSessions()).
 						OnTextKey(func(k ui.TextKey) bool {
 							a.sideQuery = k.Text()
 							if k.Key == ui.KeyEscape {
@@ -55,27 +61,33 @@ func (a *App) sidebar(c *ui.Context) {
 								return true
 							}
 							return false
-						})
-					if clr := a.iconButtonSized(c, "side-search-close", "x", locales.Close(), 13); clr.Clicked() {
+						}).Key("side-search-in").Ref(&a.sideSearchInput.el).
+						Label(locales.FilterSessions()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13), style.TextColor(p.OnSurface), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Ref(a.autoFocus())
+
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+					if clr := a.iconButtonSized("side-search-close", "x", locales.Close(), 13); a.clicked(clr) {
 						a.sideSearchOpen, a.sideQuery = false, ""
 					}
 				})
 			} else {
-				ui.Text(c, locales.Sessions()).FontSize(16).FontWeight(600).TextColor(p.OnSurface).SingleLine()
-				ui.Spacer(c)
-				if sb := a.iconButtonSized(c, "side-search-btn", "search", locales.Search(), 17); sb.Clicked() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.Sessions()).Style(style.FontSize(16), style.FontWeight(600), style.TextColor(p.OnSurface), style.SingleLine(true))
+				ui.Spacer()
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+				if sb := a.iconButtonSized("side-search-btn", "search", locales.Search(), 17); a.clicked(sb) {
 					a.sideSearchOpen = true
-					a.sideSearchInput.Focus(c)
+					a.sideSearchInput.Focus()
 				}
 			}
-			if col := a.iconButtonSized(c, "side", "layout-sidebar-left-collapse", locales.HideSidebar(), 18); col.Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+			if col := a.iconButtonSized("side", "layout-sidebar-left-collapse", locales.HideSidebar(), 18); a.clicked(col) {
 				a.toggleSide()
 			}
 		})
 
 		// Single-row borderless tonal filter track (fits English & Chinese without ellipsis)
-		ui.Row(c).Shrink(0).Margin(0, 10, 8, 10).Padding(3).Height(34).Radius(17).
-			Background(p.SurfaceContainerHigh).AlignItems(ui.Center).Gap(2).Children(func() {
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.NoShrink(true), style.Margin(0, 10, 8, 10), style.Padding(3), style.Height(34), style.Radius(17), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Gap(2)).Children(func() {
 			for _, f := range []struct{ id, label string }{
 				{"", locales.FilterAll()},
 				{"run", locales.FilterRunning()},
@@ -83,8 +95,7 @@ func (a *App) sidebar(c *ui.Context) {
 				{"archived", locales.FilterArchived()},
 			} {
 				active := a.sideFilter == f.id
-				tab := ui.ButtonBase(c.Key("sf:"+f.id)).Row().Grow(1).Shrink(0).Height(28).Padding(0, 6).Radius(14).
-					Center().Label(f.label).Checked(active)
+				tab := ui.ButtonBase().Key("sf:"+f.id).Style(style.Direction(style.Horizontal), style.Grow(1), style.NoShrink(true), style.Height(28), style.Padding(0, 6), style.Radius(14), style.Align(style.Center), style.Justify(style.Center)).Label(f.label).Checked(active)
 				m3Focus(tab, p)
 				col, weight := p.OnSurfaceVariant, 500
 				if active {
@@ -92,26 +103,30 @@ func (a *App) sidebar(c *ui.Context) {
 					if p.Dark {
 						selBg = p.SurfaceContainerHighest
 					}
-					tab.Background(selBg)
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+					tab.Style(style.Background(selBg))
 					col, weight = p.OnSurface, 600
 				} else {
-					m3State(tab, p, ui.Transparent, false)
+					m3State(tab, p, style.Transparent, false)
 				}
-				if tab.Clicked() {
+				// TODO(mygo 1.0): this handler changes a.sideFilter, a.showArchived, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				tab.OnClick(func() {
+					defer a.touch()
 					a.sideFilter = f.id
 					a.showArchived = f.id == "archived"
-				}
+				})
 				tab.Children(func() {
-					ui.Text(c, f.label).FontSize(12).FontWeight(weight).TextColor(col).SingleLine()
+					// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(f.label).Style(style.FontSize(12), style.FontWeight(style.Weight(weight)), style.TextColor(col), style.SingleLine(true))
 				})
 			}
 		})
 
-		ui.Scroll(c).Grow(1).Padding(2, 8, 12, 8).Children(func() { a.sessions(c) })
-		a.archivedToast(c)
-		a.footer(c)
+		a.scrollView().Style(style.Grow(1), style.Padding(2, 8, 12, 8)).Children(func() { a.sessions() })
+		a.archivedToast()
+		a.footer()
 	})
-	a.deleteDialog(c)
+	a.deleteDialog()
 }
 
 // sessionGroups are the sessions as the sidebar groups them.
@@ -218,131 +233,165 @@ func (a *App) sessionOrder() []string {
 }
 
 // sessions lists the sessions: pinned first, then grouped by workspace, then archived.
-func (a *App) sessions(c *ui.Context) {
+func (a *App) sessions() {
 	a.visibleSessions = a.visibleSessions[:0]
 	if len(a.C.Sessions) == 0 {
-		emptyState(c, a.p, "message-plus", locales.EmptySessionsTitle(), locales.EmptySessionsHint(), nil)
+		emptyState(a.p, "message-plus", locales.EmptySessionsTitle(), locales.EmptySessionsHint(), nil)
 		return
 	}
 	g := a.groupSessions()
 	pinned, archived, folders, byFolder, cwdByFolder := g.pinned, g.archived, g.folders, g.byFolder, g.cwdByFolder
 	if len(pinned) == 0 && len(folders) == 0 && len(archived) == 0 {
-		emptyState(c, a.p, "search", locales.PaletteNoMatches(), "", nil)
+		emptyState(a.p, "search", locales.PaletteNoMatches(), "", nil)
 		return
 	}
 	if len(pinned) > 0 {
-		a.group(c, "pin", locales.Pinned(), len(pinned))
+		a.group("pin", locales.Pinned(), len(pinned))
 		for _, s := range pinned {
-			a.sessionRow(c, s)
+			a.sessionRow(s)
 		}
 	}
 	for _, f := range folders {
 		cwd := cwdByFolder[f]
-		a.projectGroup(c, f, cwd, byFolder[f])
+		a.projectGroup(f, cwd, byFolder[f])
 		if !a.projectCollapsed(cwd) {
 			for _, s := range byFolder[f] {
-				a.sessionRow(c, s)
+				a.sessionRow(s)
 			}
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(archived) > 0 && (a.sideFilter == "" || a.sideFilter == "archived") {
 		p := a.p
 		open := a.showArchived || a.sideFilter == "archived"
-		b := ui.ButtonBase(c.Key("archived")).Row().Height(30).Margin(12, 0, 4, 0).Padding(0, 10).Gap(8).Radius(10).AlignItems(ui.Center).
+		b := ui.ButtonBase().Key("archived").Style(style.Direction(style.Horizontal), style.Height(30), style.Margin(12, 0, 4, 0), style.Padding(0, 10), style.Gap(8), style.Radius(10), style.Align(style.Center)).
 			Label(locales.Archived()).Expanded(open)
 		m3Focus(b, p)
-		m3State(b, p, ui.Transparent, false)
-		if b.Clicked() {
+		m3State(b, p, style.Transparent, false)
+		// TODO(mygo 1.0): this handler changes a.showArchived, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		b.OnClick(func() {
+			defer a.touch()
 			a.showArchived = !a.showArchived
-		}
+		})
 		b.Children(func() {
-			sym(c, "archive", 14, p.OnSurfaceVariant)
-			ui.Text(c, locales.Archived()).FontSize(12.5).FontWeight(600).TextColor(p.OnSurfaceVariant).SingleLine()
-			disclosureChevron(c, "archived", open, 12, p.OnSurfaceVariant)
-			ui.Spacer(c)
-			ui.Text(c, fmt.Sprint(len(archived))).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).FontFeatures("tnum")
+			sym("archive", 14, p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.Archived()).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
+			disclosureChevron("archived", open, 12, p.OnSurfaceVariant)
+			ui.Spacer()
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(fmt.Sprint(len(archived))).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant), style.FontFeatures("tnum"))
 		})
 		if open {
 			for _, s := range archived {
-				a.sessionRow(c, s)
+				a.sessionRow(s)
 			}
 		}
 	}
 }
 
-func (a *App) group(c *ui.Context, symbol, label string, n int) {
+func (a *App) group(symbol, label string, n int) {
 	p := a.p
-	ui.Row(c).Height(26).Margin(10, 0, 4, 0).Padding(0, 10).Gap(7).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Height(26), style.Margin(10, 0, 4, 0), style.Padding(0, 10), style.Gap(7), style.Align(style.Center)).Children(func() {
 		if symbol != "" {
-			sym(c, symbol, 13, p.OnSurfaceVariant)
+			sym(symbol, 13, p.OnSurfaceVariant)
 		}
-		ui.Text(c, label).FontSize(12.5).FontWeight(600).TextColor(p.OnSurfaceVariant).SingleLine()
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 		if n > 0 {
-			ui.Spacer(c)
-			ui.Text(c, fmt.Sprint(n)).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).FontFeatures("tnum")
+			ui.Spacer()
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(fmt.Sprint(n)).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant), style.FontFeatures("tnum"))
 		}
 	})
 }
 
-func (a *App) projectGroup(c *ui.Context, label, cwd string, sessions []proto.Session) {
+func (a *App) projectGroup(label, cwd string, sessions []proto.Session) {
 	p := a.p
 	collapsed := a.projectCollapsed(cwd)
-	row := ui.Row(c.Key("proj:"+cwd)).Height(32).Margin(10, 0, 2, 0).Padding(0, 4, 0, 8).Gap(6).Radius(10).AlignItems(ui.Center)
-	if row.Hovered() {
-		row.Background(p.Hover)
-	}
+	row := ui.Row().Key("proj:"+cwd).Style(style.Height(32), style.Margin(10, 0, 2, 0), style.Padding(0, 4, 0, 8), style.Gap(6), style.Radius(10), style.Align(style.Center))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	row.Style(style.Hover(style.Background(p.Hover)))
 	fillMenu := func(m *ui.Menu) {
-		if m.Item(locales.NewSession()).Chosen() {
+		m.Item(locales.NewSession()).OnClick(func() {
+			defer a.touch()
 			a.do(a.C.NewSessionIn(cwd))
+		})
+		// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
+		if cwd != "" {
+			m.Item(locales.RevealInFinder()).OnClick(func() {
+				defer a.touch()
+				_ = exec.Command("open", "-R", cwd).Start()
+			})
 		}
-		if cwd != "" && m.Item(locales.RevealInFinder()).Chosen() {
-			_ = exec.Command("open", "-R", cwd).Start()
-		}
-		if cwd != "" && a.C.Current != nil && m.Item(locales.OpenInTerminal()).Chosen() {
-			a.openTerminalIn(cwd)
+		// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
+		if cwd != "" && a.C.Current != nil {
+			m.Item(locales.OpenInTerminal()).OnClick(func() {
+				defer a.touch()
+				a.openTerminalIn(cwd)
+			})
 		}
 		m.Separator()
-		if m.Item(locales.RemoveProject() + "…").Danger().Chosen() {
+		// TODO(mygo 1.0): this handler changes a.removing, a.removingName, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		m.Item(locales.RemoveProject() + "…").Danger().OnClick(func() {
+			defer a.touch()
 			a.removing, a.removingName = a.removing[:0], label
 			for _, s := range sessions {
 				a.removing = append(a.removing, s.ID)
 			}
-		}
+		})
 	}
-	row.ContextMenu(fillMenu)
+	row.ContextMenu(a.menuBuild(fillMenu))
 	row.Children(func() {
-		toggle := ui.ButtonBase(c.Key("proj-toggle:" + cwd)).Row().Grow(1).MinWidth(0).Height(32).Gap(7).AlignItems(ui.Center).
+		toggle := ui.ButtonBase().Key("proj-toggle:"+cwd).Style(style.Direction(style.Horizontal), style.Grow(1), style.MinWidth(0), style.Height(32), style.Gap(7), style.Align(style.Center)).
 			KeepFocus().Label(label).Expanded(!collapsed)
 		m3Focus(toggle, p)
 		toggle.Children(func() {
-			disclosureChevron(c, "proj:"+cwd, !collapsed, 12, p.OnSurfaceVariant)
-			sym(c, "folder", 15, p.OnSurfaceVariant)
-			ui.Text(c, label).FontSize(13.5).FontWeight(600).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+			disclosureChevron("proj:"+cwd, !collapsed, 12, p.OnSurfaceVariant)
+			sym("folder", 15, p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 		})
-		if toggle.Clicked() {
+		toggle.OnClick(func() {
+			defer a.touch()
 			a.toggleProjectCollapsed(cwd)
+		})
+		if a.projOpen == nil {
+			a.projOpen = map[string]*bool{}
 		}
-		menuOpen := a.menu.projectMenu == cwd
+		openP := a.projOpen[cwd]
+		if openP == nil {
+			openP = new(bool)
+			a.projOpen[cwd] = openP
+		}
+		menuOpen := *openP
 		// Show row actions on hover, open menu, or keyboard focus within the row (modern-web-guidance: natural-interactions).
-		if row.Hovered() || row.FocusWithin() || menuOpen {
-			more := ui.ButtonBase(c.Key("proj-more:"+cwd)).Size(26, 26).Radius(8).Center().KeepFocus().Label(label)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		row.Group()
+		{
+			more := ui.ButtonBase().Key("proj-more:"+cwd).Style(style.Width(26), style.Height(26), style.Radius(8), style.Align(style.Center), style.Justify(style.Center), reveal(menuOpen)).KeepFocus().Label(label)
 			m3Focus(more, p)
-			m3State(more, p, ui.Transparent, menuOpen)
-			more.Children(func() { sym(c, "dots", 14, p.OnSurfaceVariant) })
-			more.PopoverMenuButton(fillMenu, a.menuOptions(&menuOpen))
+			m3State(more, p, style.Transparent, menuOpen)
+			more.Children(func() { sym("dots", 14, p.OnSurfaceVariant) })
+			more.PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
+				a.menu.projectMenu = cwd // it shows
+				fillMenu(m)
+			}), a.menuOptions(openP))
 			if menuOpen {
 				a.menu.projectMenu = cwd
 			} else if a.menu.projectMenu == cwd {
 				a.menu.projectMenu = ""
 			}
 
-			add := ui.ButtonBase(c.Key("proj-new:"+cwd)).Size(26, 26).Radius(8).Center().KeepFocus().Label(locales.NewSession()).Tooltip(locales.NewSession())
+			add := ui.ButtonBase().Key("proj-new:"+cwd).Style(style.Width(26), style.Height(26), style.Radius(8), style.Align(style.Center), style.Justify(style.Center), reveal(menuOpen)).KeepFocus().Label(locales.NewSession()).Tooltip(locales.NewSession())
 			m3Focus(add, p)
-			m3State(add, p, ui.Transparent, false)
-			add.Children(func() { sym(c, "plus", 14, p.OnSurfaceVariant) })
-			if add.Clicked() {
+			m3State(add, p, style.Transparent, false)
+			add.Children(func() { sym("plus", 14, p.OnSurfaceVariant) })
+			add.OnClick(func() {
+				defer a.touch()
 				a.do(a.C.NewSessionIn(cwd))
-			}
+			})
 		}
 	})
 }
@@ -362,82 +411,93 @@ func (a *App) state(s proto.Session) string {
 	return ""
 }
 
-func (a *App) sessionRow(c *ui.Context, s proto.Session) {
+func (a *App) sessionRow(s proto.Session) {
+	c := ui.Current()
 	a.visibleSessions = append(a.visibleSessions, s.ID)
 	p := a.p
 	on := a.C.Current != nil && a.C.Current.ID == s.ID
 	st := a.state(s)
 	n := len(a.visibleSessions) // ⌘1..⌘9 number
-	row := ui.ButtonBase(c.Key("s:"+s.ID)).Row().Height(36).Padding(0, 10).Gap(9).Radius(12).AlignItems(ui.Center).Label(title(s))
-	if row.Hovered() && !s.Updated.IsZero() {
+	row := ui.ButtonBase().Key("s:"+s.ID).Style(style.Direction(style.Horizontal), style.Height(36), style.Padding(0, 10), style.Gap(9), style.Radius(12), style.Align(style.Center)).Label(title(s))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	if !s.Updated.IsZero() {
 		row.Tooltip(ago(a.now(), s.Updated))
 	}
 	m3Focus(row, p)
-	rowBg := ui.Transparent
+	rowBg := style.Transparent
 	if on {
 		rowBg = p.SurfaceContainerHigh
 	}
 	m3State(row, p, rowBg, false)
-	if row.Clicked() {
+	row.OnClick(func() {
+		defer a.touch()
 		a.do(a.C.Open(s.ID))
-	}
-	row.ContextMenu(func(m *ui.Menu) { a.sessionMenu(m, s) })
+	})
+	row.ContextMenu(a.menuBuild(func(m *ui.Menu) { a.sessionMenu(m, s) }))
 	if a.renaming == s.ID && a.renameIn == "side" {
 		row.Children(func() {
-			slot(c, p, st)
-			a.renameInput(c, s).FontSize(14)
+			slot(p, st)
+			a.renameInput(s).Style(style.FontSize(14))
 		})
 		return
 	}
 	row.Children(func() {
-		slot(c, p, st)
+		slot(p, st)
 		fg, weight := p.OnSurfaceVariant, 450
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if on {
 			fg, weight = p.OnSurface, 600
-		} else if row.Hovered() {
-			fg = p.OnSurface
 		}
-		ui.Text(c, title(s)).FontSize(14).FontWeight(weight).TextColor(fg).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+		row.Group()
+		// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title(s)).Style(style.FontSize(14), style.FontWeight(style.Weight(weight)), style.TextColor(fg), style.GroupHover(style.TextColor(p.OnSurface)), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if c.Modifiers()&(ui.Cmd|ui.Shift|ui.Alt|ui.Ctrl) == ui.Cmd && n <= 9 {
-			ui.Text(c, fmt.Sprintf("⌘%d", n)).FontSize(11.5).FontWeight(600).FontFeatures("tnum").
-				TextColor(p.OnSurfaceVariant).Background(p.SurfaceContainerHigh).Padding(2, 6).Radius(6).SingleLine()
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("⌘%d", n).Style(style.FontSize(11.5), style.FontWeight(600), style.FontFeatures("tnum"), style.TextColor(p.OnSurfaceVariant), style.Background(p.SurfaceContainerHigh), style.Padding(2, 6), style.Radius(6), style.SingleLine(true))
 		}
 	})
 }
 
 // slot draws a calm status dot or icon for the session row.
-func slot(c *ui.Context, p *Palette, st string) {
-	ui.Box(c).Size(16, 16).Shrink(0).Center().Children(func() {
+func slot(p *Palette, st string) {
+	ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 		switch st {
 		case "wait":
-			ui.Box(c).Size(8, 8).Radius(4).Background(p.Primary).Label(locales.BadgeApproval())
+			// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(8), style.Height(8), style.Radius(4), style.Background(p.Primary)).Label(locales.BadgeApproval())
 		case "unread":
-			ui.Box(c).Size(8, 8).Radius(4).Background(p.Primary)
+			// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(8), style.Height(8), style.Radius(4), style.Background(p.Primary))
 		case "run":
-			spinner(c, p, 14)
+			spinner(p, 14)
 		case "fail":
-			sym(c, "alert-circle", 14, p.Error)
+			sym("alert-circle", 14, p.Error)
 		}
 	})
 }
 
 // spinner renders an M3 primary circular progress arc.
-func spinner(c *ui.Context, p *Palette, size float32) ui.Element {
-	ring := ui.Box(c).Size(size, size).Radius(size/2).Border(1.8, p.PrimaryContainer)
-	turn := ring.Loop("spin", 900*time.Millisecond, ui.Linear)
-	black := ui.RGBA(0, 0, 0, 1)
+func spinner(p *Palette, size float32) ui.Element {
+	// TODO(mygo 1.0): .Border(p.PrimaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ring := ui.Box().Style(style.Width(size), style.Height(size), style.Radius(size/2), style.BorderWidth(1.8), style.BorderColor(p.PrimaryContainer))
+	// TODO(mygo 1.0): animations keyed on an element are gone: ui.Loop(period, ease), made once (see docs/ui/migration.md#animation)
+	spin := loopPhase(900*time.Millisecond, ui.Linear)
 	ring.Children(func() {
-		ui.Box(c).Absolute().Fill().Radius(size/2).Border(1.8, p.Primary).
-			MaskConicGradient(ui.ConicGradient{Angle: turn * 360, Stops: []ui.GradientStop{{Color: black, At: 0}, {Color: black, At: .3}, {Color: ui.Transparent, At: .32}, {Color: ui.Transparent, At: 1}}})
+		ui.Box().Style(style.Position(style.Absolute), style.Width(style.Fill), style.Height(style.Fill), style.Radius(size/2), style.BorderWidth(1.8),
+			ui.BorderGradient(ui.ConicGradient{Stops: []ui.GradientStop{{Color: p.Primary, At: 0}, {Color: p.Primary, At: .3}, {Color: style.Transparent, At: .32}, {Color: style.Transparent, At: 1}}}),
+			style.Rotate(func() float32 { return spin() * 360 }))
 	})
 	return ring
 }
 
-func (a *App) footer(c *ui.Context) {
+func (a *App) footer() {
 	p := a.p
-	ui.Row(c).Shrink(0).Height(42).Padding(0, 14, 4, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-		brandMark(c, 16, p.Primary)
-		ui.Text(c, "Stratum").FontSize(13.5).FontWeight(600).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+	ui.Row().Style(style.NoShrink(true), style.Height(42), style.Padding(0, 14, 4, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
+		brandMark(16, p.Primary)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("Stratum").Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 	})
 }
 

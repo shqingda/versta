@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/shqingda/stratum/client"
@@ -205,7 +206,7 @@ func (a *App) fileDiff(key string) *fileDiff {
 		a.rv.computing[key] = true
 		go func() {
 			f := newFileDiff(d)
-			a.update(func() {
+			a.post(func() {
 				delete(a.rv.computing, key)
 				// The file may have changed again meanwhile.
 				if cur, ok := a.diffSource(key); ok && cur.Before == d.Before && cur.After == d.After {
@@ -243,7 +244,8 @@ func tokenStyles(th *ui.Theme) []editor.TokenStyle {
 	return s
 }
 
-func (a *App) cachedDiffSpans(c *ui.Context, d *fileDiff, isNew bool, idx int, text string, toks []editor.Token) []ui.Span {
+func (a *App) cachedDiffSpans(d *fileDiff, isNew bool, idx int, text string, toks []editor.Token) []ui.Span {
+	c := ui.Current()
 	th := c.Theme()
 	if d.spanTheme != th {
 		d.oldSpans, d.newSpans = nil, nil
@@ -257,7 +259,7 @@ func (a *App) cachedDiffSpans(c *ui.Context, d *fileDiff, isNew bool, idx int, t
 		cache, lineCount = &d.oldSpans, len(d.old)
 	}
 	if idx < 0 || idx >= lineCount {
-		return a.codeSpans(c, strings.TrimRight(text, "\r\n"), toks)
+		return a.codeSpans(strings.TrimRight(text, "\r\n"), toks)
 	}
 	if *cache == nil {
 		*cache = make([][]ui.Span, lineCount)
@@ -265,23 +267,24 @@ func (a *App) cachedDiffSpans(c *ui.Context, d *fileDiff, isNew bool, idx int, t
 	if sp := (*cache)[idx]; sp != nil {
 		return sp
 	}
-	sp := a.codeSpans(c, strings.TrimRight(text, "\r\n"), toks)
+	sp := a.codeSpans(strings.TrimRight(text, "\r\n"), toks)
 	(*cache)[idx] = sp
 	return sp
 }
 
 // codeSpans colors a line of code by its tokens, as code blocks are.
-func (a *App) codeSpans(c *ui.Context, text string, toks []editor.Token) []ui.Span {
+func (a *App) codeSpans(text string, toks []editor.Token) []ui.Span {
+	c := ui.Current()
 	p := a.p
 	span := func(s string, st editor.TokenStyle) ui.Span {
-		sp := ui.Span{Text: s, Font: "monospace", Size: 12, Color: p.OnSurface, Italic: st.Italic}
-		if st.Color != (ui.Color{}) {
-			sp.Color = st.Color
+		col, w := p.OnSurface, 400
+		if st.Color != (style.Color{}) {
+			col = st.Color
 		}
 		if st.Bold {
-			sp.Weight = 600
+			w = 600
 		}
-		return sp
+		return ui.Span{Text: s, Style: style.Of(style.Font("monospace"), style.FontSize(12), style.TextColor(col), style.FontWeight(w), style.Italic(st.Italic))}
 	}
 	if len(toks) == 0 {
 		return []ui.Span{span(text, editor.TokenStyle{})}

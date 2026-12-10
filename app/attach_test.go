@@ -38,11 +38,13 @@ func TestAttachments(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	a.attachPaths([]string{shot, notes, shot})
 	if len(a.attached) != 2 || a.attached[0].img == nil || a.attached[1].img != nil {
 		t.Fatalf("%+v", a.attached)
 	}
 	a.draft = "看下这个报错"
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 780)
 	tt.Frame()
 	if !tt.HasText("报错截图.png") || !tt.HasText("notes.pdf") {

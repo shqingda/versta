@@ -39,6 +39,7 @@ func TestPierrePayloadsAndBridge(t *testing.T) {
 	a := New(client.New(dir))
 	a.C.Current = &proto.Session{ID: "s1", Cwd: dir}
 	a.p = PaletteFor(true)
+	a.touch()
 
 	// Theme payload
 	th := a.buildPierreTheme()
@@ -62,6 +63,7 @@ func TestPierrePayloadsAndBridge(t *testing.T) {
 
 	// Tree payload
 	a.C.Workspace.Files = []proto.ChangeFile{{Path: filePath}}
+	a.touch()
 	tree := a.buildPierreTree(dir)
 	if len(tree.Paths) < 3 || len(tree.GitStatus) != 1 || tree.GitStatus[0].Path != "README.md" {
 		t.Fatalf("unexpected tree payload: %+v", tree)

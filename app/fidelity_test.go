@@ -70,6 +70,7 @@ func screen1() *App {
 	}
 	a.rv.open = true
 	a.rv.sel = client.DiffKey(3, "add.go")
+	a.touch()
 	c.Models = []proto.Model{{ID: "gpt-6-luna", Context: 200000, Reasoning: true}}
 	c.LastInput = 36000
 	c.Workspace.Branch, c.Workspace.Dirty, c.Workspace.Added, c.Workspace.Removed = "fix-add", true, 9, 3
@@ -82,6 +83,7 @@ func screen2() *App {
 	a := screen1()
 	c := a.C
 	a.rv = review{}
+	a.touch()
 	c.Busy, c.Approvals, c.Queued = false, nil, nil
 	c.Marks = map[string]string{"2": "run"}
 	c.Sessions = []proto.Session{
@@ -105,6 +107,7 @@ func screen2() *App {
 		"- README 的示例输出从 `-1` 改为 `5`。\n- `Sub` 没有测试，我没动它；需要的话可以补一组表驱动测试。"})
 	c.Changes.Turns = []proto.ChangeTurn{{TurnSeq: 3, Files: []proto.ChangeFile{{Path: "add.go", Added: 1, Removed: 1}, {Path: "README.md", Added: 2, Removed: 2}}}}
 	a.draft = "再给 @sub.go 补一组表驱动测试"
+	a.touch()
 	a.opened["work:20"] = true
 	c.LastInput = 42000
 	return a
@@ -120,6 +123,7 @@ func screen3() *App {
 	a.C.Current = &a.C.Sessions[0]
 	a.draft = ""
 	a.side.noSide = true
+	a.touch()
 	return a
 }
 
@@ -129,6 +133,7 @@ func screen4() *App {
 	a.draft = ""
 	a.C.Sessions = append(a.C.Sessions, proto.Session{ID: "11", Title: "测试里跑 go test 要进沙箱", Cwd: "/Users/me/Projects/stratum", Updated: now.Add(-8 * 24 * time.Hour)})
 	a.pal.open, a.search.query = true, "沙箱"
+	a.touch()
 	return a
 }
 
@@ -154,7 +159,7 @@ func TestFidelity(t *testing.T) {
 		{"screen4", screen4, 700, 600, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			tt := ui.NewTester(tc.app().View, tc.w, tc.h)
+			tt := ui.NewTester(tc.app().View, float32(tc.w), float32(tc.h))
 			tt.SetScale(2)
 			tt.SetDark(tc.dark)
 			tt.SetTitleBar(ui.TitleBar{Left: 78, Height: 52})

@@ -18,6 +18,7 @@ import (
 func longSession() *App {
 	a := working()
 	a.C.Busy, a.C.Approvals, a.C.Queued = false, nil, nil
+	a.touch()
 	var es []*client.Entry
 	for i := 0; i < 20; i++ {
 		es = append(es,
@@ -28,6 +29,7 @@ func longSession() *App {
 		&client.Entry{Key: 98, Role: client.User, Text: "讲讲这个仓库", Done: true},
 		&client.Entry{Key: 99, Role: client.Assistant, Done: true, Text: "| 文件 | 内容 |\n|---|---|\n| add.go | Add 函数 |\n| go.mod | 模块 calc |\n\n### Add\n\n```go\nfunc Add(a, b int) int {\n    return a - b\n}\n```\n\n应该是 `a + b`。\n\n> 表驱动测试加一组输入只要加一行。"})
 	a.C.Entries = es
+	a.touch()
 	return a
 }
 
@@ -92,15 +94,15 @@ func TestOpeningASessionHoldsStill(t *testing.T) {
 	a := longSession()
 	es := a.C.Entries
 	a.C.Current, a.C.Entries = &a.C.Sessions[1], nil
-	var ctx *ui.Context
-	tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.View(c) }, 1200, 772)
+	a.touch()
+	tt := ui.NewTester(a.View, 1200, 772)
 	tt.SetScale(2)
 	tt.Advance(time.Second)
 	a.C.Current, a.C.Phase = &a.C.Sessions[0], client.Syncing
-	ctx.Invalidate()
+	a.touch()
 	tt.Advance(40 * time.Millisecond)
 	a.C.Entries, a.C.Phase = es, client.Ready
-	ctx.Invalidate()
+	a.touch()
 	var prev []float64
 	for i := 0; i < 30; i++ {
 		tt.Advance(8 * time.Millisecond)
@@ -141,14 +143,13 @@ func TestRegenerateStreamingDoesNotOverlapOrTremble(t *testing.T) {
 		{Key: 2, Role: client.Thinking, Text: "先看仓库结构", Done: true, Took: time.Second, Turn: 0},
 		{Key: 3, Role: client.Assistant, Text: answer, Done: true, Turn: 0},
 	}
-	var ctx *ui.Context
-	tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.View(c) }, 1200, 772)
+	tt := ui.NewTester(a.View, 1200, 772)
 	tt.SetScale(2)
 	tt.Advance(time.Second)
 
 	// Simulate Retry: entries clear for a frame, then turn 1 starts.
 	a.C.Entries, a.C.Turns, a.C.Busy = nil, nil, false
-	ctx.Invalidate()
+	a.touch()
 	tt.Advance(16 * time.Millisecond)
 
 	userE := &client.Entry{Key: 10, Role: client.User, Text: "详细解释一下这个仓库", Done: true, Turn: 0}
@@ -156,7 +157,7 @@ func TestRegenerateStreamingDoesNotOverlapOrTremble(t *testing.T) {
 	a.C.Turns = []client.Turn{{Seq: 1, Done: false}}
 	a.C.Entries = []*client.Entry{userE, thinkE}
 	a.C.Busy = true
-	ctx.Invalidate()
+	a.touch()
 	tt.Advance(16 * time.Millisecond)
 
 	// Thinking finishes and Assistant starts streaming.
@@ -164,6 +165,7 @@ func TestRegenerateStreamingDoesNotOverlapOrTremble(t *testing.T) {
 	thinkE.Took = time.Second
 	asstE := &client.Entry{Key: 12, Role: client.Assistant, Text: "", Done: false, Turn: 0}
 	a.C.Entries = append(a.C.Entries, asstE)
+	a.touch()
 
 	runes := []rune(answer)
 	var prevThoughtBottom, prevHeadTop float32
@@ -171,11 +173,11 @@ func TestRegenerateStreamingDoesNotOverlapOrTremble(t *testing.T) {
 		end := min(pos+10, len(runes))
 		asstE.Text += string(runes[pos:end])
 		pos = end
-		ctx.Invalidate()
+		a.touch()
 		for step := 0; step < 2; step++ {
 			tt.Advance(16 * time.Millisecond)
-			thAcc, thOk := tt.Access("思考了 1 秒")
-			hdAcc, hdOk := tt.Access("calc 是怎么组织的")
+			thAcc, thOk := tt.AccessNamed("思考了 1 秒")
+			hdAcc, hdOk := tt.AccessNamed("calc 是怎么组织的")
 			if thOk && hdOk {
 				thBottom := thAcc.Bounds.Y + thAcc.Bounds.H
 				hdTop := hdAcc.Bounds.Y

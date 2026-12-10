@@ -20,6 +20,7 @@ func TestFileUndo(t *testing.T) {
 		{Path: "/Users/me/Projects/calc/README.md", Added: 1, Removed: 1},
 	}}}
 	a.out = make(chan []proto.Command, 8)
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	if err := tt.Click("撤销 add.go"); err != nil {

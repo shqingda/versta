@@ -49,6 +49,7 @@ func TestPaletteLerp(t *testing.T) {
 func TestSyncAnnounce(t *testing.T) {
 	a := New(client.New("/w"))
 	a.C.Current = &proto.Session{ID: "s1", Cwd: "/w"}
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 780)
 	// First frame establishes baseline without announcing.
 	tt.Frame()
@@ -58,6 +59,7 @@ func TestSyncAnnounce(t *testing.T) {
 
 	// New approval triggers announcement once.
 	a.C.Approvals = []proto.Approval{{ID: "ap1", Tool: "shell"}}
+	a.touch()
 	tt.Frame()
 	if got := tt.Announcements(); len(got) != 1 || got[0] != locales.NotifyWait() {
 		t.Fatalf("approval announcements = %v", got)
@@ -70,9 +72,11 @@ func TestSyncAnnounce(t *testing.T) {
 	// Resolving approval and ending a busy turn triggers NotifyDone.
 	a.C.Approvals = nil
 	a.C.Busy = true
+	a.touch()
 	tt.Frame()
 	_ = tt.Announcements()
 	a.C.Busy = false
+	a.touch()
 	tt.Frame()
 	if got := tt.Announcements(); len(got) != 1 || got[0] != locales.NotifyDone() {
 		t.Fatalf("turn end announcements = %v", got)
@@ -81,6 +85,7 @@ func TestSyncAnnounce(t *testing.T) {
 	// Switching session does not spuriously announce.
 	a.C.Current = &proto.Session{ID: "s2", Cwd: "/w"}
 	a.C.Approvals = []proto.Approval{{ID: "ap2", Tool: "shell"}}
+	a.touch()
 	tt.Frame()
 	if got := tt.Announcements(); len(got) != 0 {
 		t.Fatalf("session switch announced: %v", got)
@@ -93,6 +98,7 @@ func TestDiffHashSkipsRecomputeOnUnchangedWorkspaceRefresh(t *testing.T) {
 	a.C.Current = &proto.Session{ID: "s1", Cwd: "/w"}
 	a.rv.open = true
 	a.rv.uncommitted = true
+	a.touch()
 
 	before, after := "a\nb\n", "a\nc\n"
 	a.C.Workspace.Read = 1
@@ -137,6 +143,7 @@ func TestFindIndexCachesLowercase(t *testing.T) {
 	a.C.Current = &proto.Session{ID: "s1", Cwd: "/w"}
 	a.find.on = true
 	a.find.query = "HELLO"
+	a.touch()
 	e := &client.Entry{Key: 42, Role: client.Assistant, Text: "Hello World"}
 	items := []item{{e: e}}
 
@@ -152,6 +159,7 @@ func TestFindIndexCachesLowercase(t *testing.T) {
 	// Streaming append updates cached lowercase when length changes.
 	e.Text = "Hello World Again"
 	a.find.query = "again"
+	a.touch()
 	a.findIn(items)
 	if len(a.find.hits) != 1 || a.find.idx[42].text != "hello world again" {
 		t.Fatalf("updated cache = %+v", a.find.idx[42])

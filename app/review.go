@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/shqingda/stratum/client"
@@ -23,6 +24,8 @@ const (
 	diffRowHeight = 20
 )
 
+// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // review is the state of the review panel: what the session's turns
 // changed in files, and taking a turn's changes back.
 type review struct {
@@ -44,7 +47,7 @@ type review struct {
 	// The diffs show one under another, as a List of items: jump is the
 	// file to scroll to, settle the frames its landing takes, lastFirst
 	// the row at the top last frame.
-	list      ui.ListState
+	list      ListState
 	items     []diffItem
 	jump      string
 	settle    int
@@ -55,7 +58,7 @@ type review struct {
 	remarks     []remark
 	writing     string
 	remarkDraft string
-	remarkInput ui.Handle
+	remarkInput Handle
 
 	// tree & in-pane file preview (Files tab)
 	maximized      bool
@@ -63,14 +66,14 @@ type review struct {
 	treeCwd        string
 	treeOpen       map[string]bool
 	treeCache      map[string][]dirItem
-	treeList       ui.ListState
+	treeList       ListState
 	previewPath    string
 	previewRaw     bool
 	previewLines   []string
 	previewTok     [][]editor.Token
 	previewErr     string
 	previewLoading bool
-	previewList    ui.ListState
+	previewList    ListState
 }
 
 // syncReview asks for what the panel shows and the client lacks.
@@ -169,7 +172,7 @@ func (a *App) shownTurns() []proto.ChangeTurn {
 }
 
 // reviewToggle is the button in the bar that shows and hides the inspector.
-func (a *App) reviewToggle(c *ui.Context) {
+func (a *App) reviewToggle() {
 	p := a.p
 	w := a.C.Workspace
 	tip := locales.ShowChanges()
@@ -177,95 +180,118 @@ func (a *App) reviewToggle(c *ui.Context) {
 		tip = locales.HideChanges()
 	}
 	hasDiff := w.Dirty || w.Added > 0 || w.Removed > 0
-	b := ui.ButtonBase(c.Key("review")).Row().Height(32).Radius(10).AlignItems(ui.Center).Justify(ui.Center).
+	b := ui.ButtonBase().Key("review").Style(style.Direction(style.Horizontal), style.Height(32), style.Radius(10), style.Align(style.Center), style.Justify(style.Center)).
 		Label(tip).Tooltip(tip + "  ⌘⌥I").Expanded(a.rv.open)
 	if hasDiff {
-		b.Padding(0, 10).Gap(5)
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		b.Style(style.Padding(0, 10)).Style(style.Gap(5))
 	} else {
-		b.Width(32)
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		b.Style(style.Width(32))
 	}
 	m3Focus(b, p)
-	m3State(b, p, ui.Transparent, a.rv.open)
+	m3State(b, p, style.Transparent, a.rv.open)
 	fg := p.OnSurfaceVariant
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if a.rv.open {
 		fg = p.OnSecondaryContainer
-	} else if b.Hovered() {
-		fg = p.OnSurface
+	}
+	hov := p.OnSurface
+	if a.rv.open {
+		hov = fg
 	}
 	b.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if hasDiff {
 			if w.Added > 0 {
-				ui.Text(c, fmt.Sprintf("+%d", w.Added)).Font("monospace").FontSize(12).FontWeight(600).TextColor(p.Plus).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Textf("+%d", w.Added).Style(style.Font("monospace"), style.FontSize(12), style.FontWeight(600), style.TextColor(p.Plus), style.SingleLine(true))
 			}
 			if w.Removed > 0 {
-				ui.Text(c, fmt.Sprintf("−%d", w.Removed)).Font("monospace").FontSize(12).FontWeight(600).TextColor(p.Minus).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Textf("−%d", w.Removed).Style(style.Font("monospace"), style.FontSize(12), style.FontWeight(600), style.TextColor(p.Minus), style.SingleLine(true))
 			}
 		}
-		sym(c, "layout-sidebar-right", 18, fg)
+		symHover(b, "layout-sidebar-right", 18, fg, hov)
 	})
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.rv.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
+		defer a.touch()
 		a.rv.open = !a.rv.open
-	}
+	})
 }
 
-func (a *App) reviewPanel(c *ui.Context) {
+func (a *App) reviewPanel() {
 	p := a.p
 	turns := a.shownTurns()
-	panel := ui.Column(c).Background(p.SurfaceContainerLow).Clip()
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column().Style(style.Background(p.SurfaceContainerLow), style.Overflow(style.Clip))
 	if a.rv.maximized {
-		panel.Grow(1).MinWidth(0)
+		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
+		panel.Style(style.Grow(1)).Style(style.MinWidth(0))
 	} else {
-		panel.Width(a.reviewWidth()).Shrink(0)
+		// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		panel.Style(style.Width(func() float32 { a.lay.Get(); return a.reviewWidth() })).Style(style.NoShrink(true))
 	}
 	panel.Children(func() {
-		a.reviewTabs(c, fileCount(turns))
+		a.reviewTabs(fileCount(turns))
 		switch a.rv.tab {
 		case "term":
-			a.terminalPane(c)
+			a.terminalPane()
 			return
 		case "plan":
-			a.planPane(c)
+			a.planPane()
 			return
 		case "files":
-			a.filesPane(c)
+			a.filesPane()
 			return
 		case "preview":
-			a.browserPane(c)
+			a.browserPane()
 			return
 		}
 		const scopeBarH = 44
 		renderScopeBar := func(row ui.Element) {
-			row.Height(scopeBarH).AlignItems(ui.Center).Children(func() {
-				a.scope(c)
-				ui.Spacer(c)
+			// TODO(mygo 1.0): .AlignItems is an attribute now: put s.Align(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+			row.Style(style.Height(scopeBarH)).Style(style.Align(style.Center)).Children(func() {
+				a.scope()
+				ui.Spacer()
 				if a.pierre.wv != nil {
 					split := a.pierre.diffStyle == "split"
 					label := "Unified"
 					if split {
 						label = "Split"
 					}
-					b := ui.ButtonBase(c.Key("rv-diff-style")).Row().Height(26).Padding(0, 10).Radius(8).AlignItems(ui.Center).
+					b := ui.ButtonBase().Key("rv-diff-style").Style(style.Direction(style.Horizontal), style.Height(26), style.Padding(0, 10), style.Radius(8), style.Align(style.Center)).
 						Label(label)
 					m3Focus(b, p)
 					m3State(b, p, p.SurfaceContainerHigh, false)
 					b.Children(func() {
-						ui.Text(c, label).FontSize(11.5).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine()
+						// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(label).Style(style.FontSize(11.5), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 					})
-					if b.Clicked() {
+					// TODO(mygo 1.0): this handler changes a.pierre.diffStyle, a.pierre.lastDiffsSig, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					b.OnClick(func() {
+						defer a.touch()
 						if split {
 							a.pierre.diffStyle = "unified"
 						} else {
 							a.pierre.diffStyle = "split"
 						}
 						a.pierre.lastDiffsSig = ""
-					}
+					})
 				} else if fileCount(turns) > 1 {
-					a.foldAll(c, turns)
+					a.foldAll(turns)
 				}
 				add, del := a.totals(turns)
-				ui.Row(c).Gap(6).Margin(0, 14, 0, 6).Children(func() {
-					ui.Text(c, fmt.Sprintf("+%d", add)).Font("monospace").FontSize(12.5).FontWeight(600).TextColor(p.Plus)
-					ui.Text(c, fmt.Sprintf("−%d", del)).Font("monospace").FontSize(12.5).FontWeight(600).TextColor(p.Minus)
+				ui.Row().Style(style.Gap(6), style.Margin(0, 14, 0, 6)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Textf("+%d", add).Style(style.Font("monospace"), style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.Plus))
+					// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Textf("−%d", del).Style(style.Font("monospace"), style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.Minus))
 				})
 			})
 		}
@@ -273,62 +299,64 @@ func (a *App) reviewPanel(c *ui.Context) {
 			ch := a.C.Changes
 			switch {
 			case a.C.Current == nil:
-				a.reviewNote(c, locales.NoOpenSession())
+				a.reviewNote(locales.NoOpenSession())
 			case (a.rv.uncommitted || a.rv.branch) && a.C.Workspace.Branch == "":
-				a.reviewNote(c, locales.NotGitRepo())
+				a.reviewNote(locales.NotGitRepo())
 			case a.rv.uncommitted && len(turns) == 0:
-				a.reviewNote(c, locales.NoUncommitted())
+				a.reviewNote(locales.NoUncommitted())
 			case a.rv.branch && a.C.Workspace.Base == "":
-				a.reviewNote(c, locales.NoBranchBase())
+				a.reviewNote(locales.NoBranchBase())
 			case a.rv.branch && len(turns) == 0:
-				a.reviewNote(c, locales.NoBranchChanges(a.C.Workspace.Base))
+				a.reviewNote(locales.NoBranchChanges(a.C.Workspace.Base))
 			case a.rv.uncommitted || a.rv.branch:
 				if a.pierre.wv != nil {
 					a.syncPierre("diffs", turns)
-					ui.WebView(c, a.pierre.wv).Grow(1)
+					ui.WebView(a.pierre.wv).Style(style.Grow(1))
 				} else {
-					a.reviewFiles(c, turns)
-					a.reviewDiff(c, turns)
+					a.reviewFiles(turns)
+					a.reviewDiff(turns)
 				}
 			case ch.Err != "" && len(ch.Turns) == 0:
-				a.reviewNote(c, locales.ChangesLoadFailed(ch.Err))
+				a.reviewNote(locales.ChangesLoadFailed(ch.Err))
 			case len(ch.Turns) == 0 && (ch.Loading || ch.Stale):
-				a.reviewNote(c, locales.Reading())
+				a.reviewNote(locales.Reading())
 			case len(ch.Turns) == 0:
-				a.reviewNote(c, locales.NoChangesYet())
+				a.reviewNote(locales.NoChangesYet())
 			default:
 				if a.pierre.wv != nil {
 					a.syncPierre("diffs", turns)
-					ui.WebView(c, a.pierre.wv).Grow(1)
+					ui.WebView(a.pierre.wv).Style(style.Grow(1))
 				} else {
-					a.reviewFiles(c, turns)
-					a.reviewDiff(c, turns)
+					a.reviewFiles(turns)
+					a.reviewDiff(turns)
 				}
 			}
 		}
-		ui.Column(c).Grow(1).MinHeight(0).Clip().Children(func() {
-			renderScopeBar(ui.Row(c).Shrink(0))
-			ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Overflow(style.Clip)).Children(func() {
+			renderScopeBar(ui.Row().Style(style.NoShrink(true)))
+			ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 				renderChangesBody()
 			})
 		})
 		if a.C.Current != nil {
-			a.remarksBar(c)
-			a.reviewFoot(c, turns)
+			a.remarksBar()
+			a.reviewFoot(turns)
 		}
 	})
 }
 
-func (a *App) reviewNote(c *ui.Context, s string) {
-	ui.Column(c).Grow(1).Center().Children(func() {
-		ui.Text(c, s).FontSize(13.5).TextColor(a.p.OnSurfaceVariant)
+func (a *App) reviewNote(s string) {
+	ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(a.p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(s).Style(style.FontSize(13.5), style.TextColor(a.p.OnSurfaceVariant))
 	})
 }
 
 // scope renders an M3 Segmented Button between last turn, uncommitted, and branch changes.
-func (a *App) scope(c *ui.Context) {
+func (a *App) scope() {
 	p := a.p
-	ui.Row(c).Margin(0, 12).Padding(2).Radius(14).Background(p.SurfaceContainerHigh).Gap(2).Children(func() {
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Margin(0, 12), style.Padding(2), style.Radius(14), style.Background(p.SurfaceContainerHigh), style.Gap(2)).Children(func() {
 		base := locales.AgainstBranch()
 		if b := a.C.Workspace.Base; b != "" {
 			base = locales.AgainstBase(b)
@@ -339,17 +367,17 @@ func (a *App) scope(c *ui.Context) {
 		}{{locales.LastTurn(), false, false}, {locales.Uncommitted(), true, false}, {base, false, true}}
 		for _, s := range opts {
 			on := a.rv.uncommitted == s.uncommitted && a.rv.branch == s.branch
-			b := ui.ButtonBase(c.Key(fmt.Sprintf("scope:%v:%v", s.uncommitted, s.branch))).Row().Height(26).
-				Padding(0, 10).Gap(4).Radius(12).Center().Label(s.label).Selected(on)
+			b := ui.ButtonBase().Key(fmt.Sprintf("scope:%v:%v", s.uncommitted, s.branch)).Style(style.Direction(style.Horizontal), style.Height(26), style.Padding(0, 10), style.Gap(4), style.Radius(12), style.Align(style.Center), style.Justify(style.Center)).Label(s.label).Checked(on)
 			m3Focus(b, p)
 			if on {
 				selBg := p.Surface
 				if p.Dark {
 					selBg = p.SurfaceContainerHighest
 				}
-				b.Background(selBg)
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				b.Style(style.Background(selBg))
 			} else {
-				m3State(b, p, ui.Transparent, false)
+				m3State(b, p, style.Transparent, false)
 			}
 			col, weight := p.OnSurfaceVariant, 500
 			if on {
@@ -357,11 +385,13 @@ func (a *App) scope(c *ui.Context) {
 			}
 			b.Children(func() {
 				if on {
-					sym(c, "check", 12, col)
+					sym("check", 12, col)
 				}
-				ui.Text(c, s.label).FontSize(12).FontWeight(weight).TextColor(col).SingleLine()
+				// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(s.label).Style(style.FontSize(12), style.FontWeight(style.Weight(weight)), style.TextColor(col), style.SingleLine(true))
 			})
-			if b.Clicked() && !on {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if a.clicked(b) && !on {
 				a.rv.uncommitted, a.rv.branch, a.rv.sel, a.rv.turn = s.uncommitted, s.branch, "", 0
 				if s.uncommitted || s.branch {
 					a.C.Workspace.BranchStale = true
@@ -398,37 +428,39 @@ func (a *App) turnLabel(seq int64) string {
 	return locales.ThisTurn()
 }
 
-func (a *App) reviewFiles(c *ui.Context, turns []proto.ChangeTurn) {
+func (a *App) reviewFiles(turns []proto.ChangeTurn) {
 	if a.rv.sel == "" || !slices.ContainsFunc(turns, func(t proto.ChangeTurn) bool {
 		return slices.ContainsFunc(t.Files, func(f proto.ChangeFile) bool { return client.DiffKey(t.TurnSeq, f.Path) == a.rv.sel })
 	}) {
 		a.rv.sel = client.DiffKey(turns[0].TurnSeq, turns[0].Files[0].Path)
 	}
-	ui.Scroll(c).Shrink(0).MaxHeight(240).Children(func() {
-		ui.Column(c).Padding(6, 8).Children(func() {
+	a.scrollView().Style(style.NoShrink(true), style.MaxHeight(240)).Children(func() {
+		ui.Column().Style(style.Padding(6, 8)).Children(func() {
 			for _, t := range turns {
 				for _, f := range t.Files {
-					a.fileRow(c, t.TurnSeq, f)
+					a.fileRow(t.TurnSeq, f)
 				}
 			}
 		})
 	})
 }
 
-func (a *App) fileRow(c *ui.Context, turn int64, f proto.ChangeFile) {
+func (a *App) fileRow(turn int64, f proto.ChangeFile) {
 	p := a.p
 	key := client.DiffKey(turn, f.Path)
 	on := a.rv.sel == key
-	row := ui.ButtonBase(c.Key("file:"+key)).Row().Height(30).Padding(0, 10).Gap(8).Radius(10).AlignItems(ui.Center).Label(f.Path)
+	row := ui.ButtonBase().Key("file:"+key).Style(style.Direction(style.Horizontal), style.Height(30), style.Padding(0, 10), style.Gap(8), style.Radius(10), style.Align(style.Center)).Label(f.Path)
 	m3Focus(row, p)
-	rowBg := ui.Transparent
+	rowBg := style.Transparent
 	if on {
 		rowBg = p.SurfaceContainerHigh
 	}
 	m3State(row, p, rowBg, false)
-	if row.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.rv.sel, a.rv.jump, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	row.OnClick(func() {
+		defer a.touch()
 		a.rv.sel, a.rv.jump = key, key
-	}
+	})
 	gone := false
 	status, col := "M", p.OnSurfaceVariant
 	if d := a.fileDiff(key); d != nil {
@@ -440,23 +472,33 @@ func (a *App) fileRow(c *ui.Context, turn int64, f proto.ChangeFile) {
 			gone = true
 		}
 	}
-	row.ContextMenu(func(m *ui.Menu) { a.fileContextMenu(c, m, f.Path, gone) })
+	row.ContextMenu(a.menuBuild(func(m *ui.Menu) { a.fileContextMenu(m, f.Path, gone) }))
 	reverted := a.C.Changes.FileReverted(turn, f.Path)
 	row.Children(func() {
-		ui.Text(c, status).FontSize(11.5).FontWeight(600).TextColor(col).Width(14).TextAlign(ui.Center).Shrink(0)
+		// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(status).Style(style.FontSize(11.5), style.FontWeight(600), style.TextColor(col), style.Width(14), style.TextAlign(style.Center), style.NoShrink(true))
 		dir, base := a.splitPath(f.Path)
-		ui.Row(c).Grow(1).MinWidth(0).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if dir != "" {
-				ui.Text(c, dir).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine().TruncateMiddle().Shrink(1).MinWidth(0)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(dir).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).TruncateMiddle()
 			}
-			name := ui.Text(c, base).FontSize(13).FontWeight(500).TextColor(p.OnSurface).SingleLine().Shrink(0)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			name := ui.Text(base).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.NoShrink(true))
 			if reverted {
-				name.TextColor(p.OnSurfaceVariant).Strikethrough()
+				// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(true) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+				name.Style(style.TextColor(p.OnSurfaceVariant)).Style(style.Strikethrough(true))
 			}
 		})
-		ui.Row(c).Gap(6).Shrink(0).Children(func() {
-			ui.Text(c, fmt.Sprintf("+%d", f.Added)).Font("monospace").FontSize(12).TextColor(p.Plus).Opacity(nonzero(f.Added))
-			ui.Text(c, fmt.Sprintf("−%d", f.Removed)).Font("monospace").FontSize(12).TextColor(p.Minus).Opacity(nonzero(f.Removed))
+		ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Opacity(nonzero(f.Added)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("+%d", f.Added).Style(style.Font("monospace"), style.FontSize(12), style.TextColor(p.Plus), style.Opacity(nonzero(f.Added)))
+			// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Opacity(nonzero(f.Removed)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("−%d", f.Removed).Style(style.Font("monospace"), style.FontSize(12), style.TextColor(p.Minus), style.Opacity(nonzero(f.Removed)))
 		})
 	})
 }
@@ -524,20 +566,25 @@ func (a *App) diffItems(turns []proto.ChangeTurn) []diffItem {
 			d := a.fileDiff(key)
 			switch {
 			case d == nil:
+				// TODO(mygo 1.0): note reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 				note(locales.Reading(), -1)
 				continue
 			case len(d.hunks) == 0:
+				// TODO(mygo 1.0): note reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 				note(locales.NoContentChange(), -1)
 				continue
 			case shown >= maxDiffLines:
+				// TODO(mygo 1.0): note reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 				note(locales.TooManyChanges(), -1)
 				continue
 			}
 			if d.gaveUp {
+				// TODO(mygo 1.0): note reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 				note(locales.TooManyChangesWhole(), -2)
 			}
 			for i, h := range d.hunks {
 				if shown >= maxDiffLines {
+					// TODO(mygo 1.0): note reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 					note(locales.MoreHunks(len(d.hunks)-i), i)
 					break
 				}
@@ -558,7 +605,7 @@ func (a *App) diffItems(turns []proto.ChangeTurn) []diffItem {
 
 // reviewDiff shows the files' diffs one under another; picking a file
 // scrolls to it, and scrolling picks the file at the top.
-func (a *App) reviewDiff(c *ui.Context, turns []proto.ChangeTurn) {
+func (a *App) reviewDiff(turns []proto.ChangeTurn) {
 	if a.rv.folded == nil {
 		a.rv.folded = map[string]bool{}
 	}
@@ -570,7 +617,7 @@ func (a *App) reviewDiff(c *ui.Context, turns []proto.ChangeTurn) {
 	case a.rv.jump != "":
 		for i := range items {
 			if items[i].kind == 'f' && items[i].key == a.rv.jump {
-				st.ScrollTo(i, ui.Start)
+				st.ScrollTo(i, style.Start)
 				break
 			}
 		}
@@ -583,40 +630,44 @@ func (a *App) reviewDiff(c *ui.Context, turns []proto.ChangeTurn) {
 		a.rv.lastFirst = first
 		a.rv.sel = items[first].key
 	}
-	ui.List(c, st, len(items), func(i int) { a.diffItemView(c, &a.rv.items[i]) }).Grow(1).MinHeight(0)
+	a.list(st, len(items), func(i int) { a.diffItemView(&a.rv.items[i]) }).Style(style.Grow(1), style.MinHeight(0))
 }
 
 // diffItemView shows one row of the diffs pane.
-func (a *App) diffItemView(c *ui.Context, it *diffItem) {
+func (a *App) diffItemView(it *diffItem) {
 	p := a.p
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch it.kind {
 	case 'f':
-		a.fileHead(c, it.key, it.file)
+		a.fileHead(it.key, it.file)
 	case 'n':
 		pad := float32(6)
 		if it.hunk >= 0 {
 			pad = 8
 		}
-		ui.Text(c, it.note).FontSize(13).TextColor(p.OnSurfaceVariant).Padding(pad, 14)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(it.note).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.Padding(pad, 14))
 	case 'h':
 		h := it.d.hunks[it.hunk]
-		ui.Row(c).Height(30).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, h.head()).Font("monospace").FontSize(12.5).TextColor(p.OnSurfaceVariant).SingleLine().Grow(1).MinWidth(0)
+		ui.Row().Style(style.Height(30), style.Padding(0, 8, 0, 14), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(h.head()).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 			if it.turn > 0 && !a.C.Changes.FileReverted(it.turn, it.file.Path) {
-				b := a.barButton(c, "hunk", "arrow-back-up", locales.UndoHunk(), func() {}).Height(24)
+				b := a.barButton("hunk", "arrow-back-up", locales.UndoHunk(), func() {}).Style(style.Height(24))
 				b.Disabled(a.C.Busy).Tooltip(map[bool]string{true: locales.CantRestoreWhileRunning()}[a.C.Busy])
-				if b.Clicked() {
+				b.OnClick(func() {
+					defer a.touch()
 					a.do(a.C.RevertHunk(it.turn, it.file.Path, h.oldStart, h.oldLen, h.newStart, h.newLen))
-				}
+				})
 			}
 		})
 	case 'l':
-		a.diffRow(c, it.file.Path, it.d, it.e)
+		a.diffRow(it.file.Path, it.d, it.e)
 	}
 }
 
 // foldAll folds every file's diff, or opens them all when all are.
-func (a *App) foldAll(c *ui.Context, turns []proto.ChangeTurn) {
+func (a *App) foldAll(turns []proto.ChangeTurn) {
 	all := fileCount(turns) > 0
 	for _, t := range turns {
 		for _, f := range t.Files {
@@ -627,7 +678,9 @@ func (a *App) foldAll(c *ui.Context, turns []proto.ChangeTurn) {
 	if all {
 		label, symbol = locales.ExpandAll(), "fold-down"
 	}
-	if a.iconPill(c, "fold-all", symbol, label).Clicked() {
+	// TODO(mygo 1.0): this handler changes a.rv.folded, a.rv.folded[client.DiffKey(t.TurnSeq, f.Path)], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	a.iconPill("fold-all", symbol, label).OnClick(func() {
+		defer a.touch()
 		if a.rv.folded == nil {
 			a.rv.folded = map[string]bool{}
 		}
@@ -636,38 +689,50 @@ func (a *App) foldAll(c *ui.Context, turns []proto.ChangeTurn) {
 				a.rv.folded[client.DiffKey(t.TurnSeq, f.Path)] = !all
 			}
 		}
-	}
+	})
 }
 
 // fileHead names a file over its diff: clicked, it folds the diff, and
 // its name opens the file in the editor.
-func (a *App) fileHead(c *ui.Context, key string, f proto.ChangeFile) {
+func (a *App) fileHead(key string, f proto.ChangeFile) {
 	p := a.p
 	folded := a.rv.folded[key]
 	dir, base := a.splitPath(f.Path)
-	head := ui.ButtonBase(c.Key("head:"+key)).Row().Height(34).Padding(0, 12, 0, 10).Gap(6).AlignItems(ui.Center).
-		Label(dir+base).Expanded(!folded).Background(p.SurfaceContainerHigh)
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	head := ui.ButtonBase().Key("head:"+key).Style(style.Direction(style.Horizontal), style.Height(34), style.Padding(0, 12, 0, 10), style.Gap(6), style.Align(style.Center), style.Background(p.SurfaceContainerHigh)).Label(dir + base).Expanded(!folded)
 	m3Focus(head, p)
 	m3State(head, p, p.SurfaceContainerHigh, false)
 	gone := false
 	if d := a.fileDiff(key); d != nil && d.status == 'D' {
 		gone = true
 	}
-	head.ContextMenu(func(m *ui.Menu) { a.fileContextMenu(c, m, f.Path, gone) })
+	head.ContextMenu(a.menuBuild(func(m *ui.Menu) { a.fileContextMenu(m, f.Path, gone) }))
 	head.Children(func() {
-		sym(c, map[bool]string{true: "chevron-right", false: "chevron-down"}[folded], 14, p.OnSurfaceVariant)
-		name := ui.ButtonBase(c.Key("name:" + key)).Row().MinWidth(0).Shrink(1).Label(locales.OpenInEditor()).Tooltip(locales.OpenInEditor()).Disabled(gone)
-		hover := name.Hovered() && !gone
+		sym(map[bool]string{true: "chevron-right", false: "chevron-down"}[folded], 14, p.OnSurfaceVariant)
+		name := ui.ButtonBase().Key("name:"+key).Style(style.Direction(style.Horizontal), style.MinWidth(0), style.Shrink(1)).Label(locales.OpenInEditor()).Tooltip(locales.OpenInEditor()).Disabled(gone)
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		hover := false
+		if !gone {
+			name.Group()
+		}
 		name.Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if dir != "" {
-				ui.Text(c, dir).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine().TruncateMiddle().Shrink(1).MinWidth(0)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(dir).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).TruncateMiddle()
 			}
-			t := ui.Text(c, base).FontSize(13).FontWeight(600).TextColor(p.OnSurface).SingleLine().Shrink(0)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			t := ui.Text(base).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.SingleLine(true), style.NoShrink(true))
+			if !gone {
+				t.Style(style.GroupHover(style.Underline(true)))
+			}
 			if hover {
-				t.Underline()
+				// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(true) in the element's Style, given a signal or a function of the state
+				t.Style(style.Underline(true))
 			}
 		})
-		if name.Clicked() {
+		name.OnClick(func() {
+			defer a.touch()
 			edLabel, edApp := a.preferredEditor()
 			if err := a.openIn(edApp, f.Path); err != nil {
 				if edLabel == "" {
@@ -675,43 +740,55 @@ func (a *App) fileHead(c *ui.Context, key string, f proto.ChangeFile) {
 				}
 				a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 			}
-		}
-		ui.Spacer(c)
-		ui.Text(c, fmt.Sprintf("+%d", f.Added)).Font("monospace").FontSize(12.5).TextColor(p.Plus).Opacity(nonzero(f.Added))
-		ui.Text(c, fmt.Sprintf("−%d", f.Removed)).Font("monospace").FontSize(12.5).TextColor(p.Minus).Opacity(nonzero(f.Removed))
+		})
+		ui.Spacer()
+		// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Opacity(nonzero(f.Added)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("+%d", f.Added).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Plus), style.Opacity(nonzero(f.Added)))
+		// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Opacity(nonzero(f.Removed)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("−%d", f.Removed).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Minus), style.Opacity(nonzero(f.Removed)))
 	})
-	if head.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.rv.folded[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	head.OnClick(func() {
+		defer a.touch()
 		a.rv.folded[key] = !folded
-	}
+	})
 }
 
-func (a *App) fileContextMenu(c *ui.Context, m *ui.Menu, path string, gone bool) {
+func (a *App) fileContextMenu(m *ui.Menu, path string, gone bool) {
+	c := ui.Current()
 	openItem := m.Item(locales.OpenInEditor())
 	if gone {
 		openItem.Disabled(true)
 	}
-	if openItem.Chosen() && !gone {
-		edLabel, edApp := a.preferredEditor()
-		if err := a.openIn(edApp, path); err != nil {
-			if edLabel == "" {
-				edLabel = filepath.Base(path)
+	openItem.OnClick(func() {
+		defer a.touch()
+		if !gone {
+			edLabel, edApp := a.preferredEditor()
+			if err := a.openIn(edApp, path); err != nil {
+				if edLabel == "" {
+					edLabel = filepath.Base(path)
+				}
+				a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 			}
-			a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 		}
-	}
-	if m.Item(locales.RevealInFinder()).Chosen() {
+	})
+	m.Item(locales.RevealInFinder()).OnClick(func() {
+		defer a.touch()
 		_ = exec.Command("open", "-R", path).Start()
-	}
-	if m.Item(locales.CopyPath()).Chosen() {
+	})
+	m.Item(locales.CopyPath()).OnClick(func() {
+		defer a.touch()
 		dir, base := a.splitPath(path)
 		c.WriteClipboard(dir + base)
-	}
+	})
 }
 
 // diffRow is one line: old and new line numbers, the sign and the text.
-func (a *App) diffRow(c *ui.Context, path string, d *fileDiff, e edit) {
+func (a *App) diffRow(path string, d *fileDiff, e edit) {
 	p := a.p
-	var bg, signCol ui.Color
+	var bg, signCol style.Color
 	text, sign := "", ""
 	var toks []editor.Token
 	isNew := true
@@ -746,35 +823,49 @@ func (a *App) diffRow(c *ui.Context, path string, d *fileDiff, e edit) {
 	}
 	type diffLineKey struct{ a, b int }
 	at := lineRemark(path, d, e)
-	row := ui.Row(c.Key(diffLineKey{e.a, e.b})).Height(diffRowHeight).AlignItems(ui.Center)
+	row := ui.Row().Key(diffLineKey{e.a, e.b}).Style(style.Height(diffRowHeight), style.Align(style.Center))
 	if e.op != ' ' {
-		row.Background(bg)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		row.Style(style.Background(bg))
 	}
-	hover := row.Hovered() || row.FocusWithin()
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	row.Group()
 	row.Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, n := range [2]string{num(e.a), num(e.b)} {
-			if i == 1 && (hover || (a.rv.writing != "" && a.rv.writing == at.at())) {
-				b := ui.ButtonBase(c.Key("remark")).Size(38, diffRowHeight).Shrink(0).Center().Label(locales.AddRemark()).Tooltip(locales.AddRemark())
-				b.Children(func() {
-					ui.Box(c).Size(18, 18).Radius(6).Background(p.Primary).Center().Children(func() { sym(c, "plus", 12, p.OnPrimary) })
+			if i == 1 {
+				// The number, and over it the button to remark the line,
+				// shown by the row's hover: the window is not made again.
+				writing := a.rv.writing != "" && a.rv.writing == at.at()
+				gutter := ui.Box().Style(style.Width(38), style.Height(diffRowHeight), style.NoShrink(true))
+				gutter.Children(func() {
+					ui.Text(n).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant.Alpha(.65)), style.Width(38), style.TextAlign(style.End), style.Padding(0, 4, 0, 0), style.SingleLine(true), style.GroupHover(style.Opacity(0)))
+					b := ui.ButtonBase().Key("remark").Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Width(38), style.Height(diffRowHeight), style.Align(style.Center), style.Justify(style.Center), reveal(writing)).Label(locales.AddRemark()).Tooltip(locales.AddRemark())
+					b.Children(func() {
+						// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Style(style.Width(18), style.Height(18), style.Radius(6), style.Background(p.Primary), style.Align(style.Center), style.Justify(style.Center)).Children(func() { sym("plus", 12, p.OnPrimary) })
+					})
+					b.OnClick(func() {
+						defer a.touch()
+						a.writeRemark(at)
+					})
 				})
-				if b.Clicked() {
-					a.writeRemark(c, at)
-				}
 				continue
 			}
-			ui.Text(c, n).Font("monospace").FontSize(12.5).TextColor(p.OnSurfaceVariant.Alpha(.65)).Width(38).TextAlign(ui.End).Padding(0, 4, 0, 0).Shrink(0).SingleLine()
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant.Alpha(.65)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(n).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant.Alpha(.65)), style.Width(38), style.TextAlign(style.End), style.Padding(0, 4, 0, 0), style.NoShrink(true), style.SingleLine(true))
 		}
-		ui.Text(c, sign).Font("monospace").FontSize(12.5).TextColor(signCol).Width(16).TextAlign(ui.Center).Shrink(0)
-		ui.RichText(c, a.cachedDiffSpans(c, d, isNew, idx, text, toks)...).SingleLine().PreserveSpaces().
-			Padding(0, 6).Grow(1).MinWidth(0).Selectable()
+		// TODO(mygo 1.0): .TextColor(signCol) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(sign).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(signCol), style.Width(16), style.TextAlign(style.Center), style.NoShrink(true))
+		ui.Spans(a.cachedDiffSpans(d, isNew, idx, text, toks)).Style(style.SingleLine(true), style.Padding(0, 6), style.Grow(1), style.MinWidth(0)).PreserveSpaces().
+			Selectable()
 	})
 	if len(a.rv.remarks) > 0 || a.rv.writing != "" {
-		a.remarksAt(c, at)
+		a.remarksAt(at)
 	}
 }
 
-func (a *App) reviewFoot(c *ui.Context, turns []proto.ChangeTurn) {
+func (a *App) reviewFoot(turns []proto.ChangeTurn) {
 	p := a.p
 	var turn int64
 	for _, t := range turns {
@@ -790,9 +881,10 @@ func (a *App) reviewFoot(c *ui.Context, turns []proto.ChangeTurn) {
 		return
 	}
 	reverted := a.C.Changes.Reverted[turn]
-	ui.Row(c).Height(barHeight).Shrink(0).Padding(0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Height(barHeight), style.NoShrink(true), style.Padding(0, 12), style.Gap(8), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if dirty {
-			a.commitField(c)
+			a.commitField()
 		} else {
 			note := ""
 			if turn > 0 {
@@ -806,11 +898,13 @@ func (a *App) reviewFoot(c *ui.Context, turns []proto.ChangeTurn) {
 				note = w.PR.Title
 			}
 			if note != "" {
-				ui.Row(c).Height(30).Grow(1).MinWidth(0).Radius(10).Background(p.SurfaceContainerHigh).Padding(0, 10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, note).FontSize(12.5).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").MinWidth(0)
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Height(30), style.Grow(1), style.MinWidth(0), style.Radius(10), style.Background(p.SurfaceContainerHigh), style.Padding(0, 10), style.Align(style.Center)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(note).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 				})
 			} else {
-				ui.Spacer(c)
+				ui.Spacer()
 			}
 		}
 		if turn > 0 {
@@ -818,32 +912,35 @@ func (a *App) reviewFoot(c *ui.Context, turns []proto.ChangeTurn) {
 			if reverted {
 				label = locales.RedoTurn()
 			}
-			b := a.button(c, "revert", label, "", !reverted && !dirty && w.Ahead == 0)
+			b := a.button("revert", label, "", !reverted && !dirty && w.Ahead == 0)
 			b.Disabled(a.C.Busy)
 			if a.C.Busy {
 				b.Tooltip(locales.CantRestoreWhileRunning())
 			}
-			if b.Clicked() {
+			b.OnClick(func() {
+				defer a.touch()
 				a.do(a.C.Revert(turn, "", reverted))
-			}
+			})
 		}
 		switch {
 		case dirty:
-			a.commitGo(c)
+			a.commitGo()
 		case w.PR != nil:
-			a.prButton(c)
+			a.prButton()
 		case w.Ahead > 0:
-			pushBtn := a.button(c, "push", locales.Push(), "", w.Branch == w.Base)
+			pushBtn := a.button("push", locales.Push(), "", w.Branch == w.Base)
 			pushBtn.Disabled(w.Pushing || a.C.Busy)
-			if pushBtn.Clicked() {
+			pushBtn.OnClick(func() {
+				defer a.touch()
 				a.do(a.C.Push())
-			}
+			})
 			if w.Branch != "" && w.Branch != w.Base {
-				prBtn := a.button(c, "create-pr", locales.CreatePr(), "", true)
+				prBtn := a.button("create-pr", locales.CreatePr(), "", true)
 				prBtn.Disabled(w.Pushing || a.C.Busy)
-				if prBtn.Clicked() {
+				prBtn.OnClick(func() {
+					defer a.touch()
 					a.do(a.C.CreatePR(a.prTitle(), ""))
-				}
+				})
 			}
 		}
 	})

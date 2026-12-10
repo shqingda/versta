@@ -22,11 +22,13 @@ func TestClearBrowsingDataByKind(t *testing.T) {
 	a, tabs := browserApp(t)
 	var wiped []WebData
 	a.clearWebData = func(k WebData) error { wiped = append(wiped, k); return nil }
+	a.touch()
 	a.showBrowser()
 	tt := ui.NewTester(a.View, 1440, 880)
 	a.newWebTab("http://localhost:5173/")
 	a.newWebTab("https://example.com/")
 	a.webTabs[0].back = true
+	a.touch()
 	a.recordVisit("https://example.com/", "Example")
 	tt.Frame()
 
@@ -74,6 +76,7 @@ func TestClearBrowsingDataByKind(t *testing.T) {
 	// Nothing chosen: nothing to clear.
 	a.askClearWeb()
 	a.clearKinds = 0
+	a.touch()
 	tt.Frame()
 	_ = tt.Click("清除")
 	tt.Frame()
@@ -81,8 +84,10 @@ func TestClearBrowsingDataByKind(t *testing.T) {
 		t.Fatalf("with nothing chosen: wiped %v, dialog shown %v", wiped, a.webClearing)
 	}
 	a.webClearing = false
+	a.touch()
 
 	a.clearWebData = func(WebData) error { return errors.New("WebKit said no") }
+	a.touch()
 	a.clearWeb(webAll)
 	tt.Frame()
 	if !tt.HasText("未能清除历史记录：WebKit said no") || tabs.destroyed != 2 {
@@ -97,6 +102,7 @@ func TestBrowserToolbarMenu(t *testing.T) {
 	a, tabs := browserApp(t)
 	var wiped []WebData
 	a.clearWebData = func(k WebData) error { wiped = append(wiped, k); return nil }
+	a.touch()
 	a.showBrowser()
 	tt := ui.NewTester(a.View, 1440, 880)
 	a.newWebTab("https://example.com/")
@@ -117,8 +123,8 @@ func TestBrowserToolbarMenu(t *testing.T) {
 			t.Fatal(err)
 		}
 		tt.Frame()
-		if err := tt.ChooseMenuItem(tc.item); err != nil {
-			t.Fatalf("%s: %v in %q", tc.item, err, tt.Menu())
+		if err := chooseMenu(tt, tc.item); err != nil {
+			t.Fatalf("%s: %v in %q", tc.item, err, menuItems(tt))
 		}
 		tt.Frame()
 		if len(wiped) == 0 || wiped[len(wiped)-1] != tc.kind || !tt.HasText(tc.toast) {
@@ -131,7 +137,7 @@ func TestBrowserToolbarMenu(t *testing.T) {
 
 	_ = tt.Click("更多")
 	tt.Frame()
-	if err := tt.ChooseMenuItem("清除浏览数据…"); err != nil {
+	if err := chooseMenu(tt, "清除浏览数据…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -139,11 +145,12 @@ func TestBrowserToolbarMenu(t *testing.T) {
 		t.Fatalf("Clear Browsing Data… asked %v for %v", a.webClearing, a.clearKinds)
 	}
 	a.webClearing = false
+	a.touch()
 	tt.Frame()
 
 	_ = tt.Click("更多")
 	tt.Frame()
-	if err := tt.ChooseMenuItem("浏览器设置…"); err != nil {
+	if err := chooseMenu(tt, "浏览器设置…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -156,8 +163,10 @@ func TestBrowserToolbarMenu(t *testing.T) {
 func TestBrowserDownloads(t *testing.T) {
 	a, _ := browserApp(t)
 	a.clearWebData = func(WebData) error { return nil }
+	a.touch()
 	dir := t.TempDir()
 	a.C.Settings = &proto.Settings{BrowserDownloads: dir}
+	a.touch()
 	a.showBrowser()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
@@ -170,6 +179,7 @@ func TestBrowserDownloads(t *testing.T) {
 		t.Fatalf("an empty list: %q", tt.Texts())
 	}
 	a.downloadsOpen = false
+	a.touch()
 
 	if err := os.WriteFile(filepath.Join(dir, "report.pdf"), []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
@@ -181,6 +191,7 @@ func TestBrowserDownloads(t *testing.T) {
 	}
 	tt.Frame()
 	a.downloadsOpen = true
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("report (2).pdf") || !tt.HasText("正在下载…") {
 		t.Fatalf("a download under way: %q", tt.Texts())
@@ -220,6 +231,7 @@ func TestBrowserAsksWhereToSave(t *testing.T) {
 	a, _ := browserApp(t)
 	dir := t.TempDir()
 	a.C.Settings = &proto.Settings{BrowserDownloads: dir, BrowserAskDownload: true}
+	a.touch()
 	a.syncDownloadPrefs()
 	to := filepath.Join(dir, "chosen.zip")
 	var asked []string
@@ -264,6 +276,7 @@ func TestBrowserDownloadDefaultStagingAndCannotCreateFallback(t *testing.T) {
 	t.Run("default empty BrowserDownloads stages in temp dir", func(t *testing.T) {
 		a, _ := browserApp(t)
 		a.C.Settings = &proto.Settings{} // BrowserDownloads == "", BrowserAskDownload == false
+		a.touch()
 		a.syncDownloadPrefs()
 
 		e := &mygo.DownloadEvent{URL: "https://unsplash.com/photos/x/download", SuggestedName: "photo.jpg"}
@@ -287,6 +300,7 @@ func TestBrowserDownloadDefaultStagingAndCannotCreateFallback(t *testing.T) {
 		a, _ := browserApp(t)
 		dir := t.TempDir()
 		a.C.Settings = &proto.Settings{BrowserDownloads: dir}
+		a.touch()
 		a.syncDownloadPrefs()
 
 		e := &mygo.DownloadEvent{URL: srv.URL + "/dmytro.jpg", SuggestedName: "dmytro.jpg"}
@@ -310,10 +324,12 @@ func TestBrowserDownloadDefaultStagingAndCannotCreateFallback(t *testing.T) {
 func TestBrowserHistory(t *testing.T) {
 	a, tabs := browserApp(t)
 	a.clearWebData = func(WebData) error { return nil }
+	a.touch()
 	file := filepath.Join(t.TempDir(), "browser-history.json")
 	a.KeepBrowserHistory(file)
 	clock := now
 	a.now = func() time.Time { return clock }
+	a.touch()
 	a.recordVisit("about:blank", "")
 	a.recordVisit("https://go.dev/", "")
 	a.titleVisit("https://go.dev/", "The Go Programming Language")
@@ -343,6 +359,7 @@ func TestBrowserHistory(t *testing.T) {
 
 	a.openSettings()
 	a.settingsPage = "browser"
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	for _, want := range []string{"历史记录", "The Go Programming Language", "Example Domain", "清除浏览数据…", "下载位置", "下载前询问存放位置"} {
@@ -351,11 +368,13 @@ func TestBrowserHistory(t *testing.T) {
 		}
 	}
 	a.historyQuery = "nothing like it"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("没有找到") {
 		t.Fatalf("no match: %q", tt.Texts())
 	}
 	a.historyQuery = ""
+	a.touch()
 	tt.Frame()
 
 	a.removeVisits("https://go.dev/")
@@ -385,8 +404,10 @@ func TestBrowserHistory(t *testing.T) {
 func TestSettingsFindBrowser(t *testing.T) {
 	a, _ := browserApp(t)
 	a.clearWebData = func(WebData) error { return nil }
+	a.touch()
 	a.openSettings()
 	a.settingsQuery = "cookie"
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	if !tt.HasText("浏览器") {

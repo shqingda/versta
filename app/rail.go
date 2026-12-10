@@ -1,6 +1,7 @@
 package app
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/locales"
@@ -57,26 +58,31 @@ func (a *App) setNavPage(page string) {
 }
 
 // rail renders FlClash-style collapsible NavigationSidebar on the far left.
-func (a *App) rail(c *ui.Context) {
+func (a *App) rail() {
+	c := ui.Current()
 	p := a.p
 	active := a.activeNavPage()
 	topPad := float32(10)
-	if tb := c.TitleBar(); tb.Left > 0 {
+	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
+	if tb := c.TitleBar().Get(); tb.Left > 0 {
 		// Compact macOS traffic-light clearance matching FlClash.
 		topPad = max(tb.Height, 36)
 	}
 
-	w := c.Root().AnimateTo("rail-w", a.curRailWidth(), animStandard)
-	showLabels := w > railWidth+24
-	labelOp := float32(0)
-	if showLabels {
-		labelOp = min(1, (w-railWidth-24)/(railExpandedWidth-railWidth-24))
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	wTarget := a.curRailWidth()
+	wF := a.animLive("rail-w", wTarget, animStandard, true)
+	w := wF()
+	showLabels := w > railWidth+24 || wTarget > railWidth+24
+	labelOp := func() float32 {
+		return max(0, min(1, (wF()-railWidth-24)/(railExpandedWidth-railWidth-24)))
 	}
 
-	ui.Column(c.Key("nav-rail")).Width(w).Shrink(0).FillHeight().Background(p.SurfaceContainer).
-		Padding(0, 10, 14, 10).Gap(4).AlignItems(ui.Stretch).Clip().Children(func() {
+	// TODO(mygo 1.0): .Width(w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Key("nav-rail").Style(s.Width(wF), s.NoShrink(true), s.Height(s.Fill), s.Background(p.SurfaceContainer), s.Padding(0, 10, 14, 10), s.Gap(4), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		// Window drag / compact traffic-light clearance
-		ui.Box(c).FillWidth().Height(topPad).Shrink(0).DragWindow()
+		ui.Box().Style(s.Width(s.Fill), s.Height(topPad), s.NoShrink(true)).DragWindow()
 
 		// Expand / collapse toggle button aligned directly over rail icons
 		toggleIcon, toggleTip := "layout-sidebar-left-expand", "展开导航"
@@ -89,41 +95,44 @@ func (a *App) rail(c *ui.Context) {
 				toggleTip = "Collapse navigation"
 			}
 		}
-		ui.Row(c).FillWidth().Height(40).Margin(0, 0, 6, 0).Padding(0, 8).AlignItems(ui.Center).Children(func() {
-			toggle := ui.ButtonBase(c.Key("rail-toggle")).Size(40, 40).Radius(12).Center().
+		ui.Row().Style(s.Width(s.Fill), s.Height(40), s.Margin(0, 0, 6, 0), s.Padding(0, 8), s.Align(s.Center)).Children(func() {
+			toggle := ui.ButtonBase().Key("rail-toggle").Style(s.Width(40), s.Height(40), s.Radius(12), s.Align(s.Center), s.Justify(s.Center)).
 				Label(toggleTip).Tooltip(toggleTip)
 			m3Focus(toggle, p)
-			m3State(toggle, p, ui.Transparent, false)
-			toggle.Children(func() { sym(c, toggleIcon, 21, p.OnSurfaceVariant) })
-			if toggle.Clicked() {
+			m3State(toggle, p, s.Transparent, false)
+			toggle.Children(func() { sym(toggleIcon, 21, p.OnSurfaceVariant) })
+			// TODO(mygo 1.0): this handler changes a.railExpanded, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			toggle.OnClick(func() {
+				defer a.touch()
 				a.railExpanded = !a.railExpanded
-			}
+			})
 		})
 
 		// New Session action row
-		a.railRow(c, "rail-fab", "plus", locales.NewSession(), locales.NewSession()+"  ⌘N", false, showLabels, labelOp, func() {
+		a.railRow("rail-fab", "plus", locales.NewSession(), locales.NewSession()+"  ⌘N", false, showLabels, labelOp, func() {
 			a.setNavPage("sessions")
 			a.do(a.C.NewSession())
 		})
 
 		// Primary destinations
-		a.railRow(c, "rail:sessions", "message", locales.Sessions(), locales.Sessions(), active == "sessions", showLabels, labelOp, func() {
+		a.railRow("rail:sessions", "message", locales.Sessions(), locales.Sessions(), active == "sessions", showLabels, labelOp, func() {
 			a.setNavPage("sessions")
 		})
-		a.railRow(c, "rail:automations", "clock-play", locales.Automations(), locales.Automations(), active == "automations", showLabels, labelOp, func() {
+		a.railRow("rail:automations", "clock-play", locales.Automations(), locales.Automations(), active == "automations", showLabels, labelOp, func() {
 			a.setNavPage("automations")
 		})
-		a.railRow(c, "rail:mcp", "puzzle", locales.Extensions(), locales.Extensions(), active == "mcp", showLabels, labelOp, func() {
+		a.railRow("rail:mcp", "puzzle", locales.Extensions(), locales.Extensions(), active == "mcp", showLabels, labelOp, func() {
 			a.setNavPage("mcp")
 		})
 
-		ui.Spacer(c)
+		ui.Spacer()
 
 		// Settings destination + subtle status only when connecting/disconnected
-		a.railRow(c, "rail:settings", "settings", locales.Settings(), locales.Settings(), active == "settings", showLabels, labelOp, func() {
+		a.railRow("rail:settings", "settings", locales.Settings(), locales.Settings(), active == "settings", showLabels, labelOp, func() {
 			a.setNavPage("settings")
 		})
 
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.C.Phase != client.Ready {
 			statusColor := p.Warning
 			statusText := locales.Connecting()
@@ -131,26 +140,26 @@ func (a *App) rail(c *ui.Context) {
 				statusColor = p.Error
 				statusText = locales.Reconnect()
 			}
-			ui.Row(c.Key("rail-status")).FillWidth().Height(28).Padding(0, 8).Gap(8).AlignItems(ui.Center).
+			ui.Row().Key("rail-status").Style(s.Width(s.Fill), s.Height(28), s.Padding(0, 8), s.Gap(8), s.Align(s.Center)).
 				Label(statusText).Tooltip(statusText).Children(func() {
-				ui.Box(c).Size(40, 28).Center().Shrink(0).Children(func() {
-					ui.Box(c).Size(8, 8).Radius(4).Background(statusColor)
+				ui.Box().Style(s.Width(40), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+					// TODO(mygo 1.0): .Background(statusColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(statusColor))
 				})
 				if showLabels {
-					ui.Text(c, statusText).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).
-						SingleLine().Opacity(labelOp)
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(statusText).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Opacity(labelOp))
 				}
 			})
 		}
 	})
 }
 
-func (a *App) railRow(c *ui.Context, key, symbol, label, tip string, active, showLabels bool, labelOp float32, onClick func()) {
+func (a *App) railRow(key, symbol, label, tip string, active, showLabels bool, labelOp func() float32, onClick func()) {
 	p := a.p
-	btn := ui.ButtonBase(c.Key(key)).Row().FillWidth().Height(44).Radius(12).
-		AlignItems(ui.Center).Justify(ui.Start).Clip().Label(label).Tooltip(tip)
+	btn := ui.ButtonBase().Key(key).Style(s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(44), s.Radius(12), s.Align(s.Center), s.Justify(s.Start), s.Overflow(s.Clip)).Label(label).Tooltip(tip)
 	m3Focus(btn, p)
-	base := ui.Transparent
+	base := s.Transparent
 	if active {
 		base = p.SurfaceContainerHighest
 		if p.Dark {
@@ -158,25 +167,26 @@ func (a *App) railRow(c *ui.Context, key, symbol, label, tip string, active, sho
 		}
 	}
 	m3State(btn, p, base, false)
-	if btn.Clicked() {
+	btn.OnClick(func() {
+		defer a.touch()
 		onClick()
-	}
+	})
 	btn.Children(func() {
 		if active {
-			ui.Box(c).Absolute().Left(0).Top(13).Size(3.5, 18).Radius(1.75).Background(p.Primary)
+			// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(13), s.Width(3.5), s.Height(18), s.Radius(1.75), s.Background(p.Primary))
 		}
 		icCol, fg, weight := p.OnSurfaceVariant, p.OnSurfaceVariant, 450
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if active {
 			icCol, fg, weight = p.OnSurface, p.OnSurface, 600
-		} else if btn.Hovered() {
-			icCol, fg = p.OnSurface, p.OnSurface
 		}
-		ui.Box(c).Margin(0, 0, 0, 8).Size(40, 44).Center().Shrink(0).Children(func() {
-			sym(c, symbol, 22, icCol)
+		ui.Box().Style(s.Margin(0, 0, 0, 8), s.Width(40), s.Height(44), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+			symHover(btn, symbol, 22, icCol, p.OnSurface)
 		})
 		if showLabels {
-			ui.Text(c, label).FontSize(14).FontWeight(weight).TextColor(fg).
-				Padding(0, 10, 0, 2).SingleLine().Ellipsis("…").MinWidth(0).Opacity(labelOp)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Weight(weight)), s.TextColor(fg), s.GroupHover(s.TextColor(p.OnSurface)), s.Padding(0, 10, 0, 2), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Opacity(labelOp))
 		}
 	})
 }

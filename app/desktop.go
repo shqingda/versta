@@ -1,9 +1,10 @@
 package app
 
 import (
-	"github.com/egoist/mygo/plugins/updater"
 	"slices"
 	"strings"
+
+	"github.com/egoist/mygo/plugins/updater"
 
 	"github.com/egoist/mygo"
 	"github.com/shqingda/stratum/locales"
@@ -79,12 +80,13 @@ func (a *App) UseDesktop() {
 	a.desk, a.locale = &system{}, systemLocale{}
 	a.version, a.checkUpdates = mygo.App.Version(), updater.CheckForUpdates
 	mygo.App.OnNotificationClick(func(id string) {
+		defer a.touch()
 		sid, ok := strings.CutPrefix(id, notePrefix)
 		if !ok || a.update == nil {
 			return
 		}
 		mygo.App.Focus()
-		a.update(func() { a.do(a.C.Open(sid)) })
+		a.post(func() { a.do(a.C.Open(sid)) })
 	})
 }
 

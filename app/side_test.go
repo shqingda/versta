@@ -52,6 +52,7 @@ func TestSideAskShortcutAndSubmit(t *testing.T) {
 
 	// Typing "/btw <question>" in composer opens side card and sends MethodSideAsk.
 	a.draft = "/btw explain this"
+	a.touch()
 	a.submit()
 	tt.Frame()
 	if !a.btwOpen || a.draft != "" {
@@ -79,6 +80,7 @@ func TestSideAskShortcutAndSubmit(t *testing.T) {
 		t.Fatal("expected /btw card to stay open during main window interaction")
 	}
 	a.draft = "main task"
+	a.touch()
 	a.submit()
 	tt.Frame()
 	cmds, ok = next(a)

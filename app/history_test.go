@@ -26,6 +26,7 @@ func sent(a *App, method string) *proto.Command {
 func TestSearchHits(t *testing.T) {
 	a := working()
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	var user *client.Entry
 	for _, e := range a.C.Entries {
 		if e.Role == client.User {
@@ -35,6 +36,7 @@ func TestSearchHits(t *testing.T) {
 	user.Seq = 42
 	a.pal.open, a.search.query = true, "README"
 	a.C.Hits, a.C.HitsFor = []proto.SearchHit{{SessionID: a.C.Current.ID, Seq: 42, Snippet: "顺便看看 [README] 里的示例对不对"}}, "README"
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 780)
 	tt.Frame()
 	if !tt.HasText("顺便看看 README 里的示例对不对") {
@@ -54,6 +56,7 @@ func TestOlderLoads(t *testing.T) {
 	a := working()
 	a.out = make(chan []proto.Command, 16)
 	a.C.Older = true
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 780)
 	tt.Frame()
 	cmd := sent(a, proto.MethodEvents)

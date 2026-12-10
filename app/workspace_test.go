@@ -15,6 +15,7 @@ func TestOpenAndCommit(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.C.Workspace.Branch = "main"
 	a.hasApp = func(name string) bool { return name == "Visual Studio Code" || name == "Terminal" }
+	a.touch()
 	var opened []string
 	a.openIn = func(app, dir string) error {
 		opened = append(opened, app, dir)
@@ -28,7 +29,7 @@ func TestOpenAndCommit(t *testing.T) {
 	if err := tt.Click("calc · main"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("用 VS Code 打开"); err != nil {
+	if err := chooseMenu(tt, "用 VS Code 打开"); err != nil {
 		t.Fatal(err)
 	}
 	if len(opened) != 2 || opened[0] != "Visual Studio Code" || opened[1] != "/Users/me/Projects/calc" {
@@ -36,6 +37,7 @@ func TestOpenAndCommit(t *testing.T) {
 	}
 
 	a.C.Workspace.Dirty, a.C.Workspace.Added, a.C.Workspace.Removed = true, 9, 3
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("+9") || !tt.HasText("−3") {
 		t.Fatal("the inspect button does not count the lines")
@@ -65,14 +67,16 @@ func TestWorkspaceCapsuleInstalledOpenersAndNoDetail(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.C.Workspace.Branch = "main"
 	a.C.Workspace.Branches = []string{"main", "feat"}
+	a.touch()
 	// Only Terminal and Cursor are installed; VS Code is NOT installed.
 	a.hasApp = func(name string) bool { return name == "Terminal" || name == "Cursor" }
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 800)
 	tt.Frame()
 	if err := tt.Click("calc · main"); err != nil {
 		t.Fatal(err)
 	}
-	menu := tt.Menu()
+	menu := menuItems(tt)
 	has := func(sub string) bool {
 		for _, m := range menu {
 			if m == sub {
@@ -99,11 +103,13 @@ func TestPRAndCIStatus(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.rv.open = true
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	var openedURL string
 	a.openURL = func(u string) error { openedURL = u; return nil }
 	a.C.Workspace.Branch = "fix-add"
 	a.C.Workspace.Base = "main"
 	a.C.Workspace.Ahead = 2
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 800)
 	tt.Frame()
 	if !tt.HasText("创建 PR") {
@@ -121,6 +127,7 @@ func TestPRAndCIStatus(t *testing.T) {
 	a.C.Workspace.Pushing = false
 	a.C.Workspace.Ahead = 0
 	a.C.Workspace.PR = &proto.PullRequest{Number: 17, Title: "Fix Add", URL: "https://github.com/org/repo/pull/17", State: "open", Checks: "pass"}
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("PR #17") {
 		t.Fatalf("missing PR #17 in %q", tt.Texts())

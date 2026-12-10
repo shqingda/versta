@@ -10,6 +10,7 @@ import (
 func TestTaskRow(t *testing.T) {
 	a := working()
 	a.C.Approvals = nil
+	a.touch()
 	last := a.C.Entries[len(a.C.Entries)-1]
 	a.C.Entries = append(a.C.Entries, &client.Entry{Key: 901, Role: client.Tool, Text: "task", Detail: "找出所有调用 Add 的地方", CallID: "t1", Turn: last.Turn,
 		Steps: []string{"list_dir\t.", "search\tAdd(", "read_file\tcalc/add.go", "read_file\tcmd/main.go", "read_file\tREADME.md"}})
@@ -26,6 +27,7 @@ func TestTaskRow(t *testing.T) {
 func TestTaskGraphRow(t *testing.T) {
 	a := working()
 	a.C.Approvals = nil
+	a.touch()
 	last := a.C.Entries[len(a.C.Entries)-1]
 	a.C.Entries = append(a.C.Entries, &client.Entry{Key: 902, Role: client.Tool, Text: "run_tasks", Detail: "4 个任务", CallID: "g", Turn: last.Turn,
 		Tasks: []*client.GraphTask{

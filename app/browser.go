@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -28,6 +29,7 @@ type webPage interface {
 	EvalContext(ctx context.Context, code string) (any, error)
 }
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // browser is a tab of the panel's browser, which the user and the agent
 // share, as Claude's browser pane does. Its fields change on the UI
 // thread, but for loads, which the page's events count from the main
@@ -43,8 +45,8 @@ type browser struct {
 	loading            bool
 	back, forward      bool
 	failed             string
-	input              ui.Handle
-	viewHandle         ui.Handle
+	input              Handle
+	viewHandle         Handle
 	editing            bool // the address field has the focus
 
 	mu    sync.Mutex
@@ -71,7 +73,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 		b := &browser{page: pg, view: wv, capture: wv.CapturePage, destroy: wv.Destroy}
 		edit := func(f func()) {
 			if a.update != nil {
-				a.update(f)
+				a.post(f)
 			}
 		}
 		history := func() {
@@ -79,6 +81,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 			edit(func() { b.back, b.forward = back, fwd })
 		}
 		pg.OnPageTitleUpdated(func(e *mygo.TitleEvent) {
+			defer a.touch()
 			e.PreventDefault() // the window keeps its own title
 			t := e.Title
 			edit(func() {
@@ -87,6 +90,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 			})
 		})
 		pg.OnWillNavigate(func(e *mygo.NavigateEvent) {
+			defer a.touch()
 			if !webScheme(e.URL) {
 				// Non-web schemes (mailto:, tel:, app links) are delegated to the host OS.
 				e.PreventDefault()
@@ -98,6 +102,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 			edit(func() { b.loading, b.failed = true, "" })
 		})
 		pg.OnDidNavigate(func(u string) {
+			defer a.touch()
 			edit(func() {
 				if !b.editing {
 					b.addr = u
@@ -107,6 +112,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 			go history()
 		})
 		pg.OnDidFinishLoad(func() {
+			defer a.touch()
 			b.mu.Lock()
 			b.loads++
 			b.mu.Unlock()
@@ -117,6 +123,7 @@ func (a *App) UseBrowser(newView func() (*mygo.WebView, error), wipe func(WebDat
 			go history()
 		})
 		pg.OnDidFailLoad(func(le *mygo.LoadError) {
+			defer a.touch()
 			b.mu.Lock()
 			b.loads++
 			b.err = le.Description
@@ -261,22 +268,22 @@ func (a *App) browserShown() bool {
 	return a.newBrowser != nil && a.rv.open && a.rv.tab == "preview"
 }
 
-func (a *App) browserFocused(c *ui.Context) bool {
+func (a *App) browserFocused() bool {
 	if !a.browserShown() {
 		return false
 	}
-	if a.webInput.Focused(c) {
+	if a.webInput.Focused() {
 		return true
 	}
 	b := a.activeWeb()
-	return b != nil && (b.input.Focused(c) || b.viewHandle.Focused(c))
+	return b != nil && (b.input.Focused() || b.viewHandle.Focused())
 }
 
 // browserPane is the 浏览器 tab: Chrome/M3 persistent tab strip on top,
 // left-aligned Omnibox toolbar below, and the page.
-func (a *App) browserPane(c *ui.Context) {
+func (a *App) browserPane() {
 	if a.newBrowser == nil {
-		a.previewPane(c)
+		a.previewPane()
 		return
 	}
 	p := a.p
@@ -286,24 +293,26 @@ func (a *App) browserPane(c *ui.Context) {
 		a.webAddr = a.C.Preview.URL
 	}
 	agent := !a.webAgent.IsZero() && a.now().Sub(a.webAgent) < agentShows
-	toolbar := ui.Row(c).Height(44).Shrink(0).Padding(0, 10).Gap(4).AlignItems(ui.Center).
-		Background(p.SurfaceContainerLow)
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	toolbar := ui.Row().Style(style.Height(44), style.NoShrink(true), style.Padding(0, 10), style.Gap(4), style.Align(style.Center), style.Background(p.SurfaceContainerLow))
 	if len(a.webTabs) == 0 {
-		toolbar.BorderWidth(0, 0, 1, 0).BorderColor(p.OutlineVariant.Alpha(.6))
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+		toolbar.Style(style.BorderWidth(0, 0, 1, 0)).Style(style.BorderColor(p.OutlineVariant.Alpha(.6)))
 	}
 	toolbar.Children(func() {
-		if a.webButton(c, "web-back", "chevron-left", locales.Back(), b != nil && b.back) {
+		if a.webButton("web-back", "chevron-left", locales.Back(), b != nil && b.back) {
 			b.page.GoBack()
 		}
-		if a.webButton(c, "web-forward", "chevron-right", locales.Forward(), b != nil && b.forward) {
+		if a.webButton("web-forward", "chevron-right", locales.Forward(), b != nil && b.forward) {
 			b.page.GoForward()
 		}
 		if b != nil && b.loading {
-			if a.webButton(c, "web-stop", "x", locales.StopLoading(), true) {
+			if a.webButton("web-stop", "x", locales.StopLoading(), true) {
 				b.page.Stop()
 				b.loading = false
 			}
-		} else if a.webButton(c, "web-reload", "refresh", locales.Reload(), b != nil && b.shown != "") {
+		} else if a.webButton("web-reload", "refresh", locales.Reload(), b != nil && b.shown != "") {
 			b.loading, b.failed = true, ""
 			b.page.Reload()
 		}
@@ -314,28 +323,31 @@ func (a *App) browserPane(c *ui.Context) {
 		}
 		if a.webFocus {
 			a.webFocus = false
-			h.Focus(c)
+			h.Focus()
 		}
 		omniboxBg := p.Surface
 		if p.Dark {
 			omniboxBg = p.SurfaceContainerHigh
 		}
-		field := ui.Row(c).Height(32).Radius(16).Background(omniboxBg).
-			Grow(1).MinWidth(0).Margin(0, 4).Padding(0, 6, 0, 12).Gap(6).AlignItems(ui.Center)
-		if agent || h.Focused(c) {
-			field.Border(1, p.Primary.Alpha(.55))
+		// TODO(mygo 1.0): .Background(omniboxBg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		field := ui.Row().Style(style.Height(32), style.Radius(16), style.Background(omniboxBg), style.Grow(1), style.MinWidth(0), style.Margin(0, 4), style.Padding(0, 6, 0, 12), style.Gap(6), style.Align(style.Center))
+		if agent || h.Focused() {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			field.Style(style.BorderWidth(1), style.BorderColor(p.Primary.Alpha(.55)))
 		}
 		field.Children(func() {
-			sym(c, "search", 14, p.OnSurfaceVariant)
-			sugg := a.addressSuggestions(b, *addr, h.Focused(c))
+			sym("search", 14, p.OnSurfaceVariant)
+			sugg := a.addressSuggestions(b, *addr, h.Focused())
 			if a.webSuggest >= len(sugg) {
 				a.webSuggest = -1
 			}
 			chosen := a.webPick
 			a.webPick = ""
-			inp := ui.TextInputBase(c.Key("web-url"), addr).Bind(h).
-				Placeholder(locales.BrowserOmnibox()).PlaceholderColor(p.OnSurfaceVariant).
-				FontSize(13.5).TextColor(p.OnSurface).SingleLine().Label(locales.BrowserAddress()).Grow(1).MinWidth(0).
+			// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+			_ = a.textInput(addr).OnSubmit(a.submitter("omnibox")).
+				Placeholder(locales.BrowserOmnibox()).
 				OnTextKey(func(k ui.TextKey) bool {
 					// History & omnibox suggestions: ↓ and ↑ pick one, Return opens it.
 					switch {
@@ -357,14 +369,17 @@ func (a *App) browserPane(c *ui.Context) {
 						return false
 					}
 					return true
-				})
+				}).Key("web-url").Ref(&h.el).
+				Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Grow(1), style.MinWidth(0)).Label(locales.BrowserAddress())
+
 			if b != nil {
-				b.editing = h.Focused(c)
+				b.editing = h.Focused()
 			}
-			if pick := a.suggestionList(c, field, *addr, sugg); pick != "" {
+			if pick := a.suggestionList(field, *addr, sugg); pick != "" {
 				chosen = pick
 			}
-			wasFirstTab := b == nil && h.Focused(c)
+			wasFirstTab := b == nil && h.Focused()
+			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 			switch {
 			case chosen != "":
 				*addr = chosen
@@ -376,7 +391,7 @@ func (a *App) browserPane(c *ui.Context) {
 						a.webFocus = true
 					}
 				}
-			case inp.Submitted():
+			case a.submitted("omnibox"):
 				a.webSuggest, a.webSuggestOff = -1, *addr
 				a.browse(addressTarget(*addr))
 				if a.activeWeb() != nil {
@@ -386,53 +401,58 @@ func (a *App) browserPane(c *ui.Context) {
 					}
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if agent {
-				ui.Row(c).Height(22).Radius(11).Padding(0, 8).Background(p.PrimaryContainer).AlignItems(ui.Center).Shrink(0).Children(func() {
-					ui.Text(c, locales.AgentBrowsing()).FontSize(11).FontWeight(600).TextColor(p.OnPrimaryContainer).SingleLine()
+				// TODO(mygo 1.0): .Background(p.PrimaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Height(22), style.Radius(11), style.Padding(0, 8), style.Background(p.PrimaryContainer), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.OnPrimaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.AgentBrowsing()).Style(style.FontSize(11), style.FontWeight(600), style.TextColor(p.OnPrimaryContainer), style.SingleLine(true))
 				})
 			}
 		})
-		if len(a.webTabs) == 0 && a.webButton(c, "web-new-tab", "plus", locales.NewTab(), true) {
+		if len(a.webTabs) == 0 && a.webButton("web-new-tab", "plus", locales.NewTab(), true) {
 			a.newWebTab("")
 			a.webFocus = true
 		}
-		if a.webButton(c, "web-ext", "external-link", locales.OpenInBrowser(), b != nil && b.shown != "" && a.openURL != nil) {
+		if a.webButton("web-ext", "external-link", locales.OpenInBrowser(), b != nil && b.shown != "" && a.openURL != nil) {
 			_ = a.openURL(b.shown)
 		}
-		a.downloadsButton(c)
-		a.webMoreMenu(c)
+		a.downloadsButton()
+		a.webMoreMenu()
 	})
 	if len(a.webTabs) > 0 {
-		a.webTabBar(c)
+		a.webTabBar()
 	}
 	// The toolbar or the tab bar may have opened or closed a tab: the page
 	// is the one in front now, never a destroyed one.
 	b = a.activeWeb()
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case a.webErr != "":
-		emptyState(c, p, "world", locales.Browser(), a.webErr, nil)
+		emptyState(p, "world", locales.Browser(), a.webErr, nil)
 	case b == nil:
-		emptyState(c, p, "world", locales.Browser(), locales.BrowserEmpty(), nil)
+		emptyState(p, "world", locales.Browser(), locales.BrowserEmpty(), nil)
 	default:
 		if b.failed != "" {
-			ui.Text(c, b.failed).FontSize(12).TextColor(p.Minus).Selectable().Padding(8, 14).Shrink(0)
+			// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(b.failed).Style(style.FontSize(12), style.TextColor(p.Minus), style.Padding(8, 14), style.NoShrink(true)).Selectable()
 		}
 		if b.view != nil {
-			ui.WebView(c.Key(fmt.Sprint("web-page:", b.id)), b.view).Bind(&b.viewHandle).Grow(1)
+			ui.WebView(b.view).Key(fmt.Sprint("web-page:", b.id)).Ref(&b.viewHandle.el).Style(style.Grow(1))
 		} else {
-			ui.Column(c.Key("web-page")).Bind(&b.viewHandle).Grow(1).Label(b.shown)
+			ui.Column().Key("web-page").Ref(&b.viewHandle.el).Style(style.Grow(1)).Label(b.shown)
 		}
 	}
 }
 
 // webTabBar is the persistent Chrome/M3 top tab strip: active tab merges into
 // p.Surface below, inactive tabs sit on p.SurfaceContainerHigh, and '+' sits beside tabs.
-func (a *App) webTabBar(c *ui.Context) {
+func (a *App) webTabBar() {
 	p := a.p
-	// A tab closes after the bar is drawn, not while its loop runs.
-	closing := 0
-	ui.Row(c).Height(38).Shrink(0).Padding(5, 10).Gap(4).AlignItems(ui.Center).
-		Background(p.SurfaceContainerLow).BorderWidth(0, 0, 1, 0).BorderColor(p.OutlineVariant.Alpha(.6)).Children(func() {
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(38), style.NoShrink(true), style.Padding(5, 10), style.Gap(4), style.Align(style.Center), style.Background(p.SurfaceContainerLow), style.BorderColor(p.OutlineVariant.Alpha(.6)), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, b := range a.webTabs {
 			active := i == a.webActive
 			title := b.title
@@ -443,8 +463,7 @@ func (a *App) webTabBar(c *ui.Context) {
 					title = locales.NewTab()
 				}
 			}
-			tab := ui.ButtonBase(c.Key(fmt.Sprint("web-tab:", b.id))).Height(28).Grow(1).MinWidth(0).
-				Radius(14).Padding(0, 6, 0, 10).
+			tab := ui.ButtonBase().Key(fmt.Sprint("web-tab:", b.id)).Style(style.Height(28), style.Grow(1), style.MinWidth(0), style.Radius(14), style.Padding(0, 6, 0, 10)).
 				Label(title).Tooltip(b.shown)
 			m3Focus(tab, p)
 			if active {
@@ -452,55 +471,60 @@ func (a *App) webTabBar(c *ui.Context) {
 				if p.Dark {
 					tabBg = p.SurfaceContainerHigh
 				}
-				tab.Background(tabBg)
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				tab.Style(style.Background(tabBg))
 			} else {
-				m3State(tab, p, ui.Transparent, false)
+				m3State(tab, p, style.Transparent, false)
 			}
 			tab.Children(func() {
-				ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(6), style.Align(style.Center)).Children(func() {
 					col := p.OnSurfaceVariant
 					weight := 400
 					if active {
 						col, weight = p.OnSurface, 600
 					}
-					ui.Text(c, title).FontSize(13).FontWeight(weight).TextColor(col).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
-					if active || tab.Hovered() {
-						x := ui.ButtonBase(c.Key(fmt.Sprint("web-tab-close:", b.id))).Size(20, 20).Radius(10).Center().
+					// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(title).Style(style.FontSize(13), style.FontWeight(style.Weight(weight)), style.TextColor(col), style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+					tab.Group()
+					{
+						x := ui.ButtonBase().Key(fmt.Sprint("web-tab-close:", b.id)).Style(style.Width(20), style.Height(20), style.Radius(10), style.Align(style.Center), style.Justify(style.Center), reveal(active)).
 							Label(locales.CloseTab()).Tooltip(locales.CloseTab())
 						m3Focus(x, p)
-						m3State(x, p, ui.Color{}, false)
-						x.Children(func() { sym(c, "x", 12, p.OnSurfaceVariant) })
-						if x.Clicked() {
-							closing = b.id
-						}
+						m3State(x, p, style.Color{}, false)
+						x.Children(func() { sym("x", 12, p.OnSurfaceVariant) })
+						// TODO(mygo 1.0): this handler changes closing, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+						x.OnClick(func() {
+							defer a.touch()
+							a.closeWebTab(b.id)
+						})
 					}
 				})
 			})
-			if tab.Clicked() && closing != b.id {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if a.clicked(tab) {
 				a.webActive = i
 			}
 		}
-		if a.webButton(c, "web-new-tab", "plus", locales.NewTab(), true) {
+		if a.webButton("web-new-tab", "plus", locales.NewTab(), true) {
 			a.newWebTab("")
 			a.webFocus = true
 		}
 	})
-	if closing != 0 {
-		a.closeWebTab(closing)
-	}
 }
 
 // webButton is a Chrome/M3 toolbar icon button.
-func (a *App) webButton(c *ui.Context, key, symbol, tip string, enabled bool) bool {
-	bt := ui.ButtonBase(c.Key(key)).Size(30, 30).Radius(15).Center().Label(tip).Tooltip(tip).Disabled(!enabled)
+func (a *App) webButton(key, symbol, tip string, enabled bool) bool {
+	bt := ui.ButtonBase().Key(key).Style(style.Width(30), style.Height(30), style.Radius(15), style.Align(style.Center), style.Justify(style.Center)).Label(tip).Tooltip(tip).Disabled(!enabled)
 	col := a.p.OnSurfaceVariant.Alpha(.38)
 	if enabled {
 		m3Focus(bt, a.p)
-		m3State(bt, a.p, ui.Color{}, false)
+		m3State(bt, a.p, style.Color{}, false)
 		col = a.p.OnSurfaceVariant
 	}
-	bt.Children(func() { sym(c, symbol, 18, col) })
-	return enabled && bt.Clicked()
+	bt.Children(func() { sym(symbol, 18, col) })
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+	return enabled && a.clicked(bt)
 }
 
 // BrowserDriver is the panel's browser for the agent's browser tool

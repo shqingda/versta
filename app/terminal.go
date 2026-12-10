@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 )
@@ -90,11 +91,12 @@ typeset -ga precmd_functions
 precmd_functions+=(_stratum_folder)
 `
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 type termTab struct {
 	id     string
 	seq    int // the order shells started in, which their process IDs keep
 	t      *terminal.Terminal
-	h      ui.Handle
+	h      Handle
 	cwd    string
 	exited bool
 }
@@ -106,10 +108,11 @@ type termSet struct {
 	err    string // why the last shell did not start
 }
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 type termFind struct {
 	on           bool
 	query, asked string
-	input        ui.Handle
+	input        Handle
 }
 
 type termState struct {
@@ -160,9 +163,9 @@ func (a *App) termShown() bool {
 // termFocused is whether the keyboard is in the session's terminal, which
 // then gets the keys a shell reads (esc, ⏎, ⇧⇥, ⌥↑, ⌥↓) before the
 // window's shortcuts.
-func (a *App) termFocused(c *ui.Context) bool {
+func (a *App) termFocused() bool {
 	t := a.activeTerm()
-	return t != nil && a.termShown() && t.h.Focused(c)
+	return t != nil && a.termShown() && t.h.Focused()
 }
 
 // termTheme is Kero's "paper" theme (theme = paper in Kero, the
@@ -183,28 +186,28 @@ type tone struct{ hue, tint, vivid, accent float32 }
 var keroPaper = tone{260, 0, 0.9, 262}
 
 func keroTheme(t tone, dark bool) *terminal.Theme {
-	tint := func(l, c float32) ui.Color { return ui.Oklch(l, c*t.tint, t.hue) }
+	tint := func(l, c float32) style.Color { return style.Oklch(l, c*t.tint, t.hue) }
 	// Red, green, yellow, blue, magenta and cyan.
 	hues := [6]float32{28, 145, 85, 255, 325, 195}
 	ls := [6]float32{0.56, 0.56, 0.62, 0.54, 0.54, 0.56}
 	cs := [6]float32{0.15, 0.13, 0.12, 0.13, 0.14, 0.09}
 	bright := float32(0.05)
 	th := &terminal.Theme{}
-	var accent ui.Color
+	var accent style.Color
 	if dark {
 		ls = [6]float32{0.70, 0.74, 0.80, 0.70, 0.72, 0.76}
 		cs = [6]float32{0.14, 0.13, 0.12, 0.12, 0.13, 0.10}
 		bright = 0.06
 		th.Background, th.Foreground = tint(0.255, 0.02), tint(0.92, 0.015)
 		th.Palette[0], th.Palette[7], th.Palette[8], th.Palette[15] = tint(0.36, 0.02), tint(0.82, 0.012), tint(0.5, 0.02), tint(0.96, 0.01)
-		th.Selection = ui.Oklch(0.38, 0.06, t.accent)
-		accent = ui.Oklch(0.74, 0.13, t.accent)
+		th.Selection = style.Oklch(0.38, 0.06, t.accent)
+		accent = style.Oklch(0.74, 0.13, t.accent)
 	} else {
 		paper := 0.978 + 0.022*max(0, 1-t.tint/0.5)
 		th.Background, th.Foreground = tint(paper, 0.012), tint(0.28, 0.03)
 		th.Palette[0], th.Palette[7], th.Palette[8], th.Palette[15] = th.Foreground, tint(0.7, 0.02), tint(0.52, 0.02), tint(0.8, 0.015)
-		th.Selection = ui.Oklch(0.9, 0.045, t.accent)
-		accent = ui.Oklch(0.55, 0.13, t.accent)
+		th.Selection = style.Oklch(0.9, 0.045, t.accent)
+		accent = style.Oklch(0.55, 0.13, t.accent)
 	}
 	for i := range 6 {
 		// Toward the theme's hue, the less the farther it is, and more
@@ -212,8 +215,8 @@ func keroTheme(t tone, dark bool) *terminal.Theme {
 		d := float32(math.Remainder(float64(t.hue-hues[i]), 360))
 		h := hues[i] + d*0.35*(1-abs32(d)/180)
 		c := cs[i] * t.vivid * (1 + 0.45*max(0, 1-abs32(d)/60))
-		th.Palette[1+i] = ui.Oklch(ls[i], c, h)
-		th.Palette[9+i] = ui.Oklch(ls[i]+bright, c+0.01, h)
+		th.Palette[1+i] = style.Oklch(ls[i], c, h)
+		th.Palette[9+i] = style.Oklch(ls[i]+bright, c+0.01, h)
 	}
 	th.Cursor, th.CursorText, th.SelectionText = accent, th.Background, th.Foreground
 	return th
@@ -253,7 +256,7 @@ func (a *App) addTerminalAt(dir string, history []byte) {
 		Cursor: terminal.CursorBar,
 		OnExit: func(code int) {
 			if a.update != nil {
-				a.update(func() { a.termExited(sid, id, code) })
+				a.post(func() { a.termExited(sid, id, code) })
 			}
 		},
 	})
@@ -366,7 +369,7 @@ func (a *App) askCloseTerminal(sid string, tab *termTab) {
 	// ps takes a moment: the window never waits on it.
 	go func() {
 		name, busy := job(live, id)
-		a.update(func() { answer(name, busy) })
+		a.post(func() { answer(name, busy) })
 	}()
 }
 
@@ -492,53 +495,60 @@ func shortDir(dir, home string) string {
 }
 
 // terminalPane is the Terminal tab: the session's shells, a tab each.
-func (a *App) terminalPane(c *ui.Context) {
+func (a *App) terminalPane() {
 	p := a.p
 	cur := a.C.Current
 	if cur == nil {
-		a.reviewNote(c, locales.NoOpenSession())
+		a.reviewNote(locales.NoOpenSession())
 		return
 	}
 	// A shell starts when the user opens the terminal (showTerminal), not
 	// for each session passed through with the tab showing.
 	set := a.termSet(cur.ID)
-	ui.Row(c).Height(42).Shrink(0).Padding(0, 8, 0, 10).Gap(4).AlignItems(ui.Center).
-		Background(p.SurfaceContainerLow).BorderWidth(0, 0, 1, 0).BorderColor(p.OutlineVariant).Children(func() {
-		ui.Row(c).Grow(1).MinWidth(0).Gap(2).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(42), style.NoShrink(true), style.Padding(0, 8, 0, 10), style.Gap(4), style.Align(style.Center), style.Background(p.SurfaceContainerLow), style.BorderColor(p.OutlineVariant), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(2), style.Align(style.Center)).Children(func() {
 			for i, tab := range set.tabs {
-				a.termTabButton(c, cur.ID, set, i, tab)
+				a.termTabButton(cur.ID, set, i, tab)
 			}
 		})
-		if a.iconButtonSized(c, "term-new", "plus", locales.NewTerminal(), 15).Clicked() {
+		a.iconButtonSized("term-new", "plus", locales.NewTerminal(), 15).OnClick(func() {
+			defer a.touch()
 			a.addTerminal()
-		}
+		})
 	})
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case len(set.tabs) == 0 && set.err != "":
-		emptyState(c, p, "terminal-2", locales.TerminalFailed(), set.err, func() {
-			if a.button(c, "term-retry", locales.Retry(), "", true).Clicked() {
+		emptyState(p, "terminal-2", locales.TerminalFailed(), set.err, func() {
+			// TODO(mygo 1.0): this handler changes set.err, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			a.button("term-retry", locales.Retry(), "", true).OnClick(func() {
+				defer a.touch()
 				set.err = ""
 				a.addTerminal()
-			}
+			})
 		})
 	case len(set.tabs) == 0:
-		emptyState(c, p, "terminal-2", locales.NoTerminal(), "", func() {
-			if a.button(c, "term-open", locales.NewTerminal(), "⌘T", true).Clicked() {
+		emptyState(p, "terminal-2", locales.NoTerminal(), "", func() {
+			a.button("term-open", locales.NewTerminal(), "⌘T", true).OnClick(func() {
+				defer a.touch()
 				a.addTerminal()
-			}
+			})
 		})
 	default:
 		tab := set.tabs[min(set.active, len(set.tabs)-1)]
-		ui.Box(c.Key("term-body")).Grow(1).MinHeight(0).Children(func() {
-			terminal.View(c.Key("term:"+tab.id), tab.t).Fill().Bind(&tab.h)
-			a.termFindBar(c, tab)
+		ui.Box().Key("term-body").Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
+			terminal.View(tab.t).Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&tab.h.el)
+			a.termFindBar(tab)
 		})
 		if a.term.focus {
 			a.term.focus = false
-			tab.h.Focus(c)
+			tab.h.Focus()
 		}
 	}
-	a.terminateDialog(c)
+	a.terminateDialog()
 }
 
 // termTabLabel disambiguates duplicate terminal tab titles with (2), (3), etc.
@@ -567,50 +577,54 @@ func termTabTooltip(tab *termTab) string {
 
 // termTabButton is a shell's tab: its title, and on hover the close
 // button on its right.
-func (a *App) termTabButton(c *ui.Context, sid string, set *termSet, i int, tab *termTab) {
+func (a *App) termTabButton(sid string, set *termSet, i int, tab *termTab) {
 	p := a.p
 	on := i == set.active
 	name := termTabLabel(set.tabs, i)
-	row := ui.Row(c.Key("term-tab:"+tab.id)).Height(28).Padding(0, 4).Gap(2).Radius(10).AlignItems(ui.Center).Shrink(1).MinWidth(76).MaxWidth(200)
-	hover := row.Hovered() || row.FocusWithin()
+	row := ui.Row().Key("term-tab:"+tab.id).Style(style.Height(28), style.Padding(0, 4), style.Gap(2), style.Radius(10), style.Align(style.Center), style.Shrink(1), style.MinWidth(76), style.MaxWidth(200))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	row.Group()
+	hover := false // shown by the row's hover, with no making
 	fg, weight := p.OnSurfaceVariant, 500
 	switch {
 	case on:
-		row.Background(p.SecondaryContainer)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		row.Style(style.Background(p.SecondaryContainer))
 		fg, weight = p.OnSecondaryContainer, 600
-	case hover:
-		row.Background(p.Hover)
-		fg = p.OnSurface
+	default:
+		row.Style(style.Hover(style.Background(p.Hover)))
 	}
 	if tab.exited {
 		fg = p.OnSurfaceVariant
 	}
 	row.Children(func() {
-		b := ui.ButtonBase(c.Key("term-sel:"+tab.id)).Row().Grow(1).MinWidth(0).Height(28).Padding(0, 2, 0, 8).AlignItems(ui.Center).Label(name).Tooltip(termTabTooltip(tab))
+		b := ui.ButtonBase().Key("term-sel:"+tab.id).Style(style.Direction(style.Horizontal), style.Grow(1), style.MinWidth(0), style.Height(28), style.Padding(0, 2, 0, 8), style.Align(style.Center)).Label(name).Tooltip(termTabTooltip(tab))
 		m3Focus(b, p)
 		b.Children(func() {
-			ui.Text(c, name).FontSize(12.5).FontWeight(weight).TextColor(fg).SingleLine().Ellipsis("…").MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(name).Style(style.FontSize(12.5), style.FontWeight(style.Weight(weight)), style.TextColor(fg), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 		})
-		if b.Clicked() {
+		b.OnClick(func() {
+			defer a.touch()
 			a.selectTerminal(set, i)
-		}
-		x := ui.ButtonBase(c.Key("term-x:"+tab.id)).Size(22, 22).Radius(6).Center().Shrink(0).Label(locales.CloseTerminal()).Tooltip(locales.CloseTerminal())
+		})
+		x := ui.ButtonBase().Key("term-x:"+tab.id).Style(style.Width(22), style.Height(22), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Label(locales.CloseTerminal()).Tooltip(locales.CloseTerminal())
 		m3Focus(x, p)
-		m3State(x, p, ui.Transparent, false)
-		if on || hover || x.Focused() {
-			x.Children(func() { sym(c, "x", 11, fg) })
-		}
-		if x.Clicked() {
+		m3State(x, p, style.Transparent, false)
+		x.Style(reveal(on || hover))
+		x.Children(func() { sym("x", 11, fg) })
+		x.OnClick(func() {
+			defer a.touch()
 			a.askCloseTerminal(sid, tab)
-		}
+		})
 	})
 }
 
 // openTermFind is ⌘F in a terminal, which finds in its scrollback, as
 // Ghostty's find does.
-func (a *App) openTermFind(c *ui.Context) {
+func (a *App) openTermFind() {
 	a.term.find.on = true
-	a.term.find.input.Focus(c)
+	a.term.find.input.Focus()
 }
 
 func (a *App) closeTermFind() {
@@ -636,7 +650,7 @@ func (a *App) termFindStep(up int) {
 
 // termFindBar floats at the top right of the terminal, as the find bar of
 // the conversation floats over it.
-func (a *App) termFindBar(c *ui.Context, tab *termTab) {
+func (a *App) termFindBar(tab *termTab) {
 	f := &a.term.find
 	if !f.on {
 		return
@@ -647,45 +661,58 @@ func (a *App) termFindBar(c *ui.Context, tab *termTab) {
 	}
 	st := tab.t.SearchStatus()
 	p := a.p
-	bar := ui.Row(c.Key("term-find")).Absolute().Top(10).Right(14).Width(310).Height(40).Padding(0, 6, 0, 14).Gap(6).Radius(20).Background(p.SurfaceContainerHigh).AlignItems(ui.Center).
-		Transition(ui.ElementTransition{Enter: &ui.Motion{Y: -6, Scale: .98, Opacity: 0}, Duration: 160 * time.Millisecond})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+	bar := ui.Row().Key("term-find").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0), style.Y(-6), style.Scale(.98)), style.Position(style.Absolute), style.Top(10), style.Right(14), style.Width(310), style.Height(40), style.Padding(0, 6, 0, 14), style.Gap(6), style.Radius(20), style.Background(p.SurfaceContainerHigh), style.Align(style.Center))
 	elevation2(bar, p)
 	bar.Children(func() {
-		sym(c, "search", 14, p.OnSurfaceVariant)
-		ui.TextInputBase(c, &f.query).Bind(&f.input).Label(locales.FindInTerminal()).Placeholder(locales.FindInTerminal()).PlaceholderColor(p.OnSurfaceVariant).
-			FontSize(13.5).TextColor(p.OnSurface).Grow(1).MinWidth(0).SingleLine().OnTextKey(func(k ui.TextKey) bool {
-			f.query = k.Text()
-			switch {
-			case k.Key == ui.KeyEnter && k.Mods == 0, k.Key == ui.KeyUp && k.Mods == 0:
-				a.termFindStep(1)
-			case k.Key == ui.KeyEnter && k.Mods == ui.Shift, k.Key == ui.KeyDown && k.Mods == 0:
-				a.termFindStep(-1)
-			default:
-				return false
-			}
-			return true
-		})
+		sym("search", 14, p.OnSurfaceVariant)
+		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep f.query in a *ui.Signal and pass it
+		// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		a.textInput(&f.query).Placeholder(locales.FindInTerminal()).
+			OnTextKey(func(k ui.TextKey) bool {
+				f.query = k.Text()
+				switch {
+				case k.Key == ui.KeyEnter && k.Mods == 0, k.Key == ui.KeyUp && k.Mods == 0:
+					a.termFindStep(1)
+				case k.Key == ui.KeyEnter && k.Mods == ui.Shift, k.Key == ui.KeyDown && k.Mods == 0:
+					a.termFindStep(-1)
+				default:
+					return false
+				}
+				return true
+			}).Ref(&f.input.el).Label(locales.FindInTerminal()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if strings.TrimSpace(f.query) != "" {
 			col := p.OnSurfaceVariant
 			if st.Total == 0 && !st.Searching {
 				col = p.Error
 			}
-			ui.Text(c, fmt.Sprintf("%d/%d", st.Selected, st.Total)).FontSize(12.5).TextColor(col).SingleLine().Shrink(0).FontFeatures("tnum")
+			// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("%d/%d", st.Selected, st.Total).Style(style.FontSize(12.5), style.TextColor(col), style.SingleLine(true), style.NoShrink(true), style.FontFeatures("tnum"))
 		}
-		if a.iconPill(c, "term-find-up", "chevron-up", locales.FindPrevious()).Disabled(st.Total == 0).Clicked() {
+		a.iconPill("term-find-up", "chevron-up", locales.FindPrevious()).Disabled(st.Total == 0).OnClick(func() {
+			defer a.touch()
 			a.termFindStep(1)
-		}
-		if a.iconPill(c, "term-find-down", "chevron-down", locales.FindNext()).Disabled(st.Total == 0).Clicked() {
+		})
+		a.iconPill("term-find-down", "chevron-down", locales.FindNext()).Disabled(st.Total == 0).OnClick(func() {
+			defer a.touch()
 			a.termFindStep(-1)
-		}
-		if a.iconPill(c, "term-find-close", "x", locales.CloseFind()).Clicked() {
+		})
+		a.iconPill("term-find-close", "x", locales.CloseFind()).OnClick(func() {
+			defer a.touch()
 			a.closeTermFind()
-		}
+		})
 	})
 }
 
 // terminateDialog asks before a tab whose shell runs a job closes.
-func (a *App) terminateDialog(c *ui.Context) {
+func (a *App) terminateDialog() {
 	if a.term.closing == "" {
 		return
 	}
@@ -695,20 +722,32 @@ func (a *App) terminateDialog(c *ui.Context) {
 	if a.term.job != "" {
 		body = locales.TerminateBody(a.term.job)
 	}
-	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-		backdrop.Background(p.Scrim)
-		panel.Width(400).Padding(24).Radius(28).Background(p.SurfaceContainerHigh).Label(locales.TerminateTitle())
+	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+	openS := a.openSig(&open)
+	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		backdrop.Style(style.Background(p.Scrim))
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		panel.Style(style.Width(400)).Style(style.Padding(24)).Style(style.Radius(28)).Style(style.Background(p.SurfaceContainerHigh)).Label(locales.TerminateTitle())
 		elevation3(panel, p).Children(func() {
-			ui.Text(c, locales.TerminateTitle()).FontSize(18).FontWeight(600).TextColor(p.OnSurface)
-			ui.Text(c, body).FontSize(14).LineHeight(1.5).TextColor(p.OnSurfaceVariant).Margin(10, 0, 20, 0)
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-				if a.button(c, "terminate-cancel", locales.Cancel(), "esc", false).AutoFocus().Clicked() {
-					open = false
-				}
-				if a.dangerButton(c, "terminate-ok", locales.Terminate(), "").Clicked() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.TerminateTitle()).Style(style.FontSize(18), style.FontWeight(600), style.TextColor(p.OnSurface))
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(body).Style(style.FontSize(14), style.LineHeight(1.5), style.TextColor(p.OnSurfaceVariant), style.Margin(10, 0, 20, 0))
+			ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
+				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				a.button("terminate-cancel", locales.Cancel(), "esc", false).Ref(a.autoFocus()).OnClick(func() {
+					defer a.touch()
+					openS.Set(false)
+				})
+				a.dangerButton("terminate-ok", locales.Terminate(), "").OnClick(func() {
+					defer a.touch()
 					a.dropTerminal(a.term.closingSession, a.term.closing)
-					open = false
-				}
+					openS.Set(false)
+				})
 			})
 		})
 	})

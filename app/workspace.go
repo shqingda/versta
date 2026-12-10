@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -132,22 +133,23 @@ func openBrowser(u string) error {
 	return exec.Command("open", u).Start()
 }
 
-func (a *App) barButton(c *ui.Context, key, symbol, label string, children func()) ui.Element {
+func (a *App) barButton(key, symbol, label string, children func()) ui.Element {
 	p := a.p
-	b := ui.ButtonBase(c.Key(key)).Row().Height(30).Padding(0, 12).Gap(6).Radius(12).AlignItems(ui.Center).
+	b := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(30), style.Padding(0, 12), style.Gap(6), style.Radius(12), style.Align(style.Center)).
 		Label(label)
 	m3Focus(b, p)
 	m3State(b, p, p.SurfaceContainerHigh, false)
 	b.Children(func() {
-		sym(c, symbol, 15, p.OnSurfaceVariant)
-		ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(p.OnSurface).SingleLine()
+		sym(symbol, 15, p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
 		children()
 	})
 	return b
 }
 
 // workspaceCapsule renders a borderless M3 tonal AssistChip for switching workspace/branch or opening externally.
-func (a *App) workspaceCapsule(c *ui.Context, cur *proto.Session) {
+func (a *App) workspaceCapsule(cur *proto.Session) {
 	p := a.p
 	dir := cur.Cwd
 	if cur.Repo != "" {
@@ -157,26 +159,27 @@ func (a *App) workspaceCapsule(c *ui.Context, cur *proto.Session) {
 	if br := a.C.Workspace.Branch; br != "" {
 		label += " · " + br
 	}
-	b := ui.ButtonBase(c.Key("workspace-capsule")).Row().Height(30).Padding(0, 10).Gap(6).Radius(10).AlignItems(ui.Center).
-		Shrink(1).MinWidth(0).Label(label)
+	b := ui.ButtonBase().Key("workspace-capsule").Style(style.Direction(style.Horizontal), style.Height(30), style.Padding(0, 10), style.Gap(6), style.Radius(10), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Label(label)
 	m3Focus(b, p)
-	base := ui.Transparent
+	base := style.Transparent
 	if a.menu.openMenu {
 		base = p.SurfaceContainerLow
 	}
 	m3State(b, p, base, false)
 	b.Children(func() {
-		sym(c, "folder", 17, p.OnSurfaceVariant)
-		ui.Text(c, label).FontSize(13.5).FontWeight(500).TextColor(p.OnSurface).SingleLine().Ellipsis("…").MinWidth(0)
-		sym(c, "chevron-down", 12, p.OnSurfaceVariant)
+		sym("folder", 17, p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
+		sym("chevron-down", 12, p.OnSurfaceVariant)
 	})
-	b.PopoverMenuButton(func(m *ui.Menu) {
+	b.PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 		menuText := func(it *ui.MenuItem, text string) *ui.MenuItem {
 			return it.Content(func(mc ui.MenuItemContent) {
-				ui.Text(mc.Context, text).FontSize(13).TextColor(mc.Text).SingleLine()
+				// TODO(mygo 1.0): .TextColor(mc.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(text).Style(style.FontSize(13), style.TextColor(a.p.OnSurface), style.SingleLine(true))
 			})
 		}
-		menuText(m.Submenu(locales.Project(), func(sm *ui.Menu) {
+		menuText(m.Submenu(locales.Project(), a.menuBuild(func(sm *ui.Menu) {
 			seen := map[string]bool{}
 			for _, s := range a.C.Sessions {
 				dirPath := s.Cwd
@@ -188,7 +191,8 @@ func (a *App) workspaceCapsule(c *ui.Context, cur *proto.Session) {
 				}
 				seen[dirPath] = true
 				name := filepath.Base(dirPath)
-				if menuText(sm.Item(name).ID("proj:"+dirPath).Checked(dirPath == dir), name).Chosen() {
+				menuText(sm.Item(name).ID("proj:"+dirPath).Checked(dirPath == dir), name).OnClick(func() {
+					defer a.touch()
 					if dirPath != dir {
 						if a.helloShown() {
 							a.moveTo(dirPath)
@@ -196,14 +200,15 @@ func (a *App) workspaceCapsule(c *ui.Context, cur *proto.Session) {
 							a.do(a.C.NewSessionIn(dirPath))
 						}
 					}
-				}
+				})
 			}
 			if a.pickDir != nil && a.update != nil {
 				sm.Separator()
-				if menuText(sm.Item(locales.ChooseFolder()).ID("proj:choose"), locales.ChooseFolder()).Chosen() {
+				menuText(sm.Item(locales.ChooseFolder()).ID("proj:choose"), locales.ChooseFolder()).OnClick(func() {
+					defer a.touch()
 					go func() {
 						if chosen := a.pickDir(); chosen != "" {
-							a.update(func() {
+							a.post(func() {
 								if a.helloShown() {
 									a.moveTo(chosen)
 								} else {
@@ -212,54 +217,62 @@ func (a *App) workspaceCapsule(c *ui.Context, cur *proto.Session) {
 							})
 						}
 					}()
-				}
+				})
 			}
-		}), locales.Project())
+		})), locales.Project())
 		if len(a.C.Workspace.Branches) > 0 && !cur.Worktree && a.C.CanAct() {
-			menuText(m.Submenu(locales.Branch(), func(sm *ui.Menu) {
+			menuText(m.Submenu(locales.Branch(), a.menuBuild(func(sm *ui.Menu) {
 				for _, br := range a.C.Workspace.Branches {
 					branch := br
-					if menuText(sm.Item(branch).ID("branch:"+branch).Checked(branch == a.C.Workspace.Branch), branch).Chosen() {
+					menuText(sm.Item(branch).ID("branch:"+branch).Checked(branch == a.C.Workspace.Branch), branch).OnClick(func() {
+						defer a.touch()
 						if branch != a.C.Workspace.Branch {
 							a.do(a.C.Checkout(branch))
 						}
-					}
+					})
 				}
-			}), locales.Branch())
+			})), locales.Branch())
 		}
 		m.Separator()
 		for _, o := range a.installedOpeners() {
 			lbl := locales.OpenWith(o.label)
-			if menuText(m.Item(lbl).ID("open:"+o.label), lbl).Chosen() {
+			menuText(m.Item(lbl).ID("open:"+o.label), lbl).OnClick(func() {
+				defer a.touch()
 				if err := a.openIn(o.app, cur.Cwd); err != nil {
 					a.flash("alert-circle", locales.CouldntOpen(o.label, shortOpenErr(err)))
 				}
-			}
+			})
 		}
-	}, a.menuOptions(&a.menu.openMenu))
+	}), a.menuOptions(&a.menu.openMenu))
 }
 
 // commitField is the commit message; left empty, the session's title.
-func (a *App) commitField(c *ui.Context) {
+func (a *App) commitField() {
 	p := a.p
-	ui.TextInputBase(c, &a.commitMsg).Bind(&a.commitInput).Label(locales.CommitMessage()).Placeholder(strings.TrimSpace(a.C.Current.Title)).PlaceholderColor(p.OnSurfaceVariant).
-		FontSize(13.5).TextColor(p.OnSurface).SingleLine().Grow(1).MinWidth(0).Height(32).Radius(10).Background(p.SurfaceContainerHighest).Padding(0, 12)
+	// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.commitMsg in a *ui.Signal and pass it
+	// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	a.textInput(&a.commitMsg).Placeholder(strings.TrimSpace(a.C.Current.Title)).Ref(&a.commitInput.el).Label(locales.CommitMessage()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Height(32), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Padding(0, 12))
 }
 
-func (a *App) commitGo(c *ui.Context) {
+func (a *App) commitGo() {
 	msg := strings.TrimSpace(a.commitMsg)
 	if msg == "" {
 		msg = strings.TrimSpace(a.C.Current.Title)
 	}
-	b := a.button(c, "commit-go", locales.Commit(), "", true).Label(locales.CommitChanges())
+	b := a.button("commit-go", locales.Commit(), "", true).Label(locales.CommitChanges())
 	b.Disabled(msg == "" || a.C.Workspace.Committing || a.C.Busy)
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes a.commitMsg, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
+		defer a.touch()
 		cmds, err := a.C.Commit(msg)
 		if err == nil {
 			a.commitMsg = ""
 		}
 		a.do(cmds, err)
-	}
+	})
 }
 
 func (a *App) prTitle() string {
@@ -273,7 +286,7 @@ func (a *App) prTitle() string {
 
 // prButton shows the branch's PR and CI status in the top bar, or offers to
 // create a PR once changes are committed on a feature branch.
-func (a *App) prButton(c *ui.Context) {
+func (a *App) prButton() {
 	w := a.C.Workspace
 	p := a.p
 	if w.PR != nil {
@@ -295,11 +308,12 @@ func (a *App) prButton(c *ui.Context) {
 				tip = checkNote
 			}
 		}
-		b := a.barButton(c, "pr-view", icon, locales.PrNumber(w.PR.Number), func() {})
+		b := a.barButton("pr-view", icon, locales.PrNumber(w.PR.Number), func() {})
 		if tip != "" {
 			b.Tooltip(tip)
 		}
-		if b.Clicked() && a.openURL != nil {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		if a.clicked(b) && a.openURL != nil {
 			if err := a.openURL(w.PR.URL); err != nil {
 				a.err = err.Error()
 			}
@@ -310,9 +324,10 @@ func (a *App) prButton(c *ui.Context) {
 		return
 	}
 	_ = p
-	b := a.barButton(c, "pr-create", "git-compare", locales.CreatePr(), func() {})
+	b := a.barButton("pr-create", "git-compare", locales.CreatePr(), func() {})
 	b.Disabled(w.Pushing || a.C.Busy)
-	if b.Clicked() {
+	b.OnClick(func() {
+		defer a.touch()
 		a.do(a.C.CreatePR(a.prTitle(), ""))
-	}
+	})
 }

@@ -15,7 +15,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -148,7 +148,7 @@ type PierreBridge struct {
 
 func (a *App) runOnUI(fn func()) {
 	if a.update != nil {
-		a.update(fn)
+		a.post(fn)
 		return
 	}
 	fn()
@@ -320,7 +320,7 @@ func (a *App) loadPierreFileAsync(cwd, relPath string) {
 	}
 }
 
-func colorCSS(c ui.Color) string {
+func colorCSS(c s.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 	}

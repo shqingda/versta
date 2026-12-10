@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
@@ -142,7 +143,8 @@ func (a *App) openFilePreview(cwd, rel string) {
 	a.rv.previewErr = ""
 	a.rv.previewLines = nil
 	a.rv.previewTok = nil
-	a.rv.previewList = ui.ListState{}
+	// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+	a.rv.previewList = ListState{}
 
 	load := func() (lines []string, toks [][]editor.Token, errMsg string) {
 		abs := filepath.Join(cwd, rel)
@@ -179,7 +181,7 @@ func (a *App) openFilePreview(cwd, rel string) {
 	}
 	go func() {
 		lines, toks, errMsg := load()
-		a.update(func() {
+		a.post(func() {
 			if a.rv.previewPath != rel {
 				return
 			}
@@ -191,66 +193,80 @@ func (a *App) openFilePreview(cwd, rel string) {
 	}()
 }
 
-func (a *App) fileTreeList(c *ui.Context, cwd string) {
+func (a *App) fileTreeList(cwd string) {
 	nodes := a.buildTreeNodes(cwd)
 	if len(nodes) == 0 {
-		a.reviewNote(c, locales.NoFilesFound())
+		a.reviewNote(locales.NoFilesFound())
 		return
 	}
-	a.fileTreeListNodes(c, cwd, nodes, 4)
+	a.fileTreeListNodes(cwd, nodes, 4)
 }
 
-func (a *App) fileTreeListNodes(c *ui.Context, cwd string, nodes []treeNode, topPad float32) {
+func (a *App) fileTreeListNodes(cwd string, nodes []treeNode, topPad float32) {
+	c := ui.Current()
 	p := a.p
 	status := a.gitStatusMap(cwd)
 	st := &a.rv.treeList
 	st.Key = func(i int) any { return nodes[i].rel }
-	ui.List(c, st, len(nodes), func(i int) {
+	a.list(st, len(nodes), func(i int) {
 		n := nodes[i]
-		row := ui.ButtonBase(c.Key("ft:"+n.rel)).Row().Height(28).Padding(0, 8, 0, float32(8+n.depth*14)).
-			Gap(6).Radius(8).AlignItems(ui.Center).Justify(ui.Start).Label(n.name)
+		// TODO(mygo 1.0): .Padding(float32(8 + n.depth*14)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.ButtonBase().Key("ft:"+n.rel).Style(s.Direction(s.Horizontal), s.Height(28), s.Padding(0, 8, 0, float32(8+n.depth*14)), s.Gap(6), s.Radius(8), s.Align(s.Center), s.Justify(s.Start)).Label(n.name)
 		m3Focus(row, p)
-		m3State(row, p, ui.Transparent, false)
+		m3State(row, p, s.Transparent, false)
 		if n.isDir {
 			row.Expanded(n.expanded)
 		}
 		abs := filepath.Join(cwd, n.rel)
-		row.ContextMenu(func(m *ui.Menu) {
+		row.ContextMenu(a.menuBuild(func(m *ui.Menu) {
 			if !n.isDir {
-				if m.Item(locales.Preview()).Chosen() {
+				m.Item(locales.Preview()).OnClick(func() {
+					defer a.touch()
 					a.openFilePreview(cwd, n.rel)
-				}
-				if a.openIn != nil && m.Item(locales.OpenInEditor()).Chosen() {
-					edLabel, edApp := a.preferredEditor()
-					if err := a.openIn(edApp, abs); err != nil {
-						if edLabel == "" {
-							edLabel = n.name
+				})
+				// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
+				if a.openIn != nil {
+					m.Item(locales.OpenInEditor()).OnClick(func() {
+						defer a.touch()
+						edLabel, edApp := a.preferredEditor()
+						if err := a.openIn(edApp, abs); err != nil {
+							if edLabel == "" {
+								edLabel = n.name
+							}
+							a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 						}
-						a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
-					}
+					})
 				}
 			}
-			if n.isDir && m.Item(locales.OpenInTerminal()).Chosen() {
-				a.openTerminalIn(abs)
+			// TODO(mygo 1.0): Chosen() is gone: run the code in .OnClick(func() { … })
+			if n.isDir {
+				m.Item(locales.OpenInTerminal()).OnClick(func() {
+					defer a.touch()
+					a.openTerminalIn(abs)
+				})
 			}
-			if m.Item(locales.RevealInFinder()).Chosen() {
+			m.Item(locales.RevealInFinder()).OnClick(func() {
+				defer a.touch()
 				_ = exec.Command("open", "-R", abs).Start()
-			}
-			if m.Item(locales.CopyPath()).Chosen() {
+			})
+			m.Item(locales.CopyPath()).OnClick(func() {
+				defer a.touch()
 				c.WriteClipboard(n.rel)
 				a.flash("check", locales.CopyPath())
-			}
-		})
+			})
+		}))
 		row.Children(func() {
 			if n.isDir {
-				disclosureChevron(c, "ft:"+n.rel, n.expanded, 10, p.OnSurfaceVariant)
-				sym(c, "folder", 14, p.OnSurfaceVariant)
+				disclosureChevron("ft:"+n.rel, n.expanded, 10, p.OnSurfaceVariant)
+				sym("folder", 14, p.OnSurfaceVariant)
 			} else {
-				ui.Box(c).Width(12).Shrink(0)
-				sym(c, "file-text", 14, p.OnSurfaceVariant)
+				ui.Box().Style(s.Width(12), s.NoShrink(true))
+				sym("file-text", 14, p.OnSurfaceVariant)
 			}
-			ui.Text(c, n.name).Font("monospace").FontSize(13).TextColor(p.OnSurface).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(n.name).Style(s.Font("monospace"), s.FontSize(13), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0))
 			if !n.isDir {
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if ch, ok := status[n.rel]; ok {
 					col := p.OnSurfaceVariant
 					if ch == 'A' {
@@ -258,49 +274,56 @@ func (a *App) fileTreeListNodes(c *ui.Context, cwd string, nodes []treeNode, top
 					} else if ch == 'D' {
 						col = p.Minus
 					}
-					ui.Text(c, string(ch)).FontSize(11.5).FontWeight(600).TextColor(col).Shrink(0)
+					// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(string(ch)).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(col), s.NoShrink(true))
 				}
 			}
 		})
-		if row.Clicked() {
+		// TODO(mygo 1.0): this handler changes a.rv.treeOpen[n.rel], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		row.OnClick(func() {
+			defer a.touch()
 			if n.isDir {
 				a.rv.treeOpen[n.rel] = !n.expanded
 			} else {
 				a.openFilePreview(cwd, n.rel)
 			}
-		}
-	}).Grow(1).MinHeight(0).Padding(topPad, 8, 12, 8)
+		})
+	}).Style(s.Grow(1), s.MinHeight(0), s.Padding(topPad, 8, 12, 8))
 }
 
-func (a *App) filePreviewView(c *ui.Context, cwd string, split bool) {
+func (a *App) filePreviewView(cwd string, split bool) {
+	c := ui.Current()
 	p := a.p
 	rel := a.rv.previewPath
 	abs := filepath.Join(cwd, rel)
 	lower := strings.ToLower(rel)
 	isMD := strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".markdown")
 	const headerH = 40
-	ui.Column(c).Grow(1).MinHeight(0).Clip().Children(func() {
-		ui.Row(c).Height(headerH).Shrink(0).Padding(0, 10).Gap(6).AlignItems(ui.Center).
-			Background(p.SurfaceContainerLow).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Height(headerH), s.NoShrink(true), s.Padding(0, 10), s.Gap(6), s.Align(s.Center), s.Background(p.SurfaceContainerLow)).Children(func() {
 			if !split {
-				back := ui.ButtonBase(c.Key("fp-back")).Row().Height(28).Padding(0, 8).Gap(4).Radius(8).
-					AlignItems(ui.Center).Label(locales.Close())
+				back := ui.ButtonBase().Key("fp-back").Style(s.Direction(s.Horizontal), s.Height(28), s.Padding(0, 8), s.Gap(4), s.Radius(8), s.Align(s.Center)).Label(locales.Close())
 				m3Focus(back, p)
-				m3State(back, p, ui.Color{}, false)
+				m3State(back, p, s.Color{}, false)
 				back.Children(func() {
-					sym(c, "arrow-back-up", 14, p.OnSurfaceVariant)
-					ui.Text(c, locales.Files()).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine()
+					sym("arrow-back-up", 14, p.OnSurfaceVariant)
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.Files()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 				})
-				if back.Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+				if a.clicked(back) {
 					a.rv.previewPath = ""
 					return
 				}
 			}
 			crumb := strings.ReplaceAll(rel, string(filepath.Separator), "  ›  ")
-			ui.Text(c, crumb).Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().TruncateMiddle().Grow(1).MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(crumb).Style(s.Font("monospace"), s.FontSize(12.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).TruncateMiddle()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if isMD {
-				seg := ui.Row(c.Key("fp-md-seg")).Height(28).Padding(2).Radius(14).
-					Background(p.SurfaceContainerHigh).Gap(2).AlignItems(ui.Center).Shrink(0)
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				seg := ui.Row().Key("fp-md-seg").Style(s.Height(28), s.Padding(2), s.Radius(14), s.Background(p.SurfaceContainerHigh), s.Gap(2), s.Align(s.Center), s.NoShrink(true))
 				seg.Children(func() {
 					opts := []struct {
 						raw   bool
@@ -308,36 +331,41 @@ func (a *App) filePreviewView(c *ui.Context, cwd string, split bool) {
 					}{{false, locales.Preview()}, {true, locales.Raw()}}
 					for _, opt := range opts {
 						on := a.rv.previewRaw == opt.raw
-						btn := ui.ButtonBase(c.Key(fmt.Sprint("fp-md:", opt.raw))).Row().Height(24).Padding(0, 10).Gap(4).Radius(12).
-							AlignItems(ui.Center).Label(opt.label)
+						btn := ui.ButtonBase().Key(fmt.Sprint("fp-md:", opt.raw)).Style(s.Direction(s.Horizontal), s.Height(24), s.Padding(0, 10), s.Gap(4), s.Radius(12), s.Align(s.Center)).Label(opt.label)
 						m3Focus(btn, p)
 						fg, weight := p.OnSurfaceVariant, 500
 						if on {
 							m3State(btn, p, p.SecondaryContainer, true)
 							fg, weight = p.OnSecondaryContainer, 600
 						} else {
-							m3State(btn, p, ui.Color{}, false)
+							m3State(btn, p, s.Color{}, false)
 						}
 						btn.Children(func() {
 							if on {
-								sym(c, "check", 12, fg)
+								sym("check", 12, fg)
 							}
-							ui.Text(c, opt.label).FontSize(11.5).FontWeight(weight).TextColor(fg).SingleLine()
+							// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(opt.label).Style(s.FontSize(11.5), s.FontWeight(s.Weight(weight)), s.TextColor(fg), s.SingleLine(true))
 						})
-						if btn.Clicked() {
+						// TODO(mygo 1.0): this handler changes a.rv.previewRaw, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+						btn.OnClick(func() {
+							defer a.touch()
 							a.rv.previewRaw = opt.raw
-						}
+						})
 					}
 				})
 			}
-			if a.iconPill(c, "fp-copy", "copy", locales.CopyPath()).Size(28, 28).Clicked() {
+			a.iconPill("fp-copy", "copy", locales.CopyPath()).Style(s.Width(28), s.Height(28)).OnClick(func() {
+				defer a.touch()
 				c.WriteClipboard(rel)
 				a.flash("check", locales.CopyPath())
-			}
-			if a.iconPill(c, "fp-finder", "folder", locales.RevealInFinder()).Size(28, 28).Clicked() {
+			})
+			a.iconPill("fp-finder", "folder", locales.RevealInFinder()).Style(s.Width(28), s.Height(28)).OnClick(func() {
+				defer a.touch()
 				_ = exec.Command("open", "-R", abs).Start()
-			}
-			if a.openIn != nil && a.iconPill(c, "fp-open", "external-link", locales.OpenInEditor()).Size(28, 28).Clicked() {
+			})
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if a.openIn != nil && a.clicked(a.iconPill("fp-open", "external-link", locales.OpenInEditor()).Style(s.Width(28), s.Height(28))) {
 				edLabel, edApp := a.preferredEditor()
 				if err := a.openIn(edApp, abs); err != nil {
 					if edLabel == "" {
@@ -346,41 +374,43 @@ func (a *App) filePreviewView(c *ui.Context, cwd string, split bool) {
 					a.flash("alert-circle", locales.CouldntOpen(edLabel, shortOpenErr(err)))
 				}
 			}
-			if split && a.iconPill(c, "fp-tree-toggle", "layout-sidebar-right", locales.ToggleWorkspaceTree()).Size(28, 28).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if split && a.clicked(a.iconPill("fp-tree-toggle", "layout-sidebar-right", locales.ToggleWorkspaceTree()).Style(s.Width(28), s.Height(28))) {
 				a.rv.treeHidden = !a.rv.treeHidden
 			}
 		})
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case a.rv.previewLoading:
-			ui.Column(c).Grow(1).MinHeight(0).Padding(16, 0, 0, 0).Children(func() {
-				a.reviewNote(c, locales.Reading())
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(16, 0, 0, 0)).Children(func() {
+				a.reviewNote(locales.Reading())
 			})
 		case a.rv.previewErr != "":
-			ui.Column(c).Grow(1).MinHeight(0).Children(func() {
-				emptyState(c, p, "file-text", a.rv.previewErr, "", nil)
+			ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+				emptyState(p, "file-text", a.rv.previewErr, "", nil)
 			})
 		case isMD && !a.rv.previewRaw:
 			a.md.Theme = mdTheme(p, c.Theme())
 			a.md.CodeBlock = a.codeBlock
-			ui.Scroll(c).Grow(1).MinHeight(0).Padding(14, 18).Children(func() {
-				markdown.View(c, strings.Join(a.rv.previewLines, "\n"), &a.md)
+			a.scrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(14, 18)).Children(func() {
+				markdown.View(strings.Join(a.rv.previewLines, "\n"), &a.md)
 			})
 		default:
 			st := &a.rv.previewList
 			st.Key = func(i int) any { return i }
-			ui.List(c, st, len(a.rv.previewLines), func(i int) {
+			a.list(st, len(a.rv.previewLines), func(i int) {
 				line := a.rv.previewLines[i]
 				var toks []editor.Token
 				if i < len(a.rv.previewTok) {
 					toks = a.rv.previewTok[i]
 				}
-				ui.Row(c).Height(20).Padding(0, 10, 0, 0).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, strconv.Itoa(i+1)).Width(40).Shrink(0).Padding(0, 8, 0, 4).
-						Font("monospace").FontSize(11.5).FixedLineHeight(20).TextColor(p.OnSurfaceVariant).TextAlign(ui.End)
-					ui.RichText(c, a.codeSpans(c, strings.TrimRight(line, "\r\n"), toks)...).
-						SingleLine().PreserveSpaces().Grow(1).MinWidth(0)
+				ui.Row().Style(s.Height(20), s.Padding(0, 10, 0, 0), s.Align(s.Center)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(strconv.Itoa(i+1)).Style(s.Width(40), s.NoShrink(true), s.Padding(0, 8, 0, 4), s.Font("monospace"), s.FontSize(11.5), s.FixedLineHeight(20), s.TextColor(p.OnSurfaceVariant), s.TextAlign(s.End))
+					ui.Spans(a.codeSpans(strings.TrimRight(line, "\r\n"), toks)).
+						Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)).PreserveSpaces()
 				})
-			}).Grow(1).MinHeight(0).Padding(6, 0, 12, 0)
+			}).Style(s.Grow(1), s.MinHeight(0), s.Padding(6, 0, 12, 0))
 		}
 	})
 }

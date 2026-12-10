@@ -45,6 +45,7 @@ func TestTabCyclesPrimaryAgents(t *testing.T) {
 		t.Fatalf("Tab asked for %v", got)
 	}
 	a.C.Current.Agent = "plan"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("规划") {
 		t.Fatal("the agent pill does not show plan")
@@ -65,6 +66,7 @@ func TestMentionListsSubagents(t *testing.T) {
 	}}
 	a.C.MCPFor = a.C.Current.Cwd
 	a.mention.query = ""
+	a.touch()
 	var names []string
 	for _, it := range a.mentionItems() {
 		if it.kind == "agent" {
@@ -75,6 +77,7 @@ func TestMentionListsSubagents(t *testing.T) {
 		t.Fatalf("agents in @ list: %v", names)
 	}
 	a.mention.query = "doc"
+	a.touch()
 	for _, it := range a.mentionItems() {
 		if it.kind == "agent" && it.name != "docs" {
 			t.Fatalf("query doc listed %s", it.name)
@@ -96,6 +99,7 @@ func TestSettingsListsAgentsAndFormatters(t *testing.T) {
 	a.C.MCPFor = a.C.Current.Cwd
 	a.settingsOpen, a.settingsPage = true, "mcp"
 	a.mcpUI.tab = 1
+	a.touch()
 	tt := task8Tester(a, false)
 	for _, want := range []string{"主代理", "子代理", "构建", "规划", "docs", "Writes docs", "/w/.stratum/agents/docs.md"} {
 		if !tt.HasText(want) {
@@ -103,6 +107,7 @@ func TestSettingsListsAgentsAndFormatters(t *testing.T) {
 		}
 	}
 	a.mcpUI.tab = 4
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("gofmt -w") || !tt.HasText(".go") {
 		t.Error("formatters tab lacks gofmt")

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
+	mygostyle "github.com/egoist/mygo/style"
 )
 
 // ColorStyle mirrors FlClash's four single-seed HCT derivation strategies.
@@ -52,20 +52,20 @@ var MineralSeeds = []MineralSeed{
 }
 
 // ParseSeedHex parses a "#RRGGBB" or "RRGGBB" hex string into a ui.Color.
-func ParseSeedHex(s string) (ui.Color, bool) {
+func ParseSeedHex(s string) (mygostyle.Color, bool) {
 	s = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "#"))
 	if len(s) != 6 {
-		return ui.Color{}, false
+		return mygostyle.Color{}, false
 	}
 	v, err := strconv.ParseUint(s, 16, 32)
 	if err != nil {
-		return ui.Color{}, false
+		return mygostyle.Color{}, false
 	}
-	return ui.RGB(uint8((v>>16)&0xFF), uint8((v>>8)&0xFF), uint8(v&0xFF)), true
+	return mygostyle.RGB(uint8((v>>16)&0xFF), uint8((v>>8)&0xFF), uint8(v&0xFF)), true
 }
 
 // FormatHex formats a ui.Color as uppercase "#RRGGBB".
-func FormatHex(c ui.Color) string {
+func FormatHex(c mygostyle.Color) string {
 	const hexDigits = "0123456789ABCDEF"
 	b := [7]byte{
 		'#',
@@ -90,7 +90,7 @@ type TonalPalette struct {
 	Chroma float64
 }
 
-func (tp TonalPalette) Tone(t float64) ui.Color {
+func (tp TonalPalette) Tone(t float64) mygostyle.Color {
 	return colorFromArgb(HctFrom(tp.Hue, tp.Chroma, t).argb)
 }
 
@@ -110,7 +110,7 @@ func HctFromInt(argb uint32) Hct {
 }
 
 // HctFromColor converts a ui.Color to HCT.
-func HctFromColor(c ui.Color) Hct {
+func HctFromColor(c mygostyle.Color) Hct {
 	return HctFromInt(argbFromColor(c))
 }
 
@@ -119,16 +119,16 @@ func HctFrom(hue, chroma, tone float64) Hct {
 	return HctFromInt(solveHctToInt(hue, chroma, tone))
 }
 
-func (h Hct) Color() ui.Color {
+func (h Hct) Color() mygostyle.Color {
 	return colorFromArgb(h.argb)
 }
 
-func argbFromColor(c ui.Color) uint32 {
+func argbFromColor(c mygostyle.Color) uint32 {
 	return uint32(255)<<24 | uint32(c.R)<<16 | uint32(c.G)<<8 | uint32(c.B)
 }
 
-func colorFromArgb(argb uint32) ui.Color {
-	return ui.RGB(uint8((argb>>16)&0xFF), uint8((argb>>8)&0xFF), uint8(argb&0xFF))
+func colorFromArgb(argb uint32) mygostyle.Color {
+	return mygostyle.RGB(uint8((argb>>16)&0xFF), uint8((argb>>8)&0xFF), uint8(argb&0xFF))
 }
 
 func argbFromRgb(r, g, b int) uint32 {
@@ -136,7 +136,7 @@ func argbFromRgb(r, g, b int) uint32 {
 }
 
 // ContrastRatio computes the WCAG 2.x relative luminance contrast ratio [1..21].
-func ContrastRatio(a, b ui.Color) float64 {
+func ContrastRatio(a, b mygostyle.Color) float64 {
 	y1 := yFromArgb(argbFromColor(a))
 	y2 := yFromArgb(argbFromColor(b))
 	if y1 < y2 {
@@ -796,7 +796,7 @@ const maxCachedPalettes = 64
 
 // SeededPalette generates (and caches) a full Material 3 Palette from a single seed color,
 // supporting FlClash's four ColorStyles and OLED PureBlack mode.
-func SeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bool) *Palette {
+func SeededPalette(seed mygostyle.Color, dark bool, style ColorStyle, pureBlack bool) *Palette {
 	if style == "" {
 		style = ColorStyleSoft
 	}
@@ -820,7 +820,7 @@ func SeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bool) *
 	return p
 }
 
-func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bool) *Palette {
+func buildSeededPalette(seed mygostyle.Color, dark bool, style ColorStyle, pureBlack bool) *Palette {
 	source := HctFromColor(seed)
 	var primaryTP, secondaryTP, tertiaryTP, neutralTP, neutralVariantTP TonalPalette
 	switch style {
@@ -859,7 +859,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 		tintChroma = &v
 	}
 
-	neutralColor := func(tp TonalPalette, maxChroma, tone float64) ui.Color {
+	neutralColor := func(tp TonalPalette, maxChroma, tone float64) mygostyle.Color {
 		c := math.Min(tp.Chroma, maxChroma)
 		if tintChroma != nil {
 			c = *tintChroma
@@ -914,7 +914,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	}
 
 	// Primary & accent
-	var primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary ui.Color
+	var primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary mygostyle.Color
 	switch style {
 	case ColorStyleMonochrome:
 		if dark {
@@ -968,7 +968,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	}
 
 	// Secondary
-	var secondary, onSecondary, secondaryContainer, onSecondaryContainer ui.Color
+	var secondary, onSecondary, secondaryContainer, onSecondaryContainer mygostyle.Color
 	if style == ColorStyleMonochrome {
 		if dark {
 			secondary, onSecondary = secondaryTP.Tone(80), secondaryTP.Tone(12)
@@ -998,7 +998,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	}
 
 	// Tertiary
-	var tertiary, onTertiary, tertiaryContainer, onTertiaryContainer ui.Color
+	var tertiary, onTertiary, tertiaryContainer, onTertiaryContainer mygostyle.Color
 	if style == ColorStyleMonochrome {
 		if dark {
 			tertiary, onTertiary = tertiaryTP.Tone(88), tertiaryTP.Tone(10)
@@ -1032,7 +1032,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	}
 
 	// Error
-	var errCol, onErrCol, errCont, onErrCont ui.Color
+	var errCol, onErrCol, errCont, onErrCont mygostyle.Color
 	if dark {
 		errCol, onErrCol = errorTP.Tone(80), errorTP.Tone(20)
 		errCont, onErrCont = errorTP.Tone(30), errorTP.Tone(90)
@@ -1042,7 +1042,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	}
 
 	// Ensure strict WCAG contrast invariants across all containers and outlines.
-	ensureContrast := func(fg ui.Color, bg ui.Color, minRatio float64) ui.Color {
+	ensureContrast := func(fg mygostyle.Color, bg mygostyle.Color, minRatio float64) mygostyle.Color {
 		if ContrastRatio(fg, bg) >= minRatio {
 			return fg
 		}
@@ -1063,10 +1063,10 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 
 	// PureBlack remapping (OLED dark mode, preserves rail/card tonal separation)
 	if pureBlack && dark {
-		surface = ui.RGB(0, 0, 0)
-		surfaceDim = ui.RGB(0, 0, 0)
-		scLowest = ui.RGB(0, 0, 0)
-		sc = ui.RGB(0, 0, 0)
+		surface = mygostyle.RGB(0, 0, 0)
+		surfaceDim = mygostyle.RGB(0, 0, 0)
+		scLowest = mygostyle.RGB(0, 0, 0)
+		sc = mygostyle.RGB(0, 0, 0)
 		scLow = neutralColor(neutralTP, surfaceChroma, 8)
 		scHigh = neutralColor(neutralTP, surfaceChroma, 13)
 		scHighest = neutralColor(neutralTP, surfaceChroma, 18)
@@ -1076,7 +1076,7 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 	// Semantic diff & status palettes
 	plusTP := TonalPalette{Hue: 148, Chroma: 38}
 	warnTP := TonalPalette{Hue: 68, Chroma: 48}
-	var plus, plusCont, warn, warnCont ui.Color
+	var plus, plusCont, warn, warnCont mygostyle.Color
 	if dark {
 		plus, plusCont = plusTP.Tone(78), plusTP.Tone(24)
 		warn, warnCont = warnTP.Tone(80), warnTP.Tone(28)
@@ -1092,9 +1092,9 @@ func buildSeededPalette(seed ui.Color, dark bool, style ColorStyle, pureBlack bo
 		hoverAlpha = 0.06
 		selAlpha = 0.11
 	}
-	scrim := ui.RGBA(0, 0, 0, 0.28)
+	scrim := mygostyle.RGBA(0, 0, 0, 0.28)
 	if dark {
-		scrim = ui.RGBA(0, 0, 0, 0.52)
+		scrim = mygostyle.RGBA(0, 0, 0, 0.52)
 	}
 
 	return &Palette{

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/shqingda/stratum/client"
@@ -52,8 +53,9 @@ func (a *App) heroed() bool {
 	return a.helloShown() && known && empty
 }
 
-func (a *App) placeHero(c *ui.Context, dock ui.Element) {
-	root := c.Root()
+func (a *App) placeHero(dock ui.Element) {
+	c := ui.Current()
+	_ = c.Root()
 	target := float32(0)
 	if a.heroed() {
 		target = 1
@@ -62,42 +64,46 @@ func (a *App) placeHero(c *ui.Context, dock ui.Element) {
 	if id := a.C.Current.ID; a.hero.session != id {
 		a.hero.session = id
 		a.hero.placed = !a.helloShown() || known
-		root.Jump("hero", target)
+		// TODO(mygo 1.0): animations keyed on an element are gone: Jump, Velocity and Settled are methods of the *ui.Animated made once (see docs/ui/migration.md#animation)
+		a.jump("hero", target)
 		fade := float32(0)
 		if a.hero.placed {
 			fade = 1
 		}
-		root.Jump("hero-fade", fade)
+		a.jump("hero-fade", fade)
 	} else if !a.hero.placed && known {
 		a.hero.placed = true
-		root.Jump("hero", target)
-		root.Jump("hero-fade", 0)
+		a.jump("hero", target)
+		a.jump("hero-fade", 0)
 	}
 	fade := ui.Animation{Duration: 180 * time.Millisecond, Ease: easeEmphasizedDecelerate, NonMotion: true}
 	if !a.hero.placed {
 		fade.Delay = heroWait
 	}
-	op := root.AnimateTo("hero-fade", 1, fade)
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	op := a.animTo("hero-fade", 1, fade)
 	if op > 0 {
 		a.hero.placed = true
 	}
-	t := root.AnimateTo("hero", target, animEnter)
+	t := a.animTo("hero", target, animEnter)
 	if t > .001 {
 		words, sheet := a.hero.words, a.hero.sheet
 		if sheet.H > 0 && words.H > 0 {
 			top := sheet.Y + (sheet.H-heroRefH)*heroLine + heroWordsAt
 			if dy := words.Y - top; dy > 0 {
-				dock.Translate(0, -dy*t)
+				// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+				dock.Style(s.Translate(0, -dy*t))
 			}
 		}
 	}
 	if op < .999 {
-		dock.Opacity(op)
+		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+		dock.Style(ui.LiveOpacity(op))
 	}
 }
 
 // hello renders an expressive Material You × FlClash Bento workspace dashboard.
-func (a *App) hello(c *ui.Context) {
+func (a *App) hello() {
 	if known, empty := a.overview(); !known || empty {
 		return
 	}
@@ -106,74 +112,90 @@ func (a *App) hello(c *ui.Context) {
 	w := a.C.Workspace
 	recent := a.recentNotListed()
 	commitsCard := func() {
-		ui.Column(c).FillWidth().Radius(18).Background(p.SurfaceContainerLow).Padding(14, 16).Gap(4).Children(func() {
-			a.overviewSection(c, locales.RecentCommits())
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Radius(18), s.Background(p.SurfaceContainerLow), s.Padding(14, 16), s.Gap(4)).Children(func() {
+			a.overviewSection(locales.RecentCommits())
 			for _, cm := range w.Commits {
-				a.overviewRow(c, "ov-commit:"+cm.Hash, "git-commit", cm.Subject, ago(a.now(), time.Unix(cm.Time, 0)), false)
+				a.overviewRow("ov-commit:"+cm.Hash, "git-commit", cm.Subject, ago(a.now(), time.Unix(cm.Time, 0)), false)
 			}
 		})
 	}
 	recentCard := func() {
-		ui.Column(c).FillWidth().Radius(18).Background(p.SurfaceContainerLow).Padding(14, 16).Gap(4).Children(func() {
-			a.overviewSection(c, locales.RecentFiles())
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Radius(18), s.Background(p.SurfaceContainerLow), s.Padding(14, 16), s.Gap(4)).Children(func() {
+			a.overviewSection(locales.RecentFiles())
 			for _, f := range recent {
 				rel := a.relPath(cur.Cwd, f.Path)
-				if a.overviewRow(c, "ov-file:"+f.Path, "file", rel, ago(a.now(), time.Unix(f.Time, 0)), true).Clicked() {
+				// TODO(mygo 1.0): this handler changes a.rv.open, a.rv.tab, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				a.overviewRow("ov-file:"+f.Path, "file", rel, ago(a.now(), time.Unix(f.Time, 0)), true).OnClick(func() {
+					defer a.touch()
 					a.rv.open, a.rv.tab = true, "files"
 					a.openFilePreview(cur.Cwd, rel)
-				}
+				})
 			}
 		})
 	}
 
-	ui.Column(c.Key("overview")).Width(720).MaxWidthPercent(100).Gap(12).
-		Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 180 * time.Millisecond}).
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+	ui.Column().Key("overview").Style(a.enter(ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, s.Opacity(0)), s.Width(720), s.MaxWidth(s.Percent(100)), s.Gap(12)).
 		Children(func() {
 			// Unboxed Typographic Workspace Header
-			ui.Column(c).Padding(2, 4, 4, 4).Gap(10).Children(func() {
-				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-					ui.Row(c).Grow(1).MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, filepath.Base(cur.Cwd)).FontSize(20).FontWeight(700).TextColor(p.OnSurface).SingleLine().Ellipsis("…").MinWidth(0)
+			ui.Column().Style(s.Padding(2, 4, 4, 4), s.Gap(10)).Children(func() {
+				ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Center)).Children(func() {
+						// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(filepath.Base(cur.Cwd)).Style(s.FontSize(20), s.FontWeight(700), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0))
+						// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 						if w.Branch != "" {
-							ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
-								sym(c, "git-branch", 12, p.OnSurfaceVariant)
-								ui.Text(c, w.Branch).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine()
+							ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+								sym("git-branch", 12, p.OnSurfaceVariant)
+								// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Text(w.Branch).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 							})
 						}
 					})
+					// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					switch {
 					case len(w.Files) > 0:
-						ui.Row(c).Height(24).Gap(6).AlignItems(ui.Center).Shrink(0).Children(func() {
-							ui.Box(c).Size(6, 6).Radius(3).Background(p.Primary)
-							ui.Text(c, locales.UncommittedCount(len(w.Files))).FontSize(12).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine().FontFeatures("tnum")
+						ui.Row().Style(s.Height(24), s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+							// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(p.Primary))
+							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(locales.UncommittedCount(len(w.Files))).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.FontFeatures("tnum"))
 						})
 					case w.Branch != "":
-						ui.Row(c).Height(24).Gap(5).AlignItems(ui.Center).Shrink(0).Children(func() {
-							sym(c, "check", 12, p.OnSurfaceVariant)
-							ui.Text(c, locales.NoUncommitted()).FontSize(12).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine()
+						ui.Row().Style(s.Height(24), s.Gap(5), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+							sym("check", 12, p.OnSurfaceVariant)
+							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(locales.NoUncommitted()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 						})
 					}
 				})
 			})
 
 			// 2-Column Bento Grid
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case len(w.Files) > 0:
-				ui.Row(c).Gap(12).AlignItems(ui.Stretch).Children(func() {
-					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Radius(18).Background(p.SurfaceContainerLow).Padding(14, 16).Gap(4).Children(func() {
-						a.overviewSection(c, locales.Changes())
+				ui.Row().Style(s.Gap(12), s.Align(s.Stretch)).Children(func() {
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Radius(18), s.Background(p.SurfaceContainerLow), s.Padding(14, 16), s.Gap(4)).Children(func() {
+						a.overviewSection(locales.Changes())
 						for i, f := range w.Files {
 							if i == overviewMax {
 								break
 							}
 							meta := lineCounts(f.Added, f.Removed)
-							if a.overviewRow(c, "ov-diff:"+f.Path, "file-pencil", a.relPath(cur.Cwd, f.Path), meta, true).Clicked() {
+							a.overviewRow("ov-diff:"+f.Path, "file-pencil", a.relPath(cur.Cwd, f.Path), meta, true).OnClick(func() {
+								defer a.touch()
 								a.showUncommitted(f.Path)
-							}
+							})
 						}
 					})
 					if len(w.Commits) > 0 || len(recent) > 0 {
-						ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(12).Children(func() {
+						ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(12)).Children(func() {
 							if len(w.Commits) > 0 {
 								commitsCard()
 							}
@@ -184,9 +206,9 @@ func (a *App) hello(c *ui.Context) {
 					}
 				})
 			case len(w.Commits) > 0 && len(recent) > 0:
-				ui.Row(c).Gap(12).AlignItems(ui.Stretch).Children(func() {
-					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() { commitsCard() })
-					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() { recentCard() })
+				ui.Row().Style(s.Gap(12), s.Align(s.Stretch)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() { commitsCard() })
+					ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() { recentCard() })
 				})
 			default:
 				if len(w.Commits) > 0 {
@@ -217,26 +239,34 @@ func (a *App) recentNotListed() []proto.RecentFile {
 	return out
 }
 
-func (a *App) overviewSection(c *ui.Context, label string) {
-	ui.Text(c, label).FontSize(12).FontWeight(600).TextColor(a.p.OnSurfaceVariant).Margin(2, 0, 6, 4).SingleLine()
+func (a *App) overviewSection(label string) {
+	// TODO(mygo 1.0): .TextColor(a.p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(label).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(a.p.OnSurfaceVariant), s.Margin(2, 0, 6, 4), s.SingleLine(true))
 }
 
-func (a *App) overviewRow(c *ui.Context, key, icon, text, meta string, opens bool) ui.Element {
+func (a *App) overviewRow(key, icon, text, meta string, opens bool) ui.Element {
 	p := a.p
 	var row ui.Element
 	if opens {
-		row = ui.ButtonBase(c.Key(key)).Row().Label(text)
+		row = ui.ButtonBase().Key(key).Style(s.Direction(s.Horizontal)).Label(text)
 		m3Focus(row, p)
-		m3State(row, p, ui.Transparent, false)
+		m3State(row, p, s.Transparent, false)
 	} else {
-		row = ui.Row(c.Key(key))
+		row = ui.Row().Key(key)
 	}
-	row.Height(32).Padding(0, 8).Gap(8).Radius(10).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.Align(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+	row.Style(s.Height(32)).Style(s.Padding(0, 8)).Style(s.Gap(8)).Style(s.Radius(10)).Style(s.Align(s.Center))
 	row.Children(func() {
-		sym(c, icon, 15, p.OnSurfaceVariant)
-		ui.Text(c, text).FontSize(13.5).TextColor(p.OnSurface).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
-		ui.Spacer(c)
-		ui.Text(c, meta).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Shrink(0).FontFeatures("tnum")
+		sym(icon, 15, p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(13.5), s.TextColor(p.OnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1))
+		ui.Spacer()
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(meta).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.NoShrink(true), s.FontFeatures("tnum"))
 	})
 	return row
 }

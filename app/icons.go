@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -39,16 +40,17 @@ func icon(name string) *ui.SVG {
 
 // sym shows an icon size points square, as the mockups' icon font does at
 // that font size.
-func sym(c *ui.Context, name string, size float32, col ui.Color) ui.Element {
+func sym(name string, size float32, col style.Color) ui.Element {
 	sf, ok := sfNames[name]
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !ok {
-		return ui.Icon(c, icon(name)).Size(size, size).TextColor(col).Shrink(0)
+		return ui.Icon(icon(name)).Style(style.Width(size), style.Height(size), style.TextColor(col), style.NoShrink(true))
 	}
 	// The system's own symbol, drawn by AppKit, so the app's marks are
 	// those of Finder and Mail and sit with SF Pro at its weight; the
 	// Lucide drawing stands in where the system has no such symbol.
-	return sfsymbols.Symbol(c, sf).Size(size).Color(col).Weight(sfsymbols.Medium).Fallback(icon(name)).
-		Element.Shrink(0).AccessHidden(true)
+	return sfsymbols.Symbol(sf).Size(size).Color(col).Weight(sfsymbols.Medium).Fallback(icon(name)).
+		Element.Style(style.NoShrink(true)).AccessHidden(true)
 }
 
 // sfNames are the SF Symbols that stand for the app's Lucide names. The
@@ -146,6 +148,34 @@ var sfNames = map[string]string{
 
 // brandMark renders the monochrome cutout Stratum emblem without a background
 // plate, tinted to col so it adapts to light, dark, and vibrancy surfaces.
-func brandMark(c *ui.Context, size float32, col ui.Color) ui.Element {
-	return sym(c, "stratum", size, col)
+func brandMark(size float32, col style.Color) ui.Element {
+	return sym("stratum", size, col)
+}
+
+// symHover is sym drawn in hov while the pointer is over group, and in
+// col otherwise, recolored in place: the window is not made again.
+func symHover(group ui.Element, name string, size float32, col, hov style.Color) ui.Element {
+	if col == hov {
+		return sym(name, size, col)
+	}
+	var set func(style.Color)
+	var el ui.Element
+	if sf, ok := sfNames[name]; ok {
+		se := sfsymbols.Symbol(sf).Size(size).Color(col).Weight(sfsymbols.Medium).Fallback(icon(name))
+		el = se.Element.Style(style.NoShrink(true)).AccessHidden(true)
+		set = func(c style.Color) { se.Color(c) }
+	} else {
+		el = ui.Icon(icon(name)).Style(style.Width(size), style.Height(size), style.TextColor(col), style.GroupHover(style.TextColor(hov)), style.NoShrink(true))
+		set = func(style.Color) {}
+	}
+	group.Group().OnHover(func(in bool) {
+		if el.Valid() {
+			if in {
+				set(hov)
+			} else {
+				set(col)
+			}
+		}
+	})
+	return el
 }

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -38,126 +39,153 @@ type mcpState struct {
 
 // extensionsView renders the first-class Extensions destination (MCP, Skills,
 // Agents, Hooks, Plugins, Formatters) inside the main rounded stage.
-func (a *App) extensionsView(c *ui.Context) {
+func (a *App) extensionsView() {
 	p := a.p
-	ui.Column(c).Fill().Background(p.Surface).Clip().Children(func() {
-		ui.Row(c).Height(barHeight).Shrink(0).Padding(0, 20).Gap(10).AlignItems(ui.Center).
+	// TODO(mygo 1.0): .Background(p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Surface), style.Overflow(style.Clip)).Children(func() {
+		ui.Row().Style(style.Height(barHeight), style.NoShrink(true), style.Padding(0, 20), style.Gap(10), style.Align(style.Center)).
 			DragWindow().Children(func() {
-			sym(c, "puzzle", 18, p.Primary)
-			ui.Text(c, locales.Extensions()).FontSize(17).FontWeight(600).LetterSpacing(-.2).TextColor(p.OnSurface).SingleLine()
-			ui.Spacer(c)
+			sym("puzzle", 18, p.Primary)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.Extensions()).Style(style.FontSize(17), style.FontWeight(600), style.LetterSpacing(-.2), style.TextColor(p.OnSurface), style.SingleLine(true))
+			ui.Spacer()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if a.C.MCPFor != "" {
-				ui.Text(c, home(a.C.MCPFor)).Font("monospace").FontSize(11.5).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").MaxWidth(260)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(home(a.C.MCPFor)).Style(style.Font("monospace"), style.FontSize(11.5), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"), style.MaxWidth(260))
 			}
 		})
-		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			ui.Column(c).Width(680).MaxWidthPercent(100).AlignSelf(ui.Center).Padding(20, 28, 52, 28).Children(func() {
-				a.mcpPage(c)
+		a.scrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+			ui.Column().Style(style.Width(680), style.MaxWidth(style.Percent(100)), style.AlignSelf(style.Center), style.Padding(20, 28, 52, 28)).Children(func() {
+				a.mcpPage()
 			})
 		})
 	})
 }
 
 // mcpPage lists the MCP servers, skills, hooks, and plugins of the current session's folder.
-func (a *App) mcpPage(c *ui.Context) {
+func (a *App) mcpPage() {
 	p := a.p
 	st := &a.mcpUI
-	ui.Row(c).Margin(0, 0, 14, 0).AlignItems(ui.Center).Children(func() {
-		if next, ok := a.m3Segmented(c, "ext-tabs", locales.SettingsMcp(),
+	ui.Row().Style(style.Margin(0, 0, 14, 0), style.Align(style.Center)).Children(func() {
+		if next, ok := a.m3Segmented("ext-tabs", locales.SettingsMcp(),
 			[]string{locales.McpServers(), locales.Agents(), locales.Hooks(), locales.Plugins(), locales.Formatters()}, st.tab); ok {
 			st.tab = next
 		}
 	})
 	switch st.tab {
 	case 1:
-		a.agentsSection(c)
+		a.agentsSection()
 		return
 	case 2:
-		a.hooksSection(c)
+		a.hooksSection()
 		return
 	case 3:
-		a.pluginsSection(c)
+		a.pluginsSection()
 		return
 	case 4:
-		a.formattersSection(c)
+		a.formattersSection()
 		return
 	}
 	l := a.C.MCP
-	ui.Row(c).Margin(6, 0, 8, 2).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.McpServers()).FontSize(13).FontWeight(600).TextColor(p.OnSurface).Shrink(0)
-		ui.Spacer(c)
+	ui.Row().Style(style.Margin(6, 0, 8, 2), style.Gap(10), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.McpServers()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.NoShrink(true))
+		ui.Spacer()
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.C.MCPFor != "" {
-			ui.Text(c, home(a.C.MCPFor)).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(home(a.C.MCPFor)).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
 		}
-		if a.pushButton(c, "mcp-add", locales.AddMcpServer()).Clicked() {
+		// TODO(mygo 1.0): this handler changes a.mcpUI.mcpFormOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.pushButton("mcp-add", locales.AddMcpServer()).OnClick(func() {
+			defer a.touch()
 			a.mcpUI.mcpFormOpen = !a.mcpUI.mcpFormOpen
-		}
+		})
 	})
 	if a.mcpUI.mcpFormOpen {
-		a.mcpAddForm(c)
+		a.mcpAddForm()
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if l != nil && l.Error != "" {
-		ui.Text(c, locales.McpConfigError(l.Error)).FontSize(12.5).TextColor(p.Minus).Margin(0, 0, 8, 0).Selectable()
+		// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.McpConfigError(l.Error)).Style(style.FontSize(12.5), style.TextColor(p.Minus), style.Margin(0, 0, 8, 0)).Selectable()
 	}
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case l == nil:
-		ui.Text(c, locales.Reading()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Reading()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
 	case len(l.Servers) == 0:
-		group(c, p, func() {
-			ui.Column(c).Padding(16).Gap(8).Children(func() {
-				ui.Text(c, locales.McpEmpty()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
-				ui.ScrollHorizontal(c).Radius(10).Background(p.SurfaceContainerHigh).Children(func() {
-					ui.Text(c, `{"mcpServers": {"github": {"command": "github-mcp-server", "args": ["stdio"]}}}`).
-						Font("monospace").FontSize(12).TextColor(p.OnSurface).Padding(8, 12).SingleLine().Selectable()
+		group(p, func() {
+			ui.Column().Style(style.Padding(16), style.Gap(8)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.McpEmpty()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				a.scrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Radius(10), style.Background(p.SurfaceContainerHigh)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(`{"mcpServers": {"github": {"command": "github-mcp-server", "args": ["stdio"]}}}`).
+						Style(style.Font("monospace"), style.FontSize(12), style.TextColor(p.OnSurface), style.Padding(8, 12), style.SingleLine(true)).Selectable()
 				})
 			})
 		})
 	default:
-		group(c, p, func() {
+		group(p, func() {
 			for i, s := range l.Servers {
 				if i > 0 {
-					ui.Box(c.Key(fmt.Sprint("mcp-sep:", i))).Height(1).Shrink(0).Background(p.OutlineVariant)
+					// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Key(fmt.Sprint("mcp-sep:", i)).Style(style.Height(1), style.NoShrink(true), style.Background(p.OutlineVariant))
 				}
-				a.mcpRow(c, s)
+				a.mcpRow(s)
 			}
 		})
 	}
-	note(c, p, locales.McpNote())
+	note(p, locales.McpNote())
 
 	if l != nil {
-		a.skillsSection(c, l.Skills)
+		a.skillsSection(l.Skills)
 	}
 }
 
-func (a *App) mcpAddForm(c *ui.Context) {
+func (a *App) mcpAddForm() {
 	p := a.p
 	st := &a.mcpUI
-	ui.Column(c).Margin(0, 0, 10, 0).Children(func() {
-		group(c, p, func() {
-			ui.Column(c).Padding(14).Gap(10).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.TextInputBase(c, &st.mcpName).Label(locales.ServerName()).Placeholder(locales.ServerName()).PlaceholderColor(p.OnSurfaceVariant).
-						FontSize(13).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest).Width(150)
-					ui.TextInputBase(c, &st.mcpTarget).Label(locales.CommandOrUrl()).Placeholder(locales.CommandOrUrl()).PlaceholderColor(p.OnSurfaceVariant).
-						Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest).Grow(1).MinWidth(0)
+	ui.Column().Style(style.Margin(0, 0, 10, 0)).Children(func() {
+		group(p, func() {
+			ui.Column().Style(style.Padding(14), style.Gap(10)).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.mcpName in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					a.textInput(&st.mcpName).Placeholder(locales.ServerName()).Label(locales.ServerName()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Width(150))
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.mcpTarget in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					a.textInput(&st.mcpTarget).Placeholder(locales.CommandOrUrl()).Label(locales.CommandOrUrl()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Grow(1), style.MinWidth(0))
 				})
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.mcpProject]
-					if next, ok := a.m3Segmented(c, "mcp-scope", locales.McpServers(), []string{locales.Global(), locales.Project()}, scope); ok {
+					if next, ok := a.m3Segmented("mcp-scope", locales.McpServers(), []string{locales.Global(), locales.Project()}, scope); ok {
 						st.mcpProject = next == 1
 					}
-					ui.Spacer(c)
-					if a.button(c, "mcp-form-cancel", locales.Cancel(), "", false).Clicked() {
+					ui.Spacer()
+					// TODO(mygo 1.0): this handler changes st.mcpFormOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("mcp-form-cancel", locales.Cancel(), "", false).OnClick(func() {
+						defer a.touch()
 						st.mcpFormOpen = false
-					}
+					})
 					canSave := strings.TrimSpace(st.mcpName) != "" && strings.TrimSpace(st.mcpTarget) != ""
-					if a.button(c, "mcp-form-save", locales.Save(), "", true).Disabled(!canSave).Clicked() {
+					// TODO(mygo 1.0): this handler changes st.mcpName, st.mcpTarget, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("mcp-form-save", locales.Save(), "", true).Disabled(!canSave).OnClick(func() {
+						defer a.touch()
 						req := parseMCPTarget(st.mcpName, st.mcpTarget, st.mcpProject)
 						cmds, err := a.C.SaveMCP(req)
 						if a.do(cmds, err); err == nil {
 							st.mcpFormOpen, st.mcpName, st.mcpTarget = false, "", ""
 						}
-					}
+					})
 				})
 			})
 		})
@@ -214,289 +242,362 @@ func splitCmdWords(s string) []string {
 	return out
 }
 
-func (a *App) mcpRow(c *ui.Context, s proto.MCPServer) {
+func (a *App) mcpRow(s proto.MCPServer) {
 	p := a.p
-	ui.Row(c.Key("mcp:"+s.Name)).MinHeight(56).Padding(8, 12, 8, 14).Gap(12).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Size(34, 34).Radius(10).Background(p.SurfaceContainerHigh).Center().Shrink(0).Children(func() {
-			sym(c, map[bool]string{true: "plug-connected", false: "plug"}[s.State == "ok"], 17, p.OnSurface)
+	ui.Row().Key("mcp:"+s.Name).Style(style.MinHeight(56), style.Padding(8, 12, 8, 14), style.Gap(12), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Width(34), style.Height(34), style.Radius(10), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+			sym(map[bool]string{true: "plug-connected", false: "plug"}[s.State == "ok"], 17, p.OnSurface)
 		})
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, s.Name).FontSize(13.5).FontWeight(500).TextColor(p.OnSurface).SingleLine()
-				ui.Text(c, map[bool]string{true: locales.Project(), false: locales.Global()}[s.Project]).FontSize(11).FontWeight(500).TextColor(p.OnSecondaryContainer).Background(p.SecondaryContainer).Padding(1, 7).Radius(6)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(s.Name).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
+				// TODO(mygo 1.0): .TextColor(p.OnSecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(map[bool]string{true: locales.Project(), false: locales.Global()}[s.Project]).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(p.OnSecondaryContainer), style.Background(p.SecondaryContainer), style.Padding(1, 7), style.Radius(6))
 			})
 			if s.State == "fail" {
-				ui.Text(c, locales.McpConnectFailed(s.Error)).FontSize(12).TextColor(p.Minus).SingleLine().Ellipsis("…").Selectable()
+				// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.McpConnectFailed(s.Error)).Style(style.FontSize(12), style.TextColor(p.Minus), style.SingleLine(true), style.Ellipsis("…")).Selectable()
 			} else {
-				ui.Text(c, s.Target).Font("monospace").FontSize(11.5).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(s.Target).Style(style.Font("monospace"), style.FontSize(11.5), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 			}
 		})
 		switch s.State {
 		case "untrusted":
-			if a.button(c, "mcp-trust:"+s.Name, locales.Enable(), "", true).Clicked() {
+			a.button("mcp-trust:"+s.Name, locales.Enable(), "", true).OnClick(func() {
+				defer a.touch()
 				a.do(a.C.TrustMCP(s.Name, true))
-			}
+			})
 		case "connecting":
-			slot(c, p, "run")
-			ui.Text(c, locales.Connecting()).FontSize(12).TextColor(p.OnSurfaceVariant).Shrink(0)
+			slot(p, "run")
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.Connecting()).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.NoShrink(true))
 		case "ok":
-			ui.Text(c, locales.ToolCount(len(s.Tools))).FontSize(12).TextColor(p.OnSurfaceVariant).Shrink(0).Tooltip(strings.Join(s.Tools, locales.ListSeparator()))
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ToolCount(len(s.Tools))).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.NoShrink(true)).Tooltip(strings.Join(s.Tools, locales.ListSeparator()))
 		}
-		if len(s.Logs) > 0 && a.textButton(c, "mcp-logs:"+s.Name, locales.Logs()).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		if len(s.Logs) > 0 && a.clicked(a.textButton("mcp-logs:"+s.Name, locales.Logs())) {
 			if a.mcpUI.mcpLogsOpen == nil {
 				a.mcpUI.mcpLogsOpen = map[string]bool{}
 			}
 			a.mcpUI.mcpLogsOpen[s.Name] = !a.mcpUI.mcpLogsOpen[s.Name]
 		}
-		a.iconButton(c, "mcp-menu:"+s.Name, "dots", locales.ItemActions(s.Name)).PopoverMenuButton(func(m *ui.Menu) {
-			if m.Item(locales.Edit()).ID("mcp-edit:" + s.Name).Chosen() {
+		a.iconButton("mcp-menu:"+s.Name, "dots", locales.ItemActions(s.Name)).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
+			// TODO(mygo 1.0): this handler changes a.mcpUI.mcpFormOpen, a.mcpUI.mcpName, a.mcpUI.mcpTarget, a.mcpUI.mcpProject, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			m.Item(locales.Edit()).ID("mcp-edit:" + s.Name).OnClick(func() {
+				defer a.touch()
 				a.mcpUI.mcpFormOpen = true
 				a.mcpUI.mcpName = s.Name
 				a.mcpUI.mcpTarget = s.Target
 				a.mcpUI.mcpProject = s.Project
-			}
+			})
 			if s.Project && s.State != "untrusted" {
-				if m.Item(locales.Disable()).ID("mcp-untrust:" + s.Name).Chosen() {
+				m.Item(locales.Disable()).ID("mcp-untrust:" + s.Name).OnClick(func() {
+					defer a.touch()
 					a.do(a.C.TrustMCP(s.Name, false))
-				}
+				})
 			}
 			m.Separator()
-			if m.Item(locales.Remove()).ID("mcp-remove:" + s.Name).Danger().Chosen() {
+			m.Item(locales.Remove()).ID("mcp-remove:" + s.Name).Danger().OnClick(func() {
+				defer a.touch()
 				a.do(a.C.RemoveMCP(s.Name, s.Project))
-			}
-		}, a.menuOptions(nil))
+			})
+		}), a.menuOptions(nil))
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(s.Logs) > 0 && a.mcpUI.mcpLogsOpen[s.Name] {
-		ui.Scroll(c.Key("mcp-logs-scroll:"+s.Name)).MaxHeight(140).Margin(0, 12, 10, 14).Radius(10).Background(p.SurfaceContainerHigh).Children(func() {
-			ui.ScrollHorizontal(c).Children(func() {
-				ui.Text(c, strings.Join(s.Logs, "\n")).Font("monospace").FontSize(11.5).LineHeight(1.45).TextColor(p.OnSurfaceVariant).Padding(8, 10).Selectable()
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		a.scrollView().Key("mcp-logs-scroll:"+s.Name).Style(style.MaxHeight(140), style.Margin(0, 12, 10, 14), style.Radius(10), style.Background(p.SurfaceContainerHigh)).Children(func() {
+			a.scrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(strings.Join(s.Logs, "\n")).Style(style.Font("monospace"), style.FontSize(11.5), style.LineHeight(1.45), style.TextColor(p.OnSurfaceVariant), style.Padding(8, 10)).Selectable()
 			})
 		})
 	}
 }
 
-func (a *App) skillsSection(c *ui.Context, skills []proto.SkillInfo) {
+func (a *App) skillsSection(skills []proto.SkillInfo) {
 	p := a.p
 	st := &a.mcpUI
-	ui.Row(c).Margin(20, 0, 8, 2).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.Skills()).FontSize(13).FontWeight(600).TextColor(p.OnSurface).Shrink(0)
-		ui.Spacer(c)
-		if a.pushButton(c, "skill-install-btn", locales.InstallSkill()).Clicked() {
+	ui.Row().Style(style.Margin(20, 0, 8, 2), style.Gap(8), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Skills()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.NoShrink(true))
+		ui.Spacer()
+		// TODO(mygo 1.0): this handler changes st.skillInstallOpen, st.skillFormOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.pushButton("skill-install-btn", locales.InstallSkill()).OnClick(func() {
+			defer a.touch()
 			st.skillInstallOpen = !st.skillInstallOpen
 			st.skillFormOpen = false
-		}
-		if a.pushButton(c, "skill-new-btn", locales.NewSkill()).Clicked() {
+		})
+		a.pushButton("skill-new-btn", locales.NewSkill()).OnClick(func() {
+			defer a.touch()
 			st.skillFormOpen = !st.skillFormOpen
 			st.skillInstallOpen = false
-		}
+		})
 	})
 	if st.skillInstallOpen {
-		a.skillInstallForm(c)
+		a.skillInstallForm()
 	}
 	if st.skillFormOpen {
-		a.skillNewForm(c)
+		a.skillNewForm()
 	}
 	if len(skills) == 0 {
-		group(c, p, func() {
-			ui.Text(c, locales.SkillsEmpty()).FontSize(12.5).TextColor(p.OnSurfaceVariant).Padding(14)
+		group(p, func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.SkillsEmpty()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.Padding(14))
 		})
 		return
 	}
-	group(c, p, func() {
+	group(p, func() {
 		for i, sk := range skills {
 			if i > 0 {
-				ui.Box(c.Key(fmt.Sprint("skill-sep:", i))).Height(1).Shrink(0).Background(p.OutlineVariant)
+				// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Key(fmt.Sprint("skill-sep:", i)).Style(style.Height(1), style.NoShrink(true), style.Background(p.OutlineVariant))
 			}
-			a.skillRow(c, sk)
+			a.skillRow(sk)
 		}
 	})
 }
 
-func (a *App) skillInstallForm(c *ui.Context) {
+func (a *App) skillInstallForm() {
 	p := a.p
 	st := &a.mcpUI
-	ui.Column(c).Margin(0, 0, 10, 0).Children(func() {
-		group(c, p, func() {
-			ui.Column(c).Padding(14).Gap(10).Children(func() {
-				ui.TextInputBase(c, &st.skillSource).Label(locales.SkillSource()).Placeholder(locales.SkillSource()).PlaceholderColor(p.OnSurfaceVariant).
-					Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest)
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Margin(0, 0, 10, 0)).Children(func() {
+		group(p, func() {
+			ui.Column().Style(style.Padding(14), style.Gap(10)).Children(func() {
+				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.skillSource in a *ui.Signal and pass it
+				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				a.textInput(&st.skillSource).Placeholder(locales.SkillSource()).Label(locales.SkillSource()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.skillProject]
-					if next, ok := a.m3Segmented(c, "skill-install-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
+					if next, ok := a.m3Segmented("skill-install-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
 						st.skillProject = next == 1
 					}
-					ui.Spacer(c)
-					if a.button(c, "skill-install-cancel", locales.Cancel(), "", false).Clicked() {
+					ui.Spacer()
+					// TODO(mygo 1.0): this handler changes st.skillInstallOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("skill-install-cancel", locales.Cancel(), "", false).OnClick(func() {
+						defer a.touch()
 						st.skillInstallOpen = false
-					}
+					})
 					canInstall := strings.TrimSpace(st.skillSource) != ""
-					if a.button(c, "skill-install-go", locales.Install(), "", true).Disabled(!canInstall).Clicked() {
+					// TODO(mygo 1.0): this handler changes st.skillSource, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("skill-install-go", locales.Install(), "", true).Disabled(!canInstall).OnClick(func() {
+						defer a.touch()
 						cmds, err := a.C.SaveSkill(proto.SkillSave{Project: st.skillProject, Source: st.skillSource})
 						if a.do(cmds, err); err == nil {
 							st.skillInstallOpen, st.skillSource = false, ""
 						}
-					}
+					})
 				})
 			})
 		})
 	})
 }
 
-func (a *App) skillNewForm(c *ui.Context) {
+func (a *App) skillNewForm() {
 	p := a.p
 	st := &a.mcpUI
-	ui.Column(c).Margin(0, 0, 10, 0).Children(func() {
-		group(c, p, func() {
-			ui.Column(c).Padding(14).Gap(8).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.TextInputBase(c, &st.skillName).Label(locales.SkillName()).Placeholder(locales.SkillName()).PlaceholderColor(p.OnSurfaceVariant).
-						FontSize(13).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest).Width(150)
-					ui.TextInputBase(c, &st.skillDesc).Label(locales.SkillDesc()).Placeholder(locales.SkillDesc()).PlaceholderColor(p.OnSurfaceVariant).
-						FontSize(13).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest).Grow(1).MinWidth(0)
+	ui.Column().Style(style.Margin(0, 0, 10, 0)).Children(func() {
+		group(p, func() {
+			ui.Column().Style(style.Padding(14), style.Gap(8)).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.skillName in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					a.textInput(&st.skillName).Placeholder(locales.SkillName()).Label(locales.SkillName()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Width(150))
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.skillDesc in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					a.textInput(&st.skillDesc).Placeholder(locales.SkillDesc()).Label(locales.SkillDesc()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Grow(1), style.MinWidth(0))
 				})
-				ui.TextAreaBase(c, &st.skillBody).Lines(3, 6).Placeholder(locales.SkillBody()).PlaceholderColor(p.OnSurfaceVariant).
-					Font("monospace").FontSize(12.5).TextColor(p.OnSurface).Padding(10, 12).Radius(10).Background(p.SurfaceContainerHighest)
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				// TODO(mygo 1.0): ui.TextAreaBase takes a signal in 1.0, not a pointer: keep st.skillBody in a *ui.Signal and pass it
+				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				a.textArea(&st.skillBody).Lines(3, 6).Placeholder(locales.SkillBody()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.Padding(10, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.skillProject]
-					if next, ok := a.m3Segmented(c, "skill-new-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
+					if next, ok := a.m3Segmented("skill-new-scope", locales.Skills(), []string{locales.Global(), locales.Project()}, scope); ok {
 						st.skillProject = next == 1
 					}
-					ui.Spacer(c)
-					if a.button(c, "skill-new-cancel", locales.Cancel(), "", false).Clicked() {
+					ui.Spacer()
+					// TODO(mygo 1.0): this handler changes st.skillFormOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("skill-new-cancel", locales.Cancel(), "", false).OnClick(func() {
+						defer a.touch()
 						st.skillFormOpen = false
-					}
+					})
 					canSave := strings.TrimSpace(st.skillName) != "" && strings.TrimSpace(st.skillDesc) != ""
-					if a.button(c, "skill-new-save", locales.Save(), "", true).Disabled(!canSave).Clicked() {
+					// TODO(mygo 1.0): this handler changes st.skillName, st.skillDesc, st.skillBody, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("skill-new-save", locales.Save(), "", true).Disabled(!canSave).OnClick(func() {
+						defer a.touch()
 						cmds, err := a.C.SaveSkill(proto.SkillSave{Name: st.skillName, Description: st.skillDesc, Body: st.skillBody, Project: st.skillProject})
 						if a.do(cmds, err); err == nil {
 							st.skillFormOpen, st.skillName, st.skillDesc, st.skillBody = false, "", "", ""
 						}
-					}
+					})
 				})
 			})
 		})
 	})
 }
 
-func (a *App) skillRow(c *ui.Context, sk proto.SkillInfo) {
+func (a *App) skillRow(sk proto.SkillInfo) {
 	p := a.p
 	key := "skill-open:" + sk.Name
 	open := a.opened[key]
-	ui.Column(c.Key("skill:" + sk.Name)).Children(func() {
-		ui.Row(c).MinHeight(54).Padding(8, 12, 8, 14).Gap(12).AlignItems(ui.Center).Children(func() {
-			row := ui.ButtonBase(c.Key("skill-toggle-view:" + sk.Name)).Row().Grow(1).MinWidth(0).Gap(12).AlignItems(ui.Center).Justify(ui.Start).Label(sk.Name).Expanded(open)
-			if row.Clicked() {
+	ui.Column().Key("skill:" + sk.Name).Children(func() {
+		ui.Row().Style(style.MinHeight(54), style.Padding(8, 12, 8, 14), style.Gap(12), style.Align(style.Center)).Children(func() {
+			row := ui.ButtonBase().Key("skill-toggle-view:"+sk.Name).Style(style.Direction(style.Horizontal), style.Grow(1), style.MinWidth(0), style.Gap(12), style.Align(style.Center), style.Justify(style.Start)).Label(sk.Name).Expanded(open)
+			// TODO(mygo 1.0): this handler changes a.opened[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			row.OnClick(func() {
+				defer a.touch()
 				a.opened[key] = !open
-			}
+			})
 			row.Children(func() {
-				ui.Box(c).Size(34, 34).Radius(10).Background(p.SurfaceContainerHigh).Center().Shrink(0).Children(func() {
-					sym(c, "sparkles", 16, p.OnSurface)
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(34), style.Height(34), style.Radius(10), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+					sym("sparkles", 16, p.OnSurface)
 				})
-				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-					ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, sk.Name).FontSize(13.5).FontWeight(500).TextColor(p.OnSurface).SingleLine()
-						ui.Text(c, map[bool]string{true: locales.Project(), false: locales.Global()}[sk.Project]).FontSize(11).FontWeight(500).TextColor(p.OnSecondaryContainer).Background(p.SecondaryContainer).Padding(1, 7).Radius(6)
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+					ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+						// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(sk.Name).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
+						// TODO(mygo 1.0): .TextColor(p.OnSecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(map[bool]string{true: locales.Project(), false: locales.Global()}[sk.Project]).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(p.OnSecondaryContainer), style.Background(p.SecondaryContainer), style.Padding(1, 7), style.Radius(6))
 					})
-					ui.Text(c, sk.Description).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(sk.Description).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 				})
 			})
 			enabled := !sk.Disabled
-			ui.Switch(c.Key("skill-sw:"+sk.Name), &enabled).Label(sk.Name)
-			if enabled != !sk.Disabled {
-				a.do(a.C.ToggleSkill(sk.Name, enabled))
-			}
-			a.iconButton(c, "skill-menu:"+sk.Name, "dots", locales.ItemActions(sk.Name)).PopoverMenuButton(func(m *ui.Menu) {
-				if m.Item(locales.Remove()).ID("skill-remove:" + sk.Name).Danger().Chosen() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep enabled in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			a.switchFor(enabled, sk.Name, func(v bool) { a.do(a.C.ToggleSkill(sk.Name, v)) })
+			a.iconButton("skill-menu:"+sk.Name, "dots", locales.ItemActions(sk.Name)).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
+				m.Item(locales.Remove()).ID("skill-remove:" + sk.Name).Danger().OnClick(func() {
+					defer a.touch()
 					a.do(a.C.RemoveSkill(sk.Name, sk.Project))
-				}
-			}, a.menuOptions(nil))
+				})
+			}), a.menuOptions(nil))
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if open && strings.TrimSpace(sk.Body) != "" {
-			ui.Text(c, strings.TrimSpace(sk.Body)).Font("monospace").FontSize(12).LineHeight(1.5).TextColor(p.OnSurfaceVariant).
-				Padding(10, 12).Radius(10).Background(p.SurfaceContainerHigh).Margin(0, 12, 10, 58).Selectable()
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(strings.TrimSpace(sk.Body)).Style(style.Font("monospace"), style.FontSize(12), style.LineHeight(1.5), style.TextColor(p.OnSurfaceVariant), style.Padding(10, 12), style.Radius(10), style.Background(p.SurfaceContainerHigh), style.Margin(0, 12, 10, 58)).Selectable()
 		}
 	})
 }
 
-func (a *App) hooksSection(c *ui.Context) {
+func (a *App) hooksSection() {
 	p := a.p
 	st := &a.mcpUI
 	if a.C.Hooks == nil {
 		a.quiet(a.C.ReadHooks())
 	}
-	ui.Row(c).Margin(6, 0, 8, 2).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.Hooks()).FontSize(13).FontWeight(600).TextColor(p.OnSurface).Shrink(0)
-		ui.Spacer(c)
-		if a.pushButton(c, "hook-add", locales.AddHook()).Clicked() {
+	ui.Row().Style(style.Margin(6, 0, 8, 2), style.Gap(10), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Hooks()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.NoShrink(true))
+		ui.Spacer()
+		// TODO(mygo 1.0): this handler changes st.hookFormOpen, st.hookEditing, st.hookEditIdx, st.hookEventIdx, st.hookMatcher, st.hookCommand, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.pushButton("hook-add", locales.AddHook()).OnClick(func() {
+			defer a.touch()
 			if st.hookFormOpen && !st.hookEditing {
 				st.hookFormOpen = false
 			} else {
 				st.hookFormOpen, st.hookEditing, st.hookEditIdx = true, false, -1
 				st.hookEventIdx, st.hookMatcher, st.hookCommand = 0, "", ""
 			}
-		}
+		})
 	})
 	if st.hookFormOpen {
-		a.hookAddForm(c)
+		a.hookAddForm()
 	}
 	hl := a.C.Hooks
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if hl != nil && hl.Error != "" {
-		ui.Text(c, hl.Error).FontSize(12.5).TextColor(p.Minus).Margin(0, 0, 8, 0).Selectable()
+		// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(hl.Error).Style(style.FontSize(12.5), style.TextColor(p.Minus), style.Margin(0, 0, 8, 0)).Selectable()
 	}
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case hl == nil:
-		ui.Text(c, locales.Reading()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Reading()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
 	case len(hl.Hooks) == 0:
-		group(c, p, func() {
-			ui.Column(c).Padding(16).Gap(8).Children(func() {
-				ui.Text(c, locales.HooksEmpty()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
+		group(p, func() {
+			ui.Column().Style(style.Padding(16), style.Gap(8)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.HooksEmpty()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
 			})
 		})
 	default:
-		group(c, p, func() {
+		group(p, func() {
 			for i, h := range hl.Hooks {
 				if i > 0 {
-					ui.Box(c.Key(fmt.Sprint("hook-sep:", i))).Height(1).Shrink(0).Background(p.OutlineVariant)
+					// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Key(fmt.Sprint("hook-sep:", i)).Style(style.Height(1), style.NoShrink(true), style.Background(p.OutlineVariant))
 				}
-				a.hookRow(c, i, h)
+				a.hookRow(i, h)
 			}
 		})
 	}
 }
 
-func (a *App) hookAddForm(c *ui.Context) {
+func (a *App) hookAddForm() {
 	p := a.p
 	st := &a.mcpUI
 	events := []string{"PreToolUse", "PostToolUse", "Stop"}
-	ui.Column(c).Margin(0, 0, 10, 0).Children(func() {
-		group(c, p, func() {
-			ui.Column(c).Padding(14).Gap(10).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					if next, ok := a.m3Segmented(c, "hook-event-seg", locales.Hooks(), events, st.hookEventIdx); ok {
+	ui.Column().Style(style.Margin(0, 0, 10, 0)).Children(func() {
+		group(p, func() {
+			ui.Column().Style(style.Padding(14), style.Gap(10)).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					if next, ok := a.m3Segmented("hook-event-seg", locales.Hooks(), events, st.hookEventIdx); ok {
 						st.hookEventIdx = next
 					}
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if st.hookEventIdx < 2 {
-						ui.TextInputBase(c.Key("hook-matcher"), &st.hookMatcher).
-							Label(locales.HookMatcher()).Placeholder(locales.HookMatcher()).PlaceholderColor(p.OnSurfaceVariant).
-							Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest).Grow(1).MinWidth(0)
+						// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.hookMatcher in a *ui.Signal and pass it
+						// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						a.textInput(&st.hookMatcher).
+							Placeholder(locales.HookMatcher()).Key("hook-matcher").
+							Label(locales.HookMatcher()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Grow(1), style.MinWidth(0))
 					} else {
-						ui.Spacer(c)
+						ui.Spacer()
 					}
 				})
-				ui.TextInputBase(c.Key("hook-cmd"), &st.hookCommand).
-					Label(locales.HookCommand()).Placeholder(locales.HookCommand()).PlaceholderColor(p.OnSurfaceVariant).
-					Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest)
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.hookCommand in a *ui.Signal and pass it
+				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				a.textInput(&st.hookCommand).
+					Placeholder(locales.HookCommand()).Key("hook-cmd").
+					Label(locales.HookCommand()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					scope := map[bool]int{false: 0, true: 1}[st.hookProject]
-					if next, ok := a.m3Segmented(c, "hook-scope", locales.Hooks(), []string{locales.Global(), locales.Project()}, scope); ok {
+					if next, ok := a.m3Segmented("hook-scope", locales.Hooks(), []string{locales.Global(), locales.Project()}, scope); ok {
 						st.hookProject = next == 1
 					}
-					ui.Spacer(c)
-					if a.button(c, "hook-cancel", locales.Cancel(), "", false).Clicked() {
+					ui.Spacer()
+					// TODO(mygo 1.0): this handler changes st.hookFormOpen, st.hookEditing, st.hookEditIdx, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					a.button("hook-cancel", locales.Cancel(), "", false).OnClick(func() {
+						defer a.touch()
 						st.hookFormOpen, st.hookEditing, st.hookEditIdx = false, false, -1
-					}
+					})
 					canSave := strings.TrimSpace(st.hookCommand) != ""
-					if a.button(c, "hook-save", locales.Save(), "", true).Disabled(!canSave).Clicked() {
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+					if a.clicked(a.button("hook-save", locales.Save(), "", true).Disabled(!canSave)) {
 						matcher := strings.TrimSpace(st.hookMatcher)
 						if st.hookEventIdx == 2 {
 							matcher = ""
@@ -539,22 +640,29 @@ func (a *App) hookAddForm(c *ui.Context) {
 	})
 }
 
-func (a *App) hookRow(c *ui.Context, idx int, h proto.HookEntry) {
+func (a *App) hookRow(idx int, h proto.HookEntry) {
 	p := a.p
-	ui.Row(c.Key(fmt.Sprint("hook:", idx))).Padding(10, 14).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, h.Event).FontSize(12.5).FontWeight(600).TextColor(p.OnSurface)
+	ui.Row().Key(fmt.Sprint("hook:", idx)).Style(style.Padding(10, 14), style.Gap(10), style.Align(style.Center)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(h.Event).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.OnSurface))
 				if h.Matcher != "" {
-					ui.Text(c, h.Matcher).Font("monospace").FontSize(11.5).TextColor(p.OnSurfaceVariant).Padding(1, 7).Radius(6).Background(p.SurfaceContainerHigh)
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(h.Matcher).Style(style.Font("monospace"), style.FontSize(11.5), style.TextColor(p.OnSurfaceVariant), style.Padding(1, 7), style.Radius(6), style.Background(p.SurfaceContainerHigh))
 				}
-				ui.Text(c, map[bool]string{true: locales.Project(), false: locales.Global()}[h.Project]).
-					FontSize(11).FontWeight(500).TextColor(p.OnSecondaryContainer).Background(p.SecondaryContainer).Padding(1, 7).Radius(6)
+				// TODO(mygo 1.0): .TextColor(p.OnSecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(map[bool]string{true: locales.Project(), false: locales.Global()}[h.Project]).
+					Style(style.FontSize(11), style.FontWeight(500), style.TextColor(p.OnSecondaryContainer), style.Background(p.SecondaryContainer), style.Padding(1, 7), style.Radius(6))
 			})
-			ui.Text(c, h.Command).Font("monospace").FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(h.Command).Style(style.Font("monospace"), style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 		})
 		if h.Editable {
-			if a.iconButton(c, fmt.Sprint("hook-edit:", idx), "pencil", locales.Edit()).Clicked() {
+			a.iconButton(fmt.Sprint("hook-edit:", idx), "pencil", locales.Edit()).OnClick(func() {
+				defer a.touch()
 				st := &a.mcpUI
 				st.hookFormOpen, st.hookEditing, st.hookEditIdx = true, true, idx
 				st.hookProject, st.hookMatcher, st.hookCommand = h.Project, h.Matcher, h.Command
@@ -566,8 +674,9 @@ func (a *App) hookRow(c *ui.Context, idx int, h proto.HookEntry) {
 				default:
 					st.hookEventIdx = 0
 				}
-			}
-			if a.iconButton(c, fmt.Sprint("hook-del:", idx), "trash", locales.Delete()).Clicked() && a.C.Hooks != nil {
+			})
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if a.clicked(a.iconButton(fmt.Sprint("hook-del:", idx), "trash", locales.Delete())) && a.C.Hooks != nil {
 				var next []proto.HookEntry
 				for i, existing := range a.C.Hooks.Hooks {
 					if i != idx && existing.Editable && existing.Project == h.Project {
@@ -580,94 +689,118 @@ func (a *App) hookRow(c *ui.Context, idx int, h proto.HookEntry) {
 	})
 }
 
-func (a *App) pluginsSection(c *ui.Context) {
+func (a *App) pluginsSection() {
 	p := a.p
 	st := &a.mcpUI
 	if a.C.Plugins == nil {
 		a.quiet(a.C.ReadPlugins())
 	}
-	ui.Row(c).Margin(6, 0, 8, 2).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.Plugins()).FontSize(13).FontWeight(600).TextColor(p.OnSurface).Shrink(0)
-		ui.Spacer(c)
-		if a.pushButton(c, "plugin-add", locales.InstallPlugin()).Clicked() {
+	ui.Row().Style(style.Margin(6, 0, 8, 2), style.Gap(10), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Plugins()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.NoShrink(true))
+		ui.Spacer()
+		// TODO(mygo 1.0): this handler changes st.pluginFormOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.pushButton("plugin-add", locales.InstallPlugin()).OnClick(func() {
+			defer a.touch()
 			st.pluginFormOpen = !st.pluginFormOpen
-		}
+		})
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if st.pluginFormOpen {
-		ui.Column(c).Margin(0, 0, 10, 0).Children(func() {
-			group(c, p, func() {
-				ui.Column(c).Padding(14).Gap(10).Children(func() {
-					ui.TextInputBase(c.Key("plugin-src"), &st.pluginSource).
-						Label(locales.PluginSource()).Placeholder(locales.PluginSource()).PlaceholderColor(p.OnSurfaceVariant).
-						Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Height(32).Padding(0, 12).Radius(10).Background(p.SurfaceContainerHighest)
-					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Column().Style(style.Margin(0, 0, 10, 0)).Children(func() {
+			group(p, func() {
+				ui.Column().Style(style.Padding(14), style.Gap(10)).Children(func() {
+					// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep st.pluginSource in a *ui.Signal and pass it
+					// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					a.textInput(&st.pluginSource).
+						Placeholder(locales.PluginSource()).Key("plugin-src").
+						Label(locales.PluginSource()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Height(32), style.Padding(0, 12), style.Radius(10), style.Background(p.SurfaceContainerHighest))
+					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 						scope := map[bool]int{false: 0, true: 1}[st.pluginProject]
-						if next, ok := a.m3Segmented(c, "plugin-scope", locales.Plugins(), []string{locales.Global(), locales.Project()}, scope); ok {
+						if next, ok := a.m3Segmented("plugin-scope", locales.Plugins(), []string{locales.Global(), locales.Project()}, scope); ok {
 							st.pluginProject = next == 1
 						}
-						ui.Spacer(c)
-						if a.button(c, "plugin-cancel", locales.Cancel(), "", false).Clicked() {
+						ui.Spacer()
+						a.button("plugin-cancel", locales.Cancel(), "", false).OnClick(func() {
+							defer a.touch()
 							st.pluginFormOpen = false
-						}
+						})
 						canSave := strings.TrimSpace(st.pluginSource) != ""
-						if a.button(c, "plugin-save", locales.Install(), "", true).Disabled(!canSave).Clicked() {
+						// TODO(mygo 1.0): this handler changes st.pluginSource, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+						a.button("plugin-save", locales.Install(), "", true).Disabled(!canSave).OnClick(func() {
+							defer a.touch()
 							a.do(a.C.InstallPlugin(strings.TrimSpace(st.pluginSource), st.pluginProject))
 							st.pluginFormOpen, st.pluginSource = false, ""
-						}
+						})
 					})
 				})
 			})
 		})
 	}
 	pl := a.C.Plugins
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case pl == nil:
-		ui.Text(c, locales.Reading()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Reading()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
 	case len(pl.Plugins) == 0:
-		group(c, p, func() {
-			ui.Column(c).Padding(16).Gap(8).Children(func() {
-				ui.Text(c, locales.PluginsEmpty()).FontSize(12.5).TextColor(p.OnSurfaceVariant)
+		group(p, func() {
+			ui.Column().Style(style.Padding(16), style.Gap(8)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.PluginsEmpty()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant))
 			})
 		})
 	default:
-		group(c, p, func() {
+		group(p, func() {
 			for i, pk := range pl.Plugins {
 				if i > 0 {
-					ui.Box(c.Key(fmt.Sprint("plug-sep:", i))).Height(1).Shrink(0).Background(p.OutlineVariant)
+					// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Key(fmt.Sprint("plug-sep:", i)).Style(style.Height(1), style.NoShrink(true), style.Background(p.OutlineVariant))
 				}
-				a.pluginRow(c, pk)
+				a.pluginRow(pk)
 			}
 		})
 	}
 }
 
-func (a *App) pluginRow(c *ui.Context, pk proto.PluginInfo) {
+func (a *App) pluginRow(pk proto.PluginInfo) {
 	p := a.p
-	ui.Row(c.Key("plug:"+pk.Name)).Padding(10, 14).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Size(34, 34).Radius(10).Background(p.SurfaceContainerHigh).Center().Children(func() {
-			sym(c, "puzzle", 16, p.OnSurface)
+	ui.Row().Key("plug:"+pk.Name).Style(style.Padding(10, 14), style.Gap(10), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Width(34), style.Height(34), style.Radius(10), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+			sym("puzzle", 16, p.OnSurface)
 		})
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, pk.Name).FontSize(13.5).FontWeight(600).TextColor(p.OnSurface).SingleLine()
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(pk.Name).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(p.OnSurface), style.SingleLine(true))
 				if pk.Version != "" {
-					ui.Text(c, "v"+pk.Version).FontSize(11).TextColor(p.OnSurfaceVariant).SingleLine()
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text("v"+pk.Version).Style(style.FontSize(11), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 				}
-				ui.Text(c, map[bool]string{true: locales.Project(), false: locales.Global()}[pk.Project]).
-					FontSize(11).FontWeight(500).TextColor(p.OnSecondaryContainer).Background(p.SecondaryContainer).Padding(1, 7).Radius(6)
+				// TODO(mygo 1.0): .TextColor(p.OnSecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.SecondaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(map[bool]string{true: locales.Project(), false: locales.Global()}[pk.Project]).
+					Style(style.FontSize(11), style.FontWeight(500), style.TextColor(p.OnSecondaryContainer), style.Background(p.SecondaryContainer), style.Padding(1, 7), style.Radius(6))
 			})
 			sub := pk.Description
 			if sub == "" {
 				sub = fmt.Sprintf("%d skills · %d hooks · %d MCP", pk.Skills, pk.Hooks, len(pk.MCPServers))
 			}
-			ui.Text(c, sub).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(sub).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 		})
 		en := pk.Enabled
-		if ui.Switch(c.Key("plug-sw:"+pk.Name), &en).Label(pk.Name).Changed() {
-			a.do(a.C.TogglePlugin(pk.Name, en))
-		}
-		if a.iconButton(c, "plug-del:"+pk.Name, "trash", locales.Remove()).Clicked() {
+		// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep en in a *ui.Signal and pass it
+		// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		a.switchFor(en, pk.Name, func(v bool) { a.do(a.C.TogglePlugin(pk.Name, v)) })
+		a.iconButton("plug-del:"+pk.Name, "trash", locales.Remove()).OnClick(func() {
+			defer a.touch()
 			a.do(a.C.RemovePlugin(pk.Name))
-		}
+		})
 	})
 }

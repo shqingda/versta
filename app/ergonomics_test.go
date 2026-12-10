@@ -13,6 +13,7 @@ import (
 func TestErgonomicsSplitWidths(t *testing.T) {
 	a := task8App()
 	a.C.Settings = &proto.Settings{}
+	a.touch()
 	letGo := func() { a.side.split = splitDrag{}; a.saveWidths() }
 	if got := a.sideWidth(); got != sidebarWidth {
 		t.Fatalf("default sideWidth = %v, want %v", got, sidebarWidth)
@@ -75,6 +76,7 @@ func TestErgonomicsSplitWidths(t *testing.T) {
 		t.Fatalf("saved review width = %v, want %v", got, reviewMaxWidth)
 	}
 	a.rv.open = true
+	a.touch()
 	a.resizeReview(1000)
 	if !a.rv.open || a.reviewWidth() != reviewMinWidth {
 		t.Fatalf("dragged past minimum width should clamp review panel without collapsing (open=%v, width=%v, want %v)", a.rv.open, a.reviewWidth(), reviewMinWidth)
@@ -155,6 +157,7 @@ func TestErgonomicsPaletteWrapAndAutomationsEsc(t *testing.T) {
 	a.automationsOpen = true
 	a.automationsUI.deletingID = "auto-1"
 	a.automationsUI.deletingName = "Daily check"
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyEscape)
 	if a.automationsUI.deletingID != "" || !a.automationsOpen {
@@ -169,6 +172,7 @@ func TestErgonomicsPaletteWrapAndAutomationsEsc(t *testing.T) {
 func TestErgonomicsReduceMotionSetting(t *testing.T) {
 	a := task8App()
 	a.C.Settings = &proto.Settings{ReduceMotion: true}
+	a.touch()
 	if !a.reduceMotion() {
 		t.Fatal("reduceMotion() should reflect Settings.ReduceMotion")
 	}
@@ -237,6 +241,7 @@ func TestErgonomicsCmdWLayeredCloseAndAgentShortcuts(t *testing.T) {
 		t.Fatalf("Shift+Cmd+A archive flag = %+v, want Archived=true", flag)
 	}
 	a.C.Current.Archived = true
+	a.touch()
 	tt.Frame()
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyA)
 	flag = proto.SessionFlag{}
@@ -249,16 +254,19 @@ func TestErgonomicsCmdWLayeredCloseAndAgentShortcuts(t *testing.T) {
 func TestErgonomicsPerSessionTranscriptList(t *testing.T) {
 	a := task8App()
 	a.C.Current = &proto.Session{ID: "s1", Cwd: "/tmp/proj"}
+	a.touch()
 	s1List := a.transcriptList()
 	if s1List == nil {
 		t.Fatal("transcriptList returned nil for s1")
 	}
 	a.C.Current = &proto.Session{ID: "s2", Cwd: "/tmp/proj"}
+	a.touch()
 	s2List := a.transcriptList()
 	if s2List == s1List {
 		t.Fatal("transcriptList returned same ListState for s1 and s2")
 	}
 	a.C.Current = &proto.Session{ID: "s1", Cwd: "/tmp/proj"}
+	a.touch()
 	if got := a.transcriptList(); got != s1List {
 		t.Fatal("transcriptList did not preserve s1 ListState on switch back")
 	}
@@ -271,6 +279,7 @@ func TestErgonomicsProjectGroupCollapse(t *testing.T) {
 		{ID: "s2", Title: "Beta Session", Cwd: "/tmp/beta"},
 	}
 	a.C.Current = &a.C.Sessions[1]
+	a.touch()
 	tt := task8Tester(a, false)
 	if !tt.HasText("Alpha Session") {
 		t.Fatal("expected Alpha Session visible before collapse")
@@ -287,6 +296,7 @@ func TestErgonomicsProjectGroupCollapse(t *testing.T) {
 		t.Fatalf("CollapsedProjects = %v, want [/tmp/alpha]", saved.CollapsedProjects)
 	}
 	a.C.Settings.CollapsedProjects = saved.CollapsedProjects
+	a.touch()
 	tt.Frame()
 	if tt.HasText("Alpha Session") {
 		t.Fatal("expected Alpha Session hidden after collapse")
@@ -305,6 +315,7 @@ func TestErgonomicsNarrowWindowRules(t *testing.T) {
 
 	// Open review inspector at 1200pt: 264 + 452 + 600 = 1316 > 1200, so sidebar collapses, no overlay.
 	a.rv.open = true
+	a.touch()
 	tt.Frame()
 	if !a.side.noSide || !a.side.sideMoved {
 		t.Fatalf("expected sidebar collapsed at 1200pt with review open, got noSide=%v sideMoved=%v", a.side.noSide, a.side.sideMoved)
@@ -314,14 +325,14 @@ func TestErgonomicsNarrowWindowRules(t *testing.T) {
 	}
 
 	// Narrow to 760pt (< 452 + 600 = 1052): review panel becomes overlay.
-	tt.SetSize(760, 480)
+	tt.Resize(760, 480)
 	tt.Frame()
 	if !a.side.rvOverlay {
 		t.Fatal("expected rvOverlay=true at 760pt")
 	}
 
 	// Widen to 1400pt: sidebar is restored and overlay turns off.
-	tt.SetSize(1400, 780)
+	tt.Resize(1400, 780)
 	tt.Frame()
 	if a.side.rvOverlay {
 		t.Fatal("expected rvOverlay=false at 1400pt")
@@ -331,9 +342,10 @@ func TestErgonomicsNarrowWindowRules(t *testing.T) {
 	}
 
 	// Narrow to 760pt again and close review panel: sidebar restores and overlay turns off.
-	tt.SetSize(760, 480)
+	tt.Resize(760, 480)
 	tt.Frame()
 	a.rv.open = false
+	a.touch()
 	tt.Frame()
 	if a.side.rvOverlay || a.side.noSide || a.side.sideMoved {
 		t.Fatalf("expected overlay off and sidebar restored after closing review, got overlay=%v noSide=%v sideMoved=%v", a.side.rvOverlay, a.side.noSide, a.side.sideMoved)
@@ -414,9 +426,11 @@ func TestErgonomicsUnreadShortcutEditResendAndRewindDigits(t *testing.T) {
 		t.Fatalf("Key2 picked step=%q prompt=%q, want actions / second prompt", a.rewind.step, a.rewind.prompt)
 	}
 	a.rewind = rewind{}
+	a.touch()
 
 	// 3. editAndResend puts prompt back in draft and sends MethodRewind(conversation).
-	a.editAndResend(nil, 2, "second prompt")
+	// TODO(mygo 1.0): editAndResend reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+	a.editAndResend(2, "second prompt")
 	if a.draft != "second prompt" {
 		t.Fatalf("editAndResend draft = %q, want second prompt", a.draft)
 	}
@@ -478,6 +492,7 @@ func TestRetitleSuggestionAndCmdHoldBadges(t *testing.T) {
 
 	a.draft = ""
 	a.C.Suggestion = "run go test"
+	a.touch()
 	tt.Frame()
 	tt.Key(0, ui.KeyTab)
 	tt.Frame()

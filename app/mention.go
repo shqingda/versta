@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/locales"
@@ -56,7 +57,7 @@ func (a *App) mentionAt() (int, string) {
 }
 
 // mentionMenu lists what the @ word can name.
-func (a *App) mentionMenu(c *ui.Context) {
+func (a *App) mentionMenu() {
 	m := &a.mention
 	if m.place > 0 {
 		return // the caret moves after a row just put in
@@ -88,40 +89,50 @@ func (a *App) mentionMenu(c *ui.Context) {
 	m.sel = min(m.sel, len(flat)-1)
 	m.open = true
 	p := a.p
-	list := ui.Column(c.Key("mention-menu")).Margin(0, 8, 8, 8).Padding(6).Radius(16).Background(p.SurfaceContainerHigh).
-		Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 6, Scale: .985, Opacity: 0}, Animation: &animFast})
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+	list := ui.Column().Key("mention-menu").Style(a.enter(animFast, style.Opacity(0), style.Y(6), style.Scale(.985)), style.Margin(0, 8, 8, 8), style.Padding(6), style.Radius(16), style.Background(p.SurfaceContainerHigh))
 	elevation2(list, p)
 	list.Children(func() {
-		ui.Scroll(c).MaxHeight(320).Children(func() {
+		a.scrollView().Style(style.MaxHeight(320)).Children(func() {
 			n := 0
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, g := range groups {
-				ui.Text(c, g.label).FontSize(12).FontWeight(600).LetterSpacing(.18).TextColor(p.OnSurfaceVariant).Margin(6, 10, 2, 10)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(g.label).Style(style.FontSize(12), style.FontWeight(600), style.LetterSpacing(.18), style.TextColor(p.OnSurfaceVariant), style.Margin(6, 10, 2, 10))
 				for _, it := range g.items {
 					i, item := n, it
 					n++
-					row := ui.ButtonBase(c.Key("file:"+item.kind+":"+item.text)).Row().Height(34).Padding(0, 10).Gap(8).Radius(10).AlignItems(ui.Center).Justify(ui.Start).Label(item.name).KeepFocus()
+					row := ui.ButtonBase().Key("file:"+item.kind+":"+item.text).Style(style.Direction(style.Horizontal), style.Height(34), style.Padding(0, 10), style.Gap(8), style.Radius(10), style.Align(style.Center), style.Justify(style.Start)).Label(item.name).KeepFocus()
 					m3Focus(row, p)
 					fg, sub := p.OnSurface, p.OnSurfaceVariant
 					if i == m.sel {
-						row.Background(p.SecondaryContainer)
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+						row.Style(style.Background(p.SecondaryContainer))
 						fg = p.OnSecondaryContainer
 						if m.scrollSel {
-							row.ScrollIntoView()
+							// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
+							row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 							m.scrollSel = false
 						}
 					} else {
-						m3State(row, p, ui.Color{}, false)
+						m3State(row, p, style.Color{}, false)
 					}
 					row.Children(func() {
-						sym(c, mentionIcon(item.kind), 14, sub)
-						ui.Text(c, item.name).FontSize(13.5).TextColor(fg).SingleLine().Shrink(0)
+						sym(mentionIcon(item.kind), 14, sub)
+						// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(item.name).Style(style.FontSize(13.5), style.TextColor(fg), style.SingleLine(true), style.NoShrink(true))
 						if item.note != "" {
-							ui.Text(c, item.note).FontSize(12.5).TextColor(sub).SingleLine().TruncateMiddle().MinWidth(0)
+							// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(item.note).Style(style.FontSize(12.5), style.TextColor(sub), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 						}
 					})
-					if row.Clicked() {
+					row.OnClick(func() {
+						defer a.touch()
 						a.complete(item.text)
-					}
+					})
 				}
 			}
 		})
@@ -421,11 +432,11 @@ func (a *App) draftMarks() []ui.TextRange {
 }
 
 // skillAccent returns the Claude-style crisp blue highlight for /skill tokens.
-func skillAccent(p *Palette) ui.Color {
+func skillAccent(p *Palette) style.Color {
 	if p.Dark {
-		return ui.Hex("#6BAEFF")
+		return style.Hex("#6BAEFF")
 	}
-	return ui.Hex("#1D5BB8")
+	return style.Hex("#1D5BB8")
 }
 
 // knownSlashToken says whether name is a skill, a command or a prompt the
@@ -454,7 +465,7 @@ func (a *App) knownSlashToken(name string) bool {
 // sessionTokens are the sessions the draft takes in, as tokens of the
 // attached row: a session is not in the words, as a file or a skill the
 // words name is, but goes with them, as an attachment does.
-func (a *App) sessionTokens(c *ui.Context) {
+func (a *App) sessionTokens() {
 	for _, id := range a.mentionSessions {
 		label := id
 		for _, s := range a.C.Sessions {
@@ -463,8 +474,10 @@ func (a *App) sessionTokens(c *ui.Context) {
 				break
 			}
 		}
-		if a.token(c, "msession:"+id, "message", nil, label).Clicked() {
+		// TODO(mygo 1.0): this handler changes a.mentionSessions, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.token("msession:"+id, "message", nil, label).OnClick(func() {
+			defer a.touch()
 			a.mentionSessions = slices.DeleteFunc(slices.Clone(a.mentionSessions), func(x string) bool { return x == id })
-		}
+		})
 	}
 }

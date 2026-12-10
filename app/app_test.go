@@ -45,6 +45,7 @@ func working() *App {
 	c.Queued = []proto.Queued{{ID: "q1", Text: "测试过了就顺手把 Sub 也检查一遍"}}
 	a := New(c)
 	a.now = func() time.Time { return now }
+	a.touch()
 	return a
 }
 
@@ -59,11 +60,13 @@ func TestViews(t *testing.T) {
 		{"empty-light", func() *App {
 			a := working()
 			a.C.Entries, a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, nil, false
+			a.touch()
 			return a
 		}(), false},
 		{"empty-dark", func() *App {
 			a := working()
 			a.C.Entries, a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, nil, false
+			a.touch()
 			return a
 		}(), true},
 	} {

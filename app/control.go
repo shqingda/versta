@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 )
@@ -41,7 +42,7 @@ func (a *App) ControlIndicator() *ControlIndicator {
 				Panel: true, Frameless: true, Transparent: true, Hidden: true, DisableResize: true,
 				AlwaysOnTop: true, IgnoreMouseEvents: true, DisableShadow: false,
 				CornerRadius: pillH / 2,
-				Content: ui.View(a.controlPill),
+				Content:      ui.View(a.controlPill),
 			})
 			win.SetContentProtection(true)
 		}
@@ -129,20 +130,25 @@ func (ci *ControlIndicator) pressed() {
 
 // controlPill is the pill: a dot, what is going on, and the key that
 // stops it.
-func (a *App) controlPill(c *ui.Context) {
+func (a *App) controlPill() {
+	c := ui.Current()
 	set := a.settings()
 	seed, ok := ParseSeedHex(set.SeedColor)
 	if !ok {
 		seed = defaultSeed
 	}
 	p := SeededPalette(seed, c.Theme().Dark, NormalizeColorStyle(set.ColorStyle), set.PureBlack)
-	c.Root().Background(ui.Transparent)
-	ui.Row(c).Grow(1).Gap(9).AlignItems(ui.Center).Padding(0, 16, 0, 15).
-		Background(p.InverseSurface).Radius(pillH / 2).Children(func() {
-		ui.Box(c).Size(8, 8).Radius(4).Background(p.Primary).Shrink(0)
-		ui.Text(c, locales.AgentUsingComputer()).FontSize(13).FontWeight(600).TextColor(p.InverseOnSurface).SingleLine().Ellipsis("…").MinWidth(0).Grow(1)
-		ui.Text(c, "esc").FontSize(11).FontWeight(500).TextColor(p.InverseOnSurface).Padding(1, 6).Radius(5).
-			Border(1, p.InverseOnSurface.Alpha(.28)).SingleLine().Shrink(0)
-		ui.Text(c, locales.Stop()).FontSize(12.5).TextColor(p.InverseOnSurface).SingleLine().Shrink(0)
+	c.Root().Style(s.Background(s.Transparent))
+	// TODO(mygo 1.0): .Background(p.InverseSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Grow(1), s.Gap(9), s.Align(s.Center), s.Padding(0, 16, 0, 15), s.Background(p.InverseSurface), s.Radius(pillH/2)).Children(func() {
+		// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(p.Primary), s.NoShrink(true))
+		// TODO(mygo 1.0): .TextColor(p.InverseOnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.AgentUsingComputer()).Style(s.FontSize(13), s.FontWeight(600), s.TextColor(p.InverseOnSurface), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1))
+		// TODO(mygo 1.0): .TextColor(p.InverseOnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Border(p.InverseOnSurface.Alpha(.28)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text("esc").Style(s.FontSize(11), s.FontWeight(500), s.TextColor(p.InverseOnSurface), s.Padding(1, 6), s.Radius(5), s.BorderWidth(1), s.BorderColor(p.InverseOnSurface.Alpha(.28)), s.SingleLine(true), s.NoShrink(true))
+		// TODO(mygo 1.0): .TextColor(p.InverseOnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.Stop()).Style(s.FontSize(12.5), s.TextColor(p.InverseOnSurface), s.SingleLine(true), s.NoShrink(true))
 	})
 }

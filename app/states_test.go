@@ -35,11 +35,12 @@ func stateApp() *App {
 	a := working()
 	a.C.Entries, a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, nil, false
 	a.out = make(chan []proto.Command, 8)
+	a.touch()
 	return a
 }
 
 func stateTester(a *App, dark bool, w, h int) *ui.Tester {
-	tt := ui.NewTester(a.View, w, h)
+	tt := ui.NewTester(a.View, float32(w), float32(h))
 	tt.SetDark(dark)
 	tt.SetTitleBar(ui.TitleBar{Left: 78, Height: 52})
 	tt.Frame()
@@ -84,10 +85,13 @@ func TestStateMatrix(t *testing.T) {
 		{name: "sidebar-empty", setup: func(a *App) { a.C.Sessions, a.C.Current = nil, nil }, want: []string{"新建一个会话开始"}},
 		{name: "sidebar-many", setup: func(a *App) {
 			a.C.Sessions = nil
+			a.touch()
 			for i := range 60 {
 				a.C.Sessions = append(a.C.Sessions, proto.Session{ID: fmt.Sprint(i), Title: fmt.Sprintf("会话 %02d：检查工作区", i+1), Cwd: fmt.Sprintf("/workspace/project-%d", i%8+1), Model: "gpt-6-luna", Effort: "medium", Mode: "ask", Updated: now.Add(-time.Duration(i) * time.Minute)})
+				a.touch()
 			}
 			a.C.Current = &a.C.Sessions[0]
+			a.touch()
 		}, want: []string{"project-1", "会话 01：检查工作区"}, scroll: "sidebar"},
 		{name: "sidebar-long-title", setup: func(a *App) { a.C.Sessions[0].Title = string([]rune(strings.Repeat("修复 Stratum 边界 ", 8))[:80]) }, want: []string{"修复 Stratum 边界"}},
 		{name: "palette-hit", setup: func(a *App) { a.pal.open, a.search.query = true, "CLIENT" }, want: []string{"按日志重建", "stratum · 3 时"}},
@@ -95,24 +99,31 @@ func TestStateMatrix(t *testing.T) {
 		{name: "sidebar-waiting", setup: func(a *App) { a.C.Approvals = []proto.Approval{stateApproval("waiting")} }, want: []string{"审批"}},
 		{name: "sidebar-relative-times", setup: func(a *App) {
 			a.C.Sessions = nil
+			a.touch()
 			for i, d := range []time.Duration{0, 2 * time.Minute, 3 * time.Hour, 26 * time.Hour, 80 * time.Hour, 40 * 24 * time.Hour, 400 * 24 * time.Hour} {
 				a.C.Sessions = append(a.C.Sessions, proto.Session{ID: fmt.Sprint(i), Title: fmt.Sprintf("相对时间 %d", i), Cwd: "/workspace/calc", Model: "gpt-6-luna", Effort: "medium", Mode: "ask", Updated: now.Add(-d)})
+				a.touch()
 			}
 			a.C.Current = &a.C.Sessions[0]
+			a.touch()
 		}, want: []string{"相对时间 0", "相对时间 6"}},
 		{name: "transcript-user-only", setup: func(a *App) {
 			a.C.Entries = []*client.Entry{{Key: 1, Role: client.User, Text: "请检查 README 示例和 Add 测试。", Done: true}}
+			a.touch()
 		}, want: []string{"请检查 README"}},
 		{name: "transcript-streaming", setup: func(a *App) {
 			a.C.Busy = true
 			a.C.Entries = []*client.Entry{{Key: 1, Role: client.Assistant, Text: "正在检查 **Add** 的边界情况，接下来会", Done: false}}
+			a.touch()
 		}, want: []string{"边界情况"}},
 		{name: "transcript-markdown", setup: func(a *App) {
 			a.C.Entries = []*client.Entry{{Key: 1, Role: client.Assistant, Text: stateMarkdown, Done: true}}
+			a.touch()
 		}, want: []string{"测试报告", "Add", "README"}, scroll: "transcript"},
 		{name: "transcript-30-tools", setup: func(a *App) {
 			for i := range 30 {
 				a.C.Entries = append(a.C.Entries, &client.Entry{Key: i + 1, Role: client.Tool, Text: "read_file", Detail: fmt.Sprintf("src/file-%02d.go", i+1), CallID: fmt.Sprint(i), Done: true})
+				a.touch()
 			}
 			a.opened["fold:0"] = true // the run folds; this state shows it open
 		}, want: []string{"读取"}, scroll: "transcript"},
@@ -121,12 +132,14 @@ func TestStateMatrix(t *testing.T) {
 			e.Failed, e.Output = true, "--- FAIL: TestAdd\nexit status 1"
 			a.C.Entries = []*client.Entry{e}
 			a.opened[e.CallID] = true
+			a.touch()
 		}, want: []string{"FAIL: TestAdd", "exit status 1"}},
 		{name: "transcript-unfinished-tool", setup: func(a *App) {
 			e := stateTool()
 			e.Done, e.Output = false, ""
 			a.C.Entries = []*client.Entry{e}
 			a.C.Busy = true
+			a.touch()
 		}, want: []string{"运行", "go test ./..."}},
 		{name: "transcript-output-45-lines", setup: func(a *App) {
 			e := stateTool()
@@ -138,18 +151,22 @@ func TestStateMatrix(t *testing.T) {
 			e.Output = strings.Join(lines, "\n")
 			a.C.Entries = []*client.Entry{e}
 			a.opened[e.CallID] = true
+			a.touch()
 		}, want: []string{"还有 5 行"}, scroll: "transcript"},
 		{name: "transcript-notice", setup: func(a *App) {
 			a.C.Entries = []*client.Entry{{Key: 1, Role: client.Notice, Text: "已停止。未完成的工具调用保留在会话中。", Done: true}}
+			a.touch()
 		}, want: []string{"已停止。"}},
 		{name: "transcript-three-approvals", setup: func(a *App) {
 			for _, id := range []string{"TestAdd", "TestSub", "TestMul"} {
 				a.C.Approvals = append(a.C.Approvals, stateApproval(id))
+				a.touch()
 			}
 		}, want: []string{"TestAdd", "TestSub", "TestMul"}, scroll: "transcript"},
 		{name: "transcript-answering", setup: func(a *App) {
 			a.C.Approvals = []proto.Approval{stateApproval("TestAdd")}
 			a.C.Answering["TestAdd"] = true
+			a.touch()
 		}, want: []string{"需要你允许"}},
 		{name: "composer-empty", want: []string{"描述任务，用 @ 引用文件"}},
 		{name: "composer-multiline", setup: func(a *App) {
@@ -158,9 +175,11 @@ func TestStateMatrix(t *testing.T) {
 				lines = append(lines, fmt.Sprintf("第 %02d 行：请检查输入框的多行滚动和高度。", i+1))
 			}
 			a.draft = strings.Join(lines, "\n")
+			a.touch()
 		}, want: []string{"第 01 行"}},
 		{name: "composer-three-queued", setup: func(a *App) {
 			a.C.Queued = []proto.Queued{{ID: "1", Text: "检查 Add"}, {ID: "2", Text: "检查 Sub"}, {ID: "3", Text: "更新 README", Steer: true}}
+			a.touch()
 		}, want: []string{"检查 Add", "检查 Sub", "更新 README"}},
 		{name: "composer-busy", setup: func(a *App) { a.C.Busy = true }, want: []string{"运行中：⏎ 排队，⌘⏎ 插话", "停止"}},
 		{name: "composer-error", setup: func(a *App) { a.err = "发送失败：内核连接已断开，请稍后重试。" }, want: []string{"发送失败"}},
@@ -168,8 +187,10 @@ func TestStateMatrix(t *testing.T) {
 	for _, phase := range []client.Phase{client.Starting, client.Handshaking, client.Syncing, client.Disconnected, client.Ready} {
 		states = append(states, state{name: "connection-" + strings.ToLower(phase.String()), setup: func(a *App) {
 			a.C.Phase, a.C.Current = phase, nil
+			a.touch()
 			if phase == client.Disconnected {
 				a.C.Err = "连接已断开：测试错误"
+				a.touch()
 			}
 		}, want: []string{map[client.Phase]string{
 			client.Starting: "正在启动…", client.Handshaking: "正在连接…", client.Syncing: "正在同步…",
@@ -205,27 +226,27 @@ func TestStateMatrix(t *testing.T) {
 				}
 				snapshot(t, tt, name)
 				if tc.name == "composer-multiline" {
-					tt.Scroll(600, 550, 0, -5000)
+					tt.Scroll(ui.Point{600, 550}, 0, -5000)
 					snapshot(t, tt, name+"-top")
 				}
 				if tc.scroll == "sidebar" {
-					if r, ok := tt.Find("会话 56：检查工作区"); ok && r.H > 0 {
+					if r, ok := tt.Find("会话 56：检查工作区"); ok && r.H > 0 && r.Y < 800 {
 						t.Fatalf("last workspace unexpectedly visible before scrolling: %v", r)
 					}
-					tt.Scroll(120, 400, 0, 5000)
-					if r, ok := tt.Find("会话 56：检查工作区"); !ok || r.H <= 0 {
+					tt.Scroll(ui.Point{120, 400}, 0, 5000)
+					if r, ok := tt.Find("会话 56：检查工作区"); !ok || r.H <= 0 || r.Y >= 800 {
 						t.Fatalf("last workspace cannot be reached: %v %v", r, ok)
 					}
 					snapshot(t, tt, name+"-scrolled")
 				} else if tc.scroll == "transcript" {
-					tt.Scroll(800, 300, 0, -5000)
+					tt.Scroll(ui.Point{800, 300}, 0, -5000)
 					if tc.name == "transcript-30-tools" {
 						if r, ok := tt.Find("读取 src/file-01.go"); !ok || r.H <= 0 {
 							t.Fatalf("first tool is unreachable: %v %v", r, ok)
 						}
 					}
 					snapshot(t, tt, name+"-top")
-					tt.Scroll(800, 300, 0, 5000)
+					tt.Scroll(ui.Point{800, 300}, 0, 5000)
 					if tc.name == "transcript-30-tools" {
 						if r, ok := tt.Find("读取 src/file-30.go"); !ok || r.H <= 0 {
 							t.Fatalf("last tool is unreachable: %v %v", r, ok)
@@ -341,6 +362,7 @@ func TestStateInteractions(t *testing.T) {
 	t.Run("busy-escape", func(t *testing.T) {
 		a := stateApp()
 		a.C.Busy = true
+		a.touch()
 		tt := stateTester(a, false, 1200, 780)
 		tt.Key(0, ui.KeyEscape)
 		wantCommand(t, a, proto.MethodCancel, proto.SessionRef{SessionID: "1"})
@@ -350,6 +372,7 @@ func TestStateInteractions(t *testing.T) {
 		e := stateTool()
 		e.Text, e.Detail = "read_file", "notes.txt"
 		a.C.Entries = []*client.Entry{e}
+		a.touch()
 		tt := stateTester(a, false, 1200, 780)
 		for _, open := range []bool{true, false} {
 			if err := tt.Click("读取 notes.txt"); err != nil {
@@ -367,6 +390,7 @@ func TestStateInteractions(t *testing.T) {
 		t.Run("approval-"+tc.label, func(t *testing.T) {
 			a := stateApp()
 			a.C.Approvals = []proto.Approval{stateApproval("approval")}
+			a.touch()
 			tt := stateTester(a, false, 1200, 780)
 			if err := tt.Click(tc.label); err != nil {
 				t.Fatal(err)
@@ -380,6 +404,7 @@ func TestStateInteractions(t *testing.T) {
 			a := stateApp()
 			a.C.Approvals = []proto.Approval{stateApproval("approval")}
 			a.C.Answering["approval"] = true
+			a.touch()
 			tt := stateTester(a, false, 1200, 780)
 			access, ok := tt.AccessByRole(ui.RoleButton, tc.label)
 			if !ok || !access.Disabled {
@@ -389,7 +414,7 @@ func TestStateInteractions(t *testing.T) {
 			if !ok || r.W <= 0 || r.H <= 0 {
 				t.Fatalf("button not visible: %+v", r)
 			}
-			tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+			tt.ClickAt(ui.Point{r.X + r.W/2, r.Y + r.H/2})
 			select {
 			case cmd := <-a.out:
 				t.Fatalf("disabled button sent %+v", cmd)

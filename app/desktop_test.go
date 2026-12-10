@@ -29,6 +29,7 @@ func TestDesktop(t *testing.T) {
 	a.C.Approvals = nil
 	a.C.Marks["2"] = "run"
 	a.C.Marks["3"] = "wait"
+	a.touch()
 	a.watch() // what is already so when the app starts is not news
 	if len(d.notes) != 0 || !reflect.DeepEqual(d.badges, []int{1}) {
 		t.Fatalf("start: %v %v", d.notes, d.badges)
@@ -36,11 +37,14 @@ func TestDesktop(t *testing.T) {
 
 	a.C.Marks["2"] = "wait"
 	a.C.Approvals = []proto.Approval{{ID: "x"}} // the current session waits too
+	a.touch()
 	a.watch()
 	a.C.Marks["2"] = "fail"
 	a.C.Marks["3"] = "run"
+	a.touch()
 	a.watch()
 	a.C.Marks["3"] = "unread"
+	a.touch()
 	a.watch()
 	want := []string{"1 等你确认", "2 等你确认", "3 这一轮做完了"}
 	if !reflect.DeepEqual(d.notes, want) || !reflect.DeepEqual(d.badges, []int{1, 3, 1}) {
@@ -52,6 +56,7 @@ func TestDesktop(t *testing.T) {
 	a.C.Approvals = nil
 	a.C.Busy = false
 	a.C.Marks["4"] = "wait"
+	a.touch()
 	a.watch()
 	if len(d.notes) != 3 || d.badges[len(d.badges)-1] != 1 {
 		t.Fatalf("active: %v %v", d.notes, d.badges)
@@ -67,6 +72,7 @@ func TestDesktopPreventSleepWhileRunning(t *testing.T) {
 	a.C.Marks["1"] = "run"
 	a.C.Marks["2"] = ""
 	a.C.Marks["3"] = ""
+	a.touch()
 
 	// Disabled by default: running session does not call SetAwake.
 	a.watch()
@@ -76,15 +82,19 @@ func TestDesktopPreventSleepWhileRunning(t *testing.T) {
 
 	// Enabled: running -> true, waiting for approval -> false, running -> true, done -> false.
 	a.C.Settings = &proto.Settings{PreventSleep: true}
+	a.touch()
 	a.watch()
 	a.C.Busy = false
 	a.C.Marks["1"] = "wait"
+	a.touch()
 	a.watch()
 	a.C.Busy = true
 	a.C.Marks["1"] = "run"
+	a.touch()
 	a.watch()
 	a.C.Busy = false
 	a.C.Marks["1"] = ""
+	a.touch()
 	a.watch()
 
 	want := []bool{true, false, true, false}

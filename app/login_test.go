@@ -13,6 +13,7 @@ func TestOnboarding(t *testing.T) {
 	a.C.Entries, a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, nil, false
 	a.C.Accounts = []proto.Account{}
 	a.out = make(chan []proto.Command, 8)
+	a.touch()
 	sent := func() proto.Login {
 		t.Helper()
 		for {
@@ -45,6 +46,7 @@ func TestOnboarding(t *testing.T) {
 		t.Fatalf("sent %+v", q)
 	}
 	a.C.SignIn.LoginProgress = proto.LoginProgress{URL: "https://auth.example.test"}
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("浏览器打不开？用设备码"); err != nil {
 		t.Fatal(err)
@@ -53,6 +55,7 @@ func TestOnboarding(t *testing.T) {
 		t.Fatalf("sent %+v", q)
 	}
 	a.C.SignIn.LoginProgress = proto.LoginProgress{Code: "K7QM-4X2P", CodeURL: "https://auth.openai.com/codex/device"}
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("复制代码") || !tt.HasText("Q") {
 		t.Fatalf("no code: %q", tt.Texts())
@@ -67,6 +70,7 @@ func TestOnboarding(t *testing.T) {
 		t.Fatal("API key did not open its form")
 	}
 	a.key = "sk-test"
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
@@ -78,6 +82,7 @@ func TestOnboarding(t *testing.T) {
 	snapshot(t, tt, "login-key")
 
 	a.C.Accounts = []proto.Account{{ID: "anthropic"}}
+	a.touch()
 	tt.Frame()
 	if tt.HasText("连接一个模型") {
 		t.Fatal("still the sign-in page with an account")

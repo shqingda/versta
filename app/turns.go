@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/client"
 	"github.com/shqingda/stratum/llm"
@@ -14,7 +15,7 @@ import (
 
 // work renders a finished turn's folded steps as a FlClash-style tonal expansion card
 // with discrete stat pills instead of middle-dot joined metadata.
-func (a *App) work(c *ui.Context, steps []*client.Entry, t int) {
+func (a *App) work(steps []*client.Entry, t int) {
 	p := a.p
 	key := fmt.Sprintf("work:%d", steps[0].Key)
 	open := a.opened[key]
@@ -33,34 +34,42 @@ func (a *App) work(c *ui.Context, steps []*client.Entry, t int) {
 		}
 	}
 
-	ui.Column(c.Key("work-card:"+key)).Margin(4, 0, 8, 0).Radius(16).Background(p.SurfaceContainerLow).
-		Clip().Children(func() {
-		row := ui.ButtonBase(c.Key(key)).Row().Height(36).Padding(0, 12).Gap(8).AlignItems(ui.Center).
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Key("work-card:"+key).Style(style.Margin(4, 0, 8, 0), style.Radius(16), style.Background(p.SurfaceContainerLow), style.Overflow(style.Clip)).Children(func() {
+		row := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(36), style.Padding(0, 12), style.Gap(8), style.Align(style.Center)).
 			Label(label).Expanded(open)
 		m3Focus(row, p)
-		m3State(row, p, ui.Transparent, false)
-		if row.Clicked() {
+		m3State(row, p, style.Transparent, false)
+		// TODO(mygo 1.0): this handler changes open, a.opened[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		row.OnClick(func() {
+			defer a.touch()
 			open = !open
 			a.opened[key] = open
-		}
+		})
 		row.Children(func() {
-			disclosureChevron(c, key, open, 12, p.OnSurfaceVariant)
-			ui.Text(c, label).FontSize(13).FontWeight(600).TextColor(p.OnSurface).SingleLine().Shrink(0)
+			disclosureChevron(key, open, 12, p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface), style.SingleLine(true), style.NoShrink(true))
 			if len(files) > 0 {
-				ui.Text(c, "·  "+locales.TurnFilesEdited(len(files))).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("·  "+locales.TurnFilesEdited(len(files))).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 			}
 			if runs > 0 {
-				ui.Text(c, "·  "+locales.TurnCommandsRan(runs)).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("·  "+locales.TurnCommandsRan(runs)).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 			}
-			ui.Spacer(c)
+			ui.Spacer()
 		})
 		if !open {
 			return
 		}
 		a.inWork = true
 		defer func() { a.inWork = false }()
-		ui.Column(c.Key("work-body:"+key)).Padding(4, 12, 10, 12).BorderWidth(1, 0, 0, 0).BorderColor(p.OutlineVariant.Alpha(.20)).
-			Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 140 * time.Millisecond}).
+		// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+		ui.Column().Key("work-body:"+key).Style(a.enter(ui.Animation{Duration: 140 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0)), style.Padding(4, 12, 10, 12), style.BorderColor(p.OutlineVariant.Alpha(.20)), style.BorderWidth(1, 0, 0, 0)).
 			Children(func() {
 				for i := 0; i < len(steps); {
 					var it item
@@ -69,11 +78,11 @@ func (a *App) work(c *ui.Context, steps []*client.Entry, t int) {
 					if !ok {
 						continue
 					}
-					ui.Column(c.Key(it.key())).Children(func() {
+					ui.Column().Key(it.key()).Children(func() {
 						if it.fold != nil {
-							a.fold(c, it.fold)
+							a.fold(it.fold)
 						} else {
-							a.body(c, it.e)
+							a.body(it.e)
 						}
 					})
 				}
@@ -113,7 +122,7 @@ func trimZero(s string) string {
 }
 
 // summary closes a finished turn with an M3 tonal file-changes action bar.
-func (a *App) summary(c *ui.Context, t int) {
+func (a *App) summary(t int) {
 	p := a.p
 	tu := a.C.Turns[t]
 	var ch *proto.ChangeTurn
@@ -125,52 +134,59 @@ func (a *App) summary(c *ui.Context, t int) {
 	if ch != nil && len(ch.Files) > 0 {
 		add, del := a.totals([]proto.ChangeTurn{*ch})
 		reverted := a.C.Changes.Reverted[ch.TurnSeq]
-		ui.Row(c).MinHeight(44).Padding(6, 8, 6, 14).Gap(8).Radius(16).
-			Background(p.SurfaceContainerLow).
-			Margin(8, 0, 6, 0).AlignItems(ui.Center).Children(func() {
-			sym(c, "files", 16, p.Primary)
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.MinHeight(44), style.Padding(6, 8, 6, 14), style.Gap(8), style.Radius(16), style.Background(p.SurfaceContainerLow), style.Margin(8, 0, 6, 0), style.Align(style.Center)).Children(func() {
+			sym("files", 16, p.Primary)
 			what := locales.ChangedFiles(len(ch.Files))
 			if reverted {
 				what = locales.UndidFiles(len(ch.Files))
 			}
-			ui.Text(c, what).FontSize(13.5).FontWeight(500).TextColor(p.OnSurface).SingleLine()
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(what).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if add > 0 {
-				ui.Text(c, fmt.Sprintf("+%d", add)).Font("monospace").FontSize(12.5).FontWeight(600).TextColor(p.Plus)
+				// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Textf("+%d", add).Style(style.Font("monospace"), style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.Plus))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if del > 0 {
-				ui.Text(c, fmt.Sprintf("−%d", del)).Font("monospace").FontSize(12.5).FontWeight(600).TextColor(p.Minus)
+				// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Textf("−%d", del).Style(style.Font("monospace"), style.FontSize(12.5), style.FontWeight(600), style.TextColor(p.Minus))
 			}
-			ui.Spacer(c)
+			ui.Spacer()
 			label, icon := locales.UndoAll(), "arrow-back-up"
 			if reverted {
 				label, icon = locales.Redo(), "arrow-forward-up"
 			}
-			undo := ui.ButtonBase(c.Key(fmt.Sprintf("undo:%d", ch.TurnSeq))).Row().Height(30).Padding(0, 10).Gap(6).Radius(8).
-				AlignItems(ui.Center).Label(label).Disabled(a.C.Busy)
+			undo := ui.ButtonBase().Key(fmt.Sprintf("undo:%d", ch.TurnSeq)).Style(style.Direction(style.Horizontal), style.Height(30), style.Padding(0, 10), style.Gap(6), style.Radius(8), style.Align(style.Center)).Label(label).Disabled(a.C.Busy)
 			m3Focus(undo, p)
-			m3State(undo, p, ui.Transparent, false)
+			m3State(undo, p, style.Transparent, false)
 			if a.C.Busy {
 				undo.Tooltip(locales.CantRestoreWhileRunning())
 			}
 			undo.Children(func() {
-				sym(c, icon, 14, p.OnSurfaceVariant)
-				ui.Text(c, label).FontSize(12.5).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine()
+				sym(icon, 14, p.OnSurfaceVariant)
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(label).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
 			})
-			if undo.Clicked() {
+			undo.OnClick(func() {
+				defer a.touch()
 				a.do(a.C.Revert(ch.TurnSeq, "", reverted))
-			}
-			revBtn := ui.ButtonBase(c.Key(fmt.Sprintf("review:%d", ch.TurnSeq))).Row().Height(30).Padding(0, 12).Gap(6).Radius(8).
-				AlignItems(ui.Center).Label(locales.ViewChanges())
+			})
+			revBtn := ui.ButtonBase().Key(fmt.Sprintf("review:%d", ch.TurnSeq)).Style(style.Direction(style.Horizontal), style.Height(30), style.Padding(0, 12), style.Gap(6), style.Radius(8), style.Align(style.Center)).Label(locales.ViewChanges())
 			m3Focus(revBtn, p)
 			m3State(revBtn, p, p.SurfaceContainerHigh, false)
 			revBtn.Children(func() {
-				ui.Text(c, locales.ViewChanges()).FontSize(12.5).FontWeight(500).TextColor(p.OnSurface).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.ViewChanges()).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
 			})
-			if revBtn.Clicked() {
+			// TODO(mygo 1.0): this handler changes a.rv.open, a.rv.tab, a.rv.uncommitted, a.rv.branch, a.rv.turn, a.rv.sel, a.rv.jump, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			revBtn.OnClick(func() {
+				defer a.touch()
 				a.rv.open, a.rv.tab, a.rv.uncommitted, a.rv.branch, a.rv.turn = true, "", false, false, ch.TurnSeq
 				key := client.DiffKey(ch.TurnSeq, ch.Files[0].Path)
 				a.rv.sel, a.rv.jump = key, key
-			}
+			})
 		})
 	}
 }
@@ -219,7 +235,7 @@ func formatCost(d float64) string {
 	return fmt.Sprintf("$%.2f", d)
 }
 
-func (a *App) editLine(c *ui.Context, e *client.Entry, path, oldText, newText string) bool {
+func (a *App) editLine(e *client.Entry, path, oldText, newText string) bool {
 	p := a.p
 	if a.stats == nil {
 		a.stats = map[string][2]int{}
@@ -240,32 +256,41 @@ func (a *App) editLine(c *ui.Context, e *client.Entry, path, oldText, newText st
 	t, _ := toolFor(e.Text)
 	key := "card:" + e.CallID
 	open := a.opened[key]
-	row := ui.ButtonBase(c.Key("line:" + e.CallID)).Row().Height(28).Padding(0, 6).Margin(0, -6).Gap(8).Radius(8).
-		AlignItems(ui.Center).Label(t.verb + " " + path).Expanded(open)
+	row := ui.ButtonBase().Key("line:"+e.CallID).Style(style.Direction(style.Horizontal), style.Height(28), style.Padding(0, 6), style.Margin(0, -6), style.Gap(8), style.Radius(8), style.Align(style.Center)).Label(t.verb + " " + path).Expanded(open)
 	m3Focus(row, p)
-	m3State(row, p, ui.Transparent, false)
-	if row.Clicked() {
+	m3State(row, p, style.Transparent, false)
+	// TODO(mygo 1.0): this handler changes open, a.opened[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	row.OnClick(func() {
+		defer a.touch()
 		open = !open
 		a.opened[key] = open
-	}
+	})
 	row.Children(func() {
-		ui.Box(c).Width(16).Center().Children(func() { sym(c, t.symbol, 15, p.OnSurfaceVariant) })
-		ui.Text(c, t.verb).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine().Shrink(0)
-		ui.Text(c, path).Font("monospace").FontSize(12.5).TextColor(p.OnSurface).SingleLine().Ellipsis("…").MinWidth(0)
-		ui.Text(c, fmt.Sprintf("+%d", st[0])).Font("monospace").FontSize(12.5).TextColor(p.Plus).Shrink(0).Opacity(nonzero(st[0]))
-		ui.Text(c, fmt.Sprintf("−%d", st[1])).Font("monospace").FontSize(12.5).TextColor(p.Minus).Shrink(0).Opacity(nonzero(st[1]))
-		ui.Spacer(c)
-		if row.Hovered() || row.FocusVisible() || open {
-			sym(c, map[bool]string{true: "chevron-down", false: "chevron-right"}[open], 10, p.OnSurfaceVariant)
-		}
+		ui.Box().Style(style.Width(16), style.Align(style.Center), style.Justify(style.Center)).Children(func() { sym(t.symbol, 15, p.OnSurfaceVariant) })
+		// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(t.verb).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.NoShrink(true))
+		// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(path).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0))
+		// TODO(mygo 1.0): .TextColor(p.Plus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Opacity(nonzero(st[0])) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("+%d", st[0]).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Plus), style.NoShrink(true), style.Opacity(nonzero(st[0])))
+		// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Opacity(nonzero(st[1])) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("−%d", st[1]).Style(style.Font("monospace"), style.FontSize(12.5), style.TextColor(p.Minus), style.NoShrink(true), style.Opacity(nonzero(st[1])))
+		ui.Spacer()
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		row.Group()
+		ui.Box().Style(reveal(open)).Children(func() {
+			sym(map[bool]string{true: "chevron-down", false: "chevron-right"}[open], 10, p.OnSurfaceVariant)
+		})
 	})
 	return open
 }
 
-func (a *App) thought(c *ui.Context, e *client.Entry) {
+func (a *App) thought(e *client.Entry) {
 	p := a.p
 	if !e.Done {
-		a.running(c)
+		a.running()
 		return
 	}
 	label := locales.Thinking()
@@ -277,31 +302,42 @@ func (a *App) thought(c *ui.Context, e *client.Entry) {
 	if !set {
 		open = a.settings().Detail != ""
 	}
-	row := ui.ButtonBase(c.Key(key)).Row().Height(28).Padding(0, 6).Margin(0, -6).Gap(7).Radius(8).AlignItems(ui.Center).Label(label).Expanded(open)
+	row := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(28), style.Padding(0, 6), style.Margin(0, -6), style.Gap(7), style.Radius(8), style.Align(style.Center)).Label(label).Expanded(open)
 	if a.inWork {
-		row.Height(26).Gap(8)
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		row.Style(style.Height(26)).Style(style.Gap(8))
 	}
 	m3Focus(row, p)
-	m3State(row, p, ui.Transparent, false)
-	if row.Clicked() {
+	m3State(row, p, style.Transparent, false)
+	// TODO(mygo 1.0): this handler changes open, a.opened[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	row.OnClick(func() {
+		defer a.touch()
 		open = !open
 		a.opened[key] = open
-	}
-	row.Children(func() {
-		if a.inWork {
-			ui.Box(c).Width(16).Center().Children(func() { sym(c, "bulb", 15, p.OnSurfaceVariant) })
-			ui.Text(c, label).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine()
-		} else {
-			disclosureChevron(c, key, open, 12, p.OnSurfaceVariant)
-			ui.Text(c, label).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine()
-		}
-		ui.Spacer(c)
 	})
+	row.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if a.inWork {
+			ui.Box().Style(style.Width(16), style.Align(style.Center), style.Justify(style.Center)).Children(func() { sym("bulb", 15, p.OnSurfaceVariant) })
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
+		} else {
+			disclosureChevron(key, open, 12, p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true))
+		}
+		ui.Spacer()
+	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if open {
-		ui.Column(c.Key("thought-body:" + key)).
-			Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 120 * time.Millisecond}).
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+		ui.Column().Key("thought-body:" + key).
 			Children(func() {
-				ui.Text(c, strings.TrimSpace(e.Text)).FontSize(13.5).LineHeight(1.55).TextColor(p.OnSurfaceVariant).Padding(4, 0, 8, 22).Selectable()
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(strings.TrimSpace(e.Text)).Style(a.enter(ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0)), style.FontSize(13.5), style.LineHeight(1.55), style.TextColor(p.OnSurfaceVariant), style.Padding(4, 0, 8, 22)).Selectable()
 			})
 	}
 }
@@ -309,8 +345,8 @@ func (a *App) thought(c *ui.Context, e *client.Entry) {
 var rings = map[ringKey]*ui.SVG{}
 
 type ringKey struct {
-	pct         int
-	track, arc  uint32
+	pct        int
+	track, arc uint32
 }
 
 func ring(p *Palette, pct int, alert bool) *ui.SVG {
@@ -323,7 +359,7 @@ func ring(p *Palette, pct int, alert bool) *ui.SVG {
 	if svg, ok := rings[key]; ok {
 		return svg
 	}
-	hex := func(col ui.Color) string {
+	hex := func(col style.Color) string {
 		return fmt.Sprintf("rgba(%d,%d,%d,%.3f)", col.R, col.G, col.B, float64(col.A)/255)
 	}
 	const circ = 2 * 3.14159265 * 6
@@ -339,7 +375,7 @@ func ring(p *Palette, pct int, alert bool) *ui.SVG {
 	return svg
 }
 
-func (a *App) contextRing(c *ui.Context) {
+func (a *App) contextRing() {
 	p := a.p
 	if a.C.Current == nil || a.C.LastInput == 0 {
 		return
@@ -355,10 +391,12 @@ func (a *App) contextRing(c *ui.Context) {
 	if total := a.turnCost(a.C.Usage); total != "" {
 		tip += " (" + total + ")"
 	}
-	ui.Row(c).Height(30).Gap(5).Padding(0, 6).AlignItems(ui.Center).Tooltip(tip).Children(func() {
-		ui.Image(c, svg).Size(15, 15)
+	ui.Row().Style(style.Height(30), style.Gap(5), style.Padding(0, 6), style.Align(style.Center)).Tooltip(tip).Children(func() {
+		ui.Image(svg).Style(style.Width(15), style.Height(15))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if pct >= 50 {
-			ui.Text(c, fmt.Sprintf("%d%%", pct)).FontSize(12).FontWeight(500).TextColor(p.OnSurfaceVariant).SingleLine().FontFeatures("tnum")
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Textf("%d%%", pct).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.FontFeatures("tnum"))
 		}
 	})
 }

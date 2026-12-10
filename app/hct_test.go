@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 )
 
 func TestHctRoundTrip(t *testing.T) {
@@ -63,7 +63,7 @@ func TestSeededPaletteContrastMatrix(t *testing.T) {
 				if got := ContrastRatio(p.Outline, p.Surface); got < 3.0 {
 					t.Errorf("%s/%s/%s Outline vs Surface contrast=%.2f < 3.0", seed.ID, style, tc.name, got)
 				}
-				if tc.pureBlack && p.Surface != ui.RGB(0, 0, 0) {
+				if tc.pureBlack && p.Surface != s.RGB(0, 0, 0) {
 					t.Errorf("%s/%s pureBlack Surface = %v, want #000000", seed.ID, style, p.Surface)
 				}
 			}

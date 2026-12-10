@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 )
@@ -202,18 +203,26 @@ func (a *App) askClearWeb() {
 }
 
 // clearWebDialog asks which of the browser's data to clear.
-func (a *App) clearWebDialog(c *ui.Context) {
+func (a *App) clearWebDialog() {
 	if !a.webClearing {
 		return
 	}
 	open := true
 	p := a.p
-	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-		backdrop.Background(p.Scrim)
-		panel.Width(420).Padding(24).Radius(28).Background(p.SurfaceContainerHigh).Label(locales.ClearWebTitle())
+	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+	openS := a.openSig(&open)
+	ui.DialogBase(openS, func(backdrop, panel ui.Element) {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		backdrop.Style(style.Background(p.Scrim))
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		panel.Style(style.Width(420)).Style(style.Padding(24)).Style(style.Radius(28)).Style(style.Background(p.SurfaceContainerHigh)).Label(locales.ClearWebTitle())
 		elevation3(panel, p).Children(func() {
-			ui.Text(c, locales.ClearWebTitle()).FontSize(20).FontWeight(500).TextColor(p.OnSurface)
-			ui.Column(c).Gap(10).Margin(16, 0, 12, 0).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ClearWebTitle()).Style(style.FontSize(20), style.FontWeight(500), style.TextColor(p.OnSurface))
+			ui.Column().Style(style.Gap(10), style.Margin(16, 0, 12, 0)).Children(func() {
 				for _, k := range []struct {
 					kind      WebData
 					label, at string
@@ -223,38 +232,51 @@ func (a *App) clearWebDialog(c *ui.Context) {
 					{WebCache, locales.WebCacheKind(), locales.WebCacheKindNote()},
 				} {
 					on := a.clearKinds&k.kind != 0
-					row := ui.CheckboxBase(c.Key(fmt.Sprint("clear-kind:", k.kind)), &on).Row().Gap(12).AlignItems(ui.Start).Label(k.label)
+					// TODO(mygo 1.0): ui.CheckboxBase takes a signal in 1.0, not a pointer: keep on in a *ui.Signal and pass it
+					kind := k.kind
+					onS := siteSig(a, on)
+					row := ui.CheckboxBase(onS).OnChange(func() {
+						if onS.Peek() {
+							a.clearKinds |= kind
+						} else {
+							a.clearKinds &^= kind
+						}
+						a.touch()
+					}).Key(fmt.Sprint("clear-kind:", k.kind)).Style(style.Direction(style.Horizontal), style.Gap(12), style.Align(style.Start)).Label(k.label)
 					m3Focus(row, p)
 					row.Children(func() {
-						box := ui.Box(c).Size(18, 18).Shrink(0).Radius(4).Margin(1, 0, 0, 0).Center()
+						box := ui.Box().Style(style.Width(18), style.Height(18), style.NoShrink(true), style.Radius(4), style.Margin(1, 0, 0, 0), style.Align(style.Center), style.Justify(style.Center))
 						if on {
-							box.Background(p.Primary).Children(func() { sym(c, "check", 12, p.OnPrimary) })
+							// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+							box.Style(style.Background(p.Primary)).Children(func() { sym("check", 12, p.OnPrimary) })
 						} else {
-							box.Border(1.5, p.OnSurfaceVariant)
+							// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+							box.Style(style.BorderWidth(1.5), style.BorderColor(p.OnSurfaceVariant))
 						}
-						ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-							ui.Text(c, k.label).FontSize(13.5).FontWeight(500).TextColor(p.OnSurface)
-							ui.Text(c, k.at).FontSize(12).LineHeight(1.4).TextColor(p.OnSurfaceVariant)
+						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+							// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(k.label).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.OnSurface))
+							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(k.at).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(p.OnSurfaceVariant))
 						})
 					})
-					if on {
-						a.clearKinds |= k.kind
-					} else {
-						a.clearKinds &^= k.kind
-					}
 				}
 			})
-			ui.Text(c, locales.CantUndo()).FontSize(12).TextColor(p.OnSurfaceVariant).Margin(0, 0, 16, 0)
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-				cancel := a.button(c, "clear-web-cancel", locales.Cancel(), "esc", false)
-				cancel.AutoFocus()
-				if cancel.Clicked() {
-					open = false
-				}
-				ok := a.dangerButton(c, "clear-web-ok", locales.ClearWebOK(), "").Disabled(a.clearKinds == 0)
-				if a.clearKinds != 0 && ok.Clicked() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.CantUndo()).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.Margin(0, 0, 16, 0))
+			ui.Row().Style(style.Gap(8), style.Justify(style.End)).Children(func() {
+				cancel := a.button("clear-web-cancel", locales.Cancel(), "esc", false)
+				cancel.Ref(a.autoFocus())
+				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				cancel.OnClick(func() {
+					defer a.touch()
+					openS.Set(false)
+				})
+				ok := a.dangerButton("clear-web-ok", locales.ClearWebOK(), "").Disabled(a.clearKinds == 0)
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if a.clearKinds != 0 && a.clicked(ok) {
 					a.clearWeb(a.clearKinds)
-					open = false
+					openS.Set(false)
 				}
 			})
 		})
@@ -332,34 +354,41 @@ func (a *App) remakeWebTabs() {
 
 // webMoreMenu is the toolbar's ⋯: clearing the browser's cookies, cache
 // and data, as Cursor's browser menu has them, and its settings.
-func (a *App) webMoreMenu(c *ui.Context) {
+func (a *App) webMoreMenu() {
 	if a.clearWebData == nil {
 		return
 	}
 	p := a.p
-	bt := ui.ButtonBase(c.Key("web-more")).Size(30, 30).Radius(15).Center().Label(locales.MoreBrowser()).Tooltip(locales.MoreBrowser())
+	bt := ui.ButtonBase().Key("web-more").Style(style.Width(30), style.Height(30), style.Radius(15), style.Align(style.Center), style.Justify(style.Center)).Label(locales.MoreBrowser()).Tooltip(locales.MoreBrowser())
 	m3Focus(bt, p)
-	m3State(bt, p, ui.Color{}, false)
-	bt.Children(func() { sym(c, "dots", 16, p.OnSurfaceVariant) })
-	bt.PopoverMenuButton(func(m *ui.Menu) {
-		if m.Item(locales.ClearCookies()).ID("web-clear-cookies").Chosen() {
+	m3State(bt, p, style.Color{}, false)
+	bt.Children(func() { sym("dots", 16, p.OnSurfaceVariant) })
+	bt.PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
+		m.Item(locales.ClearCookies()).ID("web-clear-cookies").OnClick(func() {
+			defer a.touch()
 			a.clearWeb(WebCookies)
-		}
-		if m.Item(locales.ClearCache()).ID("web-clear-cache").Chosen() {
+		})
+		m.Item(locales.ClearCache()).ID("web-clear-cache").OnClick(func() {
+			defer a.touch()
 			a.clearWeb(WebCache)
-		}
-		if m.Item(locales.ClearWebData() + "…").ID("web-clear-all").Chosen() {
+		})
+		m.Item(locales.ClearWebData() + "…").ID("web-clear-all").OnClick(func() {
+			defer a.touch()
 			a.askClearWeb()
-		}
+		})
 		m.Separator()
-		if m.Item(locales.Downloads()).ID("web-downloads").Chosen() {
+		// TODO(mygo 1.0): this handler changes a.downloadsOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		m.Item(locales.Downloads()).ID("web-downloads").OnClick(func() {
+			defer a.touch()
 			a.downloadsOpen = true
-		}
-		if m.Item(locales.BrowserSettings() + "…").ID("web-settings").Chosen() {
+		})
+		// TODO(mygo 1.0): this handler changes a.settingsPage, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		m.Item(locales.BrowserSettings() + "…").ID("web-settings").OnClick(func() {
+			defer a.touch()
 			a.openSettings()
 			a.settingsPage = "browser"
-		}
-	}, a.menuOptions(nil))
+		})
+	}), a.menuOptions(nil))
 }
 
 // syncDownloadPrefs passes Settings' download choices to the pages'
@@ -374,6 +403,7 @@ func (a *App) syncDownloadPrefs() {
 // name, or Downloads; while the user is to say where, a folder of its own
 // until then. It runs on the main thread, as the page's events do.
 func (a *App) willDownload(e *mygo.DownloadEvent) {
+	defer a.touch()
 	dir, ask := a.dlPrefs.get()
 	staged := ""
 	switch {
@@ -409,6 +439,7 @@ func (a *App) willDownload(e *mygo.DownloadEvent) {
 // downloadDone marks a download done, or failed; one that waits for where
 // to go asks now.
 func (a *App) downloadDone(u, path string, err error) {
+	defer a.touch()
 	a.edit(func() {
 		var d *webDownload
 		for _, x := range a.webDownloads {
@@ -605,6 +636,7 @@ func (a *App) placeDownload(d *webDownload) {
 	}
 	staged, name := d.staged, d.name
 	run := func() {
+		// TODO(mygo 1.0): ask reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 		to, err := ask(name, dir)
 		if err == nil && to != "" {
 			err = moveFile(staged, to)
@@ -674,14 +706,14 @@ func uniquePath(path string) string {
 // or at once where there is none (a test).
 func (a *App) edit(f func()) {
 	if a.update != nil {
-		a.update(f)
+		a.post(f)
 		return
 	}
 	f()
 }
 
 // downloadsButton is the toolbar's Downloads list.
-func (a *App) downloadsButton(c *ui.Context) {
+func (a *App) downloadsButton() {
 	if a.newBrowser == nil {
 		return
 	}
@@ -690,43 +722,51 @@ func (a *App) downloadsButton(c *ui.Context) {
 	for _, d := range a.webDownloads {
 		busy = busy || !d.done || d.staged != ""
 	}
-	bt := ui.ButtonBase(c.Key("web-downloads")).Size(30, 30).Radius(15).Center().Label(locales.Downloads()).Tooltip(locales.Downloads())
+	bt := ui.ButtonBase().Key("web-downloads").Style(style.Width(30), style.Height(30), style.Radius(15), style.Align(style.Center), style.Justify(style.Center)).Label(locales.Downloads()).Tooltip(locales.Downloads())
 	m3Focus(bt, p)
-	m3State(bt, p, ui.Color{}, a.downloadsOpen)
+	m3State(bt, p, style.Color{}, a.downloadsOpen)
 	col := p.OnSurfaceVariant
 	if busy {
 		col = p.Primary
 	}
-	bt.Children(func() { sym(c, "download", 16, col) })
-	if bt.Clicked() {
+	bt.Children(func() { sym("download", 16, col) })
+	// TODO(mygo 1.0): this handler changes a.downloadsOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	bt.OnClick(func() {
+		defer a.touch()
 		a.downloadsOpen = !a.downloadsOpen
-	}
-	pop := ui.Popover(c, bt, &a.downloadsOpen, func() {
-		ui.Column(c).FillWidth().Gap(2).Children(func() {
-			ui.Row(c).Padding(4, 6, 6, 8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.Downloads()).FontSize(13).FontWeight(600).TextColor(p.OnSurface)
-				ui.Spacer(c)
-				if len(a.webDownloads) > 0 && a.pushButton(c, "downloads-clear", locales.ClearList()).Height(24).Clicked() {
-					// Clear the list entries, keeping downloaded files on disk.
-					a.webDownloads = slices.DeleteFunc(a.webDownloads, func(d *webDownload) bool { return d.done && d.staged == "" })
+	})
+	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep a.downloadsOpen in a *ui.Signal and pass it
+	ui.Popover(bt, a.quietSig(&a.downloadsOpen), func(panel ui.Element) {
+		a.live(func() {
+			panel.Style(style.Width(308), style.Background(p.SurfaceContainerHigh), style.Radius(16), style.Padding(8), style.Shadow(style.BoxShadow{}))
+			elevation2(panel, p)
+			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+				ui.Row().Style(style.Padding(4, 6, 6, 8), style.Align(style.Center)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.Downloads()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(p.OnSurface))
+					ui.Spacer()
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+					if len(a.webDownloads) > 0 && a.clicked(a.pushButton("downloads-clear", locales.ClearList()).Style(style.Height(24))) {
+						// Clear the list entries, keeping downloaded files on disk.
+						a.webDownloads = slices.DeleteFunc(a.webDownloads, func(d *webDownload) bool { return d.done && d.staged == "" })
+					}
+				})
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if len(a.webDownloads) == 0 {
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.NoDownloads()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.Padding(10, 8, 14, 8))
+					return
+				}
+				for i := len(a.webDownloads) - 1; i >= 0; i-- {
+					a.downloadRow(a.webDownloads[i])
 				}
 			})
-			if len(a.webDownloads) == 0 {
-				ui.Text(c, locales.NoDownloads()).FontSize(12.5).TextColor(p.OnSurfaceVariant).Padding(10, 8, 14, 8)
-				return
-			}
-			for i := len(a.webDownloads) - 1; i >= 0; i-- {
-				a.downloadRow(c, a.webDownloads[i])
-			}
 		})
-	})
-	pop.AttachTo(bt, ui.AnchorBottomEnd, ui.AnchorTopEnd).Margin(6, 0, 0, 0).
-		Width(308).Background(p.SurfaceContainerHigh).Radius(16).Padding(8).NoShadow()
-	elevation2(pop, p)
+	}, ui.Placement{Side: ui.SideBottom, Align: style.End, Offset: 6})
 }
 
 // downloadRow is a download in the list: its name, and how it went.
-func (a *App) downloadRow(c *ui.Context, d *webDownload) {
+func (a *App) downloadRow(d *webDownload) {
 	p := a.p
 	status, col := locales.Downloading(), p.Primary
 	switch {
@@ -743,21 +783,24 @@ func (a *App) downloadRow(c *ui.Context, d *webDownload) {
 		}
 	}
 	found := d.done && d.err == "" && !d.canceled && d.staged == ""
-	row := ui.ButtonBase(c.Key(fmt.Sprint("download:", d.id))).Row().FillWidth().Padding(8, 10).Gap(10).Radius(10).AlignItems(ui.Center).
+	row := ui.ButtonBase().Key(fmt.Sprint("download:", d.id)).Style(style.Direction(style.Horizontal), style.Width(style.Fill), style.Padding(8, 10), style.Gap(10), style.Radius(10), style.Align(style.Center)).
 		Label(d.name).Disabled(!found)
 	if found {
 		row.Tooltip(locales.RevealInFinder())
 		m3Focus(row, p)
-		m3State(row, p, ui.Color{}, false)
+		m3State(row, p, style.Color{}, false)
 	}
 	row.Children(func() {
-		sym(c, "file", 18, p.OnSurfaceVariant)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, d.name).FontSize(12.5).FontWeight(500).TextColor(p.OnSurface).SingleLine().Ellipsis("…")
-			ui.Text(c, status).FontSize(11.5).TextColor(col).SingleLine().Ellipsis("…")
+		sym("file", 18, p.OnSurfaceVariant)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(d.name).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"))
+			// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(status).Style(style.FontSize(11.5), style.TextColor(col), style.SingleLine(true), style.Ellipsis("…"))
 		})
 	})
-	if found && row.Clicked() {
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+	if found && a.clicked(row) {
 		_ = exec.Command("open", "-R", d.path).Start()
 	}
 }
@@ -786,39 +829,43 @@ func formatBytes(n int64) string {
 // browserSettingsPage is Settings › Browser, as Codex's: the history, to
 // search, reopen a page of or take a page out of; Clear Browsing Data;
 // and where downloads go.
-func (a *App) browserSettingsPage(c *ui.Context) {
+func (a *App) browserSettingsPage() {
 	p := a.p
 	set := a.settings()
-	section(c, p, locales.BrowsingHistory(), true)
-	ui.SearchField(c, &a.historyQuery).Label(locales.SearchHistory()).Placeholder(locales.SearchHistory()).Margin(0, 0, 8, 0)
+	section(p, locales.BrowsingHistory(), true)
+	// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep a.historyQuery in a *ui.Signal and pass it
+	ui.SearchField(a.strSig(&a.historyQuery)).OnChange(a.touchText).Placeholder(locales.SearchHistory()).Label(locales.SearchHistory()).Style(style.Margin(0, 0, 8, 0))
 	visits := a.historyMatches(a.historyQuery, 200)
-	group(c, p, func() {
+	group(p, func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(visits) == 0 {
 			empty := locales.NoHistory()
 			if strings.TrimSpace(a.historyQuery) != "" {
 				empty = locales.NoHistoryFound()
 			}
-			ui.Text(c, empty).FontSize(13).TextColor(p.OnSurfaceVariant).Padding(14, 12)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(empty).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.Padding(14, 12))
 			return
 		}
 		r := rows{p: p}
 		for _, v := range visits {
-			a.historyRow(c, &r, v)
+			a.historyRow(&r, v)
 		}
 	})
 	if a.clearWebData != nil {
-		group(c, p, func() {
+		group(p, func() {
 			r := rows{p: p}
-			r.row(c, "set-web-clear", locales.ClearWebData(), locales.ClearWebDataNote(), func() {
-				if a.pushButton(c, "set-clear-web", locales.ClearWebData()+"…").Clicked() {
+			r.row("set-web-clear", locales.ClearWebData(), locales.ClearWebDataNote(), func() {
+				a.pushButton("set-clear-web", locales.ClearWebData()+"…").OnClick(func() {
+					defer a.touch()
 					a.askClearWeb()
-				}
+				})
 			})
 		})
 	}
 
-	section(c, p, locales.Downloads(), false)
-	group(c, p, func() {
+	section(p, locales.Downloads(), false)
+	group(p, func() {
 		r := rows{p: p}
 		where := set.BrowserDownloads
 		if where == "" {
@@ -831,14 +878,16 @@ func (a *App) browserSettingsPage(c *ui.Context) {
 		if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(where, home+"/") {
 			where = "~" + strings.TrimPrefix(where, home)
 		}
-		r.row(c, "set-dl-dir", locales.DownloadLocation(), where, func() {
-			ui.Row(c).Gap(6).Shrink(0).Children(func() {
-				if set.BrowserDownloads != "" && a.pushButton(c, "set-dl-default", locales.UseDownloadsFolder()).Clicked() {
+		r.row("set-dl-dir", locales.DownloadLocation(), where, func() {
+			ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if set.BrowserDownloads != "" && a.clicked(a.pushButton("set-dl-default", locales.UseDownloadsFolder())) {
 					s := set
 					s.BrowserDownloads = ""
 					a.do(a.C.SaveSettings(s))
 				}
-				if a.pickDir != nil && a.pushButton(c, "set-dl-change", locales.ChangeFolder()).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if a.pickDir != nil && a.clicked(a.pushButton("set-dl-change", locales.ChangeFolder())) {
 					pick, update := a.pickDir, a.update
 					save := func(dir string) {
 						s := a.settings()
@@ -859,7 +908,7 @@ func (a *App) browserSettingsPage(c *ui.Context) {
 				}
 			})
 		})
-		r.toggle(c, "set-dl-ask", locales.AskWhereToSave(), set.BrowserAskDownload, false, func(on bool) {
+		r.toggle("set-dl-ask", locales.AskWhereToSave(), set.BrowserAskDownload, false, func(on bool) {
 			s := set
 			s.BrowserAskDownload = on
 			a.do(a.C.SaveSettings(s))
@@ -869,44 +918,50 @@ func (a *App) browserSettingsPage(c *ui.Context) {
 
 // historyRow is a page of the history: clicked, it opens in the browser;
 // its × takes it out of the history.
-func (a *App) historyRow(c *ui.Context, r *rows, v webVisit) {
+func (a *App) historyRow(r *rows, v webVisit) {
 	p := a.p
-	r.sep(c)
+	r.sep()
 	title := v.Title
 	if title == "" {
 		title = v.URL
 	}
-	row := ui.ButtonBase(c.Key("visit:"+v.URL)).Row().FillWidth().MinHeight(48).Padding(8, 10, 8, 14).Gap(10).AlignItems(ui.Center).
+	row := ui.ButtonBase().Key("visit:"+v.URL).Style(style.Direction(style.Horizontal), style.Width(style.Fill), style.MinHeight(48), style.Padding(8, 10, 8, 14), style.Gap(10), style.Align(style.Center)).
 		Label(title).Tooltip(v.URL)
 	m3Focus(row, p)
-	m3State(row, p, ui.Color{}, false)
+	m3State(row, p, style.Color{}, false)
 	removed := false
 	row.Children(func() {
-		sym(c, "world", 16, p.OnSurfaceVariant)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, title).FontSize(13).FontWeight(500).TextColor(p.OnSurface).SingleLine().Ellipsis("…")
-			ui.Text(c, shortHost(v.URL)+" · "+ago(a.now(), v.At)).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+		sym("world", 16, p.OnSurfaceVariant)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(title).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true), style.Ellipsis("…"))
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(shortHost(v.URL)+" · "+ago(a.now(), v.At)).Style(style.FontSize(12), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 		})
-		x := ui.ButtonBase(c.Key("visit-remove:"+v.URL)).Size(28, 28).Radius(14).Center().
+		x := ui.ButtonBase().Key("visit-remove:"+v.URL).Style(style.Width(28), style.Height(28), style.Radius(14), style.Align(style.Center), style.Justify(style.Center)).
 			Label(locales.RemoveFromHistory()).Tooltip(locales.RemoveFromHistory())
-		if !row.Hovered() && !row.FocusWithin() && !x.Hovered() {
-			x.Opacity(0)
-		}
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+		row.Group()
+		x.Style(reveal(false))
 		m3Focus(x, p)
-		m3State(x, p, ui.Color{}, false)
-		x.Children(func() { sym(c, "x", 14, p.OnSurfaceVariant) })
-		if x.Clicked() {
-			removed = true
-		}
+		m3State(x, p, style.Color{}, false)
+		x.Children(func() { sym("x", 14, p.OnSurfaceVariant) })
+		// TODO(mygo 1.0): this handler changes removed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		x.OnClick(func() {
+			defer a.touch()
+			a.removeVisits(v.URL)
+			removed = true // the row under it takes the click next
+		})
 	})
-	switch {
-	case removed:
-		a.removeVisits(v.URL)
-	case row.Clicked():
+	row.OnClick(func() {
+		defer a.touch()
+		if removed {
+			return
+		}
 		a.settingsOpen = false
 		a.showBrowser()
 		a.newWebTab(v.URL)
-	}
+	})
 }
 
 // addressSuggestions are the pages of the history the address field's
@@ -924,49 +979,59 @@ func (a *App) addressSuggestions(b *browser, text string, focused bool) []webVis
 
 // suggestionList is the list under the address field: each page's title
 // and address, the one ↓ picked marked. It returns the page clicked.
-func (a *App) suggestionList(c *ui.Context, field ui.Element, text string, sugg []webVisit) string {
+func (a *App) suggestionList(field ui.Element, text string, sugg []webVisit) string {
 	open := len(sugg) > 0
 	if !open {
 		return ""
 	}
 	p := a.p
 	picked := ""
-	pop := ui.Popover(c, field, &open, func() {
-		ui.Column(c).FillWidth().Gap(1).Children(func() {
-			for i, v := range sugg {
-				title := v.Title
-				if title == "" {
-					title = v.URL
-				}
-				row := ui.ButtonBase(c.Key("suggest:"+v.URL)).Row().FillWidth().Height(40).Padding(0, 10).Gap(10).Radius(10).
-					AlignItems(ui.Center).Label(title).KeepFocus()
-				if i == a.webSuggest {
-					row.Background(p.SecondaryContainer)
-				} else {
-					m3State(row, p, ui.Color{}, false)
-				}
-				row.Children(func() {
-					fg, sub := p.OnSurface, p.OnSurfaceVariant
-					if i == a.webSuggest {
-						fg = p.OnSecondaryContainer
+	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+	openS := a.openSig(&open)
+	ui.Popover(field, openS, func(panel ui.Element) {
+		a.live(func() {
+			panel.Style(style.Width(max(field.Bounds().W, 280)), style.Background(p.SurfaceContainerHigh), style.Radius(16), style.Padding(6), style.Shadow(style.BoxShadow{}))
+			elevation2(panel, p)
+			ui.Column().Style(style.Width(style.Fill), style.Gap(1)).Children(func() {
+				for i, v := range sugg {
+					title := v.Title
+					if title == "" {
+						title = v.URL
 					}
-					sym(c, "history", 15, sub)
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						ui.Text(c, title).FontSize(12.5).FontWeight(500).TextColor(fg).SingleLine().Ellipsis("…")
-						ui.Text(c, v.URL).FontSize(11.5).TextColor(sub).SingleLine().Ellipsis("…")
+					row := ui.ButtonBase().Key("suggest:"+v.URL).Style(style.Direction(style.Horizontal), style.Width(style.Fill), style.Height(40), style.Padding(0, 10), style.Gap(10), style.Radius(10), style.Align(style.Center)).Label(title).KeepFocus()
+					if i == a.webSuggest {
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+						row.Style(style.Background(p.SecondaryContainer))
+					} else {
+						m3State(row, p, style.Color{}, false)
+					}
+					row.Children(func() {
+						fg, sub := p.OnSurface, p.OnSurfaceVariant
+						if i == a.webSuggest {
+							fg = p.OnSecondaryContainer
+						}
+						sym("history", 15, sub)
+						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+							// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true), style.Ellipsis("…"))
+							// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(v.URL).Style(style.FontSize(11.5), style.TextColor(sub), style.SingleLine(true), style.Ellipsis("…"))
+						})
 					})
-				})
-				if row.Clicked() {
-					picked = v.URL
+					// TODO(mygo 1.0): this handler changes picked, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					row.OnClick(func() {
+						defer a.touch()
+						a.webPicked = v.URL
+					})
 				}
-			}
+			})
 		})
-	})
-	pop.AttachTo(field, ui.AnchorBottomStart, ui.AnchorTopStart).Margin(6, 0, 0, 0).
-		Width(max(field.Bounds().W, 280)).Background(p.SurfaceContainerHigh).Radius(16).Padding(6).NoShadow()
-	elevation2(pop, p)
+	}, ui.Placement{Side: ui.SideBottom, Offset: 6})
 	if !open {
 		a.webSuggestOff = text // Escape or a click away: until the next key
+	}
+	if a.webPicked != "" {
+		picked, a.webPicked = a.webPicked, ""
 	}
 	return picked
 }

@@ -19,13 +19,16 @@ func task8App() *App {
 	a := working()
 	a.C.Approvals, a.C.Queued, a.C.Busy = nil, nil, false
 	a.C.Current.Account = "chatgpt"
+	a.touch()
 	for i, e := range a.C.Entries {
 		e.Key = -i - 1
 	}
 	a.out = make(chan []proto.Command, 20)
 	a.now = func() time.Time { return time.Date(2026, 11, 12, 15, 0, 0, 0, time.FixedZone("T8", 8*3600)) }
+	a.touch()
 	for i := range a.C.Sessions {
 		a.C.Sessions[i].Updated = a.now().Add(a.C.Sessions[i].Updated.Sub(now))
+		a.touch()
 	}
 	return a
 }
@@ -119,7 +122,7 @@ func TestTask8Menus(t *testing.T) {
 			if tt.HasText("✓ 默认模型") {
 				t.Errorf("unexpected default model subtitle in %q", tt.Texts())
 			}
-			if selected, ok := tt.Access("GPT 6 Luna"); !ok || !selected.Checked {
+			if selected, ok := tt.AccessNamed("GPT 6 Luna"); !ok || !selected.Checked {
 				t.Errorf("current model is not checked: %+v", selected)
 			}
 			snapshot(t, tt, "t8-model-"+appearance)
@@ -138,11 +141,11 @@ func TestTask8Menus(t *testing.T) {
 				{ID: "gpt-6-sol", Name: "GPT 6 Sol", Context: 1_000_000, Reasoning: true, Default: true},
 			})
 			tt.Frame()
-			solAcc, ok := tt.Access("GPT 6 Sol")
+			solAcc, ok := tt.AccessNamed("GPT 6 Sol")
 			if !ok {
 				t.Fatal("missing GPT 6 Sol row")
 			}
-			tt.Move(solAcc.Bounds.X+solAcc.Bounds.W/2, solAcc.Bounds.Y+solAcc.Bounds.H/2)
+			tt.MoveTo(ui.Point{solAcc.Bounds.X + solAcc.Bounds.W/2, solAcc.Bounds.Y + solAcc.Bounds.H/2})
 			tt.Frame()
 			snapshot(t, tt, "t8-effort-"+appearance)
 			if err := tt.Click("极高"); err != nil {
@@ -160,7 +163,7 @@ func TestTask8Menus(t *testing.T) {
 				}
 			}
 			snapshot(t, tt, "t8-mode-"+appearance)
-			if err := tt.ChooseMenuItem("自动"); err != nil {
+			if err := chooseMenu(tt, "自动"); err != nil {
 				t.Fatal(err)
 			}
 			update = proto.SessionUpdate{}
@@ -201,6 +204,7 @@ func TestTask8AllMenuValues(t *testing.T) {
 			a := task8App()
 			if tc.field == "effort" && tc.value == "medium" {
 				a.C.Current.Effort = ""
+				a.touch()
 				tc.pill = "gpt-6-luna"
 			}
 			tt := task8Tester(a, false)
@@ -211,16 +215,16 @@ func TestTask8AllMenuValues(t *testing.T) {
 					{ID: "gpt-6-luna", Name: "GPT 6 Luna", Context: 200_000, Reasoning: true},
 				})
 				tt.Frame()
-				acc, ok := tt.Access("GPT 6 Luna")
+				acc, ok := tt.AccessNamed("GPT 6 Luna")
 				if !ok {
 					t.Fatal("missing GPT 6 Luna row")
 				}
-				tt.Move(acc.Bounds.X+acc.Bounds.W/2, acc.Bounds.Y+acc.Bounds.H/2)
+				tt.MoveTo(ui.Point{acc.Bounds.X + acc.Bounds.W/2, acc.Bounds.Y + acc.Bounds.H/2})
 				tt.Frame()
 				if err := tt.Click(tc.path[len(tc.path)-1]); err != nil {
 					t.Fatal(err)
 				}
-			} else if err := tt.ChooseMenuItem(tc.path...); err != nil {
+			} else if err := chooseMenu(tt, tc.path...); err != nil {
 				t.Fatal(err)
 			}
 			var params map[string]any
@@ -240,6 +244,7 @@ func TestTask8ModelsFailureAndStaleResponses(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	task8NoCommand(t, a)
 	a.C.Current.Account = "other"
+	a.touch()
 	tt.Frame()
 	task8Click(t, tt, "gpt-6-luna")
 	var query proto.ModelsQuery
@@ -262,7 +267,7 @@ func TestTask8ModelsFailureAndStaleResponses(t *testing.T) {
 	third := task8Command(t, a, proto.MethodModels, nil)
 	task8Models(a, third.ID, []proto.Model{{ID: "gpt-6-luna", Name: "Luna", Reasoning: false}})
 	tt.Frame()
-	if b, ok := tt.Access("推理强度"); !ok || !b.Disabled {
+	if b, ok := tt.AccessNamed("推理强度"); !ok || !b.Disabled {
 		t.Fatalf("reasoning item = %+v, found %v", b, ok)
 	}
 	tt.Key(0, ui.KeyEscape)
@@ -271,7 +276,7 @@ func TestTask8ModelsFailureAndStaleResponses(t *testing.T) {
 	task8Command(t, a, proto.MethodModels, nil)
 	a.C.Disconnected(nil)
 	tt.Frame()
-	if len(tt.Menu()) != 0 {
+	if len(menuItems(tt)) != 0 {
 		t.Fatal("menu stayed open after disconnect")
 	}
 }
@@ -298,8 +303,9 @@ func TestTask8ModelMenuClosesOnSessionSwitch(t *testing.T) {
 	task8Click(t, tt, "gpt-6-luna")
 	first := task8Command(t, a, proto.MethodModels, nil)
 	a.C.Current = &proto.Session{ID: "other", Account: "other-account", Model: "other-model", Mode: "ask"}
+	a.touch()
 	tt.Frame()
-	if len(tt.Menu()) != 0 {
+	if len(menuItems(tt)) != 0 {
 		t.Fatal("model menu stayed open for a different session")
 	}
 	task8Click(t, tt, "other-model")
@@ -342,10 +348,11 @@ func TestTask8ModelStates(t *testing.T) {
 		appearance := map[bool]string{false: "light", true: "dark"}[dark]
 		a := task8App()
 		a.C.Models = []proto.Model{{ID: "gpt-6-luna", Name: "Luna", Reasoning: false}}
+		a.touch()
 		tt := task8Tester(a, dark)
 		task8Click(t, tt, "gpt-6-luna")
 		cmd := task8Command(t, a, proto.MethodModels, nil)
-		if b, ok := tt.Access("推理强度"); !ok || !b.Disabled {
+		if b, ok := tt.AccessNamed("推理强度"); !ok || !b.Disabled {
 			t.Fatalf("known unsupported model effort: %+v, found %v", b, ok)
 		}
 		snapshot(t, tt, "t8-effort-disabled-"+appearance)
@@ -355,8 +362,9 @@ func TestTask8ModelStates(t *testing.T) {
 		tt.Key(0, ui.KeyEscape)
 		a.menu.modelsAccount, a.menu.modelsError = "chatgpt", ""
 		a.C.Current.Account = "another"
+		a.touch()
 		tt.Frame()
-		if b, _ := tt.Access("中"); b.Disabled {
+		if b, _ := tt.AccessNamed("中"); b.Disabled {
 			t.Fatal("another account inherited old model capabilities")
 		}
 	}
@@ -368,6 +376,7 @@ func TestTask8PhaseViews(t *testing.T) {
 			a := task8App()
 			a.C.Current, a.C.Entries = nil, nil
 			a.C.Phase = phase
+			a.touch()
 			tt := task8Tester(a, dark)
 			if !tt.HasText(phaseText(phase)) {
 				t.Fatalf("missing phase %q", phaseText(phase))
@@ -399,6 +408,7 @@ func TestMoveTo(t *testing.T) {
 
 	a = task8App()
 	a.C.Entries = nil
+	a.touch()
 	a.moveTo("/tmp/other")
 	task8Command(t, a, proto.MethodSessionCreate, nil)
 	var ref proto.SessionRef
@@ -413,6 +423,7 @@ func TestMoveTo(t *testing.T) {
 func TestSlashMenu(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{Skills: []proto.SkillInfo{{Name: "release", Description: "Cut a release"}}}, a.C.Current.Cwd
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/se")
 	tt.Frame()
@@ -426,6 +437,7 @@ func TestSlashMenu(t *testing.T) {
 		t.Fatalf("settings %v, draft %q", a.settingsOpen, a.draft)
 	}
 	a.settingsOpen = false
+	a.touch()
 	tt.Frame()
 	tt.Type("/rel")
 	tt.Frame()
@@ -440,6 +452,7 @@ func TestSlashMenu(t *testing.T) {
 func TestSlashMode(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{}, a.C.Current.Cwd
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/full")
 	tt.Frame()
@@ -456,6 +469,7 @@ func TestSlashUndo(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{}, a.C.Current.Cwd
 	a.C.Changes.Turns = []proto.ChangeTurn{{TurnSeq: 3, Files: []proto.ChangeFile{{Path: "a.go"}}}}
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/undo")
 	tt.Frame()
@@ -475,6 +489,7 @@ func TestSlashRewind(t *testing.T) {
 	a.C.Turns = []client.Turn{{Seq: 9, Done: true}}
 	a.C.Changes.Stale = false
 	a.C.Changes.Turns = []proto.ChangeTurn{{TurnSeq: 9, Files: []proto.ChangeFile{{Path: "a.go"}}}}
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/rewind")
 	tt.Frame()
@@ -503,6 +518,7 @@ func TestRewindDoubleEsc(t *testing.T) {
 	a := task8App()
 	a.C.Turns = []client.Turn{{Seq: 9, Done: true}}
 	a.C.Changes.Stale = false
+	a.touch()
 	tt := task8Tester(a, false)
 	if len(a.rewindPrompts()) == 0 {
 		t.Fatalf("no prompts, turns %d entries %d busy %v", len(a.C.Turns), len(a.C.Entries), a.C.Busy)
@@ -520,6 +536,7 @@ func TestRewindActionsWithoutCode(t *testing.T) {
 	a := task8App()
 	a.C.Turns = []client.Turn{{Seq: 9, Done: true}}
 	a.C.Changes.Stale = false
+	a.touch()
 	a.openRewindAt(9, "hello")
 	acts := a.rewindActions()
 	if len(acts) != 2 || acts[0].action != "conversation" || acts[1].action != "summarize" {
@@ -532,6 +549,7 @@ func TestSlashCompact(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{}, a.C.Current.Cwd
 	a.C.Entries = []*client.Entry{{Key: 1}}
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/compact")
 	tt.Frame()
@@ -547,6 +565,7 @@ func TestSlashCompact(t *testing.T) {
 func TestSlashCommand(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{Commands: []proto.CommandInfo{{Name: "ship", Body: "Release $ARGUMENTS now"}}}, a.C.Current.Cwd
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/sh")
 	tt.Frame()
@@ -566,6 +585,7 @@ func TestSlashCommand(t *testing.T) {
 func TestSlashMCPPrompt(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{Prompts: []proto.MCPPrompt{{Server: "echo", Name: "greet", Description: "Greet someone", Arguments: []string{"who"}}}}, a.C.Current.Cwd
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Type("/echo:")
 	tt.Frame()
@@ -583,6 +603,7 @@ func TestSlashForkAndExport(t *testing.T) {
 	a := task8App()
 	a.C.MCP, a.C.MCPFor = &proto.MCPList{}, a.C.Current.Cwd
 	a.C.Entries = append(a.C.Entries, &client.Entry{Key: 2, Role: client.Assistant, Text: "已修好", Done: true})
+	a.touch()
 	md := a.sessionMarkdown()
 	if !strings.Contains(md, "# ") || !strings.Contains(md, "## User") || !strings.Contains(md, "## Assistant\n\n已修好") {
 		t.Fatalf("markdown = %q", md)
@@ -601,6 +622,7 @@ func TestSlashForkAndExport(t *testing.T) {
 func TestModelPickerSearchFavoriteAndRecent(t *testing.T) {
 	a := task8App()
 	a.C.Settings = &proto.Settings{}
+	a.touch()
 	tt := task8Tester(a, false)
 
 	task8Click(t, tt, "gpt-6-luna")
@@ -622,11 +644,11 @@ func TestModelPickerSearchFavoriteAndRecent(t *testing.T) {
 	}
 
 	// 2. Hovering and pinning a model records it in FavoriteModels and displays Favorites section.
-	acc, ok := tt.Access("Claude Sonnet 4")
+	acc, ok := tt.AccessNamed("Claude Sonnet 4")
 	if !ok {
 		t.Fatal("missing Claude Sonnet 4 accessibility element")
 	}
-	tt.Move(acc.Bounds.X+acc.Bounds.W/2, acc.Bounds.Y+acc.Bounds.H/2)
+	tt.MoveTo(ui.Point{acc.Bounds.X + acc.Bounds.W/2, acc.Bounds.Y + acc.Bounds.H/2})
 	tt.Frame()
 	if err := tt.Click(locales.FavoriteModel()); err != nil {
 		t.Fatal(err)
@@ -638,6 +660,7 @@ func TestModelPickerSearchFavoriteAndRecent(t *testing.T) {
 
 	// Clear search query and verify Favorites section is shown.
 	a.menu.modelQuery = ""
+	a.touch()
 	tt.Frame()
 	if !tt.HasText(locales.FavoriteModels()) {
 		t.Fatalf("expected Favorites section header, texts=%q", tt.Texts())
@@ -662,6 +685,7 @@ func TestModelPickerHoverCascadeEffort(t *testing.T) {
 		a.C.Settings = &proto.Settings{}
 		a.C.Accounts[0].Quota = &proto.AccountQuota{RemainingPct: 74, ResetAt: a.now().Add(3 * time.Hour)}
 		a.C.LastInput = 40_000
+		a.touch()
 		tt := task8Tester(a, false)
 
 		task8Click(t, tt, "gpt-6-luna")
@@ -717,8 +741,8 @@ func TestModelPickerHoverCascadeEffort(t *testing.T) {
 		if !a.menu.modelMenu {
 			t.Fatal("expected model popover open")
 		}
-		tt.Move(1180, 120)
-		tt.ClickAt(1180, 120)
+		tt.MoveTo(ui.Point{1180, 120})
+		tt.ClickAt(ui.Point{1180, 120})
 		tt.Frame()
 		if a.menu.modelMenu {
 			t.Fatal("expected clicking empty space outside to dismiss model popover")
@@ -737,11 +761,11 @@ func TestModelPickerHoverCascadeEffort(t *testing.T) {
 		task8Models(a, cmd.ID, []proto.Model{{ID: "gpt-6-luna", Name: "GPT-6 Luna", Default: true, Reasoning: true}})
 		tt.Frame()
 
-		acc, ok := tt.Access("GPT-6 Luna")
+		acc, ok := tt.AccessNamed("GPT-6 Luna")
 		if !ok {
 			t.Fatal("missing GPT-6 Luna row")
 		}
-		tt.Move(acc.Bounds.X+acc.Bounds.W/2, acc.Bounds.Y+acc.Bounds.H/2)
+		tt.MoveTo(ui.Point{acc.Bounds.X + acc.Bounds.W/2, acc.Bounds.Y + acc.Bounds.H/2})
 		tt.Frame()
 
 		for _, want := range []string{"Models", "Reasoning effort", "Default", "Minimal", "Low", "Medium", "High", "Extra High"} {
@@ -756,12 +780,12 @@ func TestProjectRowMenuStaysOpenOnPointerLeave(t *testing.T) {
 	a := task8App()
 	tt := task8Tester(a, false)
 
-	siteAcc, ok := tt.Access("site")
+	siteAcc, ok := tt.AccessNamed("site")
 	if !ok {
 		t.Fatal("missing site project row")
 	}
 	// Hover the project row so the "..." action button appears.
-	tt.Move(siteAcc.Bounds.X+siteAcc.Bounds.W/2, siteAcc.Bounds.Y+siteAcc.Bounds.H/2)
+	tt.MoveTo(ui.Point{siteAcc.Bounds.X + siteAcc.Bounds.W/2, siteAcc.Bounds.Y + siteAcc.Bounds.H/2})
 	tt.Frame()
 
 	// Click the "..." button near the right end of the hovered project row.
@@ -769,19 +793,19 @@ func TestProjectRowMenuStaysOpenOnPointerLeave(t *testing.T) {
 	if !ok {
 		t.Fatal("missing project row ellipsis button")
 	}
-	tt.Move(moreAcc.X+moreAcc.W/2, moreAcc.Y+moreAcc.H/2)
-	tt.ClickAt(moreAcc.X+moreAcc.W/2, moreAcc.Y+moreAcc.H/2)
+	tt.MoveTo(ui.Point{moreAcc.X + moreAcc.W/2, moreAcc.Y + moreAcc.H/2})
+	tt.ClickAt(ui.Point{moreAcc.X + moreAcc.W/2, moreAcc.Y + moreAcc.H/2})
 	tt.Frame()
 	if !tt.HasText("在访达中显示") {
 		t.Fatalf("expected project menu open, texts=%q", tt.Texts())
 	}
 
 	// Move pointer down onto the menu item (leaving the project row): menu must stay open.
-	finderAcc, ok := tt.Access("在访达中显示")
+	finderAcc, ok := tt.AccessNamed("在访达中显示")
 	if !ok {
 		t.Fatal("missing 在访达中显示 menu item")
 	}
-	tt.Move(finderAcc.Bounds.X+finderAcc.Bounds.W/2, finderAcc.Bounds.Y+finderAcc.Bounds.H/2)
+	tt.MoveTo(ui.Point{finderAcc.Bounds.X + finderAcc.Bounds.W/2, finderAcc.Bounds.Y + finderAcc.Bounds.H/2})
 	tt.Frame()
 	if !tt.HasText("在访达中显示") || a.menu.projectMenu == "" {
 		t.Fatalf("project menu closed when moving pointer onto menu (projectMenu=%q), texts=%q", a.menu.projectMenu, tt.Texts())

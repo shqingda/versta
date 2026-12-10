@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -19,6 +20,7 @@ func TestSettings(t *testing.T) {
 		{ID: "deepseek", Provider: "deepseek", Name: "DeepSeek", Model: "deepseek-chat"},
 	}
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	sent := func(method string) json.RawMessage {
 		t.Helper()
 		for {
@@ -40,6 +42,7 @@ func TestSettings(t *testing.T) {
 	tt.Frame()
 	sent(proto.MethodSettings)
 	a.C.Settings = &proto.Settings{Mode: "auto"}
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("语言") || !tt.HasText("在程序坞图标上显示数字") || !tt.HasText("Stratum devel") {
 		t.Fatalf("not the general page: %q", tt.Texts())
@@ -76,7 +79,7 @@ func TestSettings(t *testing.T) {
 	if err := tt.Click("跟随系统"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("English"); err != nil {
+	if err := chooseMenu(tt, "English"); err != nil {
 		t.Fatal(err)
 	}
 	if a.locale.Chosen() != "en" {
@@ -84,11 +87,13 @@ func TestSettings(t *testing.T) {
 	}
 
 	a.settingsQuery = "沙盒"
+	a.touch()
 	tt.Frame()
 	if tt.HasText("快捷键") || !tt.HasText("权限") {
 		t.Fatalf("search: %q", tt.Texts())
 	}
 	a.settingsQuery = ""
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("权限"); err != nil {
 		t.Fatal(err)
@@ -167,7 +172,7 @@ func clickSwitch(t *testing.T, tt *ui.Tester, s string) {
 	if !ok {
 		t.Fatalf("no row %q", s)
 	}
-	tt.ClickAt(r.X-15+572-1-12-18, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{r.X - 15 + 572 - 1 - 12 - 18, r.Y + r.H/2})
 	tt.Frame()
 }
 
@@ -178,6 +183,7 @@ func TestSettingsEnglish(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.C.Settings = &proto.Settings{Mode: "auto"}
 	a.settingsOpen, a.settingsPage = true, "models"
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	tt.SetDark(true)
 	tt.Frame()
@@ -188,6 +194,7 @@ func TestSettingsEnglish(t *testing.T) {
 	}
 	snapshot(t, tt, "settings-en-dark")
 	a.settingsQuery = "沙盒"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("Permissions") || tt.HasText("Keyboard") {
 		t.Fatalf("a Chinese search in English: %q", tt.Texts())
@@ -201,9 +208,11 @@ func TestAppearanceAndAbout(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.C.Settings = &proto.Settings{}
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	a.openSettings()
 	a.C.Settings = &proto.Settings{}
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("外观"); err != nil {
 		t.Fatal(err)
@@ -247,6 +256,7 @@ func TestRoleModelEffort(t *testing.T) {
 	}
 	a.settingsOpen, a.settingsPage = true, "models"
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	tt.Frame()
 	if !tt.HasText("gpt-6-luna · 高") {
@@ -255,7 +265,7 @@ func TestRoleModelEffort(t *testing.T) {
 	if err := tt.Click("gpt-6-luna · 高"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("低"); err != nil {
+	if err := chooseMenu(tt, "低"); err != nil {
 		t.Fatal(err)
 	}
 	var saved proto.Settings
@@ -281,9 +291,11 @@ func TestThemeStudioPersistence(t *testing.T) {
 	a.C.Busy, a.C.Approvals = false, nil
 	a.C.Settings = &proto.Settings{}
 	a.out = make(chan []proto.Command, 16)
+	a.touch()
 	tt := ui.NewTester(a.View, 1120, 800)
 	a.openSettings()
 	a.settingsPage = "appearance"
+	a.touch()
 	tt.SetDark(true)
 	tt.Frame()
 
@@ -298,7 +310,7 @@ func TestThemeStudioPersistence(t *testing.T) {
 	if !ok1 || !ok2 {
 		t.Fatalf("missing PureBlack row: label=%v note=%v", ok1, ok2)
 	}
-	tt.ClickAt(pbLabel.X-15+572-1-12-18, (pbLabel.Y+pbNote.Y+pbNote.H)/2)
+	tt.ClickAt(ui.Point{pbLabel.X - 15 + 572 - 1 - 12 - 18, (pbLabel.Y + pbNote.Y + pbNote.H) / 2})
 	tt.Frame()
 
 	var saved proto.Settings
@@ -319,7 +331,7 @@ func TestThemeStudioPersistence(t *testing.T) {
 	}
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	if a.p == nil || a.p.Surface != (ui.RGB(0, 0, 0)) {
+	if a.p == nil || a.p.Surface != (style.RGB(0, 0, 0)) {
 		t.Fatalf("expected PureBlack Surface=#000000, got %+v", a.p.Surface)
 	}
 }

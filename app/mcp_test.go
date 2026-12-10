@@ -80,6 +80,7 @@ func TestMCPAndSkillsManageUI(t *testing.T) {
 	tt.Frame()
 	a.mcpUI.mcpName = "docs"
 	a.mcpUI.mcpTarget = "https://docs.example.com/mcp"
+	a.touch()
 	tt.Frame()
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)

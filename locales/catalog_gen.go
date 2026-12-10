@@ -36,7 +36,9 @@ func In(locale string) Messages { return Messages{locale} }
 
 // Cancel says "取消"
 // in the language the app shows.
-func Cancel() string { return In(i18n.Locale()).Cancel() }
+func Cancel() string {
+	return i18n.Say(func(l string) string { return In(l).Cancel() })
+}
 
 // Cancel says "取消"
 // in the language of msgs.
@@ -46,7 +48,9 @@ func (msgs Messages) Cancel() string {
 
 // Ok says "知道了"
 // in the language the app shows.
-func Ok() string { return In(i18n.Locale()).Ok() }
+func Ok() string {
+	return i18n.Say(func(l string) string { return In(l).Ok() })
+}
 
 // Ok says "知道了"
 // in the language of msgs.
@@ -56,7 +60,9 @@ func (msgs Messages) Ok() string {
 
 // Save says "保存"
 // in the language the app shows.
-func Save() string { return In(i18n.Locale()).Save() }
+func Save() string {
+	return i18n.Say(func(l string) string { return In(l).Save() })
+}
 
 // Save says "保存"
 // in the language of msgs.
@@ -66,7 +72,9 @@ func (msgs Messages) Save() string {
 
 // Open says "打开"
 // in the language the app shows.
-func Open() string { return In(i18n.Locale()).Open() }
+func Open() string {
+	return i18n.Say(func(l string) string { return In(l).Open() })
+}
 
 // Open says "打开"
 // in the language of msgs.
@@ -76,7 +84,9 @@ func (msgs Messages) Open() string {
 
 // Close says "关闭"
 // in the language the app shows.
-func Close() string { return In(i18n.Locale()).Close() }
+func Close() string {
+	return i18n.Say(func(l string) string { return In(l).Close() })
+}
 
 // Close says "关闭"
 // in the language of msgs.
@@ -86,7 +96,9 @@ func (msgs Messages) Close() string {
 
 // Select says "选择"
 // in the language the app shows.
-func Select() string { return In(i18n.Locale()).Select() }
+func Select() string {
+	return i18n.Say(func(l string) string { return In(l).Select() })
+}
 
 // Select says "选择"
 // in the language of msgs.
@@ -96,7 +108,9 @@ func (msgs Messages) Select() string {
 
 // Copy says "复制"
 // in the language the app shows.
-func Copy() string { return In(i18n.Locale()).Copy() }
+func Copy() string {
+	return i18n.Say(func(l string) string { return In(l).Copy() })
+}
 
 // Copy says "复制"
 // in the language of msgs.
@@ -106,7 +120,9 @@ func (msgs Messages) Copy() string {
 
 // CopyCode says "复制代码"
 // in the language the app shows.
-func CopyCode() string { return In(i18n.Locale()).CopyCode() }
+func CopyCode() string {
+	return i18n.Say(func(l string) string { return In(l).CopyCode() })
+}
 
 // CopyCode says "复制代码"
 // in the language of msgs.
@@ -116,7 +132,9 @@ func (msgs Messages) CopyCode() string {
 
 // Retry says "重试"
 // in the language the app shows.
-func Retry() string { return In(i18n.Locale()).Retry() }
+func Retry() string {
+	return i18n.Say(func(l string) string { return In(l).Retry() })
+}
 
 // Retry says "重试"
 // in the language of msgs.
@@ -126,7 +144,9 @@ func (msgs Messages) Retry() string {
 
 // Search says "搜索"
 // in the language the app shows.
-func Search() string { return In(i18n.Locale()).Search() }
+func Search() string {
+	return i18n.Say(func(l string) string { return In(l).Search() })
+}
 
 // Search says "搜索"
 // in the language of msgs.
@@ -136,7 +156,9 @@ func (msgs Messages) Search() string {
 
 // FindInSession says "在会话中查找"
 // in the language the app shows.
-func FindInSession() string { return In(i18n.Locale()).FindInSession() }
+func FindInSession() string {
+	return i18n.Say(func(l string) string { return In(l).FindInSession() })
+}
 
 // FindInSession says "在会话中查找"
 // in the language of msgs.
@@ -146,7 +168,9 @@ func (msgs Messages) FindInSession() string {
 
 // FindPrevious says "上一个"
 // in the language the app shows.
-func FindPrevious() string { return In(i18n.Locale()).FindPrevious() }
+func FindPrevious() string {
+	return i18n.Say(func(l string) string { return In(l).FindPrevious() })
+}
 
 // FindPrevious says "上一个"
 // in the language of msgs.
@@ -156,7 +180,9 @@ func (msgs Messages) FindPrevious() string {
 
 // FindNext says "下一个"
 // in the language the app shows.
-func FindNext() string { return In(i18n.Locale()).FindNext() }
+func FindNext() string {
+	return i18n.Say(func(l string) string { return In(l).FindNext() })
+}
 
 // FindNext says "下一个"
 // in the language of msgs.
@@ -166,7 +192,9 @@ func (msgs Messages) FindNext() string {
 
 // CloseFind says "关闭查找"
 // in the language the app shows.
-func CloseFind() string { return In(i18n.Locale()).CloseFind() }
+func CloseFind() string {
+	return i18n.Say(func(l string) string { return In(l).CloseFind() })
+}
 
 // CloseFind says "关闭查找"
 // in the language of msgs.
@@ -176,7 +204,9 @@ func (msgs Messages) CloseFind() string {
 
 // CopyReply says "复制"
 // in the language the app shows.
-func CopyReply() string { return In(i18n.Locale()).CopyReply() }
+func CopyReply() string {
+	return i18n.Say(func(l string) string { return In(l).CopyReply() })
+}
 
 // CopyReply says "复制"
 // in the language of msgs.
@@ -186,7 +216,9 @@ func (msgs Messages) CopyReply() string {
 
 // CopyMarkdown says "复制为 Markdown"
 // in the language the app shows.
-func CopyMarkdown() string { return In(i18n.Locale()).CopyMarkdown() }
+func CopyMarkdown() string {
+	return i18n.Say(func(l string) string { return In(l).CopyMarkdown() })
+}
 
 // CopyMarkdown says "复制为 Markdown"
 // in the language of msgs.
@@ -196,7 +228,9 @@ func (msgs Messages) CopyMarkdown() string {
 
 // Stop says "停止"
 // in the language the app shows.
-func Stop() string { return In(i18n.Locale()).Stop() }
+func Stop() string {
+	return i18n.Say(func(l string) string { return In(l).Stop() })
+}
 
 // Stop says "停止"
 // in the language of msgs.
@@ -206,7 +240,9 @@ func (msgs Messages) Stop() string {
 
 // StopEsc says "停止（esc）"
 // in the language the app shows.
-func StopEsc() string { return In(i18n.Locale()).StopEsc() }
+func StopEsc() string {
+	return i18n.Say(func(l string) string { return In(l).StopEsc() })
+}
 
 // StopEsc says "停止（esc）"
 // in the language of msgs.
@@ -216,7 +252,9 @@ func (msgs Messages) StopEsc() string {
 
 // Send says "发送"
 // in the language the app shows.
-func Send() string { return In(i18n.Locale()).Send() }
+func Send() string {
+	return i18n.Say(func(l string) string { return In(l).Send() })
+}
 
 // Send says "发送"
 // in the language of msgs.
@@ -226,7 +264,9 @@ func (msgs Messages) Send() string {
 
 // Undo says "撤销"
 // in the language the app shows.
-func Undo() string { return In(i18n.Locale()).Undo() }
+func Undo() string {
+	return i18n.Say(func(l string) string { return In(l).Undo() })
+}
 
 // Undo says "撤销"
 // in the language of msgs.
@@ -236,7 +276,9 @@ func (msgs Messages) Undo() string {
 
 // Rewind says "回退"
 // in the language the app shows.
-func Rewind() string { return In(i18n.Locale()).Rewind() }
+func Rewind() string {
+	return i18n.Say(func(l string) string { return In(l).Rewind() })
+}
 
 // Rewind says "回退"
 // in the language of msgs.
@@ -246,7 +288,9 @@ func (msgs Messages) Rewind() string {
 
 // RewindCodeAndChat says "恢复代码和对话"
 // in the language the app shows.
-func RewindCodeAndChat() string { return In(i18n.Locale()).RewindCodeAndChat() }
+func RewindCodeAndChat() string {
+	return i18n.Say(func(l string) string { return In(l).RewindCodeAndChat() })
+}
 
 // RewindCodeAndChat says "恢复代码和对话"
 // in the language of msgs.
@@ -256,7 +300,9 @@ func (msgs Messages) RewindCodeAndChat() string {
 
 // RewindChat says "只恢复对话"
 // in the language the app shows.
-func RewindChat() string { return In(i18n.Locale()).RewindChat() }
+func RewindChat() string {
+	return i18n.Say(func(l string) string { return In(l).RewindChat() })
+}
 
 // RewindChat says "只恢复对话"
 // in the language of msgs.
@@ -266,7 +312,9 @@ func (msgs Messages) RewindChat() string {
 
 // RewindCode says "只恢复代码"
 // in the language the app shows.
-func RewindCode() string { return In(i18n.Locale()).RewindCode() }
+func RewindCode() string {
+	return i18n.Say(func(l string) string { return In(l).RewindCode() })
+}
 
 // RewindCode says "只恢复代码"
 // in the language of msgs.
@@ -276,7 +324,9 @@ func (msgs Messages) RewindCode() string {
 
 // RewindSummarize says "从这里起做摘要"
 // in the language the app shows.
-func RewindSummarize() string { return In(i18n.Locale()).RewindSummarize() }
+func RewindSummarize() string {
+	return i18n.Say(func(l string) string { return In(l).RewindSummarize() })
+}
 
 // RewindSummarize says "从这里起做摘要"
 // in the language of msgs.
@@ -286,7 +336,9 @@ func (msgs Messages) RewindSummarize() string {
 
 // RewindSummarizeBefore says "摘要到这里"
 // in the language the app shows.
-func RewindSummarizeBefore() string { return In(i18n.Locale()).RewindSummarizeBefore() }
+func RewindSummarizeBefore() string {
+	return i18n.Say(func(l string) string { return In(l).RewindSummarizeBefore() })
+}
 
 // RewindSummarizeBefore says "摘要到这里"
 // in the language of msgs.
@@ -296,7 +348,9 @@ func (msgs Messages) RewindSummarizeBefore() string {
 
 // RewindTo says "回退到这里"
 // in the language the app shows.
-func RewindTo() string { return In(i18n.Locale()).RewindTo() }
+func RewindTo() string {
+	return i18n.Say(func(l string) string { return In(l).RewindTo() })
+}
 
 // RewindTo says "回退到这里"
 // in the language of msgs.
@@ -306,7 +360,9 @@ func (msgs Messages) RewindTo() string {
 
 // EditAndResend says "编辑并重发"
 // in the language the app shows.
-func EditAndResend() string { return In(i18n.Locale()).EditAndResend() }
+func EditAndResend() string {
+	return i18n.Say(func(l string) string { return In(l).EditAndResend() })
+}
 
 // EditAndResend says "编辑并重发"
 // in the language of msgs.
@@ -316,7 +372,9 @@ func (msgs Messages) EditAndResend() string {
 
 // RewindShell says "终端命令造成的改动回不去"
 // in the language the app shows.
-func RewindShell() string { return In(i18n.Locale()).RewindShell() }
+func RewindShell() string {
+	return i18n.Say(func(l string) string { return In(l).RewindShell() })
+}
 
 // RewindShell says "终端命令造成的改动回不去"
 // in the language of msgs.
@@ -326,7 +384,9 @@ func (msgs Messages) RewindShell() string {
 
 // RewindEmpty says "还没有可以回退的消息"
 // in the language the app shows.
-func RewindEmpty() string { return In(i18n.Locale()).RewindEmpty() }
+func RewindEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).RewindEmpty() })
+}
 
 // RewindEmpty says "还没有可以回退的消息"
 // in the language of msgs.
@@ -336,7 +396,9 @@ func (msgs Messages) RewindEmpty() string {
 
 // RewindConflict says "这些文件和记录对不上，对话留在原地：{paths}"
 // in the language the app shows.
-func RewindConflict(paths string) string { return In(i18n.Locale()).RewindConflict(paths) }
+func RewindConflict(paths string) string {
+	return i18n.Say(func(l string) string { return In(l).RewindConflict(paths) })
+}
 
 // RewindConflict says "这些文件和记录对不上，对话留在原地：{paths}"
 // in the language of msgs.
@@ -346,7 +408,9 @@ func (msgs Messages) RewindConflict(paths string) string {
 
 // Rename says "改名"
 // in the language the app shows.
-func Rename() string { return In(i18n.Locale()).Rename() }
+func Rename() string {
+	return i18n.Say(func(l string) string { return In(l).Rename() })
+}
 
 // Rename says "改名"
 // in the language of msgs.
@@ -356,7 +420,9 @@ func (msgs Messages) Rename() string {
 
 // MarkUnread says "标为未读"
 // in the language the app shows.
-func MarkUnread() string { return In(i18n.Locale()).MarkUnread() }
+func MarkUnread() string {
+	return i18n.Say(func(l string) string { return In(l).MarkUnread() })
+}
 
 // MarkUnread says "标为未读"
 // in the language of msgs.
@@ -366,7 +432,9 @@ func (msgs Messages) MarkUnread() string {
 
 // MarkRead says "标为已读"
 // in the language the app shows.
-func MarkRead() string { return In(i18n.Locale()).MarkRead() }
+func MarkRead() string {
+	return i18n.Say(func(l string) string { return In(l).MarkRead() })
+}
 
 // MarkRead says "标为已读"
 // in the language of msgs.
@@ -376,7 +444,9 @@ func (msgs Messages) MarkRead() string {
 
 // Pin says "置顶"
 // in the language the app shows.
-func Pin() string { return In(i18n.Locale()).Pin() }
+func Pin() string {
+	return i18n.Say(func(l string) string { return In(l).Pin() })
+}
 
 // Pin says "置顶"
 // in the language of msgs.
@@ -386,7 +456,9 @@ func (msgs Messages) Pin() string {
 
 // Unpin says "取消置顶"
 // in the language the app shows.
-func Unpin() string { return In(i18n.Locale()).Unpin() }
+func Unpin() string {
+	return i18n.Say(func(l string) string { return In(l).Unpin() })
+}
 
 // Unpin says "取消置顶"
 // in the language of msgs.
@@ -396,7 +468,9 @@ func (msgs Messages) Unpin() string {
 
 // Pinned says "置顶"
 // in the language the app shows.
-func Pinned() string { return In(i18n.Locale()).Pinned() }
+func Pinned() string {
+	return i18n.Say(func(l string) string { return In(l).Pinned() })
+}
 
 // Pinned says "置顶"
 // in the language of msgs.
@@ -406,7 +480,9 @@ func (msgs Messages) Pinned() string {
 
 // Archive says "归档"
 // in the language the app shows.
-func Archive() string { return In(i18n.Locale()).Archive() }
+func Archive() string {
+	return i18n.Say(func(l string) string { return In(l).Archive() })
+}
 
 // Archive says "归档"
 // in the language of msgs.
@@ -416,7 +492,9 @@ func (msgs Messages) Archive() string {
 
 // Unarchive says "取消归档"
 // in the language the app shows.
-func Unarchive() string { return In(i18n.Locale()).Unarchive() }
+func Unarchive() string {
+	return i18n.Say(func(l string) string { return In(l).Unarchive() })
+}
 
 // Unarchive says "取消归档"
 // in the language of msgs.
@@ -426,7 +504,9 @@ func (msgs Messages) Unarchive() string {
 
 // Archived says "已归档"
 // in the language the app shows.
-func Archived() string { return In(i18n.Locale()).Archived() }
+func Archived() string {
+	return i18n.Say(func(l string) string { return In(l).Archived() })
+}
 
 // Archived says "已归档"
 // in the language of msgs.
@@ -436,7 +516,9 @@ func (msgs Messages) Archived() string {
 
 // ArchivedSession says "已归档「{title}」"
 // in the language the app shows.
-func ArchivedSession(title string) string { return In(i18n.Locale()).ArchivedSession(title) }
+func ArchivedSession(title string) string {
+	return i18n.Say(func(l string) string { return In(l).ArchivedSession(title) })
+}
 
 // ArchivedSession says "已归档「{title}」"
 // in the language of msgs.
@@ -446,7 +528,9 @@ func (msgs Messages) ArchivedSession(title string) string {
 
 // DeleteSession says "删除…"
 // in the language the app shows.
-func DeleteSession() string { return In(i18n.Locale()).DeleteSession() }
+func DeleteSession() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteSession() })
+}
 
 // DeleteSession says "删除…"
 // in the language of msgs.
@@ -456,7 +540,9 @@ func (msgs Messages) DeleteSession() string {
 
 // RemoveProject says "从边栏移除项目"
 // in the language the app shows.
-func RemoveProject() string { return In(i18n.Locale()).RemoveProject() }
+func RemoveProject() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveProject() })
+}
 
 // RemoveProject says "从边栏移除项目"
 // in the language of msgs.
@@ -466,7 +552,9 @@ func (msgs Messages) RemoveProject() string {
 
 // RevealInFinder says "在访达中显示"
 // in the language the app shows.
-func RevealInFinder() string { return In(i18n.Locale()).RevealInFinder() }
+func RevealInFinder() string {
+	return i18n.Say(func(l string) string { return In(l).RevealInFinder() })
+}
 
 // RevealInFinder says "在访达中显示"
 // in the language of msgs.
@@ -476,7 +564,9 @@ func (msgs Messages) RevealInFinder() string {
 
 // Delete says "删除"
 // in the language the app shows.
-func Delete() string { return In(i18n.Locale()).Delete() }
+func Delete() string {
+	return i18n.Say(func(l string) string { return In(l).Delete() })
+}
 
 // Delete says "删除"
 // in the language of msgs.
@@ -486,7 +576,9 @@ func (msgs Messages) Delete() string {
 
 // DeleteTitle says "删除「{title}」？"
 // in the language the app shows.
-func DeleteTitle(title string) string { return In(i18n.Locale()).DeleteTitle(title) }
+func DeleteTitle(title string) string {
+	return i18n.Say(func(l string) string { return In(l).DeleteTitle(title) })
+}
 
 // DeleteTitle says "删除「{title}」？"
 // in the language of msgs.
@@ -496,7 +588,9 @@ func (msgs Messages) DeleteTitle(title string) string {
 
 // RemoveProjectTitle says "移除「{name}」？"
 // in the language the app shows.
-func RemoveProjectTitle(name string) string { return In(i18n.Locale()).RemoveProjectTitle(name) }
+func RemoveProjectTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).RemoveProjectTitle(name) })
+}
 
 // RemoveProjectTitle says "移除「{name}」？"
 // in the language of msgs.
@@ -506,7 +600,9 @@ func (msgs Messages) RemoveProjectTitle(name string) string {
 
 // RemoveProjectBody says "它的 {count} …"
 // in the language the app shows.
-func RemoveProjectBody(count int) string { return In(i18n.Locale()).RemoveProjectBody(count) }
+func RemoveProjectBody(count int) string {
+	return i18n.Say(func(l string) string { return In(l).RemoveProjectBody(count) })
+}
 
 // RemoveProjectBody says "它的 {count} …"
 // in the language of msgs.
@@ -516,7 +612,9 @@ func (msgs Messages) RemoveProjectBody(count int) string {
 
 // DeleteBody says "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。"
 // in the language the app shows.
-func DeleteBody() string { return In(i18n.Locale()).DeleteBody() }
+func DeleteBody() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteBody() })
+}
 
 // DeleteBody says "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。"
 // in the language of msgs.
@@ -526,7 +624,9 @@ func (msgs Messages) DeleteBody() string {
 
 // NextWaiting says "下一个等你的会话"
 // in the language the app shows.
-func NextWaiting() string { return In(i18n.Locale()).NextWaiting() }
+func NextWaiting() string {
+	return i18n.Say(func(l string) string { return In(l).NextWaiting() })
+}
 
 // NextWaiting says "下一个等你的会话"
 // in the language of msgs.
@@ -536,7 +636,9 @@ func (msgs Messages) NextWaiting() string {
 
 // Redo says "重做"
 // in the language the app shows.
-func Redo() string { return In(i18n.Locale()).Redo() }
+func Redo() string {
+	return i18n.Say(func(l string) string { return In(l).Redo() })
+}
 
 // Redo says "重做"
 // in the language of msgs.
@@ -546,7 +648,9 @@ func (msgs Messages) Redo() string {
 
 // Allow says "允许"
 // in the language the app shows.
-func Allow() string { return In(i18n.Locale()).Allow() }
+func Allow() string {
+	return i18n.Say(func(l string) string { return In(l).Allow() })
+}
 
 // Allow says "允许"
 // in the language of msgs.
@@ -556,7 +660,9 @@ func (msgs Messages) Allow() string {
 
 // AllowForSession says "本会话都允许"
 // in the language the app shows.
-func AllowForSession() string { return In(i18n.Locale()).AllowForSession() }
+func AllowForSession() string {
+	return i18n.Say(func(l string) string { return In(l).AllowForSession() })
+}
 
 // AllowForSession says "本会话都允许"
 // in the language of msgs.
@@ -566,7 +672,9 @@ func (msgs Messages) AllowForSession() string {
 
 // Deny says "拒绝"
 // in the language the app shows.
-func Deny() string { return In(i18n.Locale()).Deny() }
+func Deny() string {
+	return i18n.Say(func(l string) string { return In(l).Deny() })
+}
 
 // Deny says "拒绝"
 // in the language of msgs.
@@ -576,7 +684,9 @@ func (msgs Messages) Deny() string {
 
 // AllowAlways says "总是允许"
 // in the language the app shows.
-func AllowAlways() string { return In(i18n.Locale()).AllowAlways() }
+func AllowAlways() string {
+	return i18n.Say(func(l string) string { return In(l).AllowAlways() })
+}
 
 // AllowAlways says "总是允许"
 // in the language of msgs.
@@ -586,7 +696,9 @@ func (msgs Messages) AllowAlways() string {
 
 // EditCommand says "改命令"
 // in the language the app shows.
-func EditCommand() string { return In(i18n.Locale()).EditCommand() }
+func EditCommand() string {
+	return i18n.Say(func(l string) string { return In(l).EditCommand() })
+}
 
 // EditCommand says "改命令"
 // in the language of msgs.
@@ -596,7 +708,9 @@ func (msgs Messages) EditCommand() string {
 
 // EditCommandHint says "改好后运行的是改过的命令"
 // in the language the app shows.
-func EditCommandHint() string { return In(i18n.Locale()).EditCommandHint() }
+func EditCommandHint() string {
+	return i18n.Say(func(l string) string { return In(l).EditCommandHint() })
+}
 
 // EditCommandHint says "改好后运行的是改过的命令"
 // in the language of msgs.
@@ -606,7 +720,9 @@ func (msgs Messages) EditCommandHint() string {
 
 // RunIt says "运行"
 // in the language the app shows.
-func RunIt() string { return In(i18n.Locale()).RunIt() }
+func RunIt() string {
+	return i18n.Say(func(l string) string { return In(l).RunIt() })
+}
 
 // RunIt says "运行"
 // in the language of msgs.
@@ -616,7 +732,9 @@ func (msgs Messages) RunIt() string {
 
 // RuleScope says "放行：{what}"
 // in the language the app shows.
-func RuleScope(what string) string { return In(i18n.Locale()).RuleScope(what) }
+func RuleScope(what string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleScope(what) })
+}
 
 // RuleScope says "放行：{what}"
 // in the language of msgs.
@@ -626,7 +744,9 @@ func (msgs Messages) RuleScope(what string) string {
 
 // RuleCommands says "以 {prefix} 开头的命令"
 // in the language the app shows.
-func RuleCommands(prefix string) string { return In(i18n.Locale()).RuleCommands(prefix) }
+func RuleCommands(prefix string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleCommands(prefix) })
+}
 
 // RuleCommands says "以 {prefix} 开头的命令"
 // in the language of msgs.
@@ -636,7 +756,9 @@ func (msgs Messages) RuleCommands(prefix string) string {
 
 // RuleTool says "所有「{tool}」"
 // in the language the app shows.
-func RuleTool(tool string) string { return In(i18n.Locale()).RuleTool(tool) }
+func RuleTool(tool string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleTool(tool) })
+}
 
 // RuleTool says "所有「{tool}」"
 // in the language of msgs.
@@ -646,7 +768,9 @@ func (msgs Messages) RuleTool(tool string) string {
 
 // RuleOutside says "（沙箱外）"
 // in the language the app shows.
-func RuleOutside() string { return In(i18n.Locale()).RuleOutside() }
+func RuleOutside() string {
+	return i18n.Say(func(l string) string { return In(l).RuleOutside() })
+}
 
 // RuleOutside says "（沙箱外）"
 // in the language of msgs.
@@ -656,7 +780,9 @@ func (msgs Messages) RuleOutside() string {
 
 // ComposerDenyPlaceholder says "写下意见，⏎ 拒绝这一步并告诉它为什么"
 // in the language the app shows.
-func ComposerDenyPlaceholder() string { return In(i18n.Locale()).ComposerDenyPlaceholder() }
+func ComposerDenyPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerDenyPlaceholder() })
+}
 
 // ComposerDenyPlaceholder says "写下意见，⏎ 拒绝这一步并告诉它为什么"
 // in the language of msgs.
@@ -666,7 +792,9 @@ func (msgs Messages) ComposerDenyPlaceholder() string {
 
 // AlwaysAllowed says "总是允许的"
 // in the language the app shows.
-func AlwaysAllowed() string { return In(i18n.Locale()).AlwaysAllowed() }
+func AlwaysAllowed() string {
+	return i18n.Say(func(l string) string { return In(l).AlwaysAllowed() })
+}
 
 // AlwaysAllowed says "总是允许的"
 // in the language of msgs.
@@ -676,7 +804,9 @@ func (msgs Messages) AlwaysAllowed() string {
 
 // NoRules says "还没有。审批时点「总是允许」会存在这里。"
 // in the language the app shows.
-func NoRules() string { return In(i18n.Locale()).NoRules() }
+func NoRules() string {
+	return i18n.Say(func(l string) string { return In(l).NoRules() })
+}
 
 // NoRules says "还没有。审批时点「总是允许」会存在这里。"
 // in the language of msgs.
@@ -686,7 +816,9 @@ func (msgs Messages) NoRules() string {
 
 // RemoveRule says "移除 {what}"
 // in the language the app shows.
-func RemoveRule(what string) string { return In(i18n.Locale()).RemoveRule(what) }
+func RemoveRule(what string) string {
+	return i18n.Say(func(l string) string { return In(l).RemoveRule(what) })
+}
 
 // RemoveRule says "移除 {what}"
 // in the language of msgs.
@@ -696,7 +828,9 @@ func (msgs Messages) RemoveRule(what string) string {
 
 // Skip says "跳过"
 // in the language the app shows.
-func Skip() string { return In(i18n.Locale()).Skip() }
+func Skip() string {
+	return i18n.Say(func(l string) string { return In(l).Skip() })
+}
 
 // Skip says "跳过"
 // in the language of msgs.
@@ -706,7 +840,9 @@ func (msgs Messages) Skip() string {
 
 // Enable says "启用"
 // in the language the app shows.
-func Enable() string { return In(i18n.Locale()).Enable() }
+func Enable() string {
+	return i18n.Say(func(l string) string { return In(l).Enable() })
+}
 
 // Enable says "启用"
 // in the language of msgs.
@@ -716,7 +852,9 @@ func (msgs Messages) Enable() string {
 
 // Disable says "停用"
 // in the language the app shows.
-func Disable() string { return In(i18n.Locale()).Disable() }
+func Disable() string {
+	return i18n.Say(func(l string) string { return In(l).Disable() })
+}
 
 // Disable says "停用"
 // in the language of msgs.
@@ -726,7 +864,9 @@ func (msgs Messages) Disable() string {
 
 // Loading says "加载中…"
 // in the language the app shows.
-func Loading() string { return In(i18n.Locale()).Loading() }
+func Loading() string {
+	return i18n.Say(func(l string) string { return In(l).Loading() })
+}
 
 // Loading says "加载中…"
 // in the language of msgs.
@@ -736,7 +876,9 @@ func (msgs Messages) Loading() string {
 
 // Reading says "正在读取…"
 // in the language the app shows.
-func Reading() string { return In(i18n.Locale()).Reading() }
+func Reading() string {
+	return i18n.Say(func(l string) string { return In(l).Reading() })
+}
 
 // Reading says "正在读取…"
 // in the language of msgs.
@@ -746,7 +888,9 @@ func (msgs Messages) Reading() string {
 
 // Connecting says "连接中"
 // in the language the app shows.
-func Connecting() string { return In(i18n.Locale()).Connecting() }
+func Connecting() string {
+	return i18n.Say(func(l string) string { return In(l).Connecting() })
+}
 
 // Connecting says "连接中"
 // in the language of msgs.
@@ -756,7 +900,9 @@ func (msgs Messages) Connecting() string {
 
 // ListSeparator says "、"
 // in the language the app shows.
-func ListSeparator() string { return In(i18n.Locale()).ListSeparator() }
+func ListSeparator() string {
+	return i18n.Say(func(l string) string { return In(l).ListSeparator() })
+}
 
 // ListSeparator says "、"
 // in the language of msgs.
@@ -766,7 +912,9 @@ func (msgs Messages) ListSeparator() string {
 
 // ClauseSeparator says "，"
 // in the language the app shows.
-func ClauseSeparator() string { return In(i18n.Locale()).ClauseSeparator() }
+func ClauseSeparator() string {
+	return i18n.Say(func(l string) string { return In(l).ClauseSeparator() })
+}
 
 // ClauseSeparator says "，"
 // in the language of msgs.
@@ -776,7 +924,9 @@ func (msgs Messages) ClauseSeparator() string {
 
 // Settings says "设置"
 // in the language the app shows.
-func Settings() string { return In(i18n.Locale()).Settings() }
+func Settings() string {
+	return i18n.Say(func(l string) string { return In(l).Settings() })
+}
 
 // Settings says "设置"
 // in the language of msgs.
@@ -786,7 +936,9 @@ func (msgs Messages) Settings() string {
 
 // SettingsMenu says "设置…"
 // in the language the app shows.
-func SettingsMenu() string { return In(i18n.Locale()).SettingsMenu() }
+func SettingsMenu() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsMenu() })
+}
 
 // SettingsMenu says "设置…"
 // in the language of msgs.
@@ -797,7 +949,7 @@ func (msgs Messages) SettingsMenu() string {
 // AccountQuota says "{name}，{quota}"
 // in the language the app shows.
 func AccountQuota(name string, quota string) string {
-	return In(i18n.Locale()).AccountQuota(name, quota)
+	return i18n.Say(func(l string) string { return In(l).AccountQuota(name, quota) })
 }
 
 // AccountQuota says "{name}，{quota}"
@@ -808,7 +960,9 @@ func (msgs Messages) AccountQuota(name string, quota string) string {
 
 // NewSession says "新会话"
 // in the language the app shows.
-func NewSession() string { return In(i18n.Locale()).NewSession() }
+func NewSession() string {
+	return i18n.Say(func(l string) string { return In(l).NewSession() })
+}
 
 // NewSession says "新会话"
 // in the language of msgs.
@@ -818,7 +972,9 @@ func (msgs Messages) NewSession() string {
 
 // Sessions says "会话"
 // in the language the app shows.
-func Sessions() string { return In(i18n.Locale()).Sessions() }
+func Sessions() string {
+	return i18n.Say(func(l string) string { return In(l).Sessions() })
+}
 
 // Sessions says "会话"
 // in the language of msgs.
@@ -828,7 +984,9 @@ func (msgs Messages) Sessions() string {
 
 // Actions says "操作"
 // in the language the app shows.
-func Actions() string { return In(i18n.Locale()).Actions() }
+func Actions() string {
+	return i18n.Say(func(l string) string { return In(l).Actions() })
+}
 
 // Actions says "操作"
 // in the language of msgs.
@@ -838,7 +996,9 @@ func (msgs Messages) Actions() string {
 
 // PaletteMessages says "消息"
 // in the language the app shows.
-func PaletteMessages() string { return In(i18n.Locale()).PaletteMessages() }
+func PaletteMessages() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteMessages() })
+}
 
 // PaletteMessages says "消息"
 // in the language of msgs.
@@ -848,7 +1008,9 @@ func (msgs Messages) PaletteMessages() string {
 
 // Subscription says "订阅"
 // in the language the app shows.
-func Subscription() string { return In(i18n.Locale()).Subscription() }
+func Subscription() string {
+	return i18n.Say(func(l string) string { return In(l).Subscription() })
+}
 
 // Subscription says "订阅"
 // in the language of msgs.
@@ -858,7 +1020,9 @@ func (msgs Messages) Subscription() string {
 
 // ApiKey says "API 密钥"
 // in the language the app shows.
-func ApiKey() string { return In(i18n.Locale()).ApiKey() }
+func ApiKey() string {
+	return i18n.Say(func(l string) string { return In(l).ApiKey() })
+}
 
 // ApiKey says "API 密钥"
 // in the language of msgs.
@@ -868,7 +1032,9 @@ func (msgs Messages) ApiKey() string {
 
 // ItemActions says "{name} 的操作"
 // in the language the app shows.
-func ItemActions(name string) string { return In(i18n.Locale()).ItemActions(name) }
+func ItemActions(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ItemActions(name) })
+}
 
 // ItemActions says "{name} 的操作"
 // in the language of msgs.
@@ -878,7 +1044,9 @@ func (msgs Messages) ItemActions(name string) string {
 
 // Project says "项目"
 // in the language the app shows.
-func Project() string { return In(i18n.Locale()).Project() }
+func Project() string {
+	return i18n.Say(func(l string) string { return In(l).Project() })
+}
 
 // Project says "项目"
 // in the language of msgs.
@@ -888,7 +1056,9 @@ func (msgs Messages) Project() string {
 
 // Global says "全局"
 // in the language the app shows.
-func Global() string { return In(i18n.Locale()).Global() }
+func Global() string {
+	return i18n.Say(func(l string) string { return In(l).Global() })
+}
 
 // Global says "全局"
 // in the language of msgs.
@@ -898,7 +1068,9 @@ func (msgs Messages) Global() string {
 
 // Finder says "访达"
 // in the language the app shows.
-func Finder() string { return In(i18n.Locale()).Finder() }
+func Finder() string {
+	return i18n.Say(func(l string) string { return In(l).Finder() })
+}
 
 // Finder says "访达"
 // in the language of msgs.
@@ -908,7 +1080,9 @@ func (msgs Messages) Finder() string {
 
 // Terminal says "终端"
 // in the language the app shows.
-func Terminal() string { return In(i18n.Locale()).Terminal() }
+func Terminal() string {
+	return i18n.Say(func(l string) string { return In(l).Terminal() })
+}
 
 // Terminal says "终端"
 // in the language of msgs.
@@ -918,7 +1092,9 @@ func (msgs Messages) Terminal() string {
 
 // Plan says "计划"
 // in the language the app shows.
-func Plan() string { return In(i18n.Locale()).Plan() }
+func Plan() string {
+	return i18n.Say(func(l string) string { return In(l).Plan() })
+}
 
 // Plan says "计划"
 // in the language of msgs.
@@ -928,7 +1104,9 @@ func (msgs Messages) Plan() string {
 
 // Changes says "变更"
 // in the language the app shows.
-func Changes() string { return In(i18n.Locale()).Changes() }
+func Changes() string {
+	return i18n.Say(func(l string) string { return In(l).Changes() })
+}
 
 // Changes says "变更"
 // in the language of msgs.
@@ -938,7 +1116,9 @@ func (msgs Messages) Changes() string {
 
 // ImageTooLarge says "图片太大，存成文件再拖进来"
 // in the language the app shows.
-func ImageTooLarge() string { return In(i18n.Locale()).ImageTooLarge() }
+func ImageTooLarge() string {
+	return i18n.Say(func(l string) string { return In(l).ImageTooLarge() })
+}
 
 // ImageTooLarge says "图片太大，存成文件再拖进来"
 // in the language of msgs.
@@ -948,7 +1128,9 @@ func (msgs Messages) ImageTooLarge() string {
 
 // PastedImage says "粘贴的图片"
 // in the language the app shows.
-func PastedImage() string { return In(i18n.Locale()).PastedImage() }
+func PastedImage() string {
+	return i18n.Say(func(l string) string { return In(l).PastedImage() })
+}
 
 // PastedImage says "粘贴的图片"
 // in the language of msgs.
@@ -958,7 +1140,9 @@ func (msgs Messages) PastedImage() string {
 
 // AttachAdd says "添加附件"
 // in the language the app shows.
-func AttachAdd() string { return In(i18n.Locale()).AttachAdd() }
+func AttachAdd() string {
+	return i18n.Say(func(l string) string { return In(l).AttachAdd() })
+}
 
 // AttachAdd says "添加附件"
 // in the language of msgs.
@@ -968,7 +1152,9 @@ func (msgs Messages) AttachAdd() string {
 
 // AttachmentsHeader says "附件："
 // in the language the app shows.
-func AttachmentsHeader() string { return In(i18n.Locale()).AttachmentsHeader() }
+func AttachmentsHeader() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentsHeader() })
+}
 
 // AttachmentsHeader says "附件："
 // in the language of msgs.
@@ -978,7 +1164,9 @@ func (msgs Messages) AttachmentsHeader() string {
 
 // Attached says "附带"
 // in the language the app shows.
-func Attached() string { return In(i18n.Locale()).Attached() }
+func Attached() string {
+	return i18n.Say(func(l string) string { return In(l).Attached() })
+}
 
 // Attached says "附带"
 // in the language of msgs.
@@ -988,7 +1176,9 @@ func (msgs Messages) Attached() string {
 
 // AttachRemove says "移除 {name}"
 // in the language the app shows.
-func AttachRemove(name string) string { return In(i18n.Locale()).AttachRemove(name) }
+func AttachRemove(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AttachRemove(name) })
+}
 
 // AttachRemove says "移除 {name}"
 // in the language of msgs.
@@ -998,7 +1188,9 @@ func (msgs Messages) AttachRemove(name string) string {
 
 // EffortDefault says "默认"
 // in the language the app shows.
-func EffortDefault() string { return In(i18n.Locale()).EffortDefault() }
+func EffortDefault() string {
+	return i18n.Say(func(l string) string { return In(l).EffortDefault() })
+}
 
 // EffortDefault says "默认"
 // in the language of msgs.
@@ -1008,7 +1200,9 @@ func (msgs Messages) EffortDefault() string {
 
 // EffortMinimal says "最低"
 // in the language the app shows.
-func EffortMinimal() string { return In(i18n.Locale()).EffortMinimal() }
+func EffortMinimal() string {
+	return i18n.Say(func(l string) string { return In(l).EffortMinimal() })
+}
 
 // EffortMinimal says "最低"
 // in the language of msgs.
@@ -1018,7 +1212,9 @@ func (msgs Messages) EffortMinimal() string {
 
 // EffortLow says "低"
 // in the language the app shows.
-func EffortLow() string { return In(i18n.Locale()).EffortLow() }
+func EffortLow() string {
+	return i18n.Say(func(l string) string { return In(l).EffortLow() })
+}
 
 // EffortLow says "低"
 // in the language of msgs.
@@ -1028,7 +1224,9 @@ func (msgs Messages) EffortLow() string {
 
 // EffortMedium says "中"
 // in the language the app shows.
-func EffortMedium() string { return In(i18n.Locale()).EffortMedium() }
+func EffortMedium() string {
+	return i18n.Say(func(l string) string { return In(l).EffortMedium() })
+}
 
 // EffortMedium says "中"
 // in the language of msgs.
@@ -1038,7 +1236,9 @@ func (msgs Messages) EffortMedium() string {
 
 // EffortHigh says "高"
 // in the language the app shows.
-func EffortHigh() string { return In(i18n.Locale()).EffortHigh() }
+func EffortHigh() string {
+	return i18n.Say(func(l string) string { return In(l).EffortHigh() })
+}
 
 // EffortHigh says "高"
 // in the language of msgs.
@@ -1048,7 +1248,9 @@ func (msgs Messages) EffortHigh() string {
 
 // EffortXhigh says "极高"
 // in the language the app shows.
-func EffortXhigh() string { return In(i18n.Locale()).EffortXhigh() }
+func EffortXhigh() string {
+	return i18n.Say(func(l string) string { return In(l).EffortXhigh() })
+}
 
 // EffortXhigh says "极高"
 // in the language of msgs.
@@ -1058,7 +1260,9 @@ func (msgs Messages) EffortXhigh() string {
 
 // ComposerPlaceholder says "描述任务，用 @ 引用文件，/ 调用操作"
 // in the language the app shows.
-func ComposerPlaceholder() string { return In(i18n.Locale()).ComposerPlaceholder() }
+func ComposerPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerPlaceholder() })
+}
 
 // ComposerPlaceholder says "描述任务，用 @ 引用文件，/ 调用操作"
 // in the language of msgs.
@@ -1068,7 +1272,9 @@ func (msgs Messages) ComposerPlaceholder() string {
 
 // ComposerQueuePlaceholder says "运行中：⏎ 排队，⌘⏎ 插话"
 // in the language the app shows.
-func ComposerQueuePlaceholder() string { return In(i18n.Locale()).ComposerQueuePlaceholder() }
+func ComposerQueuePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerQueuePlaceholder() })
+}
 
 // ComposerQueuePlaceholder says "运行中：⏎ 排队，⌘⏎ 插话"
 // in the language of msgs.
@@ -1078,7 +1284,9 @@ func (msgs Messages) ComposerQueuePlaceholder() string {
 
 // ComposerAnswerPlaceholder says "回答上面的问题，回车发送"
 // in the language the app shows.
-func ComposerAnswerPlaceholder() string { return In(i18n.Locale()).ComposerAnswerPlaceholder() }
+func ComposerAnswerPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerAnswerPlaceholder() })
+}
 
 // ComposerAnswerPlaceholder says "回答上面的问题，回车发送"
 // in the language of msgs.
@@ -1088,7 +1296,9 @@ func (msgs Messages) ComposerAnswerPlaceholder() string {
 
 // NoImageSupport says "当前模型看不了图片，换一个再发"
 // in the language the app shows.
-func NoImageSupport() string { return In(i18n.Locale()).NoImageSupport() }
+func NoImageSupport() string {
+	return i18n.Say(func(l string) string { return In(l).NoImageSupport() })
+}
 
 // NoImageSupport says "当前模型看不了图片，换一个再发"
 // in the language of msgs.
@@ -1098,7 +1308,9 @@ func (msgs Messages) NoImageSupport() string {
 
 // Local says "本机"
 // in the language the app shows.
-func Local() string { return In(i18n.Locale()).Local() }
+func Local() string {
+	return i18n.Say(func(l string) string { return In(l).Local() })
+}
 
 // Local says "本机"
 // in the language of msgs.
@@ -1108,7 +1320,9 @@ func (msgs Messages) Local() string {
 
 // LocalSub says "直接在当前文件夹中运行"
 // in the language the app shows.
-func LocalSub() string { return In(i18n.Locale()).LocalSub() }
+func LocalSub() string {
+	return i18n.Say(func(l string) string { return In(l).LocalSub() })
+}
 
 // LocalSub says "直接在当前文件夹中运行"
 // in the language of msgs.
@@ -1118,7 +1332,9 @@ func (msgs Messages) LocalSub() string {
 
 // Worktree says "Worktree"
 // in the language the app shows.
-func Worktree() string { return In(i18n.Locale()).Worktree() }
+func Worktree() string {
+	return i18n.Say(func(l string) string { return In(l).Worktree() })
+}
 
 // Worktree says "Worktree"
 // in the language of msgs.
@@ -1128,7 +1344,9 @@ func (msgs Messages) Worktree() string {
 
 // WorktreeSub says "在独立分支和目录中运行，互不干扰"
 // in the language the app shows.
-func WorktreeSub() string { return In(i18n.Locale()).WorktreeSub() }
+func WorktreeSub() string {
+	return i18n.Say(func(l string) string { return In(l).WorktreeSub() })
+}
 
 // WorktreeSub says "在独立分支和目录中运行，互不干扰"
 // in the language of msgs.
@@ -1138,7 +1356,9 @@ func (msgs Messages) WorktreeSub() string {
 
 // SandboxOn says "沙箱开启"
 // in the language the app shows.
-func SandboxOn() string { return In(i18n.Locale()).SandboxOn() }
+func SandboxOn() string {
+	return i18n.Say(func(l string) string { return In(l).SandboxOn() })
+}
 
 // SandboxOn says "沙箱开启"
 // in the language of msgs.
@@ -1148,7 +1368,9 @@ func (msgs Messages) SandboxOn() string {
 
 // ModeAsk says "手动"
 // in the language the app shows.
-func ModeAsk() string { return In(i18n.Locale()).ModeAsk() }
+func ModeAsk() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAsk() })
+}
 
 // ModeAsk says "手动"
 // in the language of msgs.
@@ -1158,7 +1380,9 @@ func (msgs Messages) ModeAsk() string {
 
 // ModeAuto says "自动"
 // in the language the app shows.
-func ModeAuto() string { return In(i18n.Locale()).ModeAuto() }
+func ModeAuto() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAuto() })
+}
 
 // ModeAuto says "自动"
 // in the language of msgs.
@@ -1168,7 +1392,9 @@ func (msgs Messages) ModeAuto() string {
 
 // ModeFull says "完全访问"
 // in the language the app shows.
-func ModeFull() string { return In(i18n.Locale()).ModeFull() }
+func ModeFull() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFull() })
+}
 
 // ModeFull says "完全访问"
 // in the language of msgs.
@@ -1178,7 +1404,9 @@ func (msgs Messages) ModeFull() string {
 
 // ModeAskShort says "写文件和运行命令前问你"
 // in the language the app shows.
-func ModeAskShort() string { return In(i18n.Locale()).ModeAskShort() }
+func ModeAskShort() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAskShort() })
+}
 
 // ModeAskShort says "写文件和运行命令前问你"
 // in the language of msgs.
@@ -1188,7 +1416,9 @@ func (msgs Messages) ModeAskShort() string {
 
 // ModeAutoShort says "沙箱内自动允许"
 // in the language the app shows.
-func ModeAutoShort() string { return In(i18n.Locale()).ModeAutoShort() }
+func ModeAutoShort() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAutoShort() })
+}
 
 // ModeAutoShort says "沙箱内自动允许"
 // in the language of msgs.
@@ -1198,7 +1428,9 @@ func (msgs Messages) ModeAutoShort() string {
 
 // ModeFullShort says "不再询问，慎用"
 // in the language the app shows.
-func ModeFullShort() string { return In(i18n.Locale()).ModeFullShort() }
+func ModeFullShort() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFullShort() })
+}
 
 // ModeFullShort says "不再询问，慎用"
 // in the language of msgs.
@@ -1208,7 +1440,9 @@ func (msgs Messages) ModeFullShort() string {
 
 // NoEffortSupport says "这个模型不支持思考强度"
 // in the language the app shows.
-func NoEffortSupport() string { return In(i18n.Locale()).NoEffortSupport() }
+func NoEffortSupport() string {
+	return i18n.Say(func(l string) string { return In(l).NoEffortSupport() })
+}
 
 // NoEffortSupport says "这个模型不支持思考强度"
 // in the language of msgs.
@@ -1218,7 +1452,9 @@ func (msgs Messages) NoEffortSupport() string {
 
 // ModelsLoadFailed says "加载失败，请重新打开菜单"
 // in the language the app shows.
-func ModelsLoadFailed() string { return In(i18n.Locale()).ModelsLoadFailed() }
+func ModelsLoadFailed() string {
+	return i18n.Say(func(l string) string { return In(l).ModelsLoadFailed() })
+}
 
 // ModelsLoadFailed says "加载失败，请重新打开菜单"
 // in the language of msgs.
@@ -1228,7 +1464,9 @@ func (msgs Messages) ModelsLoadFailed() string {
 
 // NoModels says "这个账号没有可用模型"
 // in the language the app shows.
-func NoModels() string { return In(i18n.Locale()).NoModels() }
+func NoModels() string {
+	return i18n.Say(func(l string) string { return In(l).NoModels() })
+}
 
 // NoModels says "这个账号没有可用模型"
 // in the language of msgs.
@@ -1238,7 +1476,9 @@ func (msgs Messages) NoModels() string {
 
 // SearchModels says "搜索模型…"
 // in the language the app shows.
-func SearchModels() string { return In(i18n.Locale()).SearchModels() }
+func SearchModels() string {
+	return i18n.Say(func(l string) string { return In(l).SearchModels() })
+}
 
 // SearchModels says "搜索模型…"
 // in the language of msgs.
@@ -1248,7 +1488,9 @@ func (msgs Messages) SearchModels() string {
 
 // FavoriteModels says "收藏"
 // in the language the app shows.
-func FavoriteModels() string { return In(i18n.Locale()).FavoriteModels() }
+func FavoriteModels() string {
+	return i18n.Say(func(l string) string { return In(l).FavoriteModels() })
+}
 
 // FavoriteModels says "收藏"
 // in the language of msgs.
@@ -1258,7 +1500,9 @@ func (msgs Messages) FavoriteModels() string {
 
 // RecentModels says "最近使用"
 // in the language the app shows.
-func RecentModels() string { return In(i18n.Locale()).RecentModels() }
+func RecentModels() string {
+	return i18n.Say(func(l string) string { return In(l).RecentModels() })
+}
 
 // RecentModels says "最近使用"
 // in the language of msgs.
@@ -1268,7 +1512,9 @@ func (msgs Messages) RecentModels() string {
 
 // AllModels says "全部模型"
 // in the language the app shows.
-func AllModels() string { return In(i18n.Locale()).AllModels() }
+func AllModels() string {
+	return i18n.Say(func(l string) string { return In(l).AllModels() })
+}
 
 // AllModels says "全部模型"
 // in the language of msgs.
@@ -1278,7 +1524,9 @@ func (msgs Messages) AllModels() string {
 
 // FavoriteModel says "收藏模型"
 // in the language the app shows.
-func FavoriteModel() string { return In(i18n.Locale()).FavoriteModel() }
+func FavoriteModel() string {
+	return i18n.Say(func(l string) string { return In(l).FavoriteModel() })
+}
 
 // FavoriteModel says "收藏模型"
 // in the language of msgs.
@@ -1288,7 +1536,9 @@ func (msgs Messages) FavoriteModel() string {
 
 // UnfavoriteModel says "取消收藏"
 // in the language the app shows.
-func UnfavoriteModel() string { return In(i18n.Locale()).UnfavoriteModel() }
+func UnfavoriteModel() string {
+	return i18n.Say(func(l string) string { return In(l).UnfavoriteModel() })
+}
 
 // UnfavoriteModel says "取消收藏"
 // in the language of msgs.
@@ -1298,7 +1548,9 @@ func (msgs Messages) UnfavoriteModel() string {
 
 // UsageView says "查看用量"
 // in the language the app shows.
-func UsageView() string { return In(i18n.Locale()).UsageView() }
+func UsageView() string {
+	return i18n.Say(func(l string) string { return In(l).UsageView() })
+}
 
 // UsageView says "查看用量"
 // in the language of msgs.
@@ -1308,7 +1560,9 @@ func (msgs Messages) UsageView() string {
 
 // UsageTitle says "用量"
 // in the language the app shows.
-func UsageTitle() string { return In(i18n.Locale()).UsageTitle() }
+func UsageTitle() string {
+	return i18n.Say(func(l string) string { return In(l).UsageTitle() })
+}
 
 // UsageTitle says "用量"
 // in the language of msgs.
@@ -1318,7 +1572,9 @@ func (msgs Messages) UsageTitle() string {
 
 // UsageQuota says "账号额度"
 // in the language the app shows.
-func UsageQuota() string { return In(i18n.Locale()).UsageQuota() }
+func UsageQuota() string {
+	return i18n.Say(func(l string) string { return In(l).UsageQuota() })
+}
 
 // UsageQuota says "账号额度"
 // in the language of msgs.
@@ -1328,7 +1584,9 @@ func (msgs Messages) UsageQuota() string {
 
 // UsageSession says "当前会话上下文"
 // in the language the app shows.
-func UsageSession() string { return In(i18n.Locale()).UsageSession() }
+func UsageSession() string {
+	return i18n.Say(func(l string) string { return In(l).UsageSession() })
+}
 
 // UsageSession says "当前会话上下文"
 // in the language of msgs.
@@ -1338,7 +1596,9 @@ func (msgs Messages) UsageSession() string {
 
 // UsageNoData says "暂无用量数据"
 // in the language the app shows.
-func UsageNoData() string { return In(i18n.Locale()).UsageNoData() }
+func UsageNoData() string {
+	return i18n.Say(func(l string) string { return In(l).UsageNoData() })
+}
 
 // UsageNoData says "暂无用量数据"
 // in the language of msgs.
@@ -1348,7 +1608,9 @@ func (msgs Messages) UsageNoData() string {
 
 // PhaseStarting says "正在启动"
 // in the language the app shows.
-func PhaseStarting() string { return In(i18n.Locale()).PhaseStarting() }
+func PhaseStarting() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseStarting() })
+}
 
 // PhaseStarting says "正在启动"
 // in the language of msgs.
@@ -1358,7 +1620,9 @@ func (msgs Messages) PhaseStarting() string {
 
 // PhaseConnecting says "正在连接"
 // in the language the app shows.
-func PhaseConnecting() string { return In(i18n.Locale()).PhaseConnecting() }
+func PhaseConnecting() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseConnecting() })
+}
 
 // PhaseConnecting says "正在连接"
 // in the language of msgs.
@@ -1368,7 +1632,9 @@ func (msgs Messages) PhaseConnecting() string {
 
 // PhaseSyncing says "正在同步"
 // in the language the app shows.
-func PhaseSyncing() string { return In(i18n.Locale()).PhaseSyncing() }
+func PhaseSyncing() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseSyncing() })
+}
 
 // PhaseSyncing says "正在同步"
 // in the language of msgs.
@@ -1378,7 +1644,9 @@ func (msgs Messages) PhaseSyncing() string {
 
 // PhaseReady says "已连接"
 // in the language the app shows.
-func PhaseReady() string { return In(i18n.Locale()).PhaseReady() }
+func PhaseReady() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseReady() })
+}
 
 // PhaseReady says "已连接"
 // in the language of msgs.
@@ -1388,7 +1656,9 @@ func (msgs Messages) PhaseReady() string {
 
 // PhaseDisconnected says "已断开连接"
 // in the language the app shows.
-func PhaseDisconnected() string { return In(i18n.Locale()).PhaseDisconnected() }
+func PhaseDisconnected() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseDisconnected() })
+}
 
 // PhaseDisconnected says "已断开连接"
 // in the language of msgs.
@@ -1398,7 +1668,9 @@ func (msgs Messages) PhaseDisconnected() string {
 
 // PhaseUnknown says "连接状态未知"
 // in the language the app shows.
-func PhaseUnknown() string { return In(i18n.Locale()).PhaseUnknown() }
+func PhaseUnknown() string {
+	return i18n.Say(func(l string) string { return In(l).PhaseUnknown() })
+}
 
 // PhaseUnknown says "连接状态未知"
 // in the language of msgs.
@@ -1408,7 +1680,9 @@ func (msgs Messages) PhaseUnknown() string {
 
 // KernelDisconnected says "和内核的连接断开了"
 // in the language the app shows.
-func KernelDisconnected() string { return In(i18n.Locale()).KernelDisconnected() }
+func KernelDisconnected() string {
+	return i18n.Say(func(l string) string { return In(l).KernelDisconnected() })
+}
 
 // KernelDisconnected says "和内核的连接断开了"
 // in the language of msgs.
@@ -1418,7 +1692,9 @@ func (msgs Messages) KernelDisconnected() string {
 
 // KernelDisconnectedHint says "重新打开 Stratum 会重启内核，没写完的轮次会从日志里恢复。"
 // in the language the app shows.
-func KernelDisconnectedHint() string { return In(i18n.Locale()).KernelDisconnectedHint() }
+func KernelDisconnectedHint() string {
+	return i18n.Say(func(l string) string { return In(l).KernelDisconnectedHint() })
+}
 
 // KernelDisconnectedHint says "重新打开 Stratum 会重启内核，没写完的轮次会从日志里恢复。"
 // in the language of msgs.
@@ -1428,7 +1704,9 @@ func (msgs Messages) KernelDisconnectedHint() string {
 
 // NewFile says "新写入"
 // in the language the app shows.
-func NewFile() string { return In(i18n.Locale()).NewFile() }
+func NewFile() string {
+	return i18n.Say(func(l string) string { return In(l).NewFile() })
+}
 
 // NewFile says "新写入"
 // in the language of msgs.
@@ -1438,7 +1716,9 @@ func (msgs Messages) NewFile() string {
 
 // ReplacedTimes says "同一片段替换 {count} 处 · 下方显示一处"
 // in the language the app shows.
-func ReplacedTimes(count int) string { return In(i18n.Locale()).ReplacedTimes(count) }
+func ReplacedTimes(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ReplacedTimes(count) })
+}
 
 // ReplacedTimes says "同一片段替换 {count} 处 · 下方显示一处"
 // in the language of msgs.
@@ -1448,7 +1728,9 @@ func (msgs Messages) ReplacedTimes(count int) string {
 
 // Results says "{count} 个结果"
 // in the language the app shows.
-func Results(count int) string { return In(i18n.Locale()).Results(count) }
+func Results(count int) string {
+	return i18n.Say(func(l string) string { return In(l).Results(count) })
+}
 
 // Results says "{count} 个结果"
 // in the language of msgs.
@@ -1458,7 +1740,9 @@ func (msgs Messages) Results(count int) string {
 
 // ReplacedWhole says "整体替换（超过 2000 行）"
 // in the language the app shows.
-func ReplacedWhole() string { return In(i18n.Locale()).ReplacedWhole() }
+func ReplacedWhole() string {
+	return i18n.Say(func(l string) string { return In(l).ReplacedWhole() })
+}
 
 // ReplacedWhole says "整体替换（超过 2000 行）"
 // in the language of msgs.
@@ -1468,7 +1752,9 @@ func (msgs Messages) ReplacedWhole() string {
 
 // LineEndingsChanged says "换行格式已变更"
 // in the language the app shows.
-func LineEndingsChanged() string { return In(i18n.Locale()).LineEndingsChanged() }
+func LineEndingsChanged() string {
+	return i18n.Say(func(l string) string { return In(l).LineEndingsChanged() })
+}
 
 // LineEndingsChanged says "换行格式已变更"
 // in the language of msgs.
@@ -1478,7 +1764,9 @@ func (msgs Messages) LineEndingsChanged() string {
 
 // LineNumberInArgs says "参数文本中的行号"
 // in the language the app shows.
-func LineNumberInArgs() string { return In(i18n.Locale()).LineNumberInArgs() }
+func LineNumberInArgs() string {
+	return i18n.Say(func(l string) string { return In(l).LineNumberInArgs() })
+}
 
 // LineNumberInArgs says "参数文本中的行号"
 // in the language of msgs.
@@ -1488,7 +1776,9 @@ func (msgs Messages) LineNumberInArgs() string {
 
 // NoNewlineAtEnd says "文本末尾无换行"
 // in the language the app shows.
-func NoNewlineAtEnd() string { return In(i18n.Locale()).NoNewlineAtEnd() }
+func NoNewlineAtEnd() string {
+	return i18n.Say(func(l string) string { return In(l).NoNewlineAtEnd() })
+}
 
 // NoNewlineAtEnd says "文本末尾无换行"
 // in the language of msgs.
@@ -1498,7 +1788,9 @@ func (msgs Messages) NoNewlineAtEnd() string {
 
 // ShowMoreLines says "展开其余 {count} 行"
 // in the language the app shows.
-func ShowMoreLines(count int) string { return In(i18n.Locale()).ShowMoreLines(count) }
+func ShowMoreLines(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ShowMoreLines(count) })
+}
 
 // ShowMoreLines says "展开其余 {count} 行"
 // in the language of msgs.
@@ -1508,7 +1800,9 @@ func (msgs Messages) ShowMoreLines(count int) string {
 
 // ShowLess says "收起"
 // in the language the app shows.
-func ShowLess() string { return In(i18n.Locale()).ShowLess() }
+func ShowLess() string {
+	return i18n.Say(func(l string) string { return In(l).ShowLess() })
+}
 
 // ShowLess says "收起"
 // in the language of msgs.
@@ -1518,7 +1812,9 @@ func (msgs Messages) ShowLess() string {
 
 // Passed says "通过"
 // in the language the app shows.
-func Passed() string { return In(i18n.Locale()).Passed() }
+func Passed() string {
+	return i18n.Say(func(l string) string { return In(l).Passed() })
+}
 
 // Passed says "通过"
 // in the language of msgs.
@@ -1528,7 +1824,9 @@ func (msgs Messages) Passed() string {
 
 // ExitCode says "退出码 {code}"
 // in the language the app shows.
-func ExitCode(code string) string { return In(i18n.Locale()).ExitCode(code) }
+func ExitCode(code string) string {
+	return i18n.Say(func(l string) string { return In(l).ExitCode(code) })
+}
 
 // ExitCode says "退出码 {code}"
 // in the language of msgs.
@@ -1538,7 +1836,9 @@ func (msgs Messages) ExitCode(code string) string {
 
 // Failed says "失败"
 // in the language the app shows.
-func Failed() string { return In(i18n.Locale()).Failed() }
+func Failed() string {
+	return i18n.Say(func(l string) string { return In(l).Failed() })
+}
 
 // Failed says "失败"
 // in the language of msgs.
@@ -1548,7 +1848,9 @@ func (msgs Messages) Failed() string {
 
 // Succeeded says "成功"
 // in the language the app shows.
-func Succeeded() string { return In(i18n.Locale()).Succeeded() }
+func Succeeded() string {
+	return i18n.Say(func(l string) string { return In(l).Succeeded() })
+}
 
 // Succeeded says "成功"
 // in the language of msgs.
@@ -1558,7 +1860,9 @@ func (msgs Messages) Succeeded() string {
 
 // OmittedLines says "… 已省略前 {count} 行"
 // in the language the app shows.
-func OmittedLines(count int) string { return In(i18n.Locale()).OmittedLines(count) }
+func OmittedLines(count int) string {
+	return i18n.Say(func(l string) string { return In(l).OmittedLines(count) })
+}
 
 // OmittedLines says "… 已省略前 {count} 行"
 // in the language of msgs.
@@ -1568,7 +1872,9 @@ func (msgs Messages) OmittedLines(count int) string {
 
 // NoMatches says "没有匹配结果"
 // in the language the app shows.
-func NoMatches() string { return In(i18n.Locale()).NoMatches() }
+func NoMatches() string {
+	return i18n.Say(func(l string) string { return In(l).NoMatches() })
+}
 
 // NoMatches says "没有匹配结果"
 // in the language of msgs.
@@ -1578,7 +1884,9 @@ func (msgs Messages) NoMatches() string {
 
 // EmptyDir says "目录为空"
 // in the language the app shows.
-func EmptyDir() string { return In(i18n.Locale()).EmptyDir() }
+func EmptyDir() string {
+	return i18n.Say(func(l string) string { return In(l).EmptyDir() })
+}
 
 // EmptyDir says "目录为空"
 // in the language of msgs.
@@ -1588,7 +1896,9 @@ func (msgs Messages) EmptyDir() string {
 
 // MoreItems says "… 还有 {count} 项"
 // in the language the app shows.
-func MoreItems(count int) string { return In(i18n.Locale()).MoreItems(count) }
+func MoreItems(count int) string {
+	return i18n.Say(func(l string) string { return In(l).MoreItems(count) })
+}
 
 // MoreItems says "… 还有 {count} 项"
 // in the language of msgs.
@@ -1598,7 +1908,9 @@ func (msgs Messages) MoreItems(count int) string {
 
 // MoreLines says "… 还有 {count} 行"
 // in the language the app shows.
-func MoreLines(count int) string { return In(i18n.Locale()).MoreLines(count) }
+func MoreLines(count int) string {
+	return i18n.Say(func(l string) string { return In(l).MoreLines(count) })
+}
 
 // MoreLines says "… 还有 {count} 行"
 // in the language of msgs.
@@ -1608,7 +1920,9 @@ func (msgs Messages) MoreLines(count int) string {
 
 // TurnChangesLoading says "这一轮的改动还没读到"
 // in the language the app shows.
-func TurnChangesLoading() string { return In(i18n.Locale()).TurnChangesLoading() }
+func TurnChangesLoading() string {
+	return i18n.Say(func(l string) string { return In(l).TurnChangesLoading() })
+}
 
 // TurnChangesLoading says "这一轮的改动还没读到"
 // in the language of msgs.
@@ -1618,7 +1932,9 @@ func (msgs Messages) TurnChangesLoading() string {
 
 // CantRestoreWhileRunning says "运行中不能恢复文件"
 // in the language the app shows.
-func CantRestoreWhileRunning() string { return In(i18n.Locale()).CantRestoreWhileRunning() }
+func CantRestoreWhileRunning() string {
+	return i18n.Say(func(l string) string { return In(l).CantRestoreWhileRunning() })
+}
 
 // CantRestoreWhileRunning says "运行中不能恢复文件"
 // in the language of msgs.
@@ -1628,7 +1944,9 @@ func (msgs Messages) CantRestoreWhileRunning() string {
 
 // UndoFileTip says "撤销这一轮对 {path} 的修改"
 // in the language the app shows.
-func UndoFileTip(path string) string { return In(i18n.Locale()).UndoFileTip(path) }
+func UndoFileTip(path string) string {
+	return i18n.Say(func(l string) string { return In(l).UndoFileTip(path) })
+}
 
 // UndoFileTip says "撤销这一轮对 {path} 的修改"
 // in the language of msgs.
@@ -1638,7 +1956,9 @@ func (msgs Messages) UndoFileTip(path string) string {
 
 // RedoFileTip says "重做这一轮对 {path} 的修改"
 // in the language the app shows.
-func RedoFileTip(path string) string { return In(i18n.Locale()).RedoFileTip(path) }
+func RedoFileTip(path string) string {
+	return i18n.Say(func(l string) string { return In(l).RedoFileTip(path) })
+}
 
 // RedoFileTip says "重做这一轮对 {path} 的修改"
 // in the language of msgs.
@@ -1648,7 +1968,9 @@ func (msgs Messages) RedoFileTip(path string) string {
 
 // NotifyWait says "等你确认"
 // in the language the app shows.
-func NotifyWait() string { return In(i18n.Locale()).NotifyWait() }
+func NotifyWait() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyWait() })
+}
 
 // NotifyWait says "等你确认"
 // in the language of msgs.
@@ -1658,7 +1980,9 @@ func (msgs Messages) NotifyWait() string {
 
 // NotifyFail says "这一轮出错了"
 // in the language the app shows.
-func NotifyFail() string { return In(i18n.Locale()).NotifyFail() }
+func NotifyFail() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyFail() })
+}
 
 // NotifyFail says "这一轮出错了"
 // in the language of msgs.
@@ -1668,7 +1992,9 @@ func (msgs Messages) NotifyFail() string {
 
 // NotifyDone says "这一轮做完了"
 // in the language the app shows.
-func NotifyDone() string { return In(i18n.Locale()).NotifyDone() }
+func NotifyDone() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyDone() })
+}
 
 // NotifyDone says "这一轮做完了"
 // in the language of msgs.
@@ -1678,7 +2004,9 @@ func (msgs Messages) NotifyDone() string {
 
 // SignInChatGPTSub says "Plus、Pro、Business 订阅"
 // in the language the app shows.
-func SignInChatGPTSub() string { return In(i18n.Locale()).SignInChatGPTSub() }
+func SignInChatGPTSub() string {
+	return i18n.Say(func(l string) string { return In(l).SignInChatGPTSub() })
+}
 
 // SignInChatGPTSub says "Plus、Pro、Business 订阅"
 // in the language of msgs.
@@ -1688,7 +2016,9 @@ func (msgs Messages) SignInChatGPTSub() string {
 
 // SignInXTitle says "X 订阅"
 // in the language the app shows.
-func SignInXTitle() string { return In(i18n.Locale()).SignInXTitle() }
+func SignInXTitle() string {
+	return i18n.Say(func(l string) string { return In(l).SignInXTitle() })
+}
 
 // SignInXTitle says "X 订阅"
 // in the language of msgs.
@@ -1698,7 +2028,9 @@ func (msgs Messages) SignInXTitle() string {
 
 // SignInCopilotSub says "Pro、Pro+、Business 订阅"
 // in the language the app shows.
-func SignInCopilotSub() string { return In(i18n.Locale()).SignInCopilotSub() }
+func SignInCopilotSub() string {
+	return i18n.Say(func(l string) string { return In(l).SignInCopilotSub() })
+}
 
 // SignInCopilotSub says "Pro、Pro+、Business 订阅"
 // in the language of msgs.
@@ -1708,7 +2040,9 @@ func (msgs Messages) SignInCopilotSub() string {
 
 // SignInKimiSub says "Kimi Code 订阅"
 // in the language the app shows.
-func SignInKimiSub() string { return In(i18n.Locale()).SignInKimiSub() }
+func SignInKimiSub() string {
+	return i18n.Say(func(l string) string { return In(l).SignInKimiSub() })
+}
 
 // SignInKimiSub says "Kimi Code 订阅"
 // in the language of msgs.
@@ -1718,7 +2052,9 @@ func (msgs Messages) SignInKimiSub() string {
 
 // SignInOpenRouterSub says "浏览器授权，换一把 key"
 // in the language the app shows.
-func SignInOpenRouterSub() string { return In(i18n.Locale()).SignInOpenRouterSub() }
+func SignInOpenRouterSub() string {
+	return i18n.Say(func(l string) string { return In(l).SignInOpenRouterSub() })
+}
 
 // SignInOpenRouterSub says "浏览器授权，换一把 key"
 // in the language of msgs.
@@ -1728,7 +2064,9 @@ func (msgs Messages) SignInOpenRouterSub() string {
 
 // ApiKeySub says "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等"
 // in the language the app shows.
-func ApiKeySub() string { return In(i18n.Locale()).ApiKeySub() }
+func ApiKeySub() string {
+	return i18n.Say(func(l string) string { return In(l).ApiKeySub() })
+}
 
 // ApiKeySub says "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等"
 // in the language of msgs.
@@ -1738,7 +2076,9 @@ func (msgs Messages) ApiKeySub() string {
 
 // OnboardingTitle says "连接一个模型"
 // in the language the app shows.
-func OnboardingTitle() string { return In(i18n.Locale()).OnboardingTitle() }
+func OnboardingTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingTitle() })
+}
 
 // OnboardingTitle says "连接一个模型"
 // in the language of msgs.
@@ -1748,7 +2088,9 @@ func (msgs Messages) OnboardingTitle() string {
 
 // OnboardingLead says "用你已有的订阅登录最省事。之后随时可以在设置里加别的。"
 // in the language the app shows.
-func OnboardingLead() string { return In(i18n.Locale()).OnboardingLead() }
+func OnboardingLead() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingLead() })
+}
 
 // OnboardingLead says "用你已有的订阅登录最省事。之后随时可以在设置里加别的。"
 // in the language of msgs.
@@ -1758,7 +2100,9 @@ func (msgs Messages) OnboardingLead() string {
 
 // OnboardingKeychain says "凭据只存在本机钥匙串，Stratum 没有服务器。"
 // in the language the app shows.
-func OnboardingKeychain() string { return In(i18n.Locale()).OnboardingKeychain() }
+func OnboardingKeychain() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingKeychain() })
+}
 
 // OnboardingKeychain says "凭据只存在本机钥匙串，Stratum 没有服务器。"
 // in the language of msgs.
@@ -1768,7 +2112,9 @@ func (msgs Messages) OnboardingKeychain() string {
 
 // SignInFailed says "登录失败：{error}"
 // in the language the app shows.
-func SignInFailed(error string) string { return In(i18n.Locale()).SignInFailed(error) }
+func SignInFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).SignInFailed(error) })
+}
 
 // SignInFailed says "登录失败：{error}"
 // in the language of msgs.
@@ -1778,7 +2124,9 @@ func (msgs Messages) SignInFailed(error string) string {
 
 // DeviceCodeVisit says "访问 {url} 输入："
 // in the language the app shows.
-func DeviceCodeVisit(url string) string { return In(i18n.Locale()).DeviceCodeVisit(url) }
+func DeviceCodeVisit(url string) string {
+	return i18n.Say(func(l string) string { return In(l).DeviceCodeVisit(url) })
+}
 
 // DeviceCodeVisit says "访问 {url} 输入："
 // in the language of msgs.
@@ -1788,7 +2136,9 @@ func (msgs Messages) DeviceCodeVisit(url string) string {
 
 // SignInBrowserOpened says "已在浏览器打开登录页，完成后自动回来。"
 // in the language the app shows.
-func SignInBrowserOpened() string { return In(i18n.Locale()).SignInBrowserOpened() }
+func SignInBrowserOpened() string {
+	return i18n.Say(func(l string) string { return In(l).SignInBrowserOpened() })
+}
 
 // SignInBrowserOpened says "已在浏览器打开登录页，完成后自动回来。"
 // in the language of msgs.
@@ -1798,7 +2148,9 @@ func (msgs Messages) SignInBrowserOpened() string {
 
 // OpeningBrowser says "正在打开浏览器…"
 // in the language the app shows.
-func OpeningBrowser() string { return In(i18n.Locale()).OpeningBrowser() }
+func OpeningBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).OpeningBrowser() })
+}
 
 // OpeningBrowser says "正在打开浏览器…"
 // in the language of msgs.
@@ -1808,7 +2160,9 @@ func (msgs Messages) OpeningBrowser() string {
 
 // UseDeviceCode says "浏览器打不开？用设备码"
 // in the language the app shows.
-func UseDeviceCode() string { return In(i18n.Locale()).UseDeviceCode() }
+func UseDeviceCode() string {
+	return i18n.Say(func(l string) string { return In(l).UseDeviceCode() })
+}
 
 // UseDeviceCode says "浏览器打不开？用设备码"
 // in the language of msgs.
@@ -1818,7 +2172,9 @@ func (msgs Messages) UseDeviceCode() string {
 
 // PasteKey says "粘贴 key"
 // in the language the app shows.
-func PasteKey() string { return In(i18n.Locale()).PasteKey() }
+func PasteKey() string {
+	return i18n.Say(func(l string) string { return In(l).PasteKey() })
+}
 
 // PasteKey says "粘贴 key"
 // in the language of msgs.
@@ -1828,7 +2184,9 @@ func (msgs Messages) PasteKey() string {
 
 // KeySaveFailed says "没存上：{error}"
 // in the language the app shows.
-func KeySaveFailed(error string) string { return In(i18n.Locale()).KeySaveFailed(error) }
+func KeySaveFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).KeySaveFailed(error) })
+}
 
 // KeySaveFailed says "没存上：{error}"
 // in the language of msgs.
@@ -1838,7 +2196,9 @@ func (msgs Messages) KeySaveFailed(error string) string {
 
 // KeyCreateAt says "在 {url} 创建"
 // in the language the app shows.
-func KeyCreateAt(url string) string { return In(i18n.Locale()).KeyCreateAt(url) }
+func KeyCreateAt(url string) string {
+	return i18n.Say(func(l string) string { return In(l).KeyCreateAt(url) })
+}
 
 // KeyCreateAt says "在 {url} 创建"
 // in the language of msgs.
@@ -1848,7 +2208,9 @@ func (msgs Messages) KeyCreateAt(url string) string {
 
 // SettingsGeneral says "通用"
 // in the language the app shows.
-func SettingsGeneral() string { return In(i18n.Locale()).SettingsGeneral() }
+func SettingsGeneral() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsGeneral() })
+}
 
 // SettingsGeneral says "通用"
 // in the language of msgs.
@@ -1858,7 +2220,9 @@ func (msgs Messages) SettingsGeneral() string {
 
 // SettingsAccounts says "账号"
 // in the language the app shows.
-func SettingsAccounts() string { return In(i18n.Locale()).SettingsAccounts() }
+func SettingsAccounts() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAccounts() })
+}
 
 // SettingsAccounts says "账号"
 // in the language of msgs.
@@ -1868,7 +2232,9 @@ func (msgs Messages) SettingsAccounts() string {
 
 // SettingsModels says "模型"
 // in the language the app shows.
-func SettingsModels() string { return In(i18n.Locale()).SettingsModels() }
+func SettingsModels() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsModels() })
+}
 
 // SettingsModels says "模型"
 // in the language of msgs.
@@ -1878,7 +2244,9 @@ func (msgs Messages) SettingsModels() string {
 
 // SettingsAccountsAndModels says "账号与模型"
 // in the language the app shows.
-func SettingsAccountsAndModels() string { return In(i18n.Locale()).SettingsAccountsAndModels() }
+func SettingsAccountsAndModels() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAccountsAndModels() })
+}
 
 // SettingsAccountsAndModels says "账号与模型"
 // in the language of msgs.
@@ -1889,7 +2257,7 @@ func (msgs Messages) SettingsAccountsAndModels() string {
 // SettingsAccountsAndModelsWords says "账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 …"
 // in the language the app shows.
 func SettingsAccountsAndModelsWords() string {
-	return In(i18n.Locale()).SettingsAccountsAndModelsWords()
+	return i18n.Say(func(l string) string { return In(l).SettingsAccountsAndModelsWords() })
 }
 
 // SettingsAccountsAndModelsWords says "账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 …"
@@ -1900,7 +2268,9 @@ func (msgs Messages) SettingsAccountsAndModelsWords() string {
 
 // SettingsPermissions says "权限"
 // in the language the app shows.
-func SettingsPermissions() string { return In(i18n.Locale()).SettingsPermissions() }
+func SettingsPermissions() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsPermissions() })
+}
 
 // SettingsPermissions says "权限"
 // in the language of msgs.
@@ -1910,7 +2280,9 @@ func (msgs Messages) SettingsPermissions() string {
 
 // SettingsShortcuts says "快捷键"
 // in the language the app shows.
-func SettingsShortcuts() string { return In(i18n.Locale()).SettingsShortcuts() }
+func SettingsShortcuts() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsShortcuts() })
+}
 
 // SettingsShortcuts says "快捷键"
 // in the language of msgs.
@@ -1920,7 +2292,9 @@ func (msgs Messages) SettingsShortcuts() string {
 
 // SettingsMcp says "技能与 MCP"
 // in the language the app shows.
-func SettingsMcp() string { return In(i18n.Locale()).SettingsMcp() }
+func SettingsMcp() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsMcp() })
+}
 
 // SettingsMcp says "技能与 MCP"
 // in the language of msgs.
@@ -1930,7 +2304,9 @@ func (msgs Messages) SettingsMcp() string {
 
 // Done says "完成"
 // in the language the app shows.
-func Done() string { return In(i18n.Locale()).Done() }
+func Done() string {
+	return i18n.Say(func(l string) string { return In(l).Done() })
+}
 
 // Done says "完成"
 // in the language of msgs.
@@ -1940,7 +2316,9 @@ func (msgs Messages) Done() string {
 
 // Inspect says "检查"
 // in the language the app shows.
-func Inspect() string { return In(i18n.Locale()).Inspect() }
+func Inspect() string {
+	return i18n.Say(func(l string) string { return In(l).Inspect() })
+}
 
 // Inspect says "检查"
 // in the language of msgs.
@@ -1950,7 +2328,9 @@ func (msgs Messages) Inspect() string {
 
 // SettingsGeneralWords says "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台"
 // in the language the app shows.
-func SettingsGeneralWords() string { return In(i18n.Locale()).SettingsGeneralWords() }
+func SettingsGeneralWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsGeneralWords() })
+}
 
 // SettingsGeneralWords says "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台"
 // in the language of msgs.
@@ -1960,7 +2340,9 @@ func (msgs Messages) SettingsGeneralWords() string {
 
 // SettingsAccountsWords says "登录 退出 订阅 密钥"
 // in the language the app shows.
-func SettingsAccountsWords() string { return In(i18n.Locale()).SettingsAccountsWords() }
+func SettingsAccountsWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAccountsWords() })
+}
 
 // SettingsAccountsWords says "登录 退出 订阅 密钥"
 // in the language of msgs.
@@ -1970,7 +2352,9 @@ func (msgs Messages) SettingsAccountsWords() string {
 
 // SettingsModelsWords says "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号"
 // in the language the app shows.
-func SettingsModelsWords() string { return In(i18n.Locale()).SettingsModelsWords() }
+func SettingsModelsWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsModelsWords() })
+}
 
 // SettingsModelsWords says "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号"
 // in the language of msgs.
@@ -1980,7 +2364,9 @@ func (msgs Messages) SettingsModelsWords() string {
 
 // SettingsPermissionsWords says "手动 自动 完全访问 沙盒"
 // in the language the app shows.
-func SettingsPermissionsWords() string { return In(i18n.Locale()).SettingsPermissionsWords() }
+func SettingsPermissionsWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsPermissionsWords() })
+}
 
 // SettingsPermissionsWords says "手动 自动 完全访问 沙盒"
 // in the language of msgs.
@@ -1990,7 +2376,9 @@ func (msgs Messages) SettingsPermissionsWords() string {
 
 // SettingsShortcutsWords says "按键 键盘 快捷键"
 // in the language the app shows.
-func SettingsShortcutsWords() string { return In(i18n.Locale()).SettingsShortcutsWords() }
+func SettingsShortcutsWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsShortcutsWords() })
+}
 
 // SettingsShortcutsWords says "按键 键盘 快捷键"
 // in the language of msgs.
@@ -2000,7 +2388,9 @@ func (msgs Messages) SettingsShortcutsWords() string {
 
 // SettingsMcpWords says "服务器 mcp.json 技能"
 // in the language the app shows.
-func SettingsMcpWords() string { return In(i18n.Locale()).SettingsMcpWords() }
+func SettingsMcpWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsMcpWords() })
+}
 
 // SettingsMcpWords says "服务器 mcp.json 技能"
 // in the language of msgs.
@@ -2010,7 +2400,9 @@ func (msgs Messages) SettingsMcpWords() string {
 
 // CloseSettings says "关闭设置"
 // in the language the app shows.
-func CloseSettings() string { return In(i18n.Locale()).CloseSettings() }
+func CloseSettings() string {
+	return i18n.Say(func(l string) string { return In(l).CloseSettings() })
+}
 
 // CloseSettings says "关闭设置"
 // in the language of msgs.
@@ -2020,7 +2412,9 @@ func (msgs Messages) CloseSettings() string {
 
 // SearchSettings says "搜索设置"
 // in the language the app shows.
-func SearchSettings() string { return In(i18n.Locale()).SearchSettings() }
+func SearchSettings() string {
+	return i18n.Say(func(l string) string { return In(l).SearchSettings() })
+}
 
 // SearchSettings says "搜索设置"
 // in the language of msgs.
@@ -2030,7 +2424,9 @@ func (msgs Messages) SearchSettings() string {
 
 // LanguageSystem says "跟随系统"
 // in the language the app shows.
-func LanguageSystem() string { return In(i18n.Locale()).LanguageSystem() }
+func LanguageSystem() string {
+	return i18n.Say(func(l string) string { return In(l).LanguageSystem() })
+}
 
 // LanguageSystem says "跟随系统"
 // in the language of msgs.
@@ -2040,7 +2436,9 @@ func (msgs Messages) LanguageSystem() string {
 
 // Language says "语言"
 // in the language the app shows.
-func Language() string { return In(i18n.Locale()).Language() }
+func Language() string {
+	return i18n.Say(func(l string) string { return In(l).Language() })
+}
 
 // Language says "语言"
 // in the language of msgs.
@@ -2050,7 +2448,9 @@ func (msgs Messages) Language() string {
 
 // Appearance says "外观"
 // in the language the app shows.
-func Appearance() string { return In(i18n.Locale()).Appearance() }
+func Appearance() string {
+	return i18n.Say(func(l string) string { return In(l).Appearance() })
+}
 
 // Appearance says "外观"
 // in the language of msgs.
@@ -2060,7 +2460,9 @@ func (msgs Messages) Appearance() string {
 
 // ThemeAuto says "自动"
 // in the language the app shows.
-func ThemeAuto() string { return In(i18n.Locale()).ThemeAuto() }
+func ThemeAuto() string {
+	return i18n.Say(func(l string) string { return In(l).ThemeAuto() })
+}
 
 // ThemeAuto says "自动"
 // in the language of msgs.
@@ -2070,7 +2472,9 @@ func (msgs Messages) ThemeAuto() string {
 
 // ThemeLight says "浅色"
 // in the language the app shows.
-func ThemeLight() string { return In(i18n.Locale()).ThemeLight() }
+func ThemeLight() string {
+	return i18n.Say(func(l string) string { return In(l).ThemeLight() })
+}
 
 // ThemeLight says "浅色"
 // in the language of msgs.
@@ -2080,7 +2484,9 @@ func (msgs Messages) ThemeLight() string {
 
 // ThemeDark says "深色"
 // in the language the app shows.
-func ThemeDark() string { return In(i18n.Locale()).ThemeDark() }
+func ThemeDark() string {
+	return i18n.Say(func(l string) string { return In(l).ThemeDark() })
+}
 
 // ThemeDark says "深色"
 // in the language of msgs.
@@ -2090,7 +2496,9 @@ func (msgs Messages) ThemeDark() string {
 
 // Notifications says "通知"
 // in the language the app shows.
-func Notifications() string { return In(i18n.Locale()).Notifications() }
+func Notifications() string {
+	return i18n.Say(func(l string) string { return In(l).Notifications() })
+}
 
 // Notifications says "通知"
 // in the language of msgs.
@@ -2100,7 +2508,9 @@ func (msgs Messages) Notifications() string {
 
 // NotifyWaitSetting says "需要确认"
 // in the language the app shows.
-func NotifyWaitSetting() string { return In(i18n.Locale()).NotifyWaitSetting() }
+func NotifyWaitSetting() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyWaitSetting() })
+}
 
 // NotifyWaitSetting says "需要确认"
 // in the language of msgs.
@@ -2110,7 +2520,9 @@ func (msgs Messages) NotifyWaitSetting() string {
 
 // NotifyDoneSetting says "完成"
 // in the language the app shows.
-func NotifyDoneSetting() string { return In(i18n.Locale()).NotifyDoneSetting() }
+func NotifyDoneSetting() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyDoneSetting() })
+}
 
 // NotifyDoneSetting says "完成"
 // in the language of msgs.
@@ -2120,7 +2532,9 @@ func (msgs Messages) NotifyDoneSetting() string {
 
 // NotifyFailSetting says "出错"
 // in the language the app shows.
-func NotifyFailSetting() string { return In(i18n.Locale()).NotifyFailSetting() }
+func NotifyFailSetting() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyFailSetting() })
+}
 
 // NotifyFailSetting says "出错"
 // in the language of msgs.
@@ -2130,7 +2544,9 @@ func (msgs Messages) NotifyFailSetting() string {
 
 // DockBadge says "在程序坞图标上显示数字"
 // in the language the app shows.
-func DockBadge() string { return In(i18n.Locale()).DockBadge() }
+func DockBadge() string {
+	return i18n.Say(func(l string) string { return In(l).DockBadge() })
+}
 
 // DockBadge says "在程序坞图标上显示数字"
 // in the language of msgs.
@@ -2140,7 +2556,9 @@ func (msgs Messages) DockBadge() string {
 
 // AddAccount says "添加账号…"
 // in the language the app shows.
-func AddAccount() string { return In(i18n.Locale()).AddAccount() }
+func AddAccount() string {
+	return i18n.Say(func(l string) string { return In(l).AddAccount() })
+}
 
 // AddAccount says "添加账号…"
 // in the language of msgs.
@@ -2150,7 +2568,9 @@ func (msgs Messages) AddAccount() string {
 
 // AccountOptions says "{name} 选项"
 // in the language the app shows.
-func AccountOptions(name string) string { return In(i18n.Locale()).AccountOptions(name) }
+func AccountOptions(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AccountOptions(name) })
+}
 
 // AccountOptions says "{name} 选项"
 // in the language of msgs.
@@ -2160,7 +2580,9 @@ func (msgs Messages) AccountOptions(name string) string {
 
 // SignOut says "退出登录"
 // in the language the app shows.
-func SignOut() string { return In(i18n.Locale()).SignOut() }
+func SignOut() string {
+	return i18n.Say(func(l string) string { return In(l).SignOut() })
+}
 
 // SignOut says "退出登录"
 // in the language of msgs.
@@ -2170,7 +2592,9 @@ func (msgs Messages) SignOut() string {
 
 // NewSessions says "新会话"
 // in the language the app shows.
-func NewSessions() string { return In(i18n.Locale()).NewSessions() }
+func NewSessions() string {
+	return i18n.Say(func(l string) string { return In(l).NewSessions() })
+}
 
 // NewSessions says "新会话"
 // in the language of msgs.
@@ -2180,7 +2604,9 @@ func (msgs Messages) NewSessions() string {
 
 // DefaultModel says "默认模型"
 // in the language the app shows.
-func DefaultModel() string { return In(i18n.Locale()).DefaultModel() }
+func DefaultModel() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultModel() })
+}
 
 // DefaultModel says "默认模型"
 // in the language of msgs.
@@ -2190,7 +2616,9 @@ func (msgs Messages) DefaultModel() string {
 
 // ReasoningEffort says "推理强度"
 // in the language the app shows.
-func ReasoningEffort() string { return In(i18n.Locale()).ReasoningEffort() }
+func ReasoningEffort() string {
+	return i18n.Say(func(l string) string { return In(l).ReasoningEffort() })
+}
 
 // ReasoningEffort says "推理强度"
 // in the language of msgs.
@@ -2200,7 +2628,9 @@ func (msgs Messages) ReasoningEffort() string {
 
 // BackgroundTasks says "后台任务"
 // in the language the app shows.
-func BackgroundTasks() string { return In(i18n.Locale()).BackgroundTasks() }
+func BackgroundTasks() string {
+	return i18n.Say(func(l string) string { return In(l).BackgroundTasks() })
+}
 
 // BackgroundTasks says "后台任务"
 // in the language of msgs.
@@ -2210,7 +2640,9 @@ func (msgs Messages) BackgroundTasks() string {
 
 // Subtasks says "子任务"
 // in the language the app shows.
-func Subtasks() string { return In(i18n.Locale()).Subtasks() }
+func Subtasks() string {
+	return i18n.Say(func(l string) string { return In(l).Subtasks() })
+}
 
 // Subtasks says "子任务"
 // in the language of msgs.
@@ -2220,7 +2652,9 @@ func (msgs Messages) Subtasks() string {
 
 // TitlesAndSummaries says "标题和摘要"
 // in the language the app shows.
-func TitlesAndSummaries() string { return In(i18n.Locale()).TitlesAndSummaries() }
+func TitlesAndSummaries() string {
+	return i18n.Say(func(l string) string { return In(l).TitlesAndSummaries() })
+}
 
 // TitlesAndSummaries says "标题和摘要"
 // in the language of msgs.
@@ -2230,7 +2664,9 @@ func (msgs Messages) TitlesAndSummaries() string {
 
 // WhenQuotaRunsOut says "额度用尽时"
 // in the language the app shows.
-func WhenQuotaRunsOut() string { return In(i18n.Locale()).WhenQuotaRunsOut() }
+func WhenQuotaRunsOut() string {
+	return i18n.Say(func(l string) string { return In(l).WhenQuotaRunsOut() })
+}
 
 // WhenQuotaRunsOut says "额度用尽时"
 // in the language of msgs.
@@ -2240,7 +2676,9 @@ func (msgs Messages) WhenQuotaRunsOut() string {
 
 // SwitchAccount says "切换到其他账号"
 // in the language the app shows.
-func SwitchAccount() string { return In(i18n.Locale()).SwitchAccount() }
+func SwitchAccount() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchAccount() })
+}
 
 // SwitchAccount says "切换到其他账号"
 // in the language of msgs.
@@ -2250,7 +2688,9 @@ func (msgs Messages) SwitchAccount() string {
 
 // FallbackNeedsAccount says "添加其他账号后才能切换。"
 // in the language the app shows.
-func FallbackNeedsAccount() string { return In(i18n.Locale()).FallbackNeedsAccount() }
+func FallbackNeedsAccount() string {
+	return i18n.Say(func(l string) string { return In(l).FallbackNeedsAccount() })
+}
 
 // FallbackNeedsAccount says "添加其他账号后才能切换。"
 // in the language of msgs.
@@ -2260,7 +2700,9 @@ func (msgs Messages) FallbackNeedsAccount() string {
 
 // FallbackTo says "切换到 {name}。"
 // in the language the app shows.
-func FallbackTo(name string) string { return In(i18n.Locale()).FallbackTo(name) }
+func FallbackTo(name string) string {
+	return i18n.Say(func(l string) string { return In(l).FallbackTo(name) })
+}
 
 // FallbackTo says "切换到 {name}。"
 // in the language of msgs.
@@ -2270,7 +2712,9 @@ func (msgs Messages) FallbackTo(name string) string {
 
 // FallbackOrder says "按 {names} 的顺序切换。"
 // in the language the app shows.
-func FallbackOrder(names string) string { return In(i18n.Locale()).FallbackOrder(names) }
+func FallbackOrder(names string) string {
+	return i18n.Say(func(l string) string { return In(l).FallbackOrder(names) })
+}
 
 // FallbackOrder says "按 {names} 的顺序切换。"
 // in the language of msgs.
@@ -2280,7 +2724,9 @@ func (msgs Messages) FallbackOrder(names string) string {
 
 // SameAsDefault says "与默认模型相同"
 // in the language the app shows.
-func SameAsDefault() string { return In(i18n.Locale()).SameAsDefault() }
+func SameAsDefault() string {
+	return i18n.Say(func(l string) string { return In(l).SameAsDefault() })
+}
 
 // SameAsDefault says "与默认模型相同"
 // in the language of msgs.
@@ -2290,7 +2736,9 @@ func (msgs Messages) SameAsDefault() string {
 
 // ModeFullAccess says "完全访问"
 // in the language the app shows.
-func ModeFullAccess() string { return In(i18n.Locale()).ModeFullAccess() }
+func ModeFullAccess() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFullAccess() })
+}
 
 // ModeFullAccess says "完全访问"
 // in the language of msgs.
@@ -2300,7 +2748,9 @@ func (msgs Messages) ModeFullAccess() string {
 
 // ModeAskSub says "读取文件无需确认，其他操作需要确认"
 // in the language the app shows.
-func ModeAskSub() string { return In(i18n.Locale()).ModeAskSub() }
+func ModeAskSub() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAskSub() })
+}
 
 // ModeAskSub says "读取文件无需确认，其他操作需要确认"
 // in the language of msgs.
@@ -2310,7 +2760,9 @@ func (msgs Messages) ModeAskSub() string {
 
 // ModeAutoSub says "在项目内编辑文件、在沙盒中运行命令无需确认"
 // in the language the app shows.
-func ModeAutoSub() string { return In(i18n.Locale()).ModeAutoSub() }
+func ModeAutoSub() string {
+	return i18n.Say(func(l string) string { return In(l).ModeAutoSub() })
+}
 
 // ModeAutoSub says "在项目内编辑文件、在沙盒中运行命令无需确认"
 // in the language of msgs.
@@ -2320,7 +2772,9 @@ func (msgs Messages) ModeAutoSub() string {
 
 // ModeFullSub says "所有操作均无需确认"
 // in the language the app shows.
-func ModeFullSub() string { return In(i18n.Locale()).ModeFullSub() }
+func ModeFullSub() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFullSub() })
+}
 
 // ModeFullSub says "所有操作均无需确认"
 // in the language of msgs.
@@ -2330,7 +2784,9 @@ func (msgs Messages) ModeFullSub() string {
 
 // NewSessionPermissions says "新会话的权限"
 // in the language the app shows.
-func NewSessionPermissions() string { return In(i18n.Locale()).NewSessionPermissions() }
+func NewSessionPermissions() string {
+	return i18n.Say(func(l string) string { return In(l).NewSessionPermissions() })
+}
 
 // NewSessionPermissions says "新会话的权限"
 // in the language of msgs.
@@ -2340,7 +2796,9 @@ func (msgs Messages) NewSessionPermissions() string {
 
 // SessionsOneToNine says "第 1–9 个会话"
 // in the language the app shows.
-func SessionsOneToNine() string { return In(i18n.Locale()).SessionsOneToNine() }
+func SessionsOneToNine() string {
+	return i18n.Say(func(l string) string { return In(l).SessionsOneToNine() })
+}
 
 // SessionsOneToNine says "第 1–9 个会话"
 // in the language of msgs.
@@ -2350,7 +2808,9 @@ func (msgs Messages) SessionsOneToNine() string {
 
 // CommandPalette says "命令面板"
 // in the language the app shows.
-func CommandPalette() string { return In(i18n.Locale()).CommandPalette() }
+func CommandPalette() string {
+	return i18n.Say(func(l string) string { return In(l).CommandPalette() })
+}
 
 // CommandPalette says "命令面板"
 // in the language of msgs.
@@ -2360,7 +2820,9 @@ func (msgs Messages) CommandPalette() string {
 
 // ToggleSidebar says "显示或隐藏边栏"
 // in the language the app shows.
-func ToggleSidebar() string { return In(i18n.Locale()).ToggleSidebar() }
+func ToggleSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).ToggleSidebar() })
+}
 
 // ToggleSidebar says "显示或隐藏边栏"
 // in the language of msgs.
@@ -2370,7 +2832,9 @@ func (msgs Messages) ToggleSidebar() string {
 
 // Approvals says "审批"
 // in the language the app shows.
-func Approvals() string { return In(i18n.Locale()).Approvals() }
+func Approvals() string {
+	return i18n.Say(func(l string) string { return In(l).Approvals() })
+}
 
 // Approvals says "审批"
 // in the language of msgs.
@@ -2380,7 +2844,9 @@ func (msgs Messages) Approvals() string {
 
 // WhileWorking says "工作时"
 // in the language the app shows.
-func WhileWorking() string { return In(i18n.Locale()).WhileWorking() }
+func WhileWorking() string {
+	return i18n.Say(func(l string) string { return In(l).WhileWorking() })
+}
 
 // WhileWorking says "工作时"
 // in the language of msgs.
@@ -2390,7 +2856,9 @@ func (msgs Messages) WhileWorking() string {
 
 // PreventSleep says "运行时阻止系统休眠"
 // in the language the app shows.
-func PreventSleep() string { return In(i18n.Locale()).PreventSleep() }
+func PreventSleep() string {
+	return i18n.Say(func(l string) string { return In(l).PreventSleep() })
+}
 
 // PreventSleep says "运行时阻止系统休眠"
 // in the language of msgs.
@@ -2400,7 +2868,9 @@ func (msgs Messages) PreventSleep() string {
 
 // PromptSuggestions says "回复后建议下一步提问"
 // in the language the app shows.
-func PromptSuggestions() string { return In(i18n.Locale()).PromptSuggestions() }
+func PromptSuggestions() string {
+	return i18n.Say(func(l string) string { return In(l).PromptSuggestions() })
+}
 
 // PromptSuggestions says "回复后建议下一步提问"
 // in the language of msgs.
@@ -2410,7 +2880,9 @@ func (msgs Messages) PromptSuggestions() string {
 
 // AcceptSuggestion says "按 Tab 接受建议"
 // in the language the app shows.
-func AcceptSuggestion() string { return In(i18n.Locale()).AcceptSuggestion() }
+func AcceptSuggestion() string {
+	return i18n.Say(func(l string) string { return In(l).AcceptSuggestion() })
+}
 
 // AcceptSuggestion says "按 Tab 接受建议"
 // in the language of msgs.
@@ -2420,7 +2892,9 @@ func (msgs Messages) AcceptSuggestion() string {
 
 // RegenerateTitle says "重新生成标题"
 // in the language the app shows.
-func RegenerateTitle() string { return In(i18n.Locale()).RegenerateTitle() }
+func RegenerateTitle() string {
+	return i18n.Say(func(l string) string { return In(l).RegenerateTitle() })
+}
 
 // RegenerateTitle says "重新生成标题"
 // in the language of msgs.
@@ -2430,7 +2904,9 @@ func (msgs Messages) RegenerateTitle() string {
 
 // RegenerateTitleNote says "根据对话内容重新生成会话标题"
 // in the language the app shows.
-func RegenerateTitleNote() string { return In(i18n.Locale()).RegenerateTitleNote() }
+func RegenerateTitleNote() string {
+	return i18n.Say(func(l string) string { return In(l).RegenerateTitleNote() })
+}
 
 // RegenerateTitleNote says "根据对话内容重新生成会话标题"
 // in the language of msgs.
@@ -2440,7 +2916,9 @@ func (msgs Messages) RegenerateTitleNote() string {
 
 // SideAsk says "旁支对话"
 // in the language the app shows.
-func SideAsk() string { return In(i18n.Locale()).SideAsk() }
+func SideAsk() string {
+	return i18n.Say(func(l string) string { return In(l).SideAsk() })
+}
 
 // SideAsk says "旁支对话"
 // in the language of msgs.
@@ -2450,7 +2928,9 @@ func (msgs Messages) SideAsk() string {
 
 // SideAskNote says "问一句，不打断当前对话，只读不存盘"
 // in the language the app shows.
-func SideAskNote() string { return In(i18n.Locale()).SideAskNote() }
+func SideAskNote() string {
+	return i18n.Say(func(l string) string { return In(l).SideAskNote() })
+}
 
 // SideAskNote says "问一句，不打断当前对话，只读不存盘"
 // in the language of msgs.
@@ -2460,7 +2940,9 @@ func (msgs Messages) SideAskNote() string {
 
 // SideAskPlaceholder says "问一句（只读，不写入主对话）…"
 // in the language the app shows.
-func SideAskPlaceholder() string { return In(i18n.Locale()).SideAskPlaceholder() }
+func SideAskPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).SideAskPlaceholder() })
+}
 
 // SideAskPlaceholder says "问一句（只读，不写入主对话）…"
 // in the language of msgs.
@@ -2470,7 +2952,9 @@ func (msgs Messages) SideAskPlaceholder() string {
 
 // SideAskBadge says "只读 · 不存盘"
 // in the language the app shows.
-func SideAskBadge() string { return In(i18n.Locale()).SideAskBadge() }
+func SideAskBadge() string {
+	return i18n.Say(func(l string) string { return In(l).SideAskBadge() })
+}
 
 // SideAskBadge says "只读 · 不存盘"
 // in the language of msgs.
@@ -2480,7 +2964,9 @@ func (msgs Messages) SideAskBadge() string {
 
 // SearchShortcuts says "搜索快捷键"
 // in the language the app shows.
-func SearchShortcuts() string { return In(i18n.Locale()).SearchShortcuts() }
+func SearchShortcuts() string {
+	return i18n.Say(func(l string) string { return In(l).SearchShortcuts() })
+}
 
 // SearchShortcuts says "搜索快捷键"
 // in the language of msgs.
@@ -2490,7 +2976,9 @@ func (msgs Messages) SearchShortcuts() string {
 
 // NoShortcutMatches says "没有匹配的快捷键。"
 // in the language the app shows.
-func NoShortcutMatches() string { return In(i18n.Locale()).NoShortcutMatches() }
+func NoShortcutMatches() string {
+	return i18n.Say(func(l string) string { return In(l).NoShortcutMatches() })
+}
 
 // NoShortcutMatches says "没有匹配的快捷键。"
 // in the language of msgs.
@@ -2500,7 +2988,9 @@ func (msgs Messages) NoShortcutMatches() string {
 
 // Worked says "工作了"
 // in the language the app shows.
-func Worked() string { return In(i18n.Locale()).Worked() }
+func Worked() string {
+	return i18n.Say(func(l string) string { return In(l).Worked() })
+}
 
 // Worked says "工作了"
 // in the language of msgs.
@@ -2510,7 +3000,9 @@ func (msgs Messages) Worked() string {
 
 // DurationSeconds says "{n} 秒"
 // in the language the app shows.
-func DurationSeconds(n int) string { return In(i18n.Locale()).DurationSeconds(n) }
+func DurationSeconds(n int) string {
+	return i18n.Say(func(l string) string { return In(l).DurationSeconds(n) })
+}
 
 // DurationSeconds says "{n} 秒"
 // in the language of msgs.
@@ -2520,7 +3012,9 @@ func (msgs Messages) DurationSeconds(n int) string {
 
 // DurationMinutes says "{n} 分"
 // in the language the app shows.
-func DurationMinutes(n int) string { return In(i18n.Locale()).DurationMinutes(n) }
+func DurationMinutes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).DurationMinutes(n) })
+}
 
 // DurationMinutes says "{n} 分"
 // in the language of msgs.
@@ -2531,7 +3025,7 @@ func (msgs Messages) DurationMinutes(n int) string {
 // DurationMinutesSeconds says "{m} 分 {s} 秒"
 // in the language the app shows.
 func DurationMinutesSeconds(m int, s int) string {
-	return In(i18n.Locale()).DurationMinutesSeconds(m, s)
+	return i18n.Say(func(l string) string { return In(l).DurationMinutesSeconds(m, s) })
 }
 
 // DurationMinutesSeconds says "{m} 分 {s} 秒"
@@ -2542,7 +3036,9 @@ func (msgs Messages) DurationMinutesSeconds(m int, s int) string {
 
 // DurationHoursMinutes says "{h} 时 {m} 分"
 // in the language the app shows.
-func DurationHoursMinutes(h int, m int) string { return In(i18n.Locale()).DurationHoursMinutes(h, m) }
+func DurationHoursMinutes(h int, m int) string {
+	return i18n.Say(func(l string) string { return In(l).DurationHoursMinutes(h, m) })
+}
 
 // DurationHoursMinutes says "{h} 时 {m} 分"
 // in the language of msgs.
@@ -2552,7 +3048,9 @@ func (msgs Messages) DurationHoursMinutes(h int, m int) string {
 
 // ChangedFiles says "改了 {count} 个文件"
 // in the language the app shows.
-func ChangedFiles(count int) string { return In(i18n.Locale()).ChangedFiles(count) }
+func ChangedFiles(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ChangedFiles(count) })
+}
 
 // ChangedFiles says "改了 {count} 个文件"
 // in the language of msgs.
@@ -2562,7 +3060,9 @@ func (msgs Messages) ChangedFiles(count int) string {
 
 // UndidFiles says "已撤销 {count} 个文件的改动"
 // in the language the app shows.
-func UndidFiles(count int) string { return In(i18n.Locale()).UndidFiles(count) }
+func UndidFiles(count int) string {
+	return i18n.Say(func(l string) string { return In(l).UndidFiles(count) })
+}
 
 // UndidFiles says "已撤销 {count} 个文件的改动"
 // in the language of msgs.
@@ -2572,7 +3072,9 @@ func (msgs Messages) UndidFiles(count int) string {
 
 // UndoAll says "全部撤销"
 // in the language the app shows.
-func UndoAll() string { return In(i18n.Locale()).UndoAll() }
+func UndoAll() string {
+	return i18n.Say(func(l string) string { return In(l).UndoAll() })
+}
 
 // UndoAll says "全部撤销"
 // in the language of msgs.
@@ -2582,7 +3084,9 @@ func (msgs Messages) UndoAll() string {
 
 // ViewChanges says "查看变更"
 // in the language the app shows.
-func ViewChanges() string { return In(i18n.Locale()).ViewChanges() }
+func ViewChanges() string {
+	return i18n.Say(func(l string) string { return In(l).ViewChanges() })
+}
 
 // ViewChanges says "查看变更"
 // in the language of msgs.
@@ -2592,7 +3096,9 @@ func (msgs Messages) ViewChanges() string {
 
 // TokensIn says "输入 {n}"
 // in the language the app shows.
-func TokensIn(n string) string { return In(i18n.Locale()).TokensIn(n) }
+func TokensIn(n string) string {
+	return i18n.Say(func(l string) string { return In(l).TokensIn(n) })
+}
 
 // TokensIn says "输入 {n}"
 // in the language of msgs.
@@ -2602,7 +3108,9 @@ func (msgs Messages) TokensIn(n string) string {
 
 // TokensOut says "输出 {n}"
 // in the language the app shows.
-func TokensOut(n string) string { return In(i18n.Locale()).TokensOut(n) }
+func TokensOut(n string) string {
+	return i18n.Say(func(l string) string { return In(l).TokensOut(n) })
+}
 
 // TokensOut says "输出 {n}"
 // in the language of msgs.
@@ -2612,7 +3120,9 @@ func (msgs Messages) TokensOut(n string) string {
 
 // TokensCached says "缓存 {n}"
 // in the language the app shows.
-func TokensCached(n string) string { return In(i18n.Locale()).TokensCached(n) }
+func TokensCached(n string) string {
+	return i18n.Say(func(l string) string { return In(l).TokensCached(n) })
+}
 
 // TokensCached says "缓存 {n}"
 // in the language of msgs.
@@ -2622,7 +3132,9 @@ func (msgs Messages) TokensCached(n string) string {
 
 // Thinking says "思考过程"
 // in the language the app shows.
-func Thinking() string { return In(i18n.Locale()).Thinking() }
+func Thinking() string {
+	return i18n.Say(func(l string) string { return In(l).Thinking() })
+}
 
 // Thinking says "思考过程"
 // in the language of msgs.
@@ -2632,7 +3144,9 @@ func (msgs Messages) Thinking() string {
 
 // ThoughtFor says "思考了 {duration}"
 // in the language the app shows.
-func ThoughtFor(duration string) string { return In(i18n.Locale()).ThoughtFor(duration) }
+func ThoughtFor(duration string) string {
+	return i18n.Say(func(l string) string { return In(l).ThoughtFor(duration) })
+}
 
 // ThoughtFor says "思考了 {duration}"
 // in the language of msgs.
@@ -2642,7 +3156,9 @@ func (msgs Messages) ThoughtFor(duration string) string {
 
 // Detail says "详略"
 // in the language the app shows.
-func Detail() string { return In(i18n.Locale()).Detail() }
+func Detail() string {
+	return i18n.Say(func(l string) string { return In(l).Detail() })
+}
 
 // Detail says "详略"
 // in the language of msgs.
@@ -2652,7 +3168,9 @@ func (msgs Messages) Detail() string {
 
 // DetailPlain says "普通"
 // in the language the app shows.
-func DetailPlain() string { return In(i18n.Locale()).DetailPlain() }
+func DetailPlain() string {
+	return i18n.Say(func(l string) string { return In(l).DetailPlain() })
+}
 
 // DetailPlain says "普通"
 // in the language of msgs.
@@ -2662,7 +3180,9 @@ func (msgs Messages) DetailPlain() string {
 
 // DetailThinking says "含思考"
 // in the language the app shows.
-func DetailThinking() string { return In(i18n.Locale()).DetailThinking() }
+func DetailThinking() string {
+	return i18n.Say(func(l string) string { return In(l).DetailThinking() })
+}
 
 // DetailThinking says "含思考"
 // in the language of msgs.
@@ -2672,7 +3192,9 @@ func (msgs Messages) DetailThinking() string {
 
 // DetailAll says "全部"
 // in the language the app shows.
-func DetailAll() string { return In(i18n.Locale()).DetailAll() }
+func DetailAll() string {
+	return i18n.Say(func(l string) string { return In(l).DetailAll() })
+}
 
 // DetailAll says "全部"
 // in the language of msgs.
@@ -2683,7 +3205,7 @@ func (msgs Messages) DetailAll() string {
 // ContextUsed says "上下文已用 {used} / {window}"
 // in the language the app shows.
 func ContextUsed(used string, window string) string {
-	return In(i18n.Locale()).ContextUsed(used, window)
+	return i18n.Say(func(l string) string { return In(l).ContextUsed(used, window) })
 }
 
 // ContextUsed says "上下文已用 {used} / {window}"
@@ -2694,7 +3216,9 @@ func (msgs Messages) ContextUsed(used string, window string) string {
 
 // McpServers says "MCP 服务器"
 // in the language the app shows.
-func McpServers() string { return In(i18n.Locale()).McpServers() }
+func McpServers() string {
+	return i18n.Say(func(l string) string { return In(l).McpServers() })
+}
 
 // McpServers says "MCP 服务器"
 // in the language of msgs.
@@ -2704,7 +3228,9 @@ func (msgs Messages) McpServers() string {
 
 // McpConfigError says "配置没读成：{error}"
 // in the language the app shows.
-func McpConfigError(error string) string { return In(i18n.Locale()).McpConfigError(error) }
+func McpConfigError(error string) string {
+	return i18n.Say(func(l string) string { return In(l).McpConfigError(error) })
+}
 
 // McpConfigError says "配置没读成：{error}"
 // in the language of msgs.
@@ -2714,7 +3240,9 @@ func (msgs Messages) McpConfigError(error string) string {
 
 // McpEmpty says "还没有 MCP 服务器。配置文件这样写："
 // in the language the app shows.
-func McpEmpty() string { return In(i18n.Locale()).McpEmpty() }
+func McpEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).McpEmpty() })
+}
 
 // McpEmpty says "还没有 MCP 服务器。配置文件这样写："
 // in the language of msgs.
@@ -2724,7 +3252,9 @@ func (msgs Messages) McpEmpty() string {
 
 // McpNote says "全局的服务器写在 ~/.stratum/mcp.json，项目的写在项目的 .mcp.json…"
 // in the language the app shows.
-func McpNote() string { return In(i18n.Locale()).McpNote() }
+func McpNote() string {
+	return i18n.Say(func(l string) string { return In(l).McpNote() })
+}
 
 // McpNote says "全局的服务器写在 ~/.stratum/mcp.json，项目的写在项目的 .mcp.json…"
 // in the language of msgs.
@@ -2734,7 +3264,9 @@ func (msgs Messages) McpNote() string {
 
 // McpConnectFailed says "连接失败：{error}"
 // in the language the app shows.
-func McpConnectFailed(error string) string { return In(i18n.Locale()).McpConnectFailed(error) }
+func McpConnectFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).McpConnectFailed(error) })
+}
 
 // McpConnectFailed says "连接失败：{error}"
 // in the language of msgs.
@@ -2744,7 +3276,9 @@ func (msgs Messages) McpConnectFailed(error string) string {
 
 // ToolCount says "{count} 个工具"
 // in the language the app shows.
-func ToolCount(count int) string { return In(i18n.Locale()).ToolCount(count) }
+func ToolCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ToolCount(count) })
+}
 
 // ToolCount says "{count} 个工具"
 // in the language of msgs.
@@ -2754,7 +3288,9 @@ func (msgs Messages) ToolCount(count int) string {
 
 // AddMcpServer says "添加服务器"
 // in the language the app shows.
-func AddMcpServer() string { return In(i18n.Locale()).AddMcpServer() }
+func AddMcpServer() string {
+	return i18n.Say(func(l string) string { return In(l).AddMcpServer() })
+}
 
 // AddMcpServer says "添加服务器"
 // in the language of msgs.
@@ -2764,7 +3300,9 @@ func (msgs Messages) AddMcpServer() string {
 
 // Edit says "编辑"
 // in the language the app shows.
-func Edit() string { return In(i18n.Locale()).Edit() }
+func Edit() string {
+	return i18n.Say(func(l string) string { return In(l).Edit() })
+}
 
 // Edit says "编辑"
 // in the language of msgs.
@@ -2774,7 +3312,9 @@ func (msgs Messages) Edit() string {
 
 // Remove says "移除"
 // in the language the app shows.
-func Remove() string { return In(i18n.Locale()).Remove() }
+func Remove() string {
+	return i18n.Say(func(l string) string { return In(l).Remove() })
+}
 
 // Remove says "移除"
 // in the language of msgs.
@@ -2784,7 +3324,9 @@ func (msgs Messages) Remove() string {
 
 // ServerName says "名称"
 // in the language the app shows.
-func ServerName() string { return In(i18n.Locale()).ServerName() }
+func ServerName() string {
+	return i18n.Say(func(l string) string { return In(l).ServerName() })
+}
 
 // ServerName says "名称"
 // in the language of msgs.
@@ -2794,7 +3336,9 @@ func (msgs Messages) ServerName() string {
 
 // CommandOrUrl says "命令或 URL"
 // in the language the app shows.
-func CommandOrUrl() string { return In(i18n.Locale()).CommandOrUrl() }
+func CommandOrUrl() string {
+	return i18n.Say(func(l string) string { return In(l).CommandOrUrl() })
+}
 
 // CommandOrUrl says "命令或 URL"
 // in the language of msgs.
@@ -2804,7 +3348,9 @@ func (msgs Messages) CommandOrUrl() string {
 
 // Skills says "技能"
 // in the language the app shows.
-func Skills() string { return In(i18n.Locale()).Skills() }
+func Skills() string {
+	return i18n.Say(func(l string) string { return In(l).Skills() })
+}
 
 // Skills says "技能"
 // in the language of msgs.
@@ -2814,7 +3360,9 @@ func (msgs Messages) Skills() string {
 
 // InstallSkill says "安装…"
 // in the language the app shows.
-func InstallSkill() string { return In(i18n.Locale()).InstallSkill() }
+func InstallSkill() string {
+	return i18n.Say(func(l string) string { return In(l).InstallSkill() })
+}
 
 // InstallSkill says "安装…"
 // in the language of msgs.
@@ -2824,7 +3372,9 @@ func (msgs Messages) InstallSkill() string {
 
 // NewSkill says "新建技能"
 // in the language the app shows.
-func NewSkill() string { return In(i18n.Locale()).NewSkill() }
+func NewSkill() string {
+	return i18n.Say(func(l string) string { return In(l).NewSkill() })
+}
 
 // NewSkill says "新建技能"
 // in the language of msgs.
@@ -2834,7 +3384,9 @@ func (msgs Messages) NewSkill() string {
 
 // SkillSource says "本地路径或 Git 仓库地址"
 // in the language the app shows.
-func SkillSource() string { return In(i18n.Locale()).SkillSource() }
+func SkillSource() string {
+	return i18n.Say(func(l string) string { return In(l).SkillSource() })
+}
 
 // SkillSource says "本地路径或 Git 仓库地址"
 // in the language of msgs.
@@ -2844,7 +3396,9 @@ func (msgs Messages) SkillSource() string {
 
 // SkillName says "技能名"
 // in the language the app shows.
-func SkillName() string { return In(i18n.Locale()).SkillName() }
+func SkillName() string {
+	return i18n.Say(func(l string) string { return In(l).SkillName() })
+}
 
 // SkillName says "技能名"
 // in the language of msgs.
@@ -2854,7 +3408,9 @@ func (msgs Messages) SkillName() string {
 
 // SkillDesc says "简述"
 // in the language the app shows.
-func SkillDesc() string { return In(i18n.Locale()).SkillDesc() }
+func SkillDesc() string {
+	return i18n.Say(func(l string) string { return In(l).SkillDesc() })
+}
 
 // SkillDesc says "简述"
 // in the language of msgs.
@@ -2864,7 +3420,9 @@ func (msgs Messages) SkillDesc() string {
 
 // SkillBody says "说明内容"
 // in the language the app shows.
-func SkillBody() string { return In(i18n.Locale()).SkillBody() }
+func SkillBody() string {
+	return i18n.Say(func(l string) string { return In(l).SkillBody() })
+}
 
 // SkillBody says "说明内容"
 // in the language of msgs.
@@ -2874,7 +3432,9 @@ func (msgs Messages) SkillBody() string {
 
 // SkillsEmpty says "还没有技能。点「新建技能」或「安装…」添加。"
 // in the language the app shows.
-func SkillsEmpty() string { return In(i18n.Locale()).SkillsEmpty() }
+func SkillsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).SkillsEmpty() })
+}
 
 // SkillsEmpty says "还没有技能。点「新建技能」或「安装…」添加。"
 // in the language of msgs.
@@ -2884,7 +3444,9 @@ func (msgs Messages) SkillsEmpty() string {
 
 // Install says "安装"
 // in the language the app shows.
-func Install() string { return In(i18n.Locale()).Install() }
+func Install() string {
+	return i18n.Say(func(l string) string { return In(l).Install() })
+}
 
 // Install says "安装"
 // in the language of msgs.
@@ -2894,7 +3456,9 @@ func (msgs Messages) Install() string {
 
 // SwitchPermissionMode says "切换权限模式"
 // in the language the app shows.
-func SwitchPermissionMode() string { return In(i18n.Locale()).SwitchPermissionMode() }
+func SwitchPermissionMode() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchPermissionMode() })
+}
 
 // SwitchPermissionMode says "切换权限模式"
 // in the language of msgs.
@@ -2904,7 +3468,9 @@ func (msgs Messages) SwitchPermissionMode() string {
 
 // StopRunning says "停止运行"
 // in the language the app shows.
-func StopRunning() string { return In(i18n.Locale()).StopRunning() }
+func StopRunning() string {
+	return i18n.Say(func(l string) string { return In(l).StopRunning() })
+}
 
 // StopRunning says "停止运行"
 // in the language of msgs.
@@ -2914,7 +3480,9 @@ func (msgs Messages) StopRunning() string {
 
 // HideChanges says "隐藏变更"
 // in the language the app shows.
-func HideChanges() string { return In(i18n.Locale()).HideChanges() }
+func HideChanges() string {
+	return i18n.Say(func(l string) string { return In(l).HideChanges() })
+}
 
 // HideChanges says "隐藏变更"
 // in the language of msgs.
@@ -2924,7 +3492,9 @@ func (msgs Messages) HideChanges() string {
 
 // ShowChanges says "显示变更"
 // in the language the app shows.
-func ShowChanges() string { return In(i18n.Locale()).ShowChanges() }
+func ShowChanges() string {
+	return i18n.Say(func(l string) string { return In(l).ShowChanges() })
+}
 
 // ShowChanges says "显示变更"
 // in the language of msgs.
@@ -2934,7 +3504,9 @@ func (msgs Messages) ShowChanges() string {
 
 // ShowSidebar says "显示边栏"
 // in the language the app shows.
-func ShowSidebar() string { return In(i18n.Locale()).ShowSidebar() }
+func ShowSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).ShowSidebar() })
+}
 
 // ShowSidebar says "显示边栏"
 // in the language of msgs.
@@ -2944,7 +3516,9 @@ func (msgs Messages) ShowSidebar() string {
 
 // MenuSession says "会话"
 // in the language the app shows.
-func MenuSession() string { return In(i18n.Locale()).MenuSession() }
+func MenuSession() string {
+	return i18n.Say(func(l string) string { return In(l).MenuSession() })
+}
 
 // MenuSession says "会话"
 // in the language of msgs.
@@ -2954,7 +3528,9 @@ func (msgs Messages) MenuSession() string {
 
 // MenuView says "显示"
 // in the language the app shows.
-func MenuView() string { return In(i18n.Locale()).MenuView() }
+func MenuView() string {
+	return i18n.Say(func(l string) string { return In(l).MenuView() })
+}
 
 // MenuView says "显示"
 // in the language of msgs.
@@ -2964,7 +3540,9 @@ func (msgs Messages) MenuView() string {
 
 // ZoomIn says "放大"
 // in the language the app shows.
-func ZoomIn() string { return In(i18n.Locale()).ZoomIn() }
+func ZoomIn() string {
+	return i18n.Say(func(l string) string { return In(l).ZoomIn() })
+}
 
 // ZoomIn says "放大"
 // in the language of msgs.
@@ -2974,7 +3552,9 @@ func (msgs Messages) ZoomIn() string {
 
 // ZoomOut says "缩小"
 // in the language the app shows.
-func ZoomOut() string { return In(i18n.Locale()).ZoomOut() }
+func ZoomOut() string {
+	return i18n.Say(func(l string) string { return In(l).ZoomOut() })
+}
 
 // ZoomOut says "缩小"
 // in the language of msgs.
@@ -2984,7 +3564,9 @@ func (msgs Messages) ZoomOut() string {
 
 // ActualSize says "实际大小"
 // in the language the app shows.
-func ActualSize() string { return In(i18n.Locale()).ActualSize() }
+func ActualSize() string {
+	return i18n.Say(func(l string) string { return In(l).ActualSize() })
+}
 
 // ActualSize says "实际大小"
 // in the language of msgs.
@@ -2994,7 +3576,9 @@ func (msgs Messages) ActualSize() string {
 
 // PreviousSession says "上一个会话"
 // in the language the app shows.
-func PreviousSession() string { return In(i18n.Locale()).PreviousSession() }
+func PreviousSession() string {
+	return i18n.Say(func(l string) string { return In(l).PreviousSession() })
+}
 
 // PreviousSession says "上一个会话"
 // in the language of msgs.
@@ -3004,7 +3588,9 @@ func (msgs Messages) PreviousSession() string {
 
 // NextSession says "下一个会话"
 // in the language the app shows.
-func NextSession() string { return In(i18n.Locale()).NextSession() }
+func NextSession() string {
+	return i18n.Say(func(l string) string { return In(l).NextSession() })
+}
 
 // NextSession says "下一个会话"
 // in the language of msgs.
@@ -3014,7 +3600,9 @@ func (msgs Messages) NextSession() string {
 
 // RecallLastPrompt says "调回上一条消息（输入框为空时）"
 // in the language the app shows.
-func RecallLastPrompt() string { return In(i18n.Locale()).RecallLastPrompt() }
+func RecallLastPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).RecallLastPrompt() })
+}
 
 // RecallLastPrompt says "调回上一条消息（输入框为空时）"
 // in the language of msgs.
@@ -3024,7 +3612,9 @@ func (msgs Messages) RecallLastPrompt() string {
 
 // ToolWebFetch says "读取网页"
 // in the language the app shows.
-func ToolWebFetch() string { return In(i18n.Locale()).ToolWebFetch() }
+func ToolWebFetch() string {
+	return i18n.Say(func(l string) string { return In(l).ToolWebFetch() })
+}
 
 // ToolWebFetch says "读取网页"
 // in the language of msgs.
@@ -3034,7 +3624,9 @@ func (msgs Messages) ToolWebFetch() string {
 
 // ToolWebSearch says "搜索网页"
 // in the language the app shows.
-func ToolWebSearch() string { return In(i18n.Locale()).ToolWebSearch() }
+func ToolWebSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ToolWebSearch() })
+}
 
 // ToolWebSearch says "搜索网页"
 // in the language of msgs.
@@ -3044,7 +3636,9 @@ func (msgs Messages) ToolWebSearch() string {
 
 // ToolMemory says "记忆"
 // in the language the app shows.
-func ToolMemory() string { return In(i18n.Locale()).ToolMemory() }
+func ToolMemory() string {
+	return i18n.Say(func(l string) string { return In(l).ToolMemory() })
+}
 
 // ToolMemory says "记忆"
 // in the language of msgs.
@@ -3054,7 +3648,9 @@ func (msgs Messages) ToolMemory() string {
 
 // ToolDiagnostics says "诊断"
 // in the language the app shows.
-func ToolDiagnostics() string { return In(i18n.Locale()).ToolDiagnostics() }
+func ToolDiagnostics() string {
+	return i18n.Say(func(l string) string { return In(l).ToolDiagnostics() })
+}
 
 // ToolDiagnostics says "诊断"
 // in the language of msgs.
@@ -3064,7 +3660,9 @@ func (msgs Messages) ToolDiagnostics() string {
 
 // Logs says "日志"
 // in the language the app shows.
-func Logs() string { return In(i18n.Locale()).Logs() }
+func Logs() string {
+	return i18n.Say(func(l string) string { return In(l).Logs() })
+}
 
 // Logs says "日志"
 // in the language of msgs.
@@ -3074,7 +3672,9 @@ func (msgs Messages) Logs() string {
 
 // ForkSession says "分叉会话"
 // in the language the app shows.
-func ForkSession() string { return In(i18n.Locale()).ForkSession() }
+func ForkSession() string {
+	return i18n.Say(func(l string) string { return In(l).ForkSession() })
+}
 
 // ForkSession says "分叉会话"
 // in the language of msgs.
@@ -3084,7 +3684,9 @@ func (msgs Messages) ForkSession() string {
 
 // ForkNote says "从当前对话复制出一个新会话继续"
 // in the language the app shows.
-func ForkNote() string { return In(i18n.Locale()).ForkNote() }
+func ForkNote() string {
+	return i18n.Say(func(l string) string { return In(l).ForkNote() })
+}
 
 // ForkNote says "从当前对话复制出一个新会话继续"
 // in the language of msgs.
@@ -3094,7 +3696,9 @@ func (msgs Messages) ForkNote() string {
 
 // ExportMarkdown says "复制会话为 Markdown"
 // in the language the app shows.
-func ExportMarkdown() string { return In(i18n.Locale()).ExportMarkdown() }
+func ExportMarkdown() string {
+	return i18n.Say(func(l string) string { return In(l).ExportMarkdown() })
+}
 
 // ExportMarkdown says "复制会话为 Markdown"
 // in the language of msgs.
@@ -3104,7 +3708,9 @@ func (msgs Messages) ExportMarkdown() string {
 
 // ExportNote says "把整个对话整理成 Markdown 复制到剪贴板"
 // in the language the app shows.
-func ExportNote() string { return In(i18n.Locale()).ExportNote() }
+func ExportNote() string {
+	return i18n.Say(func(l string) string { return In(l).ExportNote() })
+}
 
 // ExportNote says "把整个对话整理成 Markdown 复制到剪贴板"
 // in the language of msgs.
@@ -3114,7 +3720,9 @@ func (msgs Messages) ExportNote() string {
 
 // InitNote says "生成或更新项目的 AGENTS.md 指引"
 // in the language the app shows.
-func InitNote() string { return In(i18n.Locale()).InitNote() }
+func InitNote() string {
+	return i18n.Say(func(l string) string { return In(l).InitNote() })
+}
 
 // InitNote says "生成或更新项目的 AGENTS.md 指引"
 // in the language of msgs.
@@ -3124,7 +3732,9 @@ func (msgs Messages) InitNote() string {
 
 // InitPrompt says "…"
 // in the language the app shows.
-func InitPrompt() string { return In(i18n.Locale()).InitPrompt() }
+func InitPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).InitPrompt() })
+}
 
 // InitPrompt says "…"
 // in the language of msgs.
@@ -3134,7 +3744,9 @@ func (msgs Messages) InitPrompt() string {
 
 // ReviewNote says "审查当前未提交改动"
 // in the language the app shows.
-func ReviewNote() string { return In(i18n.Locale()).ReviewNote() }
+func ReviewNote() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewNote() })
+}
 
 // ReviewNote says "审查当前未提交改动"
 // in the language of msgs.
@@ -3144,7 +3756,9 @@ func (msgs Messages) ReviewNote() string {
 
 // ReviewPrompt says "…"
 // in the language the app shows.
-func ReviewPrompt() string { return In(i18n.Locale()).ReviewPrompt() }
+func ReviewPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewPrompt() })
+}
 
 // ReviewPrompt says "…"
 // in the language of msgs.
@@ -3154,7 +3768,9 @@ func (msgs Messages) ReviewPrompt() string {
 
 // NoFilesFound says "没有匹配的文件"
 // in the language the app shows.
-func NoFilesFound() string { return In(i18n.Locale()).NoFilesFound() }
+func NoFilesFound() string {
+	return i18n.Say(func(l string) string { return In(l).NoFilesFound() })
+}
 
 // NoFilesFound says "没有匹配的文件"
 // in the language of msgs.
@@ -3164,7 +3780,9 @@ func (msgs Messages) NoFilesFound() string {
 
 // KindNet says "访问网络"
 // in the language the app shows.
-func KindNet() string { return In(i18n.Locale()).KindNet() }
+func KindNet() string {
+	return i18n.Say(func(l string) string { return In(l).KindNet() })
+}
 
 // KindNet says "访问网络"
 // in the language of msgs.
@@ -3174,7 +3792,9 @@ func (msgs Messages) KindNet() string {
 
 // CompactNow says "压缩上下文：把之前的对话总结成摘要"
 // in the language the app shows.
-func CompactNow() string { return In(i18n.Locale()).CompactNow() }
+func CompactNow() string {
+	return i18n.Say(func(l string) string { return In(l).CompactNow() })
+}
 
 // CompactNow says "压缩上下文：把之前的对话总结成摘要"
 // in the language of msgs.
@@ -3184,7 +3804,9 @@ func (msgs Messages) CompactNow() string {
 
 // UseSkill says "用 {name} 技能："
 // in the language the app shows.
-func UseSkill(name string) string { return In(i18n.Locale()).UseSkill(name) }
+func UseSkill(name string) string {
+	return i18n.Say(func(l string) string { return In(l).UseSkill(name) })
+}
 
 // UseSkill says "用 {name} 技能："
 // in the language of msgs.
@@ -3194,7 +3816,9 @@ func (msgs Messages) UseSkill(name string) string {
 
 // ChooseFolder says "选择文件夹…"
 // in the language the app shows.
-func ChooseFolder() string { return In(i18n.Locale()).ChooseFolder() }
+func ChooseFolder() string {
+	return i18n.Say(func(l string) string { return In(l).ChooseFolder() })
+}
 
 // ChooseFolder says "选择文件夹…"
 // in the language of msgs.
@@ -3204,7 +3828,9 @@ func (msgs Messages) ChooseFolder() string {
 
 // DefaultModelNote says "你直接对话的那个"
 // in the language the app shows.
-func DefaultModelNote() string { return In(i18n.Locale()).DefaultModelNote() }
+func DefaultModelNote() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultModelNote() })
+}
 
 // DefaultModelNote says "你直接对话的那个"
 // in the language of msgs.
@@ -3214,7 +3840,9 @@ func (msgs Messages) DefaultModelNote() string {
 
 // SubtasksNote says "agent 分出去的子任务用它"
 // in the language the app shows.
-func SubtasksNote() string { return In(i18n.Locale()).SubtasksNote() }
+func SubtasksNote() string {
+	return i18n.Say(func(l string) string { return In(l).SubtasksNote() })
+}
 
 // SubtasksNote says "agent 分出去的子任务用它"
 // in the language of msgs.
@@ -3224,7 +3852,9 @@ func (msgs Messages) SubtasksNote() string {
 
 // LightNote says "起标题、写摘要，快而便宜的就够"
 // in the language the app shows.
-func LightNote() string { return In(i18n.Locale()).LightNote() }
+func LightNote() string {
+	return i18n.Say(func(l string) string { return In(l).LightNote() })
+}
 
 // LightNote says "起标题、写摘要，快而便宜的就够"
 // in the language of msgs.
@@ -3234,7 +3864,9 @@ func (msgs Messages) LightNote() string {
 
 // SettingsGeneralLede says "新会话的默认做法，和什么时候通知你。"
 // in the language the app shows.
-func SettingsGeneralLede() string { return In(i18n.Locale()).SettingsGeneralLede() }
+func SettingsGeneralLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsGeneralLede() })
+}
 
 // SettingsGeneralLede says "新会话的默认做法，和什么时候通知你。"
 // in the language of msgs.
@@ -3244,7 +3876,9 @@ func (msgs Messages) SettingsGeneralLede() string {
 
 // SettingsAccountsLede says "凭据存在钥匙串里。订阅账号按额度计，不显示费用。"
 // in the language the app shows.
-func SettingsAccountsLede() string { return In(i18n.Locale()).SettingsAccountsLede() }
+func SettingsAccountsLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAccountsLede() })
+}
 
 // SettingsAccountsLede says "凭据存在钥匙串里。订阅账号按额度计，不显示费用。"
 // in the language of msgs.
@@ -3254,7 +3888,9 @@ func (msgs Messages) SettingsAccountsLede() string {
 
 // SettingsModelsLede says "每种工作用哪个模型，想多深。"
 // in the language the app shows.
-func SettingsModelsLede() string { return In(i18n.Locale()).SettingsModelsLede() }
+func SettingsModelsLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsModelsLede() })
+}
 
 // SettingsModelsLede says "每种工作用哪个模型，想多深。"
 // in the language of msgs.
@@ -3264,7 +3900,9 @@ func (msgs Messages) SettingsModelsLede() string {
 
 // SettingsAccountsAndModelsLede says "凭据存在钥匙串里，不同工作可分别指定模型与思考深度。"
 // in the language the app shows.
-func SettingsAccountsAndModelsLede() string { return In(i18n.Locale()).SettingsAccountsAndModelsLede() }
+func SettingsAccountsAndModelsLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAccountsAndModelsLede() })
+}
 
 // SettingsAccountsAndModelsLede says "凭据存在钥匙串里，不同工作可分别指定模型与思考深度。"
 // in the language of msgs.
@@ -3274,7 +3912,9 @@ func (msgs Messages) SettingsAccountsAndModelsLede() string {
 
 // SettingsPermissionsLede says "新会话能做什么，什么时候先问你。"
 // in the language the app shows.
-func SettingsPermissionsLede() string { return In(i18n.Locale()).SettingsPermissionsLede() }
+func SettingsPermissionsLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsPermissionsLede() })
+}
 
 // SettingsPermissionsLede says "新会话能做什么，什么时候先问你。"
 // in the language of msgs.
@@ -3284,7 +3924,9 @@ func (msgs Messages) SettingsPermissionsLede() string {
 
 // SettingsAppearanceLede says "主题和文字大小。"
 // in the language the app shows.
-func SettingsAppearanceLede() string { return In(i18n.Locale()).SettingsAppearanceLede() }
+func SettingsAppearanceLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceLede() })
+}
 
 // SettingsAppearanceLede says "主题和文字大小。"
 // in the language of msgs.
@@ -3294,7 +3936,9 @@ func (msgs Messages) SettingsAppearanceLede() string {
 
 // SettingsShortcutsLede says "键盘能做的事。"
 // in the language the app shows.
-func SettingsShortcutsLede() string { return In(i18n.Locale()).SettingsShortcutsLede() }
+func SettingsShortcutsLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsShortcutsLede() })
+}
 
 // SettingsShortcutsLede says "键盘能做的事。"
 // in the language of msgs.
@@ -3304,7 +3948,9 @@ func (msgs Messages) SettingsShortcutsLede() string {
 
 // SettingsMcpLede says "Stratum 能用的技能和 MCP 服务器。"
 // in the language the app shows.
-func SettingsMcpLede() string { return In(i18n.Locale()).SettingsMcpLede() }
+func SettingsMcpLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsMcpLede() })
+}
 
 // SettingsMcpLede says "Stratum 能用的技能和 MCP 服务器。"
 // in the language of msgs.
@@ -3314,7 +3960,9 @@ func (msgs Messages) SettingsMcpLede() string {
 
 // ToggleSidebarMenu says "显示或隐藏边栏"
 // in the language the app shows.
-func ToggleSidebarMenu() string { return In(i18n.Locale()).ToggleSidebarMenu() }
+func ToggleSidebarMenu() string {
+	return i18n.Say(func(l string) string { return In(l).ToggleSidebarMenu() })
+}
 
 // ToggleSidebarMenu says "显示或隐藏边栏"
 // in the language of msgs.
@@ -3324,7 +3972,9 @@ func (msgs Messages) ToggleSidebarMenu() string {
 
 // HideSidebar says "隐藏边栏"
 // in the language the app shows.
-func HideSidebar() string { return In(i18n.Locale()).HideSidebar() }
+func HideSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).HideSidebar() })
+}
 
 // HideSidebar says "隐藏边栏"
 // in the language of msgs.
@@ -3334,7 +3984,9 @@ func (msgs Messages) HideSidebar() string {
 
 // PalettePlaceholder says "搜索会话、操作和消息"
 // in the language the app shows.
-func PalettePlaceholder() string { return In(i18n.Locale()).PalettePlaceholder() }
+func PalettePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).PalettePlaceholder() })
+}
 
 // PalettePlaceholder says "搜索会话、操作和消息"
 // in the language of msgs.
@@ -3344,7 +3996,9 @@ func (msgs Messages) PalettePlaceholder() string {
 
 // PaletteNoMatches says "没有匹配的会话、操作或消息"
 // in the language the app shows.
-func PaletteNoMatches() string { return In(i18n.Locale()).PaletteNoMatches() }
+func PaletteNoMatches() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteNoMatches() })
+}
 
 // PaletteNoMatches says "没有匹配的会话、操作或消息"
 // in the language of msgs.
@@ -3354,7 +4008,9 @@ func (msgs Messages) PaletteNoMatches() string {
 
 // NoOpenSession says "没有打开的会话"
 // in the language the app shows.
-func NoOpenSession() string { return In(i18n.Locale()).NoOpenSession() }
+func NoOpenSession() string {
+	return i18n.Say(func(l string) string { return In(l).NoOpenSession() })
+}
 
 // NoOpenSession says "没有打开的会话"
 // in the language of msgs.
@@ -3364,7 +4020,9 @@ func (msgs Messages) NoOpenSession() string {
 
 // NotGitRepo says "这个文件夹不在 git 仓库里"
 // in the language the app shows.
-func NotGitRepo() string { return In(i18n.Locale()).NotGitRepo() }
+func NotGitRepo() string {
+	return i18n.Say(func(l string) string { return In(l).NotGitRepo() })
+}
 
 // NotGitRepo says "这个文件夹不在 git 仓库里"
 // in the language of msgs.
@@ -3374,7 +4032,9 @@ func (msgs Messages) NotGitRepo() string {
 
 // NoUncommitted says "没有未提交的改动"
 // in the language the app shows.
-func NoUncommitted() string { return In(i18n.Locale()).NoUncommitted() }
+func NoUncommitted() string {
+	return i18n.Say(func(l string) string { return In(l).NoUncommitted() })
+}
 
 // NoUncommitted says "没有未提交的改动"
 // in the language of msgs.
@@ -3384,7 +4044,9 @@ func (msgs Messages) NoUncommitted() string {
 
 // ChangesLoadFailed says "读取变更失败：{error}"
 // in the language the app shows.
-func ChangesLoadFailed(error string) string { return In(i18n.Locale()).ChangesLoadFailed(error) }
+func ChangesLoadFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ChangesLoadFailed(error) })
+}
 
 // ChangesLoadFailed says "读取变更失败：{error}"
 // in the language of msgs.
@@ -3394,7 +4056,9 @@ func (msgs Messages) ChangesLoadFailed(error string) string {
 
 // NoChangesYet says "这个会话还没有改动文件"
 // in the language the app shows.
-func NoChangesYet() string { return In(i18n.Locale()).NoChangesYet() }
+func NoChangesYet() string {
+	return i18n.Say(func(l string) string { return In(l).NoChangesYet() })
+}
 
 // NoChangesYet says "这个会话还没有改动文件"
 // in the language of msgs.
@@ -3404,7 +4068,9 @@ func (msgs Messages) NoChangesYet() string {
 
 // LastTurn says "本轮"
 // in the language the app shows.
-func LastTurn() string { return In(i18n.Locale()).LastTurn() }
+func LastTurn() string {
+	return i18n.Say(func(l string) string { return In(l).LastTurn() })
+}
 
 // LastTurn says "本轮"
 // in the language of msgs.
@@ -3414,7 +4080,9 @@ func (msgs Messages) LastTurn() string {
 
 // Uncommitted says "未提交"
 // in the language the app shows.
-func Uncommitted() string { return In(i18n.Locale()).Uncommitted() }
+func Uncommitted() string {
+	return i18n.Say(func(l string) string { return In(l).Uncommitted() })
+}
 
 // Uncommitted says "未提交"
 // in the language of msgs.
@@ -3424,7 +4092,9 @@ func (msgs Messages) Uncommitted() string {
 
 // AgainstBranch says "对分支"
 // in the language the app shows.
-func AgainstBranch() string { return In(i18n.Locale()).AgainstBranch() }
+func AgainstBranch() string {
+	return i18n.Say(func(l string) string { return In(l).AgainstBranch() })
+}
 
 // AgainstBranch says "对分支"
 // in the language of msgs.
@@ -3434,7 +4104,9 @@ func (msgs Messages) AgainstBranch() string {
 
 // AgainstBase says "对 {base}"
 // in the language the app shows.
-func AgainstBase(base string) string { return In(i18n.Locale()).AgainstBase(base) }
+func AgainstBase(base string) string {
+	return i18n.Say(func(l string) string { return In(l).AgainstBase(base) })
+}
 
 // AgainstBase says "对 {base}"
 // in the language of msgs.
@@ -3444,7 +4116,9 @@ func (msgs Messages) AgainstBase(base string) string {
 
 // NoBranchBase says "找不到这个分支从哪里分出来：仓库里没有 main 或 master。"
 // in the language the app shows.
-func NoBranchBase() string { return In(i18n.Locale()).NoBranchBase() }
+func NoBranchBase() string {
+	return i18n.Say(func(l string) string { return In(l).NoBranchBase() })
+}
 
 // NoBranchBase says "找不到这个分支从哪里分出来：仓库里没有 main 或 master。"
 // in the language of msgs.
@@ -3454,7 +4128,9 @@ func (msgs Messages) NoBranchBase() string {
 
 // NoBranchChanges says "和 {base} 比没有改动"
 // in the language the app shows.
-func NoBranchChanges(base string) string { return In(i18n.Locale()).NoBranchChanges(base) }
+func NoBranchChanges(base string) string {
+	return i18n.Say(func(l string) string { return In(l).NoBranchChanges(base) })
+}
 
 // NoBranchChanges says "和 {base} 比没有改动"
 // in the language of msgs.
@@ -3464,7 +4140,9 @@ func (msgs Messages) NoBranchChanges(base string) string {
 
 // CollapseAll says "全部折叠"
 // in the language the app shows.
-func CollapseAll() string { return In(i18n.Locale()).CollapseAll() }
+func CollapseAll() string {
+	return i18n.Say(func(l string) string { return In(l).CollapseAll() })
+}
 
 // CollapseAll says "全部折叠"
 // in the language of msgs.
@@ -3474,7 +4152,9 @@ func (msgs Messages) CollapseAll() string {
 
 // ExpandAll says "全部展开"
 // in the language the app shows.
-func ExpandAll() string { return In(i18n.Locale()).ExpandAll() }
+func ExpandAll() string {
+	return i18n.Say(func(l string) string { return In(l).ExpandAll() })
+}
 
 // ExpandAll says "全部展开"
 // in the language of msgs.
@@ -3484,7 +4164,9 @@ func (msgs Messages) ExpandAll() string {
 
 // OpenInEditor says "在编辑器里打开"
 // in the language the app shows.
-func OpenInEditor() string { return In(i18n.Locale()).OpenInEditor() }
+func OpenInEditor() string {
+	return i18n.Say(func(l string) string { return In(l).OpenInEditor() })
+}
 
 // OpenInEditor says "在编辑器里打开"
 // in the language of msgs.
@@ -3494,7 +4176,9 @@ func (msgs Messages) OpenInEditor() string {
 
 // SwitchModel says "切换模型…"
 // in the language the app shows.
-func SwitchModel() string { return In(i18n.Locale()).SwitchModel() }
+func SwitchModel() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchModel() })
+}
 
 // SwitchModel says "切换模型…"
 // in the language of msgs.
@@ -3504,7 +4188,9 @@ func (msgs Messages) SwitchModel() string {
 
 // SwitchEffort says "调整推理强度…"
 // in the language the app shows.
-func SwitchEffort() string { return In(i18n.Locale()).SwitchEffort() }
+func SwitchEffort() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchEffort() })
+}
 
 // SwitchEffort says "调整推理强度…"
 // in the language of msgs.
@@ -3514,7 +4200,9 @@ func (msgs Messages) SwitchEffort() string {
 
 // DetailTo says "详略：{level}"
 // in the language the app shows.
-func DetailTo(level string) string { return In(i18n.Locale()).DetailTo(level) }
+func DetailTo(level string) string {
+	return i18n.Say(func(l string) string { return In(l).DetailTo(level) })
+}
 
 // DetailTo says "详略：{level}"
 // in the language of msgs.
@@ -3524,7 +4212,9 @@ func (msgs Messages) DetailTo(level string) string {
 
 // ThemeTo says "外观：{theme}"
 // in the language the app shows.
-func ThemeTo(theme string) string { return In(i18n.Locale()).ThemeTo(theme) }
+func ThemeTo(theme string) string {
+	return i18n.Say(func(l string) string { return In(l).ThemeTo(theme) })
+}
 
 // ThemeTo says "外观：{theme}"
 // in the language of msgs.
@@ -3535,7 +4225,7 @@ func (msgs Messages) ThemeTo(theme string) string {
 // SettingTo says "{setting}：{value}"
 // in the language the app shows.
 func SettingTo(setting string, value string) string {
-	return In(i18n.Locale()).SettingTo(setting, value)
+	return i18n.Say(func(l string) string { return In(l).SettingTo(setting, value) })
 }
 
 // SettingTo says "{setting}：{value}"
@@ -3546,7 +4236,9 @@ func (msgs Messages) SettingTo(setting string, value string) string {
 
 // SettingOn says "开"
 // in the language the app shows.
-func SettingOn() string { return In(i18n.Locale()).SettingOn() }
+func SettingOn() string {
+	return i18n.Say(func(l string) string { return In(l).SettingOn() })
+}
 
 // SettingOn says "开"
 // in the language of msgs.
@@ -3556,7 +4248,9 @@ func (msgs Messages) SettingOn() string {
 
 // SettingOff says "关"
 // in the language the app shows.
-func SettingOff() string { return In(i18n.Locale()).SettingOff() }
+func SettingOff() string {
+	return i18n.Say(func(l string) string { return In(l).SettingOff() })
+}
 
 // SettingOff says "关"
 // in the language of msgs.
@@ -3566,7 +4260,9 @@ func (msgs Messages) SettingOff() string {
 
 // NotifyKind says "{kind}通知"
 // in the language the app shows.
-func NotifyKind(kind string) string { return In(i18n.Locale()).NotifyKind(kind) }
+func NotifyKind(kind string) string {
+	return i18n.Say(func(l string) string { return In(l).NotifyKind(kind) })
+}
 
 // NotifyKind says "{kind}通知"
 // in the language of msgs.
@@ -3576,7 +4272,9 @@ func (msgs Messages) NotifyKind(kind string) string {
 
 // ShowTerminal says "打开终端面板"
 // in the language the app shows.
-func ShowTerminal() string { return In(i18n.Locale()).ShowTerminal() }
+func ShowTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).ShowTerminal() })
+}
 
 // ShowTerminal says "打开终端面板"
 // in the language of msgs.
@@ -3586,7 +4284,9 @@ func (msgs Messages) ShowTerminal() string {
 
 // ShowPlan says "打开计划面板"
 // in the language the app shows.
-func ShowPlan() string { return In(i18n.Locale()).ShowPlan() }
+func ShowPlan() string {
+	return i18n.Say(func(l string) string { return In(l).ShowPlan() })
+}
 
 // ShowPlan says "打开计划面板"
 // in the language of msgs.
@@ -3596,7 +4296,9 @@ func (msgs Messages) ShowPlan() string {
 
 // OpenWith says "用 {app} 打开"
 // in the language the app shows.
-func OpenWith(app string) string { return In(i18n.Locale()).OpenWith(app) }
+func OpenWith(app string) string {
+	return i18n.Say(func(l string) string { return In(l).OpenWith(app) })
+}
 
 // OpenWith says "用 {app} 打开"
 // in the language of msgs.
@@ -3606,7 +4308,9 @@ func (msgs Messages) OpenWith(app string) string {
 
 // Files says "文件"
 // in the language the app shows.
-func Files() string { return In(i18n.Locale()).Files() }
+func Files() string {
+	return i18n.Say(func(l string) string { return In(l).Files() })
+}
 
 // Files says "文件"
 // in the language of msgs.
@@ -3616,7 +4320,9 @@ func (msgs Messages) Files() string {
 
 // Folders says "文件夹"
 // in the language the app shows.
-func Folders() string { return In(i18n.Locale()).Folders() }
+func Folders() string {
+	return i18n.Say(func(l string) string { return In(l).Folders() })
+}
 
 // Folders says "文件夹"
 // in the language of msgs.
@@ -3626,7 +4332,9 @@ func (msgs Messages) Folders() string {
 
 // McpResources says "MCP 资源"
 // in the language the app shows.
-func McpResources() string { return In(i18n.Locale()).McpResources() }
+func McpResources() string {
+	return i18n.Say(func(l string) string { return In(l).McpResources() })
+}
 
 // McpResources says "MCP 资源"
 // in the language of msgs.
@@ -3636,7 +4344,9 @@ func (msgs Messages) McpResources() string {
 
 // SettingsAppearanceWords says "外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考"
 // in the language the app shows.
-func SettingsAppearanceWords() string { return In(i18n.Locale()).SettingsAppearanceWords() }
+func SettingsAppearanceWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAppearanceWords() })
+}
 
 // SettingsAppearanceWords says "外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考"
 // in the language of msgs.
@@ -3646,7 +4356,9 @@ func (msgs Messages) SettingsAppearanceWords() string {
 
 // SettingsAbout says "关于"
 // in the language the app shows.
-func SettingsAbout() string { return In(i18n.Locale()).SettingsAbout() }
+func SettingsAbout() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAbout() })
+}
 
 // SettingsAbout says "关于"
 // in the language of msgs.
@@ -3656,7 +4368,9 @@ func (msgs Messages) SettingsAbout() string {
 
 // SettingsAboutWords says "关于 版本 构建 提交"
 // in the language the app shows.
-func SettingsAboutWords() string { return In(i18n.Locale()).SettingsAboutWords() }
+func SettingsAboutWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAboutWords() })
+}
 
 // SettingsAboutWords says "关于 版本 构建 提交"
 // in the language of msgs.
@@ -3666,7 +4380,9 @@ func (msgs Messages) SettingsAboutWords() string {
 
 // ReturnKey says "按回车"
 // in the language the app shows.
-func ReturnKey() string { return In(i18n.Locale()).ReturnKey() }
+func ReturnKey() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnKey() })
+}
 
 // ReturnKey says "按回车"
 // in the language of msgs.
@@ -3676,7 +4392,9 @@ func (msgs Messages) ReturnKey() string {
 
 // QueueIt says "加入队列"
 // in the language the app shows.
-func QueueIt() string { return In(i18n.Locale()).QueueIt() }
+func QueueIt() string {
+	return i18n.Say(func(l string) string { return In(l).QueueIt() })
+}
 
 // QueueIt says "加入队列"
 // in the language of msgs.
@@ -3686,7 +4404,9 @@ func (msgs Messages) QueueIt() string {
 
 // SendRightAway says "立即发送"
 // in the language the app shows.
-func SendRightAway() string { return In(i18n.Locale()).SendRightAway() }
+func SendRightAway() string {
+	return i18n.Say(func(l string) string { return In(l).SendRightAway() })
+}
 
 // SendRightAway says "立即发送"
 // in the language of msgs.
@@ -3696,7 +4416,9 @@ func (msgs Messages) SendRightAway() string {
 
 // CmdReturnSteers says "⌘回车 立即发送。"
 // in the language the app shows.
-func CmdReturnSteers() string { return In(i18n.Locale()).CmdReturnSteers() }
+func CmdReturnSteers() string {
+	return i18n.Say(func(l string) string { return In(l).CmdReturnSteers() })
+}
 
 // CmdReturnSteers says "⌘回车 立即发送。"
 // in the language of msgs.
@@ -3706,7 +4428,9 @@ func (msgs Messages) CmdReturnSteers() string {
 
 // CmdReturnQueues says "⌘回车 加入队列。"
 // in the language the app shows.
-func CmdReturnQueues() string { return In(i18n.Locale()).CmdReturnQueues() }
+func CmdReturnQueues() string {
+	return i18n.Say(func(l string) string { return In(l).CmdReturnQueues() })
+}
 
 // CmdReturnQueues says "⌘回车 加入队列。"
 // in the language of msgs.
@@ -3716,7 +4440,9 @@ func (msgs Messages) CmdReturnQueues() string {
 
 // NotifyWhen says "什么时候通知"
 // in the language the app shows.
-func NotifyWhen() string { return In(i18n.Locale()).NotifyWhen() }
+func NotifyWhen() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyWhen() })
+}
 
 // NotifyWhen says "什么时候通知"
 // in the language of msgs.
@@ -3726,7 +4452,9 @@ func (msgs Messages) NotifyWhen() string {
 
 // NotifyInBackground says "后台时"
 // in the language the app shows.
-func NotifyInBackground() string { return In(i18n.Locale()).NotifyInBackground() }
+func NotifyInBackground() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyInBackground() })
+}
 
 // NotifyInBackground says "后台时"
 // in the language of msgs.
@@ -3736,7 +4464,9 @@ func (msgs Messages) NotifyInBackground() string {
 
 // NotifyAlways says "总是"
 // in the language the app shows.
-func NotifyAlways() string { return In(i18n.Locale()).NotifyAlways() }
+func NotifyAlways() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyAlways() })
+}
 
 // NotifyAlways says "总是"
 // in the language of msgs.
@@ -3746,7 +4476,9 @@ func (msgs Messages) NotifyAlways() string {
 
 // NotifyNever says "从不"
 // in the language the app shows.
-func NotifyNever() string { return In(i18n.Locale()).NotifyNever() }
+func NotifyNever() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyNever() })
+}
 
 // NotifyNever says "从不"
 // in the language of msgs.
@@ -3756,7 +4488,9 @@ func (msgs Messages) NotifyNever() string {
 
 // TextSize says "文字大小"
 // in the language the app shows.
-func TextSize() string { return In(i18n.Locale()).TextSize() }
+func TextSize() string {
+	return i18n.Say(func(l string) string { return In(l).TextSize() })
+}
 
 // TextSize says "文字大小"
 // in the language of msgs.
@@ -3766,7 +4500,9 @@ func (msgs Messages) TextSize() string {
 
 // TextSmall says "小"
 // in the language the app shows.
-func TextSmall() string { return In(i18n.Locale()).TextSmall() }
+func TextSmall() string {
+	return i18n.Say(func(l string) string { return In(l).TextSmall() })
+}
 
 // TextSmall says "小"
 // in the language of msgs.
@@ -3776,7 +4512,9 @@ func (msgs Messages) TextSmall() string {
 
 // TextDefault says "默认"
 // in the language the app shows.
-func TextDefault() string { return In(i18n.Locale()).TextDefault() }
+func TextDefault() string {
+	return i18n.Say(func(l string) string { return In(l).TextDefault() })
+}
 
 // TextDefault says "默认"
 // in the language of msgs.
@@ -3786,7 +4524,9 @@ func (msgs Messages) TextDefault() string {
 
 // TextLarge says "大"
 // in the language the app shows.
-func TextLarge() string { return In(i18n.Locale()).TextLarge() }
+func TextLarge() string {
+	return i18n.Say(func(l string) string { return In(l).TextLarge() })
+}
 
 // TextLarge says "大"
 // in the language of msgs.
@@ -3796,7 +4536,9 @@ func (msgs Messages) TextLarge() string {
 
 // Conversation says "对话"
 // in the language the app shows.
-func Conversation() string { return In(i18n.Locale()).Conversation() }
+func Conversation() string {
+	return i18n.Say(func(l string) string { return In(l).Conversation() })
+}
 
 // Conversation says "对话"
 // in the language of msgs.
@@ -3806,7 +4548,9 @@ func (msgs Messages) Conversation() string {
 
 // FinishedTurns says "做完的一轮"
 // in the language the app shows.
-func FinishedTurns() string { return In(i18n.Locale()).FinishedTurns() }
+func FinishedTurns() string {
+	return i18n.Say(func(l string) string { return In(l).FinishedTurns() })
+}
 
 // FinishedTurns says "做完的一轮"
 // in the language of msgs.
@@ -3816,7 +4560,9 @@ func (msgs Messages) FinishedTurns() string {
 
 // DetailNote says "…"
 // in the language the app shows.
-func DetailNote() string { return In(i18n.Locale()).DetailNote() }
+func DetailNote() string {
+	return i18n.Say(func(l string) string { return In(l).DetailNote() })
+}
 
 // DetailNote says "…"
 // in the language of msgs.
@@ -3826,7 +4572,9 @@ func (msgs Messages) DetailNote() string {
 
 // VersionIs says "版本 {version}"
 // in the language the app shows.
-func VersionIs(version string) string { return In(i18n.Locale()).VersionIs(version) }
+func VersionIs(version string) string {
+	return i18n.Say(func(l string) string { return In(l).VersionIs(version) })
+}
 
 // VersionIs says "版本 {version}"
 // in the language of msgs.
@@ -3836,7 +4584,9 @@ func (msgs Messages) VersionIs(version string) string {
 
 // CheckForUpdates says "检查更新…"
 // in the language the app shows.
-func CheckForUpdates() string { return In(i18n.Locale()).CheckForUpdates() }
+func CheckForUpdates() string {
+	return i18n.Say(func(l string) string { return In(l).CheckForUpdates() })
+}
 
 // CheckForUpdates says "检查更新…"
 // in the language of msgs.
@@ -3846,7 +4596,9 @@ func (msgs Messages) CheckForUpdates() string {
 
 // BuildCommit says "提交"
 // in the language the app shows.
-func BuildCommit() string { return In(i18n.Locale()).BuildCommit() }
+func BuildCommit() string {
+	return i18n.Say(func(l string) string { return In(l).BuildCommit() })
+}
 
 // BuildCommit says "提交"
 // in the language of msgs.
@@ -3856,7 +4608,9 @@ func (msgs Messages) BuildCommit() string {
 
 // BuildTime says "构建时间"
 // in the language the app shows.
-func BuildTime() string { return In(i18n.Locale()).BuildTime() }
+func BuildTime() string {
+	return i18n.Say(func(l string) string { return In(l).BuildTime() })
+}
 
 // BuildTime says "构建时间"
 // in the language of msgs.
@@ -3866,7 +4620,9 @@ func (msgs Messages) BuildTime() string {
 
 // AddRemark says "批注这一行"
 // in the language the app shows.
-func AddRemark() string { return In(i18n.Locale()).AddRemark() }
+func AddRemark() string {
+	return i18n.Say(func(l string) string { return In(l).AddRemark() })
+}
 
 // AddRemark says "批注这一行"
 // in the language of msgs.
@@ -3876,7 +4632,9 @@ func (msgs Messages) AddRemark() string {
 
 // RemarkPlaceholder says "写下对这一行的意见，回车添加"
 // in the language the app shows.
-func RemarkPlaceholder() string { return In(i18n.Locale()).RemarkPlaceholder() }
+func RemarkPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).RemarkPlaceholder() })
+}
 
 // RemarkPlaceholder says "写下对这一行的意见，回车添加"
 // in the language of msgs.
@@ -3886,7 +4644,9 @@ func (msgs Messages) RemarkPlaceholder() string {
 
 // AddIt says "添加"
 // in the language the app shows.
-func AddIt() string { return In(i18n.Locale()).AddIt() }
+func AddIt() string {
+	return i18n.Say(func(l string) string { return In(l).AddIt() })
+}
 
 // AddIt says "添加"
 // in the language of msgs.
@@ -3896,7 +4656,9 @@ func (msgs Messages) AddIt() string {
 
 // RemoveRemark says "删掉这条批注"
 // in the language the app shows.
-func RemoveRemark() string { return In(i18n.Locale()).RemoveRemark() }
+func RemoveRemark() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveRemark() })
+}
 
 // RemoveRemark says "删掉这条批注"
 // in the language of msgs.
@@ -3906,7 +4668,9 @@ func (msgs Messages) RemoveRemark() string {
 
 // RemarkCount says "{n} 条批注"
 // in the language the app shows.
-func RemarkCount(n string) string { return In(i18n.Locale()).RemarkCount(n) }
+func RemarkCount(n string) string {
+	return i18n.Say(func(l string) string { return In(l).RemarkCount(n) })
+}
 
 // RemarkCount says "{n} 条批注"
 // in the language of msgs.
@@ -3916,7 +4680,9 @@ func (msgs Messages) RemarkCount(n string) string {
 
 // SendRemarks says "发给 agent"
 // in the language the app shows.
-func SendRemarks() string { return In(i18n.Locale()).SendRemarks() }
+func SendRemarks() string {
+	return i18n.Say(func(l string) string { return In(l).SendRemarks() })
+}
 
 // SendRemarks says "发给 agent"
 // in the language of msgs.
@@ -3926,7 +4692,9 @@ func (msgs Messages) SendRemarks() string {
 
 // ClearRemarks says "清空"
 // in the language the app shows.
-func ClearRemarks() string { return In(i18n.Locale()).ClearRemarks() }
+func ClearRemarks() string {
+	return i18n.Say(func(l string) string { return In(l).ClearRemarks() })
+}
 
 // ClearRemarks says "清空"
 // in the language of msgs.
@@ -3936,7 +4704,9 @@ func (msgs Messages) ClearRemarks() string {
 
 // RemarksIntro says "我在改动上留了几条批注，请按批注改："
 // in the language the app shows.
-func RemarksIntro() string { return In(i18n.Locale()).RemarksIntro() }
+func RemarksIntro() string {
+	return i18n.Say(func(l string) string { return In(l).RemarksIntro() })
+}
 
 // RemarksIntro says "我在改动上留了几条批注，请按批注改："
 // in the language of msgs.
@@ -3946,7 +4716,9 @@ func (msgs Messages) RemarksIntro() string {
 
 // RemovedLine says "删掉的行"
 // in the language the app shows.
-func RemovedLine() string { return In(i18n.Locale()).RemovedLine() }
+func RemovedLine() string {
+	return i18n.Say(func(l string) string { return In(l).RemovedLine() })
+}
 
 // RemovedLine says "删掉的行"
 // in the language of msgs.
@@ -3956,7 +4728,9 @@ func (msgs Messages) RemovedLine() string {
 
 // ThisTurn says "这一轮"
 // in the language the app shows.
-func ThisTurn() string { return In(i18n.Locale()).ThisTurn() }
+func ThisTurn() string {
+	return i18n.Say(func(l string) string { return In(l).ThisTurn() })
+}
 
 // ThisTurn says "这一轮"
 // in the language of msgs.
@@ -3966,7 +4740,9 @@ func (msgs Messages) ThisTurn() string {
 
 // NoContentChange says "内容没有变化"
 // in the language the app shows.
-func NoContentChange() string { return In(i18n.Locale()).NoContentChange() }
+func NoContentChange() string {
+	return i18n.Say(func(l string) string { return In(l).NoContentChange() })
+}
 
 // NoContentChange says "内容没有变化"
 // in the language of msgs.
@@ -3976,7 +4752,9 @@ func (msgs Messages) NoContentChange() string {
 
 // TooManyChanges says "改动太多，没有显示"
 // in the language the app shows.
-func TooManyChanges() string { return In(i18n.Locale()).TooManyChanges() }
+func TooManyChanges() string {
+	return i18n.Say(func(l string) string { return In(l).TooManyChanges() })
+}
 
 // TooManyChanges says "改动太多，没有显示"
 // in the language of msgs.
@@ -3986,7 +4764,9 @@ func (msgs Messages) TooManyChanges() string {
 
 // TooManyChangesWhole says "改动太多，按整体替换显示"
 // in the language the app shows.
-func TooManyChangesWhole() string { return In(i18n.Locale()).TooManyChangesWhole() }
+func TooManyChangesWhole() string {
+	return i18n.Say(func(l string) string { return In(l).TooManyChangesWhole() })
+}
 
 // TooManyChangesWhole says "改动太多，按整体替换显示"
 // in the language of msgs.
@@ -3996,7 +4776,9 @@ func (msgs Messages) TooManyChangesWhole() string {
 
 // MoreHunks says "还有 {count} 处改动未显示"
 // in the language the app shows.
-func MoreHunks(count int) string { return In(i18n.Locale()).MoreHunks(count) }
+func MoreHunks(count int) string {
+	return i18n.Say(func(l string) string { return In(l).MoreHunks(count) })
+}
 
 // MoreHunks says "还有 {count} 处改动未显示"
 // in the language of msgs.
@@ -4006,7 +4788,9 @@ func (msgs Messages) MoreHunks(count int) string {
 
 // UndoHunk says "撤销此块"
 // in the language the app shows.
-func UndoHunk() string { return In(i18n.Locale()).UndoHunk() }
+func UndoHunk() string {
+	return i18n.Say(func(l string) string { return In(l).UndoHunk() })
+}
 
 // UndoHunk says "撤销此块"
 // in the language of msgs.
@@ -4016,7 +4800,9 @@ func (msgs Messages) UndoHunk() string {
 
 // Undone says "已撤销：{note}"
 // in the language the app shows.
-func Undone(note string) string { return In(i18n.Locale()).Undone(note) }
+func Undone(note string) string {
+	return i18n.Say(func(l string) string { return In(l).Undone(note) })
+}
 
 // Undone says "已撤销：{note}"
 // in the language of msgs.
@@ -4026,7 +4812,9 @@ func (msgs Messages) Undone(note string) string {
 
 // UndoTurn says "撤销本轮"
 // in the language the app shows.
-func UndoTurn() string { return In(i18n.Locale()).UndoTurn() }
+func UndoTurn() string {
+	return i18n.Say(func(l string) string { return In(l).UndoTurn() })
+}
 
 // UndoTurn says "撤销本轮"
 // in the language of msgs.
@@ -4036,7 +4824,9 @@ func (msgs Messages) UndoTurn() string {
 
 // RedoTurn says "重做本轮"
 // in the language the app shows.
-func RedoTurn() string { return In(i18n.Locale()).RedoTurn() }
+func RedoTurn() string {
+	return i18n.Say(func(l string) string { return In(l).RedoTurn() })
+}
 
 // RedoTurn says "重做本轮"
 // in the language of msgs.
@@ -4046,7 +4836,9 @@ func (msgs Messages) RedoTurn() string {
 
 // NewTerminal says "新建终端"
 // in the language the app shows.
-func NewTerminal() string { return In(i18n.Locale()).NewTerminal() }
+func NewTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).NewTerminal() })
+}
 
 // NewTerminal says "新建终端"
 // in the language of msgs.
@@ -4056,7 +4848,9 @@ func (msgs Messages) NewTerminal() string {
 
 // OpenInTerminal says "在终端中打开"
 // in the language the app shows.
-func OpenInTerminal() string { return In(i18n.Locale()).OpenInTerminal() }
+func OpenInTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).OpenInTerminal() })
+}
 
 // OpenInTerminal says "在终端中打开"
 // in the language of msgs.
@@ -4066,7 +4860,9 @@ func (msgs Messages) OpenInTerminal() string {
 
 // CloseTerminal says "关闭终端"
 // in the language the app shows.
-func CloseTerminal() string { return In(i18n.Locale()).CloseTerminal() }
+func CloseTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).CloseTerminal() })
+}
 
 // CloseTerminal says "关闭终端"
 // in the language of msgs.
@@ -4076,7 +4872,9 @@ func (msgs Messages) CloseTerminal() string {
 
 // NoTerminal says "没有打开的终端"
 // in the language the app shows.
-func NoTerminal() string { return In(i18n.Locale()).NoTerminal() }
+func NoTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).NoTerminal() })
+}
 
 // NoTerminal says "没有打开的终端"
 // in the language of msgs.
@@ -4086,7 +4884,9 @@ func (msgs Messages) NoTerminal() string {
 
 // TerminalFailed says "终端没有启动"
 // in the language the app shows.
-func TerminalFailed() string { return In(i18n.Locale()).TerminalFailed() }
+func TerminalFailed() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalFailed() })
+}
 
 // TerminalFailed says "终端没有启动"
 // in the language of msgs.
@@ -4096,7 +4896,9 @@ func (msgs Messages) TerminalFailed() string {
 
 // TerminateTitle says "要终止这个终端里的进程吗？"
 // in the language the app shows.
-func TerminateTitle() string { return In(i18n.Locale()).TerminateTitle() }
+func TerminateTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TerminateTitle() })
+}
 
 // TerminateTitle says "要终止这个终端里的进程吗？"
 // in the language of msgs.
@@ -4106,7 +4908,9 @@ func (msgs Messages) TerminateTitle() string {
 
 // TerminateBody says "关闭这个终端会终止正在运行的进程：{name}。"
 // in the language the app shows.
-func TerminateBody(name string) string { return In(i18n.Locale()).TerminateBody(name) }
+func TerminateBody(name string) string {
+	return i18n.Say(func(l string) string { return In(l).TerminateBody(name) })
+}
 
 // TerminateBody says "关闭这个终端会终止正在运行的进程：{name}。"
 // in the language of msgs.
@@ -4116,7 +4920,9 @@ func (msgs Messages) TerminateBody(name string) string {
 
 // TerminateBodyAny says "关闭这个终端会终止其中正在运行的进程。"
 // in the language the app shows.
-func TerminateBodyAny() string { return In(i18n.Locale()).TerminateBodyAny() }
+func TerminateBodyAny() string {
+	return i18n.Say(func(l string) string { return In(l).TerminateBodyAny() })
+}
 
 // TerminateBodyAny says "关闭这个终端会终止其中正在运行的进程。"
 // in the language of msgs.
@@ -4126,7 +4932,9 @@ func (msgs Messages) TerminateBodyAny() string {
 
 // Terminate says "终止"
 // in the language the app shows.
-func Terminate() string { return In(i18n.Locale()).Terminate() }
+func Terminate() string {
+	return i18n.Say(func(l string) string { return In(l).Terminate() })
+}
 
 // Terminate says "终止"
 // in the language of msgs.
@@ -4136,7 +4944,9 @@ func (msgs Messages) Terminate() string {
 
 // FindInTerminal says "在终端中查找"
 // in the language the app shows.
-func FindInTerminal() string { return In(i18n.Locale()).FindInTerminal() }
+func FindInTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).FindInTerminal() })
+}
 
 // FindInTerminal says "在终端中查找"
 // in the language of msgs.
@@ -4146,7 +4956,9 @@ func (msgs Messages) FindInTerminal() string {
 
 // NoPlanYet says "这个会话还没有计划"
 // in the language the app shows.
-func NoPlanYet() string { return In(i18n.Locale()).NoPlanYet() }
+func NoPlanYet() string {
+	return i18n.Say(func(l string) string { return In(l).NoPlanYet() })
+}
 
 // NoPlanYet says "这个会话还没有计划"
 // in the language of msgs.
@@ -4156,7 +4968,9 @@ func (msgs Messages) NoPlanYet() string {
 
 // PlanProgress says "{total} 步 · 已完成 {done} 步"
 // in the language the app shows.
-func PlanProgress(total int, done int) string { return In(i18n.Locale()).PlanProgress(total, done) }
+func PlanProgress(total int, done int) string {
+	return i18n.Say(func(l string) string { return In(l).PlanProgress(total, done) })
+}
 
 // PlanProgress says "{total} 步 · 已完成 {done} 步"
 // in the language of msgs.
@@ -4166,7 +4980,9 @@ func (msgs Messages) PlanProgress(total int, done int) string {
 
 // ToolRead says "读取"
 // in the language the app shows.
-func ToolRead() string { return In(i18n.Locale()).ToolRead() }
+func ToolRead() string {
+	return i18n.Say(func(l string) string { return In(l).ToolRead() })
+}
 
 // ToolRead says "读取"
 // in the language of msgs.
@@ -4176,7 +4992,9 @@ func (msgs Messages) ToolRead() string {
 
 // ToolWrite says "写入"
 // in the language the app shows.
-func ToolWrite() string { return In(i18n.Locale()).ToolWrite() }
+func ToolWrite() string {
+	return i18n.Say(func(l string) string { return In(l).ToolWrite() })
+}
 
 // ToolWrite says "写入"
 // in the language of msgs.
@@ -4186,7 +5004,9 @@ func (msgs Messages) ToolWrite() string {
 
 // ToolEdit says "编辑"
 // in the language the app shows.
-func ToolEdit() string { return In(i18n.Locale()).ToolEdit() }
+func ToolEdit() string {
+	return i18n.Say(func(l string) string { return In(l).ToolEdit() })
+}
 
 // ToolEdit says "编辑"
 // in the language of msgs.
@@ -4196,7 +5016,9 @@ func (msgs Messages) ToolEdit() string {
 
 // ToolList says "列出"
 // in the language the app shows.
-func ToolList() string { return In(i18n.Locale()).ToolList() }
+func ToolList() string {
+	return i18n.Say(func(l string) string { return In(l).ToolList() })
+}
 
 // ToolList says "列出"
 // in the language of msgs.
@@ -4206,7 +5028,9 @@ func (msgs Messages) ToolList() string {
 
 // ToolSearch says "搜索"
 // in the language the app shows.
-func ToolSearch() string { return In(i18n.Locale()).ToolSearch() }
+func ToolSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ToolSearch() })
+}
 
 // ToolSearch says "搜索"
 // in the language of msgs.
@@ -4216,7 +5040,9 @@ func (msgs Messages) ToolSearch() string {
 
 // ToolRun says "运行"
 // in the language the app shows.
-func ToolRun() string { return In(i18n.Locale()).ToolRun() }
+func ToolRun() string {
+	return i18n.Say(func(l string) string { return In(l).ToolRun() })
+}
 
 // ToolRun says "运行"
 // in the language of msgs.
@@ -4226,7 +5052,9 @@ func (msgs Messages) ToolRun() string {
 
 // ToolSkill says "技能"
 // in the language the app shows.
-func ToolSkill() string { return In(i18n.Locale()).ToolSkill() }
+func ToolSkill() string {
+	return i18n.Say(func(l string) string { return In(l).ToolSkill() })
+}
 
 // ToolSkill says "技能"
 // in the language of msgs.
@@ -4236,7 +5064,9 @@ func (msgs Messages) ToolSkill() string {
 
 // ToolPlan says "更新计划"
 // in the language the app shows.
-func ToolPlan() string { return In(i18n.Locale()).ToolPlan() }
+func ToolPlan() string {
+	return i18n.Say(func(l string) string { return In(l).ToolPlan() })
+}
 
 // ToolPlan says "更新计划"
 // in the language of msgs.
@@ -4246,7 +5076,9 @@ func (msgs Messages) ToolPlan() string {
 
 // ToolAsk says "提问"
 // in the language the app shows.
-func ToolAsk() string { return In(i18n.Locale()).ToolAsk() }
+func ToolAsk() string {
+	return i18n.Say(func(l string) string { return In(l).ToolAsk() })
+}
 
 // ToolAsk says "提问"
 // in the language of msgs.
@@ -4256,7 +5088,9 @@ func (msgs Messages) ToolAsk() string {
 
 // ToolTask says "子任务"
 // in the language the app shows.
-func ToolTask() string { return In(i18n.Locale()).ToolTask() }
+func ToolTask() string {
+	return i18n.Say(func(l string) string { return In(l).ToolTask() })
+}
 
 // ToolTask says "子任务"
 // in the language of msgs.
@@ -4266,7 +5100,9 @@ func (msgs Messages) ToolTask() string {
 
 // ToolTasks says "任务图"
 // in the language the app shows.
-func ToolTasks() string { return In(i18n.Locale()).ToolTasks() }
+func ToolTasks() string {
+	return i18n.Say(func(l string) string { return In(l).ToolTasks() })
+}
 
 // ToolTasks says "任务图"
 // in the language of msgs.
@@ -4276,7 +5112,9 @@ func (msgs Messages) ToolTasks() string {
 
 // KindRead says "读取文件"
 // in the language the app shows.
-func KindRead() string { return In(i18n.Locale()).KindRead() }
+func KindRead() string {
+	return i18n.Say(func(l string) string { return In(l).KindRead() })
+}
 
 // KindRead says "读取文件"
 // in the language of msgs.
@@ -4286,7 +5124,9 @@ func (msgs Messages) KindRead() string {
 
 // KindWrite says "修改文件"
 // in the language the app shows.
-func KindWrite() string { return In(i18n.Locale()).KindWrite() }
+func KindWrite() string {
+	return i18n.Say(func(l string) string { return In(l).KindWrite() })
+}
 
 // KindWrite says "修改文件"
 // in the language of msgs.
@@ -4296,7 +5136,9 @@ func (msgs Messages) KindWrite() string {
 
 // KindExec says "运行命令"
 // in the language the app shows.
-func KindExec() string { return In(i18n.Locale()).KindExec() }
+func KindExec() string {
+	return i18n.Say(func(l string) string { return In(l).KindExec() })
+}
 
 // KindExec says "运行命令"
 // in the language of msgs.
@@ -4306,7 +5148,9 @@ func (msgs Messages) KindExec() string {
 
 // KindMcp says "调用 MCP 工具"
 // in the language the app shows.
-func KindMcp() string { return In(i18n.Locale()).KindMcp() }
+func KindMcp() string {
+	return i18n.Say(func(l string) string { return In(l).KindMcp() })
+}
 
 // KindMcp says "调用 MCP 工具"
 // in the language of msgs.
@@ -4316,7 +5160,9 @@ func (msgs Messages) KindMcp() string {
 
 // ReasonOutsideWorkspace says "会碰到工作区以外"
 // in the language the app shows.
-func ReasonOutsideWorkspace() string { return In(i18n.Locale()).ReasonOutsideWorkspace() }
+func ReasonOutsideWorkspace() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonOutsideWorkspace() })
+}
 
 // ReasonOutsideWorkspace says "会碰到工作区以外"
 // in the language of msgs.
@@ -4326,7 +5172,9 @@ func (msgs Messages) ReasonOutsideWorkspace() string {
 
 // ReasonNoSandbox says "不在沙箱里运行：有网络，能访问工作区以外"
 // in the language the app shows.
-func ReasonNoSandbox() string { return In(i18n.Locale()).ReasonNoSandbox() }
+func ReasonNoSandbox() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonNoSandbox() })
+}
 
 // ReasonNoSandbox says "不在沙箱里运行：有网络，能访问工作区以外"
 // in the language of msgs.
@@ -4336,7 +5184,9 @@ func (msgs Messages) ReasonNoSandbox() string {
 
 // ReasonCantSandbox says "这台机器上命令进不了沙箱"
 // in the language the app shows.
-func ReasonCantSandbox() string { return In(i18n.Locale()).ReasonCantSandbox() }
+func ReasonCantSandbox() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonCantSandbox() })
+}
 
 // ReasonCantSandbox says "这台机器上命令进不了沙箱"
 // in the language of msgs.
@@ -4346,7 +5196,9 @@ func (msgs Messages) ReasonCantSandbox() string {
 
 // ReasonRunsCommand says "要运行命令"
 // in the language the app shows.
-func ReasonRunsCommand() string { return In(i18n.Locale()).ReasonRunsCommand() }
+func ReasonRunsCommand() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonRunsCommand() })
+}
 
 // ReasonRunsCommand says "要运行命令"
 // in the language of msgs.
@@ -4356,7 +5208,9 @@ func (msgs Messages) ReasonRunsCommand() string {
 
 // ReasonChangesFiles says "要改文件"
 // in the language the app shows.
-func ReasonChangesFiles() string { return In(i18n.Locale()).ReasonChangesFiles() }
+func ReasonChangesFiles() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonChangesFiles() })
+}
 
 // ReasonChangesFiles says "要改文件"
 // in the language of msgs.
@@ -4366,7 +5220,9 @@ func (msgs Messages) ReasonChangesFiles() string {
 
 // ReasonMcp says "MCP 服务器不在沙箱里运行"
 // in the language the app shows.
-func ReasonMcp() string { return In(i18n.Locale()).ReasonMcp() }
+func ReasonMcp() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonMcp() })
+}
 
 // ReasonMcp says "MCP 服务器不在沙箱里运行"
 // in the language of msgs.
@@ -4376,7 +5232,9 @@ func (msgs Messages) ReasonMcp() string {
 
 // ReasonSecrets says "涉及可能存有密钥的文件"
 // in the language the app shows.
-func ReasonSecrets() string { return In(i18n.Locale()).ReasonSecrets() }
+func ReasonSecrets() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonSecrets() })
+}
 
 // ReasonSecrets says "涉及可能存有密钥的文件"
 // in the language of msgs.
@@ -4386,7 +5244,9 @@ func (msgs Messages) ReasonSecrets() string {
 
 // BrowsedFiles says "浏览了 {count} 个文件"
 // in the language the app shows.
-func BrowsedFiles(count int) string { return In(i18n.Locale()).BrowsedFiles(count) }
+func BrowsedFiles(count int) string {
+	return i18n.Say(func(l string) string { return In(l).BrowsedFiles(count) })
+}
 
 // BrowsedFiles says "浏览了 {count} 个文件"
 // in the language of msgs.
@@ -4396,7 +5256,9 @@ func (msgs Messages) BrowsedFiles(count int) string {
 
 // ListedDirs says "列出 {count} 个目录"
 // in the language the app shows.
-func ListedDirs(count int) string { return In(i18n.Locale()).ListedDirs(count) }
+func ListedDirs(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ListedDirs(count) })
+}
 
 // ListedDirs says "列出 {count} 个目录"
 // in the language of msgs.
@@ -4406,7 +5268,9 @@ func (msgs Messages) ListedDirs(count int) string {
 
 // SearchedTimes says "搜索 {count} 次"
 // in the language the app shows.
-func SearchedTimes(count int) string { return In(i18n.Locale()).SearchedTimes(count) }
+func SearchedTimes(count int) string {
+	return i18n.Say(func(l string) string { return In(l).SearchedTimes(count) })
+}
 
 // SearchedTimes says "搜索 {count} 次"
 // in the language of msgs.
@@ -4416,7 +5280,9 @@ func (msgs Messages) SearchedTimes(count int) string {
 
 // GitLooks says "查看 git {count} 次"
 // in the language the app shows.
-func GitLooks(count int) string { return In(i18n.Locale()).GitLooks(count) }
+func GitLooks(count int) string {
+	return i18n.Say(func(l string) string { return In(l).GitLooks(count) })
+}
 
 // GitLooks says "查看 git {count} 次"
 // in the language of msgs.
@@ -4426,7 +5292,9 @@ func (msgs Messages) GitLooks(count int) string {
 
 // RunsInTerminal says "在终端运行"
 // in the language the app shows.
-func RunsInTerminal() string { return In(i18n.Locale()).RunsInTerminal() }
+func RunsInTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).RunsInTerminal() })
+}
 
 // RunsInTerminal says "在终端运行"
 // in the language of msgs.
@@ -4436,7 +5304,9 @@ func (msgs Messages) RunsInTerminal() string {
 
 // ShellWhileBusy says "这一轮结束后才能运行命令"
 // in the language the app shows.
-func ShellWhileBusy() string { return In(i18n.Locale()).ShellWhileBusy() }
+func ShellWhileBusy() string {
+	return i18n.Say(func(l string) string { return In(l).ShellWhileBusy() })
+}
 
 // ShellWhileBusy says "这一轮结束后才能运行命令"
 // in the language of msgs.
@@ -4446,7 +5316,9 @@ func (msgs Messages) ShellWhileBusy() string {
 
 // EditQueued says "改一改再发"
 // in the language the app shows.
-func EditQueued() string { return In(i18n.Locale()).EditQueued() }
+func EditQueued() string {
+	return i18n.Say(func(l string) string { return In(l).EditQueued() })
+}
 
 // EditQueued says "改一改再发"
 // in the language of msgs.
@@ -4456,7 +5328,9 @@ func (msgs Messages) EditQueued() string {
 
 // SendNow says "立即发送"
 // in the language the app shows.
-func SendNow() string { return In(i18n.Locale()).SendNow() }
+func SendNow() string {
+	return i18n.Say(func(l string) string { return In(l).SendNow() })
+}
 
 // SendNow says "立即发送"
 // in the language of msgs.
@@ -4466,7 +5340,9 @@ func (msgs Messages) SendNow() string {
 
 // Unqueue says "不发了"
 // in the language the app shows.
-func Unqueue() string { return In(i18n.Locale()).Unqueue() }
+func Unqueue() string {
+	return i18n.Say(func(l string) string { return In(l).Unqueue() })
+}
 
 // Unqueue says "不发了"
 // in the language of msgs.
@@ -4476,7 +5352,9 @@ func (msgs Messages) Unqueue() string {
 
 // SteerSoon says "下一步插入"
 // in the language the app shows.
-func SteerSoon() string { return In(i18n.Locale()).SteerSoon() }
+func SteerSoon() string {
+	return i18n.Say(func(l string) string { return In(l).SteerSoon() })
+}
 
 // SteerSoon says "下一步插入"
 // in the language of msgs.
@@ -4486,7 +5364,9 @@ func (msgs Messages) SteerSoon() string {
 
 // EditedFiles says "改了 {count} 个文件"
 // in the language the app shows.
-func EditedFiles(count int) string { return In(i18n.Locale()).EditedFiles(count) }
+func EditedFiles(count int) string {
+	return i18n.Say(func(l string) string { return In(l).EditedFiles(count) })
+}
 
 // EditedFiles says "改了 {count} 个文件"
 // in the language of msgs.
@@ -4496,7 +5376,9 @@ func (msgs Messages) EditedFiles(count int) string {
 
 // RanCommands says "运行 {count} 次"
 // in the language the app shows.
-func RanCommands(count int) string { return In(i18n.Locale()).RanCommands(count) }
+func RanCommands(count int) string {
+	return i18n.Say(func(l string) string { return In(l).RanCommands(count) })
+}
 
 // RanCommands says "运行 {count} 次"
 // in the language of msgs.
@@ -4506,7 +5388,9 @@ func (msgs Messages) RanCommands(count int) string {
 
 // Browse says "浏览"
 // in the language the app shows.
-func Browse() string { return In(i18n.Locale()).Browse() }
+func Browse() string {
+	return i18n.Say(func(l string) string { return In(l).Browse() })
+}
 
 // Browse says "浏览"
 // in the language of msgs.
@@ -4516,7 +5400,9 @@ func (msgs Messages) Browse() string {
 
 // ExpandSteps says "展开步骤"
 // in the language the app shows.
-func ExpandSteps() string { return In(i18n.Locale()).ExpandSteps() }
+func ExpandSteps() string {
+	return i18n.Say(func(l string) string { return In(l).ExpandSteps() })
+}
 
 // ExpandSteps says "展开步骤"
 // in the language of msgs.
@@ -4526,7 +5412,9 @@ func (msgs Messages) ExpandSteps() string {
 
 // ThinkingNow says "思考中"
 // in the language the app shows.
-func ThinkingNow() string { return In(i18n.Locale()).ThinkingNow() }
+func ThinkingNow() string {
+	return i18n.Say(func(l string) string { return In(l).ThinkingNow() })
+}
 
 // ThinkingNow says "思考中"
 // in the language of msgs.
@@ -4536,7 +5424,9 @@ func (msgs Messages) ThinkingNow() string {
 
 // StartNewSession says "新建一个会话开始"
 // in the language the app shows.
-func StartNewSession() string { return In(i18n.Locale()).StartNewSession() }
+func StartNewSession() string {
+	return i18n.Say(func(l string) string { return In(l).StartNewSession() })
+}
 
 // StartNewSession says "新建一个会话开始"
 // in the language of msgs.
@@ -4546,7 +5436,9 @@ func (msgs Messages) StartNewSession() string {
 
 // UncommittedCount says "{count} 处未提交"
 // in the language the app shows.
-func UncommittedCount(count int) string { return In(i18n.Locale()).UncommittedCount(count) }
+func UncommittedCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).UncommittedCount(count) })
+}
 
 // UncommittedCount says "{count} 处未提交"
 // in the language of msgs.
@@ -4556,7 +5448,9 @@ func (msgs Messages) UncommittedCount(count int) string {
 
 // RecentCommits says "最近提交"
 // in the language the app shows.
-func RecentCommits() string { return In(i18n.Locale()).RecentCommits() }
+func RecentCommits() string {
+	return i18n.Say(func(l string) string { return In(l).RecentCommits() })
+}
 
 // RecentCommits says "最近提交"
 // in the language of msgs.
@@ -4566,7 +5460,9 @@ func (msgs Messages) RecentCommits() string {
 
 // RecentFiles says "最近文件"
 // in the language the app shows.
-func RecentFiles() string { return In(i18n.Locale()).RecentFiles() }
+func RecentFiles() string {
+	return i18n.Say(func(l string) string { return In(l).RecentFiles() })
+}
 
 // RecentFiles says "最近文件"
 // in the language of msgs.
@@ -4576,7 +5472,9 @@ func (msgs Messages) RecentFiles() string {
 
 // HelloLead says "Stratum 会先读代码，改动前按你的权限模式询问。"
 // in the language the app shows.
-func HelloLead() string { return In(i18n.Locale()).HelloLead() }
+func HelloLead() string {
+	return i18n.Say(func(l string) string { return In(l).HelloLead() })
+}
 
 // HelloLead says "Stratum 会先读代码，改动前按你的权限模式询问。"
 // in the language of msgs.
@@ -4586,7 +5484,9 @@ func (msgs Messages) HelloLead() string {
 
 // Recent says "继续"
 // in the language the app shows.
-func Recent() string { return In(i18n.Locale()).Recent() }
+func Recent() string {
+	return i18n.Say(func(l string) string { return In(l).Recent() })
+}
 
 // Recent says "继续"
 // in the language of msgs.
@@ -4596,7 +5496,9 @@ func (msgs Messages) Recent() string {
 
 // NeedsApproval says "需要你允许"
 // in the language the app shows.
-func NeedsApproval() string { return In(i18n.Locale()).NeedsApproval() }
+func NeedsApproval() string {
+	return i18n.Say(func(l string) string { return In(l).NeedsApproval() })
+}
 
 // NeedsApproval says "需要你允许"
 // in the language of msgs.
@@ -4606,7 +5508,9 @@ func (msgs Messages) NeedsApproval() string {
 
 // CurrentMode says "当前模式：{mode}"
 // in the language the app shows.
-func CurrentMode(mode string) string { return In(i18n.Locale()).CurrentMode(mode) }
+func CurrentMode(mode string) string {
+	return i18n.Say(func(l string) string { return In(l).CurrentMode(mode) })
+}
 
 // CurrentMode says "当前模式：{mode}"
 // in the language of msgs.
@@ -4616,7 +5520,9 @@ func (msgs Messages) CurrentMode(mode string) string {
 
 // Question says "提问"
 // in the language the app shows.
-func Question() string { return In(i18n.Locale()).Question() }
+func Question() string {
+	return i18n.Say(func(l string) string { return In(l).Question() })
+}
 
 // Question says "提问"
 // in the language of msgs.
@@ -4626,7 +5532,9 @@ func (msgs Messages) Question() string {
 
 // NeedsAnswer says "需要你回答"
 // in the language the app shows.
-func NeedsAnswer() string { return In(i18n.Locale()).NeedsAnswer() }
+func NeedsAnswer() string {
+	return i18n.Say(func(l string) string { return In(l).NeedsAnswer() })
+}
 
 // NeedsAnswer says "需要你回答"
 // in the language of msgs.
@@ -4636,7 +5544,9 @@ func (msgs Messages) NeedsAnswer() string {
 
 // AnswerBelow says "也可以在下方输入框里回答"
 // in the language the app shows.
-func AnswerBelow() string { return In(i18n.Locale()).AnswerBelow() }
+func AnswerBelow() string {
+	return i18n.Say(func(l string) string { return In(l).AnswerBelow() })
+}
 
 // AnswerBelow says "也可以在下方输入框里回答"
 // in the language of msgs.
@@ -4646,7 +5556,9 @@ func (msgs Messages) AnswerBelow() string {
 
 // WaitedSeconds says "等了 {n} 秒"
 // in the language the app shows.
-func WaitedSeconds(n int) string { return In(i18n.Locale()).WaitedSeconds(n) }
+func WaitedSeconds(n int) string {
+	return i18n.Say(func(l string) string { return In(l).WaitedSeconds(n) })
+}
 
 // WaitedSeconds says "等了 {n} 秒"
 // in the language of msgs.
@@ -4656,7 +5568,9 @@ func (msgs Messages) WaitedSeconds(n int) string {
 
 // WaitedMinutes says "等了 {n} 分"
 // in the language the app shows.
-func WaitedMinutes(n int) string { return In(i18n.Locale()).WaitedMinutes(n) }
+func WaitedMinutes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).WaitedMinutes(n) })
+}
 
 // WaitedMinutes says "等了 {n} 分"
 // in the language of msgs.
@@ -4666,7 +5580,9 @@ func (msgs Messages) WaitedMinutes(n int) string {
 
 // LoadingEarlier says "正在加载更早的消息…"
 // in the language the app shows.
-func LoadingEarlier() string { return In(i18n.Locale()).LoadingEarlier() }
+func LoadingEarlier() string {
+	return i18n.Say(func(l string) string { return In(l).LoadingEarlier() })
+}
 
 // LoadingEarlier says "正在加载更早的消息…"
 // in the language of msgs.
@@ -4676,7 +5592,9 @@ func (msgs Messages) LoadingEarlier() string {
 
 // EarlierSteps says "前面还有 {count} 步"
 // in the language the app shows.
-func EarlierSteps(count int) string { return In(i18n.Locale()).EarlierSteps(count) }
+func EarlierSteps(count int) string {
+	return i18n.Say(func(l string) string { return In(l).EarlierSteps(count) })
+}
 
 // EarlierSteps says "前面还有 {count} 步"
 // in the language of msgs.
@@ -4686,7 +5604,9 @@ func (msgs Messages) EarlierSteps(count int) string {
 
 // Skipped says "已跳过"
 // in the language the app shows.
-func Skipped() string { return In(i18n.Locale()).Skipped() }
+func Skipped() string {
+	return i18n.Say(func(l string) string { return In(l).Skipped() })
+}
 
 // Skipped says "已跳过"
 // in the language of msgs.
@@ -4696,7 +5616,9 @@ func (msgs Messages) Skipped() string {
 
 // WaitingFor says "等 {names}"
 // in the language the app shows.
-func WaitingFor(names string) string { return In(i18n.Locale()).WaitingFor(names) }
+func WaitingFor(names string) string {
+	return i18n.Say(func(l string) string { return In(l).WaitingFor(names) })
+}
 
 // WaitingFor says "等 {names}"
 // in the language of msgs.
@@ -4706,7 +5628,9 @@ func (msgs Messages) WaitingFor(names string) string {
 
 // NeedsYou says "需要你"
 // in the language the app shows.
-func NeedsYou() string { return In(i18n.Locale()).NeedsYou() }
+func NeedsYou() string {
+	return i18n.Say(func(l string) string { return In(l).NeedsYou() })
+}
 
 // NeedsYou says "需要你"
 // in the language of msgs.
@@ -4716,7 +5640,9 @@ func (msgs Messages) NeedsYou() string {
 
 // BadgeApproval says "审批"
 // in the language the app shows.
-func BadgeApproval() string { return In(i18n.Locale()).BadgeApproval() }
+func BadgeApproval() string {
+	return i18n.Say(func(l string) string { return In(l).BadgeApproval() })
+}
 
 // BadgeApproval says "审批"
 // in the language of msgs.
@@ -4726,7 +5652,9 @@ func (msgs Messages) BadgeApproval() string {
 
 // BadgeQuestion says "提问"
 // in the language the app shows.
-func BadgeQuestion() string { return In(i18n.Locale()).BadgeQuestion() }
+func BadgeQuestion() string {
+	return i18n.Say(func(l string) string { return In(l).BadgeQuestion() })
+}
 
 // BadgeQuestion says "提问"
 // in the language of msgs.
@@ -4736,7 +5664,9 @@ func (msgs Messages) BadgeQuestion() string {
 
 // NotSignedIn says "未登录"
 // in the language the app shows.
-func NotSignedIn() string { return In(i18n.Locale()).NotSignedIn() }
+func NotSignedIn() string {
+	return i18n.Say(func(l string) string { return In(l).NotSignedIn() })
+}
 
 // NotSignedIn says "未登录"
 // in the language of msgs.
@@ -4746,7 +5676,9 @@ func (msgs Messages) NotSignedIn() string {
 
 // AddAccountInSettings says "在设置里添加账号"
 // in the language the app shows.
-func AddAccountInSettings() string { return In(i18n.Locale()).AddAccountInSettings() }
+func AddAccountInSettings() string {
+	return i18n.Say(func(l string) string { return In(l).AddAccountInSettings() })
+}
 
 // AddAccountInSettings says "在设置里添加账号"
 // in the language of msgs.
@@ -4756,7 +5688,9 @@ func (msgs Messages) AddAccountInSettings() string {
 
 // JustNow says "刚刚"
 // in the language the app shows.
-func JustNow() string { return In(i18n.Locale()).JustNow() }
+func JustNow() string {
+	return i18n.Say(func(l string) string { return In(l).JustNow() })
+}
 
 // JustNow says "刚刚"
 // in the language of msgs.
@@ -4766,7 +5700,9 @@ func (msgs Messages) JustNow() string {
 
 // AgoMinutes says "{n} 分"
 // in the language the app shows.
-func AgoMinutes(n int) string { return In(i18n.Locale()).AgoMinutes(n) }
+func AgoMinutes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AgoMinutes(n) })
+}
 
 // AgoMinutes says "{n} 分"
 // in the language of msgs.
@@ -4776,7 +5712,9 @@ func (msgs Messages) AgoMinutes(n int) string {
 
 // AgoHours says "{n} 时"
 // in the language the app shows.
-func AgoHours(n int) string { return In(i18n.Locale()).AgoHours(n) }
+func AgoHours(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AgoHours(n) })
+}
 
 // AgoHours says "{n} 时"
 // in the language of msgs.
@@ -4786,7 +5724,9 @@ func (msgs Messages) AgoHours(n int) string {
 
 // MsgAgoMinutes says "{n} 分钟前"
 // in the language the app shows.
-func MsgAgoMinutes(n int) string { return In(i18n.Locale()).MsgAgoMinutes(n) }
+func MsgAgoMinutes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).MsgAgoMinutes(n) })
+}
 
 // MsgAgoMinutes says "{n} 分钟前"
 // in the language of msgs.
@@ -4796,7 +5736,9 @@ func (msgs Messages) MsgAgoMinutes(n int) string {
 
 // MsgAgoHours says "{n} 小时前"
 // in the language the app shows.
-func MsgAgoHours(n int) string { return In(i18n.Locale()).MsgAgoHours(n) }
+func MsgAgoHours(n int) string {
+	return i18n.Say(func(l string) string { return In(l).MsgAgoHours(n) })
+}
 
 // MsgAgoHours says "{n} 小时前"
 // in the language of msgs.
@@ -4806,7 +5748,9 @@ func (msgs Messages) MsgAgoHours(n int) string {
 
 // Yesterday says "昨天"
 // in the language the app shows.
-func Yesterday() string { return In(i18n.Locale()).Yesterday() }
+func Yesterday() string {
+	return i18n.Say(func(l string) string { return In(l).Yesterday() })
+}
 
 // Yesterday says "昨天"
 // in the language of msgs.
@@ -4816,7 +5760,9 @@ func (msgs Messages) Yesterday() string {
 
 // YearOnly says "{y, number, ::group-off} 年"
 // in the language the app shows.
-func YearOnly(y int) string { return In(i18n.Locale()).YearOnly(y) }
+func YearOnly(y int) string {
+	return i18n.Say(func(l string) string { return In(l).YearOnly(y) })
+}
 
 // YearOnly says "{y, number, ::group-off} 年"
 // in the language of msgs.
@@ -4826,7 +5772,9 @@ func (msgs Messages) YearOnly(y int) string {
 
 // CouldntOpen says "打不开 {app}：{error}"
 // in the language the app shows.
-func CouldntOpen(app string, error string) string { return In(i18n.Locale()).CouldntOpen(app, error) }
+func CouldntOpen(app string, error string) string {
+	return i18n.Say(func(l string) string { return In(l).CouldntOpen(app, error) })
+}
 
 // CouldntOpen says "打不开 {app}：{error}"
 // in the language of msgs.
@@ -4836,7 +5784,9 @@ func (msgs Messages) CouldntOpen(app string, error string) string {
 
 // Commit says "提交"
 // in the language the app shows.
-func Commit() string { return In(i18n.Locale()).Commit() }
+func Commit() string {
+	return i18n.Say(func(l string) string { return In(l).Commit() })
+}
 
 // Commit says "提交"
 // in the language of msgs.
@@ -4846,7 +5796,9 @@ func (msgs Messages) Commit() string {
 
 // CommitMessage says "提交说明"
 // in the language the app shows.
-func CommitMessage() string { return In(i18n.Locale()).CommitMessage() }
+func CommitMessage() string {
+	return i18n.Say(func(l string) string { return In(l).CommitMessage() })
+}
 
 // CommitMessage says "提交说明"
 // in the language of msgs.
@@ -4856,7 +5808,9 @@ func (msgs Messages) CommitMessage() string {
 
 // CommitChanges says "提交改动"
 // in the language the app shows.
-func CommitChanges() string { return In(i18n.Locale()).CommitChanges() }
+func CommitChanges() string {
+	return i18n.Say(func(l string) string { return In(l).CommitChanges() })
+}
 
 // CommitChanges says "提交改动"
 // in the language of msgs.
@@ -4866,7 +5820,9 @@ func (msgs Messages) CommitChanges() string {
 
 // Push says "推送"
 // in the language the app shows.
-func Push() string { return In(i18n.Locale()).Push() }
+func Push() string {
+	return i18n.Say(func(l string) string { return In(l).Push() })
+}
 
 // Push says "推送"
 // in the language of msgs.
@@ -4876,7 +5832,9 @@ func (msgs Messages) Push() string {
 
 // PushFailed says "推送失败：{error}"
 // in the language the app shows.
-func PushFailed(error string) string { return In(i18n.Locale()).PushFailed(error) }
+func PushFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PushFailed(error) })
+}
 
 // PushFailed says "推送失败：{error}"
 // in the language of msgs.
@@ -4886,7 +5844,9 @@ func (msgs Messages) PushFailed(error string) string {
 
 // CreatePr says "创建 PR"
 // in the language the app shows.
-func CreatePr() string { return In(i18n.Locale()).CreatePr() }
+func CreatePr() string {
+	return i18n.Say(func(l string) string { return In(l).CreatePr() })
+}
 
 // CreatePr says "创建 PR"
 // in the language of msgs.
@@ -4896,7 +5856,9 @@ func (msgs Messages) CreatePr() string {
 
 // PrFailed says "创建 PR 失败：{error}"
 // in the language the app shows.
-func PrFailed(error string) string { return In(i18n.Locale()).PrFailed(error) }
+func PrFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PrFailed(error) })
+}
 
 // PrFailed says "创建 PR 失败：{error}"
 // in the language of msgs.
@@ -4906,7 +5868,9 @@ func (msgs Messages) PrFailed(error string) string {
 
 // AheadCommits says "{count} 个本地提交待推送"
 // in the language the app shows.
-func AheadCommits(count int) string { return In(i18n.Locale()).AheadCommits(count) }
+func AheadCommits(count int) string {
+	return i18n.Say(func(l string) string { return In(l).AheadCommits(count) })
+}
 
 // AheadCommits says "{count} 个本地提交待推送"
 // in the language of msgs.
@@ -4916,7 +5880,9 @@ func (msgs Messages) AheadCommits(count int) string {
 
 // PrNumber says "PR #{number}"
 // in the language the app shows.
-func PrNumber(number int) string { return In(i18n.Locale()).PrNumber(number) }
+func PrNumber(number int) string {
+	return i18n.Say(func(l string) string { return In(l).PrNumber(number) })
+}
 
 // PrNumber says "PR #{number}"
 // in the language of msgs.
@@ -4926,7 +5892,9 @@ func (msgs Messages) PrNumber(number int) string {
 
 // ChecksPass says "检查通过"
 // in the language the app shows.
-func ChecksPass() string { return In(i18n.Locale()).ChecksPass() }
+func ChecksPass() string {
+	return i18n.Say(func(l string) string { return In(l).ChecksPass() })
+}
 
 // ChecksPass says "检查通过"
 // in the language of msgs.
@@ -4936,7 +5904,9 @@ func (msgs Messages) ChecksPass() string {
 
 // ChecksFail says "检查失败"
 // in the language the app shows.
-func ChecksFail() string { return In(i18n.Locale()).ChecksFail() }
+func ChecksFail() string {
+	return i18n.Say(func(l string) string { return In(l).ChecksFail() })
+}
 
 // ChecksFail says "检查失败"
 // in the language of msgs.
@@ -4946,7 +5916,9 @@ func (msgs Messages) ChecksFail() string {
 
 // ChecksPending says "检查运行中"
 // in the language the app shows.
-func ChecksPending() string { return In(i18n.Locale()).ChecksPending() }
+func ChecksPending() string {
+	return i18n.Say(func(l string) string { return In(l).ChecksPending() })
+}
 
 // ChecksPending says "检查运行中"
 // in the language of msgs.
@@ -4956,7 +5928,9 @@ func (msgs Messages) ChecksPending() string {
 
 // SwitchBranchFailed says "切换分支失败：{error}"
 // in the language the app shows.
-func SwitchBranchFailed(error string) string { return In(i18n.Locale()).SwitchBranchFailed(error) }
+func SwitchBranchFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).SwitchBranchFailed(error) })
+}
 
 // SwitchBranchFailed says "切换分支失败：{error}"
 // in the language of msgs.
@@ -4967,7 +5941,7 @@ func (msgs Messages) SwitchBranchFailed(error string) string {
 // FilesChangedSince says "{count} 个文件在这之后又被改过，没有动它们：{files}"
 // in the language the app shows.
 func FilesChangedSince(count int, files string) string {
-	return In(i18n.Locale()).FilesChangedSince(count, files)
+	return i18n.Say(func(l string) string { return In(l).FilesChangedSince(count, files) })
 }
 
 // FilesChangedSince says "{count} 个文件在这之后又被改过，没有动它们：{files}"
@@ -4978,7 +5952,9 @@ func (msgs Messages) FilesChangedSince(count int, files string) string {
 
 // RestoreFailed says "恢复文件失败：{error}"
 // in the language the app shows.
-func RestoreFailed(error string) string { return In(i18n.Locale()).RestoreFailed(error) }
+func RestoreFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).RestoreFailed(error) })
+}
 
 // RestoreFailed says "恢复文件失败：{error}"
 // in the language of msgs.
@@ -4988,7 +5964,9 @@ func (msgs Messages) RestoreFailed(error string) string {
 
 // FileChangedSince says "这个文件在这之后又被改过，没有动它"
 // in the language the app shows.
-func FileChangedSince() string { return In(i18n.Locale()).FileChangedSince() }
+func FileChangedSince() string {
+	return i18n.Say(func(l string) string { return In(l).FileChangedSince() })
+}
 
 // FileChangedSince says "这个文件在这之后又被改过，没有动它"
 // in the language of msgs.
@@ -4998,7 +5976,9 @@ func (msgs Messages) FileChangedSince() string {
 
 // UndoHunkFailed says "撤销这一块失败：{error}"
 // in the language the app shows.
-func UndoHunkFailed(error string) string { return In(i18n.Locale()).UndoHunkFailed(error) }
+func UndoHunkFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).UndoHunkFailed(error) })
+}
 
 // UndoHunkFailed says "撤销这一块失败：{error}"
 // in the language of msgs.
@@ -5009,7 +5989,7 @@ func (msgs Messages) UndoHunkFailed(error string) string {
 // ProtocolMismatch says "内核协议版本为 {kernel}，应用协议版本为 {app}。"
 // in the language the app shows.
 func ProtocolMismatch(kernel int, app int) string {
-	return In(i18n.Locale()).ProtocolMismatch(kernel, app)
+	return i18n.Say(func(l string) string { return In(l).ProtocolMismatch(kernel, app) })
 }
 
 // ProtocolMismatch says "内核协议版本为 {kernel}，应用协议版本为 {app}。"
@@ -5021,7 +6001,7 @@ func (msgs Messages) ProtocolMismatch(kernel int, app int) string {
 // RequestFailed says "{method} 失败：{error}"
 // in the language the app shows.
 func RequestFailed(method string, error string) string {
-	return In(i18n.Locale()).RequestFailed(method, error)
+	return i18n.Say(func(l string) string { return In(l).RequestFailed(method, error) })
 }
 
 // RequestFailed says "{method} 失败：{error}"
@@ -5032,7 +6012,9 @@ func (msgs Messages) RequestFailed(method string, error string) string {
 
 // CreateSessionEmpty says "创建会话未返回会话信息"
 // in the language the app shows.
-func CreateSessionEmpty() string { return In(i18n.Locale()).CreateSessionEmpty() }
+func CreateSessionEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).CreateSessionEmpty() })
+}
 
 // CreateSessionEmpty says "创建会话未返回会话信息"
 // in the language of msgs.
@@ -5042,7 +6024,9 @@ func (msgs Messages) CreateSessionEmpty() string {
 
 // ReadSessionEmpty says "读取会话未返回会话信息"
 // in the language the app shows.
-func ReadSessionEmpty() string { return In(i18n.Locale()).ReadSessionEmpty() }
+func ReadSessionEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ReadSessionEmpty() })
+}
 
 // ReadSessionEmpty says "读取会话未返回会话信息"
 // in the language of msgs.
@@ -5052,7 +6036,9 @@ func (msgs Messages) ReadSessionEmpty() string {
 
 // ReadEventsFailed says "读取事件失败：{error}"
 // in the language the app shows.
-func ReadEventsFailed(error string) string { return In(i18n.Locale()).ReadEventsFailed(error) }
+func ReadEventsFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ReadEventsFailed(error) })
+}
 
 // ReadEventsFailed says "读取事件失败：{error}"
 // in the language of msgs.
@@ -5062,7 +6048,9 @@ func (msgs Messages) ReadEventsFailed(error string) string {
 
 // CompactedAsked says "较早的对话已写成摘要"
 // in the language the app shows.
-func CompactedAsked() string { return In(i18n.Locale()).CompactedAsked() }
+func CompactedAsked() string {
+	return i18n.Say(func(l string) string { return In(l).CompactedAsked() })
+}
 
 // CompactedAsked says "较早的对话已写成摘要"
 // in the language of msgs.
@@ -5072,7 +6060,9 @@ func (msgs Messages) CompactedAsked() string {
 
 // CompactedFromHere says "从这里起的对话已写成摘要"
 // in the language the app shows.
-func CompactedFromHere() string { return In(i18n.Locale()).CompactedFromHere() }
+func CompactedFromHere() string {
+	return i18n.Say(func(l string) string { return In(l).CompactedFromHere() })
+}
 
 // CompactedFromHere says "从这里起的对话已写成摘要"
 // in the language of msgs.
@@ -5082,7 +6072,9 @@ func (msgs Messages) CompactedFromHere() string {
 
 // CompactedUpTo says "到这里为止的对话已写成摘要"
 // in the language the app shows.
-func CompactedUpTo() string { return In(i18n.Locale()).CompactedUpTo() }
+func CompactedUpTo() string {
+	return i18n.Say(func(l string) string { return In(l).CompactedUpTo() })
+}
 
 // CompactedUpTo says "到这里为止的对话已写成摘要"
 // in the language of msgs.
@@ -5092,7 +6084,9 @@ func (msgs Messages) CompactedUpTo() string {
 
 // Compacted says "上下文快满了，较早的对话已写成摘要"
 // in the language the app shows.
-func Compacted() string { return In(i18n.Locale()).Compacted() }
+func Compacted() string {
+	return i18n.Say(func(l string) string { return In(l).Compacted() })
+}
 
 // Compacted says "上下文快满了，较早的对话已写成摘要"
 // in the language of msgs.
@@ -5102,7 +6096,9 @@ func (msgs Messages) Compacted() string {
 
 // FellBack says "{from} 额度用尽或被限流，换到 {to} 继续"
 // in the language the app shows.
-func FellBack(from string, to string) string { return In(i18n.Locale()).FellBack(from, to) }
+func FellBack(from string, to string) string {
+	return i18n.Say(func(l string) string { return In(l).FellBack(from, to) })
+}
 
 // FellBack says "{from} 额度用尽或被限流，换到 {to} 继续"
 // in the language of msgs.
@@ -5112,7 +6108,9 @@ func (msgs Messages) FellBack(from string, to string) string {
 
 // Retrying says "正在重试（第 {attempt} 次）：{error}"
 // in the language the app shows.
-func Retrying(attempt int, error string) string { return In(i18n.Locale()).Retrying(attempt, error) }
+func Retrying(attempt int, error string) string {
+	return i18n.Say(func(l string) string { return In(l).Retrying(attempt, error) })
+}
 
 // Retrying says "正在重试（第 {attempt} 次）：{error}"
 // in the language of msgs.
@@ -5122,7 +6120,9 @@ func (msgs Messages) Retrying(attempt int, error string) string {
 
 // Stopped says "已停止。"
 // in the language the app shows.
-func Stopped() string { return In(i18n.Locale()).Stopped() }
+func Stopped() string {
+	return i18n.Say(func(l string) string { return In(l).Stopped() })
+}
 
 // Stopped says "已停止。"
 // in the language of msgs.
@@ -5132,7 +6132,9 @@ func (msgs Messages) Stopped() string {
 
 // StepLimit says "步数用完了，先停在这里。"
 // in the language the app shows.
-func StepLimit() string { return In(i18n.Locale()).StepLimit() }
+func StepLimit() string {
+	return i18n.Say(func(l string) string { return In(l).StepLimit() })
+}
 
 // StepLimit says "步数用完了，先停在这里。"
 // in the language of msgs.
@@ -5142,7 +6144,9 @@ func (msgs Messages) StepLimit() string {
 
 // ContinueTurn says "继续"
 // in the language the app shows.
-func ContinueTurn() string { return In(i18n.Locale()).ContinueTurn() }
+func ContinueTurn() string {
+	return i18n.Say(func(l string) string { return In(l).ContinueTurn() })
+}
 
 // ContinueTurn says "继续"
 // in the language of msgs.
@@ -5152,7 +6156,9 @@ func (msgs Messages) ContinueTurn() string {
 
 // TurnFailed says "本轮执行失败：{error}"
 // in the language the app shows.
-func TurnFailed(error string) string { return In(i18n.Locale()).TurnFailed(error) }
+func TurnFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).TurnFailed(error) })
+}
 
 // TurnFailed says "本轮执行失败：{error}"
 // in the language of msgs.
@@ -5162,7 +6168,9 @@ func (msgs Messages) TurnFailed(error string) string {
 
 // TaskCount says "{count} 个任务"
 // in the language the app shows.
-func TaskCount(count int) string { return In(i18n.Locale()).TaskCount(count) }
+func TaskCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).TaskCount(count) })
+}
 
 // TaskCount says "{count} 个任务"
 // in the language of msgs.
@@ -5172,7 +6180,9 @@ func (msgs Messages) TaskCount(count int) string {
 
 // KernelExited says "内核已退出。"
 // in the language the app shows.
-func KernelExited() string { return In(i18n.Locale()).KernelExited() }
+func KernelExited() string {
+	return i18n.Say(func(l string) string { return In(l).KernelExited() })
+}
 
 // KernelExited says "内核已退出。"
 // in the language of msgs.
@@ -5182,7 +6192,9 @@ func (msgs Messages) KernelExited() string {
 
 // NotConnected says "未连接"
 // in the language the app shows.
-func NotConnected() string { return In(i18n.Locale()).NotConnected() }
+func NotConnected() string {
+	return i18n.Say(func(l string) string { return In(l).NotConnected() })
+}
 
 // NotConnected says "未连接"
 // in the language of msgs.
@@ -5192,7 +6204,9 @@ func (msgs Messages) NotConnected() string {
 
 // NothingToSend says "没有可发送的内容"
 // in the language the app shows.
-func NothingToSend() string { return In(i18n.Locale()).NothingToSend() }
+func NothingToSend() string {
+	return i18n.Say(func(l string) string { return In(l).NothingToSend() })
+}
 
 // NothingToSend says "没有可发送的内容"
 // in the language of msgs.
@@ -5202,7 +6216,9 @@ func (msgs Messages) NothingToSend() string {
 
 // NothingRunning says "当前没有运行中的任务"
 // in the language the app shows.
-func NothingRunning() string { return In(i18n.Locale()).NothingRunning() }
+func NothingRunning() string {
+	return i18n.Say(func(l string) string { return In(l).NothingRunning() })
+}
 
 // NothingRunning says "当前没有运行中的任务"
 // in the language of msgs.
@@ -5212,7 +6228,9 @@ func (msgs Messages) NothingRunning() string {
 
 // AlreadyAnswered says "已回答此审批"
 // in the language the app shows.
-func AlreadyAnswered() string { return In(i18n.Locale()).AlreadyAnswered() }
+func AlreadyAnswered() string {
+	return i18n.Say(func(l string) string { return In(l).AlreadyAnswered() })
+}
 
 // AlreadyAnswered says "已回答此审批"
 // in the language of msgs.
@@ -5222,7 +6240,9 @@ func (msgs Messages) AlreadyAnswered() string {
 
 // ApprovalFailed says "审批失败：{error}"
 // in the language the app shows.
-func ApprovalFailed(error string) string { return In(i18n.Locale()).ApprovalFailed(error) }
+func ApprovalFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ApprovalFailed(error) })
+}
 
 // ApprovalFailed says "审批失败：{error}"
 // in the language of msgs.
@@ -5232,7 +6252,9 @@ func (msgs Messages) ApprovalFailed(error string) string {
 
 // UnknownMode says "未知权限模式 {mode}"
 // in the language the app shows.
-func UnknownMode(mode string) string { return In(i18n.Locale()).UnknownMode(mode) }
+func UnknownMode(mode string) string {
+	return i18n.Say(func(l string) string { return In(l).UnknownMode(mode) })
+}
 
 // UnknownMode says "未知权限模式 {mode}"
 // in the language of msgs.
@@ -5242,7 +6264,9 @@ func (msgs Messages) UnknownMode(mode string) string {
 
 // ImagesPlaceholder says "[{count} 张图片]"
 // in the language the app shows.
-func ImagesPlaceholder(count int) string { return In(i18n.Locale()).ImagesPlaceholder(count) }
+func ImagesPlaceholder(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ImagesPlaceholder(count) })
+}
 
 // ImagesPlaceholder says "[{count} 张图片]"
 // in the language of msgs.
@@ -5252,7 +6276,9 @@ func (msgs Messages) ImagesPlaceholder(count int) string {
 
 // CommitFailed says "提交失败：{error}"
 // in the language the app shows.
-func CommitFailed(error string) string { return In(i18n.Locale()).CommitFailed(error) }
+func CommitFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).CommitFailed(error) })
+}
 
 // CommitFailed says "提交失败：{error}"
 // in the language of msgs.
@@ -5262,7 +6288,9 @@ func (msgs Messages) CommitFailed(error string) string {
 
 // ToolLsp says "语言服务"
 // in the language the app shows.
-func ToolLsp() string { return In(i18n.Locale()).ToolLsp() }
+func ToolLsp() string {
+	return i18n.Say(func(l string) string { return In(l).ToolLsp() })
+}
 
 // ToolLsp says "语言服务"
 // in the language of msgs.
@@ -5272,7 +6300,9 @@ func (msgs Messages) ToolLsp() string {
 
 // ToolPreview says "预览"
 // in the language the app shows.
-func ToolPreview() string { return In(i18n.Locale()).ToolPreview() }
+func ToolPreview() string {
+	return i18n.Say(func(l string) string { return In(l).ToolPreview() })
+}
 
 // ToolPreview says "预览"
 // in the language of msgs.
@@ -5282,7 +6312,9 @@ func (msgs Messages) ToolPreview() string {
 
 // Preview says "预览"
 // in the language the app shows.
-func Preview() string { return In(i18n.Locale()).Preview() }
+func Preview() string {
+	return i18n.Say(func(l string) string { return In(l).Preview() })
+}
 
 // Preview says "预览"
 // in the language of msgs.
@@ -5292,7 +6324,9 @@ func (msgs Messages) Preview() string {
 
 // PreviewUrlPlaceholder says "http://localhost:3000"
 // in the language the app shows.
-func PreviewUrlPlaceholder() string { return In(i18n.Locale()).PreviewUrlPlaceholder() }
+func PreviewUrlPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewUrlPlaceholder() })
+}
 
 // PreviewUrlPlaceholder says "http://localhost:3000"
 // in the language of msgs.
@@ -5302,7 +6336,9 @@ func (msgs Messages) PreviewUrlPlaceholder() string {
 
 // PreviewEmpty says "输入 localhost 地址，或让 Stratum 打开本地应用预览。"
 // in the language the app shows.
-func PreviewEmpty() string { return In(i18n.Locale()).PreviewEmpty() }
+func PreviewEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewEmpty() })
+}
 
 // PreviewEmpty says "输入 localhost 地址，或让 Stratum 打开本地应用预览。"
 // in the language of msgs.
@@ -5312,7 +6348,9 @@ func (msgs Messages) PreviewEmpty() string {
 
 // PreviewConsole says "控制台与网络"
 // in the language the app shows.
-func PreviewConsole() string { return In(i18n.Locale()).PreviewConsole() }
+func PreviewConsole() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewConsole() })
+}
 
 // PreviewConsole says "控制台与网络"
 // in the language of msgs.
@@ -5322,7 +6360,9 @@ func (msgs Messages) PreviewConsole() string {
 
 // PreviewNoErrors says "无控制台或网络报错。"
 // in the language the app shows.
-func PreviewNoErrors() string { return In(i18n.Locale()).PreviewNoErrors() }
+func PreviewNoErrors() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewNoErrors() })
+}
 
 // PreviewNoErrors says "无控制台或网络报错。"
 // in the language of msgs.
@@ -5332,7 +6372,9 @@ func (msgs Messages) PreviewNoErrors() string {
 
 // OpenInBrowser says "在浏览器中打开"
 // in the language the app shows.
-func OpenInBrowser() string { return In(i18n.Locale()).OpenInBrowser() }
+func OpenInBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).OpenInBrowser() })
+}
 
 // OpenInBrowser says "在浏览器中打开"
 // in the language of msgs.
@@ -5342,7 +6384,9 @@ func (msgs Messages) OpenInBrowser() string {
 
 // Browser says "浏览器"
 // in the language the app shows.
-func Browser() string { return In(i18n.Locale()).Browser() }
+func Browser() string {
+	return i18n.Say(func(l string) string { return In(l).Browser() })
+}
 
 // Browser says "浏览器"
 // in the language of msgs.
@@ -5352,7 +6396,9 @@ func (msgs Messages) Browser() string {
 
 // ComputerUse says "电脑操控"
 // in the language the app shows.
-func ComputerUse() string { return In(i18n.Locale()).ComputerUse() }
+func ComputerUse() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerUse() })
+}
 
 // ComputerUse says "电脑操控"
 // in the language of msgs.
@@ -5362,7 +6408,9 @@ func (msgs Messages) ComputerUse() string {
 
 // ReasonNet says "要访问网上的网站"
 // in the language the app shows.
-func ReasonNet() string { return In(i18n.Locale()).ReasonNet() }
+func ReasonNet() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonNet() })
+}
 
 // ReasonNet says "要访问网上的网站"
 // in the language of msgs.
@@ -5372,7 +6420,9 @@ func (msgs Messages) ReasonNet() string {
 
 // ReasonComputer says "要查看屏幕，并使用鼠标和键盘"
 // in the language the app shows.
-func ReasonComputer() string { return In(i18n.Locale()).ReasonComputer() }
+func ReasonComputer() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonComputer() })
+}
 
 // ReasonComputer says "要查看屏幕，并使用鼠标和键盘"
 // in the language of msgs.
@@ -5382,7 +6432,9 @@ func (msgs Messages) ReasonComputer() string {
 
 // ComputerUseToggle says "让代理查看屏幕并使用鼠标和键盘"
 // in the language the app shows.
-func ComputerUseToggle() string { return In(i18n.Locale()).ComputerUseToggle() }
+func ComputerUseToggle() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerUseToggle() })
+}
 
 // ComputerUseToggle says "让代理查看屏幕并使用鼠标和键盘"
 // in the language of msgs.
@@ -5392,7 +6444,9 @@ func (msgs Messages) ComputerUseToggle() string {
 
 // ReasonComputerApps says "要在 Stratum 退出前查看和使用这些应用"
 // in the language the app shows.
-func ReasonComputerApps() string { return In(i18n.Locale()).ReasonComputerApps() }
+func ReasonComputerApps() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonComputerApps() })
+}
 
 // ReasonComputerApps says "要在 Stratum 退出前查看和使用这些应用"
 // in the language of msgs.
@@ -5402,7 +6456,9 @@ func (msgs Messages) ReasonComputerApps() string {
 
 // ComputerUseNote says "…"
 // in the language the app shows.
-func ComputerUseNote() string { return In(i18n.Locale()).ComputerUseNote() }
+func ComputerUseNote() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerUseNote() })
+}
 
 // ComputerUseNote says "…"
 // in the language of msgs.
@@ -5412,7 +6468,9 @@ func (msgs Messages) ComputerUseNote() string {
 
 // TierRead says "只能查看"
 // in the language the app shows.
-func TierRead() string { return In(i18n.Locale()).TierRead() }
+func TierRead() string {
+	return i18n.Say(func(l string) string { return In(l).TierRead() })
+}
 
 // TierRead says "只能查看"
 // in the language of msgs.
@@ -5422,7 +6480,9 @@ func (msgs Messages) TierRead() string {
 
 // TierClick says "只能点按"
 // in the language the app shows.
-func TierClick() string { return In(i18n.Locale()).TierClick() }
+func TierClick() string {
+	return i18n.Say(func(l string) string { return In(l).TierClick() })
+}
 
 // TierClick says "只能点按"
 // in the language of msgs.
@@ -5432,7 +6492,9 @@ func (msgs Messages) TierClick() string {
 
 // TierFull says "完全控制"
 // in the language the app shows.
-func TierFull() string { return In(i18n.Locale()).TierFull() }
+func TierFull() string {
+	return i18n.Say(func(l string) string { return In(l).TierFull() })
+}
 
 // TierFull says "完全控制"
 // in the language of msgs.
@@ -5442,7 +6504,9 @@ func (msgs Messages) TierFull() string {
 
 // TierReadNote says "能在截图中看到，不能点按或输入"
 // in the language the app shows.
-func TierReadNote() string { return In(i18n.Locale()).TierReadNote() }
+func TierReadNote() string {
+	return i18n.Say(func(l string) string { return In(l).TierReadNote() })
+}
 
 // TierReadNote says "能在截图中看到，不能点按或输入"
 // in the language of msgs.
@@ -5452,7 +6516,9 @@ func (msgs Messages) TierReadNote() string {
 
 // TierClickNote says "能点按和滚动，不能输入或按键"
 // in the language the app shows.
-func TierClickNote() string { return In(i18n.Locale()).TierClickNote() }
+func TierClickNote() string {
+	return i18n.Say(func(l string) string { return In(l).TierClickNote() })
+}
 
 // TierClickNote says "能点按和滚动，不能输入或按键"
 // in the language of msgs.
@@ -5462,7 +6528,9 @@ func (msgs Messages) TierClickNote() string {
 
 // TierFullNote says "能点按、输入和按键"
 // in the language the app shows.
-func TierFullNote() string { return In(i18n.Locale()).TierFullNote() }
+func TierFullNote() string {
+	return i18n.Say(func(l string) string { return In(l).TierFullNote() })
+}
 
 // TierFullNote says "能点按、输入和按键"
 // in the language of msgs.
@@ -5472,7 +6540,9 @@ func (msgs Messages) TierFullNote() string {
 
 // EscStops says "代理使用电脑时，按 esc 可以随时停止"
 // in the language the app shows.
-func EscStops() string { return In(i18n.Locale()).EscStops() }
+func EscStops() string {
+	return i18n.Say(func(l string) string { return In(l).EscStops() })
+}
 
 // EscStops says "代理使用电脑时，按 esc 可以随时停止"
 // in the language of msgs.
@@ -5482,7 +6552,9 @@ func (msgs Messages) EscStops() string {
 
 // AgentUsingComputer says "Stratum 正在使用你的电脑"
 // in the language the app shows.
-func AgentUsingComputer() string { return In(i18n.Locale()).AgentUsingComputer() }
+func AgentUsingComputer() string {
+	return i18n.Say(func(l string) string { return In(l).AgentUsingComputer() })
+}
 
 // AgentUsingComputer says "Stratum 正在使用你的电脑"
 // in the language of msgs.
@@ -5492,7 +6564,9 @@ func (msgs Messages) AgentUsingComputer() string {
 
 // BrowserAddress says "搜索或输入网站名称"
 // in the language the app shows.
-func BrowserAddress() string { return In(i18n.Locale()).BrowserAddress() }
+func BrowserAddress() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserAddress() })
+}
 
 // BrowserAddress says "搜索或输入网站名称"
 // in the language of msgs.
@@ -5502,7 +6576,9 @@ func (msgs Messages) BrowserAddress() string {
 
 // BrowserEmpty says "输入网址，或让代理打开你的本地应用。"
 // in the language the app shows.
-func BrowserEmpty() string { return In(i18n.Locale()).BrowserEmpty() }
+func BrowserEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserEmpty() })
+}
 
 // BrowserEmpty says "输入网址，或让代理打开你的本地应用。"
 // in the language of msgs.
@@ -5512,7 +6588,9 @@ func (msgs Messages) BrowserEmpty() string {
 
 // Back says "后退"
 // in the language the app shows.
-func Back() string { return In(i18n.Locale()).Back() }
+func Back() string {
+	return i18n.Say(func(l string) string { return In(l).Back() })
+}
 
 // Back says "后退"
 // in the language of msgs.
@@ -5522,7 +6600,9 @@ func (msgs Messages) Back() string {
 
 // Forward says "前进"
 // in the language the app shows.
-func Forward() string { return In(i18n.Locale()).Forward() }
+func Forward() string {
+	return i18n.Say(func(l string) string { return In(l).Forward() })
+}
 
 // Forward says "前进"
 // in the language of msgs.
@@ -5532,7 +6612,9 @@ func (msgs Messages) Forward() string {
 
 // Reload says "重新载入此页面"
 // in the language the app shows.
-func Reload() string { return In(i18n.Locale()).Reload() }
+func Reload() string {
+	return i18n.Say(func(l string) string { return In(l).Reload() })
+}
 
 // Reload says "重新载入此页面"
 // in the language of msgs.
@@ -5542,7 +6624,9 @@ func (msgs Messages) Reload() string {
 
 // StopLoading says "停止载入此页面"
 // in the language the app shows.
-func StopLoading() string { return In(i18n.Locale()).StopLoading() }
+func StopLoading() string {
+	return i18n.Say(func(l string) string { return In(l).StopLoading() })
+}
 
 // StopLoading says "停止载入此页面"
 // in the language of msgs.
@@ -5552,7 +6636,9 @@ func (msgs Messages) StopLoading() string {
 
 // NewTab says "新建标签页"
 // in the language the app shows.
-func NewTab() string { return In(i18n.Locale()).NewTab() }
+func NewTab() string {
+	return i18n.Say(func(l string) string { return In(l).NewTab() })
+}
 
 // NewTab says "新建标签页"
 // in the language of msgs.
@@ -5562,7 +6648,9 @@ func (msgs Messages) NewTab() string {
 
 // CloseTab says "关闭标签页"
 // in the language the app shows.
-func CloseTab() string { return In(i18n.Locale()).CloseTab() }
+func CloseTab() string {
+	return i18n.Say(func(l string) string { return In(l).CloseTab() })
+}
 
 // CloseTab says "关闭标签页"
 // in the language of msgs.
@@ -5572,7 +6660,9 @@ func (msgs Messages) CloseTab() string {
 
 // AgentBrowsing says "代理正在使用"
 // in the language the app shows.
-func AgentBrowsing() string { return In(i18n.Locale()).AgentBrowsing() }
+func AgentBrowsing() string {
+	return i18n.Say(func(l string) string { return In(l).AgentBrowsing() })
+}
 
 // AgentBrowsing says "代理正在使用"
 // in the language of msgs.
@@ -5582,7 +6672,9 @@ func (msgs Messages) AgentBrowsing() string {
 
 // ClearHistory says "清除历史记录"
 // in the language the app shows.
-func ClearHistory() string { return In(i18n.Locale()).ClearHistory() }
+func ClearHistory() string {
+	return i18n.Say(func(l string) string { return In(l).ClearHistory() })
+}
 
 // ClearHistory says "清除历史记录"
 // in the language of msgs.
@@ -5592,7 +6684,9 @@ func (msgs Messages) ClearHistory() string {
 
 // ClearWebTitle says "清除浏览数据"
 // in the language the app shows.
-func ClearWebTitle() string { return In(i18n.Locale()).ClearWebTitle() }
+func ClearWebTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebTitle() })
+}
 
 // ClearWebTitle says "清除浏览数据"
 // in the language of msgs.
@@ -5602,7 +6696,9 @@ func (msgs Messages) ClearWebTitle() string {
 
 // ClearWebBody says "清除历史记录会移除浏览器的 Cookie …"
 // in the language the app shows.
-func ClearWebBody() string { return In(i18n.Locale()).ClearWebBody() }
+func ClearWebBody() string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebBody() })
+}
 
 // ClearWebBody says "清除历史记录会移除浏览器的 Cookie …"
 // in the language of msgs.
@@ -5612,7 +6708,9 @@ func (msgs Messages) ClearWebBody() string {
 
 // HistoryCleared says "已清除历史记录"
 // in the language the app shows.
-func HistoryCleared() string { return In(i18n.Locale()).HistoryCleared() }
+func HistoryCleared() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryCleared() })
+}
 
 // HistoryCleared says "已清除历史记录"
 // in the language of msgs.
@@ -5622,7 +6720,9 @@ func (msgs Messages) HistoryCleared() string {
 
 // ClearBrowserData says "清除浏览器历史记录和 Cookie"
 // in the language the app shows.
-func ClearBrowserData() string { return In(i18n.Locale()).ClearBrowserData() }
+func ClearBrowserData() string {
+	return i18n.Say(func(l string) string { return In(l).ClearBrowserData() })
+}
 
 // ClearBrowserData says "清除浏览器历史记录和 Cookie"
 // in the language of msgs.
@@ -5632,7 +6732,9 @@ func (msgs Messages) ClearBrowserData() string {
 
 // WebHistoryKind says "浏览历史记录"
 // in the language the app shows.
-func WebHistoryKind() string { return In(i18n.Locale()).WebHistoryKind() }
+func WebHistoryKind() string {
+	return i18n.Say(func(l string) string { return In(l).WebHistoryKind() })
+}
 
 // WebHistoryKind says "浏览历史记录"
 // in the language of msgs.
@@ -5642,7 +6744,9 @@ func (msgs Messages) WebHistoryKind() string {
 
 // WebHistoryKindNote says "访问过的网页，以及各标签页的前进和后退记录。"
 // in the language the app shows.
-func WebHistoryKindNote() string { return In(i18n.Locale()).WebHistoryKindNote() }
+func WebHistoryKindNote() string {
+	return i18n.Say(func(l string) string { return In(l).WebHistoryKindNote() })
+}
 
 // WebHistoryKindNote says "访问过的网页，以及各标签页的前进和后退记录。"
 // in the language of msgs.
@@ -5652,7 +6756,9 @@ func (msgs Messages) WebHistoryKindNote() string {
 
 // WebCookiesKind says "Cookie 和网站数据"
 // in the language the app shows.
-func WebCookiesKind() string { return In(i18n.Locale()).WebCookiesKind() }
+func WebCookiesKind() string {
+	return i18n.Say(func(l string) string { return In(l).WebCookiesKind() })
+}
 
 // WebCookiesKind says "Cookie 和网站数据"
 // in the language of msgs.
@@ -5662,7 +6768,9 @@ func (msgs Messages) WebCookiesKind() string {
 
 // WebCookiesKindNote says "网站存储的数据。会退出大多数网站的登录。"
 // in the language the app shows.
-func WebCookiesKindNote() string { return In(i18n.Locale()).WebCookiesKindNote() }
+func WebCookiesKindNote() string {
+	return i18n.Say(func(l string) string { return In(l).WebCookiesKindNote() })
+}
 
 // WebCookiesKindNote says "网站存储的数据。会退出大多数网站的登录。"
 // in the language of msgs.
@@ -5672,7 +6780,9 @@ func (msgs Messages) WebCookiesKindNote() string {
 
 // WebCacheKind says "缓存的图片和文件"
 // in the language the app shows.
-func WebCacheKind() string { return In(i18n.Locale()).WebCacheKind() }
+func WebCacheKind() string {
+	return i18n.Say(func(l string) string { return In(l).WebCacheKind() })
+}
 
 // WebCacheKind says "缓存的图片和文件"
 // in the language of msgs.
@@ -5682,7 +6792,9 @@ func (msgs Messages) WebCacheKind() string {
 
 // WebCacheKindNote says "让网页加载更快的副本。网站下次打开时会重新下载。"
 // in the language the app shows.
-func WebCacheKindNote() string { return In(i18n.Locale()).WebCacheKindNote() }
+func WebCacheKindNote() string {
+	return i18n.Say(func(l string) string { return In(l).WebCacheKindNote() })
+}
 
 // WebCacheKindNote says "让网页加载更快的副本。网站下次打开时会重新下载。"
 // in the language of msgs.
@@ -5692,7 +6804,9 @@ func (msgs Messages) WebCacheKindNote() string {
 
 // CantUndo says "此操作无法撤销。"
 // in the language the app shows.
-func CantUndo() string { return In(i18n.Locale()).CantUndo() }
+func CantUndo() string {
+	return i18n.Say(func(l string) string { return In(l).CantUndo() })
+}
 
 // CantUndo says "此操作无法撤销。"
 // in the language of msgs.
@@ -5702,7 +6816,9 @@ func (msgs Messages) CantUndo() string {
 
 // ClearWebOK says "清除"
 // in the language the app shows.
-func ClearWebOK() string { return In(i18n.Locale()).ClearWebOK() }
+func ClearWebOK() string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebOK() })
+}
 
 // ClearWebOK says "清除"
 // in the language of msgs.
@@ -5712,7 +6828,9 @@ func (msgs Messages) ClearWebOK() string {
 
 // CookiesCleared says "已清除 Cookie"
 // in the language the app shows.
-func CookiesCleared() string { return In(i18n.Locale()).CookiesCleared() }
+func CookiesCleared() string {
+	return i18n.Say(func(l string) string { return In(l).CookiesCleared() })
+}
 
 // CookiesCleared says "已清除 Cookie"
 // in the language of msgs.
@@ -5722,7 +6840,9 @@ func (msgs Messages) CookiesCleared() string {
 
 // CacheCleared says "已清除缓存"
 // in the language the app shows.
-func CacheCleared() string { return In(i18n.Locale()).CacheCleared() }
+func CacheCleared() string {
+	return i18n.Say(func(l string) string { return In(l).CacheCleared() })
+}
 
 // CacheCleared says "已清除缓存"
 // in the language of msgs.
@@ -5732,7 +6852,9 @@ func (msgs Messages) CacheCleared() string {
 
 // WebDataCleared says "已清除浏览数据"
 // in the language the app shows.
-func WebDataCleared() string { return In(i18n.Locale()).WebDataCleared() }
+func WebDataCleared() string {
+	return i18n.Say(func(l string) string { return In(l).WebDataCleared() })
+}
 
 // WebDataCleared says "已清除浏览数据"
 // in the language of msgs.
@@ -5742,7 +6864,9 @@ func (msgs Messages) WebDataCleared() string {
 
 // MoreBrowser says "更多"
 // in the language the app shows.
-func MoreBrowser() string { return In(i18n.Locale()).MoreBrowser() }
+func MoreBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).MoreBrowser() })
+}
 
 // MoreBrowser says "更多"
 // in the language of msgs.
@@ -5752,7 +6876,9 @@ func (msgs Messages) MoreBrowser() string {
 
 // ClearCookies says "清除 Cookie"
 // in the language the app shows.
-func ClearCookies() string { return In(i18n.Locale()).ClearCookies() }
+func ClearCookies() string {
+	return i18n.Say(func(l string) string { return In(l).ClearCookies() })
+}
 
 // ClearCookies says "清除 Cookie"
 // in the language of msgs.
@@ -5762,7 +6888,9 @@ func (msgs Messages) ClearCookies() string {
 
 // ClearCache says "清除缓存"
 // in the language the app shows.
-func ClearCache() string { return In(i18n.Locale()).ClearCache() }
+func ClearCache() string {
+	return i18n.Say(func(l string) string { return In(l).ClearCache() })
+}
 
 // ClearCache says "清除缓存"
 // in the language of msgs.
@@ -5772,7 +6900,9 @@ func (msgs Messages) ClearCache() string {
 
 // ClearWebData says "清除浏览数据"
 // in the language the app shows.
-func ClearWebData() string { return In(i18n.Locale()).ClearWebData() }
+func ClearWebData() string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebData() })
+}
 
 // ClearWebData says "清除浏览数据"
 // in the language of msgs.
@@ -5782,7 +6912,9 @@ func (msgs Messages) ClearWebData() string {
 
 // Downloads says "下载"
 // in the language the app shows.
-func Downloads() string { return In(i18n.Locale()).Downloads() }
+func Downloads() string {
+	return i18n.Say(func(l string) string { return In(l).Downloads() })
+}
 
 // Downloads says "下载"
 // in the language of msgs.
@@ -5792,7 +6924,9 @@ func (msgs Messages) Downloads() string {
 
 // BrowserSettings says "浏览器设置"
 // in the language the app shows.
-func BrowserSettings() string { return In(i18n.Locale()).BrowserSettings() }
+func BrowserSettings() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserSettings() })
+}
 
 // BrowserSettings says "浏览器设置"
 // in the language of msgs.
@@ -5802,7 +6936,9 @@ func (msgs Messages) BrowserSettings() string {
 
 // ClearList says "清除"
 // in the language the app shows.
-func ClearList() string { return In(i18n.Locale()).ClearList() }
+func ClearList() string {
+	return i18n.Say(func(l string) string { return In(l).ClearList() })
+}
 
 // ClearList says "清除"
 // in the language of msgs.
@@ -5812,7 +6948,9 @@ func (msgs Messages) ClearList() string {
 
 // NoDownloads says "没有下载"
 // in the language the app shows.
-func NoDownloads() string { return In(i18n.Locale()).NoDownloads() }
+func NoDownloads() string {
+	return i18n.Say(func(l string) string { return In(l).NoDownloads() })
+}
 
 // NoDownloads says "没有下载"
 // in the language of msgs.
@@ -5822,7 +6960,9 @@ func (msgs Messages) NoDownloads() string {
 
 // Downloading says "正在下载…"
 // in the language the app shows.
-func Downloading() string { return In(i18n.Locale()).Downloading() }
+func Downloading() string {
+	return i18n.Say(func(l string) string { return In(l).Downloading() })
+}
 
 // Downloading says "正在下载…"
 // in the language of msgs.
@@ -5832,7 +6972,9 @@ func (msgs Messages) Downloading() string {
 
 // DownloadCanceled says "已取消"
 // in the language the app shows.
-func DownloadCanceled() string { return In(i18n.Locale()).DownloadCanceled() }
+func DownloadCanceled() string {
+	return i18n.Say(func(l string) string { return In(l).DownloadCanceled() })
+}
 
 // DownloadCanceled says "已取消"
 // in the language of msgs.
@@ -5842,7 +6984,9 @@ func (msgs Messages) DownloadCanceled() string {
 
 // ChoosingWhere says "正在选择存放位置…"
 // in the language the app shows.
-func ChoosingWhere() string { return In(i18n.Locale()).ChoosingWhere() }
+func ChoosingWhere() string {
+	return i18n.Say(func(l string) string { return In(l).ChoosingWhere() })
+}
 
 // ChoosingWhere says "正在选择存放位置…"
 // in the language of msgs.
@@ -5852,7 +6996,9 @@ func (msgs Messages) ChoosingWhere() string {
 
 // SizeBytes says "{n} 字节"
 // in the language the app shows.
-func SizeBytes(n int) string { return In(i18n.Locale()).SizeBytes(n) }
+func SizeBytes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).SizeBytes(n) })
+}
 
 // SizeBytes says "{n} 字节"
 // in the language of msgs.
@@ -5862,7 +7008,9 @@ func (msgs Messages) SizeBytes(n int) string {
 
 // SettingsBrowser says "浏览器"
 // in the language the app shows.
-func SettingsBrowser() string { return In(i18n.Locale()).SettingsBrowser() }
+func SettingsBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsBrowser() })
+}
 
 // SettingsBrowser says "浏览器"
 // in the language of msgs.
@@ -5872,7 +7020,9 @@ func (msgs Messages) SettingsBrowser() string {
 
 // SettingsBrowserWords says "历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问"
 // in the language the app shows.
-func SettingsBrowserWords() string { return In(i18n.Locale()).SettingsBrowserWords() }
+func SettingsBrowserWords() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsBrowserWords() })
+}
 
 // SettingsBrowserWords says "历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问"
 // in the language of msgs.
@@ -5882,7 +7032,9 @@ func (msgs Messages) SettingsBrowserWords() string {
 
 // SettingsBrowserLede says "内置浏览器访问过的网页、存储的数据和下载的文件。"
 // in the language the app shows.
-func SettingsBrowserLede() string { return In(i18n.Locale()).SettingsBrowserLede() }
+func SettingsBrowserLede() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsBrowserLede() })
+}
 
 // SettingsBrowserLede says "内置浏览器访问过的网页、存储的数据和下载的文件。"
 // in the language of msgs.
@@ -5892,7 +7044,9 @@ func (msgs Messages) SettingsBrowserLede() string {
 
 // BrowsingHistory says "历史记录"
 // in the language the app shows.
-func BrowsingHistory() string { return In(i18n.Locale()).BrowsingHistory() }
+func BrowsingHistory() string {
+	return i18n.Say(func(l string) string { return In(l).BrowsingHistory() })
+}
 
 // BrowsingHistory says "历史记录"
 // in the language of msgs.
@@ -5902,7 +7056,9 @@ func (msgs Messages) BrowsingHistory() string {
 
 // SearchHistory says "搜索历史记录"
 // in the language the app shows.
-func SearchHistory() string { return In(i18n.Locale()).SearchHistory() }
+func SearchHistory() string {
+	return i18n.Say(func(l string) string { return In(l).SearchHistory() })
+}
 
 // SearchHistory says "搜索历史记录"
 // in the language of msgs.
@@ -5912,7 +7068,9 @@ func (msgs Messages) SearchHistory() string {
 
 // NoHistory says "没有历史记录"
 // in the language the app shows.
-func NoHistory() string { return In(i18n.Locale()).NoHistory() }
+func NoHistory() string {
+	return i18n.Say(func(l string) string { return In(l).NoHistory() })
+}
 
 // NoHistory says "没有历史记录"
 // in the language of msgs.
@@ -5922,7 +7080,9 @@ func (msgs Messages) NoHistory() string {
 
 // NoHistoryFound says "没有找到"
 // in the language the app shows.
-func NoHistoryFound() string { return In(i18n.Locale()).NoHistoryFound() }
+func NoHistoryFound() string {
+	return i18n.Say(func(l string) string { return In(l).NoHistoryFound() })
+}
 
 // NoHistoryFound says "没有找到"
 // in the language of msgs.
@@ -5932,7 +7092,9 @@ func (msgs Messages) NoHistoryFound() string {
 
 // RemoveFromHistory says "从历史记录中移除"
 // in the language the app shows.
-func RemoveFromHistory() string { return In(i18n.Locale()).RemoveFromHistory() }
+func RemoveFromHistory() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveFromHistory() })
+}
 
 // RemoveFromHistory says "从历史记录中移除"
 // in the language of msgs.
@@ -5942,7 +7104,9 @@ func (msgs Messages) RemoveFromHistory() string {
 
 // ClearWebDataNote says "可以选择清除历史记录、Cookie 和网站数据，或缓存。"
 // in the language the app shows.
-func ClearWebDataNote() string { return In(i18n.Locale()).ClearWebDataNote() }
+func ClearWebDataNote() string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebDataNote() })
+}
 
 // ClearWebDataNote says "可以选择清除历史记录、Cookie 和网站数据，或缓存。"
 // in the language of msgs.
@@ -5952,7 +7116,9 @@ func (msgs Messages) ClearWebDataNote() string {
 
 // DownloadLocation says "下载位置"
 // in the language the app shows.
-func DownloadLocation() string { return In(i18n.Locale()).DownloadLocation() }
+func DownloadLocation() string {
+	return i18n.Say(func(l string) string { return In(l).DownloadLocation() })
+}
 
 // DownloadLocation says "下载位置"
 // in the language of msgs.
@@ -5962,7 +7128,9 @@ func (msgs Messages) DownloadLocation() string {
 
 // ChangeFolder says "更改…"
 // in the language the app shows.
-func ChangeFolder() string { return In(i18n.Locale()).ChangeFolder() }
+func ChangeFolder() string {
+	return i18n.Say(func(l string) string { return In(l).ChangeFolder() })
+}
 
 // ChangeFolder says "更改…"
 // in the language of msgs.
@@ -5972,7 +7140,9 @@ func (msgs Messages) ChangeFolder() string {
 
 // UseDownloadsFolder says "恢复默认"
 // in the language the app shows.
-func UseDownloadsFolder() string { return In(i18n.Locale()).UseDownloadsFolder() }
+func UseDownloadsFolder() string {
+	return i18n.Say(func(l string) string { return In(l).UseDownloadsFolder() })
+}
 
 // UseDownloadsFolder says "恢复默认"
 // in the language of msgs.
@@ -5982,7 +7152,9 @@ func (msgs Messages) UseDownloadsFolder() string {
 
 // AskWhereToSave says "下载前询问存放位置"
 // in the language the app shows.
-func AskWhereToSave() string { return In(i18n.Locale()).AskWhereToSave() }
+func AskWhereToSave() string {
+	return i18n.Say(func(l string) string { return In(l).AskWhereToSave() })
+}
 
 // AskWhereToSave says "下载前询问存放位置"
 // in the language of msgs.
@@ -5992,7 +7164,9 @@ func (msgs Messages) AskWhereToSave() string {
 
 // ClearWebFailed says "未能清除历史记录：{error}"
 // in the language the app shows.
-func ClearWebFailed(error string) string { return In(i18n.Locale()).ClearWebFailed(error) }
+func ClearWebFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ClearWebFailed(error) })
+}
 
 // ClearWebFailed says "未能清除历史记录：{error}"
 // in the language of msgs.
@@ -6002,7 +7176,9 @@ func (msgs Messages) ClearWebFailed(error string) string {
 
 // Downloaded says "已下载到“下载”：{name}"
 // in the language the app shows.
-func Downloaded(name string) string { return In(i18n.Locale()).Downloaded(name) }
+func Downloaded(name string) string {
+	return i18n.Say(func(l string) string { return In(l).Downloaded(name) })
+}
 
 // Downloaded says "已下载到“下载”：{name}"
 // in the language of msgs.
@@ -6012,7 +7188,9 @@ func (msgs Messages) Downloaded(name string) string {
 
 // DownloadFailed says "下载失败：{error}"
 // in the language the app shows.
-func DownloadFailed(error string) string { return In(i18n.Locale()).DownloadFailed(error) }
+func DownloadFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).DownloadFailed(error) })
+}
 
 // DownloadFailed says "下载失败：{error}"
 // in the language of msgs.
@@ -6022,7 +7200,9 @@ func (msgs Messages) DownloadFailed(error string) string {
 
 // RestoredSession says "已恢复之前的内容"
 // in the language the app shows.
-func RestoredSession() string { return In(i18n.Locale()).RestoredSession() }
+func RestoredSession() string {
+	return i18n.Say(func(l string) string { return In(l).RestoredSession() })
+}
 
 // RestoredSession says "已恢复之前的内容"
 // in the language of msgs.
@@ -6032,7 +7212,9 @@ func (msgs Messages) RestoredSession() string {
 
 // Automations says "定时任务"
 // in the language the app shows.
-func Automations() string { return In(i18n.Locale()).Automations() }
+func Automations() string {
+	return i18n.Say(func(l string) string { return In(l).Automations() })
+}
 
 // Automations says "定时任务"
 // in the language of msgs.
@@ -6042,7 +7224,9 @@ func (msgs Messages) Automations() string {
 
 // NewAutomation says "新建定时任务"
 // in the language the app shows.
-func NewAutomation() string { return In(i18n.Locale()).NewAutomation() }
+func NewAutomation() string {
+	return i18n.Say(func(l string) string { return In(l).NewAutomation() })
+}
 
 // NewAutomation says "新建定时任务"
 // in the language of msgs.
@@ -6052,7 +7236,9 @@ func (msgs Messages) NewAutomation() string {
 
 // AutomationName says "名称"
 // in the language the app shows.
-func AutomationName() string { return In(i18n.Locale()).AutomationName() }
+func AutomationName() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationName() })
+}
 
 // AutomationName says "名称"
 // in the language of msgs.
@@ -6062,7 +7248,9 @@ func (msgs Messages) AutomationName() string {
 
 // AutomationSchedule says "调度（cron、@hourly、@daily 或 @every 30m）"
 // in the language the app shows.
-func AutomationSchedule() string { return In(i18n.Locale()).AutomationSchedule() }
+func AutomationSchedule() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationSchedule() })
+}
 
 // AutomationSchedule says "调度（cron、@hourly、@daily 或 @every 30m）"
 // in the language of msgs.
@@ -6072,7 +7260,9 @@ func (msgs Messages) AutomationSchedule() string {
 
 // AutomationPrompt says "任务指令"
 // in the language the app shows.
-func AutomationPrompt() string { return In(i18n.Locale()).AutomationPrompt() }
+func AutomationPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationPrompt() })
+}
 
 // AutomationPrompt says "任务指令"
 // in the language of msgs.
@@ -6082,7 +7272,9 @@ func (msgs Messages) AutomationPrompt() string {
 
 // AutomationsEmpty says "按 cron 或固定周期在后台自动执行任务。"
 // in the language the app shows.
-func AutomationsEmpty() string { return In(i18n.Locale()).AutomationsEmpty() }
+func AutomationsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationsEmpty() })
+}
 
 // AutomationsEmpty says "按 cron 或固定周期在后台自动执行任务。"
 // in the language of msgs.
@@ -6092,7 +7284,9 @@ func (msgs Messages) AutomationsEmpty() string {
 
 // RunNow says "立即运行"
 // in the language the app shows.
-func RunNow() string { return In(i18n.Locale()).RunNow() }
+func RunNow() string {
+	return i18n.Say(func(l string) string { return In(l).RunNow() })
+}
 
 // RunNow says "立即运行"
 // in the language of msgs.
@@ -6102,7 +7296,9 @@ func (msgs Messages) RunNow() string {
 
 // Hooks says "Hooks"
 // in the language the app shows.
-func Hooks() string { return In(i18n.Locale()).Hooks() }
+func Hooks() string {
+	return i18n.Say(func(l string) string { return In(l).Hooks() })
+}
 
 // Hooks says "Hooks"
 // in the language of msgs.
@@ -6112,7 +7308,9 @@ func (msgs Messages) Hooks() string {
 
 // AddHook says "添加 Hook"
 // in the language the app shows.
-func AddHook() string { return In(i18n.Locale()).AddHook() }
+func AddHook() string {
+	return i18n.Say(func(l string) string { return In(l).AddHook() })
+}
 
 // AddHook says "添加 Hook"
 // in the language of msgs.
@@ -6122,7 +7320,9 @@ func (msgs Messages) AddHook() string {
 
 // HookMatcher says "工具匹配（如 shell、write_file、*）"
 // in the language the app shows.
-func HookMatcher() string { return In(i18n.Locale()).HookMatcher() }
+func HookMatcher() string {
+	return i18n.Say(func(l string) string { return In(l).HookMatcher() })
+}
 
 // HookMatcher says "工具匹配（如 shell、write_file、*）"
 // in the language of msgs.
@@ -6132,7 +7332,9 @@ func (msgs Messages) HookMatcher() string {
 
 // HookCommand says "Shell 命令"
 // in the language the app shows.
-func HookCommand() string { return In(i18n.Locale()).HookCommand() }
+func HookCommand() string {
+	return i18n.Say(func(l string) string { return In(l).HookCommand() })
+}
 
 // HookCommand says "Shell 命令"
 // in the language of msgs.
@@ -6142,7 +7344,9 @@ func (msgs Messages) HookCommand() string {
 
 // HooksEmpty says "暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。"
 // in the language the app shows.
-func HooksEmpty() string { return In(i18n.Locale()).HooksEmpty() }
+func HooksEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).HooksEmpty() })
+}
 
 // HooksEmpty says "暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。"
 // in the language of msgs.
@@ -6152,7 +7356,9 @@ func (msgs Messages) HooksEmpty() string {
 
 // Plugins says "插件包"
 // in the language the app shows.
-func Plugins() string { return In(i18n.Locale()).Plugins() }
+func Plugins() string {
+	return i18n.Say(func(l string) string { return In(l).Plugins() })
+}
 
 // Plugins says "插件包"
 // in the language of msgs.
@@ -6162,7 +7368,9 @@ func (msgs Messages) Plugins() string {
 
 // InstallPlugin says "安装插件"
 // in the language the app shows.
-func InstallPlugin() string { return In(i18n.Locale()).InstallPlugin() }
+func InstallPlugin() string {
+	return i18n.Say(func(l string) string { return In(l).InstallPlugin() })
+}
 
 // InstallPlugin says "安装插件"
 // in the language of msgs.
@@ -6172,7 +7380,9 @@ func (msgs Messages) InstallPlugin() string {
 
 // PluginSource says "本地目录或 Git 地址"
 // in the language the app shows.
-func PluginSource() string { return In(i18n.Locale()).PluginSource() }
+func PluginSource() string {
+	return i18n.Say(func(l string) string { return In(l).PluginSource() })
+}
 
 // PluginSource says "本地目录或 Git 地址"
 // in the language of msgs.
@@ -6182,7 +7392,9 @@ func (msgs Messages) PluginSource() string {
 
 // PluginsEmpty says "暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。"
 // in the language the app shows.
-func PluginsEmpty() string { return In(i18n.Locale()).PluginsEmpty() }
+func PluginsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).PluginsEmpty() })
+}
 
 // PluginsEmpty says "暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。"
 // in the language of msgs.
@@ -6192,7 +7404,9 @@ func (msgs Messages) PluginsEmpty() string {
 
 // HandoffToWorktree says "迁移到 Worktree"
 // in the language the app shows.
-func HandoffToWorktree() string { return In(i18n.Locale()).HandoffToWorktree() }
+func HandoffToWorktree() string {
+	return i18n.Say(func(l string) string { return In(l).HandoffToWorktree() })
+}
 
 // HandoffToWorktree says "迁移到 Worktree"
 // in the language of msgs.
@@ -6202,7 +7416,9 @@ func (msgs Messages) HandoffToWorktree() string {
 
 // HandoffToLocal says "迁回本地工作区"
 // in the language the app shows.
-func HandoffToLocal() string { return In(i18n.Locale()).HandoffToLocal() }
+func HandoffToLocal() string {
+	return i18n.Say(func(l string) string { return In(l).HandoffToLocal() })
+}
 
 // HandoffToLocal says "迁回本地工作区"
 // in the language of msgs.
@@ -6212,7 +7428,9 @@ func (msgs Messages) HandoffToLocal() string {
 
 // EmptySessionsTitle says "暂无会话"
 // in the language the app shows.
-func EmptySessionsTitle() string { return In(i18n.Locale()).EmptySessionsTitle() }
+func EmptySessionsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).EmptySessionsTitle() })
+}
 
 // EmptySessionsTitle says "暂无会话"
 // in the language of msgs.
@@ -6222,7 +7440,9 @@ func (msgs Messages) EmptySessionsTitle() string {
 
 // EmptySessionsHint says "按 ⌘N 或在下方输入开始新对话。"
 // in the language the app shows.
-func EmptySessionsHint() string { return In(i18n.Locale()).EmptySessionsHint() }
+func EmptySessionsHint() string {
+	return i18n.Say(func(l string) string { return In(l).EmptySessionsHint() })
+}
 
 // EmptySessionsHint says "按 ⌘N 或在下方输入开始新对话。"
 // in the language of msgs.
@@ -6232,7 +7452,9 @@ func (msgs Messages) EmptySessionsHint() string {
 
 // QuotaRemaining says "还剩 {pct}%"
 // in the language the app shows.
-func QuotaRemaining(pct int) string { return In(i18n.Locale()).QuotaRemaining(pct) }
+func QuotaRemaining(pct int) string {
+	return i18n.Say(func(l string) string { return In(l).QuotaRemaining(pct) })
+}
 
 // QuotaRemaining says "还剩 {pct}%"
 // in the language of msgs.
@@ -6242,7 +7464,9 @@ func (msgs Messages) QuotaRemaining(pct int) string {
 
 // QuotaResetsIn says "{time}后重置"
 // in the language the app shows.
-func QuotaResetsIn(time_ string) string { return In(i18n.Locale()).QuotaResetsIn(time_) }
+func QuotaResetsIn(time_ string) string {
+	return i18n.Say(func(l string) string { return In(l).QuotaResetsIn(time_) })
+}
 
 // QuotaResetsIn says "{time}后重置"
 // in the language of msgs.
@@ -6252,7 +7476,9 @@ func (msgs Messages) QuotaResetsIn(time_ string) string {
 
 // AutomationDone says "定时任务已完成"
 // in the language the app shows.
-func AutomationDone() string { return In(i18n.Locale()).AutomationDone() }
+func AutomationDone() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationDone() })
+}
 
 // AutomationDone says "定时任务已完成"
 // in the language of msgs.
@@ -6262,7 +7488,9 @@ func (msgs Messages) AutomationDone() string {
 
 // AutomationFailed says "定时任务失败：{error}"
 // in the language the app shows.
-func AutomationFailed(error string) string { return In(i18n.Locale()).AutomationFailed(error) }
+func AutomationFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).AutomationFailed(error) })
+}
 
 // AutomationFailed says "定时任务失败：{error}"
 // in the language of msgs.
@@ -6272,7 +7500,9 @@ func (msgs Messages) AutomationFailed(error string) string {
 
 // ReduceMotion says "减弱动态效果"
 // in the language the app shows.
-func ReduceMotion() string { return In(i18n.Locale()).ReduceMotion() }
+func ReduceMotion() string {
+	return i18n.Say(func(l string) string { return In(l).ReduceMotion() })
+}
 
 // ReduceMotion says "减弱动态效果"
 // in the language of msgs.
@@ -6282,7 +7512,9 @@ func (msgs Messages) ReduceMotion() string {
 
 // ReduceMotionNote says "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。"
 // in the language the app shows.
-func ReduceMotionNote() string { return In(i18n.Locale()).ReduceMotionNote() }
+func ReduceMotionNote() string {
+	return i18n.Say(func(l string) string { return In(l).ReduceMotionNote() })
+}
 
 // ReduceMotionNote says "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。"
 // in the language of msgs.
@@ -6292,7 +7524,9 @@ func (msgs Messages) ReduceMotionNote() string {
 
 // ScrollToBottom says "回到底部"
 // in the language the app shows.
-func ScrollToBottom() string { return In(i18n.Locale()).ScrollToBottom() }
+func ScrollToBottom() string {
+	return i18n.Say(func(l string) string { return In(l).ScrollToBottom() })
+}
 
 // ScrollToBottom says "回到底部"
 // in the language of msgs.
@@ -6302,7 +7536,9 @@ func (msgs Messages) ScrollToBottom() string {
 
 // DropToAttach says "松开以添加附件"
 // in the language the app shows.
-func DropToAttach() string { return In(i18n.Locale()).DropToAttach() }
+func DropToAttach() string {
+	return i18n.Say(func(l string) string { return In(l).DropToAttach() })
+}
 
 // DropToAttach says "松开以添加附件"
 // in the language of msgs.
@@ -6312,7 +7548,9 @@ func (msgs Messages) DropToAttach() string {
 
 // CopyPath says "复制相对路径"
 // in the language the app shows.
-func CopyPath() string { return In(i18n.Locale()).CopyPath() }
+func CopyPath() string {
+	return i18n.Say(func(l string) string { return In(l).CopyPath() })
+}
 
 // CopyPath says "复制相对路径"
 // in the language of msgs.
@@ -6322,7 +7560,9 @@ func (msgs Messages) CopyPath() string {
 
 // ToggleInspector says "切换审阅面板"
 // in the language the app shows.
-func ToggleInspector() string { return In(i18n.Locale()).ToggleInspector() }
+func ToggleInspector() string {
+	return i18n.Say(func(l string) string { return In(l).ToggleInspector() })
+}
 
 // ToggleInspector says "切换审阅面板"
 // in the language of msgs.
@@ -6332,7 +7572,9 @@ func (msgs Messages) ToggleInspector() string {
 
 // AutomationsLede says "按 cron 或固定周期在后台自动执行任务，完成后发出通知。"
 // in the language the app shows.
-func AutomationsLede() string { return In(i18n.Locale()).AutomationsLede() }
+func AutomationsLede() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationsLede() })
+}
 
 // AutomationsLede says "按 cron 或固定周期在后台自动执行任务，完成后发出通知。"
 // in the language of msgs.
@@ -6342,7 +7584,9 @@ func (msgs Messages) AutomationsLede() string {
 
 // DeleteAutomationTitle says "删除定时任务「{name}」？"
 // in the language the app shows.
-func DeleteAutomationTitle(name string) string { return In(i18n.Locale()).DeleteAutomationTitle(name) }
+func DeleteAutomationTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).DeleteAutomationTitle(name) })
+}
 
 // DeleteAutomationTitle says "删除定时任务「{name}」？"
 // in the language of msgs.
@@ -6352,7 +7596,9 @@ func (msgs Messages) DeleteAutomationTitle(name string) string {
 
 // DeleteAutomationBody says "删除后将停止该定时调度，此操作不可撤销。"
 // in the language the app shows.
-func DeleteAutomationBody() string { return In(i18n.Locale()).DeleteAutomationBody() }
+func DeleteAutomationBody() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteAutomationBody() })
+}
 
 // DeleteAutomationBody says "删除后将停止该定时调度，此操作不可撤销。"
 // in the language of msgs.
@@ -6362,7 +7608,9 @@ func (msgs Messages) DeleteAutomationBody() string {
 
 // FocusComposer says "聚焦输入框"
 // in the language the app shows.
-func FocusComposer() string { return In(i18n.Locale()).FocusComposer() }
+func FocusComposer() string {
+	return i18n.Say(func(l string) string { return In(l).FocusComposer() })
+}
 
 // FocusComposer says "聚焦输入框"
 // in the language of msgs.
@@ -6372,7 +7620,9 @@ func (msgs Messages) FocusComposer() string {
 
 // CopyLastReply says "复制最新回复"
 // in the language the app shows.
-func CopyLastReply() string { return In(i18n.Locale()).CopyLastReply() }
+func CopyLastReply() string {
+	return i18n.Say(func(l string) string { return In(l).CopyLastReply() })
+}
 
 // CopyLastReply says "复制最新回复"
 // in the language of msgs.
@@ -6382,7 +7632,9 @@ func (msgs Messages) CopyLastReply() string {
 
 // SwitchSessionPrevNext says "切换上/下一个会话"
 // in the language the app shows.
-func SwitchSessionPrevNext() string { return In(i18n.Locale()).SwitchSessionPrevNext() }
+func SwitchSessionPrevNext() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchSessionPrevNext() })
+}
 
 // SwitchSessionPrevNext says "切换上/下一个会话"
 // in the language of msgs.
@@ -6392,7 +7644,9 @@ func (msgs Messages) SwitchSessionPrevNext() string {
 
 // CloseSheetOrWindow says "关闭浮层或窗口"
 // in the language the app shows.
-func CloseSheetOrWindow() string { return In(i18n.Locale()).CloseSheetOrWindow() }
+func CloseSheetOrWindow() string {
+	return i18n.Say(func(l string) string { return In(l).CloseSheetOrWindow() })
+}
 
 // CloseSheetOrWindow says "关闭浮层或窗口"
 // in the language of msgs.
@@ -6402,7 +7656,9 @@ func (msgs Messages) CloseSheetOrWindow() string {
 
 // CopyCommand says "复制命令"
 // in the language the app shows.
-func CopyCommand() string { return In(i18n.Locale()).CopyCommand() }
+func CopyCommand() string {
+	return i18n.Say(func(l string) string { return In(l).CopyCommand() })
+}
 
 // CopyCommand says "复制命令"
 // in the language of msgs.
@@ -6412,7 +7668,9 @@ func (msgs Messages) CopyCommand() string {
 
 // CopyOutput says "复制输出"
 // in the language the app shows.
-func CopyOutput() string { return In(i18n.Locale()).CopyOutput() }
+func CopyOutput() string {
+	return i18n.Say(func(l string) string { return In(l).CopyOutput() })
+}
 
 // CopyOutput says "复制输出"
 // in the language of msgs.
@@ -6422,7 +7680,9 @@ func (msgs Messages) CopyOutput() string {
 
 // Reconnect says "重新连接"
 // in the language the app shows.
-func Reconnect() string { return In(i18n.Locale()).Reconnect() }
+func Reconnect() string {
+	return i18n.Say(func(l string) string { return In(l).Reconnect() })
+}
 
 // Reconnect says "重新连接"
 // in the language of msgs.
@@ -6432,7 +7692,9 @@ func (msgs Messages) Reconnect() string {
 
 // MaximizePane says "最大化面板"
 // in the language the app shows.
-func MaximizePane() string { return In(i18n.Locale()).MaximizePane() }
+func MaximizePane() string {
+	return i18n.Say(func(l string) string { return In(l).MaximizePane() })
+}
 
 // MaximizePane says "最大化面板"
 // in the language of msgs.
@@ -6442,7 +7704,9 @@ func (msgs Messages) MaximizePane() string {
 
 // RestorePane says "还原面板"
 // in the language the app shows.
-func RestorePane() string { return In(i18n.Locale()).RestorePane() }
+func RestorePane() string {
+	return i18n.Say(func(l string) string { return In(l).RestorePane() })
+}
 
 // RestorePane says "还原面板"
 // in the language of msgs.
@@ -6452,7 +7716,9 @@ func (msgs Messages) RestorePane() string {
 
 // ToggleWorkspaceTree says "显示/隐藏目录树"
 // in the language the app shows.
-func ToggleWorkspaceTree() string { return In(i18n.Locale()).ToggleWorkspaceTree() }
+func ToggleWorkspaceTree() string {
+	return i18n.Say(func(l string) string { return In(l).ToggleWorkspaceTree() })
+}
 
 // ToggleWorkspaceTree says "显示/隐藏目录树"
 // in the language of msgs.
@@ -6462,7 +7728,9 @@ func (msgs Messages) ToggleWorkspaceTree() string {
 
 // SelectFileToPreview says "选择文件以预览代码"
 // in the language the app shows.
-func SelectFileToPreview() string { return In(i18n.Locale()).SelectFileToPreview() }
+func SelectFileToPreview() string {
+	return i18n.Say(func(l string) string { return In(l).SelectFileToPreview() })
+}
 
 // SelectFileToPreview says "选择文件以预览代码"
 // in the language of msgs.
@@ -6472,7 +7740,9 @@ func (msgs Messages) SelectFileToPreview() string {
 
 // Branch says "分支"
 // in the language the app shows.
-func Branch() string { return In(i18n.Locale()).Branch() }
+func Branch() string {
+	return i18n.Say(func(l string) string { return In(l).Branch() })
+}
 
 // Branch says "分支"
 // in the language of msgs.
@@ -6482,7 +7752,9 @@ func (msgs Messages) Branch() string {
 
 // Raw says "源码"
 // in the language the app shows.
-func Raw() string { return In(i18n.Locale()).Raw() }
+func Raw() string {
+	return i18n.Say(func(l string) string { return In(l).Raw() })
+}
 
 // Raw says "源码"
 // in the language of msgs.
@@ -6492,7 +7764,9 @@ func (msgs Messages) Raw() string {
 
 // Agents says "代理"
 // in the language the app shows.
-func Agents() string { return In(i18n.Locale()).Agents() }
+func Agents() string {
+	return i18n.Say(func(l string) string { return In(l).Agents() })
+}
 
 // Agents says "代理"
 // in the language of msgs.
@@ -6502,7 +7776,9 @@ func (msgs Messages) Agents() string {
 
 // AgentBuild says "构建"
 // in the language the app shows.
-func AgentBuild() string { return In(i18n.Locale()).AgentBuild() }
+func AgentBuild() string {
+	return i18n.Say(func(l string) string { return In(l).AgentBuild() })
+}
 
 // AgentBuild says "构建"
 // in the language of msgs.
@@ -6512,7 +7788,9 @@ func (msgs Messages) AgentBuild() string {
 
 // AgentPlan says "规划"
 // in the language the app shows.
-func AgentPlan() string { return In(i18n.Locale()).AgentPlan() }
+func AgentPlan() string {
+	return i18n.Say(func(l string) string { return In(l).AgentPlan() })
+}
 
 // AgentPlan says "规划"
 // in the language of msgs.
@@ -6522,7 +7800,9 @@ func (msgs Messages) AgentPlan() string {
 
 // AgentGeneral says "通用"
 // in the language the app shows.
-func AgentGeneral() string { return In(i18n.Locale()).AgentGeneral() }
+func AgentGeneral() string {
+	return i18n.Say(func(l string) string { return In(l).AgentGeneral() })
+}
 
 // AgentGeneral says "通用"
 // in the language of msgs.
@@ -6532,7 +7812,9 @@ func (msgs Messages) AgentGeneral() string {
 
 // AgentExplore says "探索"
 // in the language the app shows.
-func AgentExplore() string { return In(i18n.Locale()).AgentExplore() }
+func AgentExplore() string {
+	return i18n.Say(func(l string) string { return In(l).AgentExplore() })
+}
 
 // AgentExplore says "探索"
 // in the language of msgs.
@@ -6542,7 +7824,9 @@ func (msgs Messages) AgentExplore() string {
 
 // AgentBuildNote says "可以改文件、运行命令"
 // in the language the app shows.
-func AgentBuildNote() string { return In(i18n.Locale()).AgentBuildNote() }
+func AgentBuildNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentBuildNote() })
+}
 
 // AgentBuildNote says "可以改文件、运行命令"
 // in the language of msgs.
@@ -6552,7 +7836,9 @@ func (msgs Messages) AgentBuildNote() string {
 
 // AgentPlanNote says "只读：看代码、出计划，不改文件"
 // in the language the app shows.
-func AgentPlanNote() string { return In(i18n.Locale()).AgentPlanNote() }
+func AgentPlanNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentPlanNote() })
+}
 
 // AgentPlanNote says "只读：看代码、出计划，不改文件"
 // in the language of msgs.
@@ -6562,7 +7848,9 @@ func (msgs Messages) AgentPlanNote() string {
 
 // AgentGeneralNote says "子代理：多步调研和独立的实现任务"
 // in the language the app shows.
-func AgentGeneralNote() string { return In(i18n.Locale()).AgentGeneralNote() }
+func AgentGeneralNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentGeneralNote() })
+}
 
 // AgentGeneralNote says "子代理：多步调研和独立的实现任务"
 // in the language of msgs.
@@ -6572,7 +7860,9 @@ func (msgs Messages) AgentGeneralNote() string {
 
 // AgentExploreNote says "子代理：快速搜索和阅读代码，不改文件"
 // in the language the app shows.
-func AgentExploreNote() string { return In(i18n.Locale()).AgentExploreNote() }
+func AgentExploreNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentExploreNote() })
+}
 
 // AgentExploreNote says "子代理：快速搜索和阅读代码，不改文件"
 // in the language of msgs.
@@ -6582,7 +7872,9 @@ func (msgs Messages) AgentExploreNote() string {
 
 // NextAgent says "下一个代理"
 // in the language the app shows.
-func NextAgent() string { return In(i18n.Locale()).NextAgent() }
+func NextAgent() string {
+	return i18n.Say(func(l string) string { return In(l).NextAgent() })
+}
 
 // NextAgent says "下一个代理"
 // in the language of msgs.
@@ -6592,7 +7884,9 @@ func (msgs Messages) NextAgent() string {
 
 // PrimaryAgents says "主代理"
 // in the language the app shows.
-func PrimaryAgents() string { return In(i18n.Locale()).PrimaryAgents() }
+func PrimaryAgents() string {
+	return i18n.Say(func(l string) string { return In(l).PrimaryAgents() })
+}
 
 // PrimaryAgents says "主代理"
 // in the language of msgs.
@@ -6602,7 +7896,9 @@ func (msgs Messages) PrimaryAgents() string {
 
 // Subagents says "子代理"
 // in the language the app shows.
-func Subagents() string { return In(i18n.Locale()).Subagents() }
+func Subagents() string {
+	return i18n.Say(func(l string) string { return In(l).Subagents() })
+}
 
 // Subagents says "子代理"
 // in the language of msgs.
@@ -6612,7 +7908,9 @@ func (msgs Messages) Subagents() string {
 
 // BuiltIn says "内置"
 // in the language the app shows.
-func BuiltIn() string { return In(i18n.Locale()).BuiltIn() }
+func BuiltIn() string {
+	return i18n.Say(func(l string) string { return In(l).BuiltIn() })
+}
 
 // BuiltIn says "内置"
 // in the language of msgs.
@@ -6622,7 +7920,9 @@ func (msgs Messages) BuiltIn() string {
 
 // AgentsNote says "主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 …"
 // in the language the app shows.
-func AgentsNote() string { return In(i18n.Locale()).AgentsNote() }
+func AgentsNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentsNote() })
+}
 
 // AgentsNote says "主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 …"
 // in the language of msgs.
@@ -6632,7 +7932,9 @@ func (msgs Messages) AgentsNote() string {
 
 // Formatters says "格式化"
 // in the language the app shows.
-func Formatters() string { return In(i18n.Locale()).Formatters() }
+func Formatters() string {
+	return i18n.Say(func(l string) string { return In(l).Formatters() })
+}
 
 // Formatters says "格式化"
 // in the language of msgs.
@@ -6642,7 +7944,9 @@ func (msgs Messages) Formatters() string {
 
 // FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .stratum/formatters.json。"
 // in the language the app shows.
-func FormattersNote() string { return In(i18n.Locale()).FormattersNote() }
+func FormattersNote() string {
+	return i18n.Say(func(l string) string { return In(l).FormattersNote() })
+}
 
 // FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .stratum/formatters.json。"
 // in the language of msgs.
@@ -6652,7 +7956,9 @@ func (msgs Messages) FormattersNote() string {
 
 // OpenExternally says "在外部应用打开"
 // in the language the app shows.
-func OpenExternally() string { return In(i18n.Locale()).OpenExternally() }
+func OpenExternally() string {
+	return i18n.Say(func(l string) string { return In(l).OpenExternally() })
+}
 
 // OpenExternally says "在外部应用打开"
 // in the language of msgs.
@@ -6662,7 +7968,9 @@ func (msgs Messages) OpenExternally() string {
 
 // FindInView says "在当前视图中查找…"
 // in the language the app shows.
-func FindInView() string { return In(i18n.Locale()).FindInView() }
+func FindInView() string {
+	return i18n.Say(func(l string) string { return In(l).FindInView() })
+}
 
 // FindInView says "在当前视图中查找…"
 // in the language of msgs.
@@ -6672,7 +7980,9 @@ func (msgs Messages) FindInView() string {
 
 // CommentShort says "批注"
 // in the language the app shows.
-func CommentShort() string { return In(i18n.Locale()).CommentShort() }
+func CommentShort() string {
+	return i18n.Say(func(l string) string { return In(l).CommentShort() })
+}
 
 // CommentShort says "批注"
 // in the language of msgs.
@@ -6682,7 +7992,9 @@ func (msgs Messages) CommentShort() string {
 
 // Extensions says "扩展"
 // in the language the app shows.
-func Extensions() string { return In(i18n.Locale()).Extensions() }
+func Extensions() string {
+	return i18n.Say(func(l string) string { return In(l).Extensions() })
+}
 
 // Extensions says "扩展"
 // in the language of msgs.
@@ -6692,7 +8004,9 @@ func (msgs Messages) Extensions() string {
 
 // ColorStyle says "色彩风格"
 // in the language the app shows.
-func ColorStyle() string { return In(i18n.Locale()).ColorStyle() }
+func ColorStyle() string {
+	return i18n.Say(func(l string) string { return In(l).ColorStyle() })
+}
 
 // ColorStyle says "色彩风格"
 // in the language of msgs.
@@ -6702,7 +8016,9 @@ func (msgs Messages) ColorStyle() string {
 
 // ColorStyleSoft says "柔和"
 // in the language the app shows.
-func ColorStyleSoft() string { return In(i18n.Locale()).ColorStyleSoft() }
+func ColorStyleSoft() string {
+	return i18n.Say(func(l string) string { return In(l).ColorStyleSoft() })
+}
 
 // ColorStyleSoft says "柔和"
 // in the language of msgs.
@@ -6712,7 +8028,9 @@ func (msgs Messages) ColorStyleSoft() string {
 
 // ColorStyleVivid says "鲜明"
 // in the language the app shows.
-func ColorStyleVivid() string { return In(i18n.Locale()).ColorStyleVivid() }
+func ColorStyleVivid() string {
+	return i18n.Say(func(l string) string { return In(l).ColorStyleVivid() })
+}
 
 // ColorStyleVivid says "鲜明"
 // in the language of msgs.
@@ -6722,7 +8040,9 @@ func (msgs Messages) ColorStyleVivid() string {
 
 // ColorStyleTinted says "浸染"
 // in the language the app shows.
-func ColorStyleTinted() string { return In(i18n.Locale()).ColorStyleTinted() }
+func ColorStyleTinted() string {
+	return i18n.Say(func(l string) string { return In(l).ColorStyleTinted() })
+}
 
 // ColorStyleTinted says "浸染"
 // in the language of msgs.
@@ -6732,7 +8052,9 @@ func (msgs Messages) ColorStyleTinted() string {
 
 // ColorStyleMonochrome says "单色"
 // in the language the app shows.
-func ColorStyleMonochrome() string { return In(i18n.Locale()).ColorStyleMonochrome() }
+func ColorStyleMonochrome() string {
+	return i18n.Say(func(l string) string { return In(l).ColorStyleMonochrome() })
+}
 
 // ColorStyleMonochrome says "单色"
 // in the language of msgs.
@@ -6742,7 +8064,9 @@ func (msgs Messages) ColorStyleMonochrome() string {
 
 // PureBlack says "纯黑模式"
 // in the language the app shows.
-func PureBlack() string { return In(i18n.Locale()).PureBlack() }
+func PureBlack() string {
+	return i18n.Say(func(l string) string { return In(l).PureBlack() })
+}
 
 // PureBlack says "纯黑模式"
 // in the language of msgs.
@@ -6752,7 +8076,9 @@ func (msgs Messages) PureBlack() string {
 
 // PureBlackNote says "深色模式下使用 #000000 纯黑底色。"
 // in the language the app shows.
-func PureBlackNote() string { return In(i18n.Locale()).PureBlackNote() }
+func PureBlackNote() string {
+	return i18n.Say(func(l string) string { return In(l).PureBlackNote() })
+}
 
 // PureBlackNote says "深色模式下使用 #000000 纯黑底色。"
 // in the language of msgs.
@@ -6762,7 +8088,9 @@ func (msgs Messages) PureBlackNote() string {
 
 // SeedColor says "主题种子色"
 // in the language the app shows.
-func SeedColor() string { return In(i18n.Locale()).SeedColor() }
+func SeedColor() string {
+	return i18n.Say(func(l string) string { return In(l).SeedColor() })
+}
 
 // SeedColor says "主题种子色"
 // in the language of msgs.
@@ -6772,7 +8100,9 @@ func (msgs Messages) SeedColor() string {
 
 // CustomHexColor says "自定义色值"
 // in the language the app shows.
-func CustomHexColor() string { return In(i18n.Locale()).CustomHexColor() }
+func CustomHexColor() string {
+	return i18n.Say(func(l string) string { return In(l).CustomHexColor() })
+}
 
 // CustomHexColor says "自定义色值"
 // in the language of msgs.
@@ -6782,7 +8112,9 @@ func (msgs Messages) CustomHexColor() string {
 
 // PresetBasalt says "玄武钴蓝"
 // in the language the app shows.
-func PresetBasalt() string { return In(i18n.Locale()).PresetBasalt() }
+func PresetBasalt() string {
+	return i18n.Say(func(l string) string { return In(l).PresetBasalt() })
+}
 
 // PresetBasalt says "玄武钴蓝"
 // in the language of msgs.
@@ -6792,7 +8124,9 @@ func (msgs Messages) PresetBasalt() string {
 
 // PresetMalachite says "孔雀石绿"
 // in the language the app shows.
-func PresetMalachite() string { return In(i18n.Locale()).PresetMalachite() }
+func PresetMalachite() string {
+	return i18n.Say(func(l string) string { return In(l).PresetMalachite() })
+}
 
 // PresetMalachite says "孔雀石绿"
 // in the language of msgs.
@@ -6802,7 +8136,9 @@ func (msgs Messages) PresetMalachite() string {
 
 // PresetOchre says "砂岩赭石"
 // in the language the app shows.
-func PresetOchre() string { return In(i18n.Locale()).PresetOchre() }
+func PresetOchre() string {
+	return i18n.Say(func(l string) string { return In(l).PresetOchre() })
+}
 
 // PresetOchre says "砂岩赭石"
 // in the language of msgs.
@@ -6812,7 +8148,9 @@ func (msgs Messages) PresetOchre() string {
 
 // PresetGarnet says "页岩红榴"
 // in the language the app shows.
-func PresetGarnet() string { return In(i18n.Locale()).PresetGarnet() }
+func PresetGarnet() string {
+	return i18n.Say(func(l string) string { return In(l).PresetGarnet() })
+}
 
 // PresetGarnet says "页岩红榴"
 // in the language of msgs.
@@ -6822,7 +8160,9 @@ func (msgs Messages) PresetGarnet() string {
 
 // PresetFeldspar says "长石紫"
 // in the language the app shows.
-func PresetFeldspar() string { return In(i18n.Locale()).PresetFeldspar() }
+func PresetFeldspar() string {
+	return i18n.Say(func(l string) string { return In(l).PresetFeldspar() })
+}
 
 // PresetFeldspar says "长石紫"
 // in the language of msgs.
@@ -6832,7 +8172,9 @@ func (msgs Messages) PresetFeldspar() string {
 
 // PresetObsidian says "曜石单色"
 // in the language the app shows.
-func PresetObsidian() string { return In(i18n.Locale()).PresetObsidian() }
+func PresetObsidian() string {
+	return i18n.Say(func(l string) string { return In(l).PresetObsidian() })
+}
 
 // PresetObsidian says "曜石单色"
 // in the language of msgs.
@@ -6842,7 +8184,9 @@ func (msgs Messages) PresetObsidian() string {
 
 // ThemePreview says "实时预览"
 // in the language the app shows.
-func ThemePreview() string { return In(i18n.Locale()).ThemePreview() }
+func ThemePreview() string {
+	return i18n.Say(func(l string) string { return In(l).ThemePreview() })
+}
 
 // ThemePreview says "实时预览"
 // in the language of msgs.
@@ -6852,7 +8196,9 @@ func (msgs Messages) ThemePreview() string {
 
 // FilterAll says "全部"
 // in the language the app shows.
-func FilterAll() string { return In(i18n.Locale()).FilterAll() }
+func FilterAll() string {
+	return i18n.Say(func(l string) string { return In(l).FilterAll() })
+}
 
 // FilterAll says "全部"
 // in the language of msgs.
@@ -6862,7 +8208,9 @@ func (msgs Messages) FilterAll() string {
 
 // FilterRunning says "运行中"
 // in the language the app shows.
-func FilterRunning() string { return In(i18n.Locale()).FilterRunning() }
+func FilterRunning() string {
+	return i18n.Say(func(l string) string { return In(l).FilterRunning() })
+}
 
 // FilterRunning says "运行中"
 // in the language of msgs.
@@ -6872,7 +8220,9 @@ func (msgs Messages) FilterRunning() string {
 
 // FilterPending says "待处理"
 // in the language the app shows.
-func FilterPending() string { return In(i18n.Locale()).FilterPending() }
+func FilterPending() string {
+	return i18n.Say(func(l string) string { return In(l).FilterPending() })
+}
 
 // FilterPending says "待处理"
 // in the language of msgs.
@@ -6882,7 +8232,9 @@ func (msgs Messages) FilterPending() string {
 
 // FilterArchived says "已归档"
 // in the language the app shows.
-func FilterArchived() string { return In(i18n.Locale()).FilterArchived() }
+func FilterArchived() string {
+	return i18n.Say(func(l string) string { return In(l).FilterArchived() })
+}
 
 // FilterArchived says "已归档"
 // in the language of msgs.
@@ -6892,7 +8244,9 @@ func (msgs Messages) FilterArchived() string {
 
 // FilterSessions says "筛选会话…"
 // in the language the app shows.
-func FilterSessions() string { return In(i18n.Locale()).FilterSessions() }
+func FilterSessions() string {
+	return i18n.Say(func(l string) string { return In(l).FilterSessions() })
+}
 
 // FilterSessions says "筛选会话…"
 // in the language of msgs.
@@ -6902,7 +8256,9 @@ func (msgs Messages) FilterSessions() string {
 
 // FilterChanges says "筛选变更文件…"
 // in the language the app shows.
-func FilterChanges() string { return In(i18n.Locale()).FilterChanges() }
+func FilterChanges() string {
+	return i18n.Say(func(l string) string { return In(l).FilterChanges() })
+}
 
 // FilterChanges says "筛选变更文件…"
 // in the language of msgs.
@@ -6912,7 +8268,9 @@ func (msgs Messages) FilterChanges() string {
 
 // FilterFiles says "筛选工作区文件…"
 // in the language the app shows.
-func FilterFiles() string { return In(i18n.Locale()).FilterFiles() }
+func FilterFiles() string {
+	return i18n.Say(func(l string) string { return In(l).FilterFiles() })
+}
 
 // FilterFiles says "筛选工作区文件…"
 // in the language of msgs.
@@ -6922,7 +8280,9 @@ func (msgs Messages) FilterFiles() string {
 
 // BrowserOmnibox says "搜索或输入网址"
 // in the language the app shows.
-func BrowserOmnibox() string { return In(i18n.Locale()).BrowserOmnibox() }
+func BrowserOmnibox() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserOmnibox() })
+}
 
 // BrowserOmnibox says "搜索或输入网址"
 // in the language of msgs.
@@ -6932,7 +8292,9 @@ func (msgs Messages) BrowserOmnibox() string {
 
 // KernelReady says "就绪"
 // in the language the app shows.
-func KernelReady() string { return In(i18n.Locale()).KernelReady() }
+func KernelReady() string {
+	return i18n.Say(func(l string) string { return In(l).KernelReady() })
+}
 
 // KernelReady says "就绪"
 // in the language of msgs.
@@ -6942,7 +8304,9 @@ func (msgs Messages) KernelReady() string {
 
 // TurnFilesEdited says "{count} 个文件"
 // in the language the app shows.
-func TurnFilesEdited(count int) string { return In(i18n.Locale()).TurnFilesEdited(count) }
+func TurnFilesEdited(count int) string {
+	return i18n.Say(func(l string) string { return In(l).TurnFilesEdited(count) })
+}
 
 // TurnFilesEdited says "{count} 个文件"
 // in the language of msgs.
@@ -6952,7 +8316,9 @@ func (msgs Messages) TurnFilesEdited(count int) string {
 
 // TurnCommandsRan says "{count} 条命令"
 // in the language the app shows.
-func TurnCommandsRan(count int) string { return In(i18n.Locale()).TurnCommandsRan(count) }
+func TurnCommandsRan(count int) string {
+	return i18n.Say(func(l string) string { return In(l).TurnCommandsRan(count) })
+}
 
 // TurnCommandsRan says "{count} 条命令"
 // in the language of msgs.
@@ -6962,7 +8328,9 @@ func (msgs Messages) TurnCommandsRan(count int) string {
 
 // ReduceMotionNoteM3 says "关闭非必要的位移与过渡动画，保持界面静止清晰。"
 // in the language the app shows.
-func ReduceMotionNoteM3() string { return In(i18n.Locale()).ReduceMotionNoteM3() }
+func ReduceMotionNoteM3() string {
+	return i18n.Say(func(l string) string { return In(l).ReduceMotionNoteM3() })
+}
 
 // ReduceMotionNoteM3 says "关闭非必要的位移与过渡动画，保持界面静止清晰。"
 // in the language of msgs.

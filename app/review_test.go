@@ -148,6 +148,8 @@ func TestReviewAgainstKernel(t *testing.T) {
 
 	var opened string
 	a.openIn = func(app, path string) error { opened = path; return nil }
+	a.touch()
+	tt.Frame()
 	if err := tt.Click("在编辑器里打开"); err != nil {
 		t.Fatal(err)
 	}
@@ -169,11 +171,11 @@ func TestReviewAgainstKernel(t *testing.T) {
 	if !ok {
 		t.Fatalf("no line to remark on: %q", tt.Texts())
 	}
-	tt.Move(r.X, r.Y+r.H/2)
+	tt.MoveTo(ui.Point{r.X, r.Y + r.H/2})
 	tt.Frame()
-	if err := tt.Click("批注这一行"); err != nil {
-		t.Fatal(err)
-	}
+	// The button to remark the line shows over its new number, left of
+	// the sign (16) and the text's padding (6), as the row is hovered.
+	tt.ClickAt(ui.Point{r.X - 6 - 16 - 19, r.Y + r.H/2})
 	tt.Frame()
 	tt.Type("测试名改成 TestSubtract")
 	tt.Key(0, ui.KeyEnter)

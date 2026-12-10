@@ -18,6 +18,7 @@ import (
 func TestTerminalThatFailsToStartSaysWhy(t *testing.T) {
 	a := screen1()
 	a.newTerm = func(terminal.Options) (*terminal.Terminal, error) { return nil, errors.New("no libghostty-vt") }
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	tt.Key(ui.Ctrl, ui.KeyBackquote)
@@ -42,6 +43,7 @@ func TestTerminalStartsOnlyWhenOpened(t *testing.T) {
 	started := 0
 	a.newTerm = func(terminal.Options) (*terminal.Terminal, error) { started++; return nil, errors.New("fake") }
 	a.rv.open, a.rv.tab = true, "plan"
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	if err := tt.Click("终端"); err != nil {
@@ -52,6 +54,7 @@ func TestTerminalStartsOnlyWhenOpened(t *testing.T) {
 		t.Fatalf("the 终端 tab started %d shells, shows %q", started, a.rv.tab)
 	}
 	a.C.Current = &a.C.Sessions[1]
+	a.touch()
 	tt.Frame()
 	tt.Frame()
 	if started != 1 {
@@ -92,6 +95,7 @@ func termApp(t *testing.T) (a *App, tt *ui.Tester, pump func(), dir string) {
 	}
 	a.C.Current.Cwd = dir
 	a.C.Busy = false
+	a.touch()
 	var mu sync.Mutex
 	var queue []func()
 	a.update = func(f func()) { mu.Lock(); queue = append(queue, f); mu.Unlock() }

@@ -23,6 +23,7 @@ func TestFileTreeExpandCollapseAndPreview(t *testing.T) {
 	a.C.Current.Cwd = dir
 	a.rv.open = true
 	a.rv.tab = "files"
+	a.touch()
 	tt := task8Tester(a, false)
 
 	// Root directory shows pkg/ and README.md, while calc.go is still collapsed inside pkg/.
@@ -78,6 +79,7 @@ func TestMaximizePaneAndSideBySideTree(t *testing.T) {
 	a.C.Current.Cwd = dir
 	a.rv.open = true
 	a.rv.tab = "files"
+	a.touch()
 	tt := task8Tester(a, false)
 
 	// Maximize the review pane via the top-right button.
@@ -120,6 +122,7 @@ func TestMarkdownDefaultPreviewAndRawToggle(t *testing.T) {
 	a.C.Current.Cwd = dir
 	a.rv.open = true
 	a.rv.tab = "files"
+	a.touch()
 	tt := task8Tester(a, false)
 
 	if err := tt.Click("README.md"); err != nil {

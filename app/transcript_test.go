@@ -29,6 +29,7 @@ func finishedApp() *App {
 		{Key: 7, Role: client.Notice, Note: "limit", Text: "步数用完了，先停在这里。", Done: true},
 	}
 	a.C.Turns = []client.Turn{{Seq: 1, Done: true}}
+	a.touch()
 	return a
 }
 
@@ -39,11 +40,13 @@ func TestDetail(t *testing.T) {
 		t.Fatalf("plain shows %q", tt.Texts())
 	}
 	a.C.Settings = &proto.Settings{Detail: "thinking"}
+	a.touch()
 	tt.Frame()
 	if tt.HasText("工作了") || !tt.HasText("先读一下两个文件") || !tt.HasText("已跳过") || tt.HasText("add_test.go") {
 		t.Fatalf("with thinking shows %q", tt.Texts())
 	}
 	a.C.Settings.Detail = "all"
+	a.touch()
 	tt.Frame()
 	if !tt.HasText("add_test.go") {
 		t.Fatalf("everything shows %q", tt.Texts())
@@ -110,6 +113,7 @@ func TestApprovalRules(t *testing.T) {
 	a := task8App()
 	a.C.Busy = true
 	a.C.Approvals = []proto.Approval{{ID: "x", Tool: "shell", Kind: "exec", Command: "go test ./...", Rule: goTest}}
+	a.touch()
 	tt := task8Tester(a, false)
 	drain(a)
 	if !tt.HasText("放行：以 go test 开头的命令") {
@@ -157,6 +161,7 @@ func TestApprovalDiff(t *testing.T) {
 	cwd := a.C.Current.Cwd
 	args, _ := json.Marshal(map[string]string{"path": "add.go", "old_text": "\treturn a - b\n", "new_text": "\treturn a + b\n"})
 	a.C.Approvals = []proto.Approval{{ID: "e", Tool: "edit_file", Kind: "write", Paths: []string{cwd + "/add.go"}, Args: args}}
+	a.touch()
 	tt := ui.NewTester(a.View, 1200, 780)
 	tt.Frame()
 	for _, want := range []string{"add.go", "\treturn a - b", "\treturn a + b"} {
@@ -185,6 +190,7 @@ func TestTurnCost(t *testing.T) {
 	a.C.Current.Account = "anthropic"
 	a.C.Current.Model = "claude-sonnet-5-5"
 	a.C.Models = []proto.Model{m}
+	a.touch()
 	if gotCost := a.turnCost(u); gotCost != "$0.03" {
 		t.Fatalf("turnCost = %q, want $0.03", gotCost)
 	}
@@ -210,6 +216,7 @@ func TestMsgTime(t *testing.T) {
 	a := task8App()
 	base := time.Date(2026, 11, 19, 23, 0, 0, 0, testZone)
 	a.now = func() time.Time { return base }
+	a.touch()
 
 	t.Cleanup(func() { i18n.SetLocaleFunc(chinese) })
 	i18n.SetLocaleFunc(chinese)
@@ -244,6 +251,7 @@ func TestMsgTime(t *testing.T) {
 func TestRetryTurn(t *testing.T) {
 	a := finishedApp()
 	a.C.Turns[0].End = a.now().Add(-12 * time.Minute)
+	a.touch()
 	tt := task8Tester(a, false)
 	drain(a)
 	if !tt.HasText("12 分钟前") {
@@ -266,6 +274,7 @@ func TestRetryTurn(t *testing.T) {
 func TestTranscriptEndScrollsSmoothly(t *testing.T) {
 	a := working()
 	a.C.Queued = nil
+	a.touch()
 	var es []*client.Entry
 	for i := range 6 {
 		es = append(es,
@@ -273,9 +282,10 @@ func TestTranscriptEndScrollsSmoothly(t *testing.T) {
 			&client.Entry{Key: 101 + 2*i, Role: client.Assistant, Text: strings.Repeat(fmt.Sprintf("第 %d 段回答，写长一些好让它换行。", i), 6), Done: true})
 	}
 	a.C.Entries = append(es, a.C.Entries...)
+	a.touch()
 	tt := task8Tester(a, false)
 	tt.Advance(time.Second)
-	tt.Scroll(800, 300, 0, -2000)
+	tt.Scroll(ui.Point{800, 300}, 0, -2000)
 	tt.Advance(time.Second)
 	at := func() float32 {
 		r, ok := tt.Find("运行命令")
@@ -286,7 +296,7 @@ func TestTranscriptEndScrollsSmoothly(t *testing.T) {
 	}
 	last := float32(-1)
 	for range 120 {
-		tt.Scroll(800, 300, 0, 12)
+		tt.Scroll(ui.Point{800, 300}, 0, 12)
 		tt.Advance(16 * time.Millisecond)
 		y := at()
 		if last >= 0 && y > last+.5 {
@@ -300,7 +310,7 @@ func TestTranscriptEndScrollsSmoothly(t *testing.T) {
 		t.Fatal("the transcript is not at its end")
 	}
 	for i := range 10 {
-		tt.Scroll(800, 300, 0, -6)
+		tt.Scroll(ui.Point{800, 300}, 0, -6)
 		tt.Advance(16 * time.Millisecond)
 		y := at()
 		if d := y - last; d < 5.5 || d > 6.5 {

@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -88,22 +89,23 @@ func (a *App) currentAgent() string {
 // build and plan; Tab in the composer moves to the next.
 // The folder's own agents are read when the menu opens or Tab is pressed,
 // as the / and @ lists read theirs.
-func (a *App) agentPill(c *ui.Context) {
+func (a *App) agentPill() {
 	cur := a.currentAgent()
-	b := a.pill(c, "agent", "", agentLabel(cur), true)
+	b := a.pill("agent", "", agentLabel(cur), true)
 	wasOpen := a.menu.agentMenu
-	b.Disabled(!a.C.CanAct()).PopoverMenuButton(func(m *ui.Menu) {
+	b.Disabled(!a.C.CanAct()).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 		a.ensureMCP()
 		for _, ag := range primaryAgents(a.agentInfos()) {
 			item := m.Item(agentLabel(ag.Name)).ID("agent:" + ag.Name).Checked(cur == ag.Name)
 			if note := agentNote(ag); note != "" {
 				item.Subtitle(note)
 			}
-			if item.Chosen() {
+			item.OnClick(func() {
+				defer a.touch()
 				a.setAgent(ag.Name)
-			}
+			})
 		}
-	}, a.menuOptions(&a.menu.agentMenu))
+	}), a.menuOptions(&a.menu.agentMenu))
 	if a.menu.agentMenu && !wasOpen {
 		a.closeComposerPopovers("agent")
 	}
@@ -137,10 +139,11 @@ func (a *App) cycleAgent(step int) {
 
 // agentsSection lists the folder's agents in settings, primary ones and
 // subagents apart, each with where it is defined.
-func (a *App) agentsSection(c *ui.Context) {
+func (a *App) agentsSection() {
 	p := a.p
 	a.ensureMCP()
 	list := a.agentInfos()
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, part := range []struct {
 		label string
 		items []proto.AgentInfo
@@ -148,17 +151,18 @@ func (a *App) agentsSection(c *ui.Context) {
 		if len(part.items) == 0 {
 			continue
 		}
-		section(c, p, part.label, i == 0)
-		group(c, p, func() {
+		section(p, part.label, i == 0)
+		group(p, func() {
 			r := rows{p: p}
 			for _, ag := range part.items {
-				r.row(c, "agent:"+part.label+":"+ag.Name, agentLabel(ag.Name), agentNote(ag), func() {
-					ui.Text(c, agentSource(ag)).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").MaxWidth(180)
+				r.row("agent:"+part.label+":"+ag.Name, agentLabel(ag.Name), agentNote(ag), func() {
+					// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(agentSource(ag)).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Ellipsis("…"), s.MaxWidth(180))
 				})
 			}
 		})
 	}
-	note(c, p, locales.AgentsNote())
+	note(p, locales.AgentsNote())
 }
 
 // agentSource says where an agent comes from: built in, or its file.
@@ -173,15 +177,15 @@ func agentSource(ag proto.AgentInfo) string {
 }
 
 // formattersSection lists what formats a file after the agent writes it.
-func (a *App) formattersSection(c *ui.Context) {
+func (a *App) formattersSection() {
 	p := a.p
 	a.ensureMCP()
 	var list []proto.FormatterInfo
 	if l := a.C.MCP; l != nil && a.C.Current != nil && a.C.MCPFor == a.C.Current.Cwd {
 		list = l.Formatters
 	}
-	section(c, p, locales.Formatters(), true)
-	group(c, p, func() {
+	section(p, locales.Formatters(), true)
+	group(p, func() {
 		r := rows{p: p}
 		for _, f := range list {
 			sub := strings.Join(f.Command, " ")
@@ -189,14 +193,15 @@ func (a *App) formattersSection(c *ui.Context) {
 			if f.BuiltIn {
 				label += " · " + locales.BuiltIn()
 			}
-			r.row(c, "formatter:"+f.Name, label, sub, func() {
+			r.row("formatter:"+f.Name, label, sub, func() {
 				what := strings.Join(f.Extensions, " ")
 				if f.Disabled {
 					what = locales.SettingOff()
 				}
-				ui.Text(c, what).FontSize(12).TextColor(p.OnSurfaceVariant).SingleLine()
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(what).Style(s.FontSize(12), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 			})
 		}
 	})
-	note(c, p, locales.FormattersNote())
+	note(p, locales.FormattersNote())
 }

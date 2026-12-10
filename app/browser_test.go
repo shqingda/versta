@@ -163,10 +163,10 @@ func TestBrowserTabsBehavior(t *testing.T) {
 	if a.activeWeb().title != "Docs" {
 		t.Fatalf("a click on Docs put %q in front", a.activeWeb().title)
 	}
-	// Closing the tab in front brings the one to its right.
-	if err := tt.Click("关闭标签页"); err != nil {
-		t.Fatal(err)
-	}
+	// Closing the tab in front brings the one to its right. Every tab
+	// has its close button, shown by hover: Docs's is at its right end.
+	r, _ := tt.Find("Docs")
+	tt.ClickAt(ui.Point{X: r.X + r.W - 16, Y: r.Y + r.H/2})
 	tt.Frame()
 	if got := a.activeWeb().title; got != "Shop" || len(a.webTabs) != 2 || tabs.destroyed != 1 {
 		t.Fatalf("after closing Docs: %q in front of %d tabs, %d destroyed", got, len(a.webTabs), tabs.destroyed)
@@ -201,6 +201,7 @@ func pump(t *testing.T, a *App, tt *ui.Tester, f func() error) error {
 	var mu sync.Mutex
 	var queue []func()
 	a.update = func(g func()) { mu.Lock(); queue = append(queue, g); mu.Unlock() }
+	a.touch()
 	defer func() { a.update = func(g func()) { g() } }()
 	done := make(chan error, 1)
 	go func() { done <- f() }()
@@ -272,6 +273,7 @@ func TestBrowserShowsTheAgentAtWork(t *testing.T) {
 	now := time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC)
 	a.now = func() time.Time { return now }
 	a.update = func(f func()) { f() }
+	a.touch()
 	a.showBrowser()
 	a.newWebTab("http://localhost:5173")
 	tt := ui.NewTester(a.View, 1440, 880)
@@ -325,6 +327,7 @@ func TestBrowserKeyboardShortcuts(t *testing.T) {
 func TestBrowserReopensItsTabs(t *testing.T) {
 	a, tabs := browserApp(t)
 	a.C.Settings = &proto.Settings{BrowserTabs: []string{"http://localhost:5173/", "https://example.com/"}, BrowserTab: 1}
+	a.touch()
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
 	if len(a.webTabs) != 0 {
@@ -357,6 +360,7 @@ func TestBrowserFocusShortcuts(t *testing.T) {
 	a.webTabs[1].back = true
 	a.webTabs[1].forward = true
 	a.webFocus = true
+	a.touch()
 	tt.Frame()
 
 	// ⌘[ and ⌘] navigate browser history when browser has focus.
@@ -380,6 +384,7 @@ func TestBrowserFocusShortcuts(t *testing.T) {
 
 	// ⌘L while browser has focus targets address bar instead of composer.
 	a.webFocus = true
+	a.touch()
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyL)
 	tt.Frame()
@@ -396,6 +401,7 @@ func TestBrowserFocusShortcuts(t *testing.T) {
 	tt.Frame()
 	prevBack := tabs.pages[0].backs
 	a.webTabs[0].back = true
+	a.touch()
 	tt.Key(ui.Cmd, ui.KeyBracketLeft)
 	tt.Frame()
 	if tabs.pages[0].backs != prevBack {
@@ -406,6 +412,7 @@ func TestBrowserFocusShortcuts(t *testing.T) {
 func TestBrowserDriverLoadErrorDoesNotHang(t *testing.T) {
 	a, tabs := browserApp(t)
 	a.update = func(fn func()) { fn() }
+	a.touch()
 	origNew := a.newBrowser
 	a.newBrowser = func() (*browser, error) {
 		b, err := origNew()

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/locales"
 	"github.com/shqingda/stratum/proto"
@@ -19,7 +20,8 @@ type opt struct {
 }
 
 // palOpts are the palette's rows for the query, by section.
-func (a *App) palOpts(c *ui.Context) (sessions, actions []opt) {
+func (a *App) palOpts() (sessions, actions []opt) {
+	c := ui.Current()
 	q := strings.ToLower(strings.TrimSpace(a.search.query))
 	match := func(s string) bool { return q == "" || strings.Contains(strings.ToLower(s), q) }
 	now := a.now()
@@ -47,7 +49,7 @@ func (a *App) palOpts(c *ui.Context) (sessions, actions []opt) {
 	}
 	cur := a.C.Current
 	if cur != nil {
-		add(opt{icon: "search", label: locales.FindInSession(), kbd: "⌘F", run: func() { a.openFind(c) }})
+		add(opt{icon: "search", label: locales.FindInSession(), kbd: "⌘F", run: func() { a.openFind() }})
 		if len(a.C.Entries) > 0 {
 			add(opt{icon: "copy", label: locales.ExportMarkdown(), run: func() { c.WriteClipboard(a.sessionMarkdown()) }})
 			if !a.C.Busy {
@@ -107,7 +109,7 @@ func (a *App) palOpts(c *ui.Context) (sessions, actions []opt) {
 		if a.C.Workspace.Dirty {
 			add(opt{icon: "git-commit", label: locales.CommitChanges(), run: func() {
 				a.rv.open, a.rv.tab = true, ""
-				a.commitInput.Focus(c)
+				a.commitInput.Focus()
 			}})
 		}
 		for _, o := range a.installedOpeners() {
@@ -275,19 +277,21 @@ func (a *App) palHits() []opt {
 }
 
 // openPalette shows the palette, its query empty.
-func (a *App) openPalette(c *ui.Context) {
+func (a *App) openPalette() {
 	a.pal.open, a.search.query, a.pal.sel, a.pal.filter = true, "", 0, ""
-	a.search.searchInput.Focus(c)
+	a.search.searchInput.Focus()
 }
 
 // palette is ⌘K: M3 SearchView with category FilterChips and keyboard navigation.
-func (a *App) palette(c *ui.Context) {
+func (a *App) palette() {
 	if !a.pal.open {
+		// Closed by the dialog itself (Escape, a click outside).
+		a.search.query, a.pal.filter = "", ""
 		return
 	}
 	p := a.p
 	a.send(a.C.Search(strings.TrimSpace(a.search.query)))
-	sessions, actions := a.palOpts(c)
+	sessions, actions := a.palOpts()
 	files, hits := a.palFiles(), a.palHits()
 	switch a.pal.filter {
 	case "sessions":
@@ -305,45 +309,63 @@ func (a *App) palette(c *ui.Context) {
 		a.pal.open, a.search.query, a.pal.filter = false, "", ""
 		all[i].run()
 	}
-	ui.DialogBase(c, &a.pal.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(p.Scrim).Justify(ui.Start).Padding(72, 16, 16, 16)
-		panel.Width(580).MaxWidthPercent(100).Radius(24).Background(p.SurfaceContainerHigh).
-			Clip().Label(locales.CommandPalette()).
-			Transition(ui.ElementTransition{Enter: &ui.Motion{Y: -8, Scale: .98, Opacity: 0}, Animation: &animFast})
+	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep a.pal.open in a *ui.Signal and pass it
+	ui.DialogBase(a.boolSig(&a.pal.open), func(backdrop, panel ui.Element) {
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		backdrop.Style(style.Background(p.Scrim)).Style(style.Justify(style.Start)).Style(style.Padding(72, 16, 16, 16))
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): .Clip is an attribute now: put s.Overflow(s.Clip) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MaxWidthPercent is an attribute now: put s.MaxWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+		panel.Style(a.enter(animFast, style.Opacity(0), style.Y(-8), style.Scale(.98)), style.Width(580)).Style(style.MaxWidth(style.Percent(100))).Style(style.Radius(24)).Style(style.Background(p.SurfaceContainerHigh)).
+			Style(style.Overflow(style.Clip)).Label(locales.CommandPalette())
 		elevation3(panel, p)
 		panel.Children(func() {
-			ui.Row(c).Height(56).Padding(0, 20).Gap(12).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(p.OutlineVariant.Alpha(.20)).Children(func() {
-				sym(c, "search", 18, p.OnSurfaceVariant)
-				ui.TextInputBase(c, &a.search.query).Bind(&a.search.searchInput).Label(locales.Search()).Placeholder(locales.PalettePlaceholder()).PlaceholderColor(p.OnSurfaceVariant).
-					FontSize(16).TextColor(p.OnSurface).Grow(1).SingleLine().AutoFocus().OnTextKey(func(k ui.TextKey) bool {
-					a.search.query = k.Text()
-					switch {
-					case k.Key == ui.KeyDown && k.Mods == 0:
-						if len(all) > 0 {
-							a.pal.sel = (a.pal.sel + 1) % len(all)
-							a.pal.scroll = true
+			// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(56), style.Padding(0, 20), style.Gap(12), style.Align(style.Center), style.BorderColor(p.OutlineVariant.Alpha(.20)), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+				sym("search", 18, p.OnSurfaceVariant)
+				// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.search.query in a *ui.Signal and pass it
+				// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+				a.textInput(&a.search.query).Placeholder(locales.PalettePlaceholder()).
+					OnTextKey(func(k ui.TextKey) bool {
+						a.search.query = k.Text()
+						switch {
+						case k.Key == ui.KeyDown && k.Mods == 0:
+							if len(all) > 0 {
+								a.pal.sel = (a.pal.sel + 1) % len(all)
+								a.pal.scroll = true
+							}
+						case k.Key == ui.KeyUp && k.Mods == 0:
+							if len(all) > 0 {
+								a.pal.sel = (a.pal.sel + len(all) - 1) % len(all)
+								a.pal.scroll = true
+							}
+						case k.Key == ui.KeyEnter && (k.Mods == 0 || k.Mods == ui.Cmd):
+							if len(all) > 0 {
+								choose(a.pal.sel)
+							}
+						case k.Key == ui.KeyW && k.Mods == ui.Cmd:
+							a.pal.open, a.search.query, a.pal.filter = false, "", ""
+						default:
+							if k.Key != ui.KeyEnter {
+								a.pal.sel = 0
+							}
+							return false
 						}
-					case k.Key == ui.KeyUp && k.Mods == 0:
-						if len(all) > 0 {
-							a.pal.sel = (a.pal.sel + len(all) - 1) % len(all)
-							a.pal.scroll = true
-						}
-					case k.Key == ui.KeyEnter && (k.Mods == 0 || k.Mods == ui.Cmd):
-						if len(all) > 0 {
-							choose(a.pal.sel)
-						}
-					case k.Key == ui.KeyW && k.Mods == ui.Cmd:
-						a.pal.open, a.search.query, a.pal.filter = false, "", ""
-					default:
-						if k.Key != ui.KeyEnter {
-							a.pal.sel = 0
-						}
-						return false
-					}
-					return true
-				})
+						return true
+					}).Label(locales.Search()).Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(16), style.TextColor(p.OnSurface), style.Grow(1), style.SingleLine(true)).Ref(a.autoFocus(&a.search.searchInput))
+
 			})
-			ui.Row(c).Height(42).Padding(0, 16).Gap(6).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(p.OutlineVariant.Alpha(.20)).Children(func() {
+			// TODO(mygo 1.0): .BorderColor(p.OutlineVariant.Alpha(.20)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(42), style.Padding(0, 16), style.Gap(6), style.Align(style.Center), style.BorderColor(p.OutlineVariant.Alpha(.20)), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 				chips := []struct{ id, label string }{
 					{"", locales.FilterAll()},
 					{"sessions", locales.Sessions()},
@@ -353,7 +375,7 @@ func (a *App) palette(c *ui.Context) {
 				}
 				for _, ch := range chips {
 					on := a.pal.filter == ch.id
-					cb := ui.ButtonBase(c.Key("pal-filter:"+ch.id)).Row().Height(28).Padding(0, 10).Gap(4).Radius(10).AlignItems(ui.Center).
+					cb := ui.ButtonBase().Key("pal-filter:"+ch.id).Style(style.Direction(style.Horizontal), style.Height(28), style.Padding(0, 10), style.Gap(4), style.Radius(10), style.Align(style.Center)).
 						Label(ch.label).Checked(on).KeepFocus()
 					m3Focus(cb, p)
 					fg, weight := p.OnSurfaceVariant, 500
@@ -365,26 +387,30 @@ func (a *App) palette(c *ui.Context) {
 					}
 					cb.Children(func() {
 						if on {
-							sym(c, "check", 12, fg)
+							sym("check", 12, fg)
 						}
-						ui.Text(c, ch.label).FontSize(12).FontWeight(weight).TextColor(fg).SingleLine()
+						// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(ch.label).Style(style.FontSize(12), style.FontWeight(style.Weight(weight)), style.TextColor(fg), style.SingleLine(true))
 					})
-					if cb.Clicked() {
+					// TODO(mygo 1.0): this handler changes a.pal.filter, a.pal.sel, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					cb.OnClick(func() {
+						defer a.touch()
 						a.pal.filter = ch.id
 						a.pal.sel = 0
-					}
+					})
 				}
 			})
-			ui.Scroll(c).MaxHeight(380).Children(func() {
+			a.scrollView().Style(style.MaxHeight(380)).Children(func() {
 				i := 0
 				section := func(name string, opts []opt) {
 					if len(opts) == 0 {
 						return
 					}
-					ui.Column(c).Padding(8, 10, 4, 10).Children(func() {
-						ui.Text(c, name).FontSize(11.5).FontWeight(600).TextColor(p.OnSurfaceVariant).Margin(4, 10, 4, 10)
+					ui.Column().Style(style.Padding(8, 10, 4, 10)).Children(func() {
+						// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(name).Style(style.FontSize(11.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.Margin(4, 10, 4, 10))
 						for _, o := range opts {
-							a.palRow(c, o, i, choose)
+							a.palRow(o, i, choose)
 							i++
 						}
 					})
@@ -394,9 +420,9 @@ func (a *App) palette(c *ui.Context) {
 				section(locales.Files(), files)
 				section(locales.PaletteMessages(), hits)
 				if len(all) == 0 {
-					emptyState(c, p, "search", locales.PaletteNoMatches(), "", nil)
+					emptyState(p, "search", locales.PaletteNoMatches(), "", nil)
 				}
-				ui.Box(c).Height(8)
+				ui.Box().Style(style.Height(8))
 			})
 		})
 	})
@@ -406,33 +432,39 @@ func (a *App) palette(c *ui.Context) {
 }
 
 // palRow is one row, the query's match in it bold.
-func (a *App) palRow(c *ui.Context, o opt, i int, choose func(int)) {
+func (a *App) palRow(o opt, i int, choose func(int)) {
 	p := a.p
-	b := ui.ButtonBase(c.Key(fmt.Sprintf("pal:%d", i))).Row().Height(38).Padding(0, 12).Gap(10).Radius(12).AlignItems(ui.Center).Label(o.label)
+	b := ui.ButtonBase().Key(fmt.Sprintf("pal:%d", i)).Style(style.Direction(style.Horizontal), style.Height(38), style.Padding(0, 12), style.Gap(10), style.Radius(12), style.Align(style.Center)).Label(o.label)
 	m3Focus(b, p)
 	fg, sub := p.OnSurface, p.OnSurfaceVariant
 	if i == a.pal.sel {
-		b.Background(p.SecondaryContainer)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		b.Style(style.Background(p.SecondaryContainer))
 		fg = p.OnSecondaryContainer
 		if a.pal.scroll {
-			b.ScrollIntoView()
+			// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
+			b.ScrollIntoView(ui.ScrollIntoViewOptions{})
 			a.pal.scroll = false
 		}
 	} else {
-		m3State(b, p, ui.Color{}, false)
+		m3State(b, p, style.Color{}, false)
 	}
-	if b.Clicked() {
+	b.OnClick(func() {
+		defer a.touch()
 		choose(i)
-	}
+	})
 	b.Children(func() {
-		ui.Box(c).Width(18).Center().Children(func() { sym(c, o.icon, 16, sub) })
-		ui.Row(c).Shrink(1).MinWidth(0).Children(func() {
+		ui.Box().Style(style.Width(18), style.Align(style.Center), style.Justify(style.Center)).Children(func() { sym(o.icon, 16, sub) })
+		ui.Row().Style(style.Shrink(1), style.MinWidth(0)).Children(func() {
 			pre, hit, post := split(o.label, a.search.query)
 			text := func(s string, weight int) {
 				if s != "" {
-					t := ui.Text(c, s).FontSize(14).FontWeight(weight).TextColor(fg).SingleLine().PreserveSpaces().Shrink(1).MinWidth(0)
+					// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					t := ui.Text(s).Style(style.FontSize(14), style.FontWeight(style.Weight(weight)), style.TextColor(fg), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).PreserveSpaces()
 					if o.mono {
-						t.Font("monospace").FontSize(13)
+						// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .Font is an attribute now: put s.Font(…) in the element's Style, given a signal or a function of the state
+						t.Style(style.Font("monospace")).Style(style.FontSize(13))
 					}
 				}
 			}
@@ -441,15 +473,17 @@ func (a *App) palRow(c *ui.Context, o opt, i int, choose func(int)) {
 			text(post, 400)
 		})
 		if o.sub != "" {
-			ui.Text(c, o.sub).FontSize(13).TextColor(sub).SingleLine().Ellipsis("…").Shrink(0).MaxWidth(160)
+			// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(o.sub).Style(style.FontSize(13), style.TextColor(sub), style.SingleLine(true), style.Ellipsis("…"), style.NoShrink(true), style.MaxWidth(160))
 		}
-		ui.Spacer(c)
+		ui.Spacer()
 		kbd := o.kbd
 		if i == a.pal.sel {
 			kbd = "⏎"
 		}
 		if kbd != "" {
-			ui.Text(c, kbd).FontSize(12).TextColor(sub).Shrink(0)
+			// TODO(mygo 1.0): .TextColor(sub) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(kbd).Style(style.FontSize(12), style.TextColor(sub), style.NoShrink(true))
 		}
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"hash/fnv"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
@@ -55,7 +56,7 @@ func mdTheme(p *Palette, t *ui.Theme) *markdown.Theme {
 		Text: p.OnSurface, Muted: p.OnSurfaceVariant, Link: p.Primary, Strong: p.OnSurface, LinkWeight: 600,
 		Code: p.OnSurface, CodeBackground: p.SurfaceContainerHigh, CodeSize: 13.0 / 14.5,
 		CodeBlockBackground: p.SurfaceContainerLow, CodeBlockBorder: p.OutlineVariant, CodeBlockRadius: 12, CodeBlockPadding: 12.0 / 14.5,
-		CodeColors: code, QuoteBar: p.Primary, QuoteText: p.OnSurfaceVariant, Rule: p.OutlineVariant,
+		CodeColors: mdCode(code), QuoteBar: p.Primary, QuoteText: p.OnSurfaceVariant, Rule: p.OutlineVariant,
 		TableBorder: p.OutlineVariant, TableHeader: p.SurfaceContainerHigh, Checkbox: p.Primary,
 	}
 	if len(mdThemes) > 32 {
@@ -70,45 +71,63 @@ var copied = map[uint64]time.Time{}
 
 // codeBlock renders a fenced code block inside an M3 SurfaceContainerLow container
 // with an integrated header bar and accessible copy button.
-func (a *App) codeBlock(c *ui.Context, b *markdown.CodeBlockView) {
+func (a *App) codeBlock(b *markdown.CodeBlockView) {
+	c := ui.Current()
 	p := a.p
 	copyButton := func() ui.Element {
 		h := fnv.New64a()
 		h.Write([]byte(b.Code()))
 		key := h.Sum64()
 		done := c.Now().Sub(copied[key]) < 2*time.Second
-		btn := ui.ButtonBase(c).Size(28, 28).Radius(8).Center().Label(locales.CopyCode()).Tooltip(locales.Copy()).Disabled(b.Open)
+		btn := ui.ButtonBase().Style(style.Width(28), style.Height(28), style.Radius(8), style.Align(style.Center), style.Justify(style.Center)).Label(locales.CopyCode()).Tooltip(locales.Copy()).Disabled(b.Open)
 		m3Focus(btn, p)
-		m3State(btn, p, ui.Transparent, done)
+		m3State(btn, p, style.Transparent, done)
 		btn.Children(func() {
-			ui.Box(c).Absolute().Fill().Center().
-				Transition(ui.ElementTransition{Enter: &ui.Motion{Scale: .7, Opacity: 0}, Exit: &ui.Motion{Scale: .7, Opacity: 0}, Duration: 150 * time.Millisecond}).
+			// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+			// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+			// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+			ui.Box().Style(a.enterAs(done, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, style.Opacity(0), style.Scale(.7)), style.Position(style.Absolute), style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).
 				Key(done).Children(func() {
 				if done {
-					sym(c, "check", 14, p.Plus)
+					sym("check", 14, p.Plus)
 				} else {
-					sym(c, "copy", 14, p.OnSurfaceVariant)
+					sym("copy", 14, p.OnSurfaceVariant)
 				}
 			})
 		})
-		if btn.Clicked() {
+		// TODO(mygo 1.0): this handler changes copied[key], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		btn.OnClick(func() {
+			defer a.touch()
 			c.WriteClipboard(b.Code())
 			copied[key] = c.Now()
-			c.After(2 * time.Second)
-		}
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
+			c.After(2*time.Second, a.touch)
+		})
 		return btn
 	}
-	ui.Column(c).Radius(16).Background(p.SurfaceContainerLow).Margin(10, 0, 12, 0).Clip().Children(func() {
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Radius(16), style.Background(p.SurfaceContainerLow), style.Margin(10, 0, 12, 0), style.Overflow(style.Clip)).Children(func() {
 		if b.Language == "" {
-			b.Body(c)
-			copyButton().Absolute().Top(6).Right(8)
+			b.Body()
+			copyButton().Style(style.Position(style.Absolute)).Style(style.Top(6)).Style(style.Right(8))
 			return
 		}
-		ui.Row(c).Height(34).Padding(0, 8, 0, 14).AlignItems(ui.Center).Background(p.SurfaceContainerHigh).Children(func() {
-			ui.Text(c, b.Language).FontSize(12).FontWeight(500).TextColor(p.OnSurfaceVariant)
-			ui.Spacer(c)
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(34), style.Padding(0, 8, 0, 14), style.Align(style.Center), style.Background(p.SurfaceContainerHigh)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(b.Language).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(p.OnSurfaceVariant))
+			ui.Spacer()
 			copyButton()
 		})
-		b.Body(c)
+		b.Body()
 	})
+}
+
+// mdCode is the code colors of markdown's code blocks, as code's.
+func mdCode(code *editor.Theme) *markdown.CodeColors {
+	cc := &markdown.CodeColors{Text: code.Text}
+	for i, ts := range code.Tokens {
+		cc.Tokens[i] = markdown.TokenStyle{Color: ts.Color, Italic: ts.Italic, Bold: ts.Bold}
+	}
+	return cc
 }

@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"math"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/shqingda/stratum/client"
@@ -22,6 +24,8 @@ import (
 	"github.com/shqingda/stratum/proto"
 )
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // App is the state of the window. Everything in it is touched on the UI
 // thread only: frames from the kernel come in through update.
 type App struct {
@@ -50,21 +54,22 @@ type App struct {
 	btwOpen    bool
 	btwFocus   bool
 	btwDraft   string
-	btwInput   ui.Handle
+	btwInput   Handle
 	editing    string // the approval whose command is being changed
 	cmdDraft   string // the command as changed
-	cmdInput   ui.Handle
+	cmdInput   Handle
 
 	renaming, renameIn string // the session being renamed, in "side" or "bar"
 	renameDraft        string
-	renameField        ui.Handle
+	renameField        Handle
 	renameFocus        bool
 	deleting           string // the session asked about deleting
 	undone             undo   // the archiving that can be undone
 	toast              struct {
 		icon, text string
 		at         time.Time
-		said       bool // VoiceOver has been told
+		said       bool      // VoiceOver has been told
+		timed      time.Time // the toast whose end is timed
 	}
 	announcedSession  string
 	announcedApproval string
@@ -72,13 +77,13 @@ type App struct {
 	cardCache         *lruCache[string, parsedCard]
 	keptUnread        string // marked unread while shown
 	showArchived      bool
-	drafts            drafts                   // keeps each session's draft in the kernel
-	lists             map[string]*ui.ListState // per-session transcript scroll state
+	drafts            drafts                // keeps each session's draft in the kernel
+	lists             map[string]*ListState // per-session transcript scroll state
 	md                markdown.Options
 	opened            map[string]bool // tool calls whose output shows
 	inWork            bool            // building a finished turn's folded work
 	side              sideState
-	listShown         *ui.ListState         // the transcript's list in the last frame
+	listShown         *ListState            // the transcript's list in the last frame
 	hero              hero                  // where the composer of an empty session stands
 	apDiffs           map[string][]diffLine // the approvals' diffs, by ID
 	sys               ui.Preferences        // the desktop's accessibility preferences, read each frame
@@ -102,9 +107,9 @@ type App struct {
 	checkUpdates func()
 
 	commitMsg   string
-	commitInput ui.Handle
+	commitInput Handle
 
-	composerInput   ui.Handle
+	composerInput   Handle
 	closeWindow     func()
 	reconnect       func()
 	keyRepeat       bool
@@ -120,7 +125,7 @@ type App struct {
 	navPage                                   string // "", "sessions", "automations", "mcp", "settings"
 	sideSearchOpen                            bool
 	sideQuery                                 string
-	sideSearchInput                           ui.Handle
+	sideSearchInput                           Handle
 	sideFilter                                string // "", "run", "wait", "archived"
 	settingsQuery, keysQuery, seedDraft       string
 	subMenu, lightMenu                        bool
@@ -149,7 +154,7 @@ type App struct {
 	webRestored                               bool // the tabs the settings keep were opened
 	clearWebData                              func(WebData) error
 	webErr, webAddr                           string
-	webInput                                  ui.Handle
+	webInput                                  Handle
 	newBrowser                                func() (*browser, error)
 	// newTerm starts a shell for the Terminal tab, shellJob tells what runs
 	// in one (foregroundJob); tests put fakes in their place.
@@ -166,7 +171,60 @@ type App struct {
 	pick            func() []string                   // the open panel
 	pickDir         func() string                     // the open panel, for a folder
 	update          func(func())                      // runs on the UI thread, as Serve was given
-	menuRuns        []func(c *ui.Context)             // commands from the menu bar, for the next frame
+	menuRuns        []func()                          // commands from the menu bar, for the next frame
+
+	rev               *ui.Signal[uint64]             // bumped by touch: the window is made again
+	wantFocus         []*Handle                      // elements to focus once the window is made
+	hovers            map[string]bool                // what the pointer is over, by key
+	strs              map[*string]*ui.Signal[string] // text fields' signals, by the field they edit
+	bools             map[*bool]*ui.Signal[bool]     // popovers' and switches' signals
+	siteN             map[uintptr]int                // elements made at each line in this making
+	ev                events                         // what happened to them since
+	anims             map[string]*anim               // values on their way, by key
+	frameAsked        bool                           // a making of the window is asked for the next frame
+	streams           *ui.Signal[string]             // the text of the reply being written
+	streamKey         int                            // its entry
+	ticking           bool                           // a tick of the live values is due
+	loopFrom          map[string]time.Time           // when each looping animation began
+	streamDone        *ui.Signal[bool]               // the reply being written is complete
+	unseen            bool                           // what came showed itself: the window need not be made again
+	entered           map[string]int                 // the making each element made at a line was last in
+	gen               int                            // the makings of the window, counted
+	scrolls           map[string]*ui.ScrollState     // where scroll containers were, by where they are made
+	lay               *ui.Signal[uint64]             // bumped as a seam is dragged: the panes' widths follow it
+	dragAt            float32                        // where the pointer dragging a seam was
+	sigs              map[siteKey]any                // controls' signals, by where they are made
+	submits           map[string]bool                // inputs submitted, not yet seen
+	cardDiffs         map[string]*cardDiff           // diff cards' lines, by call
+	ctx               *ui.Context                    // the window's
+	soon              func()                         // cancels the touch touchSoon asked for
+	strWas            map[*string]string             // what the fields were as their signals were last given them
+	boolWas           map[*bool]bool
+	quietP            map[*bool]bool                   // fields of signals whose changes do not make the window again
+	held              func()                           // cancels the touch waiting for an overlay to close
+	seenPrev, seenNow map[siteKey]bool                 // elements that focus as they show, made last and now
+	inputs            map[*string]*ui.TextInputElement // text inputs as made last
+	areas             map[*string]*ui.TextAreaElement
+	focusP            *string            // the input that has the focus, by its field
+	siteBools         map[siteKey]*bool  // menus' open, by where they are made
+	webPicked         string             // a suggestion clicked, taken as the window is made
+	projOpen          map[string]*bool   // a project row menu shows
+	wheelAt           time.Time          // the wheel last scrolled
+	boundsAt          map[string]ui.Rect // lastBounds' last laid out
+	themeKey          string
+	sysDark           bool
+	focusTries        int
+	keepEls           map[*string]ui.Element
+	keepH             *Handle
+	touchAfter        bool               // a touch made while building waits for the build
+	menuRev           *ui.Signal[uint64] // bumped as the app changes while a menu shows
+	siteScope         any
+	building          bool
+	dragOver          bool                         // files are dragged over the composer
+	composerArea      *ui.TextAreaElement          // the composer's area, as made last
+	boundsEl          map[string]ui.Element        // elements whose last bounds are asked for
+	opens             map[siteKey]*ui.Signal[bool] // dialogs' signals, by where they are made
+	openWas           map[siteKey]bool             // what they were given last
 }
 
 // sideState groups sidebar and review-panel layout, animation, and drag state.
@@ -179,6 +237,7 @@ type sideState struct {
 	rvOverlay           bool      // review panel floats over main when window is very narrow
 	lastW               float32   // last window width seen by fitPanel
 	sideOpen            float32   // how far the sidebar is out, 0 to 1, on its way
+	rvTarget            float32   // where the review panel is headed
 	rvOpen              float32   // how far the review inspector is out, 0 to 1
 	sideW               float32   // user-adjusted sidebar width, 0 means default
 	rvW                 float32   // user-adjusted review width, 0 means default
@@ -194,21 +253,23 @@ type palState struct {
 	filter string // "", "sessions", "actions", "files", "messages"
 }
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // searchState holds palette search query and message-jump state.
 type searchState struct {
 	query       string // the palette search query
 	jump        int64  // a message to scroll to, from a search
 	jumpIn      string // the session it is in
-	searchInput ui.Handle
+	searchInput Handle
 }
 
+// TODO(mygo 1.0): Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // menuState holds composer/header/account popover menu and model-loading state.
 type menuState struct {
 	session                                                                                           string
 	modelMenu, modeMenu, agentMenu, detailMenu, folderMenu, worktreeMenu, branchMenu, accountMenuOpen bool
 	openMenu                                                                                          bool
 	modelQuery                                                                                        string
-	modelSearch                                                                                       ui.Handle
+	modelSearch                                                                                       Handle
 	modelsRequested                                                                                   bool
 	modelsPending, modelsAccount, modelsError                                                         string
 	modelsLoadedAccount                                                                               string
@@ -220,6 +281,9 @@ type menuState struct {
 func New(c *client.Client) *App {
 	a := &App{C: c, now: time.Now, webSuggest: -1, openURL: openBrowser, pick: pickFiles, pickDir: pickFolder, opened: map[string]bool{}, locale: &memLocale{},
 		rv: review{asked: map[string]bool{}, diffs: newLRU[string, *fileDiff](64)}}
+	a.rev = ui.NewSignal(uint64(0)).OwnedWrite()
+	a.lay = ui.NewSignal(uint64(0)).OwnedWrite()
+	a.menuRev = ui.NewSignal(uint64(0)).OwnedWrite()
 	a.openIn = a.openInBackground
 	a.newTerm, a.shellJob = startShell, foregroundJob
 	return a
@@ -227,14 +291,14 @@ func New(c *client.Client) *App {
 
 // restoreFocus puts the keyboard back in the composer when the session
 // changes, and when overlays close.
-func (a *App) restoreFocus(c *ui.Context) {
+func (a *App) restoreFocus() {
 	id := ""
 	if a.C.Current != nil {
 		id = a.C.Current.ID
 	}
 	over := a.pal.open || a.activeNavPage() != "sessions"
 	if !over && (id != a.focusSession || a.overWas) && id != "" {
-		a.composerInput.Focus(c)
+		a.composerInput.Focus()
 	}
 	a.focusSession, a.overWas = id, over
 }
@@ -266,7 +330,7 @@ func (a *App) openInBackground(app, dir string) error {
 		if name == "" {
 			name = filepath.Base(dir)
 		}
-		a.update(func() { a.flash("alert-circle", locales.CouldntOpen(name, shortOpenErr(err))) })
+		a.post(func() { a.flash("alert-circle", locales.CouldntOpen(name, shortOpenErr(err))) })
 	}()
 	return nil
 }
@@ -278,6 +342,7 @@ func (a *App) Serve(ctx context.Context, srv *rpc.Server, update func(func())) {
 	cr, cw := io.Pipe()
 	fr, fw := io.Pipe()
 	a.out = make(chan []proto.Command, 256)
+	update = a.touching(update)
 	a.update = update
 	go func() { srv.Serve(ctx, cr, fw); fw.Close() }()
 	// Commands go out on their own goroutine, so that the UI thread never
@@ -342,8 +407,55 @@ func (a *App) quiet(cmds []proto.Command, err error) {
 	}
 }
 
-// View builds a frame of the window using Material You tonal strata containers.
-func (a *App) View(c *ui.Context) {
+// touching returns update that makes the window again after each function.
+func (a *App) touching(update func(func())) func(func()) {
+	return func(fn func()) {
+		update(func() {
+			a.unseen = false
+			fn()
+			if !a.unseen {
+				a.touch()
+			}
+			a.unseen = false
+		})
+	}
+}
+
+// View makes the window: a Dynamic made again from the App's fields
+// whenever they change (see compat.go).
+func (a *App) View() {
+	theApp = a
+	c := ui.Current()
+	a.ctx = c
+	ui.Dynamic(func() {
+		a.rev.Get()
+		a.building = true
+		scope := a.siteScope
+		a.siteScope = nil // the window's elements are known by no row
+		defer func() { a.building, a.siteScope = false, scope }()
+		a.syncSignals()
+		// The window is made again as these change, and as rev is
+		// bumped; nothing else it reads as it is made (focus, hover)
+		// makes it again.
+		c.Size().Get()
+		c.WindowActive().Get()
+		c.TitleBar().Get()
+		if !a.themeOwn() {
+			a.sysDark = c.Theme().Dark
+		}
+		clear(a.siteN)
+		a.gen++
+		a.seenPrev, a.seenNow = a.seenNow, nil
+		ui.Untrack(func() struct{} { a.checkFocusP(); a.frame(); return struct{}{} })
+		a.flushFocusNow()
+		c.After(0, a.flushFocus)
+	})
+}
+
+// frame builds the window using Material You tonal strata containers, as
+// a frame of the immediate-mode ui did.
+func (a *App) frame() {
+	c := ui.Current()
 	a.syncMenus()
 	a.syncReview()
 	a.sys = c.Preferences()
@@ -359,7 +471,14 @@ func (a *App) View(c *ui.Context) {
 	lightP := SeededPalette(seed, false, style, false)
 	darkP := SeededPalette(seed, true, style, set.PureBlack)
 
-	isDark := c.Theme().Dark
+	// Auto follows the system: the window is given both themes and
+	// tells which it shows. A theme of the app's own is set as it is.
+	themeKey := fmt.Sprint(set.Theme, seed, style, set.PureBlack)
+	if set.Theme == "" && a.themeKey != themeKey {
+		c.SetThemes(Theme(lightP, false), Theme(darkP, true))
+		c.SetTheme(nil)
+	}
+	isDark := a.sysDark
 	switch set.Theme {
 	case "dark":
 		isDark = true
@@ -370,94 +489,108 @@ func (a *App) View(c *ui.Context) {
 	if isDark {
 		darkTarget = 1
 	}
-	themeMix := c.Root().AnimateTo("theme", darkTarget, animColor)
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+	themeMix := a.animTo("theme", darkTarget, animColor)
 	a.p = PaletteLerpBetween(lightP, darkP, themeMix)
-	c.SetTheme(Theme(a.p, isDark))
+	if set.Theme != "" || themeMix != darkTarget {
+		c.SetTheme(Theme(a.p, isDark))
+		a.themeKey = ""
+	} else if a.themeKey != themeKey {
+		c.SetTheme(nil)
+		a.themeKey = themeKey
+	}
 	if z := textZoom(set.TextSize); c.Zoom() != z {
 		c.SetZoom(z)
 	}
-	c.Root().Background(a.p.SurfaceContainer)
+	// TODO(mygo 1.0): .Background(a.p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	c.Root().Style(mygostyle.Background(a.p.SurfaceContainer))
 
 	if a.needsLogin() {
-		a.onboarding(c)
-		a.clearWebDialog(c)
-		a.keys(c)
+		a.onboarding()
+		a.clearWebDialog()
+		a.keys()
 		return
 	}
-	a.runMenu(c)
-	a.syncDraft(c)
-	a.markSeen(c)
-	a.syncAnnounce(c)
+	a.runMenu()
+	a.syncDraft()
+	a.markSeen()
+	a.syncAnnounce()
 	a.sweepTerminals()
 	if a.pierre.focusComposerNext {
 		a.pierre.focusComposerNext = false
-		a.composerInput.Focus(c)
+		a.composerInput.Focus()
 	}
 
 	activePage := a.activeNavPage()
-	a.fitPanel(c)
+	a.fitPanel()
 	rvTarget := float32(0)
 	if a.rv.open && activePage == "sessions" {
 		rvTarget = 1
 	}
-	a.side.rvOpen = c.Root().AnimateTo("review", rvTarget, animStandard)
+	a.side.rvOpen = a.animLive("review", rvTarget, animStandard, true)()
+	a.side.rvTarget = rvTarget
 
-	shell := ui.Row(c).Fill().AlignItems(ui.Stretch).Background(a.p.SurfaceContainer)
+	// TODO(mygo 1.0): .Background(a.p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	shell := ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Stretch), mygostyle.Background(a.p.SurfaceContainer))
 	target := float32(1)
 	if a.side.noSide {
 		target = 0
 	}
-	a.side.sideOpen = shell.AnimateTo("side", target, animStandard)
+	a.side.sideOpen = a.animLive("side", target, animStandard, true)()
+	sideTarget := target
 
 	shell.Children(func() {
-		a.rail(c)
-		stage := ui.Row(c.Key("stage")).Grow(1).MinWidth(0).Padding(8, 8, 8, 0).AlignItems(ui.Stretch)
+		a.rail()
+		stage := ui.Row().Key("stage").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Padding(8, 8, 8, 0), mygostyle.Align(mygostyle.Stretch))
 		stage.Children(func() {
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch activePage {
 			case "settings":
-				ui.Box(c.Key("view-settings")).Grow(1).MinWidth(0).Radius(18).Background(a.p.Surface).
-					Clip().
-					Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 160 * time.Millisecond}).
-					Children(func() { a.settingsView(c) })
+				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+				// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+				// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
+				ui.Box().Key("view-settings").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
+					Children(func() { a.settingsView() })
 				a.visibleSessions = a.sessionOrder()
 			case "automations":
-				ui.Box(c.Key("view-automations")).Grow(1).MinWidth(0).Radius(18).Background(a.p.Surface).
-					Clip().
-					Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 160 * time.Millisecond}).
-					Children(func() { a.automationsView(c) })
+				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Key("view-automations").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
+					Children(func() { a.automationsView() })
 				a.visibleSessions = a.sessionOrder()
 			case "mcp":
-				ui.Box(c.Key("view-extensions")).Grow(1).MinWidth(0).Radius(18).Background(a.p.Surface).
-					Clip().
-					Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: 160 * time.Millisecond}).
-					Children(func() { a.extensionsView(c) })
+				// TODO(mygo 1.0): .Background(a.p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Key("view-extensions").Style(a.enter(ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, mygostyle.Opacity(0)), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(a.p.Surface), mygostyle.Overflow(mygostyle.Clip)).
+					Children(func() { a.extensionsView() })
 				a.visibleSessions = a.sessionOrder()
 			default:
 				sw := a.sideWidth()
-				if a.side.sideOpen > 0.001 {
-					sideW := float32(math.Round(float64(a.side.sideOpen * sw)))
-					ui.Row(c).Width(sideW).Shrink(0).AlignItems(ui.Stretch).Clip().
-						Children(func() { a.sidebar(c) })
-					if a.side.sideOpen > 0.99 {
-						a.splitHandle(c, "split-side", func(dx float32) { a.resizeSide(dx) }, a.resetSideWidth)
+				if a.side.sideOpen > 0.001 || sideTarget > 0 {
+					_ = sw
+					// TODO(mygo 1.0): .Width(sideW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(mygostyle.Width(func() float32 { a.lay.Get(); return float32(math.Round(float64(a.liveV("side") * a.sideWidth()))) }), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip)).
+						Children(func() { a.sidebar() })
+					if a.side.sideOpen > 0.99 && sideTarget == 1 {
+						a.splitHandle("split-side", func(dx float32) { a.resizeSide(dx) }, a.resetSideWidth)
 					} else {
-						ui.Box(c).Width(8 * a.side.sideOpen).Shrink(0)
+						// TODO(mygo 1.0): .Width(8 * a.side.sideOpen) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Style(mygostyle.Width(func() float32 { return 8 * a.liveV("side") }), mygostyle.NoShrink(true))
 					}
 				} else {
 					a.visibleSessions = a.sessionOrder()
 				}
-				a.main(c)
+				a.main()
 			}
 		})
 	})
 
-	a.palette(c)
-	a.toastHUD(c)
-	a.clearWebDialog(c)
+	a.palette()
+	a.toastHUD()
+	a.clearWebDialog()
 	a.saveWebTabs()
 	a.syncDownloadPrefs()
-	a.keys(c)
-	a.restoreFocus(c)
+	a.keys()
+	a.restoreFocus()
 }
 
 // reduceMotion is whether to keep still what would move: as the user set
@@ -556,31 +689,37 @@ func (a *App) saveWidths() {
 
 // splitHandle draws an 8pt ergonomic M3 pill drag handle between tonal panes.
 // Hovering or dragging reveals a 4×36dp rounded pill; double-clicking resets width.
-func (a *App) splitHandle(c *ui.Context, key string, onDrag func(dx float32), onReset func()) {
+func (a *App) splitHandle(key string, onDrag func(dx float32), onReset func()) {
 	p := a.p
-	h := ui.Box(c.Key(key)).Width(8).FillHeight().Shrink(0).Cursor(ui.CursorResizeColumn).Center()
-	if dx, _, ok := h.Dragged(); ok && dx != 0 {
-		onDrag(dx)
-	} else if a.side.split.key == key && !h.Pressed() {
-		a.side.split = splitDrag{}
-		a.saveWidths()
-	}
-	if h.DoubleClicked() {
-		onReset()
-	}
-	pillCol := p.OutlineVariant.Alpha(.5)
-	pillH := float32(28)
-	switch {
-	case h.Pressed():
-		pillCol = p.Primary
-		pillH = 40
-	case h.Hovered():
-		pillCol = p.OnSurfaceVariant
-		pillH = 36
-	}
+	h := ui.Box().Key(key).Style(mygostyle.Width(8), mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Cursor(mygostyle.CursorResizeColumn), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center))
+	// A drag moves the seam through a.lay, which the panes' widths follow,
+	// without making the window again: the handle keeps the pointer.
+	h.OnPointer(func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Clicks == 2 {
+				onReset()
+				a.touch()
+				return
+			}
+			a.dragAt = ev.Window.X
+		case ui.PointerMove:
+			if dx := ev.Window.X - a.dragAt; dx != 0 {
+				a.dragAt = ev.Window.X
+				onDrag(dx)
+				a.lay.Set(a.lay.Peek() + 1)
+			}
+		case ui.PointerRelease, ui.PointerCancel:
+			if a.side.split.key == key {
+				a.side.split = splitDrag{}
+				a.saveWidths()
+			}
+			a.touch()
+		}
+	})
 	h.Children(func() {
-		ui.Box(c).Width(3).Height(pillH).Radius(1.5).Background(pillCol).
-			Transition(ui.ElementTransition{Size: true, Colors: true, Duration: 140 * time.Millisecond})
+		ui.Box().Style(mygostyle.Width(3), mygostyle.Height(32), mygostyle.Radius(1.5), mygostyle.Background(p.OutlineVariant.Alpha(.5)),
+			mygostyle.Hover(mygostyle.Background(p.OnSurfaceVariant)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 140 * time.Millisecond, Ease: ui.EaseOut}, Size: true, Colors: true}))
 	})
 }
 
@@ -591,55 +730,66 @@ func (a *App) helloShown() bool {
 
 // main renders the main conversation stage and optional right supporting workbench
 // inside borderless Material You rounded tonal strata islands.
-func (a *App) main(c *ui.Context) {
+func (a *App) main() {
+	c := ui.Current()
 	p := a.p
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.rv.open && a.rv.maximized {
-		ui.Row(c.Key("rv-max")).Grow(1).MinWidth(0).Radius(18).Background(p.SurfaceContainerLow).
-			AlignItems(ui.Stretch).Clip().Children(func() {
-			a.reviewPanel(c)
+		// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Key("rv-max").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
+			a.reviewPanel()
 		})
 		return
 	}
-	sheet := ui.Column(c.Key("sheet")).Grow(1).MinWidth(0).Radius(18).Background(p.Surface).Clip()
-	a.hero.sheet = sheet.LayoutBounds()
+	// TODO(mygo 1.0): .Background(p.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	sheet := ui.Column().Key("sheet").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Radius(18), mygostyle.Background(p.Surface), mygostyle.Overflow(mygostyle.Clip))
+	a.hero.sheet = a.lastBounds("sheet", sheet)
 	sheet.Children(func() {
-		a.bar(c)
-		a.transcript(c)
+		a.bar()
+		a.transcript()
 		if a.C.Current != nil && a.C.CanAct() {
-			a.composer(c)
+			a.composer()
 		}
-		a.findBar(c)
-		a.sideAskCard(c)
+		a.findBar()
+		a.sideAskCard()
 	})
-	if a.side.rvOpen > 0.001 {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	if a.side.rvOpen > 0.001 || a.side.rvTarget > 0 {
 		rw := a.reviewWidth()
 		if a.side.rvOverlay {
-			w, _ := c.Size()
+			// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
+			w := c.Size().Get().Width
 			if w > 0 {
 				rw = min(rw, (w-a.curRailWidth()-16)*0.85)
 			}
-			rvWrap := ui.Row(c).Absolute().Top(0).Bottom(0).Right(0).Width(rw).ZIndex(20).
-				Radius(18).Background(p.SurfaceContainerLow).AlignItems(ui.Stretch).Clip()
+			// TODO(mygo 1.0): .Width(rw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			rvWrap := ui.Row().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Bottom(0), mygostyle.Right(0), mygostyle.Width(rw), mygostyle.ZIndex(20), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip))
 			elevation3(rvWrap, p)
-			if a.side.rvOpen < 0.999 {
-				rvWrap.Translate((1-a.side.rvOpen)*24, 0).Opacity(min(1, a.side.rvOpen*1.35))
+			if true {
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+				rvWrap.Style(mygostyle.X(func() float32 { return (1 - a.liveV("review")) * 24 }), ui.LiveOpacity(func() float32 { return min(1, a.liveV("review")*1.35) }))
 			}
 			rvWrap.Children(func() {
-				a.reviewPanel(c)
+				a.reviewPanel()
 			})
 		} else {
-			if a.side.rvOpen > 0.99 {
-				a.splitHandle(c, "split-review", func(dx float32) { a.resizeReview(dx) }, a.resetReviewWidth)
+			if a.side.rvOpen > 0.99 && a.side.rvTarget == 1 {
+				a.splitHandle("split-review", func(dx float32) { a.resizeReview(dx) }, a.resetReviewWidth)
 			} else {
-				ui.Box(c).Width(8 * a.side.rvOpen).Shrink(0)
+				// TODO(mygo 1.0): .Width(8 * a.side.rvOpen) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(mygostyle.Width(func() float32 { return 8 * a.liveV("review") }), mygostyle.NoShrink(true))
 			}
-			rvWrap := ui.Row(c).Width(a.side.rvOpen*rw).Shrink(0).Radius(18).Background(p.SurfaceContainerLow).
-				AlignItems(ui.Stretch).Clip()
-			if a.side.rvOpen < 0.999 {
-				rvWrap.Translate((1-a.side.rvOpen)*12, 0).Opacity(min(1, a.side.rvOpen*1.35))
+			// TODO(mygo 1.0): .Width(a.side.rvOpen * rw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			rvWrap := ui.Row().Style(mygostyle.Width(func() float32 { a.lay.Get(); return a.liveV("review") * a.reviewWidth() }), mygostyle.NoShrink(true), mygostyle.Radius(18), mygostyle.Background(p.SurfaceContainerLow), mygostyle.Align(mygostyle.Stretch), mygostyle.Overflow(mygostyle.Clip))
+			if true {
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				rvWrap.Style(mygostyle.X(func() float32 { return (1 - a.liveV("review")) * 12 }), ui.LiveOpacity(func() float32 { return min(1, a.liveV("review")*1.35) }))
 			}
 			rvWrap.Children(func() {
-				a.reviewPanel(c)
+				a.reviewPanel()
 			})
 		}
 	}
@@ -664,8 +814,10 @@ const minMain = 580
 // too narrow for all three, overlays the panel when even without the sidebar
 // the main sheet would be narrower than minMain, and restores the sidebar when
 // the window widens or the panel closes.
-func (a *App) fitPanel(c *ui.Context) {
-	w, _ := c.Size()
+func (a *App) fitPanel() {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
+	w := c.Size().Get().Width
 	stageW := max(0, w-a.curRailWidth()-8)
 	if a.rv.open == a.side.panelWas && stageW == a.side.lastW {
 		return
@@ -688,18 +840,19 @@ func (a *App) fitPanel(c *ui.Context) {
 	a.side.rvOverlay = stageW < a.reviewWidth()+minMain+8
 }
 
+// TODO(mygo 1.0): ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // transcriptList returns the scroll state for the active session.
-func (a *App) transcriptList() *ui.ListState {
+func (a *App) transcriptList() *ListState {
 	id := ""
 	if a.C.Current != nil {
 		id = a.C.Current.ID
 	}
 	if a.lists == nil {
-		a.lists = map[string]*ui.ListState{}
+		a.lists = map[string]*ListState{}
 	}
 	st := a.lists[id]
 	if st == nil {
-		st = &ui.ListState{}
+		st = &ListState{}
 		a.lists[id] = st
 	}
 	return st
@@ -718,12 +871,12 @@ func (a *App) SetCloseWindow(fn func()) {
 
 // closeOrDismiss handles ⌘W in layers: close active overlay/sheet first
 // (Command Palette, Settings, Automations, Find bar), then close the main window.
-func (a *App) closeOrDismiss(c *ui.Context) {
+func (a *App) closeOrDismiss() {
 	switch {
-	case a.termFocused(c):
+	case a.termFocused():
 		// ⌘W in a terminal closes its tab, as in Terminal.app.
 		a.closeActiveTerminal()
-	case a.browserFocused(c):
+	case a.browserFocused():
 		if b := a.activeWeb(); b != nil {
 			a.closeWebTab(b.id)
 		} else {
@@ -755,11 +908,13 @@ func (a *App) closeOrDismiss(c *ui.Context) {
 // toggleSide shows or hides the sidebar as the user asks, which the panel
 // then leaves alone.
 func (a *App) toggleSide() {
+	defer a.touch()
 	a.side.noSide, a.side.sideMoved = !a.side.noSide, false
 }
 
 // syncAnnounce informs VoiceOver when a new approval arrives or a turn ends.
-func (a *App) syncAnnounce(c *ui.Context) {
+func (a *App) syncAnnounce() {
+	c := ui.Current()
 	sid := a.sessionID()
 	if sid != a.announcedSession {
 		a.announcedSession = sid
@@ -794,4 +949,10 @@ func (a *App) syncAnnounce(c *ui.Context) {
 		}
 	}
 	a.announcedBusy = a.C.Busy
+}
+
+// themeOwn reports whether the window shows a theme the app set itself,
+// not the system's.
+func (a *App) themeOwn() bool {
+	return a.themeKey == ""
 }

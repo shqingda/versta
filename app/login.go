@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/shqingda/stratum/llm/auth"
 	"github.com/shqingda/stratum/locales"
@@ -36,25 +37,31 @@ func (a *App) needsLogin() bool {
 	return a.C.Accounts != nil && len(a.C.Accounts) == 0
 }
 
-func (a *App) onboarding(c *ui.Context) {
+func (a *App) onboarding() {
 	p := a.p
-	ui.Column(c).Fill().Background(p.SurfaceContainer).Children(func() {
-		ui.Row(c).Height(barHeight).Shrink(0).DragWindow()
-		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(16, 24, 24, 24).Children(func() {
-				ui.Row(c).Width(840).MaxWidthPercent(100).Wrap().Gap(28).AlignItems(ui.Start).Justify(ui.Center).Children(func() {
-					ui.Column(c).Width(300).Grow(1).MinWidth(240).Padding(8, 0, 0, 0).Children(func() {
-						ui.Box(c).Size(56, 56).Radius(18).Background(p.PrimaryContainer).Center().Children(func() {
-							brandMark(c, 32, p.OnPrimaryContainer)
+	// TODO(mygo 1.0): .Background(p.SurfaceContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.SurfaceContainer)).Children(func() {
+		ui.Row().Style(style.Height(barHeight), style.NoShrink(true)).DragWindow()
+		a.scrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Align(style.Center), style.Padding(16, 24, 24, 24)).Children(func() {
+				ui.Row().Style(style.Width(840), style.MaxWidth(style.Percent(100)), style.Wrap(true), style.Gap(28), style.Align(style.Start), style.Justify(style.Center)).Children(func() {
+					ui.Column().Style(style.Width(300), style.Grow(1), style.MinWidth(240), style.Padding(8, 0, 0, 0)).Children(func() {
+						// TODO(mygo 1.0): .Background(p.PrimaryContainer) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Style(style.Width(56), style.Height(56), style.Radius(18), style.Background(p.PrimaryContainer), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							brandMark(32, p.OnPrimaryContainer)
 						})
-						ui.Text(c, locales.OnboardingTitle()).FontSize(24).FontWeight(650).LetterSpacing(-.4).TextColor(p.OnSurface).Margin(16, 0, 6, 0)
-						ui.Text(c, locales.OnboardingLead()).FontSize(14).LineHeight(1.45).TextColor(p.OnSurfaceVariant).Margin(0, 0, 16, 0)
-						ui.Row(c).Padding(10, 14).Gap(8).Radius(12).Background(p.SurfaceContainerLow).AlignItems(ui.Center).Children(func() {
-							sym(c, "lock", 14, p.Primary)
-							ui.Text(c, locales.OnboardingKeychain()).FontSize(12.5).TextColor(p.OnSurfaceVariant).Grow(1).MinWidth(0)
+						// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(locales.OnboardingTitle()).Style(style.FontSize(24), style.FontWeight(650), style.LetterSpacing(-.4), style.TextColor(p.OnSurface), style.Margin(16, 0, 6, 0))
+						// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(locales.OnboardingLead()).Style(style.FontSize(14), style.LineHeight(1.45), style.TextColor(p.OnSurfaceVariant), style.Margin(0, 0, 16, 0))
+						// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Padding(10, 14), style.Gap(8), style.Radius(12), style.Background(p.SurfaceContainerLow), style.Align(style.Center)).Children(func() {
+							sym("lock", 14, p.Primary)
+							// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Text(locales.OnboardingKeychain()).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.Grow(1), style.MinWidth(0))
 						})
 					})
-					ui.Column(c).Width(440).MaxWidthPercent(100).Children(func() { a.loginList(c) })
+					ui.Column().Style(style.Width(440), style.MaxWidth(style.Percent(100))).Children(func() { a.loginList() })
 				})
 			})
 		})
@@ -62,64 +69,74 @@ func (a *App) onboarding(c *ui.Context) {
 }
 
 // loginList is the ways to sign in, with what the one under way needs.
-func (a *App) loginList(c *ui.Context) {
+func (a *App) loginList() {
 	p := a.p
 	s := a.C.SignIn
-	ui.Column(c).Radius(18).Background(p.SurfaceContainerLow).Clip().Children(func() {
+	// TODO(mygo 1.0): .Background(p.SurfaceContainerLow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Radius(18), style.Background(p.SurfaceContainerLow), style.Overflow(style.Clip)).Children(func() {
 		for i, o := range signIns() {
 			on := s != nil && s.Method == o.method
-			if a.loginRow(c, i, "login:"+o.method, o.symbol, o.title, o.sub, on).Clicked() && !on {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if a.clicked(a.loginRow(i, "login:"+o.method, o.symbol, o.title, o.sub, on)) && !on {
 				a.keyOpen = false
 				a.do(a.C.Login(proto.Login{Provider: o.provider, Method: o.method}))
 			}
 			if on {
-				a.loginWait(c, o.provider)
+				a.loginWait(o.provider)
 			}
 		}
-		if a.loginRow(c, len(signIns()), "login:key", "key", "API key", locales.ApiKeySub(), a.keyOpen).Clicked() {
+		// TODO(mygo 1.0): this handler changes a.keyOpen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		a.loginRow(len(signIns()), "login:key", "key", "API key", locales.ApiKeySub(), a.keyOpen).OnClick(func() {
+			defer a.touch()
 			a.keyOpen = !a.keyOpen
-		}
+		})
 		if a.keyOpen {
-			a.keyForm(c)
+			a.keyForm()
 		}
 	})
 }
 
-func (a *App) loginRow(c *ui.Context, i int, key, symbol, title, sub string, on bool) ui.Element {
+func (a *App) loginRow(i int, key, symbol, title, sub string, on bool) ui.Element {
 	p := a.p
 	if i > 0 {
-		ui.Box(c).Height(1).Background(p.OutlineVariant)
+		// TODO(mygo 1.0): .Background(p.OutlineVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Height(1), style.Background(p.OutlineVariant))
 	}
-	row := ui.ButtonBase(c.Key(key)).Row().MinHeight(46).AlignItems(ui.Stretch).Label(title)
+	row := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.MinHeight(46), style.Align(style.Stretch)).Label(title)
 	m3Focus(row, p)
 	if on {
-		row.Background(p.SecondaryContainer.Alpha(.45))
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		row.Style(style.Background(p.SecondaryContainer.Alpha(.45)))
 	} else {
-		m3State(row, p, ui.Color{}, false)
+		m3State(row, p, style.Color{}, false)
 	}
 	row.Children(func() {
 		left := float32(14)
 		if on && symbol != "key" {
-			ui.Box(c).Width(3).Background(p.Primary)
+			// TODO(mygo 1.0): .Background(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(3), style.Background(p.Primary))
 			left = 11
 		}
-		ui.Row(c).Grow(1).Padding(7, 14, 7, left).Gap(12).AlignItems(ui.Center).Children(func() {
+		ui.Row().Style(style.Grow(1), style.Padding(7, 14, 7, left), style.Gap(12), style.Align(style.Center)).Children(func() {
 			iconBg, iconFg := p.SurfaceContainerHigh, p.OnSurface
 			if on {
 				iconBg, iconFg = p.PrimaryContainer, p.OnPrimaryContainer
 			}
-			ui.Box(c).Size(36, 36).Radius(12).Background(iconBg).Center().Shrink(0).Children(func() {
-				sym(c, symbol, 18, iconFg)
+			// TODO(mygo 1.0): .Background(iconBg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(36), style.Height(36), style.Radius(12), style.Background(iconBg), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+				sym(symbol, 18, iconFg)
 			})
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, title).FontSize(14).FontWeight(500).TextColor(p.OnSurface).SingleLine()
-				ui.Text(c, sub).FontSize(12.5).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…")
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(title).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(p.OnSurface), style.SingleLine(true))
+				// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(sub).Style(style.FontSize(12.5), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 			})
 			switch {
 			case on && symbol != "key":
-				slot(c, p, "run")
+				slot(p, "run")
 			case !on:
-				sym(c, "chevron-right", 16, p.OnSurfaceVariant)
+				sym("chevron-right", 16, p.OnSurfaceVariant)
 			}
 		})
 	})
@@ -127,55 +144,67 @@ func (a *App) loginRow(c *ui.Context, i int, key, symbol, title, sub string, on 
 }
 
 // loginWait says what the sign-in under way waits for.
-func (a *App) loginWait(c *ui.Context, provider string) {
+func (a *App) loginWait(provider string) {
+	c := ui.Current()
 	p := a.p
 	s := a.C.SignIn
-	ui.Column(c).Padding(4, 16, 16, 64).Gap(8).Children(func() {
+	ui.Column().Style(style.Padding(4, 16, 16, 64), style.Gap(8)).Children(func() {
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case s.Err != "":
-			ui.Text(c, locales.SignInFailed(s.Err)).FontSize(13.5).TextColor(p.Minus).Selectable()
+			// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.SignInFailed(s.Err)).Style(style.FontSize(13.5), style.TextColor(p.Minus)).Selectable()
 		case s.Code != "":
-			ui.Text(c, locales.DeviceCodeVisit(strings.TrimPrefix(s.CodeURL, "https://"))).FontSize(13.5).TextColor(p.OnSurfaceVariant).Selectable()
-			ui.Row(c).Gap(6).Children(func() {
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.DeviceCodeVisit(strings.TrimPrefix(s.CodeURL, "https://"))).Style(style.FontSize(13.5), style.TextColor(p.OnSurfaceVariant)).Selectable()
+			ui.Row().Style(style.Gap(6)).Children(func() {
 				for _, r := range s.Code {
 					if r == '-' {
-						ui.Text(c, "-").FontSize(17).Font("monospace").TextColor(p.OnSurfaceVariant).Width(10).TextAlign(ui.Center).AlignSelf(ui.Center)
+						// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text("-").Style(style.FontSize(17), style.Font("monospace"), style.TextColor(p.OnSurfaceVariant), style.Width(10), style.TextAlign(style.Center), style.AlignSelf(style.Center))
 						continue
 					}
-					ui.Box(c).Size(28, 36).Radius(8).Background(p.SurfaceContainerHigh).Center().Children(func() {
-						ui.Text(c, string(r)).FontSize(17).FontWeight(600).Font("monospace").TextColor(p.OnSurface)
+					// TODO(mygo 1.0): .Background(p.SurfaceContainerHigh) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(style.Width(28), style.Height(36), style.Radius(8), style.Background(p.SurfaceContainerHigh), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+						// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(string(r)).Style(style.FontSize(17), style.FontWeight(600), style.Font("monospace"), style.TextColor(p.OnSurface))
 					})
 				}
 			})
 		case s.URL != "":
-			ui.Text(c, locales.SignInBrowserOpened()).FontSize(13.5).TextColor(p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.SignInBrowserOpened()).Style(style.FontSize(13.5), style.TextColor(p.OnSurfaceVariant))
 		default:
-			ui.Text(c, locales.OpeningBrowser()).FontSize(13.5).TextColor(p.OnSurfaceVariant)
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.OpeningBrowser()).Style(style.FontSize(13.5), style.TextColor(p.OnSurfaceVariant))
 		}
-		ui.Row(c).Gap(8).Children(func() {
+		ui.Row().Style(style.Gap(8)).Children(func() {
 			if s.Code != "" && s.Err == "" {
-				if a.barButton(c, "login-copy", "copy", locales.CopyCode(), func() {}).Clicked() {
+				a.barButton("login-copy", "copy", locales.CopyCode(), func() {}).OnClick(func() {
+					defer a.touch()
 					c.WriteClipboard(s.Code)
-				}
+				})
 			}
 			if s.URL != "" && s.Code == "" && s.Err == "" && s.Method == "codex" {
-				if a.button(c, "login-device", locales.UseDeviceCode(), "", false).Clicked() {
+				a.button("login-device", locales.UseDeviceCode(), "", false).OnClick(func() {
+					defer a.touch()
 					a.do(a.C.Login(proto.Login{Provider: provider, Method: s.Method, Device: true}))
-				}
+				})
 			}
 			label := locales.Cancel()
 			if s.Err != "" {
 				label = locales.Ok()
 			}
-			if a.ghost(c, "login-cancel", label).Clicked() {
+			a.ghost("login-cancel", label).OnClick(func() {
+				defer a.touch()
 				a.do(a.C.CancelLogin())
-			}
+			})
 		})
 	})
 }
 
 // keyForm takes an API key for a provider.
-func (a *App) keyForm(c *ui.Context) {
+func (a *App) keyForm() {
 	p := a.p
 	providers := keyProviders()
 	if a.keyProvider == "" {
@@ -188,30 +217,40 @@ func (a *App) keyForm(c *ui.Context) {
 		}
 	}
 	s := a.C.SignIn
-	ui.Column(c).Padding(4, 16, 16, 64).Gap(10).Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			a.barButton(c, "key-provider", "selector", name, func() {}).Shrink(0).PopoverMenuButton(func(m *ui.Menu) {
+	ui.Column().Style(style.Padding(4, 16, 16, 64), style.Gap(10)).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			a.barButton("key-provider", "selector", name, func() {}).Style(style.NoShrink(true)).PopoverMenuButton(a.menuBuild(func(m *ui.Menu) {
 				for _, kp := range providers {
-					if m.Item(kp.Name).ID("key:" + kp.ID).Checked(kp.ID == a.keyProvider).Chosen() {
+					// TODO(mygo 1.0): this handler changes a.keyProvider, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					m.Item(kp.Name).ID("key:" + kp.ID).Checked(kp.ID == a.keyProvider).OnClick(func() {
+						defer a.touch()
 						a.keyProvider = kp.ID
-					}
+					})
 				}
-			}, a.menuOptions(&a.keyMenu))
-			ui.TextInputBase(c, &a.key).Label("API key").Password().Placeholder(locales.PasteKey()).PlaceholderColor(p.OnSurfaceVariant).
-				FontSize(13.5).TextColor(p.OnSurface).SingleLine().Grow(1).MinWidth(0).Height(34).Radius(10).Background(p.SurfaceContainerHighest).Padding(0, 12)
+			}), a.menuOptions(&a.keyMenu))
+			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep a.key in a *ui.Signal and pass it
+			// TODO(mygo 1.0): .PlaceholderColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(p.OnSurface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.SurfaceContainerHighest) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			a.textInput(&a.key).Password(true).Placeholder(locales.PasteKey()).Label("API key").Style(style.PlaceholderColor(p.OnSurfaceVariant), style.FontSize(13.5), style.TextColor(p.OnSurface), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Height(34), style.Radius(10), style.Background(p.SurfaceContainerHighest), style.Padding(0, 12))
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if s != nil && s.Method == "" && s.Err != "" {
-			ui.Text(c, locales.KeySaveFailed(s.Err)).FontSize(13.5).TextColor(p.Minus).Selectable()
+			// TODO(mygo 1.0): .TextColor(p.Minus) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.KeySaveFailed(s.Err)).Style(style.FontSize(13.5), style.TextColor(p.Minus)).Selectable()
 		}
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			b := a.button(c, "key-save", locales.Save(), "", true)
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			b := a.button("key-save", locales.Save(), "", true)
 			b.Disabled(strings.TrimSpace(a.key) == "" || s != nil && s.Method == "" && s.Err == "")
-			if b.Clicked() {
+			// TODO(mygo 1.0): this handler changes a.key, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			b.OnClick(func() {
+				defer a.touch()
 				cmds, err := a.C.Login(proto.Login{Provider: a.keyProvider, Key: a.key})
 				a.key = ""
 				a.do(cmds, err)
-			}
-			ui.Text(c, locales.KeyCreateAt(keyURL(providers, a.keyProvider))).FontSize(13).TextColor(p.OnSurfaceVariant).SingleLine().Ellipsis("…").MinWidth(0).Selectable()
+			})
+			// TODO(mygo 1.0): .TextColor(p.OnSurfaceVariant) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.KeyCreateAt(keyURL(providers, a.keyProvider))).Style(style.FontSize(13), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0)).Selectable()
 		})
 	})
 }
@@ -225,13 +264,14 @@ func keyURL(providers []auth.Provider, id string) string {
 	return ""
 }
 
-func (a *App) ghost(c *ui.Context, key, label string) ui.Element {
+func (a *App) ghost(key, label string) ui.Element {
 	p := a.p
-	b := ui.ButtonBase(c.Key(key)).Row().Height(32).Padding(0, 12).Radius(16).AlignItems(ui.Center).Label(label)
+	b := ui.ButtonBase().Key(key).Style(style.Direction(style.Horizontal), style.Height(32), style.Padding(0, 12), style.Radius(16), style.Align(style.Center)).Label(label)
 	m3Focus(b, p)
-	m3State(b, p, ui.Color{}, false)
+	m3State(b, p, style.Color{}, false)
 	b.Children(func() {
-		ui.Text(c, label).FontSize(13.5).FontWeight(500).TextColor(p.Primary).SingleLine()
+		// TODO(mygo 1.0): .TextColor(p.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(style.FontSize(13.5), style.FontWeight(500), style.TextColor(p.Primary), style.SingleLine(true))
 	})
 	return b
 }

@@ -24,7 +24,8 @@ type drafts struct {
 
 const draftPause = time.Second
 
-func (a *App) syncDraft(c *ui.Context) {
+func (a *App) syncDraft() {
+	c := ui.Current()
 	d := &a.drafts
 	cur := a.C.Current
 	id := ""
@@ -76,7 +77,8 @@ func (a *App) syncDraft(c *ui.Context) {
 		d.last, d.since = a.draft, c.Now()
 	}
 	if wait := draftPause - c.Now().Sub(d.since); wait > 0 {
-		c.After(wait)
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
+		c.After(wait, a.touch)
 		return
 	}
 	a.quiet(a.C.SetDraft(id, a.draft))
