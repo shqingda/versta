@@ -3,12 +3,11 @@ module github.com/shqingda/stratum
 go 1.27.4
 
 require (
-	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v0.10.0
-	github.com/modelcontextprotocol/go-sdk v1.8.0
+	github.com/egoist/mygo v0.11.1
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/term v0.48.0
-	modernc.org/sqlite v1.63.0
+	golang.org/x/term v0.49.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
@@ -16,6 +15,7 @@ require (
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
@@ -34,7 +34,7 @@ require (
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	modernc.org/libc v1.81.2 // indirect

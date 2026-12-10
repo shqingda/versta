@@ -8,12 +8,12 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "@pierre/diffs": "^1.7.1",
-    "@pierre/trees": "^1.0.0",
+    "@pierre/diffs": "^1.7.3",
+    "@pierre/trees": "^1.2.0",
     "marked": "^15.0.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
-    "typescript": "^5.8.0"
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
   }
 }
