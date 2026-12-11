@@ -45,6 +45,8 @@ type Op struct {
 const (
 	CollApp         = "app"
 	CollCurrent     = "current"
+	CollComposer    = "composer"
+	CollProjects    = "projects"
 	CollSessions    = "sessions"
 	CollItems       = "items"
 	CollPermissions = "permissions"

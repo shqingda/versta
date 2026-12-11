@@ -388,7 +388,9 @@ type Retry struct {
 
 // Approval asks the user to allow a tool call.
 type Approval struct {
-	ID      string          `json:"id"`
+	ID string `json:"id"`
+	// CallID is the tool call it asks about.
+	CallID  string          `json:"callId,omitempty"`
 	Tool    string          `json:"tool"`
 	Args    json.RawMessage `json:"args"`
 	Kind    string          `json:"kind"` // read, write, exec

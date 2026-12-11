@@ -17,25 +17,30 @@ export interface State {
   rev: number;
   app: View["app"];
   current: View["current"];
+  composer: View["composer"];
   sessions: Collection<View["sessions"][number]>;
+  projects: Collection<View["projects"][number]>;
   items: Collection<View["items"][number]>;
   permissions: Collection<View["permissions"][number]>;
 }
 
-type CollName = "sessions" | "items" | "permissions";
-type SingleName = "app" | "current";
+type CollName = "sessions" | "projects" | "items" | "permissions";
+type SingleName = "app" | "current" | "composer";
 
-const collNames: readonly string[] = ["sessions", "items", "permissions"];
+const collNames: readonly string[] = ["sessions", "projects", "items", "permissions"];
 
-function collection<T extends { id: string }>(list: T[] | null | undefined): Collection<T> {
+/** collection keys a list by the ID Go gives its members (key() in Go). */
+function collection<T>(list: T[] | null | undefined, key: (it: T) => string): Collection<T> {
   const byId: Record<string, T> = {};
   const order: string[] = [];
   for (const it of list ?? []) {
-    byId[it.id] = it;
-    order.push(it.id);
+    byId[key(it)] = it;
+    order.push(key(it));
   }
   return { order, byId };
 }
+
+const byId = <T extends { id: string }>(it: T) => it.id;
 
 /** fromView makes the page's state of a whole view, from Versta.snapshot. */
 export function fromView(v: View): State {
@@ -43,9 +48,11 @@ export function fromView(v: View): State {
     rev: v.rev,
     app: v.app,
     current: v.current,
-    sessions: collection(v.sessions),
-    items: collection(v.items),
-    permissions: collection(v.permissions),
+    composer: v.composer,
+    sessions: collection(v.sessions, byId),
+    projects: collection(v.projects, (p) => p.cwd),
+    items: collection(v.items, byId),
+    permissions: collection(v.permissions, byId),
   };
 }
 

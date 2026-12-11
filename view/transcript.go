@@ -1,0 +1,468 @@
+package view
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
+)
+
+// tool is how the transcript names a tool: the verb of its row, and its
+// ACP kind.
+type tool struct {
+	verb func() string
+	kind ToolKind
+}
+
+var tools = map[string]tool{
+	"read_file":   {locales.ToolRead, KindRead},
+	"write_file":  {locales.ToolWrite, KindEdit},
+	"edit_file":   {locales.ToolEdit, KindEdit},
+	"list_dir":    {locales.ToolList, KindSearch},
+	"search":      {locales.ToolSearch, KindSearch},
+	"shell":       {locales.ToolRun, KindExecute},
+	"git_status":  {func() string { return "git status" }, KindRead},
+	"git_diff":    {func() string { return "git diff" }, KindRead},
+	"skill":       {locales.ToolSkill, KindOther},
+	"web_fetch":   {locales.ToolWebFetch, KindFetch},
+	"web_search":  {locales.ToolWebSearch, KindFetch},
+	"memory":      {locales.ToolMemory, KindOther},
+	"diagnostics": {locales.ToolDiagnostics, KindRead},
+	"lsp":         {locales.ToolLsp, KindRead},
+	"preview":     {locales.ToolPreview, KindFetch},
+	"browser":     {locales.Browser, KindFetch},
+	"computer":    {locales.ComputerUse, KindOther},
+	"update_plan": {locales.ToolPlan, KindThink},
+	"ask_user":    {locales.ToolAsk, KindOther},
+	"task":        {locales.ToolTask, KindOther},
+	"run_tasks":   {locales.ToolTasks, KindOther},
+}
+
+// toolVerb names a tool for a row: its verb, or an MCP tool's server and
+// name.
+func toolVerb(name string) string {
+	if t, ok := tools[name]; ok {
+		return t.verb()
+	}
+	if server, tool, ok := mcpTool(name); ok {
+		return server + " · " + tool
+	}
+	return name
+}
+
+func mcpTool(name string) (server, tool string, ok bool) {
+	rest, ok := strings.CutPrefix(name, "mcp__")
+	if !ok {
+		return "", "", false
+	}
+	return strings.Cut(rest, "__")
+}
+
+// browsing are the tools that only look around: runs of them fold into
+// one line.
+var browsing = map[string]bool{"read_file": true, "list_dir": true, "search": true, "git_status": true, "git_diff": true}
+
+func browse(e *client.Entry) bool {
+	return e.Role == client.Tool && e.Done && !e.Failed && browsing[e.Text]
+}
+
+// transcript builds the items of the open session: a finished turn's steps
+// fold into one line, runs of two or more finished browsing steps fold, and
+// a step waiting on an approval shows only as the permission request.
+type transcript struct {
+	s      *Store
+	c      *client.Client
+	detail string // the settings' transcript detail: "", "thinking" or "all"
+	asked  map[*client.Entry]bool
+	out    []Item
+}
+
+func (s *Store) items() []Item {
+	c := s.c
+	t := &transcript{s: s, c: c, out: []Item{}}
+	if c.Settings != nil {
+		t.detail = c.Settings.Detail
+	}
+	t.asked = askedSteps(c)
+	if c.Older {
+		t.out = append(t.out, Item{ID: "older", Kind: ItemOlder})
+	}
+	es := c.Entries
+	for i := 0; i < len(es); {
+		e := es[i]
+		if tn := e.Turn; e.Role == client.User && tn >= 0 && tn < len(c.Turns) && c.Turns[tn].Done {
+			j := i + 1
+			for j < len(es) && es[j].Turn == tn && es[j].Role != client.User {
+				j++
+			}
+			t.add(t.entry(e, ""))
+			t.finished(es[i+1:j], tn)
+			i = j
+			continue
+		}
+		i = t.row(es, i, "")
+	}
+	return t.out
+}
+
+// askedSteps are the tool calls that wait on an approval.
+func askedSteps(c *client.Client) map[*client.Entry]bool {
+	if len(c.Approvals) == 0 {
+		return nil
+	}
+	asked := make(map[*client.Entry]bool, len(c.Approvals))
+	for _, ap := range c.Approvals {
+		for i := len(c.Entries) - 1; i >= 0; i-- {
+			e := c.Entries[i]
+			if e.Role != client.Tool || e.Done || asked[e] {
+				continue
+			}
+			if ap.CallID != "" && e.CallID == ap.CallID ||
+				ap.CallID == "" && e.Text == ap.Tool && (len(e.Args) == 0 || compact(e.Args) == compact(ap.Args)) {
+				asked[e] = true
+				break
+			}
+		}
+	}
+	return asked
+}
+
+func (t *transcript) add(it Item) { t.out = append(t.out, it) }
+
+// row adds the row that starts at es[i], a fold of browsing steps or an
+// entry, in the fold parent, and returns the index after it.
+func (t *transcript) row(es []*client.Entry, i int, parent string) int {
+	if t.asked[es[i]] {
+		return i + 1
+	}
+	j := i
+	for j < len(es) && browse(es[j]) {
+		j++
+	}
+	if j-i >= 2 && t.detail != "all" {
+		steps := es[i:j]
+		id := "fold:" + steps[0].CallID
+		t.add(Item{ID: id, Kind: ItemFold, Text: browseSummary(steps), Parent: parent})
+		for _, e := range steps {
+			t.add(t.entry(e, id))
+		}
+		return j
+	}
+	t.add(t.entry(es[i], parent))
+	return i + 1
+}
+
+// browseSummary is a run of browsing steps as one line: "浏览了 4 个文件，
+// 搜索 1 次".
+func browseSummary(steps []*client.Entry) string {
+	count := map[string]int{}
+	for _, e := range steps {
+		count[e.Text]++
+	}
+	var parts []string
+	add := func(n int, say func(int) string) {
+		if n > 0 {
+			parts = append(parts, say(n))
+		}
+	}
+	add(count["read_file"], locales.BrowsedFiles)
+	add(count["list_dir"], locales.ListedDirs)
+	add(count["search"], locales.SearchedTimes)
+	add(count["git_status"]+count["git_diff"], locales.GitLooks)
+	return strings.Join(parts, locales.ClauseSeparator())
+}
+
+// finished adds the rows of a finished turn after its prompt: the steps
+// folded, the last thing it said, the notes after it, and what it changed.
+func (t *transcript) finished(body []*client.Entry, tn int) {
+	tail := len(body)
+	for tail > 0 && body[tail-1].Role == client.Notice {
+		tail--
+	}
+	last := -1
+	if tail > 0 && body[tail-1].Role == client.Assistant {
+		last = tail - 1
+	}
+	work := body[:tail]
+	if last >= 0 {
+		work = body[:last]
+	}
+	turn := t.c.Turns[tn]
+	if t.detail == "" && slices.ContainsFunc(work, func(e *client.Entry) bool { return e.Role == client.Tool }) {
+		id := fmt.Sprintf("work:%d", work[0].Key)
+		label := locales.Worked()
+		if !turn.Start.IsZero() && !turn.End.IsZero() {
+			label += " " + span(turn.End.Sub(turn.Start))
+		}
+		t.add(Item{ID: id, Kind: ItemFold, Text: label, Detail: workDetail(work), TurnSeq: turn.Seq})
+		for i := 0; i < len(work); {
+			i = t.row(work, i, id)
+		}
+	} else {
+		for i := 0; i < len(work); {
+			i = t.row(work, i, "")
+		}
+	}
+	if last >= 0 {
+		t.add(t.entry(body[last], ""))
+	}
+	for _, e := range body[tail:] {
+		t.add(t.entry(e, ""))
+	}
+	if sum := t.summary(turn); sum != nil {
+		t.add(Item{ID: fmt.Sprintf("sum:%d", turn.Seq), Kind: ItemTurnSummary, TurnSeq: turn.Seq, Summary: sum})
+	}
+}
+
+// workDetail sums up a turn's steps: "2 个文件 · 3 条命令".
+func workDetail(steps []*client.Entry) string {
+	files, runs := map[string]bool{}, 0
+	for _, e := range steps {
+		switch {
+		case e.Role != client.Tool || e.Failed:
+		case e.Text == "edit_file" || e.Text == "write_file":
+			files[e.Detail] = true
+		case e.Text == "shell":
+			runs++
+		}
+	}
+	var parts []string
+	if len(files) > 0 {
+		parts = append(parts, locales.TurnFilesEdited(len(files)))
+	}
+	if runs > 0 {
+		parts = append(parts, locales.TurnCommandsRan(runs))
+	}
+	return strings.Join(parts, " · ")
+}
+
+// summary is what a finished turn changed, nil when it changed nothing.
+func (t *transcript) summary(turn client.Turn) *TurnSummary {
+	if turn.Seq == 0 {
+		return nil
+	}
+	for _, ch := range t.c.Changes.Turns {
+		if ch.TurnSeq != turn.Seq || len(ch.Files) == 0 {
+			continue
+		}
+		sum := &TurnSummary{Files: len(ch.Files), Reverted: t.c.Changes.Reverted[ch.TurnSeq]}
+		for _, f := range ch.Files {
+			sum.Added += f.Added
+			sum.Removed += f.Removed
+		}
+		sum.Text = locales.ChangedFiles(sum.Files)
+		if sum.Reverted {
+			sum.Text = locales.UndidFiles(sum.Files)
+		}
+		if !turn.Start.IsZero() && !turn.End.IsZero() {
+			sum.Took = span(turn.End.Sub(turn.Start))
+		}
+		sum.Cost = t.s.turnCost(turn.Usage)
+		return sum
+	}
+	return nil
+}
+
+// entry is the item of an entry, shown in the fold parent.
+func (t *transcript) entry(e *client.Entry, parent string) Item {
+	it := Item{ID: "e" + strconv.Itoa(e.Key), Parent: parent}
+	switch e.Role {
+	case client.User:
+		it.Kind, it.Text, it.Images = ItemUserMessage, e.Text, len(e.Images)
+		if e.Turn >= 0 && e.Turn < len(t.c.Turns) {
+			it.TurnSeq = t.c.Turns[e.Turn].Seq
+		}
+	case client.Assistant:
+		it.Kind, it.Text, it.Streaming = ItemAgentMessage, e.Text, !e.Done
+	case client.Thinking:
+		it.Kind, it.Text, it.Streaming = ItemAgentThought, e.Text, !e.Done
+		if e.Took > 0 {
+			it.Detail = span(e.Took)
+		}
+	case client.Notice:
+		it.Kind, it.Text = ItemNotice, e.Text
+		switch e.Note {
+		case "fail":
+			it.Tone = ToneBad
+		case "stop", "limit", "fallback", "retry":
+			it.Tone = ToneWarn
+		}
+	case client.Tool:
+		it.Kind = ItemToolCall
+		if e.CallID != "" {
+			it.ID = "t:" + e.CallID
+		}
+		it.Tool = toolCall(e)
+	}
+	return it
+}
+
+// toolCall is a tool call's row and what it produced.
+func toolCall(e *client.Entry) *ToolCall {
+	tc := &ToolCall{
+		ToolCallID: e.CallID,
+		Name:       e.Text,
+		Kind:       KindOther,
+		Title:      toolVerb(e.Text),
+		Target:     e.Detail,
+		Content:    []ToolContent{},
+		Steps:      e.Steps,
+	}
+	if t, ok := tools[e.Text]; ok {
+		tc.Kind = t.kind
+	}
+	switch {
+	case !e.Done:
+		tc.Status = ToolInProgress
+	case e.Skipped:
+		tc.Status, tc.Result = ToolCancelled, locales.Skipped()
+	case e.Failed:
+		tc.Status, tc.ResultTone = ToolFailed, ToneBad
+	default:
+		tc.Status = ToolCompleted
+	}
+	if !e.Done || e.Skipped {
+		return tc
+	}
+	if d := editDiff(e); d != nil {
+		tc.Content = append(tc.Content, ToolContent{Type: "diff", Diff: d})
+		tc.Locations = []Location{{Path: d.Path}}
+		tc.Result = fmt.Sprintf("+%d −%d", d.Added, d.Removed)
+		return tc
+	}
+	if e.Output == "" {
+		return tc
+	}
+	out := clip(e.Output, 40)
+	switch {
+	case e.Text == "shell":
+		tc.Content = append(tc.Content, ToolContent{Type: "terminal", Text: out})
+	default:
+		tc.Content = append(tc.Content, ToolContent{Type: "content", Text: out})
+	}
+	if e.Failed {
+		tc.Result = locales.Failed()
+	}
+	return tc
+}
+
+// clip keeps the first n lines of s, saying how many more there were.
+func clip(s string, n int) string {
+	lines := strings.Split(s, "\n")
+	if len(lines) <= n {
+		return s
+	}
+	return strings.Join(lines[:n], "\n") + "\n" + locales.MoreLines(len(lines)-n)
+}
+
+// editDiff is the change a finished edit_file or write_file made, nil for
+// other calls and for edits whose output does not say they went as asked.
+func editDiff(e *client.Entry) *FileDiff {
+	if e.Failed || (e.Text != "edit_file" && e.Text != "write_file") {
+		return nil
+	}
+	var args struct {
+		Path       string
+		OldText    *string `json:"old_text"`
+		NewText    *string `json:"new_text"`
+		Content    *string
+		ReplaceAll bool `json:"replace_all"`
+	}
+	if json.Unmarshal(e.Args, &args) != nil || args.Path == "" {
+		return nil
+	}
+	if e.Text == "write_file" {
+		if args.Content == nil {
+			return nil
+		}
+		suffix := fmt.Sprintf(" %s (%d lines)", args.Path, strings.Count(*args.Content, "\n")+1)
+		if e.Output != "Created"+suffix && e.Output != "Wrote"+suffix {
+			return nil
+		}
+		d := textDiff(args.Path, "", *args.Content, 1)
+		d.Operation, d.Note = "add", locales.NewFile()
+		return d
+	}
+	if args.OldText == nil || *args.OldText == "" || args.NewText == nil {
+		return nil
+	}
+	n, line := editReplacements(e.Output, args.Path)
+	if n != 1 && (n <= 1 || !args.ReplaceAll) {
+		return nil
+	}
+	d := textDiff(args.Path, *args.OldText, *args.NewText, max(line, 1))
+	if n > 1 {
+		d.Note = locales.ReplacedTimes(n)
+	}
+	return d
+}
+
+// editReplacements reads edit_file's output: how many places it changed
+// and, for one, the line the change starts at (0 when it does not say).
+func editReplacements(output, path string) (n, line int) {
+	rest, ok := strings.CutPrefix(output, "Edited "+path+" (")
+	if !ok {
+		return 0, 0
+	}
+	if _, err := fmt.Sscanf(rest, "%d replacement", &n); err != nil || n < 1 {
+		return 0, 0
+	}
+	switch {
+	case n != 1 && rest == fmt.Sprintf("%d replacements)", n):
+	case n == 1 && rest == "1 replacement)":
+	case n == 1:
+		if _, err := fmt.Sscanf(rest, "1 replacement at line %d)", &line); err != nil || line < 1 || rest != fmt.Sprintf("1 replacement at line %d)", line) {
+			return 0, 0
+		}
+	default:
+		return 0, 0
+	}
+	return n, line
+}
+
+// span says how long something took: "38 秒", "2 分 5 秒".
+func span(d time.Duration) string {
+	s := int(d.Round(time.Second).Seconds())
+	switch {
+	case s < 60:
+		return locales.DurationSeconds(max(s, 1))
+	case s < 3600 && s%60 == 0:
+		return locales.DurationMinutes(s / 60)
+	case s < 3600:
+		return locales.DurationMinutesSeconds(s/60, s%60)
+	}
+	return locales.DurationHoursMinutes(s/3600, s%3600/60)
+}
+
+func compact(raw json.RawMessage) string {
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return string(raw)
+	}
+	b, _ := json.MarshalIndent(v, "", "  ")
+	return string(b)
+}
+
+// changeTotals sums up the files the session's turns changed.
+func changeTotals(turns []proto.ChangeTurn) *ChangeSummary {
+	files := map[string]bool{}
+	sum := &ChangeSummary{}
+	for _, t := range turns {
+		for _, f := range t.Files {
+			files[f.Path] = true
+			sum.Added += f.Added
+			sum.Removed += f.Removed
+		}
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	sum.Files = len(files)
+	return sum
+}

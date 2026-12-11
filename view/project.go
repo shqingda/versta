@@ -2,7 +2,11 @@ package view
 
 import (
 	"path/filepath"
+	"slices"
+	"strings"
+	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
@@ -14,24 +18,26 @@ func (s *Store) project() View {
 	v := View{
 		App:         s.appView(),
 		Sessions:    s.sessionRows(),
+		Projects:    s.projectRows(),
 		Items:       []Item{},
-		Permissions: []PermissionRequest{},
+		Permissions: s.permissions(),
+		Composer:    s.composer(),
+	}
+	for _, r := range v.Sessions {
+		if r.Group == GroupWaiting {
+			v.App.Waiting++
+		}
 	}
 	if cur := c.Current; cur != nil {
-		v.Current = &CurrentView{
-			ID:      cur.ID,
-			Title:   sessionTitle(*cur),
-			Project: projectName(cur.Cwd),
-			Cwd:     cur.Cwd,
-			State:   s.currentState(),
-		}
+		v.Current = s.current(*cur)
+		v.Items = s.items()
 	}
 	return v
 }
 
 func (s *Store) appView() AppView {
 	c := s.c
-	a := AppView{Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err}
+	a := AppView{Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived}
 	switch c.Phase {
 	case client.Starting, client.Handshaking:
 		a.Connection = ConnStarting
@@ -45,7 +51,41 @@ func (s *Store) appView() AppView {
 	if a.Error == "" {
 		a.Error = c.Err
 	}
+	if len(c.Accounts) > 0 {
+		a.Account = c.Accounts[0].Name
+	}
 	return a
+}
+
+func (s *Store) current(cur proto.Session) *CurrentView {
+	c := s.c
+	v := &CurrentView{
+		ID:       cur.ID,
+		Title:    sessionTitle(cur),
+		Project:  projectName(cur.Cwd),
+		Cwd:      cur.Cwd,
+		State:    s.currentState(),
+		Model:    cur.Model,
+		Mode:     cur.Mode,
+		Effort:   cur.Effort,
+		Older:    c.Older,
+		Pinned:   cur.Pinned,
+		Archived: cur.Archived,
+		Changes:  changeTotals(c.Changes.Turns),
+	}
+	v.Subtitle = v.Project
+	if b := c.Workspace.Branch; b != "" {
+		v.Subtitle += " · " + b
+	}
+	if m, ok := s.modelInfo(); ok {
+		if m.Name != "" {
+			v.Model = m.Name
+		}
+		if m.Context > 0 && c.LastInput > 0 {
+			v.Context = min(float64(c.LastInput)/float64(m.Context), 1)
+		}
+	}
+	return v
 }
 
 // currentState is how the open session's turn stands.
@@ -74,10 +114,18 @@ func (s *Store) mark(x proto.Session) string {
 	return ""
 }
 
+// sessionRows are the sidebar's sessions in the order shown: those waiting
+// on the user, those running, then the rest, pinned first, newest first.
+// Archived sessions show only when asked for, and the project filter
+// keeps one project's.
 func (s *Store) sessionRows() []SessionRow {
 	c := s.c
+	now := s.now()
 	rows := make([]SessionRow, 0, len(c.Sessions))
 	for _, x := range c.Sessions {
+		if x.Archived && !s.showArchived || s.filter != "" && x.Cwd != s.filter {
+			continue
+		}
 		r := SessionRow{
 			ID:       x.ID,
 			Title:    sessionTitle(x),
@@ -88,10 +136,15 @@ func (s *Store) sessionRows() []SessionRow {
 			Pinned:   x.Pinned,
 			Archived: x.Archived,
 			Selected: c.Current != nil && c.Current.ID == x.ID,
+			Ago:      ago(now, x.Updated),
 		}
 		switch s.mark(x) {
 		case "wait":
 			r.State, r.Group = StateRequiresAction, GroupWaiting
+			r.Waiting = locales.NeedsApproval()
+			if r.Selected {
+				r.Waiting = waitingFor(c.Approvals)
+			}
 		case "run":
 			r.State, r.Group = StateRunning, GroupRunning
 		case "unread":
@@ -101,7 +154,101 @@ func (s *Store) sessionRows() []SessionRow {
 		}
 		rows = append(rows, r)
 	}
+	rank := func(r SessionRow) int {
+		switch {
+		case r.Group == GroupWaiting:
+			return 0
+		case r.Group == GroupRunning:
+			return 1
+		case r.Pinned:
+			return 2
+		}
+		return 3
+	}
+	slices.SortStableFunc(rows, func(a, b SessionRow) int { return rank(a) - rank(b) })
 	return rows
+}
+
+// projectRows are the folders of the sessions, for the sidebar's filter,
+// in the order first seen (newest session first).
+func (s *Store) projectRows() []ProjectRow {
+	var rows []ProjectRow
+	at := map[string]int{}
+	for _, x := range s.c.Sessions {
+		if x.Cwd == "" || x.Archived && !s.showArchived {
+			continue
+		}
+		i, ok := at[x.Cwd]
+		if !ok {
+			i = len(rows)
+			at[x.Cwd] = i
+			rows = append(rows, ProjectRow{Name: projectName(x.Cwd), Cwd: x.Cwd, Selected: x.Cwd == s.filter})
+		}
+		rows[i].Sessions++
+	}
+	if rows == nil {
+		rows = []ProjectRow{}
+	}
+	return rows
+}
+
+// composer is what the composer holds and offers.
+func (s *Store) composer() ComposerView {
+	c := s.c
+	v := ComposerView{Queued: []QueuedPrompt{}, Commands: s.commands()}
+	if c.Current == nil {
+		v.Placeholder = locales.ComposerPlaceholder()
+		v.CanSend = c.Phase == client.Ready
+		return v
+	}
+	v.Draft, v.DraftFor = c.Draft, c.Current.ID
+	v.Busy = c.Busy
+	v.CanSend = c.Phase == client.Ready
+	for _, q := range c.Queued {
+		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: q.Text})
+	}
+	if !c.Busy && len(c.Approvals) == 0 {
+		v.Suggestion = strings.TrimSpace(c.Suggestion)
+	}
+	switch {
+	case len(c.Approvals) > 0 && c.Approvals[0].Kind == "question":
+		v.Placeholder = locales.ComposerAnswerPlaceholder()
+	case len(c.Approvals) > 0:
+		v.Placeholder = locales.ComposerDenyPlaceholder()
+	case c.Busy:
+		v.Placeholder = locales.ComposerQueuePlaceholder()
+	case v.Suggestion != "":
+		v.Placeholder = v.Suggestion
+	default:
+		v.Placeholder = locales.ComposerPlaceholder()
+	}
+	return v
+}
+
+// ago says how long ago t was, for a sidebar row: "刚刚", "3 分", "周二".
+func ago(now, t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	d := now.Sub(t)
+	y1, m1, d1 := now.Date()
+	y2, m2, d2 := t.Date()
+	sameDay := y1 == y2 && m1 == m2 && d1 == d2
+	switch {
+	case d < time.Minute:
+		return locales.JustNow()
+	case d < time.Hour:
+		return locales.AgoMinutes(int(d.Minutes()))
+	case sameDay:
+		return locales.AgoHours(int(d.Hours()))
+	case now.AddDate(0, 0, -1).Day() == d2 && d < 48*time.Hour:
+		return locales.Yesterday()
+	case d < 6*24*time.Hour:
+		return i18n.Weekdays(i18n.Locale(), i18n.Abbreviated, true)[t.Weekday()]
+	case y1 == y2:
+		return i18n.Months(i18n.Locale(), i18n.Abbreviated, true)[m2-1]
+	}
+	return locales.YearOnly(y2)
 }
 
 func sessionTitle(x proto.Session) string {

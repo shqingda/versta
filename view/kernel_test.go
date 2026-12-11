@@ -1,0 +1,334 @@
+package view
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/shqingda/versta/kernel/rpc"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/locales"
+)
+
+// mirror keeps a copy of the view from patches alone, as the page does.
+type mirror struct {
+	mu      sync.Mutex
+	rev     int64
+	singles map[string]json.RawMessage
+	colls   map[string]*mirrorColl
+	appends int
+	gap     bool
+}
+
+type mirrorColl struct {
+	order []string
+	byID  map[string]map[string]any
+}
+
+func newMirror() *mirror {
+	return &mirror{singles: map[string]json.RawMessage{}, colls: map[string]*mirrorColl{}}
+}
+
+func (m *mirror) coll(name string) *mirrorColl {
+	c := m.colls[name]
+	if c == nil {
+		c = &mirrorColl{byID: map[string]map[string]any{}}
+		m.colls[name] = c
+	}
+	return c
+}
+
+func (m *mirror) apply(p Patch) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if p.Rev != m.rev+1 {
+		m.gap = true
+	}
+	m.rev = p.Rev
+	// The page sees the patch as JSON.
+	b, _ := json.Marshal(p)
+	var raw struct {
+		Ops []struct {
+			Op    OpKind          `json:"op"`
+			Coll  string          `json:"coll"`
+			ID    string          `json:"id"`
+			Field string          `json:"field"`
+			Value json.RawMessage `json:"value"`
+		} `json:"ops"`
+	}
+	json.Unmarshal(b, &raw)
+	for _, op := range raw.Ops {
+		switch op.Op {
+		case OpSet:
+			m.singles[op.Coll] = op.Value
+		case OpUpsert:
+			var v map[string]any
+			json.Unmarshal(op.Value, &v)
+			c := m.coll(op.Coll)
+			if _, ok := c.byID[op.ID]; !ok {
+				c.order = append(c.order, op.ID)
+			}
+			c.byID[op.ID] = v
+		case OpRemove:
+			c := m.coll(op.Coll)
+			delete(c.byID, op.ID)
+			for i, id := range c.order {
+				if id == op.ID {
+					c.order = append(c.order[:i], c.order[i+1:]...)
+					break
+				}
+			}
+		case OpAppend:
+			var s string
+			json.Unmarshal(op.Value, &s)
+			it := m.coll(op.Coll).byID[op.ID]
+			old, _ := it[op.Field].(string)
+			it[op.Field] = old + s
+			m.appends++
+		case OpOrder:
+			var ids []string
+			json.Unmarshal(op.Value, &ids)
+			m.coll(op.Coll).order = ids
+		}
+	}
+}
+
+// items is the mirror's items as JSON, in order.
+func (m *mirror) json(coll string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c := m.coll(coll)
+	out := make([]map[string]any, 0, len(c.order))
+	for _, id := range c.order {
+		out = append(out, c.byID[id])
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
+}
+
+func asJSON(v any) string {
+	b, _ := json.Marshal(v)
+	// Through a map, as the mirror holds it, so that key order matches.
+	var x any
+	json.Unmarshal(b, &x)
+	b, _ = json.Marshal(x)
+	return string(b)
+}
+
+// harness runs a store against a kernel with a scripted model.
+type harness struct {
+	t *testing.T
+	s *Store
+	v *Versta
+	m *mirror
+}
+
+func start(t *testing.T, dir string, script *llm.Script) *harness {
+	t.Helper()
+	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr := session.New(st, func(string) (llm.Provider, error) { return script, nil })
+	mgr.Defaults = func() (string, string) { return "script", "script" }
+	m := newMirror()
+	s := NewStore(dir, nil, m.apply)
+	ctx, cancel := context.WithCancel(context.Background())
+	cr, cw := io.Pipe()
+	fr, fw := io.Pipe()
+	srv := &rpc.Server{Sessions: mgr}
+	done := make(chan struct{}, 2)
+	go func() { srv.Serve(ctx, cr, fw); fw.Close(); done <- struct{}{} }()
+	go func() { s.Run(ctx, cw, fr); done <- struct{}{} }()
+	t.Cleanup(func() {
+		cancel()
+		cw.Close()
+		cr.Close()
+		<-done
+		<-done
+		mgr.Close()
+		st.Close()
+	})
+	return &harness{t: t, s: s, v: NewService(s), m: m}
+}
+
+// until waits for the view to meet cond.
+func (h *harness) until(what string, cond func(View) bool) View {
+	h.t.Helper()
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		v := h.v.Snapshot()
+		if cond(v) {
+			return v
+		}
+		if time.Now().After(deadline) {
+			b, _ := json.MarshalIndent(v, "", "  ")
+			h.t.Fatalf("waiting for %s:\n%s", what, b)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func itemByID(v View, id string) *Item {
+	for i := range v.Items {
+		if v.Items[i].ID == id {
+			return &v.Items[i]
+		}
+	}
+	return nil
+}
+
+func TestSessionThroughTheView(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("todo: ship\n"), 0o644)
+	reply := "Marked it done: the note now says it shipped, and nothing else changed."
+	script := &llm.Script{Delay: 15 * time.Millisecond, Turns: []llm.Turn{
+		{Text: "Let me look.", Calls: []llm.ToolCall{llm.Call("c1", "read_file", map[string]string{"path": "notes.txt"})}},
+		{Calls: []llm.ToolCall{llm.Call("c2", "write_file", map[string]string{"path": "notes.txt", "content": "done: ship\n"})}},
+		{Text: reply},
+	}}
+	h := start(t, dir, script)
+
+	v := h.until("a session", func(v View) bool { return v.App.Connection == ConnReady && v.Current != nil })
+	id := v.Current.ID
+	if v.Current.Cwd != dir || v.Current.State != StateIdle || v.Current.Mode != "ask" {
+		t.Fatalf("%+v", v.Current)
+	}
+
+	// The prompt does not hold the turn: it returns once the kernel has it.
+	began := time.Now()
+	if err := h.v.Submit(id, "mark the todo done"); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(began); d > 2*time.Second {
+		t.Fatalf("Submit took %s", d)
+	}
+
+	v = h.until("the permission request", func(v View) bool { return len(v.Permissions) == 1 })
+	p := v.Permissions[0]
+	if p.SessionID != id || p.Subject.Type != "tool_call" || p.Subject.ToolCallID != "c2" || p.Title == "" {
+		t.Errorf("%+v", p)
+	}
+	if p.Diff == nil || p.Diff.Path != "notes.txt" || p.Diff.Operation != "add" || p.Diff.Added != 1 {
+		t.Errorf("diff %+v", p.Diff)
+	}
+	var opts []string
+	for _, o := range p.Options {
+		opts = append(opts, o.OptionID+":"+string(o.Kind))
+	}
+	if got := strings.Join(opts, " "); !strings.HasPrefix(got, "allow:allow_once") || !strings.HasSuffix(got, "reject:reject_once") {
+		t.Errorf("options %s", got)
+	}
+	if v.Current.State != StateRequiresAction {
+		t.Errorf("state %s", v.Current.State)
+	}
+	if itemByID(v, "t:c2") != nil {
+		t.Error("the step waiting on the request shows as a row too")
+	}
+	if it := itemByID(v, "t:c1"); it == nil || it.Tool.Status != ToolCompleted || it.Tool.Kind != KindRead || it.Tool.Target != "notes.txt" {
+		t.Errorf("read row %+v", it)
+	}
+	if rows := v.Sessions; len(rows) == 0 || rows[0].ID != id || rows[0].Group != GroupWaiting {
+		t.Errorf("sidebar %+v", rows)
+	}
+
+	if err := h.v.RespondPermission(p.ID, "nope", "", ""); err == nil {
+		t.Error("an unknown option was taken")
+	}
+	if err := h.v.RespondPermission(p.ID, optAllow, "", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	v = h.until("the turn's end", func(v View) bool {
+		return v.Current.State == StateIdle && len(v.Permissions) == 0 && slicesHas(v.Items, func(it Item) bool { return it.Kind == ItemAgentMessage && it.Text == reply && !it.Streaming })
+	})
+	if b, _ := os.ReadFile(filepath.Join(dir, "notes.txt")); string(b) != "done: ship\n" {
+		t.Errorf("%q", b)
+	}
+	// The finished turn folds its steps under one line.
+	var fold *Item
+	for i := range v.Items {
+		if v.Items[i].Kind == ItemFold && strings.HasPrefix(v.Items[i].ID, "work:") {
+			fold = &v.Items[i]
+		}
+	}
+	if fold == nil {
+		t.Fatalf("no work fold in %+v", v.Items)
+	}
+	w := itemByID(v, "t:c2")
+	if w == nil || w.Parent != fold.ID || w.Tool.Status != ToolCompleted || len(w.Tool.Content) != 1 || w.Tool.Content[0].Diff == nil {
+		t.Errorf("write row %+v", w)
+	}
+	if last := v.Items[len(v.Items)-1]; last.Kind != ItemAgentMessage && last.Kind != ItemTurnSummary {
+		t.Errorf("last item %+v", last)
+	}
+
+	// The page's copy, built from patches alone, is the view.
+	h.v.Snapshot()
+	if h.m.gap {
+		t.Error("the revisions have a gap")
+	}
+	if h.m.appends == 0 {
+		t.Error("streamed text came whole, not appended")
+	}
+	if got, want := h.m.json(CollItems), asJSON(v.Items); got != want {
+		t.Errorf("items from patches\n got %s\nwant %s", got, want)
+	}
+	if got, want := h.m.json(CollSessions), asJSON(v.Sessions); got != want {
+		t.Errorf("sessions from patches\n got %s\nwant %s", got, want)
+	}
+	if got, want := string(h.m.singles[CollCurrent]), asJSON(v.Current); asJSON(json.RawMessage(got)) != want {
+		t.Errorf("current from patches\n got %s\nwant %s", got, want)
+	}
+}
+
+func TestQuestionAndSubmitRouting(t *testing.T) {
+	dir := t.TempDir()
+	script := &llm.Script{Turns: []llm.Turn{
+		{Calls: []llm.ToolCall{llm.Call("q1", "ask_user", map[string]any{"question": "Which?", "options": []string{"Red", "Blue"}})}},
+		{Text: "Blue it is."},
+	}}
+	h := start(t, dir, script)
+	v := h.until("a session", func(v View) bool { return v.App.Connection == ConnReady && v.Current != nil })
+	id := v.Current.ID
+	if err := h.v.Submit(id, "pick a color"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the question", func(v View) bool { return len(v.Permissions) == 1 })
+	q := v.Permissions[0]
+	if q.Question != "Which?" || len(q.Options) != 2 || q.Options[1].Name != "Blue" {
+		t.Fatalf("%+v", q)
+	}
+	if v.Composer.Placeholder == "" || v.Composer.Placeholder == locales.ComposerPlaceholder() {
+		t.Errorf("placeholder %q", v.Composer.Placeholder)
+	}
+	if err := h.v.AnswerQuestion(q.ID, "1", ""); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the answer", func(v View) bool {
+		return v.Current.State == StateIdle && len(v.Permissions) == 0 && slicesHas(v.Items, func(it Item) bool { return it.Text == "Blue it is." })
+	})
+	if got := script.Requests[len(script.Requests)-1]; !bytes.Contains(must(json.Marshal(got.Messages)), []byte("Blue")) {
+		t.Error("the answer did not reach the model")
+	}
+}
+
+func must(b []byte, _ error) []byte { return b }
+
+func slicesHas(items []Item, f func(Item) bool) bool {
+	for _, it := range items {
+		if f(it) {
+			return true
+		}
+	}
+	return false
+}

@@ -17,7 +17,9 @@ type View struct {
 	Rev         int64               `json:"rev"`
 	App         AppView             `json:"app"`
 	Current     *CurrentView        `json:"current"`
+	Composer    ComposerView        `json:"composer"`
 	Sessions    []SessionRow        `json:"sessions"`
+	Projects    []ProjectRow        `json:"projects"`
 	Items       []Item              `json:"items"`
 	Permissions []PermissionRequest `json:"permissions"`
 }
@@ -41,6 +43,16 @@ type AppView struct {
 	Project string `json:"project"`
 	// Error is what went wrong with the user's last action, or the link.
 	Error string `json:"error,omitempty"`
+	// Filter is the project the sidebar shows, "" for all of them.
+	Filter string `json:"filter,omitempty"`
+	// ShowArchived lists archived sessions too.
+	ShowArchived bool `json:"showArchived,omitempty"`
+	// Waiting counts the sessions waiting on the user.
+	Waiting int `json:"waiting"`
+	// Account names who is signed in, for the sidebar's footer.
+	Account string `json:"account,omitempty"`
+	// Plan is the account's plan, "Pro".
+	Plan string `json:"plan,omitempty"`
 }
 
 // SessionState is how a session's turn stands, as ACP v2's state_update.
@@ -52,28 +64,6 @@ const (
 	StateRequiresAction SessionState = "requires_action"
 )
 
-// SessionRow is a session in the sidebar.
-type SessionRow struct {
-	ID      string       `json:"id"`
-	Title   string       `json:"title"`
-	Project string       `json:"project"`
-	Cwd     string       `json:"cwd"`
-	State   SessionState `json:"state"`
-	// Group is the sidebar section it is listed in.
-	Group SessionGroup `json:"group"`
-	// Waiting says what the session waits for, in its group "waiting".
-	Waiting  string `json:"waiting,omitempty"`
-	Unread   bool   `json:"unread,omitempty"`
-	Failed   bool   `json:"failed,omitempty"`
-	Pinned   bool   `json:"pinned,omitempty"`
-	Archived bool   `json:"archived,omitempty"`
-	Selected bool   `json:"selected,omitempty"`
-	// Ago is how long ago it last changed, for the row: "3 分钟".
-	Ago string `json:"ago"`
-}
-
-func (r SessionRow) key() string { return r.ID }
-
 // SessionGroup is a section of the sidebar.
 type SessionGroup string
 
@@ -83,6 +73,40 @@ const (
 	GroupRecent  SessionGroup = "recent"  // 最近
 )
 
+// SessionRow is a session in the sidebar, in the order shown: waiting,
+// then running, then recent by project.
+type SessionRow struct {
+	ID      string       `json:"id"`
+	Title   string       `json:"title"`
+	Project string       `json:"project"`
+	Cwd     string       `json:"cwd"`
+	State   SessionState `json:"state"`
+	// Group is the sidebar section it is listed in.
+	Group SessionGroup `json:"group"`
+	// Waiting says what the session waits for, in the group "waiting":
+	// "允许运行命令".
+	Waiting  string `json:"waiting,omitempty"`
+	Unread   bool   `json:"unread,omitempty"`
+	Failed   bool   `json:"failed,omitempty"`
+	Pinned   bool   `json:"pinned,omitempty"`
+	Archived bool   `json:"archived,omitempty"`
+	Selected bool   `json:"selected,omitempty"`
+	// Ago is how long ago it last changed, for the row: "3 分".
+	Ago string `json:"ago"`
+}
+
+func (r SessionRow) key() string { return r.ID }
+
+// ProjectRow is a project of the sidebar's filter.
+type ProjectRow struct {
+	Name     string `json:"name"`
+	Cwd      string `json:"cwd"`
+	Sessions int    `json:"sessions"`
+	Selected bool   `json:"selected,omitempty"`
+}
+
+func (r ProjectRow) key() string { return r.Cwd }
+
 // CurrentView is the session the window shows.
 type CurrentView struct {
 	ID      string       `json:"id"`
@@ -90,19 +114,68 @@ type CurrentView struct {
 	Project string       `json:"project"`
 	Cwd     string       `json:"cwd"`
 	State   SessionState `json:"state"`
+	// Subtitle is the line under the title: "calc · main", or "正在运行".
+	Subtitle string `json:"subtitle"`
+	// Model, Mode and Effort are the session's settings, as the pickers
+	// under the composer show them.
+	Model  string `json:"model"`
+	Mode   string `json:"mode"`
+	Effort string `json:"effort,omitempty"`
+	// Context is how full the model's context is, 0 to 1.
+	Context float64 `json:"context"`
+	// Older is there being earlier messages to load.
+	Older bool `json:"older,omitempty"`
+	// Pinned and Archived are the session's flags, for its menu.
+	Pinned   bool `json:"pinned,omitempty"`
+	Archived bool `json:"archived,omitempty"`
+	// Changes sum up what the session's turns changed.
+	Changes *ChangeSummary `json:"changes,omitempty"`
 }
 
-// Item is an entry of the transcript: a message, a tool call or a notice,
-// as ACP v2's session updates.
-type Item struct {
-	ID   string   `json:"id"`
-	Kind ItemKind `json:"kind"`
-	Text string   `json:"text,omitempty"`
+// ChangeSummary is what turns changed, for the change line and inspector.
+type ChangeSummary struct {
+	Files   int `json:"files"`
+	Added   int `json:"added"`
+	Removed int `json:"removed"`
 }
 
-func (it Item) key() string        { return it.ID }
-func (it Item) streamText() string { return it.Text }
-func (it Item) withoutText() any   { it.Text = ""; return it }
+// ComposerView is the state of the composer: what it holds and offers.
+type ComposerView struct {
+	// Draft is what was being written to the current session when it was
+	// last left.
+	Draft string `json:"draft"`
+	// DraftFor is the session Draft belongs to: the page takes it when it
+	// opens that session.
+	DraftFor string `json:"draftFor,omitempty"`
+	// Placeholder is the composer's hint, which says what sending does now.
+	Placeholder string `json:"placeholder"`
+	// CanSend is sending being possible now.
+	CanSend bool `json:"canSend"`
+	// Busy makes the send button stop the turn.
+	Busy bool `json:"busy"`
+	// Queued are prompts waiting for the turn to end.
+	Queued []QueuedPrompt `json:"queued"`
+	// Suggestion is a follow-up the composer offers.
+	Suggestion string `json:"suggestion,omitempty"`
+	// Commands are the / commands, best first.
+	Commands []SlashCommand `json:"commands"`
+}
+
+// QueuedPrompt is a prompt waiting for the turn to end.
+type QueuedPrompt struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+}
+
+// SlashCommand is a / command of the composer.
+type SlashCommand struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	// Args is a hint for what may follow the name.
+	Args string `json:"args,omitempty"`
+	// Page is a command the page carries out by opening part of itself.
+	Page bool `json:"page,omitempty"`
+}
 
 // ItemKind is what an Item is.
 type ItemKind string
@@ -113,14 +186,209 @@ const (
 	ItemAgentThought ItemKind = "agent_thought"
 	ItemToolCall     ItemKind = "tool_call"
 	ItemNotice       ItemKind = "notice"
+	// ItemFold is a line that folds the items whose Parent it is: a
+	// finished turn's work ("已工作 18 秒"), or a run of browsing steps.
+	ItemFold ItemKind = "fold"
+	// ItemTurnSummary closes a finished turn with what it changed.
+	ItemTurnSummary ItemKind = "turn_summary"
+	// ItemOlder loads what came before.
+	ItemOlder ItemKind = "older"
 )
 
+// Item is an entry of the transcript: a message, a tool call or a notice,
+// as ACP v2's session updates, or a line the view adds to them.
+type Item struct {
+	ID   string   `json:"id"`
+	Kind ItemKind `json:"kind"`
+	// Text is a message's text, which streams, or a notice's or fold's.
+	Text string `json:"text,omitempty"`
+	// Parent is the fold the item is shown in, when it is open.
+	Parent string `json:"parent,omitempty"`
+	// Streaming is a message still arriving.
+	Streaming bool `json:"streaming,omitempty"`
+	// Images counts the images of a user message.
+	Images int `json:"images,omitempty"`
+	// Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒".
+	Detail string `json:"detail,omitempty"`
+	// Tone colors a notice.
+	Tone Tone `json:"tone,omitempty"`
+	// TurnSeq names the turn a user message starts or a summary closes.
+	TurnSeq int64 `json:"turnSeq,omitempty"`
+	// Tool is a tool call's.
+	Tool *ToolCall `json:"tool,omitempty"`
+	// Summary is a turn summary's.
+	Summary *TurnSummary `json:"summary,omitempty"`
+}
+
+func (it Item) key() string        { return it.ID }
+func (it Item) streamText() string { return it.Text }
+func (it Item) withoutText() any   { it.Text = ""; return it }
+
+// Tone is how a line reads: good, bad or a warning.
+type Tone string
+
+const (
+	ToneNone Tone = ""
+	ToneOK   Tone = "ok"
+	ToneBad  Tone = "bad"
+	ToneWarn Tone = "warn"
+)
+
+// ToolKind is the kind of a tool call, as ACP's.
+type ToolKind string
+
+const (
+	KindRead    ToolKind = "read"
+	KindEdit    ToolKind = "edit"
+	KindDelete  ToolKind = "delete"
+	KindMove    ToolKind = "move"
+	KindSearch  ToolKind = "search"
+	KindExecute ToolKind = "execute"
+	KindThink   ToolKind = "think"
+	KindFetch   ToolKind = "fetch"
+	KindOther   ToolKind = "other"
+)
+
+// ToolStatus is how a tool call stands, as ACP's.
+type ToolStatus string
+
+const (
+	ToolPending    ToolStatus = "pending"
+	ToolInProgress ToolStatus = "in_progress"
+	ToolCompleted  ToolStatus = "completed"
+	ToolFailed     ToolStatus = "failed"
+	ToolCancelled  ToolStatus = "cancelled"
+)
+
+// ToolCall is a tool call, as ACP v2's tool_call_update.
+type ToolCall struct {
+	ToolCallID string     `json:"toolCallId"`
+	Name       string     `json:"name"`
+	Kind       ToolKind   `json:"kind"`
+	Status     ToolStatus `json:"status"`
+	// Title is the verb of the row, "读取"; Target what it acts on, in
+	// monospace, "add.go".
+	Title  string `json:"title"`
+	Target string `json:"target,omitempty"`
+	// Result sums up what came of it on the row's right: "+1 −1",
+	// "1 个失败".
+	Result     string `json:"result,omitempty"`
+	ResultTone Tone   `json:"resultTone,omitempty"`
+	// Content is what it produced, shown when the row opens.
+	Content   []ToolContent `json:"content"`
+	Locations []Location    `json:"locations,omitempty"`
+	// Steps are what a running sub-agent is doing.
+	Steps []string `json:"steps,omitempty"`
+}
+
+// ToolContent is a part of a tool call's content, as ACP's.
+type ToolContent struct {
+	// Type is "content" (Text), "diff" (Diff) or "terminal" (Text, a
+	// command's output).
+	Type string    `json:"type"`
+	Text string    `json:"text,omitempty"`
+	Diff *FileDiff `json:"diff,omitempty"`
+}
+
+// Location is a file a tool call touches.
+type Location struct {
+	Path string `json:"path"`
+	Line int    `json:"line,omitempty"`
+}
+
+// FileDiff is the change of one file, cut into hunks by Go.
+type FileDiff struct {
+	Path string `json:"path"`
+	// Operation is "add", "delete" or "modify", as ACP v2's DiffChange.
+	Operation string `json:"operation"`
+	Added     int    `json:"added"`
+	Removed   int    `json:"removed"`
+	Hunks     []Hunk `json:"hunks"`
+	// Note says more: "替换了 3 处".
+	Note string `json:"note,omitempty"`
+	// Truncated is more lines than are shown.
+	Truncated int `json:"truncated,omitempty"`
+}
+
+// Hunk is a run of changed lines with context.
+type Hunk struct {
+	Header string     `json:"header"`
+	Lines  []DiffLine `json:"lines"`
+}
+
+// DiffLine is a line of a hunk.
+type DiffLine struct {
+	// Kind is "add", "del" or "ctx".
+	Kind string `json:"kind"`
+	// Old and New are its line numbers, 0 where it has none.
+	Old  int    `json:"old,omitempty"`
+	New  int    `json:"new,omitempty"`
+	Text string `json:"text"`
+}
+
+// TurnSummary is what a finished turn changed.
+type TurnSummary struct {
+	Files    int    `json:"files"`
+	Added    int    `json:"added"`
+	Removed  int    `json:"removed"`
+	Reverted bool   `json:"reverted,omitempty"`
+	Text     string `json:"text"`
+	// Took and Cost are how long it ran and what it cost, "" when unknown.
+	Took string `json:"took,omitempty"`
+	Cost string `json:"cost,omitempty"`
+}
+
+// PermissionKind is the kind of a permission option, as ACP's.
+type PermissionKind string
+
+const (
+	AllowOnce    PermissionKind = "allow_once"
+	AllowAlways  PermissionKind = "allow_always"
+	RejectOnce   PermissionKind = "reject_once"
+	RejectAlways PermissionKind = "reject_always"
+)
+
+// PermissionOption is an answer to a permission request.
+type PermissionOption struct {
+	OptionID string         `json:"optionId"`
+	Name     string         `json:"name"`
+	Kind     PermissionKind `json:"kind"`
+	// Description says what it lets run: "放行：以 go test 开头的命令".
+	Description string `json:"description,omitempty"`
+}
+
+// Subject is what a permission request is about, as ACP v2's: a tool call,
+// or a command to run in a folder.
+type Subject struct {
+	// Type is "tool_call" or "command".
+	Type       string `json:"type"`
+	ToolCallID string `json:"toolCallId,omitempty"`
+	Command    string `json:"command,omitempty"`
+	Cwd        string `json:"cwd,omitempty"`
+	// Text shows a subject that is neither: the paths or arguments.
+	Text string `json:"text,omitempty"`
+}
+
 // PermissionRequest asks the user to allow something, as ACP v2's
-// session/request_permission.
+// session/request_permission, or to answer a question.
 type PermissionRequest struct {
 	ID        string `json:"id"`
 	SessionID string `json:"sessionId"`
-	Title     string `json:"title"`
+	// Title is "需要你允许" or "需要你回答"; Label what asks, "终端".
+	Title       string  `json:"title"`
+	Label       string  `json:"label,omitempty"`
+	Description string  `json:"description,omitempty"`
+	Subject     Subject `json:"subject"`
+	// Diff is what a file change would change.
+	Diff    *FileDiff          `json:"diff,omitempty"`
+	Options []PermissionOption `json:"options"`
+	// Question is what a question asks; Options are then its choices,
+	// answered with AnswerQuestion.
+	Question string `json:"question,omitempty"`
+	// Editable lets the user change the command before it runs.
+	Editable bool `json:"editable,omitempty"`
+	// Answering is the answer being on its way.
+	Answering bool `json:"answering,omitempty"`
 }
 
 func (p PermissionRequest) key() string { return p.ID }

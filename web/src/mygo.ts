@@ -13,6 +13,49 @@ export interface AppView {
   project: string;
   /** Error is what went wrong with the user's last action, or the link. */
   error?: string;
+  /** Filter is the project the sidebar shows, "" for all of them. */
+  filter?: string;
+  /** ShowArchived lists archived sessions too. */
+  showArchived?: boolean;
+  /** Waiting counts the sessions waiting on the user. */
+  waiting: number;
+  /** Account names who is signed in, for the sidebar's footer. */
+  account?: string;
+  /** Plan is the account's plan, "Pro". */
+  plan?: string;
+}
+
+/** ChangeSummary is what turns changed, for the change line and inspector. */
+export interface ChangeSummary {
+  files: number;
+  added: number;
+  removed: number;
+}
+
+/** ComposerView is the state of the composer: what it holds and offers. */
+export interface ComposerView {
+  /**
+   * Draft is what was being written to the current session when it was
+   * last left.
+   */
+  draft: string;
+  /**
+   * DraftFor is the session Draft belongs to: the page takes it when it
+   * opens that session.
+   */
+  draftFor?: string;
+  /** Placeholder is the composer's hint, which says what sending does now. */
+  placeholder: string;
+  /** CanSend is sending being possible now. */
+  canSend: boolean;
+  /** Busy makes the send button stop the turn. */
+  busy: boolean;
+  /** Queued are prompts waiting for the turn to end. */
+  queued: QueuedPrompt[];
+  /** Suggestion is a follow-up the composer offers. */
+  suggestion?: string;
+  /** Commands are the / commands, best first. */
+  commands: SlashCommand[];
 }
 
 /** Connection is where the link to the kernel stands. */
@@ -25,20 +68,91 @@ export interface CurrentView {
   project: string;
   cwd: string;
   state: SessionState;
+  /** Subtitle is the line under the title: "calc · main", or "正在运行". */
+  subtitle: string;
+  /**
+   * Model, Mode and Effort are the session's settings, as the pickers
+   * under the composer show them.
+   */
+  model: string;
+  mode: string;
+  effort?: string;
+  /** Context is how full the model's context is, 0 to 1. */
+  context: number;
+  /** Older is there being earlier messages to load. */
+  older?: boolean;
+  /** Pinned and Archived are the session's flags, for its menu. */
+  pinned?: boolean;
+  archived?: boolean;
+  /** Changes sum up what the session's turns changed. */
+  changes?: ChangeSummary;
+}
+
+/** DiffLine is a line of a hunk. */
+export interface DiffLine {
+  /** Kind is "add", "del" or "ctx". */
+  kind: string;
+  /** Old and New are its line numbers, 0 where it has none. */
+  old?: number;
+  new?: number;
+  text: string;
+}
+
+/** FileDiff is the change of one file, cut into hunks by Go. */
+export interface FileDiff {
+  path: string;
+  /** Operation is "add", "delete" or "modify", as ACP v2's DiffChange. */
+  operation: string;
+  added: number;
+  removed: number;
+  hunks: Hunk[];
+  /** Note says more: "替换了 3 处". */
+  note?: string;
+  /** Truncated is more lines than are shown. */
+  truncated?: number;
+}
+
+/** Hunk is a run of changed lines with context. */
+export interface Hunk {
+  header: string;
+  lines: DiffLine[];
 }
 
 /**
  * Item is an entry of the transcript: a message, a tool call or a notice,
- * as ACP v2's session updates.
+ * as ACP v2's session updates, or a line the view adds to them.
  */
 export interface Item {
   id: string;
   kind: ItemKind;
+  /** Text is a message's text, which streams, or a notice's or fold's. */
   text?: string;
+  /** Parent is the fold the item is shown in, when it is open. */
+  parent?: string;
+  /** Streaming is a message still arriving. */
+  streaming?: boolean;
+  /** Images counts the images of a user message. */
+  images?: number;
+  /** Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒". */
+  detail?: string;
+  /** Tone colors a notice. */
+  tone?: Tone;
+  /** TurnSeq names the turn a user message starts or a summary closes. */
+  turnSeq?: number;
+  /** Tool is a tool call's. */
+  tool?: ToolCall;
+  /** Summary is a turn summary's. */
+  summary?: TurnSummary;
 }
 
 /** ItemKind is what an Item is. */
-export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice";
+export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "older";
+
+/** Location is a file a tool call touches. */
+export interface Location {
+  path: string;
+  line?: number;
+}
 
 /** Op is one change of the view. */
 export interface Op {
@@ -62,20 +176,65 @@ export interface Patch {
   ops: Op[];
 }
 
+/** PermissionKind is the kind of a permission option, as ACP's. */
+export type PermissionKind = "allow_once" | "allow_always" | "reject_once" | "reject_always";
+
+/** PermissionOption is an answer to a permission request. */
+export interface PermissionOption {
+  optionId: string;
+  name: string;
+  kind: PermissionKind;
+  /** Description says what it lets run: "放行：以 go test 开头的命令". */
+  description?: string;
+}
+
 /**
  * PermissionRequest asks the user to allow something, as ACP v2's
- * session/request_permission.
+ * session/request_permission, or to answer a question.
  */
 export interface PermissionRequest {
   id: string;
   sessionId: string;
+  /** Title is "需要你允许" or "需要你回答"; Label what asks, "终端". */
   title: string;
+  label?: string;
+  description?: string;
+  subject: Subject;
+  /** Diff is what a file change would change. */
+  diff?: FileDiff;
+  options: PermissionOption[];
+  /**
+   * Question is what a question asks; Options are then its choices,
+   * answered with AnswerQuestion.
+   */
+  question?: string;
+  /** Editable lets the user change the command before it runs. */
+  editable?: boolean;
+  /** Answering is the answer being on its way. */
+  answering?: boolean;
+}
+
+/** ProjectRow is a project of the sidebar's filter. */
+export interface ProjectRow {
+  name: string;
+  cwd: string;
+  sessions: number;
+  selected?: boolean;
+}
+
+/** QueuedPrompt is a prompt waiting for the turn to end. */
+export interface QueuedPrompt {
+  id: string;
+  text: string;
 }
 
 /** SessionGroup is a section of the sidebar. */
 export type SessionGroup = "waiting" | "running" | "recent";
 
-/** SessionRow is a session in the sidebar. */
+/**
+ * SessionRow is a session in the sidebar, in the order shown: waiting,
+ * then running, then recent by project.
+ */
 export interface SessionRow {
   id: string;
   title: string;
@@ -84,26 +243,112 @@ export interface SessionRow {
   state: SessionState;
   /** Group is the sidebar section it is listed in. */
   group: SessionGroup;
-  /** Waiting says what the session waits for, in its group "waiting". */
+  /**
+   * Waiting says what the session waits for, in the group "waiting":
+   * "允许运行命令".
+   */
   waiting?: string;
   unread?: boolean;
   failed?: boolean;
   pinned?: boolean;
   archived?: boolean;
   selected?: boolean;
-  /** Ago is how long ago it last changed, for the row: "3 分钟". */
+  /** Ago is how long ago it last changed, for the row: "3 分". */
   ago: string;
 }
 
 /** SessionState is how a session's turn stands, as ACP v2's state_update. */
 export type SessionState = "idle" | "running" | "requires_action";
 
+/** SlashCommand is a / command of the composer. */
+export interface SlashCommand {
+  name: string;
+  description: string;
+  /** Args is a hint for what may follow the name. */
+  args?: string;
+  /** Page is a command the page carries out by opening part of itself. */
+  page?: boolean;
+}
+
+/**
+ * Subject is what a permission request is about, as ACP v2's: a tool call,
+ * or a command to run in a folder.
+ */
+export interface Subject {
+  /** Type is "tool_call" or "command". */
+  type: string;
+  toolCallId?: string;
+  command?: string;
+  cwd?: string;
+  /** Text shows a subject that is neither: the paths or arguments. */
+  text?: string;
+}
+
+/** Tone is how a line reads: good, bad or a warning. */
+export type Tone = "" | "ok" | "bad" | "warn";
+
+/** ToolCall is a tool call, as ACP v2's tool_call_update. */
+export interface ToolCall {
+  toolCallId: string;
+  name: string;
+  kind: ToolKind;
+  status: ToolStatus;
+  /**
+   * Title is the verb of the row, "读取"; Target what it acts on, in
+   * monospace, "add.go".
+   */
+  title: string;
+  target?: string;
+  /**
+   * Result sums up what came of it on the row's right: "+1 −1",
+   * "1 个失败".
+   */
+  result?: string;
+  resultTone?: Tone;
+  /** Content is what it produced, shown when the row opens. */
+  content: ToolContent[];
+  locations?: Location[];
+  /** Steps are what a running sub-agent is doing. */
+  steps?: string[];
+}
+
+/** ToolContent is a part of a tool call's content, as ACP's. */
+export interface ToolContent {
+  /**
+   * Type is "content" (Text), "diff" (Diff) or "terminal" (Text, a
+   * command's output).
+   */
+  type: string;
+  text?: string;
+  diff?: FileDiff;
+}
+
+/** ToolKind is the kind of a tool call, as ACP's. */
+export type ToolKind = "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "other";
+
+/** ToolStatus is how a tool call stands, as ACP's. */
+export type ToolStatus = "pending" | "in_progress" | "completed" | "failed" | "cancelled";
+
+/** TurnSummary is what a finished turn changed. */
+export interface TurnSummary {
+  files: number;
+  added: number;
+  removed: number;
+  reverted?: boolean;
+  text: string;
+  /** Took and Cost are how long it ran and what it cost, "" when unknown. */
+  took?: string;
+  cost?: string;
+}
+
 /** View is everything the page shows. */
 export interface View {
   rev: number;
   app: AppView;
   current: CurrentView | null;
+  composer: ComposerView;
   sessions: SessionRow[];
+  projects: ProjectRow[];
   items: Item[];
   permissions: PermissionRequest[];
 }
@@ -116,6 +361,13 @@ export interface View {
  * method's result.
  */
 export const Versta = {
+  /**
+   * AnswerQuestion answers the question requestID with the choice optionID,
+   * or with text when optionID is empty; both empty skip the question.
+   */
+  answerQuestion: bind<[string, string, string], void>("Versta.AnswerQuestion", (requestID: string, optionID: string, text: string) => [requestID, optionID, text]),
+  /** Archive archives or unarchives the session id. */
+  archive: bind<[string, boolean], void>("Versta.Archive", (id: string, archived: boolean) => [id, archived]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
   /**
@@ -123,6 +375,19 @@ export const Versta = {
    * returns false when the user canceled.
    */
   chooseFolder: bind<[], boolean>("Versta.ChooseFolder", () => []),
+  /** Delete deletes the session id. */
+  delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
+  /**
+   * FilterProject shows the sessions of the folder cwd in the sidebar, or
+   * all of them for "".
+   */
+  filterProject: bind<[string], void>("Versta.FilterProject", (cwd: string) => [cwd]),
+  /** Fork starts a session that goes on from the session id. */
+  fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
+  /** LoadOlder loads the open session's earlier messages. */
+  loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
+  /** MarkUnread marks the session id unread, or read. */
+  markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
   /**
    * NewSession starts a session in the folder cwd, or the app's folder when
    * cwd is empty, and opens it.
@@ -130,16 +395,61 @@ export const Versta = {
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
+  /** Pin pins or unpins the session id. */
+  pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
    * Prompt sends text to the open session. It returns once the kernel has
    * it: the turn runs on, and its progress arrives as patches.
    */
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
+  /** Rename gives the session id a title. */
+  rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
+  /**
+   * RespondPermission answers the permission request requestID with the
+   * option optionID. command, for an editable command, is the command line
+   * as the user changed it, to run in its place; reason is why the user
+   * rejected it.
+   */
+  respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
+  /**
+   * RevertTurn undoes what the turn seq changed, or redoes it; path limits
+   * it to one file.
+   */
+  revertTurn: bind<[number, string, boolean], void>("Versta.RevertTurn", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
+  /**
+   * RunCommand carries out the / command name of the open session with
+   * args, the text after it.
+   */
+  runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
+  /** SendNow sends a queued prompt into the running turn. */
+  sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
+  /**
+   * SetDraft keeps what is being written to the session sessionID, so that
+   * it is there when the session opens again.
+   */
+  setDraft: bind<[string, string], void>("Versta.SetDraft", (sessionID: string, text: string) => [sessionID, text]),
+  setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
+  setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
+  /** SetModel, SetEffort and SetMode change the open session's settings. */
+  setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
+  /** ShowArchived lists archived sessions in the sidebar too. */
+  showArchived: bind<[boolean], void>("Versta.ShowArchived", (show: boolean) => [show]),
   /**
    * Snapshot returns the whole view; the patches that follow it have greater
    * revisions.
    */
   snapshot: bind<[], View>("Versta.Snapshot", () => []),
+  /** Steer sends text into the running turn, after its current tool calls. */
+  steer: bind<[string, string], void>("Versta.Steer", (sessionID: string, text: string) => [sessionID, text]),
+  /**
+   * Submit sends what the composer holds to the session sessionID, as what
+   * it means now: the answer to the model's question, words declining the
+   * step waiting for approval, a / command, a ! shell command, or a prompt,
+   * queued while a turn runs.
+   */
+  submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  /** Unqueue takes back a prompt waiting for the turn to end. */
+  unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
 } as const;
 
 // ---- Events ----

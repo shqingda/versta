@@ -2,6 +2,8 @@ package view
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -70,10 +72,200 @@ func (v *Versta) Cancel(sessionID string) error {
 	})
 }
 
+// asks reports whether a permission request id is waiting.
+func (s *Store) asks(id string) bool {
+	for _, ap := range s.c.Approvals {
+		if ap.ID == id && ap.Kind != "question" {
+			return true
+		}
+	}
+	return false
+}
+
 // isCurrent checks that an action on sessionID applies to the open session.
 func (s *Store) isCurrent(sessionID string) error {
 	if s.c.Current == nil || s.c.Current.ID != sessionID {
 		return errNoSession
 	}
 	return nil
+}
+
+// Submit sends what the composer holds to the session sessionID, as what
+// it means now: the answer to the model's question, words declining the
+// step waiting for approval, a / command, a ! shell command, or a prompt,
+// queued while a turn runs.
+func (v *Versta) Submit(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.submit(text)
+	})
+}
+
+// Steer sends text into the running turn, after its current tool calls.
+func (v *Versta) Steer(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.c.Steer(text)
+	})
+}
+
+// RunCommand carries out the / command name of the open session with
+// args, the text after it.
+func (v *Versta) RunCommand(sessionID, name, args string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if name != "new" {
+			if err := v.s.isCurrent(sessionID); err != nil {
+				return nil, err
+			}
+		}
+		return v.s.runCommand(name, args)
+	})
+}
+
+// RespondPermission answers the permission request requestID with the
+// option optionID. command, for an editable command, is the command line
+// as the user changed it, to run in its place; reason is why the user
+// rejected it.
+func (v *Versta) RespondPermission(requestID, optionID, command, reason string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if !v.s.asks(requestID) {
+			return nil, errNoRequest
+		}
+		ans, ok := answer(requestID, optionID, command, reason)
+		if !ok {
+			return nil, errNoRequest
+		}
+		return v.s.c.Respond(ans)
+	})
+}
+
+// AnswerQuestion answers the question requestID with the choice optionID,
+// or with text when optionID is empty; both empty skip the question.
+func (v *Versta) AnswerQuestion(requestID, optionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		for _, ap := range v.s.c.Approvals {
+			if ap.ID != requestID || ap.Kind != "question" {
+				continue
+			}
+			if optionID != "" {
+				i, err := strconv.Atoi(optionID)
+				if err != nil || i < 0 || i >= len(ap.Options) {
+					return nil, errNoRequest
+				}
+				text = ap.Options[i]
+			}
+			return v.s.c.Reply(requestID, text)
+		}
+		return nil, errNoRequest
+	})
+}
+
+// SetDraft keeps what is being written to the session sessionID, so that
+// it is there when the session opens again.
+func (v *Versta) SetDraft(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SetDraft(sessionID, text) })
+}
+
+// Unqueue takes back a prompt waiting for the turn to end.
+func (v *Versta) Unqueue(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Unqueue(id) })
+}
+
+// SendNow sends a queued prompt into the running turn.
+func (v *Versta) SendNow(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SendNow(id) })
+}
+
+// LoadOlder loads the open session's earlier messages.
+func (v *Versta) LoadOlder() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.LoadOlder() })
+}
+
+// Rename gives the session id a title.
+func (v *Versta) Rename(id, title string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Rename(id, strings.TrimSpace(title)) })
+}
+
+// Pin pins or unpins the session id.
+func (v *Versta) Pin(id string, pinned bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Pinned: &pinned})
+	})
+}
+
+// Archive archives or unarchives the session id.
+func (v *Versta) Archive(id string, archived bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Archived: &archived})
+	})
+}
+
+// MarkUnread marks the session id unread, or read.
+func (v *Versta) MarkUnread(id string, unread bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if !unread {
+			return v.s.c.Seen(id), nil
+		}
+		mark := "unread"
+		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Mark: &mark})
+	})
+}
+
+// Fork starts a session that goes on from the session id.
+func (v *Versta) Fork(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Fork(id) })
+}
+
+// Delete deletes the session id.
+func (v *Versta) Delete(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Delete(id) })
+}
+
+// SetModel, SetEffort and SetMode change the open session's settings.
+func (v *Versta) SetModel(model string) error {
+	return v.update(proto.SessionUpdate{Model: &model})
+}
+
+func (v *Versta) SetEffort(effort string) error {
+	return v.update(proto.SessionUpdate{Effort: &effort})
+}
+
+func (v *Versta) SetMode(mode string) error {
+	return v.update(proto.SessionUpdate{Mode: &mode})
+}
+
+func (v *Versta) update(u proto.SessionUpdate) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		return v.s.c.Update(u)
+	})
+}
+
+// RevertTurn undoes what the turn seq changed, or redoes it; path limits
+// it to one file.
+func (v *Versta) RevertTurn(seq int64, path string, redo bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Revert(seq, path, redo) })
+}
+
+// FilterProject shows the sessions of the folder cwd in the sidebar, or
+// all of them for "".
+func (v *Versta) FilterProject(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.filter = cwd
+		return nil, nil
+	})
+}
+
+// ShowArchived lists archived sessions in the sidebar too.
+func (v *Versta) ShowArchived(show bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.showArchived = show
+		return nil, nil
+	})
 }

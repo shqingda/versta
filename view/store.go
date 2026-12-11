@@ -37,6 +37,11 @@ type Store struct {
 	dirty bool
 	err   string // of the user's last action
 	now   func() time.Time
+
+	// filter is the project folder the sidebar shows, "" for all;
+	// showArchived lists archived sessions too.
+	filter       string
+	showArchived bool
 }
 
 // NewStore returns a store for the folder cwd. emit sends a patch to the
@@ -144,6 +149,8 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 	s.call(func() {
 		var cmds []proto.Command
 		cmds, err = fn()
+		// An action changes the client's state, or the view's own.
+		s.dirty = true
 		if err != nil {
 			s.err = err.Error()
 			return
@@ -161,7 +168,9 @@ func (s *Store) flush() {
 	var ops []Op
 	ops = s.diff.single(ops, CollApp, v.App)
 	ops = s.diff.single(ops, CollCurrent, v.Current)
+	ops = s.diff.single(ops, CollComposer, v.Composer)
 	ops = collOps(s.diff, ops, CollSessions, v.Sessions)
+	ops = collOps(s.diff, ops, CollProjects, v.Projects)
 	ops = collOps(s.diff, ops, CollItems, v.Items)
 	ops = collOps(s.diff, ops, CollPermissions, v.Permissions)
 	v.Rev = s.view.Rev
@@ -186,4 +195,7 @@ func (s *Store) Snapshot() View {
 }
 
 // errNoSession is returned by actions on a session when none is open.
-var errNoSession = errors.New("no session is open")
+var (
+	errNoSession = errors.New("no session is open")
+	errNoRequest = errors.New("no such request is waiting")
+)

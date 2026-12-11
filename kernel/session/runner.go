@@ -143,7 +143,7 @@ func (r *runner) question(ctx context.Context, call llm.ToolCall) (llm.ToolResul
 	if json.Unmarshal(call.Args, &q) != nil || strings.TrimSpace(q.Question) == "" {
 		return llm.ToolResult{Content: "ask_user: question is required.", IsError: true}, nil
 	}
-	ans, err := r.wait(ctx, proto.Approval{ID: newID(), Tool: call.Name, Args: call.Args, Kind: "question", Question: q.Question, Options: q.Options})
+	ans, err := r.wait(ctx, proto.Approval{ID: newID(), CallID: call.ID, Tool: call.Name, Args: call.Args, Kind: "question", Question: q.Question, Options: q.Options})
 	if err != nil {
 		return llm.ToolResult{}, err
 	}
@@ -157,7 +157,7 @@ func (r *runner) question(ctx context.Context, call llm.ToolCall) (llm.ToolResul
 // the turn.
 func (r *runner) ask(ctx context.Context, call llm.ToolCall, req perm.Request) (proto.ApprovalAnswer, error) {
 	rule := ruleFor(req)
-	a := proto.Approval{ID: newID(), Tool: call.Name, Args: call.Args, Kind: string(req.Kind), Command: req.Command, Reason: reason(req, r.env)}
+	a := proto.Approval{ID: newID(), CallID: call.ID, Tool: call.Name, Args: call.Args, Kind: string(req.Kind), Command: req.Command, Reason: reason(req, r.env)}
 	if (req.Kind != perm.Exec || rule.Prefix != "") && req.Kind != perm.Computer {
 		a.Rule = &rule // apps are granted one by one, for the session
 	}
