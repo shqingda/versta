@@ -245,6 +245,11 @@ func (s *Source) Credential(ctx context.Context) (Credential, error) {
 	if err != nil {
 		return Credential{}, fmt.Errorf("auth: %s: refresh: %w", s.Account, err)
 	}
+	if s.Now != nil && !fresh.Expires.IsZero() {
+		// Refreshers date the token by the wall clock; it lives as long
+		// on the Source's.
+		fresh.Expires = now().Add(time.Until(fresh.Expires))
+	}
 	if fresh.Refresh == "" {
 		fresh.Refresh = c.Refresh // some providers keep the refresh token
 	}
