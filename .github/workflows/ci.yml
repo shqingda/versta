@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Tokens are generated from tokens.json
+        run: |
+          go generate ./theme
+          git diff --exit-code -- theme web/src/styles/tokens.gen.css
+      - name: Catalogs are generated from scripts/locales.py
+        run: |
+          python3 scripts/locales.py
+          git diff --exit-code -- locales
+
+  web:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Bindings are generated from the Go services
+        run: |
+          go tool mygo generate
+          git diff --exit-code -- web/src/mygo.ts web/src/locales.ts locales/catalog_gen.go
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Test
+        run: bun run test
+      - name: Build
+        run: bun run build:web
+
+  verstad-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the headless kernel for Linux
+        run: CGO_ENABLED=0 GOOS=linux go build ./cmd/verstad
