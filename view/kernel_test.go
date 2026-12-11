@@ -308,6 +308,72 @@ func TestSessionThroughTheView(t *testing.T) {
 	}
 }
 
+// The inspector lists what the session's turns changed, with diffs, and
+// takes a file's change back.
+func TestInspector(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("todo: ship\n"), 0o644)
+	script := &llm.Script{Turns: []llm.Turn{
+		{Calls: []llm.ToolCall{llm.Call("c1", "write_file", map[string]string{"path": "notes.txt", "content": "done: ship\n"})}},
+		{Text: "Done."},
+	}}
+	h := start(t, dir, script)
+	v := h.until("a session", func(v View) bool { return v.App.Connection == ConnReady && v.Current != nil })
+	id := v.Current.ID
+	mode := "full"
+	if err := h.v.SetMode(mode); err != nil {
+		t.Fatal(err)
+	}
+	h.until("full access", func(v View) bool { return v.Current.Mode == mode })
+	if err := h.v.Submit(id, "mark it done"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the turn's end", func(v View) bool {
+		return v.Current.State == StateIdle && slicesHas(v.Items, func(it Item) bool { return it.Text == "Done." })
+	})
+	if err := h.v.ShowInspector(true, ScopeSession); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the changed file with its diff", func(v View) bool {
+		return v.Inspector != nil && len(v.Changes) == 1 && v.Changes[0].Diff != nil
+	})
+	f := v.Changes[0]
+	if f.Path != "notes.txt" || f.Added != 1 || f.Removed != 1 || f.Diff.Added != 1 || v.Inspector.Files != 1 || !v.Inspector.CanRevert {
+		t.Fatalf("%+v %+v", f, v.Inspector)
+	}
+	if err := h.v.RevertFile(f.TurnSeq, f.Abs, false); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the file taken back", func(v View) bool { return len(v.Changes) == 1 && v.Changes[0].Reverted })
+	if b, _ := os.ReadFile(filepath.Join(dir, "notes.txt")); string(b) != "todo: ship\n" {
+		t.Errorf("%q", b)
+	}
+	if err := h.v.ShowInspector(false, ""); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the inspector shut", func(v View) bool { return v.Inspector == nil && len(v.Changes) == 0 })
+
+	// ⌘K finds the session by its title and runs commands.
+	if err := h.v.ShowPalette(true); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.v.SearchPalette("MARK"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the palette's match", func(v View) bool {
+		return v.Palette != nil && len(v.Palette.Rows) > 0 && v.Palette.Rows[0].ID == "s:"+id
+	})
+	for _, r := range v.Palette.Rows {
+		if r.Icon == "command" {
+			t.Errorf("a command matched %q: %+v", "MARK", r)
+		}
+	}
+	if err := h.v.RunPalette("c:inspector"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the inspector open, the palette shut", func(v View) bool { return v.Inspector != nil && v.Palette == nil })
+}
+
 func TestQuestionAndSubmitRouting(t *testing.T) {
 	dir := t.TempDir()
 	script := &llm.Script{Turns: []llm.Turn{

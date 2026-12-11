@@ -15,6 +15,9 @@ const empty: View = {
   projects: [],
   items: [],
   permissions: [],
+  inspector: null,
+  changes: [],
+  palette: null,
 };
 
 const plain = (s: State) => ({
@@ -26,6 +29,8 @@ const plain = (s: State) => ({
   projects: s.projects.order.map((id) => s.projects.byId[id]),
   items: s.items.order.map((id) => s.items.byId[id]),
   permissions: s.permissions.order.map((id) => s.permissions.byId[id]),
+  inspector: s.inspector,
+  palette: s.palette,
 });
 
 describe("applyPatch", () => {
@@ -50,7 +55,7 @@ describe("applyPatch", () => {
     for (const p of patches.slice(0, -1)) s = applyPatch(s, p)!;
     const last = patches[patches.length - 1]!;
     const next = applyPatch(s, last)!;
-    for (const coll of ["sessions", "projects", "items", "permissions"] as const) {
+    for (const coll of ["sessions", "projects", "items", "permissions", "changes"] as const) {
       if (!last.ops?.some((o) => o.coll === coll)) expect(next[coll]).toBe(s[coll]);
     }
   });

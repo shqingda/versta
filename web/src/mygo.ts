@@ -32,6 +32,20 @@ export interface ChangeSummary {
   removed: number;
 }
 
+/** ChangedFile is a file of the inspector. */
+export interface ChangedFile {
+  id: string;
+  /** Path is relative to the session's folder; Abs is as the kernel has it. */
+  path: string;
+  abs: string;
+  added: number;
+  removed: number;
+  turnSeq?: number;
+  reverted?: boolean;
+  /** Diff is nil while it is read. */
+  diff?: FileDiff;
+}
+
 /** ComposerView is the state of the composer: what it holds and offers. */
 export interface ComposerView {
   /**
@@ -119,6 +133,31 @@ export interface Hunk {
 }
 
 /**
+ * InspectorView is the inspector beside the session, nil when it is shut.
+ * Its files are the collection "changes".
+ */
+export interface InspectorView {
+  scope: string;
+  loading?: boolean;
+  error?: string;
+  /** Files, Added and Removed sum up the files listed. */
+  files: number;
+  added: number;
+  removed: number;
+  branch?: string;
+  /**
+   * CanCommit is there being something to commit; Committing and Pushing
+   * are those on their way.
+   */
+  canCommit?: boolean;
+  canPush?: boolean;
+  committing?: boolean;
+  pushing?: boolean;
+  /** CanRevert is there being changes of turns to take back. */
+  canRevert?: boolean;
+}
+
+/**
  * Item is an entry of the transcript: a message, a tool call or a notice,
  * as ACP v2's session updates, or a line the view adds to them.
  */
@@ -165,6 +204,34 @@ export interface Op {
 
 /** OpKind is what an op does. */
 export type OpKind = "set" | "upsert" | "remove" | "append" | "order";
+
+/**
+ * PaletteRow is a line of the palette. Section heads the rows that follow
+ * it when it changes: "会话", "消息", "命令".
+ */
+export interface PaletteRow {
+  /** ID is what RunPalette takes: "s:<session>" or "c:<command>". */
+  id: string;
+  section: string;
+  /**
+   * Icon names the row's kind for the page: "next", "session",
+   * "message" or "command".
+   */
+  icon: string;
+  title: string;
+  detail?: string;
+  /** Right is a time or a shortcut. */
+  right?: string;
+}
+
+/**
+ * PaletteView is ⌘K: sessions, messages and commands for what is typed,
+ * nil when it is shut.
+ */
+export interface PaletteView {
+  query: string;
+  rows: PaletteRow[];
+}
 
 /**
  * Patch is one step of the view, sent on the event stream: its ops apply in
@@ -351,6 +418,14 @@ export interface View {
   projects: ProjectRow[];
   items: Item[];
   permissions: PermissionRequest[];
+  /**
+   * Inspector is the panel beside the session, nil when shut; Changes are
+   * its files.
+   */
+  inspector: InspectorView | null;
+  changes: ChangedFile[];
+  /** Palette is ⌘K, nil when shut. */
+  palette: PaletteView | null;
 }
 
 // ---- Services ----
@@ -375,6 +450,11 @@ export const Versta = {
    * returns false when the user canceled.
    */
   chooseFolder: bind<[], boolean>("Versta.ChooseFolder", () => []),
+  /**
+   * Commit commits everything in the session's folder with message; push
+   * then pushes the branch.
+   */
+  commit: bind<[string, boolean], void>("Versta.Commit", (message: string, push: boolean) => [message, push]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /**
@@ -402,6 +482,8 @@ export const Versta = {
    * it: the turn runs on, and its progress arrives as patches.
    */
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
+  /** Push pushes the session's branch. */
+  push: bind<[], void>("Versta.Push", () => []),
   /** Rename gives the session id a title. */
   rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
   /**
@@ -411,6 +493,18 @@ export const Versta = {
    * rejected it.
    */
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
+  /** Retitle asks the model for a new title for the session id. */
+  retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
+  /**
+   * RevertAll takes back every change of the session's turns not yet taken
+   * back, the latest first.
+   */
+  revertAll: bind<[], void>("Versta.RevertAll", () => []),
+  /**
+   * RevertFile takes back what the turn seq did to the file path (absolute),
+   * or puts it back with redo.
+   */
+  revertFile: bind<[number, string, boolean], void>("Versta.RevertFile", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
   /**
    * RevertTurn undoes what the turn seq changed, or redoes it; path limits
    * it to one file.
@@ -421,6 +515,13 @@ export const Versta = {
    * args, the text after it.
    */
   runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
+  /** RunPalette carries out the row id of ⌘K and shuts it. */
+  runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
+  /**
+   * SearchPalette shows what matches query in ⌘K: sessions and commands by
+   * name, and messages by content.
+   */
+  searchPalette: bind<[string], void>("Versta.SearchPalette", (query: string) => [query]),
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /**
@@ -434,6 +535,13 @@ export const Versta = {
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
   /** ShowArchived lists archived sessions in the sidebar too. */
   showArchived: bind<[boolean], void>("Versta.ShowArchived", (show: boolean) => [show]),
+  /**
+   * ShowInspector opens the inspector beside the session on scope
+   * ("session" or "uncommitted"), or shuts it.
+   */
+  showInspector: bind<[boolean, string], void>("Versta.ShowInspector", (open: boolean, scope: string) => [open, scope]),
+  /** ShowPalette opens ⌘K, or shuts it. */
+  showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
   /**
    * Snapshot returns the whole view; the patches that follow it have greater
    * revisions.

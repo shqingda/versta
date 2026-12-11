@@ -1018,5 +1018,24 @@
   "rejectEsc": "拒绝",
   "composerFollowUp": "继续追问",
   "moreOptions": "更多",
-  "disconnectedNote": "和内核的连接断开了"
+  "disconnectedNote": "和内核的连接断开了",
+  "paletteSessions": "会话",
+  "paletteCommands": "命令",
+  "diffUnified": "统一",
+  "diffSplit": "并排",
+  "completeIt": "补全",
+  "commitMessageRequired": "先写提交说明",
+  "scopeSession": "本会话的改动",
+  "scopeUncommitted": "未提交的改动",
+  "revertFile": "撤销此文件的改动",
+  "redoFile": "恢复此文件的改动",
+  "commitAndPush": "提交并推送",
+  "filesCount": "{count} 个文件",
+  "@filesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

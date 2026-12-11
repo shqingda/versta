@@ -1,0 +1,95 @@
+/* The inspector, ⌘K, the / menu, the ⋯ menu and sheets, from the design. */
+
+.main.with-insp { right: var(--size-inspector); }
+.insp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--size-inspector);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+  box-shadow: inset .5px 0 0 var(--sep);
+  z-index: 5;
+}
+.insp .itb { height: var(--size-toolbar); display: flex; align-items: center; justify-content: center; flex: none; --app-region: drag; }
+.seg { display: inline-flex; padding: 3px; border-radius: 18px; gap: 2px; }
+.seg > span, .seg > button { height: 28px; padding: 0 14px; border-radius: 14px; display: inline-flex; align-items: center; font-size: 12.5px; color: var(--label2); font-weight: 500; }
+.seg .on { color: var(--label); font-weight: 600; background: light-dark(rgba(255,255,255,.9), rgba(255,255,255,.16)); box-shadow: light-dark(0 1px 3px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.2)); }
+.seg.plain { background: var(--fill2); border-radius: 9px; padding: 2px; }
+.seg.plain > button { height: 24px; border-radius: 7px; padding: 0 11px; font-size: var(--text-sm); }
+.scope { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 12px 4px 10px; flex: none; position: relative; }
+.files { flex: 1; overflow-y: auto; padding: 0 12px; user-select: text; }
+.fileblk { border-radius: 12px; background: light-dark(var(--bg), #262628); box-shadow: 0 0 0 .5px var(--sep); margin-bottom: 10px; overflow: hidden; }
+.fileblk.reverted .fh .mono { text-decoration: line-through; color: var(--label2); }
+.fh { height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12.5px; }
+.fh .mono { font-size: 12.5px; font-weight: 500; }
+.fh .ib { width: 24px; height: 24px; }
+.fh .ib svg { width: 14px; height: 14px; }
+.idiff { font: 11.5px/1.8 var(--font-mono); padding-bottom: 6px; overflow-x: auto; }
+.idiff .dl { white-space: pre; }
+.idiff .hh { color: var(--label3); }
+.idiff.split .srow { display: grid; grid-template-columns: 1fr 1fr; }
+.idiff.split .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
+.idiff.split .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
+.idiff .dl.empty { background: var(--fill2); }
+.pfoot { flex: none; padding: 10px 12px 14px; box-shadow: inset 0 .5px 0 var(--sep); position: relative; }
+.pfoot .msg {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  border-radius: var(--radius-field-lg);
+  background: var(--field);
+  box-shadow: var(--field-ring);
+  padding: 8px 10px;
+  font: var(--text-md)/1.45 var(--font-ui);
+  color: var(--label);
+  min-height: 54px;
+  field-sizing: content;
+  max-height: 160px;
+}
+.pfoot .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.split { display: inline-flex; border-radius: 15px; overflow: hidden; }
+.split > button { height: var(--size-button); display: inline-flex; align-items: center; background: var(--ink); color: var(--onink); font-size: var(--text-md); font-weight: 600; padding: 0 12px; }
+.split > button + button { padding: 0 8px; box-shadow: inset .5px 0 0 rgba(255,255,255,.25); }
+.split > button:disabled { opacity: .5; }
+.split svg { width: 12px; height: 12px; }
+
+/* ⌘K drops from under the toolbar, over a light scrim. */
+.scrim { position: fixed; inset: 0; z-index: 24; background: var(--scrim); }
+.pal { position: fixed; z-index: 25; left: 50%; top: 84px; margin-left: calc(var(--size-palette) / -2); width: var(--size-palette); padding: 0 6px 6px; }
+.pal .in { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px; margin: 0 -6px 4px; box-shadow: inset 0 -.5px 0 var(--sep); }
+.pal .in svg { width: 18px; height: 18px; color: var(--label2); }
+.pal .in input { flex: 1; border: 0; outline: none; background: none; font: 17px var(--font-ui); color: var(--label); }
+.pal .in input::placeholder { color: var(--label3); }
+.plist { max-height: min(420px, 60vh); overflow-y: auto; }
+.pal .pi { height: 40px; }
+.pi .s { font-size: var(--text-sm); color: var(--label2); flex: none; max-width: 40%; }
+.phint { display: flex; gap: 14px; font-size: 11.5px; color: var(--label3); padding: 8px 10px 2px; box-shadow: inset 0 .5px 0 var(--sep); margin-top: 4px; }
+
+/* The / menu grows up from the composer, in the dock above it. */
+.slash { margin-bottom: 8px; transform-origin: 30px 100%; }
+.pi .cmd { font: 500 12.5px var(--font-mono); width: 84px; flex: none; }
+
+/* Sheets: the delete confirmation. */
+.sheet {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  top: 84px;
+  width: 380px;
+  margin-left: -190px;
+  border-radius: var(--radius-sheet);
+  padding: 20px 20px 16px;
+}
+.sheet.lg { background: light-dark(color-mix(in srgb, var(--bg) 86%, transparent), rgba(40,40,44,.88)); box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 28px 70px -14px rgba(0,0,0,.35), 0 28px 70px -14px rgba(0,0,0,.85)); }
+.sheet h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 700; }
+.sheet p { margin: 0; font-size: var(--text-md); color: var(--label2); line-height: 1.5; }
+.sbtns { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.sbtns .cbtn { min-width: 76px; justify-content: center; }
+.cbtn.danger { background: var(--red); color: #fff; font-weight: 600; }
+
+.tb .rename { font: 700 var(--text-body) var(--font-ui); color: var(--label); background: var(--field); border: 0; outline: 2px solid var(--tint); border-radius: 6px; padding: 1px 6px; width: min(420px, 50vw); }

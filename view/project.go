@@ -32,6 +32,8 @@ func (s *Store) project() View {
 		v.Current = s.current(*cur)
 		v.Items = s.items()
 	}
+	v.Inspector, v.Changes = s.inspectorView()
+	v.Palette = s.paletteView()
 	return v
 }
 

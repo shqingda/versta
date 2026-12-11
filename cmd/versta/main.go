@@ -41,8 +41,10 @@ func main() {
 	if dir := os.Getenv("VERSTA_FRONTEND"); dir != "" {
 		mygo.SetFrontend(os.DirFS(dir))
 	}
-	store := view.NewStore(cwd, host{}, func(p view.Patch) { Changed.Broadcast(p) })
-	mygo.Bind(view.NewService(store))
+	store := view.NewStore(cwd, newHost(), func(p view.Patch) { Changed.Broadcast(p) })
+	service := view.NewService(store)
+	mygo.Bind(service)
+	openFromNotifications(service)
 	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
 
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
@@ -101,9 +103,6 @@ func startKernel(ctx context.Context, demo string) (*boot.Kernel, error) {
 	}
 	return k, nil
 }
-
-// host is the desktop, for the view.
-type host struct{}
 
 func (host) ChooseFolder(ctx context.Context) (string, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{

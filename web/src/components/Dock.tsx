@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronsUpDown, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta } from "../mygo";
+import { Versta, type SlashCommand } from "../mygo";
 import { useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
 import { AnswerCard } from "./AnswerCard";
+import { SlashMenu, matching, slashQuery } from "./SlashMenu";
 
 /**
  * Dock is what sits at the bottom of every session page: the answer card,
@@ -93,7 +94,30 @@ function Composer({ tall }: { tall: boolean }) {
     act(steer && busy ? Versta.steer(sessionId, sent) : Versta.submit(sessionId, sent));
   };
 
+  // The / menu, while the draft is a / word and Esc has not put it away.
+  const [sel, setSel] = useState(0);
+  const [shut, setShut] = useState("");
+  const q = slashQuery(text);
+  const items = text === shut ? [] : matching(composer?.commands, q);
+  useEffect(() => setSel(0), [q]);
+  const pick = (c: SlashCommand) => {
+    setText("");
+    if (c.page) {
+      // Commands that open part of the page.
+      if (c.name === "changes") act(Versta.showInspector(true, "session"));
+      else if (c.name === "search" || c.name === "find") act(Versta.showPalette(true));
+      return;
+    }
+    if (c.args) {
+      setText("/" + c.name + " ");
+      return;
+    }
+    act(Versta.runCommand(sessionId, c.name, ""));
+  };
+
   return (
+    <>
+    <SlashMenu items={items} sel={sel} onPick={pick} />
     <div className={`composer lg ${tall ? "tall" : ""} ${canSend ? "" : "dis"}`}>
       <button className="send" style={{ background: "var(--fill2)", color: "var(--label2)" }} disabled>
         <Plus />
@@ -106,6 +130,29 @@ function Composer({ tall }: { tall: boolean }) {
         disabled={!canSend}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
+          if (items.length && !e.nativeEvent.isComposing) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const d = e.key === "ArrowDown" ? 1 : -1;
+              setSel((i) => (i + d + items.length) % items.length);
+              return;
+            }
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              pick(items[sel]!);
+              return;
+            }
+            if (e.key === "Tab") {
+              e.preventDefault();
+              setText("/" + items[sel]!.name + " ");
+              return;
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setShut(text);
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             send(e.metaKey);
@@ -128,6 +175,7 @@ function Composer({ tall }: { tall: boolean }) {
         </button>
       )}
     </div>
+    </>
   );
 }
 

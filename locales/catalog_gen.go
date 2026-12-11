@@ -8589,3 +8589,147 @@ func DisconnectedNote() string {
 func (msgs Messages) DisconnectedNote() string {
 	return Catalog.Format(msgs.locale, "disconnectedNote", nil)
 }
+
+// PaletteSessions says "会话"
+// in the language the app shows.
+func PaletteSessions() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteSessions() })
+}
+
+// PaletteSessions says "会话"
+// in the language of msgs.
+func (msgs Messages) PaletteSessions() string {
+	return Catalog.Format(msgs.locale, "paletteSessions", nil)
+}
+
+// PaletteCommands says "命令"
+// in the language the app shows.
+func PaletteCommands() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteCommands() })
+}
+
+// PaletteCommands says "命令"
+// in the language of msgs.
+func (msgs Messages) PaletteCommands() string {
+	return Catalog.Format(msgs.locale, "paletteCommands", nil)
+}
+
+// DiffUnified says "统一"
+// in the language the app shows.
+func DiffUnified() string {
+	return i18n.Say(func(l string) string { return In(l).DiffUnified() })
+}
+
+// DiffUnified says "统一"
+// in the language of msgs.
+func (msgs Messages) DiffUnified() string {
+	return Catalog.Format(msgs.locale, "diffUnified", nil)
+}
+
+// DiffSplit says "并排"
+// in the language the app shows.
+func DiffSplit() string {
+	return i18n.Say(func(l string) string { return In(l).DiffSplit() })
+}
+
+// DiffSplit says "并排"
+// in the language of msgs.
+func (msgs Messages) DiffSplit() string {
+	return Catalog.Format(msgs.locale, "diffSplit", nil)
+}
+
+// CompleteIt says "补全"
+// in the language the app shows.
+func CompleteIt() string {
+	return i18n.Say(func(l string) string { return In(l).CompleteIt() })
+}
+
+// CompleteIt says "补全"
+// in the language of msgs.
+func (msgs Messages) CompleteIt() string {
+	return Catalog.Format(msgs.locale, "completeIt", nil)
+}
+
+// CommitMessageRequired says "先写提交说明"
+// in the language the app shows.
+func CommitMessageRequired() string {
+	return i18n.Say(func(l string) string { return In(l).CommitMessageRequired() })
+}
+
+// CommitMessageRequired says "先写提交说明"
+// in the language of msgs.
+func (msgs Messages) CommitMessageRequired() string {
+	return Catalog.Format(msgs.locale, "commitMessageRequired", nil)
+}
+
+// ScopeSession says "本会话的改动"
+// in the language the app shows.
+func ScopeSession() string {
+	return i18n.Say(func(l string) string { return In(l).ScopeSession() })
+}
+
+// ScopeSession says "本会话的改动"
+// in the language of msgs.
+func (msgs Messages) ScopeSession() string {
+	return Catalog.Format(msgs.locale, "scopeSession", nil)
+}
+
+// ScopeUncommitted says "未提交的改动"
+// in the language the app shows.
+func ScopeUncommitted() string {
+	return i18n.Say(func(l string) string { return In(l).ScopeUncommitted() })
+}
+
+// ScopeUncommitted says "未提交的改动"
+// in the language of msgs.
+func (msgs Messages) ScopeUncommitted() string {
+	return Catalog.Format(msgs.locale, "scopeUncommitted", nil)
+}
+
+// RevertFile says "撤销此文件的改动"
+// in the language the app shows.
+func RevertFile() string {
+	return i18n.Say(func(l string) string { return In(l).RevertFile() })
+}
+
+// RevertFile says "撤销此文件的改动"
+// in the language of msgs.
+func (msgs Messages) RevertFile() string {
+	return Catalog.Format(msgs.locale, "revertFile", nil)
+}
+
+// RedoFile says "恢复此文件的改动"
+// in the language the app shows.
+func RedoFile() string {
+	return i18n.Say(func(l string) string { return In(l).RedoFile() })
+}
+
+// RedoFile says "恢复此文件的改动"
+// in the language of msgs.
+func (msgs Messages) RedoFile() string {
+	return Catalog.Format(msgs.locale, "redoFile", nil)
+}
+
+// CommitAndPush says "提交并推送"
+// in the language the app shows.
+func CommitAndPush() string {
+	return i18n.Say(func(l string) string { return In(l).CommitAndPush() })
+}
+
+// CommitAndPush says "提交并推送"
+// in the language of msgs.
+func (msgs Messages) CommitAndPush() string {
+	return Catalog.Format(msgs.locale, "commitAndPush", nil)
+}
+
+// FilesCount says "{count} 个文件"
+// in the language the app shows.
+func FilesCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).FilesCount(count) })
+}
+
+// FilesCount says "{count} 个文件"
+// in the language of msgs.
+func (msgs Messages) FilesCount(count int) string {
+	return Catalog.Format(msgs.locale, "filesCount", map[string]any{"count": count})
+}

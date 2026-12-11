@@ -34,6 +34,16 @@
        }
       ]
      }
+    },
+    {
+     "op": "set",
+     "coll": "inspector",
+     "value": null
+    },
+    {
+     "op": "set",
+     "coll": "palette",
+     "value": null
     }
    ]
   },
@@ -54,7 +64,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
@@ -70,7 +80,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "524e63608250349a37034c7b",
+      "draftFor": "806d83662241ce245a9ea993",
       "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
       "canSend": true,
       "busy": false,
@@ -129,9 +139,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "524e63608250349a37034c7b",
+     "id": "806d83662241ce245a9ea993",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
@@ -145,7 +155,7 @@
      "op": "order",
      "coll": "sessions",
      "value": [
-      "524e63608250349a37034c7b"
+      "806d83662241ce245a9ea993"
      ]
     },
     {
@@ -174,7 +184,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -190,7 +200,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "524e63608250349a37034c7b",
+      "draftFor": "806d83662241ce245a9ea993",
       "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
       "canSend": true,
       "busy": true,
@@ -253,9 +263,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "524e63608250349a37034c7b",
+     "id": "806d83662241ce245a9ea993",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -302,7 +312,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -318,7 +328,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "524e63608250349a37034c7b",
+      "draftFor": "806d83662241ce245a9ea993",
       "placeholder": "写下意见，⏎ 拒绝这一步并告诉它为什么",
       "canSend": true,
       "busy": true,
@@ -381,9 +391,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "524e63608250349a37034c7b",
+     "id": "806d83662241ce245a9ea993",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -439,10 +449,10 @@
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "042d43dd40a4346f19045071",
+     "id": "3495aba510217a50be1344a9",
      "value": {
-      "id": "042d43dd40a4346f19045071",
-      "sessionId": "524e63608250349a37034c7b",
+      "id": "3495aba510217a50be1344a9",
+      "sessionId": "806d83662241ce245a9ea993",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -498,7 +508,7 @@
      "op": "order",
      "coll": "permissions",
      "value": [
-      "042d43dd40a4346f19045071"
+      "3495aba510217a50be1344a9"
      ]
     }
    ]
@@ -509,10 +519,10 @@
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "042d43dd40a4346f19045071",
+     "id": "3495aba510217a50be1344a9",
      "value": {
-      "id": "042d43dd40a4346f19045071",
-      "sessionId": "524e63608250349a37034c7b",
+      "id": "3495aba510217a50be1344a9",
+      "sessionId": "806d83662241ce245a9ea993",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -584,7 +594,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -600,7 +610,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "524e63608250349a37034c7b",
+      "draftFor": "806d83662241ce245a9ea993",
       "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
       "canSend": true,
       "busy": true,
@@ -663,9 +673,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "524e63608250349a37034c7b",
+     "id": "806d83662241ce245a9ea993",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -735,7 +745,7 @@
     {
      "op": "remove",
      "coll": "permissions",
-     "id": "042d43dd40a4346f19045071"
+     "id": "3495aba510217a50be1344a9"
     },
     {
      "op": "order",
@@ -823,11 +833,14 @@
    "rev": 12,
    "ops": [
     {
-     "op": "append",
+     "op": "upsert",
      "coll": "items",
      "id": "e5",
-     "field": "text",
-     "value": "se changed."
+     "value": {
+      "id": "e5",
+      "kind": "agent_message",
+      "text": "Marked it done: the note now says it shipped, and nothing else changed."
+     }
     }
    ]
   },
@@ -838,7 +851,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -854,7 +867,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "524e63608250349a37034c7b",
+      "draftFor": "806d83662241ce245a9ea993",
       "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
       "canSend": true,
       "busy": false,
@@ -925,9 +938,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "524e63608250349a37034c7b",
+     "id": "806d83662241ce245a9ea993",
      "value": {
-      "id": "524e63608250349a37034c7b",
+      "id": "806d83662241ce245a9ea993",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -1033,16 +1046,6 @@
      }
     },
     {
-     "op": "upsert",
-     "coll": "items",
-     "id": "e5",
-     "value": {
-      "id": "e5",
-      "kind": "agent_message",
-      "text": "Marked it done: the note now says it shipped, and nothing else changed."
-     }
-    },
-    {
      "op": "order",
      "coll": "items",
      "value": [
@@ -1066,7 +1069,7 @@
    "waiting": 0
   },
   "current": {
-   "id": "524e63608250349a37034c7b",
+   "id": "806d83662241ce245a9ea993",
    "title": "mark the todo done",
    "project": "calc",
    "cwd": "/work/calc",
@@ -1078,7 +1081,7 @@
   },
   "composer": {
    "draft": "",
-   "draftFor": "524e63608250349a37034c7b",
+   "draftFor": "806d83662241ce245a9ea993",
    "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
    "canSend": true,
    "busy": false,
@@ -1147,7 +1150,7 @@
   },
   "sessions": [
    {
-    "id": "524e63608250349a37034c7b",
+    "id": "806d83662241ce245a9ea993",
     "title": "mark the todo done",
     "project": "calc",
     "cwd": "/work/calc",
@@ -1252,6 +1255,9 @@
     "text": "Marked it done: the note now says it shipped, and nothing else changed."
    }
   ],
-  "permissions": []
+  "permissions": [],
+  "inspector": null,
+  "changes": [],
+  "palette": null
  }
 }

@@ -63,7 +63,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         {t.newSession()}
         <span className="k">⌘N</span>
       </button>
-      <button className="row" disabled>
+      <button className="row" onClick={() => act(Versta.showPalette(true))}>
         <Search />
         {t.search()}
         <span className="k">⌘K</span>

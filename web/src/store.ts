@@ -22,12 +22,15 @@ export interface State {
   projects: Collection<View["projects"][number]>;
   items: Collection<View["items"][number]>;
   permissions: Collection<View["permissions"][number]>;
+  inspector: View["inspector"];
+  changes: Collection<View["changes"][number]>;
+  palette: View["palette"];
 }
 
-type CollName = "sessions" | "projects" | "items" | "permissions";
-type SingleName = "app" | "current" | "composer";
+type CollName = "sessions" | "projects" | "items" | "permissions" | "changes";
+type SingleName = "app" | "current" | "composer" | "inspector" | "palette";
 
-const collNames: readonly string[] = ["sessions", "projects", "items", "permissions"];
+const collNames: readonly string[] = ["sessions", "projects", "items", "permissions", "changes"];
 
 /** collection keys a list by the ID Go gives its members (key() in Go). */
 function collection<T>(list: T[] | null | undefined, key: (it: T) => string): Collection<T> {
@@ -53,6 +56,9 @@ export function fromView(v: View): State {
     projects: collection(v.projects, (p) => p.cwd),
     items: collection(v.items, byId),
     permissions: collection(v.permissions, byId),
+    inspector: v.inspector,
+    changes: collection(v.changes, byId),
+    palette: v.palette,
   };
 }
 
@@ -158,7 +164,7 @@ async function preview() {
   if (at == null) return;
   const { default: rec } = await import("./testdata/session.json");
   const patches = rec.patches as unknown as Patch[];
-  let s = fromView({ ...(rec.view as unknown as View), rev: 0, current: null, sessions: [], projects: [], items: [], permissions: [] });
+  let s = fromView({ ...(rec.view as unknown as View), rev: 0, current: null, sessions: [], projects: [], items: [], permissions: [], changes: [] });
   for (const p of patches.slice(0, Number(at) || patches.length)) s = applyPatch(s, p) ?? s;
   set(s);
 }

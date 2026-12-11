@@ -712,5 +712,17 @@
   "rejectEsc": "Reject",
   "composerFollowUp": "Ask a follow-up",
   "moreOptions": "More",
-  "disconnectedNote": "Lost the connection to the kernel"
+  "disconnectedNote": "Lost the connection to the kernel",
+  "paletteSessions": "Sessions",
+  "paletteCommands": "Commands",
+  "diffUnified": "Unified",
+  "diffSplit": "Split",
+  "completeIt": "Complete",
+  "commitMessageRequired": "Write a commit message first",
+  "scopeSession": "This session’s changes",
+  "scopeUncommitted": "Uncommitted changes",
+  "revertFile": "Revert this file",
+  "redoFile": "Restore this file",
+  "commitAndPush": "Commit and Push",
+  "filesCount": "{count, plural, one {1 file} other {# files}}"
 }

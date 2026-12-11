@@ -42,6 +42,10 @@ type Store struct {
 	// showArchived lists archived sessions too.
 	filter       string
 	showArchived bool
+
+	desk desk
+	insp inspector
+	pal  palette
 }
 
 // NewStore returns a store for the folder cwd. emit sends a patch to the
@@ -97,7 +101,10 @@ func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
 				continue
 			}
 			client.PreDecodeFrame(&f)
-			s.post(ctx, func() { s.send(s.c.Receive(f)) })
+			s.post(ctx, func() {
+				s.send(s.c.Receive(f))
+				s.watch()
+			})
 		}
 		err := sc.Err()
 		if err == nil {
@@ -164,6 +171,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 // flush projects the client and sends what changed.
 func (s *Store) flush() {
 	s.dirty = false
+	s.send(s.follow())
 	v := s.project()
 	var ops []Op
 	ops = s.diff.single(ops, CollApp, v.App)
@@ -173,6 +181,9 @@ func (s *Store) flush() {
 	ops = collOps(s.diff, ops, CollProjects, v.Projects)
 	ops = collOps(s.diff, ops, CollItems, v.Items)
 	ops = collOps(s.diff, ops, CollPermissions, v.Permissions)
+	ops = s.diff.single(ops, CollInspector, v.Inspector)
+	ops = collOps(s.diff, ops, CollChanges, v.Changes)
+	ops = s.diff.single(ops, CollPalette, v.Palette)
 	v.Rev = s.view.Rev
 	if len(ops) > 0 {
 		v.Rev++

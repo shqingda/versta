@@ -22,6 +22,12 @@ type View struct {
 	Projects    []ProjectRow        `json:"projects"`
 	Items       []Item              `json:"items"`
 	Permissions []PermissionRequest `json:"permissions"`
+	// Inspector is the panel beside the session, nil when shut; Changes are
+	// its files.
+	Inspector *InspectorView `json:"inspector"`
+	Changes   []ChangedFile  `json:"changes"`
+	// Palette is ⌘K, nil when shut.
+	Palette *PaletteView `json:"palette"`
 }
 
 // Connection is where the link to the kernel stands.

@@ -2855,6 +2855,54 @@ export interface Messages {
    * `和内核的连接断开了`
    */
   disconnectedNote(): string;
+  /**
+   * `会话`
+   */
+  paletteSessions(): string;
+  /**
+   * `命令`
+   */
+  paletteCommands(): string;
+  /**
+   * `统一`
+   */
+  diffUnified(): string;
+  /**
+   * `并排`
+   */
+  diffSplit(): string;
+  /**
+   * `补全`
+   */
+  completeIt(): string;
+  /**
+   * `先写提交说明`
+   */
+  commitMessageRequired(): string;
+  /**
+   * `本会话的改动`
+   */
+  scopeSession(): string;
+  /**
+   * `未提交的改动`
+   */
+  scopeUncommitted(): string;
+  /**
+   * `撤销此文件的改动`
+   */
+  revertFile(): string;
+  /**
+   * `恢复此文件的改动`
+   */
+  redoFile(): string;
+  /**
+   * `提交并推送`
+   */
+  commitAndPush(): string;
+  /**
+   * `{count} 个文件`
+   */
+  filesCount(count: number): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -3578,6 +3626,18 @@ const catalog = createCatalog<Messages>({
     "composerFollowUp": [],
     "moreOptions": [],
     "disconnectedNote": [],
+    "paletteSessions": [],
+    "paletteCommands": [],
+    "diffUnified": [],
+    "diffSplit": [],
+    "completeIt": [],
+    "commitMessageRequired": [],
+    "scopeSession": [],
+    "scopeUncommitted": [],
+    "revertFile": [],
+    "redoFile": [],
+    "commitAndPush": [],
+    "filesCount": ["count"],
   },
   messages: {
     "zh-Hans": {
@@ -4294,6 +4354,18 @@ const catalog = createCatalog<Messages>({
       "composerFollowUp": "继续追问",
       "moreOptions": "更多",
       "disconnectedNote": "和内核的连接断开了",
+      "paletteSessions": "会话",
+      "paletteCommands": "命令",
+      "diffUnified": "统一",
+      "diffSplit": "并排",
+      "completeIt": "补全",
+      "commitMessageRequired": "先写提交说明",
+      "scopeSession": "本会话的改动",
+      "scopeUncommitted": "未提交的改动",
+      "revertFile": "撤销此文件的改动",
+      "redoFile": "恢复此文件的改动",
+      "commitAndPush": "提交并推送",
+      "filesCount": "{count} 个文件",
     },
     "en": {
       "cancel": "Cancel",
@@ -5009,6 +5081,18 @@ const catalog = createCatalog<Messages>({
       "composerFollowUp": "Ask a follow-up",
       "moreOptions": "More",
       "disconnectedNote": "Lost the connection to the kernel",
+      "paletteSessions": "Sessions",
+      "paletteCommands": "Commands",
+      "diffUnified": "Unified",
+      "diffSplit": "Split",
+      "completeIt": "Complete",
+      "commitMessageRequired": "Write a commit message first",
+      "scopeSession": "This session’s changes",
+      "scopeUncommitted": "Uncommitted changes",
+      "revertFile": "Revert this file",
+      "redoFile": "Restore this file",
+      "commitAndPush": "Commit and Push",
+      "filesCount": "{count, plural, one {1 file} other {# files}}",
     },
   },
 });

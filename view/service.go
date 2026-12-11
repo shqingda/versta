@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -268,4 +269,86 @@ func (v *Versta) ShowArchived(show bool) error {
 		v.s.showArchived = show
 		return nil, nil
 	})
+}
+
+// ShowInspector opens the inspector beside the session on scope
+// ("session" or "uncommitted"), or shuts it.
+func (v *Versta) ShowInspector(open bool, scope string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.showInspector(open, scope) })
+}
+
+// RevertFile takes back what the turn seq did to the file path (absolute),
+// or puts it back with redo.
+func (v *Versta) RevertFile(seq int64, path string, redo bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Revert(seq, path, redo) })
+}
+
+// RevertAll takes back every change of the session's turns not yet taken
+// back, the latest first.
+func (v *Versta) RevertAll() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		c := v.s.c
+		var out []proto.Command
+		for i := len(c.Changes.Turns) - 1; i >= 0; i-- {
+			t := c.Changes.Turns[i]
+			if len(t.Files) == 0 || c.Changes.Reverted[t.TurnSeq] {
+				continue
+			}
+			cmds, err := c.Revert(t.TurnSeq, "", false)
+			if err != nil {
+				return out, err
+			}
+			out = append(out, cmds...)
+		}
+		return out, nil
+	})
+}
+
+// Commit commits everything in the session's folder with message; push
+// then pushes the branch.
+func (v *Versta) Commit(message string, push bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		message = strings.TrimSpace(message)
+		if message == "" {
+			return nil, errorString(locales.CommitMessageRequired())
+		}
+		cmds, err := v.s.c.Commit(message)
+		if err != nil || !push {
+			return cmds, err
+		}
+		more, err := v.s.c.Push()
+		return append(cmds, more...), err
+	})
+}
+
+// Push pushes the session's branch.
+func (v *Versta) Push() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Push() })
+}
+
+// Retitle asks the model for a new title for the session id.
+func (v *Versta) Retitle(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Retitle(id) })
+}
+
+// ShowPalette opens ⌘K, or shuts it.
+func (v *Versta) ShowPalette(open bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.pal = palette{open: open}
+		return nil, nil
+	})
+}
+
+// SearchPalette shows what matches query in ⌘K: sessions and commands by
+// name, and messages by content.
+func (v *Versta) SearchPalette(query string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.pal.query = query
+		return v.s.c.Search(strings.TrimSpace(query)), nil
+	})
+}
+
+// RunPalette carries out the row id of ⌘K and shuts it.
+func (v *Versta) RunPalette(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.runPalette(id) })
 }

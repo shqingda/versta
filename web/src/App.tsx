@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PanelLeft, SquarePen } from "lucide-react";
+import { PanelLeft, PanelRight, SquarePen } from "lucide-react";
 import { messages as t } from "./locales";
 import { Versta } from "./mygo";
 import { useView } from "./hooks";
@@ -7,6 +7,10 @@ import { act } from "./actions";
 import { Sidebar } from "./components/Sidebar";
 import { Transcript } from "./components/Transcript";
 import { Dock } from "./components/Dock";
+import { Inspector } from "./components/Inspector";
+import { Palette } from "./components/Palette";
+import { SessionMenu } from "./components/SessionMenu";
+import { getState } from "./store";
 
 /**
  * App is the window: the sidebar, and the open session (or the page that
@@ -26,18 +30,36 @@ export function App() {
       } else if (e.key === "n") {
         e.preventDefault();
         act(Versta.newSession(""));
+      } else if (e.key === "k") {
+        e.preventDefault();
+        act(Versta.showPalette(!getState()?.palette));
+      }
+    };
+    const onAlt = (e: KeyboardEvent) => {
+      // ⌥⌘I: e.code, as ⌥ changes e.key.
+      if (e.metaKey && e.altKey && e.code === "KeyI") {
+        e.preventDefault();
+        const insp = getState()?.inspector;
+        act(Versta.showInspector(!insp, insp?.scope ?? "session"));
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onAlt);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onAlt);
+    };
   }, []);
+  const inspector = useView((s) => !!s.inspector);
 
   return (
     <div className={`win ${sidebar ? "" : "nosb"}`}>
       <Sidebar open={sidebar} onToggle={toggle} />
-      <section className="main">
+      <section className={`main ${inspector ? "with-insp" : ""}`}>
         <Session sidebar={sidebar} onToggle={toggle} />
       </section>
+      <Inspector />
+      <Palette />
     </div>
   );
 }
@@ -87,6 +109,8 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
 function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () => void; title: string }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
+  const inspector = useView((s) => s.inspector);
+  const [renaming, setRenaming] = useState(false);
   const running = current?.state === "running";
   const changes = current?.changes;
   return (
@@ -102,7 +126,25 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
         </span>
       )}
       <div className="tt">
-        <b className="ell">{title}</b>
+        {renaming && current ? (
+          <input
+            className="rename"
+            autoFocus
+            defaultValue={current.title}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={() => setRenaming(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                act(Versta.rename(current.id, e.currentTarget.value));
+                setRenaming(false);
+              } else if (e.key === "Escape") setRenaming(false);
+            }}
+          />
+        ) : (
+          <b className="ell" onDoubleClick={() => current && setRenaming(true)}>
+            {title}
+          </b>
+        )}
         {current && (
           <span>
             {running ? (
@@ -123,14 +165,24 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           {app.connection === "disconnected" ? t.disconnectedNote() : <span className="spin" />}
         </span>
       )}
-      {changes && (
-        <span className="gcap lg" title={t.showChanges()}>
-          <span>
-            <b className="add" style={{ fontWeight: 600 }}>+{changes.added}</b>
-            <b className="del" style={{ fontWeight: 600 }}>−{changes.removed}</b>
-          </span>
+      {current && (
+        <span className="gcap lg">
+          {changes && (
+            <button title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
+              <b className="add" style={{ fontWeight: 600 }}>+{changes.added}</b>
+              <b className="del" style={{ fontWeight: 600 }}>−{changes.removed}</b>
+            </button>
+          )}
+          <button
+            className={inspector ? "on" : ""}
+            title={t.toggleInspector() + " ⌥⌘I"}
+            onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? "session"))}
+          >
+            <PanelRight />
+          </button>
         </span>
       )}
+      {current && <SessionMenu current={current} onRename={() => setRenaming(true)} />}
     </div>
   );
 }
