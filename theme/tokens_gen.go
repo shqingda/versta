@@ -133,15 +133,47 @@ const (
 	TextXs     = 11
 )
 
-// Duration tokens, in ms.
-const (
-	DurationFast   = 120
-	DurationNormal = 200
-)
-
 // Font families, as CSS values.
 const (
 	FontDisplay = "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"PingFang SC\", sans-serif"
 	FontMono    = "ui-monospace, \"SF Mono\", Menlo, monospace"
 	FontUi      = "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"PingFang SC\", sans-serif"
 )
+
+// Motion durations, in ms.
+const (
+	DurationLong   = 360
+	DurationMedium = 260
+	DurationQuick  = 120
+	DurationShort  = 180
+	DurationSpring = 420
+)
+
+// Easing curves, as CSS values; EaseSpring samples the spring.
+const (
+	EaseIn       = "cubic-bezier(.4,0,1,1)"
+	EaseOut      = "cubic-bezier(.2,.8,.2,1)"
+	EaseSpring   = "linear(0, 0.049, 0.164, 0.307, 0.453, 0.588, 0.705, 0.799, 0.873, 0.928, 0.966, 0.992, 1.007, 1.016, 1.019, 1.02, 1.018, 1.016, 1.013, 1.01, 1.007, 1.005, 1.003, 1.002, 1)"
+	EaseStandard = "cubic-bezier(.25,.1,.25,1)"
+)
+
+// The spring, for a native UI: its response in seconds and damping ratio.
+const (
+	SpringResponse = 0.32
+	SpringDamping  = 0.78
+)
+
+// How far things move, in px, and how they scale.
+const (
+	MotionNudge = 4
+	MotionRise  = 12
+	MotionSlide = 24
+	ScaleIcon   = 0.8
+	ScalePop    = 0.96
+	ScalePress  = 0.96
+	ScaleShrink = 0.98
+)
+
+// ReducedDurationMax caps durations under reduced motion, in ms, which
+// also moves nothing and scales nothing.
+const ReducedDurationMax = 120

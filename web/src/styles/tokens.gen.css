@@ -78,11 +78,25 @@
   --text-sm: 12px;
   --text-title: 17px;
   --text-xs: 11px;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  --dur-long: 360ms;
+  --dur-medium: 260ms;
+  --dur-quick: 120ms;
+  --dur-short: 180ms;
+  --dur-spring: 420ms;
+  --ease-in: cubic-bezier(.4,0,1,1);
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-spring: linear(0, 0.049, 0.164, 0.307, 0.453, 0.588, 0.705, 0.799, 0.873, 0.928, 0.966, 0.992, 1.007, 1.016, 1.019, 1.02, 1.018, 1.016, 1.013, 1.01, 1.007, 1.005, 1.003, 1.002, 1);
+  --ease-standard: cubic-bezier(.25,.1,.25,1);
+  --m-nudge: 4px;
+  --m-rise: 12px;
+  --m-slide: 24px;
+  --m-icon: 0.8;
+  --m-pop: 0.96;
+  --m-press: 0.96;
+  --m-shrink: 0.98;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -166,4 +180,37 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+}
+
+/* Reduced motion: nothing travels or scales, nothing lasts long. */
+:root[data-motion="reduce"] {
+  --dur-long: 120ms;
+  --dur-medium: 120ms;
+  --dur-short: 120ms;
+  --dur-spring: 120ms;
+  --ease-spring: var(--ease-out);
+  --m-nudge: 0px;
+  --m-rise: 0px;
+  --m-slide: 0px;
+  --m-icon: 1;
+  --m-pop: 1;
+  --m-press: 1;
+  --m-shrink: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --dur-long: 120ms;
+    --dur-medium: 120ms;
+    --dur-short: 120ms;
+    --dur-spring: 120ms;
+    --ease-spring: var(--ease-out);
+    --m-nudge: 0px;
+    --m-rise: 0px;
+    --m-slide: 0px;
+    --m-icon: 1;
+    --m-pop: 1;
+    --m-press: 1;
+    --m-shrink: 1;
+  }
 }

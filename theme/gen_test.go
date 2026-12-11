@@ -37,8 +37,11 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 	}
 }
 
-func TestTint(t *testing.T) {
+func TestTokensMatchTheDesign(t *testing.T) {
 	if TintLight != "#48688F" || TintDark != "#A2BCDD" || RadiusComposer != 24 {
 		t.Fatal("tokens differ from the confirmed design")
+	}
+	if DurationQuick != 120 || DurationSpring != 420 || SpringResponse != 0.32 || SpringDamping != 0.78 || MotionRise != 12 || ScalePress != 0.96 {
+		t.Fatal("motion tokens differ from the design's motion spec")
 	}
 }
