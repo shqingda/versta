@@ -1,0 +1,189 @@
+package view
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"time"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/kernel/rpc"
+	"github.com/shqingda/versta/proto"
+)
+
+// Host is what the view needs of the desktop.
+type Host interface {
+	// ChooseFolder asks the user for a folder, "" when they canceled.
+	ChooseFolder(ctx context.Context) (string, error)
+}
+
+// frameInterval is how often patches go out at most: streamed text that
+// arrives faster is gathered into one.
+const frameInterval = 30 * time.Millisecond
+
+// Store owns the client and the view built from it. Everything touching
+// them runs on its loop, one function at a time.
+type Store struct {
+	c    *client.Client
+	host Host
+	emit func(Patch)
+
+	jobs  chan func()
+	out   chan []proto.Command
+	diff  *differ
+	view  View
+	dirty bool
+	err   string // of the user's last action
+	now   func() time.Time
+}
+
+// NewStore returns a store for the folder cwd. emit sends a patch to the
+// page; it is called on the store's loop.
+func NewStore(cwd string, host Host, emit func(Patch)) *Store {
+	return &Store{
+		c:    client.New(cwd),
+		host: host,
+		emit: emit,
+		jobs: make(chan func(), 64),
+		out:  make(chan []proto.Command, 256),
+		diff: newDiffer(),
+		now:  time.Now,
+	}
+}
+
+// Serve connects the store to a kernel on in-process pipes and runs its
+// loop until ctx ends.
+func (s *Store) Serve(ctx context.Context, srv *rpc.Server) {
+	cr, cw := io.Pipe()
+	fr, fw := io.Pipe()
+	go func() { srv.Serve(ctx, cr, fw); fw.Close() }()
+	s.Run(ctx, cw, fr)
+}
+
+// Run runs the store's loop on a kernel connection: commands are written
+// to w as JSON lines, frames read from r.
+func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
+	// Commands go out on their own goroutine, so that the loop never waits
+	// on a pipe the kernel is not reading yet.
+	go func() {
+		defer w.Close()
+		for {
+			select {
+			case cmds := <-s.out:
+				for _, cmd := range cmds {
+					b, _ := json.Marshal(cmd)
+					if _, err := w.Write(append(b, '\n')); err != nil {
+						return
+					}
+				}
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	go func() {
+		sc := bufio.NewScanner(r)
+		sc.Buffer(nil, proto.MaxLine)
+		for sc.Scan() {
+			var f proto.Frame
+			if json.Unmarshal(sc.Bytes(), &f) != nil {
+				continue
+			}
+			client.PreDecodeFrame(&f)
+			s.post(ctx, func() { s.send(s.c.Receive(f)) })
+		}
+		err := sc.Err()
+		if err == nil {
+			err = io.EOF
+		}
+		s.post(ctx, func() { s.c.Disconnected(err) })
+	}()
+	tick := time.NewTicker(frameInterval)
+	defer tick.Stop()
+	for {
+		select {
+		case fn := <-s.jobs:
+			fn()
+			s.dirty = true
+		case <-tick.C:
+			if s.dirty {
+				s.flush()
+			}
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func (s *Store) post(ctx context.Context, fn func()) {
+	select {
+	case s.jobs <- fn:
+	case <-ctx.Done():
+	}
+}
+
+// call runs fn on the loop and waits for it.
+func (s *Store) call(fn func()) {
+	done := make(chan struct{})
+	s.jobs <- func() { fn(); close(done) }
+	<-done
+}
+
+func (s *Store) send(cmds []proto.Command) {
+	if len(cmds) > 0 {
+		s.out <- cmds
+	}
+}
+
+// act runs an action of the user's on the loop and sends the commands it
+// returned, or keeps its error to show.
+func (s *Store) act(fn func() ([]proto.Command, error)) error {
+	var err error
+	s.call(func() {
+		var cmds []proto.Command
+		cmds, err = fn()
+		if err != nil {
+			s.err = err.Error()
+			return
+		}
+		s.err = ""
+		s.send(cmds)
+	})
+	return err
+}
+
+// flush projects the client and sends what changed.
+func (s *Store) flush() {
+	s.dirty = false
+	v := s.project()
+	var ops []Op
+	ops = s.diff.single(ops, CollApp, v.App)
+	ops = s.diff.single(ops, CollCurrent, v.Current)
+	ops = collOps(s.diff, ops, CollSessions, v.Sessions)
+	ops = collOps(s.diff, ops, CollItems, v.Items)
+	ops = collOps(s.diff, ops, CollPermissions, v.Permissions)
+	v.Rev = s.view.Rev
+	if len(ops) > 0 {
+		v.Rev++
+		if s.emit != nil {
+			s.emit(Patch{Rev: v.Rev, Ops: ops})
+		}
+	}
+	s.view = v
+}
+
+// Snapshot returns the whole view, after sending what changed since the
+// last patch: patches after it have greater revisions.
+func (s *Store) Snapshot() View {
+	var v View
+	s.call(func() {
+		s.flush()
+		v = s.view
+	})
+	return v
+}
+
+// errNoSession is returned by actions on a session when none is open.
+var errNoSession = errors.New("no session is open")

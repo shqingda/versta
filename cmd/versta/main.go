@@ -1,5 +1,7 @@
-// Command versta is the desktop app: the kernel and the window in one
-// process, talking over in-process pipes as verstad does over stdio.
+// Command versta is the desktop app: the kernel, the view model and the
+// window in one process. The window's page (web/) renders the view that
+// package view keeps, through the methods of view.Versta and the "view"
+// event.
 package main
 
 import (
@@ -9,153 +11,63 @@ import (
 	"path/filepath"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/permissionflow"
 	"github.com/egoist/mygo/plugins/updater"
-	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/versta/app"
-	"github.com/shqingda/versta/app/web"
-	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/kernel/boot"
-	"github.com/shqingda/versta/kernel/computer"
-	"github.com/shqingda/versta/kernel/preview"
 	"github.com/shqingda/versta/llm/auth"
-	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
+	"github.com/shqingda/versta/view"
 )
+
+// Changed carries the view's patches to the page: the one event of the app.
+var Changed = mygo.NewEvent[view.Patch]("view")
 
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	opts := boot.Options{Creds: &auth.Keychain{}}
-	demo := os.Getenv("VERSTA_DEMO")
-	if demo != "" {
-		// The demo keeps out of ~/.versta and the keychain: a fresh data
-		// directory and one scripted account.
-		dir, err := os.MkdirTemp("", "versta-demo-")
-		if err != nil {
-			log.Fatal(err)
-		}
-		defer os.RemoveAll(dir)
-		auth.Dir, opts.Creds, opts.Demo = dir, &auth.Memory{}, true
-	}
-	if err := os.MkdirAll(auth.Dir, 0o700); err != nil {
-		log.Fatal(err)
-	}
-	opts.DB = boot.DBPath()
-	k, err := boot.Start(ctx, opts)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer k.Close()
 
 	cwd, _ := os.Getwd()
 	if len(os.Args) > 1 {
 		cwd, _ = filepath.Abs(os.Args[1])
 	}
+	demo := os.Getenv("VERSTA_DEMO")
 	if demo != "" {
-		cwd = seed(ctx, k, demo, cwd)
+		if _, err := os.Stat(filepath.Join(demo, "calc")); err == nil {
+			cwd = filepath.Join(demo, "calc")
+		}
 	}
-	a := app.New(client.New(cwd))
-	mygo.SetFrontend(web.Assets())
-	mygo.BindAs("Pierre", a.PierreBridge())
+
+	// A run without the CLI (go run, scripts/demo.sh) loads the built page
+	// from VERSTA_FRONTEND; mygo dev and mygo build give it their own.
+	if dir := os.Getenv("VERSTA_FRONTEND"); dir != "" {
+		mygo.SetFrontend(os.DirFS(dir))
+	}
+	store := view.NewStore(cwd, host{}, func(p view.Patch) { Changed.Broadcast(p) })
+	mygo.Bind(view.NewService(store))
 	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
+
+	// `mygo generate` runs main up to App.Run, so the kernel starts once the
+	// app is ready.
 	mygo.App.WhenReady(func() {
-		mygo.App.SetMenu(menu(a))
-		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:                "Versta",
-			Width:                1240,
-			Height:               800,
-			MinWidth:             760,
-			MinHeight:            480,
-			StateKey:             "main",
-			TitleBarStyle:        mygo.TitleBarHidden,
-			TrafficLightPosition: &mygo.Point{X: 12, Y: 12},
-			TitleBarHeight:       36,
-			BackgroundColor:      "light-dark(#eef0f3, #131518)",
-			Content:              ui.View(a.View),
-		})
-		a.SetCloseWindow(win.Close)
-		// The terminal's tabs and what they showed outlast a quit, as
-		// Terminal.app restores its windows.
-		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
-			a.KeepTerminals(filepath.Join(dir, "terminals.json"))
-			a.KeepBrowserHistory(filepath.Join(dir, "browser-history.json"))
+		k, err := startKernel(ctx, demo)
+		if err != nil {
+			log.Fatal(err)
 		}
-		mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
-			if err := a.SaveTerminals(); err != nil {
-				log.Printf("terminals not kept: %v", err)
-			}
-			if err := a.SaveBrowserHistory(); err != nil {
-				log.Printf("browser history not kept: %v", err)
-			}
-		})
-		a.Serve(ctx, k.Server, win.Update)
-		a.UseDesktop()
-		if mygo.WebViewAvailable() {
-			wv, err := win.NewWebView(mygo.WebViewOptions{
-				URL:             "/",
-				BackgroundColor: "light-dark(#f8f9fc, #121419)",
-			})
-			if err != nil {
-				log.Printf("pierre webview unavailable, using native fallback: %v", err)
-			} else {
-				wv.Page().OnDidFailLoad(func(le *mygo.LoadError) {
-					log.Printf("pierre webview load failed: %v", le)
-				})
-				a.SetWebView(wv)
-			}
-			// The panel's browser: someone else's pages, which call no Go,
-			// and which the agent's browser tool drives as the user sees.
-			// Their cookies and storage are a session of their own, apart
-			// from the app's page, which Clear History… empties.
-			browsing := mygo.NewSession("browser")
-			a.UseBrowser(func() (*mygo.WebView, error) {
-				return win.NewWebView(mygo.WebViewOptions{
-					BackgroundColor: "light-dark(#f8f9fc, #121419)",
-					Page: mygo.PageOptions{
-						Session:         browsing,
-						Untrusted:       true,
-						DevTools:        mygo.DevToolsEnabled,
-						PreloadScript:   preview.LogScript,
-						SwipeNavigation: true,
-						PinchZoom:       true,
-					},
-				})
-			}, func(kinds app.WebData) error {
-				var types mygo.SiteData
-				if kinds&app.WebCookies != 0 {
-					types |= mygo.SiteDataCookies | mygo.SiteDataLocalStorage | mygo.SiteDataIndexedDB | mygo.SiteDataServiceWorkers
-				}
-				if kinds&app.WebCache != 0 {
-					types |= mygo.SiteDataCaches
-				}
-				if kinds&(app.WebCookies|app.WebCache) == app.WebCookies|app.WebCache {
-					types = mygo.SiteDataAll // and what else WebKit keeps for sites
-				}
-				return browsing.ClearData(types)
-			})
-			preview.Default.SetDriver(a.BrowserDriver())
-		}
-		// Computer use asks for the permissions it lacks with the guide to
-		// System Settings: the app to drag into its list.
-		computer.SetPermissions(func() []string {
-			var missing []string
-			for _, p := range []permissionflow.Permission{permissionflow.Accessibility, permissionflow.ScreenRecording} {
-				if !permissionflow.Allowed(p) {
-					missing = append(missing, string(p))
-				}
-			}
-			return missing
-		})
-		// While a turn uses the computer, a pill says so and esc stops it.
-		computer.SetIndicator(a.ControlIndicator())
-		computer.SetGuide(func(ctx context.Context, missing []string) error {
-			for _, p := range missing {
-				if _, err := permissionflow.Guide(ctx, permissionflow.Permission(p), permissionflow.GuideOptions{}); err != nil {
-					return err
-				}
-			}
-			return nil
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { k.Close() })
+		go store.Serve(ctx, k.Server)
+
+		mygo.App.SetMenu(menu())
+		mygo.NewWindow(mygo.WindowOptions{
+			Title:           "Versta",
+			URL:             "/",
+			Width:           1240,
+			Height:          800,
+			MinWidth:        900,
+			MinHeight:       600,
+			StateKey:        "main",
+			TitleBarStyle:   mygo.TitleBarHiddenInset,
+			Transparent:     true,
+			Vibrancy:        mygo.VibrancyGlass,
+			BackgroundColor: "#00000000",
 		})
 	})
 	if err := mygo.App.Run(); err != nil {
@@ -163,17 +75,53 @@ func main() {
 	}
 }
 
-// menu is the default menu bar with "Check for Updates…" after About and
-// the app's own commands: Settings, a Session menu and the sidebar in View.
-func menu(a *app.App) *mygo.Menu {
-	session, settings, view, clearHistory := a.MenuBar()
+// startKernel starts the kernel in this process. A demo keeps out of
+// ~/.versta and the keychain: a fresh data directory, one scripted account,
+// and sessions seeded in scripts/demo.sh's folders.
+func startKernel(ctx context.Context, demo string) (*boot.Kernel, error) {
+	opts := boot.Options{Creds: &auth.Keychain{}}
+	if demo != "" {
+		dir, err := os.MkdirTemp("", "versta-demo-")
+		if err != nil {
+			return nil, err
+		}
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { os.RemoveAll(dir) })
+		auth.Dir, opts.Creds, opts.Demo = dir, &auth.Memory{}, true
+	}
+	if err := os.MkdirAll(auth.Dir, 0o700); err != nil {
+		return nil, err
+	}
+	opts.DB = boot.DBPath()
+	k, err := boot.Start(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	if demo != "" {
+		seed(ctx, k, demo)
+	}
+	return k, nil
+}
+
+// host is the desktop, for the view.
+type host struct{}
+
+func (host) ChooseFolder(ctx context.Context) (string, error) {
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:    mygo.CallerWindow(ctx),
+		Directory: true,
+	})
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
+	return paths[0], nil
+}
+
+// menu is the default menu bar with "Check for Updates…" after About.
+func menu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Versta", Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleAbout},
 			updater.MenuItem(),
-			mygo.Separator(),
-			settings,
-			clearHistory,
 			mygo.Separator(),
 			{Role: mygo.RoleServices},
 			mygo.Separator(),
@@ -183,19 +131,18 @@ func menu(a *app.App) *mygo.Menu {
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		}},
-		{Label: locales.MenuSession(), Submenu: session},
 		{Role: mygo.RoleEditMenu},
-		{Label: locales.MenuView(), Submenu: view},
+		{Role: mygo.RoleViewMenu},
 		{Role: mygo.RoleWindowMenu},
 	})
 }
 
-// seed fills a demo's sidebar from scripts/demo.sh's folder: calc is where
-// the window opens; site gets a finished answer and notes a turn waiting
-// for approval, so the sidebar shows more than one project and state.
-func seed(ctx context.Context, k *boot.Kernel, root, cwd string) string {
+// seed fills a demo's sidebar from scripts/demo.sh's folder: site gets a
+// finished answer and notes a turn waiting for approval, so the sidebar
+// shows more than one project and state.
+func seed(ctx context.Context, k *boot.Kernel, root string) {
 	if _, err := os.Stat(filepath.Join(root, "calc")); err != nil {
-		return cwd
+		return
 	}
 	for _, s := range []struct{ dir, title, text string }{
 		{"site", "讲讲这个仓库", "详细解释一下这个仓库"},
@@ -206,5 +153,4 @@ func seed(ctx context.Context, k *boot.Kernel, root, cwd string) string {
 			k.Sessions.Prompt(ctx, proto.Prompt{SessionID: x.ID, Text: s.text}, "")
 		}
 	}
-	return filepath.Join(root, "calc")
 }

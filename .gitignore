@@ -6,3 +6,5 @@
 app/web/node_modules/
 /design/fidelity/out/
 /screenshot.png
+node_modules/
+/web/dist/

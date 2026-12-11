@@ -9,8 +9,8 @@
 # Options:
 #   --dev     Run via go tool mygo dev (.app bundle with live reload and signing).
 #   --adhoc   Run via go tool mygo dev -sign - (ad-hoc sign, keeps live reload).
-#   --fast    Default: run directly with CGO_ENABLED=0 go run ./cmd/versta
-#             (skips .app bundling and codesign) and reuse
+#   --fast    Default: build web/ and run directly with CGO_ENABLED=0 go run
+#             ./cmd/versta (skips .app bundling and codesign) and reuse
 #             ${TMPDIR:-/tmp}/versta-demo unless [folder] or --fresh is given.
 #   --fresh   Create a new temporary folder via mktemp -d -t versta-demo
 #             even in fast mode.
@@ -172,7 +172,8 @@ done
 echo "demo folder: $root"
 cd "$project"
 if [ "$fast" = 1 ]; then
-	VERSTA_DEMO="$root" CGO_ENABLED=0 exec go run ./cmd/versta
+	bun run build:web >/dev/null
+	VERSTA_DEMO="$root" VERSTA_FRONTEND="$project/web/dist" CGO_ENABLED=0 exec go run ./cmd/versta
 elif [ "$adhoc" = 1 ]; then
 	VERSTA_DEMO="$root" exec go tool mygo dev -sign -
 else
