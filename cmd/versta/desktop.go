@@ -2,8 +2,10 @@ package main
 
 import (
 	"strings"
+	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/view"
 )
 
@@ -50,3 +52,47 @@ func openFromNotifications(v *view.Versta) {
 		go v.OpenSession(sid)
 	})
 }
+
+// settings is the settings window while it is open.
+var (
+	settingsMu sync.Mutex
+	settings   *mygo.Window
+)
+
+func (host) OpenSettings(closed func()) {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+	if settings != nil {
+		settings.Show()
+		settings.Focus()
+		return
+	}
+	settings = mygo.NewWindow(mygo.WindowOptions{
+		Title:           locales.Settings(),
+		URL:             "/?window=settings",
+		Width:           940,
+		Height:          690,
+		MinWidth:        760,
+		MinHeight:       520,
+		StateKey:        "settings",
+		TitleBarStyle:   mygo.TitleBarHiddenInset,
+		Transparent:     true,
+		Vibrancy:        mygo.VibrancyGlass,
+		BackgroundColor: "#00000000",
+	})
+	w := settings
+	// OnClosed runs on the main thread, which an OpenSettings may be
+	// waiting on with the lock held.
+	w.OnClosed(func() {
+		go func() {
+			settingsMu.Lock()
+			if settings == w {
+				settings = nil
+			}
+			settingsMu.Unlock()
+			closed()
+		}()
+	})
+}
+
+func (host) Version() string { return mygo.App.Version() }

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -372,6 +373,89 @@ func TestInspector(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.until("the inspector open, the palette shut", func(v View) bool { return v.Inspector != nil && v.Palette == nil })
+}
+
+// The scheduled tasks page makes, lists, turns off and deletes a task.
+func TestAutomations(t *testing.T) {
+	h := start(t, t.TempDir(), &llm.Script{})
+	h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
+	if err := h.v.ShowAutomations(true); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the page", func(v View) bool { return v.AutoPage != nil && !v.AutoPage.Loading && v.App.Page == PageAutomations })
+	f := h.v.AutomationForm("")
+	if f.Trigger.Repeat != "daily" || f.Mode != "auto" || !f.Enabled {
+		t.Fatalf("%+v", f)
+	}
+	if next, err := h.v.NextRun(f.Trigger); err != nil || next == "" {
+		t.Fatalf("%q %v", next, err)
+	}
+	if err := h.v.SaveAutomation(f); err == nil {
+		t.Fatal("saved a task with no name")
+	}
+	f.Name, f.Prompt = "每日巡检", "check the deps"
+	f.Trigger = Trigger{Repeat: "weekly", At: "17:00", Weekday: 5}
+	if err := h.v.SaveAutomation(f); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the row", func(v View) bool { return len(v.Automations) == 1 })
+	r := v.Automations[0]
+	if r.Time != "17:00" || r.Name != "每日巡检" || !r.Enabled || r.Last == "" || r.Meta == "" {
+		t.Fatalf("%+v", r)
+	}
+	writeView(t, "automations", h.v.Snapshot())
+	if got := h.v.AutomationForm(r.ID); got.Trigger != f.Trigger || got.Prompt != f.Prompt {
+		t.Errorf("%+v", got)
+	}
+	if err := h.v.EnableAutomation(r.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	h.until("turned off", func(v View) bool { return len(v.Automations) == 1 && !v.Automations[0].Enabled })
+	if err := h.v.DeleteAutomation(r.ID); err != nil {
+		t.Fatal(err)
+	}
+	h.until("deleted", func(v View) bool { return len(v.Automations) == 0 })
+	if err := h.v.ShowAutomations(false); err != nil {
+		t.Fatal(err)
+	}
+	h.until("back to the session", func(v View) bool { return v.AutoPage == nil && v.App.Page == PageSession })
+}
+
+// The settings window reads the settings and changes them.
+func TestSettings(t *testing.T) {
+	h := start(t, t.TempDir(), &llm.Script{})
+	h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
+	if err := h.v.OpenSettings(); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the settings", func(v View) bool { return v.Settings != nil })
+	if !v.Settings.NotifyDone || v.Settings.ReduceMotion || len(v.Settings.Efforts) == 0 {
+		t.Fatalf("%+v", v.Settings)
+	}
+	off, on, full, size := false, true, "full", "large"
+	if err := h.v.UpdateSettings(SettingsPatch{NotifyDone: &off, ReduceMotion: &on, Mode: &full, TextSize: &size}); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("saved", func(v View) bool { return v.Settings != nil && !v.Settings.NotifyDone && v.Settings.ReduceMotion })
+	if v.Settings.Mode != "full" || !v.App.ReduceMotion || v.App.TextSize != "large" || !v.Settings.NotifyWait {
+		t.Fatalf("%+v %+v", v.Settings, v.App)
+	}
+	writeView(t, "settings", h.v.Snapshot())
+}
+
+// writeView keeps, with -record, a view for the page's dev preview
+// (?view=name).
+func writeView(t *testing.T, name string, v View) {
+	if !*record {
+		return
+	}
+	b, _ := json.MarshalIndent(v, "", " ")
+	// The test's folder reads as the demo's.
+	b = regexp.MustCompile(`(/private)?/var/folders/[^"]*/001`).ReplaceAll(b, []byte("/work/calc"))
+	b = regexp.MustCompile(`\b001\b`).ReplaceAll(b, []byte("calc"))
+	if err := os.WriteFile("../web/src/testdata/"+name+".json", append(b, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestQuestionAndSubmitRouting(t *testing.T) {

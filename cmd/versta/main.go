@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/shqingda/versta/kernel/boot"
 	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 	"github.com/shqingda/versta/view"
 )
@@ -57,7 +58,7 @@ func main() {
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { k.Close() })
 		go store.Serve(ctx, k.Server)
 
-		mygo.App.SetMenu(menu())
+		mygo.App.SetMenu(menu(service))
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Versta",
 			URL:             "/",
@@ -115,12 +116,15 @@ func (host) ChooseFolder(ctx context.Context) (string, error) {
 	return paths[0], nil
 }
 
-// menu is the default menu bar with "Check for Updates…" after About.
-func menu() *mygo.Menu {
+// menu is the default menu bar with "Check for Updates…" after About
+// and Settings… (⌘,).
+func menu(v *view.Versta) *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Versta", Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleAbout},
 			updater.MenuItem(),
+			mygo.Separator(),
+			{Label: locales.OpenSettings(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { go v.OpenSettings() }},
 			mygo.Separator(),
 			{Role: mygo.RoleServices},
 			mygo.Separator(),

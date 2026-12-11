@@ -66,7 +66,7 @@ type inspector struct {
 
 func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	files := []ChangedFile{}
-	if !s.insp.open || s.c.Current == nil {
+	if !s.insp.open || s.c.Current == nil || s.page != PageSession {
 		return nil, files
 	}
 	c := s.c

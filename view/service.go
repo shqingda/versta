@@ -27,6 +27,7 @@ func (v *Versta) Snapshot() View { return v.s.Snapshot() }
 // cwd is empty, and opens it.
 func (v *Versta) NewSession(cwd string) error {
 	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
 		if cwd == "" {
 			return v.s.c.NewSession()
 		}
@@ -49,7 +50,10 @@ func (v *Versta) ChooseFolder(ctx context.Context) (bool, error) {
 
 // OpenSession shows the session id.
 func (v *Versta) OpenSession(id string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Open(id) })
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		return v.s.c.Open(id)
+	})
 }
 
 // Prompt sends text to the open session. It returns once the kernel has
@@ -351,4 +355,116 @@ func (v *Versta) SearchPalette(query string) error {
 // RunPalette carries out the row id of ⌘K and shuts it.
 func (v *Versta) RunPalette(id string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.runPalette(id) })
+}
+
+// ShowAutomations shows the scheduled tasks page in place of the session,
+// or goes back to the session.
+func (v *Versta) ShowAutomations(open bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		if !open {
+			return nil, nil
+		}
+		v.s.page = PageAutomations
+		return v.s.c.ReadAutomations()
+	})
+}
+
+// AutomationForm is the sheet for the scheduled task id, or for a new one
+// when id is empty.
+func (v *Versta) AutomationForm(id string) AutomationForm {
+	var f AutomationForm
+	v.s.call(func() { f = v.s.automationForm(id) })
+	return f
+}
+
+// NextRun tells when the trigger would next run, or why it cannot.
+func (v *Versta) NextRun(t Trigger) (string, error) {
+	var (
+		out string
+		err error
+	)
+	v.s.call(func() { out, err = v.s.nextRun(t) })
+	return out, err
+}
+
+// SaveAutomation makes the scheduled task of the sheet, or changes it.
+func (v *Versta) SaveAutomation(f AutomationForm) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.saveAutomation(f) })
+}
+
+// EnableAutomation turns the scheduled task id on or off.
+func (v *Versta) EnableAutomation(id string, on bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		a := v.s.automation(id)
+		if a == nil {
+			return nil, errNoRequest
+		}
+		b := *a
+		b.Enabled = on
+		return v.s.c.UpsertAutomation(b)
+	})
+}
+
+// DuplicateAutomation makes a copy of the scheduled task id, turned off.
+func (v *Versta) DuplicateAutomation(id string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		a := v.s.automation(id)
+		if a == nil {
+			return nil, errNoRequest
+		}
+		return v.s.c.UpsertAutomation(proto.Automation{Name: a.Name + " 2", Prompt: a.Prompt, Cwd: a.Cwd, Schedule: a.Schedule, Mode: a.Mode})
+	})
+}
+
+// RunAutomation runs the scheduled task id now.
+func (v *Versta) RunAutomation(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RunAutomation(id) })
+}
+
+// DeleteAutomation deletes the scheduled task id.
+func (v *Versta) DeleteAutomation(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.DeleteAutomation(id) })
+}
+
+// PickFolder asks the user for a folder and returns it, "" when canceled.
+func (v *Versta) PickFolder(ctx context.Context) (string, error) {
+	if v.s.host == nil {
+		return "", nil
+	}
+	return v.s.host.ChooseFolder(ctx)
+}
+
+// OpenSettings shows the settings window and reads what it shows.
+func (v *Versta) OpenSettings() error {
+	err := v.s.act(func() ([]proto.Command, error) { return v.s.showSettings(true) })
+	if v.s.host != nil {
+		v.s.host.OpenSettings(func() { v.s.act(func() ([]proto.Command, error) { return v.s.showSettings(false) }) })
+	}
+	return err
+}
+
+// UpdateSettings changes the settings of new sessions.
+func (v *Versta) UpdateSettings(p SettingsPatch) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.updateSettings(p) })
+}
+
+// SignOut signs the account id out.
+func (v *Versta) SignOut(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Logout(id) })
+}
+
+// TrustMCP lets the project's MCP server name run, or stops it.
+func (v *Versta) TrustMCP(name string, trust bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TrustMCP(name, trust) })
+}
+
+// RemoveMCP removes the MCP server name, the project's or the user's.
+func (v *Versta) RemoveMCP(name string, project bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RemoveMCP(name, project) })
+}
+
+// ToggleSkill turns the skill name on or off.
+func (v *Versta) ToggleSkill(name string, enabled bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.ToggleSkill(name, enabled) })
 }

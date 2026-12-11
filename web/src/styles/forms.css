@@ -1,0 +1,87 @@
+/* Grouped forms, as System Settings: the scheduled tasks page, its sheet
+   and the settings window. From the design. */
+
+.page { position: absolute; inset: var(--size-toolbar) 0 0; overflow-y: auto; padding: 8px 40px 40px; }
+.pcol { max-width: 640px; margin: 0 auto; }
+.gh { font-size: 13px; font-weight: 600; margin: 22px 10px 7px; }
+.gh:first-child { margin-top: 6px; }
+.gfoot { font-size: 11.5px; color: var(--label2); margin: 7px 10px 0; }
+.form { border-radius: 14px; background: var(--group); box-shadow: inset 0 0 0 .5px var(--sep); }
+.fr { min-height: 44px; display: flex; align-items: center; gap: 16px; padding: 9px 12px 9px 14px; position: relative; }
+.fr + .fr::before, .alarm + .alarm::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: var(--sep); }
+.fr .t { font-size: 13px; }
+.fr .s { font-size: 11.5px; color: var(--label2); margin-top: 2px; line-height: 1.4; }
+.fr .s.warnline { color: var(--orange); }
+.fr .hov, .alarm .hov { display: none; gap: 2px; }
+.fr:hover .hov, .alarm:hover .hov, .fr:focus-within .hov, .alarm:focus-within .hov { display: flex; }
+.fr.link { color: var(--tint); font-size: 13px; cursor: default; }
+
+/* A switch: a button with role="switch". */
+.tog { width: 38px; height: 22px; border-radius: 11px; background: var(--tint); position: relative; flex: none; transition: background-color var(--dur-quick) var(--ease-standard); }
+.tog::after { content: ""; position: absolute; left: 18px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: translate var(--dur-short) var(--ease-spring); }
+.tog[aria-checked="false"] { background: var(--fill); }
+.tog[aria-checked="false"]::after { translate: -16px 0; }
+.tog:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+/* Native pop-up buttons: the system draws their menus. */
+select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; color: var(--label); padding: 0 24px 0 9px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12' viewBox='0 0 10 12' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5 5 1.5l3 3M2 7.5l3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+.popup.box { background-color: var(--fill2); height: 26px; border-radius: 7px; }
+.tf { height: 30px; border: 0; outline: none; border-radius: 8px; background: var(--field); box-shadow: var(--field-ring); padding: 0 10px; font: 13px var(--font-ui); color: var(--label); }
+.tf:focus, .prompt:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
+.tf.sm { height: 26px; width: 72px; font-variant-numeric: tabular-nums; }
+.tf.mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* Scheduled tasks, as the Clock app's alarms. */
+.alarm { min-height: 86px; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; position: relative; }
+.alarm + .alarm::before { left: 18px; }
+.alarm .tm { font: 300 36px/1.05 var(--font-ui); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.alarm .nm { font-size: 13px; margin-top: 3px; }
+.alarm .s { font-size: 12px; color: var(--label2); margin-top: 1px; }
+.alarm .s button { color: var(--tint); font-size: 12px; }
+.alarm.off .tm, .alarm.off .nm { color: var(--label3); }
+.alarm .bad { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
+.alarm .bad svg { width: 13px; height: 13px; }
+.alarm .ib svg { width: 16px; height: 16px; }
+
+/* The sheet a scheduled task is written in. */
+.sheet.wide { width: 560px; margin-left: -280px; border-radius: 26px; padding: 18px 20px 16px; }
+.sheet h4 { margin: 0 0 16px; font-size: 15px; font-weight: 700; text-align: center; }
+.sheet .lbl { font-size: 12px; font-weight: 600; color: var(--label2); margin: 0 4px 6px; }
+.sheet .tf.name { width: 100%; margin-bottom: 14px; }
+.prompt { border-radius: 10px; background: var(--field); box-shadow: var(--field-ring); margin: 0 0 14px; }
+.prompt textarea { display: block; width: 100%; min-height: 92px; max-height: 220px; field-sizing: content; resize: none; border: 0; outline: none; background: none; padding: 8px 10px; font: 13px/1.5 var(--font-ui); color: var(--label); }
+.trig { display: flex; align-items: center; gap: 6px; }
+.sbtns .hint { margin-right: auto; font-size: 12px; color: var(--label2); }
+.sbtns .hint.bad { color: var(--red); }
+
+/* The settings window. */
+.swin .sb { width: 220px; }
+.swin .main { left: calc(220px + 2 * var(--size-inset)); }
+.swin .page { padding: 4px 32px 32px; }
+.sgap { height: 14px; flex: none; }
+.pane-in { animation: pane-in var(--dur-short) var(--ease-standard); }
+@keyframes pane-in { from { opacity: 0; } }
+.thumbs { display: flex; gap: 18px; padding: 14px 16px 12px; }
+.th { text-align: center; font-size: 12px; color: var(--label); }
+.th .pv { width: 100px; height: 64px; border-radius: 9px; overflow: hidden; display: flex; box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 1px 3px rgba(0,0,0,.12); margin-bottom: 7px; }
+.th[aria-checked="true"] .pv { box-shadow: 0 0 0 2.5px var(--tint); }
+.th[aria-checked="true"] { font-weight: 600; }
+.pv > span { flex: 1; }
+.pv .lt { background: linear-gradient(90deg, #DCE3F0 0 30%, #fff 30%); }
+.pv .dk { background: linear-gradient(90deg, #323A4A 0 30%, #1C1C1E 30%); }
+.radio { width: 18px; height: 18px; border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--label3); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.radio[aria-checked="true"] { box-shadow: inset 0 0 0 5px var(--tint); }
+.radio[aria-checked="true"]::after { content: ""; width: 6px; height: 6px; border-radius: 3px; background: #fff; }
+.meter { width: 150px; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; margin-top: 7px; }
+.meter i { display: block; height: 100%; background: var(--label2); border-radius: 3px; }
+.mini { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--label2); background: var(--fill2); border-radius: 5px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; font-weight: 500; }
+.rm { width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); background: var(--fill2); }
+.rm svg { width: 13px; height: 13px; }
+.stat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--label2); white-space: nowrap; }
+.stat::before { content: ""; width: 7px; height: 7px; border-radius: 4px; background: var(--green-dot); }
+.stat.warn { color: var(--orange); } .stat.warn::before { background: var(--orange); }
+.stat.bad { color: var(--red); } .stat.bad::before { background: var(--red); }
+.tog:disabled { opacity: .45; }
+.row.search { cursor: text; }
+.row.search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--label); }
+.row.search input::placeholder { color: var(--label2); }

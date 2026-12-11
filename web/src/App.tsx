@@ -8,6 +8,7 @@ import { Sidebar } from "./components/Sidebar";
 import { Transcript } from "./components/Transcript";
 import { Dock } from "./components/Dock";
 import { Inspector } from "./components/Inspector";
+import { Automations } from "./components/Automations";
 import { Palette } from "./components/Palette";
 import { SessionMenu } from "./components/SessionMenu";
 import { getState } from "./store";
@@ -51,12 +52,13 @@ export function App() {
     };
   }, []);
   const inspector = useView((s) => !!s.inspector);
+  const page = useView((s) => s.app?.page ?? "");
 
   return (
     <div className={`win ${sidebar ? "" : "nosb"}`}>
       <Sidebar open={sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
-        <Session sidebar={sidebar} onToggle={toggle} />
+        {page === "automations" ? <Automations sidebar={sidebar} onToggle={toggle} /> : <Session sidebar={sidebar} onToggle={toggle} />}
       </section>
       <Inspector />
       <Palette />

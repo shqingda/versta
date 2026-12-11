@@ -25,12 +25,15 @@ export interface State {
   inspector: View["inspector"];
   changes: Collection<View["changes"][number]>;
   palette: View["palette"];
+  autoPage: View["autoPage"];
+  automations: Collection<View["automations"][number]>;
+  settings: View["settings"];
 }
 
-type CollName = "sessions" | "projects" | "items" | "permissions" | "changes";
-type SingleName = "app" | "current" | "composer" | "inspector" | "palette";
+type CollName = "sessions" | "projects" | "items" | "permissions" | "changes" | "automations";
+type SingleName = "app" | "current" | "composer" | "inspector" | "palette" | "autoPage" | "settings";
 
-const collNames: readonly string[] = ["sessions", "projects", "items", "permissions", "changes"];
+const collNames: readonly string[] = ["sessions", "projects", "items", "permissions", "changes", "automations"];
 
 /** collection keys a list by the ID Go gives its members (key() in Go). */
 function collection<T>(list: T[] | null | undefined, key: (it: T) => string): Collection<T> {
@@ -59,6 +62,9 @@ export function fromView(v: View): State {
     inspector: v.inspector,
     changes: collection(v.changes, byId),
     palette: v.palette,
+    autoPage: v.autoPage,
+    automations: collection(v.automations, byId),
+    settings: v.settings,
   };
 }
 
@@ -160,11 +166,19 @@ export function start() {
 }
 
 async function preview() {
-  const at = new URLSearchParams(location.search).get("preview");
+  const q = new URLSearchParams(location.search);
+  // ?view=settings or ?view=automations shows a view a Go test kept.
+  const views = import.meta.glob<{ default: View }>("./testdata/{settings,automations}.json");
+  const load = views[`./testdata/${q.get("view")}.json`];
+  if (load) {
+    set(fromView((await load()).default));
+    return;
+  }
+  const at = q.get("preview");
   if (at == null) return;
   const { default: rec } = await import("./testdata/session.json");
   const patches = rec.patches as unknown as Patch[];
-  let s = fromView({ ...(rec.view as unknown as View), rev: 0, current: null, sessions: [], projects: [], items: [], permissions: [], changes: [] });
+  let s = fromView({ ...(rec.view as unknown as View), rev: 0, current: null, sessions: [], projects: [], items: [], permissions: [], changes: [], automations: [] });
   for (const p of patches.slice(0, Number(at) || patches.length)) s = applyPatch(s, p) ?? s;
   set(s);
 }

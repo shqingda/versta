@@ -34,12 +34,14 @@ func (s *Store) project() View {
 	}
 	v.Inspector, v.Changes = s.inspectorView()
 	v.Palette = s.paletteView()
+	v.AutoPage, v.Automations = s.automationsView()
+	v.Settings = s.settingsView()
 	return v
 }
 
 func (s *Store) appView() AppView {
 	c := s.c
-	a := AppView{Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived}
+	a := AppView{Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page}
 	switch c.Phase {
 	case client.Starting, client.Handshaking:
 		a.Connection = ConnStarting
@@ -55,6 +57,9 @@ func (s *Store) appView() AppView {
 	}
 	if len(c.Accounts) > 0 {
 		a.Account = c.Accounts[0].Name
+	}
+	if c.Settings != nil {
+		a.TextSize, a.ReduceMotion = c.Settings.TextSize, c.Settings.ReduceMotion
 	}
 	return a
 }

@@ -17,6 +17,11 @@ import (
 type Host interface {
 	// ChooseFolder asks the user for a folder, "" when they canceled.
 	ChooseFolder(ctx context.Context) (string, error)
+	// OpenSettings shows the settings window, or brings it forward;
+	// closed is called when the user shuts it.
+	OpenSettings(closed func())
+	// Version is the app's version.
+	Version() string
 }
 
 // frameInterval is how often patches go out at most: streamed text that
@@ -43,15 +48,18 @@ type Store struct {
 	filter       string
 	showArchived bool
 
-	desk desk
-	insp inspector
-	pal  palette
+	desk    desk
+	insp    inspector
+	pal     palette
+	page    string
+	prefs   prefs
+	version string
 }
 
 // NewStore returns a store for the folder cwd. emit sends a patch to the
 // page; it is called on the store's loop.
 func NewStore(cwd string, host Host, emit func(Patch)) *Store {
-	return &Store{
+	s := &Store{
 		c:    client.New(cwd),
 		host: host,
 		emit: emit,
@@ -60,6 +68,10 @@ func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 		diff: newDiffer(),
 		now:  time.Now,
 	}
+	if host != nil {
+		s.version = host.Version()
+	}
+	return s
 }
 
 // Serve connects the store to a kernel on in-process pipes and runs its
@@ -172,6 +184,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 func (s *Store) flush() {
 	s.dirty = false
 	s.send(s.follow())
+	s.send(s.followSettings())
 	v := s.project()
 	var ops []Op
 	ops = s.diff.single(ops, CollApp, v.App)
@@ -184,6 +197,9 @@ func (s *Store) flush() {
 	ops = s.diff.single(ops, CollInspector, v.Inspector)
 	ops = collOps(s.diff, ops, CollChanges, v.Changes)
 	ops = s.diff.single(ops, CollPalette, v.Palette)
+	ops = s.diff.single(ops, CollAutoPage, v.AutoPage)
+	ops = collOps(s.diff, ops, CollAutomations, v.Automations)
+	ops = s.diff.single(ops, CollSettings, v.Settings)
 	v.Rev = s.view.Rev
 	if len(ops) > 0 {
 		v.Rev++

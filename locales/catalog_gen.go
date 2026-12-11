@@ -8650,6 +8650,810 @@ func (msgs Messages) CompleteIt() string {
 	return Catalog.Format(msgs.locale, "completeIt", nil)
 }
 
+// AutomationsOn says "{count} 个已开启"
+// in the language the app shows.
+func AutomationsOn(count int) string {
+	return i18n.Say(func(l string) string { return In(l).AutomationsOn(count) })
+}
+
+// AutomationsOn says "{count} 个已开启"
+// in the language of msgs.
+func (msgs Messages) AutomationsOn(count int) string {
+	return Catalog.Format(msgs.locale, "automationsOn", map[string]any{"count": count})
+}
+
+// NextRunIn says "下一个在{when}"
+// in the language the app shows.
+func NextRunIn(when string) string {
+	return i18n.Say(func(l string) string { return In(l).NextRunIn(when) })
+}
+
+// NextRunIn says "下一个在{when}"
+// in the language of msgs.
+func (msgs Messages) NextRunIn(when string) string {
+	return Catalog.Format(msgs.locale, "nextRunIn", map[string]any{"when": when})
+}
+
+// AutomationsFoot says "到点后会开一个新会话，结果出现在侧栏的「等你处理」里。"
+// in the language the app shows.
+func AutomationsFoot() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationsFoot() })
+}
+
+// AutomationsFoot says "到点后会开一个新会话，结果出现在侧栏的「等你处理」里。"
+// in the language of msgs.
+func (msgs Messages) AutomationsFoot() string {
+	return Catalog.Format(msgs.locale, "automationsFoot", nil)
+}
+
+// LastRun says "上次：{when} · {status}"
+// in the language the app shows.
+func LastRun(when string, status string) string {
+	return i18n.Say(func(l string) string { return In(l).LastRun(when, status) })
+}
+
+// LastRun says "上次：{when} · {status}"
+// in the language of msgs.
+func (msgs Messages) LastRun(when string, status string) string {
+	return Catalog.Format(msgs.locale, "lastRun", map[string]any{"when": when, "status": status})
+}
+
+// LastFailed says "上次运行失败：{error}"
+// in the language the app shows.
+func LastFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).LastFailed(error) })
+}
+
+// LastFailed says "上次运行失败：{error}"
+// in the language of msgs.
+func (msgs Messages) LastFailed(error string) string {
+	return Catalog.Format(msgs.locale, "lastFailed", map[string]any{"error": error})
+}
+
+// NeverRun says "还没运行过"
+// in the language the app shows.
+func NeverRun() string {
+	return i18n.Say(func(l string) string { return In(l).NeverRun() })
+}
+
+// NeverRun says "还没运行过"
+// in the language of msgs.
+func (msgs Messages) NeverRun() string {
+	return Catalog.Format(msgs.locale, "neverRun", nil)
+}
+
+// OpenSessionLink says "打开会话"
+// in the language the app shows.
+func OpenSessionLink() string {
+	return i18n.Say(func(l string) string { return In(l).OpenSessionLink() })
+}
+
+// OpenSessionLink says "打开会话"
+// in the language of msgs.
+func (msgs Messages) OpenSessionLink() string {
+	return Catalog.Format(msgs.locale, "openSessionLink", nil)
+}
+
+// RepeatDaily says "每天"
+// in the language the app shows.
+func RepeatDaily() string {
+	return i18n.Say(func(l string) string { return In(l).RepeatDaily() })
+}
+
+// RepeatDaily says "每天"
+// in the language of msgs.
+func (msgs Messages) RepeatDaily() string {
+	return Catalog.Format(msgs.locale, "repeatDaily", nil)
+}
+
+// RepeatWeekdays says "工作日"
+// in the language the app shows.
+func RepeatWeekdays() string {
+	return i18n.Say(func(l string) string { return In(l).RepeatWeekdays() })
+}
+
+// RepeatWeekdays says "工作日"
+// in the language of msgs.
+func (msgs Messages) RepeatWeekdays() string {
+	return Catalog.Format(msgs.locale, "repeatWeekdays", nil)
+}
+
+// RepeatWeekly says "每{day}"
+// in the language the app shows.
+func RepeatWeekly(day string) string {
+	return i18n.Say(func(l string) string { return In(l).RepeatWeekly(day) })
+}
+
+// RepeatWeekly says "每{day}"
+// in the language of msgs.
+func (msgs Messages) RepeatWeekly(day string) string {
+	return Catalog.Format(msgs.locale, "repeatWeekly", map[string]any{"day": day})
+}
+
+// RepeatWeeklyMenu says "每周"
+// in the language the app shows.
+func RepeatWeeklyMenu() string {
+	return i18n.Say(func(l string) string { return In(l).RepeatWeeklyMenu() })
+}
+
+// RepeatWeeklyMenu says "每周"
+// in the language of msgs.
+func (msgs Messages) RepeatWeeklyMenu() string {
+	return Catalog.Format(msgs.locale, "repeatWeeklyMenu", nil)
+}
+
+// RepeatHourly says "每小时"
+// in the language the app shows.
+func RepeatHourly() string {
+	return i18n.Say(func(l string) string { return In(l).RepeatHourly() })
+}
+
+// RepeatHourly says "每小时"
+// in the language of msgs.
+func (msgs Messages) RepeatHourly() string {
+	return Catalog.Format(msgs.locale, "repeatHourly", nil)
+}
+
+// RepeatEvery says "每 {every}"
+// in the language the app shows.
+func RepeatEvery(every string) string {
+	return i18n.Say(func(l string) string { return In(l).RepeatEvery(every) })
+}
+
+// RepeatEvery says "每 {every}"
+// in the language of msgs.
+func (msgs Messages) RepeatEvery(every string) string {
+	return Catalog.Format(msgs.locale, "repeatEvery", map[string]any{"every": every})
+}
+
+// RepeatCron says "自定义"
+// in the language the app shows.
+func RepeatCron() string {
+	return i18n.Say(func(l string) string { return In(l).RepeatCron() })
+}
+
+// RepeatCron says "自定义"
+// in the language of msgs.
+func (msgs Messages) RepeatCron() string {
+	return Catalog.Format(msgs.locale, "repeatCron", nil)
+}
+
+// TriggerAt says "定时"
+// in the language the app shows.
+func TriggerAt() string {
+	return i18n.Say(func(l string) string { return In(l).TriggerAt() })
+}
+
+// TriggerAt says "定时"
+// in the language of msgs.
+func (msgs Messages) TriggerAt() string {
+	return Catalog.Format(msgs.locale, "triggerAt", nil)
+}
+
+// TriggerEvery says "间隔"
+// in the language the app shows.
+func TriggerEvery() string {
+	return i18n.Say(func(l string) string { return In(l).TriggerEvery() })
+}
+
+// TriggerEvery says "间隔"
+// in the language of msgs.
+func (msgs Messages) TriggerEvery() string {
+	return Catalog.Format(msgs.locale, "triggerEvery", nil)
+}
+
+// Weekday0 says "周日"
+// in the language the app shows.
+func Weekday0() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday0() })
+}
+
+// Weekday0 says "周日"
+// in the language of msgs.
+func (msgs Messages) Weekday0() string {
+	return Catalog.Format(msgs.locale, "weekday0", nil)
+}
+
+// Weekday1 says "周一"
+// in the language the app shows.
+func Weekday1() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday1() })
+}
+
+// Weekday1 says "周一"
+// in the language of msgs.
+func (msgs Messages) Weekday1() string {
+	return Catalog.Format(msgs.locale, "weekday1", nil)
+}
+
+// Weekday2 says "周二"
+// in the language the app shows.
+func Weekday2() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday2() })
+}
+
+// Weekday2 says "周二"
+// in the language of msgs.
+func (msgs Messages) Weekday2() string {
+	return Catalog.Format(msgs.locale, "weekday2", nil)
+}
+
+// Weekday3 says "周三"
+// in the language the app shows.
+func Weekday3() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday3() })
+}
+
+// Weekday3 says "周三"
+// in the language of msgs.
+func (msgs Messages) Weekday3() string {
+	return Catalog.Format(msgs.locale, "weekday3", nil)
+}
+
+// Weekday4 says "周四"
+// in the language the app shows.
+func Weekday4() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday4() })
+}
+
+// Weekday4 says "周四"
+// in the language of msgs.
+func (msgs Messages) Weekday4() string {
+	return Catalog.Format(msgs.locale, "weekday4", nil)
+}
+
+// Weekday5 says "周五"
+// in the language the app shows.
+func Weekday5() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday5() })
+}
+
+// Weekday5 says "周五"
+// in the language of msgs.
+func (msgs Messages) Weekday5() string {
+	return Catalog.Format(msgs.locale, "weekday5", nil)
+}
+
+// Weekday6 says "周六"
+// in the language the app shows.
+func Weekday6() string {
+	return i18n.Say(func(l string) string { return In(l).Weekday6() })
+}
+
+// Weekday6 says "周六"
+// in the language of msgs.
+func (msgs Messages) Weekday6() string {
+	return Catalog.Format(msgs.locale, "weekday6", nil)
+}
+
+// Today says "今天"
+// in the language the app shows.
+func Today() string {
+	return i18n.Say(func(l string) string { return In(l).Today() })
+}
+
+// Today says "今天"
+// in the language of msgs.
+func (msgs Messages) Today() string {
+	return Catalog.Format(msgs.locale, "today", nil)
+}
+
+// Tomorrow says "明天"
+// in the language the app shows.
+func Tomorrow() string {
+	return i18n.Say(func(l string) string { return In(l).Tomorrow() })
+}
+
+// Tomorrow says "明天"
+// in the language of msgs.
+func (msgs Messages) Tomorrow() string {
+	return Catalog.Format(msgs.locale, "tomorrow", nil)
+}
+
+// Trigger says "触发"
+// in the language the app shows.
+func Trigger() string {
+	return i18n.Say(func(l string) string { return In(l).Trigger() })
+}
+
+// Trigger says "触发"
+// in the language of msgs.
+func (msgs Messages) Trigger() string {
+	return Catalog.Format(msgs.locale, "trigger", nil)
+}
+
+// PermissionsLabel says "权限"
+// in the language the app shows.
+func PermissionsLabel() string {
+	return i18n.Say(func(l string) string { return In(l).PermissionsLabel() })
+}
+
+// PermissionsLabel says "权限"
+// in the language of msgs.
+func (msgs Messages) PermissionsLabel() string {
+	return Catalog.Format(msgs.locale, "permissionsLabel", nil)
+}
+
+// UnattendedNote says "无人值守时，需要确认的操作会暂停，等你回来处理"
+// in the language the app shows.
+func UnattendedNote() string {
+	return i18n.Say(func(l string) string { return In(l).UnattendedNote() })
+}
+
+// UnattendedNote says "无人值守时，需要确认的操作会暂停，等你回来处理"
+// in the language of msgs.
+func (msgs Messages) UnattendedNote() string {
+	return Catalog.Format(msgs.locale, "unattendedNote", nil)
+}
+
+// Advanced says "高级"
+// in the language the app shows.
+func Advanced() string {
+	return i18n.Say(func(l string) string { return In(l).Advanced() })
+}
+
+// Advanced says "高级"
+// in the language of msgs.
+func (msgs Messages) Advanced() string {
+	return Catalog.Format(msgs.locale, "advanced", nil)
+}
+
+// CronExpression says "cron 表达式"
+// in the language the app shows.
+func CronExpression() string {
+	return i18n.Say(func(l string) string { return In(l).CronExpression() })
+}
+
+// CronExpression says "cron 表达式"
+// in the language of msgs.
+func (msgs Messages) CronExpression() string {
+	return Catalog.Format(msgs.locale, "cronExpression", nil)
+}
+
+// NextRunPreview says "下次运行：{when}"
+// in the language the app shows.
+func NextRunPreview(when string) string {
+	return i18n.Say(func(l string) string { return In(l).NextRunPreview(when) })
+}
+
+// NextRunPreview says "下次运行：{when}"
+// in the language of msgs.
+func (msgs Messages) NextRunPreview(when string) string {
+	return Catalog.Format(msgs.locale, "nextRunPreview", map[string]any{"when": when})
+}
+
+// Create says "创建"
+// in the language the app shows.
+func Create() string {
+	return i18n.Say(func(l string) string { return In(l).Create() })
+}
+
+// Create says "创建"
+// in the language of msgs.
+func (msgs Messages) Create() string {
+	return Catalog.Format(msgs.locale, "create", nil)
+}
+
+// EditAutomation says "编辑定时任务"
+// in the language the app shows.
+func EditAutomation() string {
+	return i18n.Say(func(l string) string { return In(l).EditAutomation() })
+}
+
+// EditAutomation says "编辑定时任务"
+// in the language of msgs.
+func (msgs Messages) EditAutomation() string {
+	return Catalog.Format(msgs.locale, "editAutomation", nil)
+}
+
+// Duplicate says "复制一份"
+// in the language the app shows.
+func Duplicate() string {
+	return i18n.Say(func(l string) string { return In(l).Duplicate() })
+}
+
+// Duplicate says "复制一份"
+// in the language of msgs.
+func (msgs Messages) Duplicate() string {
+	return Catalog.Format(msgs.locale, "duplicate", nil)
+}
+
+// BadSchedule says "调度写得不对：{error}"
+// in the language the app shows.
+func BadSchedule(error string) string {
+	return i18n.Say(func(l string) string { return In(l).BadSchedule(error) })
+}
+
+// BadSchedule says "调度写得不对：{error}"
+// in the language of msgs.
+func (msgs Messages) BadSchedule(error string) string {
+	return Catalog.Format(msgs.locale, "badSchedule", map[string]any{"error": error})
+}
+
+// AutomationNeedsName says "先写名称和指令"
+// in the language the app shows.
+func AutomationNeedsName() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationNeedsName() })
+}
+
+// AutomationNeedsName says "先写名称和指令"
+// in the language of msgs.
+func (msgs Messages) AutomationNeedsName() string {
+	return Catalog.Format(msgs.locale, "automationNeedsName", nil)
+}
+
+// AutomationMore says "编辑、复制、删除"
+// in the language the app shows.
+func AutomationMore() string {
+	return i18n.Say(func(l string) string { return In(l).AutomationMore() })
+}
+
+// AutomationMore says "编辑、复制、删除"
+// in the language of msgs.
+func (msgs Messages) AutomationMore() string {
+	return Catalog.Format(msgs.locale, "automationMore", nil)
+}
+
+// ToolsCount says "{count} 个工具"
+// in the language the app shows.
+func ToolsCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ToolsCount(count) })
+}
+
+// ToolsCount says "{count} 个工具"
+// in the language of msgs.
+func (msgs Messages) ToolsCount(count int) string {
+	return Catalog.Format(msgs.locale, "toolsCount", map[string]any{"count": count})
+}
+
+// McpUntrusted says "等你启用"
+// in the language the app shows.
+func McpUntrusted() string {
+	return i18n.Say(func(l string) string { return In(l).McpUntrusted() })
+}
+
+// McpUntrusted says "等你启用"
+// in the language of msgs.
+func (msgs Messages) McpUntrusted() string {
+	return Catalog.Format(msgs.locale, "mcpUntrusted", nil)
+}
+
+// McpConnecting says "正在连接"
+// in the language the app shows.
+func McpConnecting() string {
+	return i18n.Say(func(l string) string { return In(l).McpConnecting() })
+}
+
+// McpConnecting says "正在连接"
+// in the language of msgs.
+func (msgs Messages) McpConnecting() string {
+	return Catalog.Format(msgs.locale, "mcpConnecting", nil)
+}
+
+// ScopeProject says "项目"
+// in the language the app shows.
+func ScopeProject() string {
+	return i18n.Say(func(l string) string { return In(l).ScopeProject() })
+}
+
+// ScopeProject says "项目"
+// in the language of msgs.
+func (msgs Messages) ScopeProject() string {
+	return Catalog.Format(msgs.locale, "scopeProject", nil)
+}
+
+// ScopeGlobal says "全局"
+// in the language the app shows.
+func ScopeGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).ScopeGlobal() })
+}
+
+// ScopeGlobal says "全局"
+// in the language of msgs.
+func (msgs Messages) ScopeGlobal() string {
+	return Catalog.Format(msgs.locale, "scopeGlobal", nil)
+}
+
+// TrustServer says "启用"
+// in the language the app shows.
+func TrustServer() string {
+	return i18n.Say(func(l string) string { return In(l).TrustServer() })
+}
+
+// TrustServer says "启用"
+// in the language of msgs.
+func (msgs Messages) TrustServer() string {
+	return Catalog.Format(msgs.locale, "trustServer", nil)
+}
+
+// RemoveServer says "移除"
+// in the language the app shows.
+func RemoveServer() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveServer() })
+}
+
+// RemoveServer says "移除"
+// in the language of msgs.
+func (msgs Messages) RemoveServer() string {
+	return Catalog.Format(msgs.locale, "removeServer", nil)
+}
+
+// AccountsAndModels says "账号与模型"
+// in the language the app shows.
+func AccountsAndModels() string {
+	return i18n.Say(func(l string) string { return In(l).AccountsAndModels() })
+}
+
+// AccountsAndModels says "账号与模型"
+// in the language of msgs.
+func (msgs Messages) AccountsAndModels() string {
+	return Catalog.Format(msgs.locale, "accountsAndModels", nil)
+}
+
+// General says "通用"
+// in the language the app shows.
+func General() string {
+	return i18n.Say(func(l string) string { return In(l).General() })
+}
+
+// General says "通用"
+// in the language of msgs.
+func (msgs Messages) General() string {
+	return Catalog.Format(msgs.locale, "general", nil)
+}
+
+// PermissionsPane says "权限"
+// in the language the app shows.
+func PermissionsPane() string {
+	return i18n.Say(func(l string) string { return In(l).PermissionsPane() })
+}
+
+// PermissionsPane says "权限"
+// in the language of msgs.
+func (msgs Messages) PermissionsPane() string {
+	return Catalog.Format(msgs.locale, "permissionsPane", nil)
+}
+
+// AccountsHead says "账号"
+// in the language the app shows.
+func AccountsHead() string {
+	return i18n.Say(func(l string) string { return In(l).AccountsHead() })
+}
+
+// AccountsHead says "账号"
+// in the language of msgs.
+func (msgs Messages) AccountsHead() string {
+	return Catalog.Format(msgs.locale, "accountsHead", nil)
+}
+
+// NoAccounts says "还没有账号。在终端运行 verstad login 登录。"
+// in the language the app shows.
+func NoAccounts() string {
+	return i18n.Say(func(l string) string { return In(l).NoAccounts() })
+}
+
+// NoAccounts says "还没有账号。在终端运行 verstad login 登录。"
+// in the language of msgs.
+func (msgs Messages) NoAccounts() string {
+	return Catalog.Format(msgs.locale, "noAccounts", nil)
+}
+
+// InUse says "正在使用"
+// in the language the app shows.
+func InUse() string {
+	return i18n.Say(func(l string) string { return In(l).InUse() })
+}
+
+// InUse says "正在使用"
+// in the language of msgs.
+func (msgs Messages) InUse() string {
+	return Catalog.Format(msgs.locale, "inUse", nil)
+}
+
+// EnterKey says "回车键"
+// in the language the app shows.
+func EnterKey() string {
+	return i18n.Say(func(l string) string { return In(l).EnterKey() })
+}
+
+// EnterKey says "回车键"
+// in the language of msgs.
+func (msgs Messages) EnterKey() string {
+	return Catalog.Format(msgs.locale, "enterKey", nil)
+}
+
+// EnterKeyNote says "按回车发送，Shift-回车换行"
+// in the language the app shows.
+func EnterKeyNote() string {
+	return i18n.Say(func(l string) string { return In(l).EnterKeyNote() })
+}
+
+// EnterKeyNote says "按回车发送，Shift-回车换行"
+// in the language of msgs.
+func (msgs Messages) EnterKeyNote() string {
+	return Catalog.Format(msgs.locale, "enterKeyNote", nil)
+}
+
+// WhileRunning says "运行中发送的消息"
+// in the language the app shows.
+func WhileRunning() string {
+	return i18n.Say(func(l string) string { return In(l).WhileRunning() })
+}
+
+// WhileRunning says "运行中发送的消息"
+// in the language of msgs.
+func (msgs Messages) WhileRunning() string {
+	return Catalog.Format(msgs.locale, "whileRunning", nil)
+}
+
+// WhileRunningNote says "「排队」等这一轮做完再发；「立即插入」马上告诉它"
+// in the language the app shows.
+func WhileRunningNote() string {
+	return i18n.Say(func(l string) string { return In(l).WhileRunningNote() })
+}
+
+// WhileRunningNote says "「排队」等这一轮做完再发；「立即插入」马上告诉它"
+// in the language of msgs.
+func (msgs Messages) WhileRunningNote() string {
+	return Catalog.Format(msgs.locale, "whileRunningNote", nil)
+}
+
+// SteerIt says "立即插入"
+// in the language the app shows.
+func SteerIt() string {
+	return i18n.Say(func(l string) string { return In(l).SteerIt() })
+}
+
+// SteerIt says "立即插入"
+// in the language of msgs.
+func (msgs Messages) SteerIt() string {
+	return Catalog.Format(msgs.locale, "steerIt", nil)
+}
+
+// SuggestionsNote says "根据当前项目，在输入框里提示下一步可以说什么"
+// in the language the app shows.
+func SuggestionsNote() string {
+	return i18n.Say(func(l string) string { return In(l).SuggestionsNote() })
+}
+
+// SuggestionsNote says "根据当前项目，在输入框里提示下一步可以说什么"
+// in the language of msgs.
+func (msgs Messages) SuggestionsNote() string {
+	return Catalog.Format(msgs.locale, "suggestionsNote", nil)
+}
+
+// SleepNote says "合上盖子仍会睡眠"
+// in the language the app shows.
+func SleepNote() string {
+	return i18n.Say(func(l string) string { return In(l).SleepNote() })
+}
+
+// SleepNote says "合上盖子仍会睡眠"
+// in the language of msgs.
+func (msgs Messages) SleepNote() string {
+	return Catalog.Format(msgs.locale, "sleepNote", nil)
+}
+
+// Input says "输入"
+// in the language the app shows.
+func Input() string {
+	return i18n.Say(func(l string) string { return In(l).Input() })
+}
+
+// Input says "输入"
+// in the language of msgs.
+func (msgs Messages) Input() string {
+	return Catalog.Format(msgs.locale, "input", nil)
+}
+
+// Running says "运行"
+// in the language the app shows.
+func Running() string {
+	return i18n.Say(func(l string) string { return In(l).Running() })
+}
+
+// Running says "运行"
+// in the language of msgs.
+func (msgs Messages) Running() string {
+	return Catalog.Format(msgs.locale, "running", nil)
+}
+
+// AlwaysAllowedFoot says "审批时点「总是允许」会存在这里。"
+// in the language the app shows.
+func AlwaysAllowedFoot() string {
+	return i18n.Say(func(l string) string { return In(l).AlwaysAllowedFoot() })
+}
+
+// AlwaysAllowedFoot says "审批时点「总是允许」会存在这里。"
+// in the language of msgs.
+func (msgs Messages) AlwaysAllowedFoot() string {
+	return Catalog.Format(msgs.locale, "alwaysAllowedFoot", nil)
+}
+
+// ModeFoot says "单个会话可以在输入框下方的权限菜单里临时切换。"
+// in the language the app shows.
+func ModeFoot() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFoot() })
+}
+
+// ModeFoot says "单个会话可以在输入框下方的权限菜单里临时切换。"
+// in the language of msgs.
+func (msgs Messages) ModeFoot() string {
+	return Catalog.Format(msgs.locale, "modeFoot", nil)
+}
+
+// ModeFullWarn says "所有操作均无需确认。只在你信任的项目里用"
+// in the language the app shows.
+func ModeFullWarn() string {
+	return i18n.Say(func(l string) string { return In(l).ModeFullWarn() })
+}
+
+// ModeFullWarn says "所有操作均无需确认。只在你信任的项目里用"
+// in the language of msgs.
+func (msgs Messages) ModeFullWarn() string {
+	return Catalog.Format(msgs.locale, "modeFullWarn", nil)
+}
+
+// Accessibility says "辅助功能"
+// in the language the app shows.
+func Accessibility() string {
+	return i18n.Say(func(l string) string { return In(l).Accessibility() })
+}
+
+// Accessibility says "辅助功能"
+// in the language of msgs.
+func (msgs Messages) Accessibility() string {
+	return Catalog.Format(msgs.locale, "accessibility", nil)
+}
+
+// LookFoot says "「减少动态效果」默认跟随 macOS 辅助功能设置。"
+// in the language the app shows.
+func LookFoot() string {
+	return i18n.Say(func(l string) string { return In(l).LookFoot() })
+}
+
+// LookFoot says "「减少动态效果」默认跟随 macOS 辅助功能设置。"
+// in the language of msgs.
+func (msgs Messages) LookFoot() string {
+	return Catalog.Format(msgs.locale, "lookFoot", nil)
+}
+
+// NoServers says "还没有 MCP 服务器。"
+// in the language the app shows.
+func NoServers() string {
+	return i18n.Say(func(l string) string { return In(l).NoServers() })
+}
+
+// NoServers says "还没有 MCP 服务器。"
+// in the language of msgs.
+func (msgs Messages) NoServers() string {
+	return Catalog.Format(msgs.locale, "noServers", nil)
+}
+
+// NoSkills says "还没有技能。"
+// in the language the app shows.
+func NoSkills() string {
+	return i18n.Say(func(l string) string { return In(l).NoSkills() })
+}
+
+// NoSkills says "还没有技能。"
+// in the language of msgs.
+func (msgs Messages) NoSkills() string {
+	return Catalog.Format(msgs.locale, "noSkills", nil)
+}
+
+// OpenSettings says "设置…"
+// in the language the app shows.
+func OpenSettings() string {
+	return i18n.Say(func(l string) string { return In(l).OpenSettings() })
+}
+
+// OpenSettings says "设置…"
+// in the language of msgs.
+func (msgs Messages) OpenSettings() string {
+	return Catalog.Format(msgs.locale, "openSettings", nil)
+}
+
 // CommitMessageRequired says "先写提交说明"
 // in the language the app shows.
 func CommitMessageRequired() string {

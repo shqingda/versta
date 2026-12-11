@@ -4,6 +4,16 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
+/** AccountRow is a signed-in account. */
+export interface AccountRow {
+  id: string;
+  name: string;
+  detail: string;
+  /** Quota is the percent left of a subscription, -1 when unknown. */
+  quota: number;
+  active?: boolean;
+}
+
 /** AppView is the state of the app as a whole. */
 export interface AppView {
   connection: Connection;
@@ -23,6 +33,53 @@ export interface AppView {
   account?: string;
   /** Plan is the account's plan, "Pro". */
   plan?: string;
+  /** Page is what the main window shows: "" a session, "automations". */
+  page?: string;
+  /**
+   * TextSize ("", "small", "large") and ReduceMotion are the settings
+   * every window follows.
+   */
+  textSize?: string;
+  reduceMotion?: boolean;
+}
+
+/** AutomationForm is the sheet that makes or edits a scheduled task. */
+export interface AutomationForm {
+  id?: string;
+  name: string;
+  prompt: string;
+  cwd: string;
+  mode: string;
+  trigger: Trigger;
+  enabled: boolean;
+}
+
+/** AutomationRow is a scheduled task, laid out as the Clock app's alarms. */
+export interface AutomationRow {
+  id: string;
+  /** Time is the big text: "09:00", or "每小时" for what has no time of day. */
+  time: string;
+  name: string;
+  /** "每天 · calc · 自动" */
+  meta: string;
+  /** "上次：今天 09:00 · 成功" */
+  last: string;
+  bad?: boolean;
+  running?: boolean;
+  /** Session is the session of the last run, for its link. */
+  session?: string;
+  enabled: boolean;
+}
+
+/**
+ * AutomationsView is the scheduled tasks page, nil when another page shows.
+ * Its rows are the collection "automations".
+ */
+export interface AutomationsView {
+  /** Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00". */
+  subtitle: string;
+  loading?: boolean;
+  foot: string;
 }
 
 /** ChangeSummary is what turns changed, for the change line and inspector. */
@@ -193,6 +250,18 @@ export interface Location {
   line?: number;
 }
 
+/** MCPRow is an MCP server; Tone is "", "warn" or "bad". */
+export interface MCPRow {
+  name: string;
+  scope: string;
+  target: string;
+  status: string;
+  tone?: string;
+  project?: boolean;
+  /** Untrusted is a project's server that runs once the user trusts it. */
+  untrusted?: boolean;
+}
+
 /** Op is one change of the view. */
 export interface Op {
   op: OpKind;
@@ -204,6 +273,12 @@ export interface Op {
 
 /** OpKind is what an op does. */
 export type OpKind = "set" | "upsert" | "remove" | "append" | "order";
+
+/** Option is a choice of a pop-up button. */
+export interface Option {
+  id: string;
+  name: string;
+}
 
 /**
  * PaletteRow is a line of the palette. Section heads the rows that follow
@@ -295,6 +370,12 @@ export interface QueuedPrompt {
   text: string;
 }
 
+/** RuleRow is a call allowed unasked in every session. */
+export interface RuleRow {
+  index: number;
+  text: string;
+}
+
 /** SessionGroup is a section of the sidebar. */
 export type SessionGroup = "waiting" | "running" | "recent";
 
@@ -326,6 +407,97 @@ export interface SessionRow {
 
 /** SessionState is how a session's turn stands, as ACP v2's state_update. */
 export type SessionState = "idle" | "running" | "requires_action";
+
+/**
+ * SettingsPatch changes the settings of new sessions: each field set is
+ * changed.
+ */
+export interface SettingsPatch {
+  account?: string;
+  model?: string;
+  effort?: string;
+  sub?: string;
+  light?: string;
+  fallback?: boolean;
+  enterSteers?: boolean;
+  suggestions?: boolean;
+  notifyWhen?: string;
+  notifyWait?: boolean;
+  notifyDone?: boolean;
+  notifyFail?: boolean;
+  badge?: boolean;
+  preventSleep?: boolean;
+  computerUse?: boolean;
+  theme?: string;
+  textSize?: string;
+  reduceMotion?: boolean;
+  mode?: string;
+  /** RemoveRule takes the rule of that index away. */
+  removeRule?: number;
+}
+
+/**
+ * SettingsView is the settings window's content, nil while it is shut or
+ * the settings are being read.
+ */
+export interface SettingsView {
+  version?: string;
+  accounts: AccountRow[];
+  /**
+   * Model is the default model of new sessions, of Account; Models are
+   * that account's.
+   */
+  account: string;
+  model: string;
+  models: Option[];
+  effort: string;
+  efforts: Option[];
+  /**
+   * Sub and Light are the models of sub-agents and of titles and
+   * summaries, "account/model", "" for the default one; Roles are the
+   * choices for them.
+   */
+  sub: string;
+  light: string;
+  roles: Option[];
+  /**
+   * Fallback moves a turn to another account when this one runs out;
+   * FallbackNote says to which, or why it cannot.
+   */
+  fallback: boolean;
+  canFallback: boolean;
+  fallbackNote: string;
+  enterSteers: boolean;
+  suggestions: boolean;
+  /**
+   * NotifyWhen is "", "always" or "never"; Notify* and Badge are the
+   * signals that are on.
+   */
+  notifyWhen: string;
+  notifyWait: boolean;
+  notifyDone: boolean;
+  notifyFail: boolean;
+  badge: boolean;
+  preventSleep: boolean;
+  computerUse: boolean;
+  theme: string;
+  textSize: string;
+  reduceMotion: boolean;
+  mode: string;
+  rules: RuleRow[];
+  mcp: MCPRow[];
+  mcpError?: string;
+  skills: SkillRow[];
+}
+
+/** SkillRow is a skill. */
+export interface SkillRow {
+  name: string;
+  description?: string;
+  scope: string;
+  project?: boolean;
+  enabled: boolean;
+}
 
 /** SlashCommand is a / command of the composer. */
 export interface SlashCommand {
@@ -396,6 +568,20 @@ export type ToolKind = "read" | "edit" | "delete" | "move" | "search" | "execute
 /** ToolStatus is how a tool call stands, as ACP's. */
 export type ToolStatus = "pending" | "in_progress" | "completed" | "failed" | "cancelled";
 
+/**
+ * Trigger is a schedule as the sheet edits it, so the user need not know
+ * cron: Repeat is "daily", "weekdays", "weekly", "hourly", "every" or
+ * "cron"; At is "09:00"; Weekday 0 (Sunday) to 6; Every "30m"; Cron the
+ * expression for "cron".
+ */
+export interface Trigger {
+  repeat: string;
+  at?: string;
+  weekday?: number;
+  every?: string;
+  cron?: string;
+}
+
 /** TurnSummary is what a finished turn changed. */
 export interface TurnSummary {
   files: number;
@@ -426,6 +612,14 @@ export interface View {
   changes: ChangedFile[];
   /** Palette is ⌘K, nil when shut. */
   palette: PaletteView | null;
+  /**
+   * AutoPage is the scheduled tasks page, nil when it is not showing;
+   * Automations are its rows.
+   */
+  autoPage: AutomationsView | null;
+  automations: AutomationRow[];
+  /** Settings is the settings window's content, nil while it is shut. */
+  settings: SettingsView | null;
 }
 
 // ---- Services ----
@@ -443,6 +637,11 @@ export const Versta = {
   answerQuestion: bind<[string, string, string], void>("Versta.AnswerQuestion", (requestID: string, optionID: string, text: string) => [requestID, optionID, text]),
   /** Archive archives or unarchives the session id. */
   archive: bind<[string, boolean], void>("Versta.Archive", (id: string, archived: boolean) => [id, archived]),
+  /**
+   * AutomationForm is the sheet for the scheduled task id, or for a new one
+   * when id is empty.
+   */
+  automationForm: bind<[string], AutomationForm>("Versta.AutomationForm", (id: string) => [id]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
   /**
@@ -457,6 +656,12 @@ export const Versta = {
   commit: bind<[string, boolean], void>("Versta.Commit", (message: string, push: boolean) => [message, push]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
+  /** DeleteAutomation deletes the scheduled task id. */
+  deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
+  /** DuplicateAutomation makes a copy of the scheduled task id, turned off. */
+  duplicateAutomation: bind<[string], void>("Versta.DuplicateAutomation", (id: string) => [id]),
+  /** EnableAutomation turns the scheduled task id on or off. */
+  enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
   /**
    * FilterProject shows the sessions of the folder cwd in the sidebar, or
    * all of them for "".
@@ -473,8 +678,14 @@ export const Versta = {
    * cwd is empty, and opens it.
    */
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
+  /** NextRun tells when the trigger would next run, or why it cannot. */
+  nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
+  /** OpenSettings shows the settings window and reads what it shows. */
+  openSettings: bind<[], void>("Versta.OpenSettings", () => []),
+  /** PickFolder asks the user for a folder and returns it, "" when canceled. */
+  pickFolder: bind<[], string>("Versta.PickFolder", () => []),
   /** Pin pins or unpins the session id. */
   pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
@@ -484,6 +695,8 @@ export const Versta = {
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
+  /** RemoveMCP removes the MCP server name, the project's or the user's. */
+  removeMCP: bind<[string, boolean], void>("Versta.RemoveMCP", (name: string, project: boolean) => [name, project]),
   /** Rename gives the session id a title. */
   rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
   /**
@@ -510,6 +723,8 @@ export const Versta = {
    * it to one file.
    */
   revertTurn: bind<[number, string, boolean], void>("Versta.RevertTurn", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
+  /** RunAutomation runs the scheduled task id now. */
+  runAutomation: bind<[string], void>("Versta.RunAutomation", (id: string) => [id]),
   /**
    * RunCommand carries out the / command name of the open session with
    * args, the text after it.
@@ -517,6 +732,8 @@ export const Versta = {
   runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
   /** RunPalette carries out the row id of ⌘K and shuts it. */
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
+  /** SaveAutomation makes the scheduled task of the sheet, or changes it. */
+  saveAutomation: bind<[AutomationForm], void>("Versta.SaveAutomation", (f: AutomationForm) => [f]),
   /**
    * SearchPalette shows what matches query in ⌘K: sessions and commands by
    * name, and messages by content.
@@ -536,12 +753,19 @@ export const Versta = {
   /** ShowArchived lists archived sessions in the sidebar too. */
   showArchived: bind<[boolean], void>("Versta.ShowArchived", (show: boolean) => [show]),
   /**
+   * ShowAutomations shows the scheduled tasks page in place of the session,
+   * or goes back to the session.
+   */
+  showAutomations: bind<[boolean], void>("Versta.ShowAutomations", (open: boolean) => [open]),
+  /**
    * ShowInspector opens the inspector beside the session on scope
    * ("session" or "uncommitted"), or shuts it.
    */
   showInspector: bind<[boolean, string], void>("Versta.ShowInspector", (open: boolean, scope: string) => [open, scope]),
   /** ShowPalette opens ⌘K, or shuts it. */
   showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
+  /** SignOut signs the account id out. */
+  signOut: bind<[string], void>("Versta.SignOut", (id: string) => [id]),
   /**
    * Snapshot returns the whole view; the patches that follow it have greater
    * revisions.
@@ -556,8 +780,14 @@ export const Versta = {
    * queued while a turn runs.
    */
   submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  /** ToggleSkill turns the skill name on or off. */
+  toggleSkill: bind<[string, boolean], void>("Versta.ToggleSkill", (name: string, enabled: boolean) => [name, enabled]),
+  /** TrustMCP lets the project's MCP server name run, or stops it. */
+  trustMCP: bind<[string, boolean], void>("Versta.TrustMCP", (name: string, trust: boolean) => [name, trust]),
   /** Unqueue takes back a prompt waiting for the turn to end. */
   unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
+  /** UpdateSettings changes the settings of new sessions. */
+  updateSettings: bind<[SettingsPatch], void>("Versta.UpdateSettings", (p: SettingsPatch) => [p]),
 } as const;
 
 // ---- Events ----

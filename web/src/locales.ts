@@ -2876,6 +2876,274 @@ export interface Messages {
    */
   completeIt(): string;
   /**
+   * `{count} 个已开启`
+   */
+  automationsOn(count: number): string;
+  /**
+   * `下一个在{when}`
+   */
+  nextRunIn(when: string): string;
+  /**
+   * `到点后会开一个新会话，结果出现在侧栏的「等你处理」里。`
+   */
+  automationsFoot(): string;
+  /**
+   * `上次：{when} · {status}`
+   */
+  lastRun(when: string, status: string): string;
+  /**
+   * `上次运行失败：{error}`
+   */
+  lastFailed(error: string): string;
+  /**
+   * `还没运行过`
+   */
+  neverRun(): string;
+  /**
+   * `打开会话`
+   */
+  openSessionLink(): string;
+  /**
+   * `每天`
+   */
+  repeatDaily(): string;
+  /**
+   * `工作日`
+   */
+  repeatWeekdays(): string;
+  /**
+   * `每{day}`
+   */
+  repeatWeekly(day: string): string;
+  /**
+   * `每周`
+   */
+  repeatWeeklyMenu(): string;
+  /**
+   * `每小时`
+   */
+  repeatHourly(): string;
+  /**
+   * `每 {every}`
+   */
+  repeatEvery(every: string): string;
+  /**
+   * `自定义`
+   */
+  repeatCron(): string;
+  /**
+   * `定时`
+   */
+  triggerAt(): string;
+  /**
+   * `间隔`
+   */
+  triggerEvery(): string;
+  /**
+   * `周日`
+   */
+  weekday0(): string;
+  /**
+   * `周一`
+   */
+  weekday1(): string;
+  /**
+   * `周二`
+   */
+  weekday2(): string;
+  /**
+   * `周三`
+   */
+  weekday3(): string;
+  /**
+   * `周四`
+   */
+  weekday4(): string;
+  /**
+   * `周五`
+   */
+  weekday5(): string;
+  /**
+   * `周六`
+   */
+  weekday6(): string;
+  /**
+   * `今天`
+   */
+  today(): string;
+  /**
+   * `明天`
+   */
+  tomorrow(): string;
+  /**
+   * `触发`
+   */
+  trigger(): string;
+  /**
+   * `权限`
+   */
+  permissionsLabel(): string;
+  /**
+   * `无人值守时，需要确认的操作会暂停，等你回来处理`
+   */
+  unattendedNote(): string;
+  /**
+   * `高级`
+   */
+  advanced(): string;
+  /**
+   * `cron 表达式`
+   */
+  cronExpression(): string;
+  /**
+   * `下次运行：{when}`
+   */
+  nextRunPreview(when: string): string;
+  /**
+   * `创建`
+   */
+  create(): string;
+  /**
+   * `编辑定时任务`
+   */
+  editAutomation(): string;
+  /**
+   * `复制一份`
+   */
+  duplicate(): string;
+  /**
+   * `调度写得不对：{error}`
+   */
+  badSchedule(error: string): string;
+  /**
+   * `先写名称和指令`
+   */
+  automationNeedsName(): string;
+  /**
+   * `编辑、复制、删除`
+   */
+  automationMore(): string;
+  /**
+   * `{count} 个工具`
+   */
+  toolsCount(count: number): string;
+  /**
+   * `等你启用`
+   */
+  mcpUntrusted(): string;
+  /**
+   * `正在连接`
+   */
+  mcpConnecting(): string;
+  /**
+   * `项目`
+   */
+  scopeProject(): string;
+  /**
+   * `全局`
+   */
+  scopeGlobal(): string;
+  /**
+   * `启用`
+   */
+  trustServer(): string;
+  /**
+   * `移除`
+   */
+  removeServer(): string;
+  /**
+   * `账号与模型`
+   */
+  accountsAndModels(): string;
+  /**
+   * `通用`
+   */
+  general(): string;
+  /**
+   * `权限`
+   */
+  permissionsPane(): string;
+  /**
+   * `账号`
+   */
+  accountsHead(): string;
+  /**
+   * `还没有账号。在终端运行 verstad login 登录。`
+   */
+  noAccounts(): string;
+  /**
+   * `正在使用`
+   */
+  inUse(): string;
+  /**
+   * `回车键`
+   */
+  enterKey(): string;
+  /**
+   * `按回车发送，Shift-回车换行`
+   */
+  enterKeyNote(): string;
+  /**
+   * `运行中发送的消息`
+   */
+  whileRunning(): string;
+  /**
+   * `「排队」等这一轮做完再发；「立即插入」马上告诉它`
+   */
+  whileRunningNote(): string;
+  /**
+   * `立即插入`
+   */
+  steerIt(): string;
+  /**
+   * `根据当前项目，在输入框里提示下一步可以说什么`
+   */
+  suggestionsNote(): string;
+  /**
+   * `合上盖子仍会睡眠`
+   */
+  sleepNote(): string;
+  /**
+   * `输入`
+   */
+  input(): string;
+  /**
+   * `运行`
+   */
+  running(): string;
+  /**
+   * `审批时点「总是允许」会存在这里。`
+   */
+  alwaysAllowedFoot(): string;
+  /**
+   * `单个会话可以在输入框下方的权限菜单里临时切换。`
+   */
+  modeFoot(): string;
+  /**
+   * `所有操作均无需确认。只在你信任的项目里用`
+   */
+  modeFullWarn(): string;
+  /**
+   * `辅助功能`
+   */
+  accessibility(): string;
+  /**
+   * `「减少动态效果」默认跟随 macOS 辅助功能设置。`
+   */
+  lookFoot(): string;
+  /**
+   * `还没有 MCP 服务器。`
+   */
+  noServers(): string;
+  /**
+   * `还没有技能。`
+   */
+  noSkills(): string;
+  /**
+   * `设置…`
+   */
+  openSettings(): string;
+  /**
    * `先写提交说明`
    */
   commitMessageRequired(): string;
@@ -3631,6 +3899,73 @@ const catalog = createCatalog<Messages>({
     "diffUnified": [],
     "diffSplit": [],
     "completeIt": [],
+    "automationsOn": ["count"],
+    "nextRunIn": ["when"],
+    "automationsFoot": [],
+    "lastRun": ["when", "status"],
+    "lastFailed": ["error"],
+    "neverRun": [],
+    "openSessionLink": [],
+    "repeatDaily": [],
+    "repeatWeekdays": [],
+    "repeatWeekly": ["day"],
+    "repeatWeeklyMenu": [],
+    "repeatHourly": [],
+    "repeatEvery": ["every"],
+    "repeatCron": [],
+    "triggerAt": [],
+    "triggerEvery": [],
+    "weekday0": [],
+    "weekday1": [],
+    "weekday2": [],
+    "weekday3": [],
+    "weekday4": [],
+    "weekday5": [],
+    "weekday6": [],
+    "today": [],
+    "tomorrow": [],
+    "trigger": [],
+    "permissionsLabel": [],
+    "unattendedNote": [],
+    "advanced": [],
+    "cronExpression": [],
+    "nextRunPreview": ["when"],
+    "create": [],
+    "editAutomation": [],
+    "duplicate": [],
+    "badSchedule": ["error"],
+    "automationNeedsName": [],
+    "automationMore": [],
+    "toolsCount": ["count"],
+    "mcpUntrusted": [],
+    "mcpConnecting": [],
+    "scopeProject": [],
+    "scopeGlobal": [],
+    "trustServer": [],
+    "removeServer": [],
+    "accountsAndModels": [],
+    "general": [],
+    "permissionsPane": [],
+    "accountsHead": [],
+    "noAccounts": [],
+    "inUse": [],
+    "enterKey": [],
+    "enterKeyNote": [],
+    "whileRunning": [],
+    "whileRunningNote": [],
+    "steerIt": [],
+    "suggestionsNote": [],
+    "sleepNote": [],
+    "input": [],
+    "running": [],
+    "alwaysAllowedFoot": [],
+    "modeFoot": [],
+    "modeFullWarn": [],
+    "accessibility": [],
+    "lookFoot": [],
+    "noServers": [],
+    "noSkills": [],
+    "openSettings": [],
     "commitMessageRequired": [],
     "scopeSession": [],
     "scopeUncommitted": [],
@@ -4359,6 +4694,73 @@ const catalog = createCatalog<Messages>({
       "diffUnified": "统一",
       "diffSplit": "并排",
       "completeIt": "补全",
+      "automationsOn": "{count} 个已开启",
+      "nextRunIn": "下一个在{when}",
+      "automationsFoot": "到点后会开一个新会话，结果出现在侧栏的「等你处理」里。",
+      "lastRun": "上次：{when} · {status}",
+      "lastFailed": "上次运行失败：{error}",
+      "neverRun": "还没运行过",
+      "openSessionLink": "打开会话",
+      "repeatDaily": "每天",
+      "repeatWeekdays": "工作日",
+      "repeatWeekly": "每{day}",
+      "repeatWeeklyMenu": "每周",
+      "repeatHourly": "每小时",
+      "repeatEvery": "每 {every}",
+      "repeatCron": "自定义",
+      "triggerAt": "定时",
+      "triggerEvery": "间隔",
+      "weekday0": "周日",
+      "weekday1": "周一",
+      "weekday2": "周二",
+      "weekday3": "周三",
+      "weekday4": "周四",
+      "weekday5": "周五",
+      "weekday6": "周六",
+      "today": "今天",
+      "tomorrow": "明天",
+      "trigger": "触发",
+      "permissionsLabel": "权限",
+      "unattendedNote": "无人值守时，需要确认的操作会暂停，等你回来处理",
+      "advanced": "高级",
+      "cronExpression": "cron 表达式",
+      "nextRunPreview": "下次运行：{when}",
+      "create": "创建",
+      "editAutomation": "编辑定时任务",
+      "duplicate": "复制一份",
+      "badSchedule": "调度写得不对：{error}",
+      "automationNeedsName": "先写名称和指令",
+      "automationMore": "编辑、复制、删除",
+      "toolsCount": "{count} 个工具",
+      "mcpUntrusted": "等你启用",
+      "mcpConnecting": "正在连接",
+      "scopeProject": "项目",
+      "scopeGlobal": "全局",
+      "trustServer": "启用",
+      "removeServer": "移除",
+      "accountsAndModels": "账号与模型",
+      "general": "通用",
+      "permissionsPane": "权限",
+      "accountsHead": "账号",
+      "noAccounts": "还没有账号。在终端运行 verstad login 登录。",
+      "inUse": "正在使用",
+      "enterKey": "回车键",
+      "enterKeyNote": "按回车发送，Shift-回车换行",
+      "whileRunning": "运行中发送的消息",
+      "whileRunningNote": "「排队」等这一轮做完再发；「立即插入」马上告诉它",
+      "steerIt": "立即插入",
+      "suggestionsNote": "根据当前项目，在输入框里提示下一步可以说什么",
+      "sleepNote": "合上盖子仍会睡眠",
+      "input": "输入",
+      "running": "运行",
+      "alwaysAllowedFoot": "审批时点「总是允许」会存在这里。",
+      "modeFoot": "单个会话可以在输入框下方的权限菜单里临时切换。",
+      "modeFullWarn": "所有操作均无需确认。只在你信任的项目里用",
+      "accessibility": "辅助功能",
+      "lookFoot": "「减少动态效果」默认跟随 macOS 辅助功能设置。",
+      "noServers": "还没有 MCP 服务器。",
+      "noSkills": "还没有技能。",
+      "openSettings": "设置…",
       "commitMessageRequired": "先写提交说明",
       "scopeSession": "本会话的改动",
       "scopeUncommitted": "未提交的改动",
@@ -5086,6 +5488,73 @@ const catalog = createCatalog<Messages>({
       "diffUnified": "Unified",
       "diffSplit": "Split",
       "completeIt": "Complete",
+      "automationsOn": "{count, plural, one {1 on} other {# on}}",
+      "nextRunIn": "Next {when}",
+      "automationsFoot": "When it is time, a new session starts; its result shows under Waiting in the sidebar.",
+      "lastRun": "Last: {when} · {status}",
+      "lastFailed": "Last run failed: {error}",
+      "neverRun": "Not run yet",
+      "openSessionLink": "Open Session",
+      "repeatDaily": "Every day",
+      "repeatWeekdays": "Weekdays",
+      "repeatWeekly": "Every {day}",
+      "repeatWeeklyMenu": "Weekly",
+      "repeatHourly": "Every hour",
+      "repeatEvery": "Every {every}",
+      "repeatCron": "Custom",
+      "triggerAt": "At a time",
+      "triggerEvery": "At intervals",
+      "weekday0": "Sunday",
+      "weekday1": "Monday",
+      "weekday2": "Tuesday",
+      "weekday3": "Wednesday",
+      "weekday4": "Thursday",
+      "weekday5": "Friday",
+      "weekday6": "Saturday",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "trigger": "Trigger",
+      "permissionsLabel": "Permissions",
+      "unattendedNote": "Unattended, anything that needs your approval waits for you",
+      "advanced": "Advanced",
+      "cronExpression": "Cron expression",
+      "nextRunPreview": "Next run: {when}",
+      "create": "Create",
+      "editAutomation": "Edit Scheduled Task",
+      "duplicate": "Duplicate",
+      "badSchedule": "The schedule is not valid: {error}",
+      "automationNeedsName": "Write a name and instructions first",
+      "automationMore": "Edit, duplicate, delete",
+      "toolsCount": "{count, plural, one {1 tool} other {# tools}}",
+      "mcpUntrusted": "Needs your OK",
+      "mcpConnecting": "Connecting",
+      "scopeProject": "Project",
+      "scopeGlobal": "Global",
+      "trustServer": "Enable",
+      "removeServer": "Remove",
+      "accountsAndModels": "Accounts & Models",
+      "general": "General",
+      "permissionsPane": "Permissions",
+      "accountsHead": "Accounts",
+      "noAccounts": "No accounts yet. Sign in with verstad login in a terminal.",
+      "inUse": "In use",
+      "enterKey": "Return key",
+      "enterKeyNote": "Return sends, Shift-Return adds a line",
+      "whileRunning": "Messages sent while running",
+      "whileRunningNote": "Queue waits for the turn to end; Steer tells it right away",
+      "steerIt": "Steer",
+      "suggestionsNote": "Suggests what to say next in the composer",
+      "sleepNote": "Closing the lid still sleeps",
+      "input": "Input",
+      "running": "Running",
+      "alwaysAllowedFoot": "Choosing Always Allow in an approval keeps it here.",
+      "modeFoot": "A session can switch for itself in the menu under the composer.",
+      "modeFullWarn": "Nothing asks first. Use it only in projects you trust",
+      "accessibility": "Accessibility",
+      "lookFoot": "Reduce Motion follows macOS Accessibility unless set here.",
+      "noServers": "No MCP servers yet.",
+      "noSkills": "No skills yet.",
+      "openSettings": "Settings…",
       "commitMessageRequired": "Write a commit message first",
       "scopeSession": "This session’s changes",
       "scopeUncommitted": "Uncommitted changes",

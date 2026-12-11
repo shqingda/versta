@@ -1,0 +1,356 @@
+import { useState, type ReactNode } from "react";
+import { Ellipsis, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
+import { messages as t } from "../locales";
+import { Versta, type SettingsPatch, type SettingsView } from "../mygo";
+import { useView } from "../hooks";
+import { act } from "../actions";
+import { Row, Segmented, Select, Toggle } from "./Controls";
+
+type Pane = "accounts" | "general" | "look" | "perms" | "ext";
+
+const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
+  [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }],
+  [
+    { id: "general", icon: Settings2, name: t.general },
+    { id: "look", icon: PaletteIcon, name: t.appearance },
+  ],
+  [
+    { id: "perms", icon: Shield, name: t.permissionsPane },
+    { id: "ext", icon: Puzzle, name: t.extensions },
+  ],
+];
+
+const save = (p: SettingsPatch) => act(Versta.updateSettings(p));
+
+/**
+ * Settings is the settings window, its panes grouped as System Settings.
+ * Go reads and words the settings; a change goes back as a patch.
+ */
+export function Settings() {
+  const set = useView((s) => s.settings);
+  const [pane, setPane] = useState<Pane>("accounts");
+  const [query, setQuery] = useState("");
+  const all = panes.flat();
+  const shown = query ? all.filter((p) => p.name().toLowerCase().includes(query.toLowerCase())) : all;
+  const current = all.find((p) => p.id === pane)!;
+  return (
+    <div className="win swin">
+      <aside className="sb lg">
+        <div className="sb-top" />
+        <label className="row search">
+          <Search />
+          <input placeholder={t.searchSettings()} value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        {panes.map((g, i) => (
+          <div key={i}>
+            {i > 0 && <div className="sgap" />}
+            {g
+              .filter((p) => shown.includes(p))
+              .map((p) => (
+                <button key={p.id} className={`row ${p.id === pane ? "on" : ""}`} onClick={() => setPane(p.id)}>
+                  <p.icon />
+                  {p.name()}
+                </button>
+              ))}
+          </div>
+        ))}
+        <span className="grow" />
+        {set?.version && <div style={{ fontSize: 11, color: "var(--label3)", padding: "0 8px 14px" }}>Versta {set.version}</div>}
+      </aside>
+      <section className="main">
+        <div className="tb">
+          <div className="tt">
+            <b>{current.name()}</b>
+          </div>
+        </div>
+        <div className="page">
+          {set ? (
+            <div className="pcol pane-in" key={pane}>
+              {pane === "accounts" && <Accounts s={set} />}
+              {pane === "general" && <General s={set} />}
+              {pane === "look" && <Look s={set} />}
+              {pane === "perms" && <Perms s={set} />}
+              {pane === "ext" && <Ext s={set} />}
+            </div>
+          ) : (
+            <div className="sbempty">
+              <span className="spin" />
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Group({ head, foot, children }: { head?: string; foot?: string; children: ReactNode }) {
+  return (
+    <>
+      {head && <div className="gh">{head}</div>}
+      <div className="form">{children}</div>
+      {foot && <div className="gfoot">{foot}</div>}
+    </>
+  );
+}
+
+function Accounts({ s }: { s: SettingsView }) {
+  return (
+    <>
+      <Group head={t.accountsHead()}>
+        {s.accounts.length === 0 && <Row title={<span className="l2">{t.noAccounts()}</span>} />}
+        {s.accounts.map((a) => (
+          <Row
+            key={a.id}
+            title={
+              <>
+                {a.name}
+                {a.active && <span className="mini">{t.inUse()}</span>}
+              </>
+            }
+            sub={
+              a.detail || a.quota >= 0 ? (
+                <>
+                  {a.detail}
+                  {a.quota >= 0 && (
+                    <div className="meter">
+                      <i style={{ width: `${a.quota}%` }} />
+                    </div>
+                  )}
+                </>
+              ) : undefined
+            }
+          >
+            <span className="hov">
+              <button className="ib" title={t.signOut()} aria-label={t.accountOptions(a.name)} onClick={() => act(Versta.signOut(a.id))}>
+                <Ellipsis />
+              </button>
+            </span>
+          </Row>
+        ))}
+      </Group>
+      <Group head={t.newSessions()}>
+        <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
+          {s.accounts.length > 1 && <Select value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
+          <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />
+        </Row>
+        <Row title={t.reasoningEffort()}>
+          <Select value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
+        </Row>
+      </Group>
+      <Group head={t.backgroundTasks()}>
+        <Row title={t.subtasks()} sub={t.subtasksNote()}>
+          <Select value={s.sub} options={s.roles} onChange={(sub) => save({ sub })} />
+        </Row>
+        <Row title={t.titlesAndSummaries()} sub={t.lightNote()}>
+          <Select value={s.light} options={s.roles} onChange={(light) => save({ light })} />
+        </Row>
+      </Group>
+      <Group head={t.whenQuotaRunsOut()}>
+        <Row title={t.switchAccount()} sub={s.fallbackNote}>
+          <Toggle on={s.fallback} disabled={!s.canFallback} label={t.switchAccount()} onChange={(fallback) => save({ fallback })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function General({ s }: { s: SettingsView }) {
+  return (
+    <>
+      <Group head={t.input()}>
+        <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
+          <Segmented
+            value={s.enterSteers ? "steer" : "queue"}
+            options={[
+              { id: "queue", name: t.queueIt() },
+              { id: "steer", name: t.steerIt() },
+            ]}
+            onChange={(v) => save({ enterSteers: v === "steer" })}
+          />
+        </Row>
+        <Row title={t.promptSuggestions()} sub={t.suggestionsNote()}>
+          <Toggle on={s.suggestions} label={t.promptSuggestions()} onChange={(suggestions) => save({ suggestions })} />
+        </Row>
+      </Group>
+      <Group head={t.notifications()}>
+        <Row title={t.notifyWhen()}>
+          <Select
+            value={s.notifyWhen}
+            options={[
+              { id: "", name: t.notifyInBackground() },
+              { id: "always", name: t.notifyAlways() },
+              { id: "never", name: t.notifyNever() },
+            ]}
+            onChange={(notifyWhen) => save({ notifyWhen })}
+          />
+        </Row>
+        <Row title={t.notifyWaitSetting()}>
+          <Toggle on={s.notifyWait} label={t.notifyWaitSetting()} onChange={(notifyWait) => save({ notifyWait })} />
+        </Row>
+        <Row title={t.notifyDoneSetting()}>
+          <Toggle on={s.notifyDone} label={t.notifyDoneSetting()} onChange={(notifyDone) => save({ notifyDone })} />
+        </Row>
+        <Row title={t.notifyFailSetting()}>
+          <Toggle on={s.notifyFail} label={t.notifyFailSetting()} onChange={(notifyFail) => save({ notifyFail })} />
+        </Row>
+        <Row title={t.dockBadge()}>
+          <Toggle on={s.badge} label={t.dockBadge()} onChange={(badge) => save({ badge })} />
+        </Row>
+      </Group>
+      <Group head={t.running()}>
+        <Row title={t.preventSleep()} sub={t.sleepNote()}>
+          <Toggle on={s.preventSleep} label={t.preventSleep()} onChange={(preventSleep) => save({ preventSleep })} />
+        </Row>
+        <Row title={t.computerUseToggle()} sub={t.computerUseNote()}>
+          <Toggle on={s.computerUse} label={t.computerUse()} onChange={(computerUse) => save({ computerUse })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function Look({ s }: { s: SettingsView }) {
+  const themes = [
+    { id: "", name: t.themeAuto(), pv: ["lt", "dk"] },
+    { id: "light", name: t.themeLight(), pv: ["lt"] },
+    { id: "dark", name: t.themeDark(), pv: ["dk"] },
+  ];
+  return (
+    <>
+      <Group>
+        <div className="thumbs" role="radiogroup" aria-label={t.appearance()}>
+          {themes.map((th) => (
+            <button key={th.id} className="th" role="radio" aria-checked={s.theme === th.id} onClick={() => save({ theme: th.id })}>
+              <div className="pv">
+                {th.pv.map((c) => (
+                  <span key={c} className={c} />
+                ))}
+              </div>
+              {th.name}
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group head={t.accessibility()} foot={t.lookFoot()}>
+        <Row title={t.textSize()}>
+          <Select
+            value={s.textSize}
+            options={[
+              { id: "small", name: t.textSmall() },
+              { id: "", name: t.textDefault() },
+              { id: "large", name: t.textLarge() },
+            ]}
+            onChange={(textSize) => save({ textSize })}
+          />
+        </Row>
+        <Row title={t.reduceMotion()}>
+          <Toggle on={s.reduceMotion} label={t.reduceMotion()} onChange={(reduceMotion) => save({ reduceMotion })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function Perms({ s }: { s: SettingsView }) {
+  const modes = [
+    { id: "ask", name: t.modeAsk(), sub: t.modeAskSub() },
+    { id: "auto", name: t.modeAuto(), sub: t.modeAutoSub() },
+    { id: "full", name: t.modeFullAccess(), sub: t.modeFullWarn(), warn: true },
+  ];
+  return (
+    <>
+      <Group head={t.newSessionPermissions()} foot={t.modeFoot()}>
+        <div role="radiogroup" aria-label={t.newSessionPermissions()}>
+          {modes.map((m) => (
+            <button key={m.id} className="fr" style={{ width: "100%", textAlign: "left" }} role="radio" aria-checked={s.mode === m.id} onClick={() => save({ mode: m.id })}>
+              <span className="radio" aria-checked={s.mode === m.id} />
+              <div className="grow">
+                <div className="t">{m.name}</div>
+                <div className={`s ${m.warn ? "warnline" : ""}`}>{m.sub}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group head={t.alwaysAllowed()} foot={t.alwaysAllowedFoot()}>
+        {s.rules.length === 0 ? (
+          <Row title={<span className="l2">{t.noRules()}</span>} />
+        ) : (
+          s.rules.map((r) => (
+            <Row key={r.index} title={r.text}>
+              <span className="hov">
+                <button className="rm" title={t.removeServer()} onClick={() => save({ removeRule: r.index })}>
+                  <Minus />
+                </button>
+              </span>
+            </Row>
+          ))
+        )}
+      </Group>
+    </>
+  );
+}
+
+function Ext({ s }: { s: SettingsView }) {
+  const [tab, setTab] = useState<"mcp" | "skills">("mcp");
+  return (
+    <>
+      <div style={{ display: "flex", justifyContent: "center", margin: "2px 0 18px" }}>
+        <span className="seg lg" role="tablist">
+          <button role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "on" : ""} onClick={() => setTab("mcp")}>
+            MCP
+          </button>
+          <button role="tab" aria-selected={tab === "skills"} className={tab === "skills" ? "on" : ""} onClick={() => setTab("skills")}>
+            {t.skills()}
+          </button>
+        </span>
+      </div>
+      {tab === "mcp" ? (
+        <Group foot={t.mcpNote()}>
+          {s.mcp.length === 0 && <Row title={<span className="l2">{t.noServers()}</span>} />}
+          {s.mcp.map((m) => (
+            <Row
+              key={m.name + m.scope}
+              title={
+                <>
+                  {m.name} <span className="l3" style={{ fontSize: 12 }}>{m.scope}</span>
+                </>
+              }
+              sub={<span className="mono ell" style={{ fontSize: 11.5, display: "block" }}>{m.target}</span>}
+            >
+              <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>
+              {m.untrusted ? (
+                <button className="cbtn sm" onClick={() => act(Versta.trustMCP(m.name, true))}>
+                  {t.trustServer()}
+                </button>
+              ) : (
+                <span className="hov">
+                  <button className="rm" title={t.removeServer()} onClick={() => act(Versta.removeMCP(m.name, !!m.project))}>
+                    <Minus />
+                  </button>
+                </span>
+              )}
+            </Row>
+          ))}
+        </Group>
+      ) : (
+        <Group>
+          {s.skills.length === 0 && <Row title={<span className="l2">{t.noSkills()}</span>} />}
+          {s.skills.map((k) => (
+            <Row
+              key={k.name + k.scope}
+              title={
+                <>
+                  {k.name} <span className="l3" style={{ fontSize: 12 }}>{k.scope}</span>
+                </>
+              }
+              sub={k.description}
+            >
+              <Toggle on={k.enabled} label={k.name} onChange={(on) => act(Versta.toggleSkill(k.name, on))} />
+            </Row>
+          ))}
+        </Group>
+      )}
+    </>
+  );
+}

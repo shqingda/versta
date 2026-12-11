@@ -28,6 +28,12 @@ type View struct {
 	Changes   []ChangedFile  `json:"changes"`
 	// Palette is ⌘K, nil when shut.
 	Palette *PaletteView `json:"palette"`
+	// AutoPage is the scheduled tasks page, nil when it is not showing;
+	// Automations are its rows.
+	AutoPage    *AutomationsView `json:"autoPage"`
+	Automations []AutomationRow  `json:"automations"`
+	// Settings is the settings window's content, nil while it is shut.
+	Settings *SettingsView `json:"settings"`
 }
 
 // Connection is where the link to the kernel stands.
@@ -59,6 +65,12 @@ type AppView struct {
 	Account string `json:"account,omitempty"`
 	// Plan is the account's plan, "Pro".
 	Plan string `json:"plan,omitempty"`
+	// Page is what the main window shows: "" a session, "automations".
+	Page string `json:"page,omitempty"`
+	// TextSize ("", "small", "large") and ReduceMotion are the settings
+	// every window follows.
+	TextSize     string `json:"textSize,omitempty"`
+	ReduceMotion bool   `json:"reduceMotion,omitempty"`
 }
 
 // SessionState is how a session's turn stands, as ACP v2's state_update.

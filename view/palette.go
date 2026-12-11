@@ -143,6 +143,7 @@ func (s *Store) paletteView() *PaletteView {
 func (s *Store) runPalette(id string) ([]proto.Command, error) {
 	s.pal = palette{}
 	if sid, ok := strings.CutPrefix(id, "s:"); ok {
+		s.page = PageSession
 		return s.c.Open(sid)
 	}
 	name, _ := strings.CutPrefix(id, "c:")

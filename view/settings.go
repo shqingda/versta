@@ -1,0 +1,368 @@
+package view
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
+)
+
+// SettingsView is the settings window's content, nil while it is shut or
+// the settings are being read.
+type SettingsView struct {
+	Version  string       `json:"version,omitempty"`
+	Accounts []AccountRow `json:"accounts"`
+
+	// Model is the default model of new sessions, of Account; Models are
+	// that account's.
+	Account string   `json:"account"`
+	Model   string   `json:"model"`
+	Models  []Option `json:"models"`
+	Effort  string   `json:"effort"`
+	Efforts []Option `json:"efforts"`
+	// Sub and Light are the models of sub-agents and of titles and
+	// summaries, "account/model", "" for the default one; Roles are the
+	// choices for them.
+	Sub   string   `json:"sub"`
+	Light string   `json:"light"`
+	Roles []Option `json:"roles"`
+	// Fallback moves a turn to another account when this one runs out;
+	// FallbackNote says to which, or why it cannot.
+	Fallback     bool   `json:"fallback"`
+	CanFallback  bool   `json:"canFallback"`
+	FallbackNote string `json:"fallbackNote"`
+
+	EnterSteers bool `json:"enterSteers"`
+	Suggestions bool `json:"suggestions"`
+	// NotifyWhen is "", "always" or "never"; Notify* and Badge are the
+	// signals that are on.
+	NotifyWhen   string `json:"notifyWhen"`
+	NotifyWait   bool   `json:"notifyWait"`
+	NotifyDone   bool   `json:"notifyDone"`
+	NotifyFail   bool   `json:"notifyFail"`
+	Badge        bool   `json:"badge"`
+	PreventSleep bool   `json:"preventSleep"`
+	ComputerUse  bool   `json:"computerUse"`
+
+	Theme        string `json:"theme"`
+	TextSize     string `json:"textSize"`
+	ReduceMotion bool   `json:"reduceMotion"`
+
+	Mode  string    `json:"mode"`
+	Rules []RuleRow `json:"rules"`
+
+	MCP      []MCPRow   `json:"mcp"`
+	MCPError string     `json:"mcpError,omitempty"`
+	Skills   []SkillRow `json:"skills"`
+}
+
+// Option is a choice of a pop-up button.
+type Option struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// AccountRow is a signed-in account.
+type AccountRow struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Detail string `json:"detail"`
+	// Quota is the percent left of a subscription, -1 when unknown.
+	Quota  int  `json:"quota"`
+	Active bool `json:"active,omitempty"`
+}
+
+// RuleRow is a call allowed unasked in every session.
+type RuleRow struct {
+	Index int    `json:"index"`
+	Text  string `json:"text"`
+}
+
+// MCPRow is an MCP server; Tone is "", "warn" or "bad".
+type MCPRow struct {
+	Name    string `json:"name"`
+	Scope   string `json:"scope"`
+	Target  string `json:"target"`
+	Status  string `json:"status"`
+	Tone    string `json:"tone,omitempty"`
+	Project bool   `json:"project,omitempty"`
+	// Untrusted is a project's server that runs once the user trusts it.
+	Untrusted bool `json:"untrusted,omitempty"`
+}
+
+// SkillRow is a skill.
+type SkillRow struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Scope       string `json:"scope"`
+	Project     bool   `json:"project,omitempty"`
+	Enabled     bool   `json:"enabled"`
+}
+
+// SettingsPatch changes the settings of new sessions: each field set is
+// changed.
+type SettingsPatch struct {
+	Account      *string `json:"account,omitempty"`
+	Model        *string `json:"model,omitempty"`
+	Effort       *string `json:"effort,omitempty"`
+	Sub          *string `json:"sub,omitempty"`
+	Light        *string `json:"light,omitempty"`
+	Fallback     *bool   `json:"fallback,omitempty"`
+	EnterSteers  *bool   `json:"enterSteers,omitempty"`
+	Suggestions  *bool   `json:"suggestions,omitempty"`
+	NotifyWhen   *string `json:"notifyWhen,omitempty"`
+	NotifyWait   *bool   `json:"notifyWait,omitempty"`
+	NotifyDone   *bool   `json:"notifyDone,omitempty"`
+	NotifyFail   *bool   `json:"notifyFail,omitempty"`
+	Badge        *bool   `json:"badge,omitempty"`
+	PreventSleep *bool   `json:"preventSleep,omitempty"`
+	ComputerUse  *bool   `json:"computerUse,omitempty"`
+	Theme        *string `json:"theme,omitempty"`
+	TextSize     *string `json:"textSize,omitempty"`
+	ReduceMotion *bool   `json:"reduceMotion,omitempty"`
+	Mode         *string `json:"mode,omitempty"`
+	// RemoveRule takes the rule of that index away.
+	RemoveRule *int `json:"removeRule,omitempty"`
+}
+
+var efforts = []struct {
+	id   string
+	name func() string
+}{
+	{"", locales.EffortDefault}, {"minimal", locales.EffortMinimal}, {"low", locales.EffortLow},
+	{"medium", locales.EffortMedium}, {"high", locales.EffortHigh}, {"xhigh", locales.EffortXhigh},
+}
+
+// prefs is the settings window's state in the store.
+type prefs struct {
+	open bool
+	// models is the account whose models were last asked for.
+	models string
+}
+
+func (s *Store) settingsView() *SettingsView {
+	c := s.c
+	if !s.prefs.open || c.Settings == nil {
+		return nil
+	}
+	set := *c.Settings
+	now := s.now()
+	v := &SettingsView{
+		Version: s.version, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
+		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
+		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
+		NotifyWhen: set.NotifyWhen, NotifyWait: !slices.Contains(set.Quiet, "wait"), NotifyDone: !slices.Contains(set.Quiet, "done"),
+		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
+		PreventSleep: set.PreventSleep, ComputerUse: set.ComputerUse,
+		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
+		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
+	}
+	var others []string
+	for _, a := range c.Accounts {
+		r := AccountRow{ID: a.ID, Name: a.Name, Quota: -1, Active: a.ID == v.Account}
+		if a.Quota != nil && a.Quota.RemainingPct >= 0 {
+			r.Quota = a.Quota.RemainingPct
+			r.Detail = locales.QuotaRemaining(a.Quota.RemainingPct)
+			if reset := quotaReset(now, a.Quota.ResetAt); reset != "" {
+				r.Detail += " · " + reset
+			}
+		}
+		r.Detail = joinNonEmpty(" · ", a.Email, r.Detail)
+		v.Accounts = append(v.Accounts, r)
+		if !r.Active {
+			others = append(others, a.Name)
+		}
+	}
+	switch len(others) {
+	case 0:
+		v.FallbackNote = locales.FallbackNeedsAccount()
+	case 1:
+		v.CanFallback, v.FallbackNote = true, locales.FallbackTo(others[0])
+	default:
+		v.CanFallback, v.FallbackNote = true, locales.FallbackOrder(strings.Join(others, "、"))
+	}
+	if s.prefs.models == v.Account {
+		for _, m := range c.Models {
+			v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
+			v.Roles = append(v.Roles, Option{v.Account + "/" + m.ID, or(m.Name, m.ID)})
+		}
+	}
+	for _, key := range []string{v.Sub, v.Light} {
+		if key != "" && !slices.ContainsFunc(v.Roles, func(o Option) bool { return o.ID == key }) {
+			_, model, _ := strings.Cut(key, "/")
+			v.Roles = append(v.Roles, Option{key, model})
+		}
+	}
+	if v.Model != "" && !slices.ContainsFunc(v.Models, func(o Option) bool { return o.ID == v.Model }) {
+		v.Models = append(v.Models, Option{v.Model, v.Model})
+	}
+	for _, e := range efforts {
+		v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+	}
+	for i, r := range set.Rules {
+		v.Rules = append(v.Rules, RuleRow{i, ruleText(r)})
+	}
+	if c.MCP != nil {
+		for _, m := range c.MCP.Servers {
+			r := MCPRow{Name: m.Name, Scope: scope(m.Project), Target: m.Target, Project: m.Project}
+			switch m.State {
+			case "ok":
+				r.Status = locales.ToolsCount(len(m.Tools))
+			case "untrusted":
+				r.Status, r.Tone, r.Untrusted = locales.McpUntrusted(), "warn", true
+			case "fail":
+				r.Status, r.Tone = locales.McpConnectFailed(firstLine(m.Error)), "bad"
+			default:
+				r.Status, r.Tone = locales.McpConnecting(), "warn"
+			}
+			v.MCP = append(v.MCP, r)
+		}
+		for _, k := range c.MCP.Skills {
+			v.Skills = append(v.Skills, SkillRow{Name: k.Name, Description: k.Description, Scope: scope(k.Project), Project: k.Project, Enabled: !k.Disabled})
+		}
+	}
+	return v
+}
+
+func scope(project bool) string {
+	if project {
+		return locales.ScopeProject()
+	}
+	return locales.ScopeGlobal()
+}
+
+// account is the account of new sessions: the settings', or the first.
+func (s *Store) account() string {
+	if s.c.Settings != nil && s.c.Settings.Account != "" {
+		return s.c.Settings.Account
+	}
+	if len(s.c.Accounts) > 0 {
+		return s.c.Accounts[0].ID
+	}
+	return ""
+}
+
+func refKey(r *proto.ModelRef) string {
+	if r == nil {
+		return ""
+	}
+	return r.Account + "/" + r.Model
+}
+
+func refOf(key string) *proto.ModelRef {
+	acc, model, ok := strings.Cut(key, "/")
+	if !ok || key == "" {
+		return nil
+	}
+	return &proto.ModelRef{Account: acc, Model: model}
+}
+
+func quotaReset(now, at time.Time) string {
+	if at.IsZero() || !at.After(now) {
+		return ""
+	}
+	var dur string
+	switch d := at.Sub(now); {
+	case d >= 24*time.Hour:
+		dur = at.Local().Format("01-02")
+	case d >= time.Hour:
+		dur = locales.AgoHours(int(d / time.Hour))
+	default:
+		dur = locales.AgoMinutes(max(1, int(d/time.Minute)))
+	}
+	return locales.QuotaResetsIn(dur)
+}
+
+// followSettings asks for what the settings window lacks: the models of
+// the account of new sessions.
+func (s *Store) followSettings() []proto.Command {
+	if !s.prefs.open || s.c.Settings == nil {
+		return nil
+	}
+	acc := s.account()
+	if acc == "" || s.prefs.models == acc {
+		return nil
+	}
+	s.prefs.models = acc
+	cmds, _ := s.c.ListModels(acc)
+	return cmds
+}
+
+// showSettings reads what the settings window shows.
+func (s *Store) showSettings(open bool) ([]proto.Command, error) {
+	s.prefs = prefs{open: open}
+	if !open {
+		return nil, nil
+	}
+	var out []proto.Command
+	for _, read := range []func() ([]proto.Command, error){s.c.ReadSettings, s.c.ReadMCP} {
+		cmds, err := read()
+		if err != nil {
+			return out, err
+		}
+		out = append(out, cmds...)
+	}
+	return out, nil
+}
+
+// updateSettings applies the patch to the settings of new sessions.
+func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
+	if s.c.Settings == nil {
+		return nil, errNoRequest
+	}
+	set := *s.c.Settings
+	set.Quiet = slices.Clone(set.Quiet)
+	set.Rules = slices.Clone(set.Rules)
+	str := func(dst *string, v *string) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	flag := func(dst *bool, v *bool) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	quiet := func(name string, on *bool) {
+		if on == nil {
+			return
+		}
+		set.Quiet = slices.DeleteFunc(set.Quiet, func(q string) bool { return q == name })
+		if !*on {
+			set.Quiet = append(set.Quiet, name)
+		}
+	}
+	if p.Account != nil && *p.Account != set.Account {
+		set.Account, set.Model = *p.Account, ""
+	}
+	str(&set.Model, p.Model)
+	str(&set.Effort, p.Effort)
+	if p.Sub != nil {
+		set.Sub = refOf(*p.Sub)
+	}
+	if p.Light != nil {
+		set.Light = refOf(*p.Light)
+	}
+	flag(&set.Fallback, p.Fallback)
+	flag(&set.EnterSteers, p.EnterSteers)
+	if p.Suggestions != nil {
+		set.NoSuggestions = !*p.Suggestions
+	}
+	str(&set.NotifyWhen, p.NotifyWhen)
+	quiet("wait", p.NotifyWait)
+	quiet("done", p.NotifyDone)
+	quiet("fail", p.NotifyFail)
+	quiet("badge", p.Badge)
+	flag(&set.PreventSleep, p.PreventSleep)
+	flag(&set.ComputerUse, p.ComputerUse)
+	str(&set.Theme, p.Theme)
+	str(&set.TextSize, p.TextSize)
+	flag(&set.ReduceMotion, p.ReduceMotion)
+	str(&set.Mode, p.Mode)
+	if i := p.RemoveRule; i != nil && *i >= 0 && *i < len(set.Rules) {
+		set.Rules = slices.Delete(set.Rules, *i, *i+1)
+	}
+	return s.c.SaveSettings(set)
+}

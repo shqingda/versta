@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, PanelLeft, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, Settings2, ChevronsUpDown, CircleAlert, PanelLeft, Search, SquarePen } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";
@@ -35,6 +35,7 @@ function useShownSessions() {
 }
 
 export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const page = useView((s) => s.app?.page ?? "");
   const sessions = useShownSessions();
   const app = useView((s) => s.app);
   const rows = sessions ? sessions.order.map((id) => sessions.byId[id]!).filter(Boolean) : [];
@@ -68,7 +69,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         {t.search()}
         <span className="k">⌘K</span>
       </button>
-      <button className="row" disabled>
+      <button className={`row ${page === "automations" ? "on" : ""}`} onClick={() => act(Versta.showAutomations(page !== "automations"))}>
         <AlarmClock />
         {t.automations()}
       </button>
@@ -109,14 +110,18 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           </div>
         ))}
       </div>
-      {app?.account && (
-        <div className="acct">
-          <span className="avatar">{initials(app.account)}</span>
-          <span className="nm ell">{app.account}</span>
-          {app.plan && <span className="pl">· {app.plan}</span>}
-          <ChevronDown className="grow" style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
-        </div>
-      )}
+      <button className="acct" title={t.openSettings() + " ⌘,"} onClick={() => act(Versta.openSettings())}>
+        {app?.account ? (
+          <>
+            <span className="avatar">{initials(app.account)}</span>
+            <span className="nm ell">{app.account}</span>
+            {app.plan && <span className="pl">· {app.plan}</span>}
+          </>
+        ) : (
+          <span className="nm">{t.settings()}</span>
+        )}
+        <Settings2 style={{ width: 14, height: 14, color: "var(--label2)", marginLeft: "auto" }} />
+      </button>
     </aside>
   );
 }

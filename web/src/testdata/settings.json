@@ -1,0 +1,165 @@
+{
+ "rev": 4,
+ "app": {
+  "connection": "ready",
+  "cwd": "/work/calc",
+  "project": "calc",
+  "waiting": 0,
+  "textSize": "large",
+  "reduceMotion": true
+ },
+ "current": {
+  "id": "95fd3899005bf465d7f414c5",
+  "title": "新会话",
+  "project": "calc",
+  "cwd": "/work/calc",
+  "state": "idle",
+  "subtitle": "calc",
+  "model": "script",
+  "mode": "ask",
+  "context": 0
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "95fd3899005bf465d7f414c5",
+  "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+  "canSend": true,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   }
+  ]
+ },
+ "sessions": [
+  {
+   "id": "95fd3899005bf465d7f414c5",
+   "title": "新会话",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "idle",
+   "group": "recent",
+   "selected": true,
+   "ago": "刚刚"
+  }
+ ],
+ "projects": [
+  {
+   "name": "calc",
+   "cwd": "/work/calc",
+   "sessions": 1
+  }
+ ],
+ "items": [],
+ "permissions": [],
+ "inspector": null,
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": {
+  "accounts": [],
+  "account": "",
+  "model": "",
+  "models": [],
+  "effort": "",
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "sub": "",
+  "light": "",
+  "roles": [
+   {
+    "id": "",
+    "name": "与默认模型相同"
+   }
+  ],
+  "fallback": false,
+  "canFallback": false,
+  "fallbackNote": "添加其他账号后才能切换。",
+  "enterSteers": false,
+  "suggestions": true,
+  "notifyWhen": "",
+  "notifyWait": true,
+  "notifyDone": false,
+  "notifyFail": true,
+  "badge": true,
+  "preventSleep": false,
+  "computerUse": false,
+  "theme": "",
+  "textSize": "large",
+  "reduceMotion": true,
+  "mode": "full",
+  "rules": [],
+  "mcp": [],
+  "skills": []
+ }
+}
