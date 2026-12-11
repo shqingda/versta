@@ -1,4 +1,4 @@
-module github.com/shqingda/stratum
+module github.com/shqingda/versta
 
 go 1.27.4
 

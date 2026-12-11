@@ -11,8 +11,8 @@ import (
 	"github.com/egoist/mygo/i18n"
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // settingsPages are the pages of the settings, in the order of the list,
@@ -31,9 +31,9 @@ var settingsPages = []struct {
 }
 
 // computerUseShown says whether General shows computer use's setting:
-// only with STRATUM_COMPUTER_USE set, as the kernel offers it
+// only with VERSTA_COMPUTER_USE set, as the kernel offers it
 // (computer.Enabled), until it is as good as other agents'.
-func computerUseShown() bool { return os.Getenv("STRATUM_COMPUTER_USE") != "" }
+func computerUseShown() bool { return os.Getenv("VERSTA_COMPUTER_USE") != "" }
 
 // finds says whether a settings page answers a search, in any language
 // the app speaks: people search with the words they think in.
@@ -576,7 +576,7 @@ func (a *App) settingsBuildFoot() {
 	}
 	tip := strings.TrimSpace(commit + " " + built)
 	ui.Row().Style(mygostyle.Height(42), mygostyle.NoShrink(true), mygostyle.Padding(0, 14), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(p.OutlineVariant), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
-		v := ui.Text("Stratum "+version).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.SingleLine(true))
+		v := ui.Text("Versta "+version).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(p.OnSurfaceVariant), mygostyle.SingleLine(true))
 		if tip != "" {
 			v.Tooltip(tip)
 		}

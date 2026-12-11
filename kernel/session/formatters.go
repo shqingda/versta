@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/skills"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/skills"
+	"github.com/shqingda/versta/proto"
 )
 
 type formatterRule struct {
@@ -68,7 +68,7 @@ func (m *Manager) runFormatter(ctx context.Context, cwd, rawArgs string) {
 		return
 	}
 
-	// Check .stratum/formatters.json if present; otherwise use built-in gofmt for .go.
+	// Check .versta/formatters.json if present; otherwise use built-in gofmt for .go.
 	var cmdArgs []string
 	cfgPath := filepath.Join(skills.ProjectDir(cwd), "formatters.json")
 	if b, err := os.ReadFile(cfgPath); err == nil {

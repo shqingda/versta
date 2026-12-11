@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const highlightsDir = path.dirname(require.resolve("@pierre/highlights/package.json"));
 
 /**
- * Strips unused Shiki grammars/themes/WASM and non-Stratum highlight themes
+ * Strips unused Shiki grammars/themes/WASM and non-Versta highlight themes
  * from the single-file IIFE bundle when using @pierre/diffs with the
  * "highlights" backend and pierre-dark / pierre-light themes.
  */

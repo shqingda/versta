@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/session"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestWorkspace(t *testing.T) {

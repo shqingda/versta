@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 // ControlIndicator tells the user that the agent uses the computer, as

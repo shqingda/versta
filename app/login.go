@@ -5,9 +5,9 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/llm/auth"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // signIns are the browser sign-ins the list offers, subscriptions first.

@@ -6,17 +6,17 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/session"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestChangesAgainstKernel(t *testing.T) {
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	notes := filepath.Join(dir, "notes.txt")
 	os.WriteFile(notes, []byte("todo: ship\n"), 0o644)
-	st, err := store.Open(filepath.Join(t.TempDir(), "stratum.db"))
+	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestRevertedFiles(t *testing.T) {
 func TestNewSessionInAgainstKernel(t *testing.T) {
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	other, _ := filepath.EvalSymlinks(t.TempDir())
-	st, err := store.Open(filepath.Join(t.TempDir(), "stratum.db"))
+	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

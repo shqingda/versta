@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 // TestAnswerKeepsComposerFocus checks that answering an approval with the

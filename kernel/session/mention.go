@@ -9,10 +9,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/shqingda/stratum/kernel/agents"
-	"github.com/shqingda/stratum/kernel/mcp"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/kernel/agents"
+	"github.com/shqingda/versta/kernel/mcp"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
 )
 
 // mentionRunes is how much of a session or MCP resource is attached.

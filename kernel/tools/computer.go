@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/computer"
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/kernel/computer"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/llm"
 )
 
 type computerArgs struct {
@@ -41,7 +41,7 @@ var Computer = &Tool{
 		"(names as Finder shows them, such as \"Notes\" or \"Google Chrome\") and why: the user grants each app, at a tier. " +
 		"Browsers get tier read: they show in screenshots, but clicks and typing are blocked. Terminals and code editors " +
 		"get tier click: left clicks and scrolling only, no typing, keys, right clicks or drags. Other apps get tier full. " +
-		"Clicking the desktop or the Dock needs Finder; the menu bar needs the app in front at tier full. Stratum itself is never granted. " +
+		"Clicking the desktop or the Dock needs Finder; the menu bar needs the app in front at tier full. Versta itself is never granted. " +
 		"screenshot shows a display, the main one at first; switch_display shows another (display: its number or name). " +
 		"click, double_click, right_click and move act at x, y; drag goes from x, y to to_x, to_y; " +
 		"coordinates are pixels of the latest screenshot. type types text where the focus is; " +
@@ -111,7 +111,7 @@ func findApps(ctx context.Context, names []string) ([]computer.App, error) {
 			return nil, err
 		}
 		if app.Self {
-			return nil, errors.New("computer: Stratum cannot be granted: the agent never uses Stratum itself")
+			return nil, errors.New("computer: Versta cannot be granted: the agent never uses Versta itself")
 		}
 		if !seen[app.ID+"\x00"+app.Name] {
 			seen[app.ID+"\x00"+app.Name] = true
@@ -134,7 +134,7 @@ var tierWords = map[computer.Tier]string{
 // allow checks that the session may do what needs tier need in app.
 func allow(session string, app computer.App, need computer.Tier) error {
 	if app.Self {
-		return errors.New("computer: that is Stratum's own window, which the agent never uses: bring forward the app to use with open_app")
+		return errors.New("computer: that is Versta's own window, which the agent never uses: bring forward the app to use with open_app")
 	}
 	g, ok := computer.GrantFor(session, app)
 	if !ok {
@@ -162,7 +162,7 @@ func runComputer(ctx context.Context, env Env, args json.RawMessage) (string, []
 		}
 		granted := computer.GrantApps(env.SessionID, apps)
 		var b strings.Builder
-		b.WriteString("The user granted, until Stratum quits:")
+		b.WriteString("The user granted, until Versta quits:")
 		for _, g := range granted {
 			fmt.Fprintf(&b, "\n- %s: tier %s (%s)", g.Name, g.Tier, tierWords[g.Tier])
 		}

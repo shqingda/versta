@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/preview"
-	"github.com/shqingda/stratum/kernel/workspace"
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/preview"
+	"github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/llm"
 )
 
 type browserArgs struct {
@@ -28,7 +28,7 @@ type browserArgs struct {
 // can take over: open, read and act on pages, as a person would.
 var Browser = &Tool{
 	Name: "browser",
-	Description: "Use the browser in Stratum's side panel, which the user sees and shares with you; it has tabs, as Safari does. " +
+	Description: "Use the browser in Versta's side panel, which the user sees and shares with you; it has tabs, as Safari does. " +
 		"open loads a URL in the active tab (a localhost dev server or a web page); new_tab opens one, with url or blank. " +
 		"read returns the page's visible text. open, read, click, hover, type, key, scroll, wait, back, forward and reload return the page's console errors, " +
 		"dialogs and failed requests, and its elements, each with a [ref]. click, hover and type act on an element by its ref: type sets the value of a field, " +

@@ -3,7 +3,7 @@ package session
 import (
 	"context"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 func (m *Manager) EventsBefore(ctx context.Context, q proto.EventsQuery) (proto.EventPage, error) {

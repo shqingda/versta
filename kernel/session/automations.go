@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 const automationsKey = "automations:v1"

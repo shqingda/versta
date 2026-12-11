@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestQuestion(t *testing.T) {

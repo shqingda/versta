@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 // ReadSettings reads what new sessions start with into Settings.

@@ -32,13 +32,13 @@ func NormalizeColorStyle(s string) ColorStyle {
 	}
 }
 
-// MineralSeed defines a curated geological seed preset for Stratum.
+// MineralSeed defines a curated geological seed preset for Versta.
 type MineralSeed struct {
 	ID  string
 	Hex string
 }
 
-// DefaultSeedHex is Cobalt Basalt, Stratum's primary mineral seed color.
+// DefaultSeedHex is Cobalt Basalt, Versta's primary mineral seed color.
 const DefaultSeedHex = "#3B6698"
 
 // MineralSeeds are the built-in geological seed presets.

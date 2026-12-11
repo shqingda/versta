@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/sandbox"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/sandbox"
 )
 
 const (

@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/tools"
-	"github.com/shqingda/stratum/kernel/workspace"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/tools"
+	"github.com/shqingda/versta/kernel/workspace"
 )
 
 // Agent is a primary assistant or specialized subagent.
@@ -102,8 +102,7 @@ func Load(globalDir, cwd string, extra ...string) []Agent {
 				filepath.Join(home, ".config", "opencode", "agents"),
 				filepath.Join(home, ".agents", "agents"),
 				filepath.Join(home, ".claude", "agents"),
-				filepath.Join(home, ".stratum", "agents"),
-				filepath.Join(home, ".talos", "agents"),
+				filepath.Join(home, ".versta", "agents"),
 			)
 		}
 	} else {
@@ -114,8 +113,7 @@ func Load(globalDir, cwd string, extra ...string) []Agent {
 			filepath.Join(cwd, ".opencode", "agents"),
 			filepath.Join(cwd, ".agents", "agents"),
 			filepath.Join(cwd, ".claude", "agents"),
-			filepath.Join(cwd, ".stratum", "agents"),
-			filepath.Join(cwd, ".talos", "agents"),
+			filepath.Join(cwd, ".versta", "agents"),
 		)
 	}
 

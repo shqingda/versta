@@ -11,9 +11,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/workspace"
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/llm"
 )
 
 // Env is where calls run.

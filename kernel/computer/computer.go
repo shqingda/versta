@@ -16,8 +16,8 @@ import (
 
 // Enabled says whether computer use is offered at all. It is not yet as
 // good as other agents' computer use, so it stays hidden, its setting
-// too, unless STRATUM_COMPUTER_USE is set.
-func Enabled() bool { return os.Getenv("STRATUM_COMPUTER_USE") != "" }
+// too, unless VERSTA_COMPUTER_USE is set.
+func Enabled() bool { return os.Getenv("VERSTA_COMPUTER_USE") != "" }
 
 // Desktop is the screen and the input of this machine. Points are global:
 // the main display's top left corner is 0, 0.
@@ -79,7 +79,7 @@ func (d Display) Contains(x, y float64) bool {
 type App struct {
 	Name string `json:"name"` // as Finder shows it
 	ID   string `json:"id"`   // its bundle identifier
-	// Self is Stratum, which the agent never uses: it would approve its
+	// Self is Versta, which the agent never uses: it would approve its
 	// own requests.
 	Self bool `json:"self,omitempty"`
 }
@@ -160,7 +160,7 @@ func Ready(ctx context.Context) (Desktop, error) {
 		missing = d.Missing(ctx)
 	}
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("Stratum lacks the %s permission: the user must allow it in System Settings › Privacy & Security, then try again", strings.Join(missing, " and "))
+		return nil, fmt.Errorf("Versta lacks the %s permission: the user must allow it in System Settings › Privacy & Security, then try again", strings.Join(missing, " and "))
 	}
 	return d, nil
 }

@@ -1,5 +1,5 @@
-// Command stratum is the desktop app: the kernel and the window in one
-// process, talking over in-process pipes as stratumd does over stdio.
+// Command versta is the desktop app: the kernel and the window in one
+// process, talking over in-process pipes as verstad does over stdio.
 package main
 
 import (
@@ -12,26 +12,26 @@ import (
 	"github.com/egoist/mygo/plugins/permissionflow"
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/app"
-	"github.com/shqingda/stratum/app/web"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/kernel/boot"
-	"github.com/shqingda/stratum/kernel/computer"
-	"github.com/shqingda/stratum/kernel/preview"
-	"github.com/shqingda/stratum/llm/auth"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/app"
+	"github.com/shqingda/versta/app/web"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/kernel/boot"
+	"github.com/shqingda/versta/kernel/computer"
+	"github.com/shqingda/versta/kernel/preview"
+	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	opts := boot.Options{Creds: &auth.Keychain{}}
-	demo := os.Getenv("STRATUM_DEMO")
+	demo := os.Getenv("VERSTA_DEMO")
 	if demo != "" {
-		// The demo keeps out of ~/.stratum and the keychain: a fresh data
+		// The demo keeps out of ~/.versta and the keychain: a fresh data
 		// directory and one scripted account.
-		dir, err := os.MkdirTemp("", "stratum-demo-")
+		dir, err := os.MkdirTemp("", "versta-demo-")
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -62,7 +62,7 @@ func main() {
 	mygo.App.WhenReady(func() {
 		mygo.App.SetMenu(menu(a))
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:                "Stratum",
+			Title:                "Versta",
 			Width:                1240,
 			Height:               800,
 			MinWidth:             760,
@@ -168,7 +168,7 @@ func main() {
 func menu(a *app.App) *mygo.Menu {
 	session, settings, view, clearHistory := a.MenuBar()
 	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "Stratum", Submenu: []*mygo.MenuItem{
+		{Label: "Versta", Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleAbout},
 			updater.MenuItem(),
 			mygo.Separator(),

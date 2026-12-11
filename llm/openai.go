@@ -27,8 +27,8 @@ type OpenAI struct {
 const openaiName = "openai"
 
 // Originator names the app to the ChatGPT backend. It keeps the app's name
-// from before the rename to Stratum.
-const Originator = "talos"
+// from before the rename to Versta.
+const Originator = "versta"
 
 func (p *OpenAI) Stream(ctx context.Context, req Request) iter.Seq2[Event, error] {
 	return func(yield func(Event, error) bool) {

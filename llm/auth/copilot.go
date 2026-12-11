@@ -154,7 +154,7 @@ func CopilotHeaders(c Credential) http.Header {
 	h := http.Header{}
 	h.Set("Authorization", "Bearer "+c.Access)
 	h.Set("Copilot-Integration-Id", "vscode-chat")
-	h.Set("Editor-Version", "Talos/1.0")
+	h.Set("Editor-Version", "Versta/1.0")
 	return h
 }
 

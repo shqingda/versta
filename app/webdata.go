@@ -20,7 +20,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 // WebData are the kinds of what the panel's browser keeps, which the user
@@ -396,7 +396,7 @@ func (a *App) willDownload(e *mygo.DownloadEvent) {
 		// Stage in TMPDIR when asking or using default ~/Downloads so macOS
 		// WebKit's networking XPC process does not fail with "Cannot create file"
 		// under TCC/sandbox before our Go process moves it into ~/Downloads.
-		tmp, err := os.MkdirTemp("", "stratum-download-")
+		tmp, err := os.MkdirTemp("", "versta-download-")
 		if err != nil {
 			if ask {
 				e.PreventDefault()
@@ -526,7 +526,7 @@ func (a *App) fallbackDownload(d *webDownload) {
 			if resp.StatusCode >= 400 {
 				dlErr = fmt.Errorf("%d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 			} else if ask {
-				if tmp, err := os.MkdirTemp("", "stratum-download-"); err != nil {
+				if tmp, err := os.MkdirTemp("", "versta-download-"); err != nil {
 					dlErr = err
 				} else {
 					tmpStaged = filepath.Join(tmp, name)
@@ -548,7 +548,7 @@ func (a *App) fallbackDownload(d *webDownload) {
 				}
 			} else {
 				target := destPath
-				if target == "" || strings.Contains(target, string(filepath.Separator)+"stratum-download-") {
+				if target == "" || strings.Contains(target, string(filepath.Separator)+"versta-download-") {
 					if dir == "" {
 						dlErr = errors.New("downloads directory unavailable")
 					} else if err := os.MkdirAll(dir, 0o755); err != nil {

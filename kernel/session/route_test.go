@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // routed is a manager whose "script" account is main and whose "xai"

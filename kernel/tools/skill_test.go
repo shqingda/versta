@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/skills"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/skills"
 )
 
 func TestSkillReadsInstalledSnapshot(t *testing.T) {
 	env := Env{Root: t.TempDir()}
-	dir := filepath.Join(t.TempDir(), ".stratum", "skills", "review")
+	dir := filepath.Join(t.TempDir(), ".versta", "skills", "review")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

@@ -55,9 +55,8 @@ type Loader struct {
 	cache          map[string]cached
 }
 
-// DefaultRoot is the user's own Stratum directory: ~/.stratum, or ~/.talos
-// from before the rename while there is no ~/.stratum. auth.Dir follows
-// the same rule. It is empty when the home directory is unknown.
+// DefaultRoot is the user's own Versta directory, ~/.versta, as auth.Dir.
+// It is empty when the home directory is unknown.
 func DefaultRoot() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -66,25 +65,13 @@ func DefaultRoot() string {
 	return dotDir(home)
 }
 
-// ProjectDir is a folder's own Stratum directory: cwd/.stratum, or
-// cwd/.talos from before the rename while there is no .stratum. Files that
-// Stratum writes for the folder go there.
+// ProjectDir is a folder's own Versta directory, cwd/.versta. Files that
+// Versta writes for the folder go there.
 func ProjectDir(cwd string) string { return dotDir(cwd) }
 
-func dotDir(base string) string {
-	dir, legacy := filepath.Join(base, ".stratum"), filepath.Join(base, ".talos")
-	if !exists(dir) && exists(legacy) {
-		return legacy
-	}
-	return dir
-}
+func dotDir(base string) string { return filepath.Join(base, ".versta") }
 
-func exists(path string) bool {
-	_, err := os.Lstat(path)
-	return err == nil
-}
-
-// GlobalRoot returns the resolved global Stratum directory (DefaultRoot
+// GlobalRoot returns the resolved global Versta directory (DefaultRoot
 // unless GlobalDir is set).
 func (l *Loader) GlobalRoot() string {
 	global := l.GlobalDir
@@ -179,7 +166,7 @@ func (l *Loader) LoadAll(cwd string) *Catalog {
 		path := filepath.Join(global, "MEMORY.md")
 		memory(path, func() ([]byte, bool) { return readRegular(path) })
 	}
-	for _, dir := range []string{".stratum", ".talos"} {
+	for _, dir := range []string{".versta"} {
 		memory(filepath.Join(cwd, dir, "MEMORY.md"), func() ([]byte, bool) { return readIn(cwd, dir, "MEMORY.md") })
 	}
 	if l.GlobalDir == "" {
@@ -193,8 +180,7 @@ func (l *Loader) LoadAll(cwd string) *Catalog {
 	}
 	files = append(files, skillFiles(true, cwd, ".agents", "skills")...)
 	files = append(files, skillFiles(true, cwd, ".claude", "skills")...)
-	files = append(files, skillFiles(true, cwd, ".stratum", "skills")...)
-	files = append(files, skillFiles(true, cwd, ".talos", "skills")...)
+	files = append(files, skillFiles(true, cwd, ".versta", "skills")...)
 	if l.ExtraSkillDirs != nil {
 		for _, sd := range l.ExtraSkillDirs(cwd) {
 			files = append(files, skillFiles(sd.Project, sd.Dir)...)
@@ -351,7 +337,7 @@ func openChild(root *os.Root, name string) (*os.Root, error) {
 }
 
 // readIn reads base/dir/name. Neither dir nor name may be a link, so a
-// folder's own .stratum cannot lead the read outside the folder.
+// folder's own .versta cannot lead the read outside the folder.
 func readIn(base, dir, name string) ([]byte, bool) {
 	path := filepath.Join(base, dir, name)
 	root, err := os.OpenRoot(base)

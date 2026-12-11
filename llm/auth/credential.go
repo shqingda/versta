@@ -15,7 +15,7 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 // Kind is how a credential authenticates.
@@ -66,7 +66,7 @@ type Store interface {
 // Keychain stores credentials in the macOS keychain under one service. The
 // keychain cannot list items by service, so an index item names them.
 type Keychain struct {
-	Service string // "talos", the name from before the rename, when empty
+	Service string // "versta" when empty
 	mu      sync.Mutex
 }
 
@@ -74,7 +74,7 @@ const indexAccount = "_accounts"
 
 func (k *Keychain) service() string {
 	if k.Service == "" {
-		return "talos"
+		return "versta"
 	}
 	return k.Service
 }

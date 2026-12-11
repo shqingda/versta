@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // Unit tests answer the client's commands with frames shaped as the

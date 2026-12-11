@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // held is a provider whose first request waits until the test lets it

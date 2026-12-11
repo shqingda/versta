@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shqingda/stratum/app/web"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/app/web"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestWebAssetsEmbedded(t *testing.T) {

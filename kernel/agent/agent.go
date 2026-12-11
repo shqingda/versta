@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 // Tools runs tool calls, deciding permission and asking the user as needed.

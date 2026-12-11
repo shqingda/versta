@@ -1,5 +1,5 @@
 // Package rpc serves the protocol over a stream of JSON lines: stdio for
-// stratumd --rpc, a pipe in tests. The app talks the same commands and
+// verstad --rpc, a pipe in tests. The app talks the same commands and
 // frames over an in-process channel.
 package rpc
 
@@ -13,11 +13,11 @@ import (
 	"io"
 	"sync"
 
-	"github.com/shqingda/stratum/kernel/preview"
-	"github.com/shqingda/stratum/kernel/session"
-	"github.com/shqingda/stratum/kernel/store"
-	ws "github.com/shqingda/stratum/kernel/workspace"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/preview"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/kernel/store"
+	ws "github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/proto"
 )
 
 // Server answers commands for one kernel.

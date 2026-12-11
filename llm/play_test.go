@@ -8,7 +8,7 @@ import (
 
 func TestPlaySummaryRequest(t *testing.T) {
 	req := Request{
-		System: "You are Stratum.",
+		System: "You are Versta.",
 		Messages: []Message{
 			Text(User, "讲讲这个仓库"),
 			Text(Assistant, "这是一个 Go 包。"),

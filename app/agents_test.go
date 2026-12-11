@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 // agentUpdates drains the commands the app sent and returns the agents
@@ -92,7 +92,7 @@ func TestSettingsListsAgentsAndFormatters(t *testing.T) {
 			{Name: "build", Mode: "primary", BuiltIn: true},
 			{Name: "plan", Mode: "primary", BuiltIn: true},
 			{Name: "explore", Mode: "subagent", BuiltIn: true},
-			{Name: "docs", Mode: "subagent", Description: "Writes docs", Source: "/w/.stratum/agents/docs.md"},
+			{Name: "docs", Mode: "subagent", Description: "Writes docs", Source: "/w/.versta/agents/docs.md"},
 		},
 		Formatters: []proto.FormatterInfo{{Name: "gofmt", Command: []string{"gofmt", "-w"}, Extensions: []string{".go"}, BuiltIn: true}},
 	}
@@ -101,7 +101,7 @@ func TestSettingsListsAgentsAndFormatters(t *testing.T) {
 	a.mcpUI.tab = 1
 	a.touch()
 	tt := task8Tester(a, false)
-	for _, want := range []string{"主代理", "子代理", "构建", "规划", "docs", "Writes docs", "/w/.stratum/agents/docs.md"} {
+	for _, want := range []string{"主代理", "子代理", "构建", "规划", "docs", "Writes docs", "/w/.versta/agents/docs.md"} {
 		if !tt.HasText(want) {
 			t.Errorf("agents tab lacks %q", want)
 		}

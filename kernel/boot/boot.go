@@ -1,23 +1,22 @@
 // Package boot assembles a kernel: the store, the session manager and the
-// RPC server over them. stratumd serves it on stdio; the desktop app serves
+// RPC server over them. verstad serves it on stdio; the desktop app serves
 // it on in-process pipes, so both run the same kernel the same way.
 package boot
 
 import (
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/rpc"
-	"github.com/shqingda/stratum/kernel/session"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/llm/auth"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/rpc"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/proto"
 )
 
 // Options say what the kernel runs on.
@@ -42,25 +41,15 @@ type Kernel struct {
 	autoCancel context.CancelFunc
 }
 
-// LoadCatalog reads the model catalog (models.dev), cached in Stratum's data
+// LoadCatalog reads the model catalog (models.dev), cached in Versta's data
 // directory for a day, so that model lists and defaults are current.
 func LoadCatalog(ctx context.Context) {
 	llm.LoadCatalog(ctx, filepath.Join(auth.Dir, "models", "models.dev.json"), 24*time.Hour, auth.CatalogNames())
 }
 
-// DBPath is the database in auth.Dir: stratum.db, or talos.db from before
-// the rename while there is no stratum.db.
+// DBPath is the database in auth.Dir, versta.db.
 func DBPath() string {
-	db, legacy := filepath.Join(auth.Dir, "stratum.db"), filepath.Join(auth.Dir, "talos.db")
-	if !fileExists(db) && fileExists(legacy) {
-		return legacy
-	}
-	return db
-}
-
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
+	return filepath.Join(auth.Dir, "versta.db")
 }
 
 // Start opens the store, recovers turns cut short and builds the server.
@@ -197,7 +186,7 @@ func (k *Kernel) Close() error {
 	return k.store.Close()
 }
 
-// login signs in to a provider the way stratumd login does, without a
+// login signs in to a provider the way verstad login does, without a
 // second account label or a custom endpoint.
 func login(ctx context.Context, q proto.Login, progress func(proto.LoginProgress), open func(string) error) (auth.Credential, error) {
 	p, ok := auth.Lookup(q.Provider)

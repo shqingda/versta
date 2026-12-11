@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 const quotaTTL = 2 * time.Minute

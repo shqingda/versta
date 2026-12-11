@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestRPCSearchAndHistory(t *testing.T) {
-	k := start(t, filepath.Join(t.TempDir(), "stratum.db"), []llm.Turn{
+	k := start(t, filepath.Join(t.TempDir(), "versta.db"), []llm.Turn{
 		{Text: "The orange nebula is ready."},
 		{Text: "藍色星球有深藍海洋。"},
 		{Text: "The violet comet is visible."},

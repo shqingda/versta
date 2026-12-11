@@ -4,8 +4,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/proto"
 )
 
 // ruleFor is the rule allowing a call like req: a command by its program

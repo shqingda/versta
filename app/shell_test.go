@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
+	"github.com/shqingda/versta/client"
 )
 
 func TestSidebarToggle(t *testing.T) {

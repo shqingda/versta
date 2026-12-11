@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater"
 
 	"github.com/egoist/mygo"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 // Desktop is what the app tells the system about its sessions: a Dock

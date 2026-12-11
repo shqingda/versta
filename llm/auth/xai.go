@@ -36,7 +36,7 @@ func (x *XAI) Login(ctx context.Context, in Interaction) (Credential, error) {
 		ExpiresIn       float64 `json:"expires_in"`
 	}
 	if _, err := x.post(ctx, "/oauth2/device/code", url.Values{
-		"client_id": {xaiClientID}, "scope": {xaiScope}, "referrer": {"talos"},
+		"client_id": {xaiClientID}, "scope": {xaiScope}, "referrer": {"versta"},
 	}, &dev); err != nil {
 		return Credential{}, err
 	}

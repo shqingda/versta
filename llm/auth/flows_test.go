@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 func TestChatGPTLogin(t *testing.T) {
@@ -34,7 +34,7 @@ func TestChatGPTLogin(t *testing.T) {
 	c := &ChatGPT{AuthBase: srv.URL, Port: freePort(t), HostID: func() (string, error) { return "00000000-0000-4000-8000-000000000000", nil }}
 	cred, err := c.Login(context.Background(), Interaction{OpenURL: func(u string) error {
 		q := mustURL(t, u).Query()
-		if q.Get("client_id") != "dynamic_agent_client" || q.Get("agent_name_hint") != "Talos" ||
+		if q.Get("client_id") != "dynamic_agent_client" || q.Get("agent_name_hint") != "Versta" ||
 			q.Get("ext_agent_host_id") != "urn:uuid:00000000-0000-4000-8000-000000000000" || q.Get("resource") != chatgptResource {
 			t.Errorf("authorize url %s", u)
 		}
@@ -64,7 +64,7 @@ func TestXAIDeviceLogin(t *testing.T) {
 		r.ParseForm()
 		switch {
 		case r.URL.Path == "/oauth2/device/code":
-			if r.PostForm.Get("referrer") != "talos" {
+			if r.PostForm.Get("referrer") != "versta" {
 				t.Errorf("form %v", r.PostForm)
 			}
 			io.WriteString(w, `{"device_code":"dc","user_code":"XY-12","verification_uri":"https://x.ai/device","expires_in":60,"interval":0.01}`)

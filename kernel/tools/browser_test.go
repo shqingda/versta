@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/preview"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/preview"
+	"github.com/shqingda/versta/proto"
 )
 
 type pageAt string

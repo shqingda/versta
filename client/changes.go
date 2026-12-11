@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // Changes is what the turns of the current session changed in files, read

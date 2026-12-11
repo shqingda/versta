@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // turn sends text to s and waits for the turn to end.
@@ -76,7 +76,7 @@ func TestCustomPrimaryAgentSampling(t *testing.T) {
 	m, s := changesManager(t, script)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	dir := filepath.Join(s.Cwd, ".stratum", "agents")
+	dir := filepath.Join(s.Cwd, ".versta", "agents")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -112,11 +112,11 @@ func TestAtAgentRoutesToTheSubagent(t *testing.T) {
 func TestPluginCommandsAndAgents(t *testing.T) {
 	script := &llm.Script{}
 	m, s := changesManager(t, script)
-	plugin := filepath.Join(s.Cwd, ".stratum", "plugins", "pack")
+	plugin := filepath.Join(s.Cwd, ".versta", "plugins", "pack")
 	for path, body := range map[string]string{
-		filepath.Join(plugin, ".stratum-plugin", "plugin.json"): `{"name": "pack", "commands": "./cmds"}`,
-		filepath.Join(plugin, "cmds", "ship.md"):                "Ship it",
-		filepath.Join(plugin, "agents", "lint.md"):              "---\ndescription: Lints\nmode: subagent\n---\nLint.",
+		filepath.Join(plugin, ".versta-plugin", "plugin.json"): `{"name": "pack", "commands": "./cmds"}`,
+		filepath.Join(plugin, "cmds", "ship.md"):               "Ship it",
+		filepath.Join(plugin, "agents", "lint.md"):             "---\ndescription: Lints\nmode: subagent\n---\nLint.",
 	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)

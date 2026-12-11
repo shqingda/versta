@@ -292,12 +292,12 @@ func DefaultModel(provider string) string {
 	return ""
 }
 
-// ModelsDevURL is the catalog of models Stratum refreshes from.
+// ModelsDevURL is the catalog of models Versta refreshes from.
 const ModelsDevURL = "https://models.dev/api.json"
 
 // LoadCatalog fills the catalog from models.dev, through a copy cached at
 // path that is refetched once older than maxAge. names maps models.dev's
-// provider ids to Stratum's. When the fetch fails the cached copy serves, and
+// provider ids to Versta's. When the fetch fails the cached copy serves, and
 // without one the built-in list stays.
 func LoadCatalog(ctx context.Context, path string, maxAge time.Duration, names map[string]string) error {
 	data, err := os.ReadFile(path)

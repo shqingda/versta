@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestComputerUseIsHiddenUntilTurnedOn(t *testing.T) {
-	t.Setenv("STRATUM_COMPUTER_USE", "")
+	t.Setenv("VERSTA_COMPUTER_USE", "")
 	a := working()
 	a.C.Busy, a.C.Approvals = false, nil
 	a.touch()
@@ -26,12 +26,12 @@ func TestComputerUseIsHiddenUntilTurnedOn(t *testing.T) {
 		t.Fatalf("not on the general page: %q", tt.Texts())
 	}
 	if tt.HasText("电脑操控") || tt.HasText("让代理查看屏幕并使用鼠标和键盘") {
-		t.Error("General shows computer use without STRATUM_COMPUTER_USE")
+		t.Error("General shows computer use without VERSTA_COMPUTER_USE")
 	}
 }
 
 func TestComputerUseIsASettingAndAsks(t *testing.T) {
-	t.Setenv("STRATUM_COMPUTER_USE", "1")
+	t.Setenv("VERSTA_COMPUTER_USE", "1")
 	a := working()
 	a.C.Busy, a.C.Approvals = false, nil
 	a.out = make(chan []proto.Command, 16)
@@ -91,7 +91,7 @@ func TestComputerAppsCard(t *testing.T) {
 	a.touch()
 	args, _ := json.Marshal(map[string]any{"action": "request_access", "apps": []string{"Notes", "Chromium", "Terminal"}, "reason": "把会议纪要写进备忘录"})
 	a.C.Approvals = []proto.Approval{{ID: "apps", Tool: "computer", Kind: "computer", Args: args,
-		Reason: "It asks to see and use these apps until Stratum quits.",
+		Reason: "It asks to see and use these apps until Versta quits.",
 		Apps:   []proto.AppAccess{{Name: "Notes", Tier: "full"}, {Name: "Chromium", Tier: "read"}, {Name: "Terminal", Tier: "click"}}}}
 	tt := ui.NewTester(a.View, 1440, 880)
 	tt.Frame()
@@ -100,7 +100,7 @@ func TestComputerAppsCard(t *testing.T) {
 		"Notes", "完全控制", "能点按、输入和按键",
 		"Chromium", "只能查看", "能在截图中看到，不能点按或输入",
 		"Terminal", "只能点按", "能点按和滚动，不能输入或按键",
-		"要在 Stratum 退出前查看和使用这些应用", "代理使用电脑时，按 esc 可以随时停止",
+		"要在 Versta 退出前查看和使用这些应用", "代理使用电脑时，按 esc 可以随时停止",
 	} {
 		if !tt.HasText(want) {
 			t.Errorf("the card lacks %q: %q", want, tt.Texts())
@@ -161,7 +161,7 @@ func TestControlPill(t *testing.T) {
 	a := working()
 	tt := ui.NewTester(a.controlPill, pillW, pillH)
 	tt.Frame()
-	for _, want := range []string{"Stratum 正在使用你的电脑", "esc", "停止"} {
+	for _, want := range []string{"Versta 正在使用你的电脑", "esc", "停止"} {
 		if !tt.HasText(want) {
 			t.Errorf("the pill lacks %q: %q", want, tt.Texts())
 		}

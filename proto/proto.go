@@ -1,4 +1,4 @@
-// Package proto is Stratum's protocol between a client (the app, a test)
+// Package proto is Versta's protocol between a client (the app, a test)
 // and the kernel: JSON lines. A client sends commands; the kernel answers
 // each with a response and streams events.
 //
@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 // Version is the protocol version; initialize reports it.
@@ -878,14 +878,13 @@ type MCPList struct {
 	Servers []MCPServer `json:"servers"`
 	Skills  []SkillInfo `json:"skills,omitempty"` // the folder's and the user's skills
 	// Formatters format a file after the agent writes it: the folder's
-	// .stratum/formatters.json rules, then the built-in gofmt.
+	// .versta/formatters.json rules, then the built-in gofmt.
 	Formatters []FormatterInfo `json:"formatters,omitempty"`
 	// Agents are the built-in, plugin, user and folder agents: primary ones
 	// lead a session, subagents take tasks and @name in a message.
 	Agents []AgentInfo `json:"agents,omitempty"`
-	// Commands are prompts kept as files: .stratum/commands/*.md, .talos/commands/*.md
-	// and .claude/commands/*.md in the folder, then ~/.stratum/commands and
-	// ~/.talos/commands.
+	// Commands are prompts kept as files: .versta/commands/*.md and
+	// .claude/commands/*.md in the folder, then ~/.versta/commands.
 	Commands []CommandInfo `json:"commands,omitempty"`
 	// Resources are what connected servers offer for @server:uri.
 	Resources []MCPResource `json:"resources,omitempty"`

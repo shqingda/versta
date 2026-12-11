@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 	"modernc.org/sqlite"
 )
 

@@ -53,7 +53,7 @@ func sym(name string, size float32, col style.Color) ui.Element {
 }
 
 // sfNames are the SF Symbols that stand for the app's Lucide names. The
-// brand marks, Stratum's own, and the spinner keep their drawings.
+// brand marks, Versta's own, and the spinner keep their drawings.
 var sfNames = map[string]string{
 	"a-large-small":                "textformat.size",
 	"accessibility":                "accessibility",
@@ -145,10 +145,10 @@ var sfNames = map[string]string{
 	"x":                            "xmark",
 }
 
-// brandMark renders the monochrome cutout Stratum emblem without a background
+// brandMark renders the monochrome cutout Versta emblem without a background
 // plate, tinted to col so it adapts to light, dark, and vibrancy surfaces.
 func brandMark(size float32, col style.Color) ui.Element {
-	return sym("stratum", size, col)
+	return sym("versta", size, col)
 }
 
 // symHover is sym drawn in hov while the pointer is over group, and in

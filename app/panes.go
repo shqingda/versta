@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 )
 
 // reviewTabs renders Material Design 3 Primary Tabs with an animated bottom Primary indicator.

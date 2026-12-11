@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 const sideAskSystemPrompt = "You are answering a quick side question (/btw) about this session. " +

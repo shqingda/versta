@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 func fakeJWT(claims map[string]any) string {
@@ -72,7 +72,7 @@ func TestCodexBrowserLogin(t *testing.T) {
 	var challenge string
 	cred, err := c.Login(context.Background(), Interaction{OpenURL: func(u string) error {
 		q := mustURL(t, u).Query()
-		if q.Get("client_id") != codexClientID || q.Get("originator") != "talos" || q.Get("code_challenge_method") != "S256" {
+		if q.Get("client_id") != codexClientID || q.Get("originator") != "versta" || q.Get("code_challenge_method") != "S256" {
 			t.Errorf("authorize url %s", u)
 		}
 		challenge = q.Get("code_challenge")
@@ -219,7 +219,7 @@ func TestOpenCodex(t *testing.T) {
 	if got["_path"] != "/codex/responses" || got["instructions"] == nil || got["prompt_cache_key"] != "s1" || got["max_output_tokens"] != float64(100) || got["store"] != false {
 		t.Errorf("body %v", got)
 	}
-	if hdr.Get("Authorization") != "Bearer tok" || hdr.Get("chatgpt-account-id") != "acct-1" || hdr.Get("originator") != "talos" || hdr.Get("session_id") != "s1" {
+	if hdr.Get("Authorization") != "Bearer tok" || hdr.Get("chatgpt-account-id") != "acct-1" || hdr.Get("originator") != "versta" || hdr.Get("session_id") != "s1" {
 		t.Errorf("headers %v", hdr)
 	}
 	if _, err := Open(store, "custom/x"); err == nil {

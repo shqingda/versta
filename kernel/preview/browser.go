@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 // Driver is a browser that a person sees and the agent shares with them:
@@ -36,8 +36,8 @@ type Driver interface {
 }
 
 // ErrNoDriver is returned for actions that need the app's browser, in a
-// kernel that runs without one (stratumd).
-var ErrNoDriver = errors.New("the interactive browser is in the Stratum app; this kernel has only the headless preview (open, screenshot, console)")
+// kernel that runs without one (verstad).
+var ErrNoDriver = errors.New("the interactive browser is in the Versta app; this kernel has only the headless preview (open, screenshot, console)")
 
 // SetDriver makes d the browser of open and of the page actions.
 func (m *Manager) SetDriver(d Driver) {
@@ -112,9 +112,9 @@ func (m *Manager) Act(ctx context.Context, a Action) (string, error) {
 	defer cancel()
 	d.Acting()
 	// The dialogs the action opens are answered for the agent, not shown.
-	arm := fmt.Sprintf("window.__stratumAgent = {accept: %v, text: %s, until: Date.now() + 4000};\n", a.AcceptDialog, quote(a.DialogText))
+	arm := fmt.Sprintf("window.__verstaAgent = {accept: %v, text: %s, until: Date.now() + 4000};\n", a.AcceptDialog, quote(a.DialogText))
 	do := func(call string) error {
-		_, err := evalJS(ctx, d, pageJS+arm+"return __stratum."+call)
+		_, err := evalJS(ctx, d, pageJS+arm+"return __versta."+call)
 		return err
 	}
 	switch a.Do {
@@ -186,13 +186,13 @@ func (m *Manager) Act(ctx context.Context, a Action) (string, error) {
 		}
 		return m.read(ctx, d, a.Text != "")
 	case "console":
-		v, err := evalJS(ctx, d, "return (window.__stratumLog || []).slice(-100)")
+		v, err := evalJS(ctx, d, "return (window.__verstaLog || []).slice(-100)")
 		if err != nil {
 			return "", err
 		}
 		return logText(v, "No console messages since the page loaded."), nil
 	case "network":
-		v, err := evalJS(ctx, d, pageJS+"return __stratum.network()")
+		v, err := evalJS(ctx, d, pageJS+"return __versta.network()")
 		if err != nil {
 			return "", err
 		}
@@ -275,7 +275,7 @@ func (m *Manager) openWithDriver(ctx context.Context, d Driver, target string) (
 	if err == nil {
 		settle(ctx, d)
 	}
-	if v, e := evalJS(ctx, d, pageJS+"return __stratum.state()"); e == nil {
+	if v, e := evalJS(ctx, d, pageJS+"return __versta.state()"); e == nil {
 		st := asMap(v)
 		snap.URL, _ = st["url"].(string)
 		snap.Title, _ = st["title"].(string)
@@ -316,7 +316,7 @@ func (m *Manager) Capture(ctx context.Context) ([]byte, error) {
 // read is the page's address and title, its errors and dialogs, and the
 // elements it can act on; with text, its visible text too.
 func (m *Manager) read(ctx context.Context, d Driver, text bool) (string, error) {
-	v, err := evalJS(ctx, d, pageJS+fmt.Sprintf("return __stratum.read(%v)", text))
+	v, err := evalJS(ctx, d, pageJS+fmt.Sprintf("return __versta.read(%v)", text))
 	if err != nil {
 		return "", err
 	}
@@ -550,8 +550,8 @@ func IsLocalPage(raw string) bool {
 // read and console, and answers the dialogs that the agent's actions
 // open, which would otherwise wait for the user.
 const LogScript = `(() => {
-if (window.__stratumLog) return;
-const log = window.__stratumLog = [];
+if (window.__verstaLog) return;
+const log = window.__verstaLog = [];
 const push = (level, text, source, line) => { if (log.length >= 300) log.splice(0, 100); log.push({level, text: String(text).slice(0, 500), source: source || '', line: line || 0}); };
 const show = x => { try { return typeof x === 'string' ? x : x instanceof Error ? x.message : JSON.stringify(x); } catch { return String(x); } };
 for (const level of ['error', 'warn', 'info', 'log', 'debug']) {
@@ -570,12 +570,12 @@ if (f) window.fetch = function (...a) {
   return f.apply(this, a).then(r => { if (!r.ok) push('network', r.status + ' ' + (r.url || what)); return r; }, e => { push('network', 'failed ' + what + ': ' + show(e)); throw e; });
 };
 const XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
-XMLHttpRequest.prototype.open = function (m, u) { this.__stratum = m + ' ' + u; return XO.apply(this, arguments); };
+XMLHttpRequest.prototype.open = function (m, u) { this.__versta = m + ' ' + u; return XO.apply(this, arguments); };
 XMLHttpRequest.prototype.send = function () {
-  this.addEventListener('loadend', () => { if (this.status === 0 || this.status >= 400) push('network', (this.status || 'failed') + ' ' + this.__stratum); });
+  this.addEventListener('loadend', () => { if (this.status === 0 || this.status >= 400) push('network', (this.status || 'failed') + ' ' + this.__versta); });
   return XS.apply(this, arguments);
 };
-const agent = () => { const a = window.__stratumAgent; return a && a.until > Date.now() ? a : null; };
+const agent = () => { const a = window.__verstaAgent; return a && a.until > Date.now() ? a : null; };
 const {alert, confirm, prompt} = window;
 window.alert = function (m) { if (agent()) { push('dialog', 'alert("' + m + '") was closed'); return; } return alert.call(window, m); };
 window.confirm = function (m) {
@@ -593,10 +593,10 @@ window.prompt = function (m, d) {
 };
 })();`
 
-// pageJS defines __stratum in the page: numbered refs on the elements a
+// pageJS defines __versta in the page: numbered refs on the elements a
 // person acts on, and what read, click, hover, type, key and scroll do
 // with them. The element an action is on flashes, for the user to see.
-const pageJS = `const __stratum = (() => {
+const pageJS = `const __versta = (() => {
 const visible = el => {
   const r = el.getBoundingClientRect();
   if (r.width < 1 || r.height < 1) return false;
@@ -624,7 +624,7 @@ const role = el => {
 };
 const sel = 'a[href], button, input:not([type=hidden]), textarea, select, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=tab], [role=menuitem], [role=option], [role=switch], [role=textbox], [role=combobox], [role=slider], [contenteditable=""], [contenteditable=true], [onclick], [tabindex]:not([tabindex="-1"])';
 const byRef = ref => {
-  const el = document.querySelector('[data-stratum-ref="' + ref + '"]');
+  const el = document.querySelector('[data-versta-ref="' + ref + '"]');
   if (!el) throw new Error('no element with ref ' + ref + ' on the page; read it again for fresh refs');
   return el;
 };
@@ -640,17 +640,17 @@ const point = el => {
   return {bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0};
 };
 const focusable = () => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), textarea, select, summary, [contenteditable=""], [contenteditable=true], [tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && visible(el));
-const log = () => (window.__stratumLog || []).filter(e => e.level !== 'log' && e.level !== 'info' && e.level !== 'debug').slice(-30);
+const log = () => (window.__verstaLog || []).filter(e => e.level !== 'log' && e.level !== 'info' && e.level !== 'debug').slice(-30);
 const status = () => { const n = performance.getEntriesByType('navigation')[0]; return n && n.responseStatus || 0; };
 return {
   state() { return {url: location.href, title: document.title, status: status(), log: log()}; },
   read(text) {
-    let next = window.__stratumNext || 1;
+    let next = window.__verstaNext || 1;
     const lines = [];
     for (const el of document.querySelectorAll(sel)) {
       if (!visible(el) || el.closest('[aria-hidden=true]') || el.disabled) continue;
-      let ref = el.getAttribute('data-stratum-ref');
-      if (!ref) { ref = String(next++); el.setAttribute('data-stratum-ref', ref); }
+      let ref = el.getAttribute('data-versta-ref');
+      if (!ref) { ref = String(next++); el.setAttribute('data-versta-ref', ref); }
       let line = '[' + ref + '] ' + role(el);
       const n = name(el);
       if (n) line += ' "' + n + '"';
@@ -662,7 +662,7 @@ return {
       if (el.tagName === 'A') line += ' → ' + (el.getAttribute('href') || '').slice(0, 100);
       if (lines.length < 250) lines.push(line);
     }
-    window.__stratumNext = next;
+    window.__verstaNext = next;
     const s = this.state();
     s.elements = lines.join('\n');
     if (text) s.text = (document.body ? document.body.innerText : '').replace(/\n{3,}/g, '\n\n').trim();
@@ -802,7 +802,7 @@ return {
       const st = e.responseStatus ? ' ' + e.responseStatus : '';
       out.push((e.initiatorType || 'other') + st + ' ' + e.name.slice(0, 160) + ' (' + Math.round(e.duration) + ' ms)');
     }
-    for (const e of (window.__stratumLog || []).filter(e => e.level === 'network').slice(-20)) out.push('FAILED ' + e.text);
+    for (const e of (window.__verstaLog || []).filter(e => e.level === 'network').slice(-20)) out.push('FAILED ' + e.text);
     return out.join('\n');
   },
 };

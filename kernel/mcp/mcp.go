@@ -21,9 +21,9 @@ import (
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/tools"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/tools"
+	"github.com/shqingda/versta/proto"
 )
 
 // Server is a server's configuration, as .mcp.json files write it: a
@@ -278,7 +278,7 @@ func dial(ctx context.Context, cwd string, e Entry, logs *logRing) (*sdk.ClientS
 	default:
 		return nil, nil, nil, nil, errors.New("neither command nor url is set")
 	}
-	client := sdk.NewClient(&sdk.Implementation{Name: "stratum", Version: "0.2.0"}, nil)
+	client := sdk.NewClient(&sdk.Implementation{Name: "versta", Version: "0.2.0"}, nil)
 	session, err := client.Connect(ctx, t, nil)
 	if err != nil {
 		return nil, nil, nil, nil, err

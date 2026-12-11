@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/skills"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/skills"
+	"github.com/shqingda/versta/proto"
 )
 
 const hookTimeout = 30 * time.Second
@@ -120,7 +120,7 @@ func runHookCommand(ctx context.Context, cwd, sessionID, command string, payload
 	in, _ := json.Marshal(payload)
 	cmd := exec.CommandContext(runCtx, "sh", "-c", command)
 	cmd.Dir = cwd
-	cmd.Env = append(os.Environ(), "STRATUM_SESSION_ID="+sessionID, "TALOS_SESSION_ID="+sessionID, "CLAUDE_PROJECT_DIR="+cwd)
+	cmd.Env = append(os.Environ(), "VERSTA_SESSION_ID="+sessionID, "CLAUDE_PROJECT_DIR="+cwd)
 	cmd.Stdin = bytes.NewReader(in)
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
@@ -295,8 +295,8 @@ func (m *Manager) ListHooks(ctx context.Context, cwd string) (proto.HooksList, e
 	return out, nil
 }
 
-// SaveHooks writes the editable hooks for project (.stratum/hooks.json) or
-// global (~/.stratum/hooks.json) scope and returns the updated hook list.
+// SaveHooks writes the editable hooks for project (.versta/hooks.json) or
+// global (~/.versta/hooks.json) scope and returns the updated hook list.
 func (m *Manager) SaveHooks(ctx context.Context, s proto.HooksSave) (proto.HooksList, error) {
 	var target string
 	if s.Project {
@@ -307,7 +307,7 @@ func (m *Manager) SaveHooks(ctx context.Context, s proto.HooksSave) (proto.Hooks
 	} else {
 		global := m.Skills.GlobalRoot()
 		if global == "" {
-			return proto.HooksList{}, proto.Errorf("internal", "cannot determine global stratum dir")
+			return proto.HooksList{}, proto.Errorf("internal", "cannot determine global versta dir")
 		}
 		target = filepath.Join(global, "hooks.json")
 	}

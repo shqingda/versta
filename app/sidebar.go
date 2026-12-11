@@ -11,8 +11,8 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 const (
@@ -458,7 +458,7 @@ func (a *App) footer() {
 	p := a.p
 	ui.Row().Style(style.NoShrink(true), style.Height(42), style.Padding(0, 14, 4, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 		brandMark(16, p.Primary)
-		ui.Text("Stratum").Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
+		ui.Text("Versta").Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(p.OnSurfaceVariant), style.SingleLine(true), style.Ellipsis("…"))
 	})
 }
 

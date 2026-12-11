@@ -104,7 +104,7 @@ func (m *mac) Missing(ctx context.Context) []string {
 }
 
 func (m *mac) Screenshot(ctx context.Context, d Display, w, h int) ([]byte, error) {
-	dir, err := os.MkdirTemp("", "stratum-screen-")
+	dir, err := os.MkdirTemp("", "versta-screen-")
 	if err != nil {
 		return nil, err
 	}

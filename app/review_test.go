@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/kernel/boot"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/llm/auth"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/kernel/boot"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/proto"
 )
 
 const addGo = `package calc
@@ -49,7 +49,7 @@ func TestReviewAgainstKernel(t *testing.T) {
 	}}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	k, err := boot.Start(ctx, boot.Options{DB: filepath.Join(t.TempDir(), "stratum.db"), Creds: &auth.Memory{}, Script: script})
+	k, err := boot.Start(ctx, boot.Options{DB: filepath.Join(t.TempDir(), "versta.db"), Creds: &auth.Memory{}, Script: script})
 	if err != nil {
 		t.Fatal(err)
 	}

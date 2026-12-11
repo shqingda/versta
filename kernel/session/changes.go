@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/changes"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/changes"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/proto"
 )
 
 func (m *Manager) ChangesList(ctx context.Context, id string) ([]proto.ChangeTurn, error) {

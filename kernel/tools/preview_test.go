@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/preview"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/preview"
 )
 
 func TestBrowserUploadAndDragTool(t *testing.T) {

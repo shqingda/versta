@@ -1690,13 +1690,13 @@ func (msgs Messages) KernelDisconnected() string {
 	return Catalog.Format(msgs.locale, "kernelDisconnected", nil)
 }
 
-// KernelDisconnectedHint says "重新打开 Stratum 会重启内核，没写完的轮次会从日志里恢复。"
+// KernelDisconnectedHint says "重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。"
 // in the language the app shows.
 func KernelDisconnectedHint() string {
 	return i18n.Say(func(l string) string { return In(l).KernelDisconnectedHint() })
 }
 
-// KernelDisconnectedHint says "重新打开 Stratum 会重启内核，没写完的轮次会从日志里恢复。"
+// KernelDisconnectedHint says "重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。"
 // in the language of msgs.
 func (msgs Messages) KernelDisconnectedHint() string {
 	return Catalog.Format(msgs.locale, "kernelDisconnectedHint", nil)
@@ -2098,13 +2098,13 @@ func (msgs Messages) OnboardingLead() string {
 	return Catalog.Format(msgs.locale, "onboardingLead", nil)
 }
 
-// OnboardingKeychain says "凭据只存在本机钥匙串，Stratum 没有服务器。"
+// OnboardingKeychain says "凭据只存在本机钥匙串，Versta 没有服务器。"
 // in the language the app shows.
 func OnboardingKeychain() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingKeychain() })
 }
 
-// OnboardingKeychain says "凭据只存在本机钥匙串，Stratum 没有服务器。"
+// OnboardingKeychain says "凭据只存在本机钥匙串，Versta 没有服务器。"
 // in the language of msgs.
 func (msgs Messages) OnboardingKeychain() string {
 	return Catalog.Format(msgs.locale, "onboardingKeychain", nil)
@@ -3250,13 +3250,13 @@ func (msgs Messages) McpEmpty() string {
 	return Catalog.Format(msgs.locale, "mcpEmpty", nil)
 }
 
-// McpNote says "全局的服务器写在 ~/.stratum/mcp.json，项目的写在项目的 .mcp.json…"
+// McpNote says "全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json…"
 // in the language the app shows.
 func McpNote() string {
 	return i18n.Say(func(l string) string { return In(l).McpNote() })
 }
 
-// McpNote says "全局的服务器写在 ~/.stratum/mcp.json，项目的写在项目的 .mcp.json…"
+// McpNote says "全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json…"
 // in the language of msgs.
 func (msgs Messages) McpNote() string {
 	return Catalog.Format(msgs.locale, "mcpNote", nil)
@@ -3946,13 +3946,13 @@ func (msgs Messages) SettingsShortcutsLede() string {
 	return Catalog.Format(msgs.locale, "settingsShortcutsLede", nil)
 }
 
-// SettingsMcpLede says "Stratum 能用的技能和 MCP 服务器。"
+// SettingsMcpLede says "Versta 能用的技能和 MCP 服务器。"
 // in the language the app shows.
 func SettingsMcpLede() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsMcpLede() })
 }
 
-// SettingsMcpLede says "Stratum 能用的技能和 MCP 服务器。"
+// SettingsMcpLede says "Versta 能用的技能和 MCP 服务器。"
 // in the language of msgs.
 func (msgs Messages) SettingsMcpLede() string {
 	return Catalog.Format(msgs.locale, "settingsMcpLede", nil)
@@ -5470,13 +5470,13 @@ func (msgs Messages) RecentFiles() string {
 	return Catalog.Format(msgs.locale, "recentFiles", nil)
 }
 
-// HelloLead says "Stratum 会先读代码，改动前按你的权限模式询问。"
+// HelloLead says "Versta 会先读代码，改动前按你的权限模式询问。"
 // in the language the app shows.
 func HelloLead() string {
 	return i18n.Say(func(l string) string { return In(l).HelloLead() })
 }
 
-// HelloLead says "Stratum 会先读代码，改动前按你的权限模式询问。"
+// HelloLead says "Versta 会先读代码，改动前按你的权限模式询问。"
 // in the language of msgs.
 func (msgs Messages) HelloLead() string {
 	return Catalog.Format(msgs.locale, "helloLead", nil)
@@ -6334,13 +6334,13 @@ func (msgs Messages) PreviewUrlPlaceholder() string {
 	return Catalog.Format(msgs.locale, "previewUrlPlaceholder", nil)
 }
 
-// PreviewEmpty says "输入 localhost 地址，或让 Stratum 打开本地应用预览。"
+// PreviewEmpty says "输入 localhost 地址，或让 Versta 打开本地应用预览。"
 // in the language the app shows.
 func PreviewEmpty() string {
 	return i18n.Say(func(l string) string { return In(l).PreviewEmpty() })
 }
 
-// PreviewEmpty says "输入 localhost 地址，或让 Stratum 打开本地应用预览。"
+// PreviewEmpty says "输入 localhost 地址，或让 Versta 打开本地应用预览。"
 // in the language of msgs.
 func (msgs Messages) PreviewEmpty() string {
 	return Catalog.Format(msgs.locale, "previewEmpty", nil)
@@ -6442,13 +6442,13 @@ func (msgs Messages) ComputerUseToggle() string {
 	return Catalog.Format(msgs.locale, "computerUseToggle", nil)
 }
 
-// ReasonComputerApps says "要在 Stratum 退出前查看和使用这些应用"
+// ReasonComputerApps says "要在 Versta 退出前查看和使用这些应用"
 // in the language the app shows.
 func ReasonComputerApps() string {
 	return i18n.Say(func(l string) string { return In(l).ReasonComputerApps() })
 }
 
-// ReasonComputerApps says "要在 Stratum 退出前查看和使用这些应用"
+// ReasonComputerApps says "要在 Versta 退出前查看和使用这些应用"
 // in the language of msgs.
 func (msgs Messages) ReasonComputerApps() string {
 	return Catalog.Format(msgs.locale, "reasonComputerApps", nil)
@@ -6550,13 +6550,13 @@ func (msgs Messages) EscStops() string {
 	return Catalog.Format(msgs.locale, "escStops", nil)
 }
 
-// AgentUsingComputer says "Stratum 正在使用你的电脑"
+// AgentUsingComputer says "Versta 正在使用你的电脑"
 // in the language the app shows.
 func AgentUsingComputer() string {
 	return i18n.Say(func(l string) string { return In(l).AgentUsingComputer() })
 }
 
-// AgentUsingComputer says "Stratum 正在使用你的电脑"
+// AgentUsingComputer says "Versta 正在使用你的电脑"
 // in the language of msgs.
 func (msgs Messages) AgentUsingComputer() string {
 	return Catalog.Format(msgs.locale, "agentUsingComputer", nil)
@@ -7942,13 +7942,13 @@ func (msgs Messages) Formatters() string {
 	return Catalog.Format(msgs.locale, "formatters", nil)
 }
 
-// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .stratum/formatters.json。"
+// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。"
 // in the language the app shows.
 func FormattersNote() string {
 	return i18n.Say(func(l string) string { return In(l).FormattersNote() })
 }
 
-// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .stratum/formatters.json。"
+// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。"
 // in the language of msgs.
 func (msgs Messages) FormattersNote() string {
 	return Catalog.Format(msgs.locale, "formattersNote", nil)

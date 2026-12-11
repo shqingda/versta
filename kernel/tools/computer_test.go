@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/computer"
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/computer"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 var (
@@ -18,7 +18,7 @@ var (
 	safari   = computer.App{Name: "Safari", ID: "com.apple.Safari"}
 	terminal = computer.App{Name: "Terminal", ID: "com.apple.Terminal"}
 	finder   = computer.App{Name: "Finder", ID: "com.apple.finder"}
-	stratum  = computer.App{Name: "Stratum", ID: "dev.stratum.app", Self: true}
+	versta   = computer.App{Name: "Versta", ID: "dev.versta.app", Self: true}
 )
 
 // fakeDesk is a 1512×982 main display, and a 1920×1080 one to its right
@@ -73,7 +73,7 @@ func (f *fakeDesk) Open(_ context.Context, app computer.App) error {
 	return nil
 }
 func (f *fakeDesk) FindApp(_ context.Context, name string) (computer.App, error) {
-	for _, a := range []computer.App{notes, safari, terminal, finder, stratum, {Name: "Mail", ID: "com.apple.mail"}} {
+	for _, a := range []computer.App{notes, safari, terminal, finder, versta, {Name: "Mail", ID: "com.apple.mail"}} {
 		if strings.EqualFold(a.Name, name) {
 			return a, nil
 		}
@@ -191,7 +191,7 @@ func TestComputerAsksForAppsFirst(t *testing.T) {
 			t.Errorf("in %s request_access is %s", mode, got)
 		}
 	}
-	for _, bad := range []string{`{"action":"request_access","apps":["Stratum"]}`, `{"action":"request_access","apps":["Nope"]}`, `{"action":"request_access"}`} {
+	for _, bad := range []string{`{"action":"request_access","apps":["Versta"]}`, `{"action":"request_access","apps":["Nope"]}`, `{"action":"request_access"}`} {
 		if _, err := Computer.Access(env, json.RawMessage(bad)); err == nil {
 			t.Errorf("%s asks the user", bad)
 		}
@@ -218,7 +218,7 @@ func TestComputerAsksForAppsFirst(t *testing.T) {
 
 func TestComputerKeepsToEachAppsTier(t *testing.T) {
 	// Safari left, Terminal in the middle, Finder for the desktop right,
-	// the menu bar on top; and Stratum in a corner.
+	// the menu bar on top; and Versta in a corner.
 	d := &fakeDesk{}
 	d.at = func(x, y float64) computer.Target {
 		switch {
@@ -226,7 +226,7 @@ func TestComputerKeepsToEachAppsTier(t *testing.T) {
 			front, _ := d.FrontApp(context.Background())
 			return computer.Target{App: front, MenuBar: true}
 		case x < 100 && y > 900:
-			return computer.Target{App: stratum}
+			return computer.Target{App: versta}
 		case x < 500:
 			return computer.Target{App: safari}
 		case x < 1000:
@@ -257,7 +257,7 @@ func TestComputerKeepsToEachAppsTier(t *testing.T) {
 	refused(`{"action":"right_click","x":600,"y":400}`, "Terminal is granted at tier click")
 	refused(`{"action":"drag","x":600,"y":400,"to_x":610,"to_y":400}`, "tier click")
 	refused(`{"action":"click","x":1100,"y":400}`, "Finder is not granted: call request_access")
-	refused(`{"action":"click","x":10,"y":790}`, "Stratum's own window")
+	refused(`{"action":"click","x":10,"y":790}`, "Versta's own window")
 
 	d.front = terminal
 	refused(`{"action":"type","text":"rm -rf"}`, "Terminal is granted at tier click")

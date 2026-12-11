@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // fakePage loads at once: each load counts as its tab's next one.
@@ -129,7 +129,7 @@ func TestBrowserAddressResolution(t *testing.T) {
 		"example.com":             "https://example.com",
 		"https://go.dev/doc":      "https://go.dev/doc",
 		"golang generics":         "https://www.google.com/search?q=golang+generics",
-		"stratum":                 "https://www.google.com/search?q=stratum",
+		"versta":                  "https://www.google.com/search?q=versta",
 		"   ":                     "",
 		"app.localhost:5173/x?y=": "http://app.localhost:5173/x?y=",
 	} {

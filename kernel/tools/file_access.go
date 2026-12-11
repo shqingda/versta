@@ -13,7 +13,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 // fileTool keeps the exported descriptor usable for specs and access inspection.

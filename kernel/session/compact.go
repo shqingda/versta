@@ -6,9 +6,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 var errEmptySummary = errors.New("the summary came back empty")

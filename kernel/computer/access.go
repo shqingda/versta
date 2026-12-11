@@ -91,7 +91,7 @@ var (
 	uses   = map[string]*use{}
 )
 
-// GrantApps lets a session use apps, each at its tier, until Stratum
+// GrantApps lets a session use apps, each at its tier, until Versta
 // quits.
 func GrantApps(session string, apps []App) []Grant {
 	usesMu.Lock()

@@ -6,7 +6,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 // remark is a comment on a line of the diff, kept until the batch goes

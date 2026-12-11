@@ -12,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 func TestTerminalThatFailsToStartSaysWhy(t *testing.T) {
@@ -67,9 +67,9 @@ func TestTerminalStartsOnlyWhenOpened(t *testing.T) {
 
 // termLibrary is whether libghostty-vt is on this machine already, as the
 // tests that run a shell need: they never download it themselves, unless
-// STRATUM_TERMINAL_TESTS asks.
+// VERSTA_TERMINAL_TESTS asks.
 func termLibrary() bool {
-	if os.Getenv("MYGO_GHOSTTY_VT") != "" || os.Getenv("STRATUM_TERMINAL_TESTS") != "" {
+	if os.Getenv("MYGO_GHOSTTY_VT") != "" || os.Getenv("VERSTA_TERMINAL_TESTS") != "" {
 		return true
 	}
 	dir, err := os.UserCacheDir()
@@ -86,11 +86,11 @@ func termLibrary() bool {
 func termApp(t *testing.T) (a *App, tt *ui.Tester, pump func(), dir string) {
 	t.Helper()
 	if !termLibrary() {
-		t.Skip("libghostty-vt is not in this machine's cache (terminal.LibraryPath); STRATUM_TERMINAL_TESTS=1 downloads it")
+		t.Skip("libghostty-vt is not in this machine's cache (terminal.LibraryPath); VERSTA_TERMINAL_TESTS=1 downloads it")
 	}
 	a = screen1()
 	dir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "marker-stratum.txt"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "marker-versta.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	a.C.Current.Cwd = dir
@@ -145,7 +145,7 @@ func TestTerminalRunsAShellInTheSessionFolder(t *testing.T) {
 	waitFor(t, pump, "the prompt", func() bool { return strings.Contains(term.Text(), "$") })
 	tt.Type("ls")
 	tt.Key(0, ui.KeyEnter)
-	waitFor(t, pump, "ls in the session's folder", func() bool { return strings.Contains(term.Text(), "marker-stratum.txt") })
+	waitFor(t, pump, "ls in the session's folder", func() bool { return strings.Contains(term.Text(), "marker-versta.txt") })
 	tt.Advance(time.Second)
 	pump()
 	snapshot(t, tt, "pane-term")
@@ -295,7 +295,7 @@ func TestZshReportsItsFolder(t *testing.T) {
 	if !strings.Contains(term.Title(), ":~/a") {
 		t.Errorf("the user's title hook did not run: %q", term.Title())
 	}
-	term.Send([]byte("echo \"zdotdir=$ZDOTDIR env=$FROM_ZSHENV leak=${STRATUM_ZDOTDIR-none}\"\r"))
+	term.Send([]byte("echo \"zdotdir=$ZDOTDIR env=$FROM_ZSHENV leak=${VERSTA_ZDOTDIR-none}\"\r"))
 	wait("the user's startup files", func() bool {
 		return strings.Contains(term.Text(), "zdotdir="+user+" env=yes leak=none")
 	})
@@ -305,7 +305,7 @@ func TestZshReportsItsFolder(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("zsh did not exit")
 	}
-	if left, _ := filepath.Glob(filepath.Join(tmp, "stratum-zsh-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(tmp, "versta-zsh-*")); len(left) > 0 {
 		t.Errorf("the shell left %v", left)
 	}
 }
@@ -313,7 +313,7 @@ func TestZshReportsItsFolder(t *testing.T) {
 func TestShortDirAsGhosttyTitlesTabs(t *testing.T) {
 	for dir, want := range map[string]string{
 		"/Users/me":                      "~",
-		"/Users/me/Projects/stratum":     "~/Projects/stratum",
+		"/Users/me/Projects/versta":      "~/Projects/versta",
 		"/Users/me/a/b/c":                "…/a/b/c",
 		"/Users/me/a/b/c/d":              "…/b/c/d",
 		"/Users/meg/x":                   "/Users/meg/x",

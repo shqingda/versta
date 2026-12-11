@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // Flag pins, archives or marks a session.

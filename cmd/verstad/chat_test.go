@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 func TestTurnRunsTools(t *testing.T) {

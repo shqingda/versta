@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestRPCChangesRevertRedo(t *testing.T) {
@@ -23,7 +23,7 @@ func TestRPCChangesRevertRedo(t *testing.T) {
 	if err := os.WriteFile(edited, []byte(before), 0600); err != nil {
 		t.Fatal(err)
 	}
-	db := filepath.Join(t.TempDir(), "stratum.db")
+	db := filepath.Join(t.TempDir(), "versta.db")
 	k := start(t, db, []llm.Turn{
 		{Calls: []llm.ToolCall{
 			call("create", "write_file", map[string]string{"path": "created.txt", "content": content}),

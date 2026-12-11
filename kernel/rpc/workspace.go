@@ -13,14 +13,14 @@ import (
 	"strings"
 	"time"
 
-	ws "github.com/shqingda/stratum/kernel/workspace"
-	"github.com/shqingda/stratum/proto"
+	ws "github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/proto"
 )
 
 var ghRun = defaultGH
 
 func defaultGH(ctx context.Context, cwd string, args ...string) ([]byte, error) {
-	if os.Getenv("STRATUM_DEMO") != "" {
+	if os.Getenv("VERSTA_DEMO") != "" {
 		return nil, errors.New("gh is disabled in demo mode")
 	}
 	cmd := exec.CommandContext(ctx, "gh", args...)

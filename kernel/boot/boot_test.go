@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/shqingda/stratum/llm/auth"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/llm/auth"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestLogin(t *testing.T) {

@@ -3,9 +3,9 @@ package session
 import (
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/agents"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/agents"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/proto"
 )
 
 // agents lists the agents for a folder: built in, from enabled plugins,

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
 )
 
 // The frame-cost benchmarks: each builds a large fixture once, then

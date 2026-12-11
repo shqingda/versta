@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestRules(t *testing.T) {

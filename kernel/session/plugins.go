@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/mcp"
-	"github.com/shqingda/stratum/kernel/skills"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/mcp"
+	"github.com/shqingda/versta/kernel/skills"
+	"github.com/shqingda/versta/proto"
 )
 
 const disabledPluginsKey = "plugins:disabled"
@@ -114,8 +114,7 @@ func (m *Manager) setPluginDisabled(ctx context.Context, name string, disabled b
 
 func readPluginManifest(dir string) (pluginManifest, bool) {
 	candidates := []string{
-		filepath.Join(dir, ".stratum-plugin", "plugin.json"),
-		filepath.Join(dir, ".talos-plugin", "plugin.json"),
+		filepath.Join(dir, ".versta-plugin", "plugin.json"),
 		filepath.Join(dir, ".claude-plugin", "plugin.json"),
 		filepath.Join(dir, "plugin.json"),
 	}

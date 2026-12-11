@@ -9,8 +9,8 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
 )
 
 // fileDiff is a file's change cut into hunks, computed once.

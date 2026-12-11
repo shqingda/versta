@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 func git(ctx context.Context, env Env, args ...string) (string, error) {

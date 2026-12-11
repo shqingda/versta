@@ -7,10 +7,10 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // work renders a finished turn's folded steps as a FlClash-style tonal expansion card

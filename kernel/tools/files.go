@@ -11,7 +11,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 const maxRead = 256 << 10 // bytes read_file returns
@@ -264,7 +264,7 @@ func writeAtomic(root *os.Root, name string, data []byte) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	tmp := ".stratum-" + rand.Text()
+	tmp := ".versta-" + rand.Text()
 	f, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err

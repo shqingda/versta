@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/mcp"
-	"github.com/shqingda/stratum/kernel/skills"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/mcp"
+	"github.com/shqingda/versta/kernel/skills"
+	"github.com/shqingda/versta/proto"
 )
 
 const (
@@ -137,7 +137,7 @@ func (m *Manager) mcpConfigPath(cwd string, project bool) (string, error) {
 	return m.MCP.UserFile, nil
 }
 
-// MCPSave adds or updates an MCP server in ~/.stratum/mcp.json or <cwd>/.mcp.json.
+// MCPSave adds or updates an MCP server in ~/.versta/mcp.json or <cwd>/.mcp.json.
 func (m *Manager) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, error) {
 	if m.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
@@ -200,7 +200,7 @@ func (m *Manager) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, 
 	return m.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
 }
 
-// MCPRemove deletes an MCP server from ~/.stratum/mcp.json or <cwd>/.mcp.json.
+// MCPRemove deletes an MCP server from ~/.versta/mcp.json or <cwd>/.mcp.json.
 func (m *Manager) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList, error) {
 	if m.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
@@ -339,7 +339,7 @@ func formatSkillDoc(name, desc, body string) string {
 func installSkillsFromSource(ctx context.Context, src, targetRoot string) error {
 	srcDir := src
 	if info, err := os.Stat(src); err != nil || !info.IsDir() {
-		tmp, err := os.MkdirTemp("", "stratum-skill-src-*")
+		tmp, err := os.MkdirTemp("", "versta-skill-src-*")
 		if err != nil {
 			return err
 		}
@@ -446,10 +446,10 @@ func copySkillDir(src, dst string) error {
 func commands(cwd string, extra ...string) []proto.CommandInfo {
 	var dirs []string
 	if cwd != "" {
-		dirs = append(dirs, filepath.Join(cwd, ".stratum", "commands"), filepath.Join(cwd, ".talos", "commands"), filepath.Join(cwd, ".claude", "commands"))
+		dirs = append(dirs, filepath.Join(cwd, ".versta", "commands"), filepath.Join(cwd, ".claude", "commands"))
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		dirs = append(dirs, filepath.Join(home, ".stratum", "commands"), filepath.Join(home, ".talos", "commands"))
+		dirs = append(dirs, filepath.Join(home, ".versta", "commands"))
 	}
 	dirs = append(dirs, extra...)
 	var out []proto.CommandInfo

@@ -7,12 +7,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 func TestStore(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "stratum.db")
+	path := filepath.Join(t.TempDir(), "versta.db")
 	s, err := Open(path)
 	if err != nil {
 		t.Fatal(err)

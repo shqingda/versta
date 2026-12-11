@@ -1,6 +1,6 @@
 // Package store is the only package that touches SQLite. It keeps
 // sessions, an append-only log of each session's events, and receipts of
-// commands, in ~/.stratum/stratum.db.
+// commands, in ~/.versta/versta.db.
 package store
 
 import (
@@ -17,7 +17,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 // ErrNotFound means no such session or receipt.

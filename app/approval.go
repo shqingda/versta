@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 var kinds = map[string]func() string{"read": locales.KindRead, "write": locales.KindWrite, "exec": locales.KindExec, "mcp": locales.KindMcp, "net": locales.KindNet, "computer": locales.ComputerUse}
@@ -27,7 +27,7 @@ var reasons = map[string]func() string{
 	"It touches files that may hold secrets.":                                     locales.ReasonSecrets,
 	"It reaches a site on the web.":                                               locales.ReasonNet,
 	"It sees your screen and uses your mouse and keyboard.":                       locales.ReasonComputer,
-	"It asks to see and use these apps until Stratum quits.":                      locales.ReasonComputerApps,
+	"It asks to see and use these apps until Versta quits.":                       locales.ReasonComputerApps,
 }
 
 // ask is an approval request: what the tool would do, and the three

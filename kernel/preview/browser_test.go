@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 // fakeDriver answers the page script's calls as a page would, and keeps
@@ -43,17 +43,17 @@ func (f *fakeDriver) Eval(_ context.Context, js string) (any, error) {
 		return "complete", nil
 	case strings.HasSuffix(js, "document.body.innerText : ''"):
 		return f.body, nil
-	case strings.Contains(js, "__stratum.click(404)"):
+	case strings.Contains(js, "__versta.click(404)"):
 		return nil, errors.New("mygo: javascript error: no element with ref 404")
-	case strings.Contains(js, "return __stratum.network()"):
+	case strings.Contains(js, "return __versta.network()"):
 		return "GET 200 http://localhost:5173/app.js", nil
-	case strings.Contains(js, "return __stratum."):
+	case strings.Contains(js, "return __versta."):
 		return map[string]any{
 			"url": f.url, "title": "Calc", "status": 200.0,
 			"log":      []any{map[string]any{"level": "error", "text": "boom", "source": "app.js", "line": 3.0}, map[string]any{"level": "network", "text": "404 /api"}},
 			"elements": `[1] button "Add"`, "text": "1 + 2 = 3",
 		}, nil
-	case strings.Contains(js, "__stratumLog"):
+	case strings.Contains(js, "__verstaLog"):
 		return []any{map[string]any{"level": "log", "text": "ready"}, map[string]any{"level": "dialog", "text": "confirm: Delete? → OK"}}, nil
 	}
 	return 42.0, nil
@@ -144,7 +144,7 @@ func TestBrowserActsInTheDriversPage(t *testing.T) {
 	if _, err := m.Act(ctx, Action{Do: "type", Ref: 2, Text: `say "hi"`, Submit: true}); err != nil {
 		t.Fatal(err)
 	}
-	if last := d.evals[len(d.evals)-3]; !strings.Contains(last, `__stratum.type(2, "say \"hi\"", true)`) {
+	if last := d.evals[len(d.evals)-3]; !strings.Contains(last, `__versta.type(2, "say \"hi\"", true)`) {
 		t.Errorf("type sent %q", last[len(last)-60:])
 	}
 	if _, err := m.Act(ctx, Action{Do: "back"}); err != nil || d.steps[0] != "back" {
@@ -214,7 +214,7 @@ func TestBrowserKeysDialogsAndWaits(t *testing.T) {
 	if _, err := m.Act(ctx, Action{Do: "key", Keys: "shift+Tab"}); err != nil {
 		t.Fatal(err)
 	}
-	if last := d.evals[len(d.evals)-3]; !strings.Contains(last, `__stratum.key({"key":"Tab","code":"Tab","shift":true,"ctrl":false,"alt":false,"meta":false})`) {
+	if last := d.evals[len(d.evals)-3]; !strings.Contains(last, `__versta.key({"key":"Tab","code":"Tab","shift":true,"ctrl":false,"alt":false,"meta":false})`) {
 		t.Errorf("key sent %q", last[len(last)-90:])
 	}
 	if _, err := m.Act(ctx, Action{Do: "key", Keys: "hyper+x"}); err == nil {
@@ -223,7 +223,7 @@ func TestBrowserKeysDialogsAndWaits(t *testing.T) {
 	if _, err := m.Act(ctx, Action{Do: "click", Ref: 1, AcceptDialog: true, DialogText: "yes"}); err != nil {
 		t.Fatal(err)
 	}
-	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `window.__stratumAgent = {accept: true, text: "yes", until: Date.now() + 4000};`) {
+	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `window.__verstaAgent = {accept: true, text: "yes", until: Date.now() + 4000};`) {
 		t.Error("the click did not arm the dialogs' answer")
 	}
 	if out, _ := m.Act(ctx, Action{Do: "console"}); out != "[log] ready\n[dialog] confirm: Delete? → OK" {
@@ -289,14 +289,14 @@ func TestBrowserUploadAndDrag(t *testing.T) {
 	if _, err := m.Act(ctx, Action{Do: "upload", Ref: 3, Files: []UploadFile{{Name: "a.txt", MIME: "text/plain", Base64: "aGVsbG8="}}}); err != nil {
 		t.Fatal(err)
 	}
-	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `__stratum.upload(3, [{"name":"a.txt","mime":"text/plain","b64":"aGVsbG8="}])`) {
+	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `__versta.upload(3, [{"name":"a.txt","mime":"text/plain","b64":"aGVsbG8="}])`) {
 		t.Errorf("upload js = %q", js[len(js)-120:])
 	}
 
 	if _, err := m.Act(ctx, Action{Do: "drag", Ref: 2, ToRef: 5}); err != nil {
 		t.Fatal(err)
 	}
-	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `__stratum.drag(2, 5)`) {
+	if js := d.evals[len(d.evals)-3]; !strings.Contains(js, `__versta.drag(2, 5)`) {
 		t.Errorf("drag js = %q", js[len(js)-80:])
 	}
 

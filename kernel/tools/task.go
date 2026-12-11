@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 // Task hands work to a sub-agent; the session runs it.

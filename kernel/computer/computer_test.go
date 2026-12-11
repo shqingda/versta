@@ -70,13 +70,13 @@ func TestReadyAsksForWhatIsMissing(t *testing.T) {
 }
 
 func TestEnabledOnlyWithTheEnvironment(t *testing.T) {
-	t.Setenv("STRATUM_COMPUTER_USE", "")
+	t.Setenv("VERSTA_COMPUTER_USE", "")
 	if Enabled() {
-		t.Error("computer use is offered without STRATUM_COMPUTER_USE")
+		t.Error("computer use is offered without VERSTA_COMPUTER_USE")
 	}
-	t.Setenv("STRATUM_COMPUTER_USE", "1")
+	t.Setenv("VERSTA_COMPUTER_USE", "1")
 	if !Enabled() {
-		t.Error("STRATUM_COMPUTER_USE=1 does not offer computer use")
+		t.Error("VERSTA_COMPUTER_USE=1 does not offer computer use")
 	}
 }
 

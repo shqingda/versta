@@ -55,8 +55,8 @@ func TestArchBoundary(t *testing.T) {
 
 	for file, imps := range parseImports(filepath.Join("..", "client")) {
 		for _, imp := range imps {
-			if matchesPkgOrSub(imp, "github.com/shqingda/stratum/app") ||
-				matchesPkgOrSub(imp, "github.com/shqingda/stratum/kernel") ||
+			if matchesPkgOrSub(imp, "github.com/shqingda/versta/app") ||
+				matchesPkgOrSub(imp, "github.com/shqingda/versta/kernel") ||
 				matchesPkgOrSub(imp, "github.com/egoist/mygo") {
 				t.Errorf("%s imports forbidden package %q", file, imp)
 			}
@@ -65,7 +65,7 @@ func TestArchBoundary(t *testing.T) {
 
 	for file, imps := range parseImports(".") {
 		for _, imp := range imps {
-			if matchesPkgOrSub(imp, "github.com/shqingda/stratum/kernel") && imp != "github.com/shqingda/stratum/kernel/rpc" {
+			if matchesPkgOrSub(imp, "github.com/shqingda/versta/kernel") && imp != "github.com/shqingda/versta/kernel/rpc" {
 				t.Errorf("%s imports forbidden kernel package %q", file, imp)
 			}
 		}

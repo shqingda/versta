@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/shqingda/stratum/kernel/boot"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/llm/auth"
+	"github.com/shqingda/versta/kernel/boot"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/llm/auth"
 )
 
 // serveRPC serves the kernel over stdio until stdin closes.

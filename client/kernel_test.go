@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/rpc"
-	"github.com/shqingda/stratum/kernel/session"
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/rpc"
+	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // conn drives a Client against a real kernel over pipes, as the app does
@@ -85,7 +85,7 @@ func (k *conn) do(cmds []proto.Command, err error) {
 func TestAgainstKernel(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("todo: ship\n"), 0o644)
-	st, err := store.Open(filepath.Join(t.TempDir(), "stratum.db"))
+	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

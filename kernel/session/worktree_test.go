@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestWorktreeLifecycle(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 )
 
 // find is ⌘F: the rows of the session that hold some words, one at a

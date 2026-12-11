@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
+	"github.com/shqingda/versta/kernel/perm"
 )
 
 func bindingContents(t *testing.T, path, want string) {

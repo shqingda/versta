@@ -1,13 +1,12 @@
 {
-  "name": "Stratum",
-  "slug": "stratum",
-  "identifier": "com.shqingda.stratum",
+  "name": "Versta",
+  "slug": "versta",
+  "identifier": "com.shqingda.versta",
   "version": "0.1.0",
   "copyright": "© 2026 Qingda Shang",
-  "main": "./cmd/stratum",
+  "main": "./cmd/versta",
   "out": "build",
   "macos": {
-    "icon": "design/icon/Stratum.icns",
     "minimumSystemVersion": "13.0",
     "infoPlist": {
       "LSApplicationCategoryType": "public.app-category.developer-tools"
@@ -15,7 +14,7 @@
   },
   "updates": {
     "publicKey": "TRLJA+/611JIjHwoz9R0DWsIdhtWCqcbwCOG9ITf6Q0=",
-    "github": "shqingda/stratum-releases",
+    "github": "shqingda/versta",
     "privateKey": "~/Library/Application Support/mygo/update-keys/mygo-update.key"
   },
   "i18n": {

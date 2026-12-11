@@ -7,11 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/agents"
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/tools"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/agents"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/tools"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // runner runs a turn's tool calls: it decides permission, asks the user
@@ -82,7 +82,7 @@ func (r *runner) Run(ctx context.Context, call llm.ToolCall) (llm.ToolResult, er
 		if r.policy != nil {
 			return fail("The %s agent's permission denies this call.", r.policy.Name)
 		}
-		return fail("Stratum does not allow this call.")
+		return fail("Versta does not allow this call.")
 	case perm.AskUser:
 		ans, err := r.ask(ctx, call, req)
 		if err != nil {
@@ -250,7 +250,7 @@ func reason(req perm.Request, env tools.Env) string {
 	case req.Kind == perm.Net:
 		return "It reaches a site on the web."
 	case req.Kind == perm.Computer:
-		return "It asks to see and use these apps until Stratum quits."
+		return "It asks to see and use these apps until Versta quits."
 	}
 	return "It touches files that may hold secrets."
 }

@@ -27,7 +27,7 @@ type Interaction struct {
 
 // Codex signs in with a ChatGPT account, whose plan pays for Codex models.
 // The flow is the one OpenAI's Codex CLI uses; the app names itself in it
-// as "talos", its name from before the rename to Stratum.
+// as "versta".
 type Codex struct {
 	AuthBase string // https://auth.openai.com when empty
 	HTTP     *http.Client
@@ -74,7 +74,7 @@ func (c *Codex) AuthorizeURL(challenge, state string) string {
 		"state":                      {state},
 		"id_token_add_organizations": {"true"},
 		"codex_cli_simplified_flow":  {"true"},
-		"originator":                 {"talos"},
+		"originator":                 {"versta"},
 	}
 	return c.base() + "/oauth/authorize?" + q.Encode()
 }

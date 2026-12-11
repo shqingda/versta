@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/store"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestSideAskReadOnlyAndEphemeral(t *testing.T) {

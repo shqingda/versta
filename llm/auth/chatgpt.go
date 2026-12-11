@@ -59,7 +59,7 @@ func (c *ChatGPT) Login(ctx context.Context, in Interaction) (Credential, error)
 	defer cb.close()
 	q := url.Values{
 		"client_id":             {"dynamic_agent_client"},
-		"agent_name_hint":       {"Talos"},
+		"agent_name_hint":       {"Versta"},
 		"ext_agent_host_id":     {"urn:uuid:" + host},
 		"response_type":         {"code"},
 		"redirect_uri":          {c.redirect()},
@@ -128,18 +128,10 @@ func chatgptCredential(t tokenResponse, client string) (Credential, error) {
 	}, nil
 }
 
-// Dir is Stratum's data directory (~/.stratum, falling back to existing ~/.talos).
+// Dir is Versta's data directory, ~/.versta.
 var Dir = func() string {
 	home, _ := os.UserHomeDir()
-	stratum := filepath.Join(home, ".stratum")
-	if _, err := os.Stat(stratum); err == nil {
-		return stratum
-	}
-	legacy := filepath.Join(home, ".talos")
-	if _, err := os.Stat(legacy); err == nil {
-		return legacy
-	}
-	return stratum
+	return filepath.Join(home, ".versta")
 }()
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)

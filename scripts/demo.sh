@@ -1,7 +1,7 @@
 #!/bin/sh
-# Runs Stratum in the demo environment: a fast direct build (by default) or a
+# Runs Versta in the demo environment: a fast direct build (by default) or a
 # MyGo dev build with live reload (--dev), one scripted account (llm.Play) and
-# a data directory of its own, so no real account, ~/.stratum or the keychain
+# a data directory of its own, so no real account, ~/.versta or the keychain
 # is touched.
 #
 #   scripts/demo.sh [--dev] [--adhoc] [--fast] [--fresh] [folder]
@@ -9,10 +9,10 @@
 # Options:
 #   --dev     Run via go tool mygo dev (.app bundle with live reload and signing).
 #   --adhoc   Run via go tool mygo dev -sign - (ad-hoc sign, keeps live reload).
-#   --fast    Default: run directly with CGO_ENABLED=0 go run ./cmd/stratum
+#   --fast    Default: run directly with CGO_ENABLED=0 go run ./cmd/versta
 #             (skips .app bundling and codesign) and reuse
-#             ${TMPDIR:-/tmp}/stratum-demo unless [folder] or --fresh is given.
-#   --fresh   Create a new temporary folder via mktemp -d -t stratum-demo
+#             ${TMPDIR:-/tmp}/versta-demo unless [folder] or --fresh is given.
+#   --fresh   Create a new temporary folder via mktemp -d -t versta-demo
 #             even in fast mode.
 #   -h,--help Show this usage message and exit.
 #
@@ -39,9 +39,9 @@ Usage: scripts/demo.sh [--dev] [--adhoc] [--fast] [--fresh] [folder]
 Options:
   --dev        Run via go tool mygo dev (.app bundle, live reload, normal signing).
   --adhoc      Run via go tool mygo dev -sign - (ad-hoc sign, keeps live reload).
-  --fast       Default: run via CGO_ENABLED=0 go run ./cmd/stratum (skips .app
-               bundle and codesign); defaults folder to ${TMPDIR:-/tmp}/stratum-demo.
-  --fresh      Force a new mktemp -d -t stratum-demo folder even in fast mode.
+  --fast       Default: run via CGO_ENABLED=0 go run ./cmd/versta (skips .app
+               bundle and codesign); defaults folder to ${TMPDIR:-/tmp}/versta-demo.
+  --fresh      Force a new mktemp -d -t versta-demo folder even in fast mode.
   -h, --help   Show this help message and exit.
 EOF
 }
@@ -100,9 +100,9 @@ if [ $# -eq 1 ]; then
 	root=$1
 elif [ "$fast" = 1 ] && [ "$fresh" = 0 ]; then
 	tmp=${TMPDIR:-/tmp}
-	root="${tmp%/}/stratum-demo"
+	root="${tmp%/}/versta-demo"
 else
-	root=$(mktemp -d -t stratum-demo)
+	root=$(mktemp -d -t versta-demo)
 fi
 mkdir -p "$root"
 root=$(cd "$root" && pwd)
@@ -172,9 +172,9 @@ done
 echo "demo folder: $root"
 cd "$project"
 if [ "$fast" = 1 ]; then
-	STRATUM_DEMO="$root" CGO_ENABLED=0 exec go run ./cmd/stratum
+	VERSTA_DEMO="$root" CGO_ENABLED=0 exec go run ./cmd/versta
 elif [ "$adhoc" = 1 ]; then
-	STRATUM_DEMO="$root" exec go tool mygo dev -sign -
+	VERSTA_DEMO="$root" exec go tool mygo dev -sign -
 else
-	STRATUM_DEMO="$root" exec go tool mygo dev
+	VERSTA_DEMO="$root" exec go tool mygo dev
 fi

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/llm"
+	"github.com/shqingda/versta/llm"
 )
 
 func TestCopilotDeviceLogin(t *testing.T) {

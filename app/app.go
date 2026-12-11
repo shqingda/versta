@@ -1,4 +1,4 @@
-// Package app is Stratum's window: a sidebar of sessions, the transcript of
+// Package app is Versta's window: a sidebar of sessions, the transcript of
 // the one shown and the composer under it, drawn with mygo's native UI
 // over a client.Client.
 package app
@@ -18,10 +18,10 @@ import (
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/kernel/rpc"
-	"github.com/shqingda/stratum/locales"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/kernel/rpc"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // App is the state of the window. Everything in it is touched on the UI
@@ -574,7 +574,7 @@ func (a *App) frame() {
 }
 
 // reduceMotion is whether to keep still what would move: as the user set
-// in Stratum, or in macOS (Accessibility › Display › Reduce motion).
+// in Versta, or in macOS (Accessibility › Display › Reduce motion).
 func (a *App) reduceMotion() bool {
 	return a.settings().ReduceMotion || a.sys.ReduceMotion
 }

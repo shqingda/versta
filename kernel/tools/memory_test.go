@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/skills"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/skills"
 )
 
 func TestMemoryToolAndLoader(t *testing.T) {
 	root := t.TempDir()
 	global := t.TempDir()
-	t.Setenv("STRATUM_MEMORY_DIR", global)
+	t.Setenv("VERSTA_MEMORY_DIR", global)
 
 	env := Env{Root: root}
 	out, err := call(t, env, Memory, map[string]any{"action": "read"})

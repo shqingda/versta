@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/kernel/computer"
-	"github.com/shqingda/stratum/kernel/tools"
-	"github.com/shqingda/stratum/llm"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/kernel/computer"
+	"github.com/shqingda/versta/kernel/tools"
+	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // notesDesk is a desktop that shows only Notes, and does nothing.

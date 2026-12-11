@@ -13,8 +13,8 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestMain(m *testing.M) {
@@ -93,8 +93,8 @@ func TestStateMatrix(t *testing.T) {
 			a.C.Current = &a.C.Sessions[0]
 			a.touch()
 		}, want: []string{"project-1", "会话 01：检查工作区"}, scroll: "sidebar"},
-		{name: "sidebar-long-title", setup: func(a *App) { a.C.Sessions[0].Title = string([]rune(strings.Repeat("修复 Stratum 边界 ", 8))[:80]) }, want: []string{"修复 Stratum 边界"}},
-		{name: "palette-hit", setup: func(a *App) { a.pal.open, a.search.query = true, "CLIENT" }, want: []string{"按日志重建", "stratum · 3 时"}},
+		{name: "sidebar-long-title", setup: func(a *App) { a.C.Sessions[0].Title = string([]rune(strings.Repeat("修复 Versta 边界 ", 8))[:80]) }, want: []string{"修复 Versta 边界"}},
+		{name: "palette-hit", setup: func(a *App) { a.pal.open, a.search.query = true, "CLIENT" }, want: []string{"按日志重建", "versta · 3 时"}},
 		{name: "palette-miss", setup: func(a *App) { a.pal.open, a.search.query = true, "完全不存在的会话" }, want: []string{"没有匹配的会话、操作或消息"}},
 		{name: "sidebar-waiting", setup: func(a *App) { a.C.Approvals = []proto.Approval{stateApproval("waiting")} }, want: []string{"审批"}},
 		{name: "sidebar-relative-times", setup: func(a *App) {

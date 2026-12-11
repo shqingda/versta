@@ -11,8 +11,8 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/client"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 )
 
 // mention is the @ word being written at the caret. The list above the

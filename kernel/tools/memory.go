@@ -9,14 +9,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/skills"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/skills"
 )
 
 // Memory reads and writes cross-session MEMORY.md files (project or global).
 var Memory = &Tool{
 	Name:        "memory",
-	Description: "Read or update persistent cross-session memory stored in MEMORY.md (project .stratum/MEMORY.md or global ~/.stratum/MEMORY.md). Use it to remember user preferences, project conventions, and decisions across sessions.",
+	Description: "Read or update persistent cross-session memory stored in MEMORY.md (project .versta/MEMORY.md or global ~/.versta/MEMORY.md). Use it to remember user preferences, project conventions, and decisions across sessions.",
 	Schema: schema(`{"type":"object","properties":{
 		"action":{"type":"string","enum":["read","append","replace"],"description":"Whether to read, append to, or replace memory."},
 		"scope":{"type":"string","enum":["project","global"],"description":"Memory scope (defaults to project)."},
@@ -109,7 +109,7 @@ func memoryTarget(env Env, scope string) (string, error) {
 	case "", "project":
 		return filepath.Join(skills.ProjectDir(env.Root), "MEMORY.md"), nil
 	case "global":
-		dir := os.Getenv("STRATUM_MEMORY_DIR")
+		dir := os.Getenv("VERSTA_MEMORY_DIR")
 		if dir == "" {
 			dir = skills.DefaultRoot()
 		}

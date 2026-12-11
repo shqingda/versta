@@ -16,7 +16,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/locales"
+	"github.com/shqingda/versta/locales"
 )
 
 // The Terminal tab holds the user's own shells, opened in the session's
@@ -33,7 +33,7 @@ func startShell(o terminal.Options) (*terminal.Terminal, error) {
 	if len(o.Command) > 0 || filepath.Base(loginShell()) != "zsh" {
 		return startTerminal(o)
 	}
-	dir, err := os.MkdirTemp("", "stratum-zsh-")
+	dir, err := os.MkdirTemp("", "versta-zsh-")
 	if err == nil {
 		err = os.WriteFile(filepath.Join(dir, ".zshenv"), []byte(zshFolder), 0o600)
 	}
@@ -44,7 +44,7 @@ func startShell(o terminal.Options) (*terminal.Terminal, error) {
 	}
 	o.Env = append(slices.Clone(o.Env), "ZDOTDIR="+dir)
 	if z, ok := os.LookupEnv("ZDOTDIR"); ok {
-		o.Env = append(o.Env, "STRATUM_ZDOTDIR="+z)
+		o.Env = append(o.Env, "VERSTA_ZDOTDIR="+z)
 	}
 	exit := o.OnExit
 	o.OnExit = func(code int) {
@@ -74,21 +74,21 @@ func loginShell() string {
 // zshFolder puts ZDOTDIR back and reads the user's .zshenv, then has the
 // shell report its folder (OSC 7) at each prompt, as macOS's own zshrc
 // does for Terminal.app.
-const zshFolder = `if (( ${+STRATUM_ZDOTDIR} )); then
-  export ZDOTDIR=$STRATUM_ZDOTDIR
-  unset STRATUM_ZDOTDIR
+const zshFolder = `if (( ${+VERSTA_ZDOTDIR} )); then
+  export ZDOTDIR=$VERSTA_ZDOTDIR
+  unset VERSTA_ZDOTDIR
 else
   unset ZDOTDIR
 fi
 [[ ! -r ${ZDOTDIR-$HOME}/.zshenv ]] || source -- "${ZDOTDIR-$HOME}/.zshenv"
 [[ -o interactive ]] || return 0
 
-_stratum_folder() {
+_versta_folder() {
   emulate -L zsh
   builtin printf '\e]7;file://%s%s\a' "$HOST" "${PWD//\%/%25}"
 }
 typeset -ga precmd_functions
-precmd_functions+=(_stratum_folder)
+precmd_functions+=(_versta_folder)
 `
 
 type termTab struct {

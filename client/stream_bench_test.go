@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestAppendDeltaText(t *testing.T) {

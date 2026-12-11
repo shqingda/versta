@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/shqingda/stratum/proto"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestSessionMenu(t *testing.T) {
@@ -116,7 +116,7 @@ func TestNextWaitingAndSeen(t *testing.T) {
 	}
 }
 
-// TestSidebarFooter: the footer is one clean row with the Stratum brand lockup
+// TestSidebarFooter: the footer is one clean row with the Versta brand lockup
 // and zero duplicated quota percentage or duplicate Settings gear outside the rail.
 func TestSidebarFooter(t *testing.T) {
 	a := task8App()
@@ -125,8 +125,8 @@ func TestSidebarFooter(t *testing.T) {
 	}
 	tt := task8Tester(a, false)
 	snapshot(t, tt, "sidebar-footer")
-	if _, ok := tt.Find("Stratum"); !ok {
-		t.Errorf("the footer does not show Stratum: %q", tt.Texts())
+	if _, ok := tt.Find("Versta"); !ok {
+		t.Errorf("the footer does not show Versta: %q", tt.Texts())
 	}
 	if _, ok := tt.Find("74%"); ok {
 		t.Error("the footer still duplicates the quota percentage")

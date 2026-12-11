@@ -5,16 +5,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shqingda/stratum/kernel/perm"
-	"github.com/shqingda/stratum/kernel/tools"
-	"github.com/shqingda/stratum/kernel/workspace"
+	"github.com/shqingda/versta/kernel/perm"
+	"github.com/shqingda/versta/kernel/tools"
+	"github.com/shqingda/versta/kernel/workspace"
 )
 
 func TestLoadCustomMarkdownAndJSONAgents(t *testing.T) {
 	globalDir := t.TempDir()
 	cwd := t.TempDir()
 
-	if err := os.MkdirAll(filepath.Join(cwd, ".stratum", "agents"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".versta", "agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	md := `---
@@ -28,7 +28,7 @@ permissions:
 ---
 
 You are a documentation assistant.`
-	if err := os.WriteFile(filepath.Join(cwd, ".stratum", "agents", "docs-writer.md"), []byte(md), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".versta", "agents", "docs-writer.md"), []byte(md), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -65,10 +65,10 @@ permission:
   webfetch: allow
 ---
 Review.`
-	if err := os.MkdirAll(filepath.Join(cwd, ".stratum", "agents"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".versta", "agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cwd, ".stratum", "agents", "review.md"), []byte(md), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".versta", "agents", "review.md"), []byte(md), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	a, ok := Find(t.TempDir(), cwd, "review")
@@ -151,10 +151,10 @@ func TestPluginAgentsYieldToTheUsers(t *testing.T) {
 	if !ok || a.Description != "From the plugin" {
 		t.Fatalf("plugin agent: %+v %v", a, ok)
 	}
-	if err := os.MkdirAll(filepath.Join(cwd, ".stratum", "agents"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".versta", "agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cwd, ".stratum", "agents", "lint.md"), []byte("---\ndescription: The folder's own\n---\nLint."), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".versta", "agents", "lint.md"), []byte("---\ndescription: The folder's own\n---\nLint."), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if a, _ := Find(t.TempDir(), cwd, "lint", plugin); a.Description != "The folder's own" {

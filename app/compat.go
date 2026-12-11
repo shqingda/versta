@@ -2,7 +2,7 @@ package app
 
 import (
 	"fmt"
-	"github.com/shqingda/stratum/client"
+	"github.com/shqingda/versta/client"
 	"runtime"
 	"strings"
 	"time"
