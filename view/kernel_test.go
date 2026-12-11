@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,6 +20,9 @@ import (
 	"github.com/shqingda/versta/locales"
 )
 
+// record writes the patches of TestSessionThroughTheView for the page's tests.
+var record = flag.Bool("record", false, "write web/src/testdata/session.json")
+
 // mirror keeps a copy of the view from patches alone, as the page does.
 type mirror struct {
 	mu      sync.Mutex
@@ -27,6 +31,7 @@ type mirror struct {
 	colls   map[string]*mirrorColl
 	appends int
 	gap     bool
+	patches []Patch
 }
 
 type mirrorColl struct {
@@ -54,6 +59,7 @@ func (m *mirror) apply(p Patch) {
 		m.gap = true
 	}
 	m.rev = p.Rev
+	m.patches = append(m.patches, p)
 	// The page sees the patch as JSON.
 	b, _ := json.Marshal(p)
 	var raw struct {
@@ -273,7 +279,18 @@ func TestSessionThroughTheView(t *testing.T) {
 	}
 
 	// The page's copy, built from patches alone, is the view.
-	h.v.Snapshot()
+	v = h.v.Snapshot()
+	if *record {
+		// The page's store test replays this stream (web/src/store.test.ts).
+		h.m.mu.Lock()
+		b, _ := json.MarshalIndent(map[string]any{"patches": h.m.patches, "view": v}, "", " ")
+		h.m.mu.Unlock()
+		b = bytes.ReplaceAll(b, []byte(dir), []byte("/work/calc"))
+		b = bytes.ReplaceAll(b, []byte(filepath.Base(dir)), []byte("calc"))
+		if err := os.WriteFile("../web/src/testdata/session.json", append(b, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if h.m.gap {
 		t.Error("the revisions have a gap")
 	}

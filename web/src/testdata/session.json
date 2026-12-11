@@ -1,0 +1,1257 @@
+{
+ "patches": [
+  {
+   "rev": 1,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "app",
+     "value": {
+      "connection": "starting",
+      "cwd": "/work/calc",
+      "project": "calc",
+      "waiting": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "current",
+     "value": null
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "canSend": false,
+      "busy": false,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "rev": 2,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "app",
+     "value": {
+      "connection": "ready",
+      "cwd": "/work/calc",
+      "project": "calc",
+      "waiting": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "新会话",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "idle",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "context": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "524e63608250349a37034c7b",
+      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "canSend": true,
+      "busy": false,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "524e63608250349a37034c7b",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "新会话",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "idle",
+      "group": "recent",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "order",
+     "coll": "sessions",
+     "value": [
+      "524e63608250349a37034c7b"
+     ]
+    },
+    {
+     "op": "upsert",
+     "coll": "projects",
+     "id": "/work/calc",
+     "value": {
+      "name": "calc",
+      "cwd": "/work/calc",
+      "sessions": 1
+     }
+    },
+    {
+     "op": "order",
+     "coll": "projects",
+     "value": [
+      "/work/calc"
+     ]
+    }
+   ]
+  },
+  {
+   "rev": 3,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "running",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "context": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "524e63608250349a37034c7b",
+      "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
+      "canSend": true,
+      "busy": true,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "524e63608250349a37034c7b",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "running",
+      "group": "running",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "e1",
+     "value": {
+      "id": "e1",
+      "kind": "user_message",
+      "text": "mark the todo done",
+      "turnSeq": 2
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1"
+     ]
+    }
+   ]
+  },
+  {
+   "rev": 4,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "app",
+     "value": {
+      "connection": "ready",
+      "cwd": "/work/calc",
+      "project": "calc",
+      "waiting": 1
+     }
+    },
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "requires_action",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "context": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "524e63608250349a37034c7b",
+      "placeholder": "写下意见，⏎ 拒绝这一步并告诉它为什么",
+      "canSend": true,
+      "busy": true,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "524e63608250349a37034c7b",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "requires_action",
+      "group": "waiting",
+      "waiting": "修改文件",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "e2",
+     "value": {
+      "id": "e2",
+      "kind": "agent_message",
+      "text": "Let me look."
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "t:c1",
+     "value": {
+      "id": "t:c1",
+      "kind": "tool_call",
+      "tool": {
+       "toolCallId": "c1",
+       "name": "read_file",
+       "kind": "read",
+       "status": "completed",
+       "title": "读取",
+       "target": "notes.txt",
+       "content": [
+        {
+         "type": "content",
+         "text": "     1\ttodo: ship\n"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1",
+      "e2",
+      "t:c1"
+     ]
+    },
+    {
+     "op": "upsert",
+     "coll": "permissions",
+     "id": "042d43dd40a4346f19045071",
+     "value": {
+      "id": "042d43dd40a4346f19045071",
+      "sessionId": "524e63608250349a37034c7b",
+      "title": "需要你允许",
+      "label": "修改文件",
+      "description": "要改文件",
+      "subject": {
+       "type": "tool_call",
+       "toolCallId": "c2",
+       "text": "/private/work/calc/notes.txt"
+      },
+      "diff": {
+       "path": "notes.txt",
+       "operation": "add",
+       "added": 1,
+       "removed": 0,
+       "hunks": [
+        {
+         "header": "@@ -0,0 +1,1 @@",
+         "lines": [
+          {
+           "kind": "add",
+           "new": 1,
+           "text": "done: ship"
+          }
+         ]
+        }
+       ]
+      },
+      "options": [
+       {
+        "optionId": "allow",
+        "name": "允许",
+        "kind": "allow_once"
+       },
+       {
+        "optionId": "session",
+        "name": "本会话都允许",
+        "kind": "allow_always"
+       },
+       {
+        "optionId": "always",
+        "name": "总是允许",
+        "kind": "allow_always",
+        "description": "放行：所有「写入」"
+       },
+       {
+        "optionId": "reject",
+        "name": "拒绝",
+        "kind": "reject_once"
+       }
+      ]
+     }
+    },
+    {
+     "op": "order",
+     "coll": "permissions",
+     "value": [
+      "042d43dd40a4346f19045071"
+     ]
+    }
+   ]
+  },
+  {
+   "rev": 5,
+   "ops": [
+    {
+     "op": "upsert",
+     "coll": "permissions",
+     "id": "042d43dd40a4346f19045071",
+     "value": {
+      "id": "042d43dd40a4346f19045071",
+      "sessionId": "524e63608250349a37034c7b",
+      "title": "需要你允许",
+      "label": "修改文件",
+      "description": "要改文件",
+      "subject": {
+       "type": "tool_call",
+       "toolCallId": "c2",
+       "text": "/private/work/calc/notes.txt"
+      },
+      "diff": {
+       "path": "notes.txt",
+       "operation": "add",
+       "added": 1,
+       "removed": 0,
+       "hunks": [
+        {
+         "header": "@@ -0,0 +1,1 @@",
+         "lines": [
+          {
+           "kind": "add",
+           "new": 1,
+           "text": "done: ship"
+          }
+         ]
+        }
+       ]
+      },
+      "options": [
+       {
+        "optionId": "allow",
+        "name": "允许",
+        "kind": "allow_once"
+       },
+       {
+        "optionId": "session",
+        "name": "本会话都允许",
+        "kind": "allow_always"
+       },
+       {
+        "optionId": "always",
+        "name": "总是允许",
+        "kind": "allow_always",
+        "description": "放行：所有「写入」"
+       },
+       {
+        "optionId": "reject",
+        "name": "拒绝",
+        "kind": "reject_once"
+       }
+      ],
+      "answering": true
+     }
+    }
+   ]
+  },
+  {
+   "rev": 6,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "app",
+     "value": {
+      "connection": "ready",
+      "cwd": "/work/calc",
+      "project": "calc",
+      "waiting": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "running",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "context": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "524e63608250349a37034c7b",
+      "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
+      "canSend": true,
+      "busy": true,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "524e63608250349a37034c7b",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "running",
+      "group": "running",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "t:c2",
+     "value": {
+      "id": "t:c2",
+      "kind": "tool_call",
+      "tool": {
+       "toolCallId": "c2",
+       "name": "write_file",
+       "kind": "edit",
+       "status": "completed",
+       "title": "写入",
+       "target": "notes.txt",
+       "result": "+1 −0",
+       "content": [
+        {
+         "type": "diff",
+         "diff": {
+          "path": "notes.txt",
+          "operation": "add",
+          "added": 1,
+          "removed": 0,
+          "hunks": [
+           {
+            "header": "@@ -0,0 +1,1 @@",
+            "lines": [
+             {
+              "kind": "add",
+              "new": 1,
+              "text": "done: ship"
+             }
+            ]
+           }
+          ],
+          "note": "新写入"
+         }
+        }
+       ],
+       "locations": [
+        {
+         "path": "notes.txt"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1",
+      "e2",
+      "t:c1",
+      "t:c2"
+     ]
+    },
+    {
+     "op": "remove",
+     "coll": "permissions",
+     "id": "042d43dd40a4346f19045071"
+    },
+    {
+     "op": "order",
+     "coll": "permissions",
+     "value": []
+    }
+   ]
+  },
+  {
+   "rev": 7,
+   "ops": [
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "e5",
+     "value": {
+      "id": "e5",
+      "kind": "agent_message",
+      "text": "Marked it do",
+      "streaming": true
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1",
+      "e2",
+      "t:c1",
+      "t:c2",
+      "e5"
+     ]
+    }
+   ]
+  },
+  {
+   "rev": 8,
+   "ops": [
+    {
+     "op": "append",
+     "coll": "items",
+     "id": "e5",
+     "field": "text",
+     "value": "ne: the note"
+    }
+   ]
+  },
+  {
+   "rev": 9,
+   "ops": [
+    {
+     "op": "append",
+     "coll": "items",
+     "id": "e5",
+     "field": "text",
+     "value": " now says it"
+    }
+   ]
+  },
+  {
+   "rev": 10,
+   "ops": [
+    {
+     "op": "append",
+     "coll": "items",
+     "id": "e5",
+     "field": "text",
+     "value": " shipped, an"
+    }
+   ]
+  },
+  {
+   "rev": 11,
+   "ops": [
+    {
+     "op": "append",
+     "coll": "items",
+     "id": "e5",
+     "field": "text",
+     "value": "d nothing el"
+    }
+   ]
+  },
+  {
+   "rev": 12,
+   "ops": [
+    {
+     "op": "append",
+     "coll": "items",
+     "id": "e5",
+     "field": "text",
+     "value": "se changed."
+    }
+   ]
+  },
+  {
+   "rev": 13,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "idle",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "context": 0
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "524e63608250349a37034c7b",
+      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "canSend": true,
+      "busy": false,
+      "queued": [],
+      "commands": [
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       },
+       {
+        "name": "compact",
+        "description": "压缩上下文：把之前的对话总结成摘要"
+       },
+       {
+        "name": "fork",
+        "description": "从当前对话复制出一个新会话继续"
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "524e63608250349a37034c7b",
+     "value": {
+      "id": "524e63608250349a37034c7b",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "idle",
+      "group": "recent",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "work:2",
+     "value": {
+      "id": "work:2",
+      "kind": "fold",
+      "text": "工作了 1 秒",
+      "detail": "1 个文件",
+      "turnSeq": 2
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "e2",
+     "value": {
+      "id": "e2",
+      "kind": "agent_message",
+      "text": "Let me look.",
+      "parent": "work:2"
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "t:c1",
+     "value": {
+      "id": "t:c1",
+      "kind": "tool_call",
+      "parent": "work:2",
+      "tool": {
+       "toolCallId": "c1",
+       "name": "read_file",
+       "kind": "read",
+       "status": "completed",
+       "title": "读取",
+       "target": "notes.txt",
+       "content": [
+        {
+         "type": "content",
+         "text": "     1\ttodo: ship\n"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "t:c2",
+     "value": {
+      "id": "t:c2",
+      "kind": "tool_call",
+      "parent": "work:2",
+      "tool": {
+       "toolCallId": "c2",
+       "name": "write_file",
+       "kind": "edit",
+       "status": "completed",
+       "title": "写入",
+       "target": "notes.txt",
+       "result": "+1 −0",
+       "content": [
+        {
+         "type": "diff",
+         "diff": {
+          "path": "notes.txt",
+          "operation": "add",
+          "added": 1,
+          "removed": 0,
+          "hunks": [
+           {
+            "header": "@@ -0,0 +1,1 @@",
+            "lines": [
+             {
+              "kind": "add",
+              "new": 1,
+              "text": "done: ship"
+             }
+            ]
+           }
+          ],
+          "note": "新写入"
+         }
+        }
+       ],
+       "locations": [
+        {
+         "path": "notes.txt"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "items",
+     "id": "e5",
+     "value": {
+      "id": "e5",
+      "kind": "agent_message",
+      "text": "Marked it done: the note now says it shipped, and nothing else changed."
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1",
+      "work:2",
+      "e2",
+      "t:c1",
+      "t:c2",
+      "e5"
+     ]
+    }
+   ]
+  }
+ ],
+ "view": {
+  "rev": 13,
+  "app": {
+   "connection": "ready",
+   "cwd": "/work/calc",
+   "project": "calc",
+   "waiting": 0
+  },
+  "current": {
+   "id": "524e63608250349a37034c7b",
+   "title": "mark the todo done",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "idle",
+   "subtitle": "calc",
+   "model": "script",
+   "mode": "ask",
+   "context": 0
+  },
+  "composer": {
+   "draft": "",
+   "draftFor": "524e63608250349a37034c7b",
+   "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+   "canSend": true,
+   "busy": false,
+   "queued": [],
+   "commands": [
+    {
+     "name": "new",
+     "description": "新会话"
+    },
+    {
+     "name": "init",
+     "description": "生成或更新项目的 AGENTS.md 指引"
+    },
+    {
+     "name": "review",
+     "description": "审查当前未提交改动"
+    },
+    {
+     "name": "changes",
+     "description": "显示变更",
+     "page": true
+    },
+    {
+     "name": "find",
+     "description": "在会话中查找",
+     "page": true
+    },
+    {
+     "name": "search",
+     "description": "搜索",
+     "page": true
+    },
+    {
+     "name": "settings",
+     "description": "设置",
+     "page": true
+    },
+    {
+     "name": "skills",
+     "description": "技能与 MCP",
+     "page": true
+    },
+    {
+     "name": "model",
+     "description": "默认模型",
+     "page": true
+    },
+    {
+     "name": "compact",
+     "description": "压缩上下文：把之前的对话总结成摘要"
+    },
+    {
+     "name": "fork",
+     "description": "从当前对话复制出一个新会话继续"
+    },
+    {
+     "name": "retitle",
+     "description": "根据对话内容重新生成会话标题"
+    },
+    {
+     "name": "btw",
+     "description": "问一句，不打断当前对话，只读不存盘",
+     "args": "…"
+    }
+   ]
+  },
+  "sessions": [
+   {
+    "id": "524e63608250349a37034c7b",
+    "title": "mark the todo done",
+    "project": "calc",
+    "cwd": "/work/calc",
+    "state": "idle",
+    "group": "recent",
+    "selected": true,
+    "ago": "刚刚"
+   }
+  ],
+  "projects": [
+   {
+    "name": "calc",
+    "cwd": "/work/calc",
+    "sessions": 1
+   }
+  ],
+  "items": [
+   {
+    "id": "e1",
+    "kind": "user_message",
+    "text": "mark the todo done",
+    "turnSeq": 2
+   },
+   {
+    "id": "work:2",
+    "kind": "fold",
+    "text": "工作了 1 秒",
+    "detail": "1 个文件",
+    "turnSeq": 2
+   },
+   {
+    "id": "e2",
+    "kind": "agent_message",
+    "text": "Let me look.",
+    "parent": "work:2"
+   },
+   {
+    "id": "t:c1",
+    "kind": "tool_call",
+    "parent": "work:2",
+    "tool": {
+     "toolCallId": "c1",
+     "name": "read_file",
+     "kind": "read",
+     "status": "completed",
+     "title": "读取",
+     "target": "notes.txt",
+     "content": [
+      {
+       "type": "content",
+       "text": "     1\ttodo: ship\n"
+      }
+     ]
+    }
+   },
+   {
+    "id": "t:c2",
+    "kind": "tool_call",
+    "parent": "work:2",
+    "tool": {
+     "toolCallId": "c2",
+     "name": "write_file",
+     "kind": "edit",
+     "status": "completed",
+     "title": "写入",
+     "target": "notes.txt",
+     "result": "+1 −0",
+     "content": [
+      {
+       "type": "diff",
+       "diff": {
+        "path": "notes.txt",
+        "operation": "add",
+        "added": 1,
+        "removed": 0,
+        "hunks": [
+         {
+          "header": "@@ -0,0 +1,1 @@",
+          "lines": [
+           {
+            "kind": "add",
+            "new": 1,
+            "text": "done: ship"
+           }
+          ]
+         }
+        ],
+        "note": "新写入"
+       }
+      }
+     ],
+     "locations": [
+      {
+       "path": "notes.txt"
+      }
+     ]
+    }
+   },
+   {
+    "id": "e5",
+    "kind": "agent_message",
+    "text": "Marked it done: the note now says it shipped, and nothing else changed."
+   }
+  ],
+  "permissions": []
+ }
+}

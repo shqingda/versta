@@ -2771,6 +2771,90 @@ export interface Messages {
    * `关闭非必要的位移与过渡动画，保持界面静止清晰。`
    */
   reduceMotionNoteM3(): string;
+  /**
+   * `等你处理`
+   */
+  groupWaiting(): string;
+  /**
+   * `运行中`
+   */
+  groupRunning(): string;
+  /**
+   * `最近`
+   */
+  groupRecent(): string;
+  /**
+   * `全部项目`
+   */
+  allProjects(): string;
+  /**
+   * `显示已归档`
+   */
+  showArchived(): string;
+  /**
+   * `添加项目…`
+   */
+  addProject(): string;
+  /**
+   * `还没有会话`
+   */
+  noSessions(): string;
+  /**
+   * `审查改动 ›`
+   */
+  reviewChanges(): string;
+  /**
+   * `上下文用量`
+   */
+  contextUsage(): string;
+  /**
+   * `检查器`
+   */
+  inspector(): string;
+  /**
+   * `重命名、置顶、归档`
+   */
+  sessionMenu(): string;
+  /**
+   * `正在运行`
+   */
+  runningNow(): string;
+  /**
+   * `加载更早的消息`
+   */
+  loadEarlier(): string;
+  /**
+   * `先选一个项目文件夹`
+   */
+  pickProject(): string;
+  /**
+   * `Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。`
+   */
+  pickProjectBody(): string;
+  /**
+   * `在 {project} 里要做什么？`
+   */
+  askInProject(project: string): string;
+  /**
+   * `从这里开始`
+   */
+  startHere(): string;
+  /**
+   * `拒绝`
+   */
+  rejectEsc(): string;
+  /**
+   * `继续追问`
+   */
+  composerFollowUp(): string;
+  /**
+   * `更多`
+   */
+  moreOptions(): string;
+  /**
+   * `和内核的连接断开了`
+   */
+  disconnectedNote(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -3473,6 +3557,27 @@ const catalog = createCatalog<Messages>({
     "turnFilesEdited": ["count"],
     "turnCommandsRan": ["count"],
     "reduceMotionNoteM3": [],
+    "groupWaiting": [],
+    "groupRunning": [],
+    "groupRecent": [],
+    "allProjects": [],
+    "showArchived": [],
+    "addProject": [],
+    "noSessions": [],
+    "reviewChanges": [],
+    "contextUsage": [],
+    "inspector": [],
+    "sessionMenu": [],
+    "runningNow": [],
+    "loadEarlier": [],
+    "pickProject": [],
+    "pickProjectBody": [],
+    "askInProject": ["project"],
+    "startHere": [],
+    "rejectEsc": [],
+    "composerFollowUp": [],
+    "moreOptions": [],
+    "disconnectedNote": [],
   },
   messages: {
     "zh-Hans": {
@@ -4168,6 +4273,27 @@ const catalog = createCatalog<Messages>({
       "turnFilesEdited": "{count} 个文件",
       "turnCommandsRan": "{count} 条命令",
       "reduceMotionNoteM3": "关闭非必要的位移与过渡动画，保持界面静止清晰。",
+      "groupWaiting": "等你处理",
+      "groupRunning": "运行中",
+      "groupRecent": "最近",
+      "allProjects": "全部项目",
+      "showArchived": "显示已归档",
+      "addProject": "添加项目…",
+      "noSessions": "还没有会话",
+      "reviewChanges": "审查改动 ›",
+      "contextUsage": "上下文用量",
+      "inspector": "检查器",
+      "sessionMenu": "重命名、置顶、归档",
+      "runningNow": "正在运行",
+      "loadEarlier": "加载更早的消息",
+      "pickProject": "先选一个项目文件夹",
+      "pickProjectBody": "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。",
+      "askInProject": "在 {project} 里要做什么？",
+      "startHere": "从这里开始",
+      "rejectEsc": "拒绝",
+      "composerFollowUp": "继续追问",
+      "moreOptions": "更多",
+      "disconnectedNote": "和内核的连接断开了",
     },
     "en": {
       "cancel": "Cancel",
@@ -4862,6 +4988,27 @@ const catalog = createCatalog<Messages>({
       "turnFilesEdited": "{count, plural, one {1 file} other {# files}}",
       "turnCommandsRan": "{count, plural, one {1 command} other {# commands}}",
       "reduceMotionNoteM3": "Disables expressive slide and resize motion for calmer navigation.",
+      "groupWaiting": "Waiting on You",
+      "groupRunning": "Running",
+      "groupRecent": "Recent",
+      "allProjects": "All Projects",
+      "showArchived": "Show Archived",
+      "addProject": "Add Project…",
+      "noSessions": "No sessions yet",
+      "reviewChanges": "Review Changes ›",
+      "contextUsage": "Context used",
+      "inspector": "Inspector",
+      "sessionMenu": "Rename, pin, archive",
+      "runningNow": "Running",
+      "loadEarlier": "Load earlier messages",
+      "pickProject": "Choose a project folder first",
+      "pickProjectBody": "Versta reads and writes files and runs commands in this folder. It asks you before anything risky.",
+      "askInProject": "What should we do in {project}?",
+      "startHere": "Start here",
+      "rejectEsc": "Reject",
+      "composerFollowUp": "Ask a follow-up",
+      "moreOptions": "More",
+      "disconnectedNote": "Lost the connection to the kernel",
     },
   },
 });

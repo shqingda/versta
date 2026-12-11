@@ -1,0 +1,57 @@
+// The page's copy of the view, built from patches alone, must equal the
+// view Go holds. The stream is recorded from Go's own test of a session
+// (go test ./view -run TestSessionThroughTheView -record).
+import { describe, expect, it } from "vitest";
+import session from "./testdata/session.json";
+import { applyPatch, fromView, type State } from "./store";
+import type { Patch, View } from "./mygo";
+
+const empty: View = {
+  rev: 0,
+  app: session.view.app as View["app"],
+  current: null,
+  composer: session.view.composer as View["composer"],
+  sessions: [],
+  projects: [],
+  items: [],
+  permissions: [],
+};
+
+const plain = (s: State) => ({
+  rev: s.rev,
+  app: s.app,
+  current: s.current,
+  composer: s.composer,
+  sessions: s.sessions.order.map((id) => s.sessions.byId[id]),
+  projects: s.projects.order.map((id) => s.projects.byId[id]),
+  items: s.items.order.map((id) => s.items.byId[id]),
+  permissions: s.permissions.order.map((id) => s.permissions.byId[id]),
+});
+
+describe("applyPatch", () => {
+  it("rebuilds Go's view from the recorded patches", () => {
+    let s: State | null = fromView(empty);
+    for (const p of session.patches as unknown as Patch[]) {
+      s = applyPatch(s!, p);
+      expect(s).not.toBeNull();
+    }
+    expect(plain(s!)).toEqual(plain(fromView(session.view as unknown as View)));
+  });
+
+  it("asks for the view again after a gap", () => {
+    const s = fromView(empty);
+    const p = (session.patches as unknown as Patch[])[1]!;
+    expect(applyPatch(s, p)).toBeNull();
+  });
+
+  it("keeps the parts a patch leaves alone", () => {
+    const patches = session.patches as unknown as Patch[];
+    let s: State = fromView(empty);
+    for (const p of patches.slice(0, -1)) s = applyPatch(s, p)!;
+    const last = patches[patches.length - 1]!;
+    const next = applyPatch(s, last)!;
+    for (const coll of ["sessions", "projects", "items", "permissions"] as const) {
+      if (!last.ops?.some((o) => o.coll === coll)) expect(next[coll]).toBe(s[coll]);
+    }
+  });
+});

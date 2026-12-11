@@ -997,5 +997,26 @@
       }
     }
   },
-  "reduceMotionNoteM3": "关闭非必要的位移与过渡动画，保持界面静止清晰。"
+  "reduceMotionNoteM3": "关闭非必要的位移与过渡动画，保持界面静止清晰。",
+  "groupWaiting": "等你处理",
+  "groupRunning": "运行中",
+  "groupRecent": "最近",
+  "allProjects": "全部项目",
+  "showArchived": "显示已归档",
+  "addProject": "添加项目…",
+  "noSessions": "还没有会话",
+  "reviewChanges": "审查改动 ›",
+  "contextUsage": "上下文用量",
+  "inspector": "检查器",
+  "sessionMenu": "重命名、置顶、归档",
+  "runningNow": "正在运行",
+  "loadEarlier": "加载更早的消息",
+  "pickProject": "先选一个项目文件夹",
+  "pickProjectBody": "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。",
+  "askInProject": "在 {project} 里要做什么？",
+  "startHere": "从这里开始",
+  "rejectEsc": "拒绝",
+  "composerFollowUp": "继续追问",
+  "moreOptions": "更多",
+  "disconnectedNote": "和内核的连接断开了"
 }

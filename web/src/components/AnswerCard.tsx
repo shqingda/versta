@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from "react";
+import { Pencil } from "lucide-react";
+import { messages as t } from "../locales";
+import { Versta, type PermissionRequest } from "../mygo";
+import { useView } from "../hooks";
+import { usePresence } from "../motion";
+import { act } from "../actions";
+import { Diff } from "./Transcript";
+
+/** emptyComposer is the user not writing: number keys then answer the card. */
+function freeKeys(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  if (!el) return true;
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value.trim() === "";
+  return !el.isContentEditable;
+}
+
+/**
+ * AnswerCard asks the user, right above the composer, about the first
+ * request waiting: a permission (1, 2, 3 or a click; esc rejects) or a
+ * question (a choice; esc skips). It rises from the composer and sinks
+ * back into it.
+ */
+export function AnswerCard() {
+  const first = useView((s) => {
+    const id = s.permissions.order[0];
+    return id ? s.permissions.byId[id] : undefined;
+  });
+  const card = usePresence(first);
+  if (!card.shown) return null;
+  return (
+    <div className="ask lg m-card" ref={card.ref} hidden={card.hidden} role="dialog" aria-label={card.shown.title}>
+      {card.shown.question != null && card.shown.question !== "" ? (
+        <Question req={card.shown} live={!card.hidden} />
+      ) : (
+        <Permission req={card.shown} live={!card.hidden} />
+      )}
+    </div>
+  );
+}
+
+function usePressed(): [string, (id: string) => void] {
+  const [pressed, setPressed] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  return [
+    pressed,
+    (id) => {
+      setPressed(id);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setPressed(""), 160);
+    },
+  ];
+}
+
+function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
+  const allow = req.options.filter((o) => o.kind !== "reject_once" && o.kind !== "reject_always");
+  const reject = req.options.find((o) => o.kind === "reject_once");
+  const [editing, setEditing] = useState(false);
+  const [command, setCommand] = useState(req.subject.command ?? "");
+  const [pressed, press] = usePressed();
+  const busy = !!req.answering || !live;
+
+  useEffect(() => {
+    setEditing(false);
+    setCommand(req.subject.command ?? "");
+  }, [req.id, req.subject.command]);
+
+  const respond = (optionId: string) => {
+    if (busy) return;
+    press(optionId);
+    const edited = editing && command.trim() !== (req.subject.command ?? "").trim() ? command : "";
+    act(Versta.respondPermission(req.id, optionId, edited, ""));
+  };
+
+  useEffect(() => {
+    if (!live) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.key === "Escape" && reject && freeKeys(e)) {
+        e.preventDefault();
+        if (editing) setEditing(false);
+        else respond(reject.optionId);
+        return;
+      }
+      const n = Number(e.key);
+      if (!editing && n >= 1 && n <= allow.length && freeKeys(e)) {
+        e.preventDefault();
+        respond(allow[n - 1]!.optionId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <>
+      <div className="q">
+        {req.title}
+        {req.label && <span className="l2">{req.label}</span>}
+      </div>
+      {req.description && <div className="why">{req.description}</div>}
+      {req.subject.type === "command" ? (
+        editing ? (
+          <textarea
+            className="cmd"
+            autoFocus
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                respond(allow[0]!.optionId);
+              }
+            }}
+            aria-label={t.editCommandHint()}
+          />
+        ) : (
+          <pre>{req.subject.command}</pre>
+        )
+      ) : req.diff ? (
+        <Diff diff={req.diff} />
+      ) : req.subject.text ? (
+        <pre>{req.subject.text}</pre>
+      ) : null}
+      {allow.map((o, i) => (
+        <button
+          key={o.optionId}
+          className={`opt ${i === 0 ? "on" : ""} ${pressed === o.optionId ? "press" : ""}`}
+          disabled={busy}
+          onClick={() => respond(o.optionId)}
+        >
+          <kbd>{i + 1}</kbd>
+          {o.name}
+          {o.description && <span className="d">{o.description}</span>}
+        </button>
+      ))}
+      <div className="foot">
+        {req.editable && !editing && (
+          <button className="cbtn" disabled={busy} onClick={() => setEditing(true)}>
+            <Pencil />
+            {t.editCommand()}
+          </button>
+        )}
+        {editing && <span>{t.editCommandHint()}</span>}
+        <span className="grow" />
+        {reject && (
+          <button className="cbtn" disabled={busy} onClick={() => respond(reject.optionId)}>
+            {reject.name} <kbd>esc</kbd>
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
+  const [pressed, press] = usePressed();
+  const busy = !!req.answering || !live;
+  const answer = (optionId: string) => {
+    if (busy) return;
+    if (optionId) press(optionId);
+    act(Versta.answerQuestion(req.id, optionId, ""));
+  };
+  useEffect(() => {
+    if (!live) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !freeKeys(e)) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        answer("");
+        return;
+      }
+      const n = Number(e.key);
+      if (n >= 1 && n <= req.options.length) {
+        e.preventDefault();
+        answer(req.options[n - 1]!.optionId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  return (
+    <>
+      <div className="q">{req.title}</div>
+      <div className="qt">{req.question}</div>
+      {req.options.map((o, i) => (
+        <button
+          key={o.optionId}
+          className={`opt ${i === 0 ? "on" : ""} ${pressed === o.optionId ? "press" : ""}`}
+          disabled={busy}
+          onClick={() => answer(o.optionId)}
+        >
+          <kbd>{i + 1}</kbd>
+          {o.name}
+          {o.description && <span className="d">{o.description}</span>}
+        </button>
+      ))}
+      <div className="foot">
+        <span>{t.answerBelow()}</span>
+        <span className="grow" />
+        <button className="cbtn" disabled={busy} onClick={() => answer("")}>
+          {t.skip()}
+        </button>
+      </div>
+    </>
+  );
+}

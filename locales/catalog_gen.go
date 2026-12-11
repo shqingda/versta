@@ -8337,3 +8337,255 @@ func ReduceMotionNoteM3() string {
 func (msgs Messages) ReduceMotionNoteM3() string {
 	return Catalog.Format(msgs.locale, "reduceMotionNoteM3", nil)
 }
+
+// GroupWaiting says "等你处理"
+// in the language the app shows.
+func GroupWaiting() string {
+	return i18n.Say(func(l string) string { return In(l).GroupWaiting() })
+}
+
+// GroupWaiting says "等你处理"
+// in the language of msgs.
+func (msgs Messages) GroupWaiting() string {
+	return Catalog.Format(msgs.locale, "groupWaiting", nil)
+}
+
+// GroupRunning says "运行中"
+// in the language the app shows.
+func GroupRunning() string {
+	return i18n.Say(func(l string) string { return In(l).GroupRunning() })
+}
+
+// GroupRunning says "运行中"
+// in the language of msgs.
+func (msgs Messages) GroupRunning() string {
+	return Catalog.Format(msgs.locale, "groupRunning", nil)
+}
+
+// GroupRecent says "最近"
+// in the language the app shows.
+func GroupRecent() string {
+	return i18n.Say(func(l string) string { return In(l).GroupRecent() })
+}
+
+// GroupRecent says "最近"
+// in the language of msgs.
+func (msgs Messages) GroupRecent() string {
+	return Catalog.Format(msgs.locale, "groupRecent", nil)
+}
+
+// AllProjects says "全部项目"
+// in the language the app shows.
+func AllProjects() string {
+	return i18n.Say(func(l string) string { return In(l).AllProjects() })
+}
+
+// AllProjects says "全部项目"
+// in the language of msgs.
+func (msgs Messages) AllProjects() string {
+	return Catalog.Format(msgs.locale, "allProjects", nil)
+}
+
+// ShowArchived says "显示已归档"
+// in the language the app shows.
+func ShowArchived() string {
+	return i18n.Say(func(l string) string { return In(l).ShowArchived() })
+}
+
+// ShowArchived says "显示已归档"
+// in the language of msgs.
+func (msgs Messages) ShowArchived() string {
+	return Catalog.Format(msgs.locale, "showArchived", nil)
+}
+
+// AddProject says "添加项目…"
+// in the language the app shows.
+func AddProject() string {
+	return i18n.Say(func(l string) string { return In(l).AddProject() })
+}
+
+// AddProject says "添加项目…"
+// in the language of msgs.
+func (msgs Messages) AddProject() string {
+	return Catalog.Format(msgs.locale, "addProject", nil)
+}
+
+// NoSessions says "还没有会话"
+// in the language the app shows.
+func NoSessions() string {
+	return i18n.Say(func(l string) string { return In(l).NoSessions() })
+}
+
+// NoSessions says "还没有会话"
+// in the language of msgs.
+func (msgs Messages) NoSessions() string {
+	return Catalog.Format(msgs.locale, "noSessions", nil)
+}
+
+// ReviewChanges says "审查改动 ›"
+// in the language the app shows.
+func ReviewChanges() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewChanges() })
+}
+
+// ReviewChanges says "审查改动 ›"
+// in the language of msgs.
+func (msgs Messages) ReviewChanges() string {
+	return Catalog.Format(msgs.locale, "reviewChanges", nil)
+}
+
+// ContextUsage says "上下文用量"
+// in the language the app shows.
+func ContextUsage() string {
+	return i18n.Say(func(l string) string { return In(l).ContextUsage() })
+}
+
+// ContextUsage says "上下文用量"
+// in the language of msgs.
+func (msgs Messages) ContextUsage() string {
+	return Catalog.Format(msgs.locale, "contextUsage", nil)
+}
+
+// Inspector says "检查器"
+// in the language the app shows.
+func Inspector() string {
+	return i18n.Say(func(l string) string { return In(l).Inspector() })
+}
+
+// Inspector says "检查器"
+// in the language of msgs.
+func (msgs Messages) Inspector() string {
+	return Catalog.Format(msgs.locale, "inspector", nil)
+}
+
+// SessionMenu says "重命名、置顶、归档"
+// in the language the app shows.
+func SessionMenu() string {
+	return i18n.Say(func(l string) string { return In(l).SessionMenu() })
+}
+
+// SessionMenu says "重命名、置顶、归档"
+// in the language of msgs.
+func (msgs Messages) SessionMenu() string {
+	return Catalog.Format(msgs.locale, "sessionMenu", nil)
+}
+
+// RunningNow says "正在运行"
+// in the language the app shows.
+func RunningNow() string {
+	return i18n.Say(func(l string) string { return In(l).RunningNow() })
+}
+
+// RunningNow says "正在运行"
+// in the language of msgs.
+func (msgs Messages) RunningNow() string {
+	return Catalog.Format(msgs.locale, "runningNow", nil)
+}
+
+// LoadEarlier says "加载更早的消息"
+// in the language the app shows.
+func LoadEarlier() string {
+	return i18n.Say(func(l string) string { return In(l).LoadEarlier() })
+}
+
+// LoadEarlier says "加载更早的消息"
+// in the language of msgs.
+func (msgs Messages) LoadEarlier() string {
+	return Catalog.Format(msgs.locale, "loadEarlier", nil)
+}
+
+// PickProject says "先选一个项目文件夹"
+// in the language the app shows.
+func PickProject() string {
+	return i18n.Say(func(l string) string { return In(l).PickProject() })
+}
+
+// PickProject says "先选一个项目文件夹"
+// in the language of msgs.
+func (msgs Messages) PickProject() string {
+	return Catalog.Format(msgs.locale, "pickProject", nil)
+}
+
+// PickProjectBody says "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。"
+// in the language the app shows.
+func PickProjectBody() string {
+	return i18n.Say(func(l string) string { return In(l).PickProjectBody() })
+}
+
+// PickProjectBody says "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。"
+// in the language of msgs.
+func (msgs Messages) PickProjectBody() string {
+	return Catalog.Format(msgs.locale, "pickProjectBody", nil)
+}
+
+// AskInProject says "在 {project} 里要做什么？"
+// in the language the app shows.
+func AskInProject(project string) string {
+	return i18n.Say(func(l string) string { return In(l).AskInProject(project) })
+}
+
+// AskInProject says "在 {project} 里要做什么？"
+// in the language of msgs.
+func (msgs Messages) AskInProject(project string) string {
+	return Catalog.Format(msgs.locale, "askInProject", map[string]any{"project": project})
+}
+
+// StartHere says "从这里开始"
+// in the language the app shows.
+func StartHere() string {
+	return i18n.Say(func(l string) string { return In(l).StartHere() })
+}
+
+// StartHere says "从这里开始"
+// in the language of msgs.
+func (msgs Messages) StartHere() string {
+	return Catalog.Format(msgs.locale, "startHere", nil)
+}
+
+// RejectEsc says "拒绝"
+// in the language the app shows.
+func RejectEsc() string {
+	return i18n.Say(func(l string) string { return In(l).RejectEsc() })
+}
+
+// RejectEsc says "拒绝"
+// in the language of msgs.
+func (msgs Messages) RejectEsc() string {
+	return Catalog.Format(msgs.locale, "rejectEsc", nil)
+}
+
+// ComposerFollowUp says "继续追问"
+// in the language the app shows.
+func ComposerFollowUp() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerFollowUp() })
+}
+
+// ComposerFollowUp says "继续追问"
+// in the language of msgs.
+func (msgs Messages) ComposerFollowUp() string {
+	return Catalog.Format(msgs.locale, "composerFollowUp", nil)
+}
+
+// MoreOptions says "更多"
+// in the language the app shows.
+func MoreOptions() string {
+	return i18n.Say(func(l string) string { return In(l).MoreOptions() })
+}
+
+// MoreOptions says "更多"
+// in the language of msgs.
+func (msgs Messages) MoreOptions() string {
+	return Catalog.Format(msgs.locale, "moreOptions", nil)
+}
+
+// DisconnectedNote says "和内核的连接断开了"
+// in the language the app shows.
+func DisconnectedNote() string {
+	return i18n.Say(func(l string) string { return In(l).DisconnectedNote() })
+}
+
+// DisconnectedNote says "和内核的连接断开了"
+// in the language of msgs.
+func (msgs Messages) DisconnectedNote() string {
+	return Catalog.Format(msgs.locale, "disconnectedNote", nil)
+}

@@ -1,0 +1,148 @@
+/* Motion, after the design's motion spec (#motion-spec). Every motion reads
+   the tokens, so reduced motion (data-motion="reduce", or
+   prefers-reduced-motion unless data-motion="full") only swaps their values
+   in tokens.gen.css. Entering uses @starting-style; leaving sets [hidden],
+   and the component is removed once the transition ends (usePresence).
+   Not animated: streamed text, timers, cost, context use, theme changes
+   and the keyboard highlight. */
+
+/* Only named elements take part in view transitions; the page never cross-fades. */
+:root { view-transition-name: none; }
+
+/* Hover and press: colors stay in reduced motion; only the press scale goes. */
+.row, .ses, .pi, .opt, .ib, .popup, .lrow, .disc {
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+}
+.cbtn, .send, .gcirc, .gcap > button {
+  transition: scale var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+}
+.cbtn:active, .send:active, .gcirc:active, .gcap > button:active { scale: var(--m-press); }
+.opt.press { background: var(--fill); }
+
+/* Floating glass that grows from its trigger: menus, the / list, ⌘K.
+   transform-origin is set where each one touches its trigger. */
+.m-pop {
+  transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-pop { opacity: 0; scale: var(--m-pop); } }
+.m-pop[hidden] {
+  display: none;
+  opacity: 0;
+  scale: var(--m-shrink);
+  transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-in);
+}
+
+/* Answer cards rise from the composer and sink back into it. */
+.m-card {
+  transform-origin: 50% 100%;
+  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-card { opacity: 0; translate: 0 var(--m-rise); scale: var(--m-shrink); } }
+.m-card[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 calc(var(--m-rise) * .66);
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-in);
+}
+
+/* Sheets drop from under the toolbar. */
+.m-sheet {
+  transform-origin: 50% 0;
+  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-sheet { opacity: 0; translate: 0 calc(var(--m-rise) * -1); scale: var(--m-shrink); } }
+.m-sheet[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 calc(var(--m-rise) * -.66);
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-in);
+}
+.m-scrim {
+  transition: opacity var(--dur-short) var(--ease-standard), display var(--dur-short);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-scrim { opacity: 0; } }
+.m-scrim[hidden] { display: none; opacity: 0; }
+
+/* The inspector slides in from the right edge. */
+.m-side {
+  transition: opacity var(--dur-long) var(--ease-out), translate var(--dur-long) var(--ease-out), display var(--dur-long);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-side { opacity: 0; translate: var(--m-slide) 0; } }
+.m-side[hidden] {
+  display: none;
+  opacity: 0;
+  translate: var(--m-slide) 0;
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-in);
+}
+
+/* New lines in the transcript; .m-rise for the user's own message, which
+   comes up from the composer. */
+.m-in { transition: opacity var(--dur-medium) var(--ease-out), translate var(--dur-medium) var(--ease-out); }
+@starting-style {
+  .m-in { opacity: 0; translate: 0 var(--m-nudge); }
+  .m-in.m-rise { translate: 0 var(--m-rise); }
+}
+
+/* A spinner turning into a result, the send key turning into stop. */
+.m-swap { display: inline-flex; align-items: center; gap: 4px; transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-short) var(--ease-out); }
+@starting-style { .m-swap { opacity: 0; scale: var(--m-icon); } }
+
+/* Folding the work log into one line. WebKit has no interpolate-size, so
+   the height rides on grid rows. Reduced motion turns size animation off. */
+.m-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-medium) var(--ease-standard), opacity var(--dur-short) var(--ease-standard);
+}
+.m-fold > div { min-height: 0; overflow: hidden; }
+.m-fold.shut { grid-template-rows: 0fr; opacity: 0; }
+.disc > svg:first-child { transition: rotate var(--dur-short) var(--ease-standard); }
+.disc.shut > svg:first-child { rotate: -90deg; }
+:root[data-motion="reduce"] .m-fold { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .m-fold { transition: none; } }
+
+/* Sidebar: one layout change, standard curve. */
+.sb { transition: translate var(--dur-long) var(--ease-standard), opacity var(--dur-long) var(--ease-standard); }
+.sb.m-off { translate: calc(-100% - var(--size-inset)) 0; opacity: 0; pointer-events: none; }
+:root[data-motion="reduce"] .sb.m-off { translate: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .sb.m-off { translate: none; } }
+.main { transition: left var(--dur-long) var(--ease-standard), right var(--dur-long) var(--ease-standard); }
+:root[data-motion="reduce"] .main { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .main { transition: none; } }
+
+/* The transcript makes room for an answer card in the same motion as the card. */
+.scroll { transition: padding-bottom var(--dur-spring) var(--ease-spring); }
+:root[data-motion="reduce"] .scroll { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .scroll { transition: none; } }
+
+/* Sessions changing group in the sidebar: view transitions move each row
+   to its new place. */
+.mrow { view-transition-class: m-row; }
+::view-transition { pointer-events: none; }
+::view-transition-group(.m-row) { animation-duration: var(--dur-long); animation-timing-function: var(--ease-out); }
+::view-transition-new(.m-row):only-child { animation: m-vt-in var(--dur-medium) var(--ease-out) both; }
+::view-transition-old(.m-row):only-child { animation: m-vt-out var(--dur-short) var(--ease-in) both; }
+@keyframes m-vt-in { from { opacity: 0; scale: .96; } }
+@keyframes m-vt-out { to { opacity: 0; scale: .96; } }
+:root[data-motion="reduce"]::view-transition-group(*),
+:root[data-motion="reduce"]::view-transition-old(*),
+:root[data-motion="reduce"]::view-transition-new(*) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"])::view-transition-group(*),
+  :root:not([data-motion="full"])::view-transition-old(*),
+  :root:not([data-motion="full"])::view-transition-new(*) { animation: none !important; }
+}
+
+/* Spinners slow down in reduced motion but keep turning. */
+.spin { animation: spin .9s linear infinite; }
+:root[data-motion="reduce"] .spin { animation-duration: 2.4s; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .spin { animation-duration: 2.4s; } }

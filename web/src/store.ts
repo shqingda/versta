@@ -128,7 +128,12 @@ export function getState(): State | null {
 
 /** start reads the view and keeps it in step with Go. */
 export function start() {
-  if (!isMyGo()) return; // a browser tab of the dev server has no Go
+  if (!isMyGo()) {
+    // A browser tab of the dev server has no Go. For working on the layout,
+    // ?preview=N shows the recorded session (testdata) as of patch N.
+    if (import.meta.env.DEV) void preview();
+    return;
+  }
   let syncing = true;
   const queued: Patch[] = [];
   events.view.on((p) => {
@@ -146,4 +151,14 @@ export function start() {
     syncing = false;
     set(s);
   });
+}
+
+async function preview() {
+  const at = new URLSearchParams(location.search).get("preview");
+  if (at == null) return;
+  const { default: rec } = await import("./testdata/session.json");
+  const patches = rec.patches as unknown as Patch[];
+  let s = fromView({ ...(rec.view as unknown as View), rev: 0, current: null, sessions: [], projects: [], items: [], permissions: [] });
+  for (const p of patches.slice(0, Number(at) || patches.length)) s = applyPatch(s, p) ?? s;
+  set(s);
 }
