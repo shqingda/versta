@@ -395,13 +395,16 @@ func clipAgents(s string) string {
 // Parse parses a SKILL.md document with flat, single-line YAML scalar fields.
 func Parse(data []byte) (Skill, error) { return parseSkill(data) }
 
-// parseSkill deliberately accepts only flat, single-line YAML scalar fields.
+// parseSkill reads name and description, which must be plain, quoted or block
+// scalars. Every other field is ignored whatever its value: a nested map such
+// as metadata:, a list (indented or not) or a flow collection.
 func parseSkill(data []byte) (Skill, error) {
 	line, rest, ok := strings.Cut(string(data), "\n")
 	if !ok || strings.TrimSuffix(line, "\r") != "---" {
 		return Skill{}, errors.New("missing opening front matter delimiter")
 	}
 	fields := map[string]string{}
+	inList := false // the last field had no value, so "- item" lines below it belong to it
 	for {
 		line, rest, ok = strings.Cut(rest, "\n")
 		line = strings.TrimSuffix(line, "\r")
@@ -422,6 +425,9 @@ func parseSkill(data []byte) (Skill, error) {
 		if line[0] == ' ' || line[0] == '\t' {
 			continue
 		}
+		if inList && (trimmed == "-" || strings.HasPrefix(trimmed, "- ")) {
+			continue
+		}
 		key, rawVal, found := strings.Cut(line, ":")
 		if !found || key == "" || strings.TrimSpace(key) != key || strings.ContainsAny(key, " \t[]{}") {
 			return Skill{}, errors.New("expected a flat key: value field")
@@ -430,6 +436,13 @@ func parseSkill(data []byte) (Skill, error) {
 			return Skill{}, errors.New("duplicate front matter field")
 		}
 		valTrimmed := strings.TrimSpace(rawVal)
+		if key != "name" && key != "description" {
+			// Not used: any indented lines under it are skipped above.
+			fields[key] = ""
+			inList = valTrimmed == "" || strings.HasPrefix(valTrimmed, "#")
+			continue
+		}
+		inList = false
 		if isBlockScalar(valTrimmed) {
 			var parts []string
 			for {

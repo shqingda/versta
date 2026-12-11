@@ -134,6 +134,8 @@ func TestSkillFrontMatter(t *testing.T) {
 		{"crlf", "---\r\nname: review\r\ndescription: Review code.\r\n---\r\nbody\r\n", "review", "Review code.", "body\r\n"},
 		{"comments", "---\n# note\nname: review # inline\ndescription: Review code. # inline\n---\n", "review", "Review code.", ""},
 		{"empty-body", "---\nname: review\ndescription: Review code.\n---", "review", "Review code.", ""},
+		{"nested-metadata", "---\nname: review\ndescription: |\n  Review code.\n  Be brief.\nlicense: MIT\nmetadata:\n  author: Someone\n  version: \"1.0.0\"\n---\nbody", "review", "Review code. Be brief.", "body"},
+		{"other-collections", "---\nname: review\nallowed-tools: [Read, Grep]\ntags:\n- go\n- review\nhooks: {a: b}\nnote: >\n  folded\n  text\ndescription: Review code.\n---\nbody", "review", "Review code.", "body"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			skill, err := parseSkill([]byte(tc.source))
@@ -155,6 +157,9 @@ func TestSkillFrontMatter(t *testing.T) {
 		"comment-only":        "---\nname: review\ndescription: # no value\n---\nbody",
 		"bad-byte-escape":     "---\nname: review\ndescription: \"\\xE9\"\n---\nbody",
 		"bad-octal-escape":    "---\nname: review\ndescription: \"\\123\"\n---\nbody",
+		"stray-list-item":     "---\nname: review\nlicense: MIT\n- item\ndescription: desc\n---\nbody",
+		"nested-description":  "---\nname: review\ndescription:\n  text: x\n---\nbody",
+		"duplicate-other":     "---\nname: review\ndescription: desc\nlicense: MIT\nlicense: BSD\n---\nbody",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if skill, err := parseSkill([]byte(source)); err == nil {
