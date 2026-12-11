@@ -372,7 +372,7 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 		if c.modelsReq != cmd.ID {
 			return nil
 		}
-		c.Models = nil
+		c.Models, c.ModelsFor = nil, account
 		_ = json.Unmarshal(r, &c.Models)
 		return nil
 	})

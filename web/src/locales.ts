@@ -412,7 +412,7 @@ export interface Messages {
    */
   effortXhigh(): string;
   /**
-   * `描述任务，用 @ 引用文件，/ 调用操作`
+   * `描述任务，@ 引用文件，/ 运行命令`
    */
   composerPlaceholder(): string;
   /**
@@ -3144,6 +3144,54 @@ export interface Messages {
    */
   openSettings(): string;
   /**
+   * `{branch} 分支`
+   */
+  branchLine(branch: string): string;
+  /**
+   * `{count} 个未提交改动`
+   */
+  uncommittedChanges(count: number): string;
+  /**
+   * `修复失败的测试`
+   */
+  startTests(): string;
+  /**
+   * `先跑 {cmd}，再逐个修`
+   */
+  startTestsDetail(cmd: string): string;
+  /**
+   * `跑一遍 {cmd}，把失败的测试逐个修好，最后再跑一遍确认全部通过。`
+   */
+  startTestsPrompt(cmd: string): string;
+  /**
+   * `审查未提交的改动`
+   */
+  startReview(): string;
+  /**
+   * `{files} 个文件，+{added} −{removed}`
+   */
+  startReviewDetail(files: string, added: string, removed: string): string;
+  /**
+   * `写一份项目说明`
+   */
+  startAgents(): string;
+  /**
+   * `还没有 AGENTS.md，生成一份给以后的会话用`
+   */
+  startAgentsDetail(): string;
+  /**
+   * `独立工作树`
+   */
+  separateWorktree(): string;
+  /**
+   * `在新的 git 工作树里做，不动当前目录`
+   */
+  worktreeNote(): string;
+  /**
+   * `其他文件夹…`
+   */
+  otherFolder(): string;
+  /**
    * `先写提交说明`
    */
   commitMessageRequired(): string;
@@ -3966,6 +4014,18 @@ const catalog = createCatalog<Messages>({
     "noServers": [],
     "noSkills": [],
     "openSettings": [],
+    "branchLine": ["branch"],
+    "uncommittedChanges": ["count"],
+    "startTests": [],
+    "startTestsDetail": ["cmd"],
+    "startTestsPrompt": ["cmd"],
+    "startReview": [],
+    "startReviewDetail": ["files", "added", "removed"],
+    "startAgents": [],
+    "startAgentsDetail": [],
+    "separateWorktree": [],
+    "worktreeNote": [],
+    "otherFolder": [],
     "commitMessageRequired": [],
     "scopeSession": [],
     "scopeUncommitted": [],
@@ -4078,7 +4138,7 @@ const catalog = createCatalog<Messages>({
       "effortMedium": "中",
       "effortHigh": "高",
       "effortXhigh": "极高",
-      "composerPlaceholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "composerPlaceholder": "描述任务，@ 引用文件，/ 运行命令",
       "composerQueuePlaceholder": "运行中：⏎ 排队，⌘⏎ 插话",
       "composerAnswerPlaceholder": "回答上面的问题，回车发送",
       "noImageSupport": "当前模型看不了图片，换一个再发",
@@ -4761,6 +4821,18 @@ const catalog = createCatalog<Messages>({
       "noServers": "还没有 MCP 服务器。",
       "noSkills": "还没有技能。",
       "openSettings": "设置…",
+      "branchLine": "{branch} 分支",
+      "uncommittedChanges": "{count} 个未提交改动",
+      "startTests": "修复失败的测试",
+      "startTestsDetail": "先跑 {cmd}，再逐个修",
+      "startTestsPrompt": "跑一遍 {cmd}，把失败的测试逐个修好，最后再跑一遍确认全部通过。",
+      "startReview": "审查未提交的改动",
+      "startReviewDetail": "{files} 个文件，+{added} −{removed}",
+      "startAgents": "写一份项目说明",
+      "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
+      "separateWorktree": "独立工作树",
+      "worktreeNote": "在新的 git 工作树里做，不动当前目录",
+      "otherFolder": "其他文件夹…",
       "commitMessageRequired": "先写提交说明",
       "scopeSession": "本会话的改动",
       "scopeUncommitted": "未提交的改动",
@@ -4872,7 +4944,7 @@ const catalog = createCatalog<Messages>({
       "effortMedium": "Medium",
       "effortHigh": "High",
       "effortXhigh": "Extra High",
-      "composerPlaceholder": "Ask anything, @ to mention, / for actions",
+      "composerPlaceholder": "Describe a task, @ to mention a file, / to run a command",
       "composerQueuePlaceholder": "Running: ⏎ queues, ⌘⏎ steers",
       "composerAnswerPlaceholder": "Answer the question above and press Return",
       "noImageSupport": "This model can’t read images. Choose another to send them.",
@@ -5555,6 +5627,18 @@ const catalog = createCatalog<Messages>({
       "noServers": "No MCP servers yet.",
       "noSkills": "No skills yet.",
       "openSettings": "Settings…",
+      "branchLine": "On {branch}",
+      "uncommittedChanges": "{count, plural, one {1 uncommitted change} other {# uncommitted changes}}",
+      "startTests": "Fix failing tests",
+      "startTestsDetail": "Run {cmd} first, then fix each",
+      "startTestsPrompt": "Run {cmd}, fix the failing tests one by one, then run it again to confirm they all pass.",
+      "startReview": "Review uncommitted changes",
+      "startReviewDetail": "{files} files, +{added} −{removed}",
+      "startAgents": "Write a project guide",
+      "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
+      "separateWorktree": "Separate worktree",
+      "worktreeNote": "Work in a new git worktree, leaving this folder as it is",
+      "otherFolder": "Other Folder…",
       "commitMessageRequired": "Write a commit message first",
       "scopeSession": "This session’s changes",
       "scopeUncommitted": "Uncommitted changes",

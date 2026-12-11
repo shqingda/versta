@@ -468,3 +468,29 @@ func (v *Versta) RemoveMCP(name string, project bool) error {
 func (v *Versta) ToggleSkill(name string, enabled bool) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.ToggleSkill(name, enabled) })
 }
+
+// StartWith begins the open session, while it has nothing in it, the way
+// its start id says.
+func (v *Versta) StartWith(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.startWith(id) })
+}
+
+// MoveNewSession moves the open session, while it has nothing in it, to
+// the folder cwd; otherwise it starts a session there.
+func (v *Versta) MoveNewSession(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		return v.s.moveFresh(cwd)
+	})
+}
+
+// SetWorktree makes the open session, before its first message, work in
+// a git worktree of its own, or in its folder.
+func (v *Versta) SetWorktree(on bool) error {
+	return v.update(proto.SessionUpdate{Worktree: &on})
+}
+
+// Checkout switches the open session's folder to branch.
+func (v *Versta) Checkout(branch string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Checkout(branch) })
+}

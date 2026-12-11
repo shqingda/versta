@@ -1258,13 +1258,13 @@ func (msgs Messages) EffortXhigh() string {
 	return Catalog.Format(msgs.locale, "effortXhigh", nil)
 }
 
-// ComposerPlaceholder says "描述任务，用 @ 引用文件，/ 调用操作"
+// ComposerPlaceholder says "描述任务，@ 引用文件，/ 运行命令"
 // in the language the app shows.
 func ComposerPlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).ComposerPlaceholder() })
 }
 
-// ComposerPlaceholder says "描述任务，用 @ 引用文件，/ 调用操作"
+// ComposerPlaceholder says "描述任务，@ 引用文件，/ 运行命令"
 // in the language of msgs.
 func (msgs Messages) ComposerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholder", nil)
@@ -9452,6 +9452,150 @@ func OpenSettings() string {
 // in the language of msgs.
 func (msgs Messages) OpenSettings() string {
 	return Catalog.Format(msgs.locale, "openSettings", nil)
+}
+
+// BranchLine says "{branch} 分支"
+// in the language the app shows.
+func BranchLine(branch string) string {
+	return i18n.Say(func(l string) string { return In(l).BranchLine(branch) })
+}
+
+// BranchLine says "{branch} 分支"
+// in the language of msgs.
+func (msgs Messages) BranchLine(branch string) string {
+	return Catalog.Format(msgs.locale, "branchLine", map[string]any{"branch": branch})
+}
+
+// UncommittedChanges says "{count} 个未提交改动"
+// in the language the app shows.
+func UncommittedChanges(count int) string {
+	return i18n.Say(func(l string) string { return In(l).UncommittedChanges(count) })
+}
+
+// UncommittedChanges says "{count} 个未提交改动"
+// in the language of msgs.
+func (msgs Messages) UncommittedChanges(count int) string {
+	return Catalog.Format(msgs.locale, "uncommittedChanges", map[string]any{"count": count})
+}
+
+// StartTests says "修复失败的测试"
+// in the language the app shows.
+func StartTests() string {
+	return i18n.Say(func(l string) string { return In(l).StartTests() })
+}
+
+// StartTests says "修复失败的测试"
+// in the language of msgs.
+func (msgs Messages) StartTests() string {
+	return Catalog.Format(msgs.locale, "startTests", nil)
+}
+
+// StartTestsDetail says "先跑 {cmd}，再逐个修"
+// in the language the app shows.
+func StartTestsDetail(cmd string) string {
+	return i18n.Say(func(l string) string { return In(l).StartTestsDetail(cmd) })
+}
+
+// StartTestsDetail says "先跑 {cmd}，再逐个修"
+// in the language of msgs.
+func (msgs Messages) StartTestsDetail(cmd string) string {
+	return Catalog.Format(msgs.locale, "startTestsDetail", map[string]any{"cmd": cmd})
+}
+
+// StartTestsPrompt says "跑一遍 {cmd}，把失败的测试逐个修好，最后再跑一遍确认全部通过。"
+// in the language the app shows.
+func StartTestsPrompt(cmd string) string {
+	return i18n.Say(func(l string) string { return In(l).StartTestsPrompt(cmd) })
+}
+
+// StartTestsPrompt says "跑一遍 {cmd}，把失败的测试逐个修好，最后再跑一遍确认全部通过。"
+// in the language of msgs.
+func (msgs Messages) StartTestsPrompt(cmd string) string {
+	return Catalog.Format(msgs.locale, "startTestsPrompt", map[string]any{"cmd": cmd})
+}
+
+// StartReview says "审查未提交的改动"
+// in the language the app shows.
+func StartReview() string {
+	return i18n.Say(func(l string) string { return In(l).StartReview() })
+}
+
+// StartReview says "审查未提交的改动"
+// in the language of msgs.
+func (msgs Messages) StartReview() string {
+	return Catalog.Format(msgs.locale, "startReview", nil)
+}
+
+// StartReviewDetail says "{files} 个文件，+{added} −{removed}"
+// in the language the app shows.
+func StartReviewDetail(files string, added string, removed string) string {
+	return i18n.Say(func(l string) string { return In(l).StartReviewDetail(files, added, removed) })
+}
+
+// StartReviewDetail says "{files} 个文件，+{added} −{removed}"
+// in the language of msgs.
+func (msgs Messages) StartReviewDetail(files string, added string, removed string) string {
+	return Catalog.Format(msgs.locale, "startReviewDetail", map[string]any{"files": files, "added": added, "removed": removed})
+}
+
+// StartAgents says "写一份项目说明"
+// in the language the app shows.
+func StartAgents() string {
+	return i18n.Say(func(l string) string { return In(l).StartAgents() })
+}
+
+// StartAgents says "写一份项目说明"
+// in the language of msgs.
+func (msgs Messages) StartAgents() string {
+	return Catalog.Format(msgs.locale, "startAgents", nil)
+}
+
+// StartAgentsDetail says "还没有 AGENTS.md，生成一份给以后的会话用"
+// in the language the app shows.
+func StartAgentsDetail() string {
+	return i18n.Say(func(l string) string { return In(l).StartAgentsDetail() })
+}
+
+// StartAgentsDetail says "还没有 AGENTS.md，生成一份给以后的会话用"
+// in the language of msgs.
+func (msgs Messages) StartAgentsDetail() string {
+	return Catalog.Format(msgs.locale, "startAgentsDetail", nil)
+}
+
+// SeparateWorktree says "独立工作树"
+// in the language the app shows.
+func SeparateWorktree() string {
+	return i18n.Say(func(l string) string { return In(l).SeparateWorktree() })
+}
+
+// SeparateWorktree says "独立工作树"
+// in the language of msgs.
+func (msgs Messages) SeparateWorktree() string {
+	return Catalog.Format(msgs.locale, "separateWorktree", nil)
+}
+
+// WorktreeNote says "在新的 git 工作树里做，不动当前目录"
+// in the language the app shows.
+func WorktreeNote() string {
+	return i18n.Say(func(l string) string { return In(l).WorktreeNote() })
+}
+
+// WorktreeNote says "在新的 git 工作树里做，不动当前目录"
+// in the language of msgs.
+func (msgs Messages) WorktreeNote() string {
+	return Catalog.Format(msgs.locale, "worktreeNote", nil)
+}
+
+// OtherFolder says "其他文件夹…"
+// in the language the app shows.
+func OtherFolder() string {
+	return i18n.Say(func(l string) string { return In(l).OtherFolder() })
+}
+
+// OtherFolder says "其他文件夹…"
+// in the language of msgs.
+func (msgs Messages) OtherFolder() string {
+	return Catalog.Format(msgs.locale, "otherFolder", nil)
 }
 
 // CommitMessageRequired says "先写提交说明"

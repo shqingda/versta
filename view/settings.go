@@ -138,8 +138,6 @@ var efforts = []struct {
 // prefs is the settings window's state in the store.
 type prefs struct {
 	open bool
-	// models is the account whose models were last asked for.
-	models string
 }
 
 func (s *Store) settingsView() *SettingsView {
@@ -183,8 +181,8 @@ func (s *Store) settingsView() *SettingsView {
 	default:
 		v.CanFallback, v.FallbackNote = true, locales.FallbackOrder(strings.Join(others, "、"))
 	}
-	if s.prefs.models == v.Account {
-		for _, m := range c.Models {
+	{
+		for _, m := range s.models[v.Account] {
 			v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
 			v.Roles = append(v.Roles, Option{v.Account + "/" + m.ID, or(m.Name, m.ID)})
 		}
@@ -282,10 +280,10 @@ func (s *Store) followSettings() []proto.Command {
 		return nil
 	}
 	acc := s.account()
-	if acc == "" || s.prefs.models == acc {
+	if acc == "" || s.modelsAsked[acc] {
 		return nil
 	}
-	s.prefs.models = acc
+	s.modelsAsked[acc] = true
 	cmds, _ := s.c.ListModels(acc)
 	return cmds
 }

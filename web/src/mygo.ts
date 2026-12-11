@@ -127,6 +127,16 @@ export interface ComposerView {
   suggestion?: string;
   /** Commands are the / commands, best first. */
   commands: SlashCommand[];
+  /**
+   * Fresh is the session having nothing in it yet; its footer offers
+   * the folder (Project), the branch and a worktree.
+   */
+  fresh?: boolean;
+  project?: string;
+  branch?: string;
+  branches?: string[];
+  worktree?: boolean;
+  canWorktree?: boolean;
 }
 
 /** Connection is where the link to the kernel stands. */
@@ -148,6 +158,16 @@ export interface CurrentView {
   model: string;
   mode: string;
   effort?: string;
+  /**
+   * ModelID and EffortName are the picked model's id and the effort's
+   * name ("高"); Models and Efforts are the choices.
+   */
+  modelId: string;
+  effortName?: string;
+  models: Option[];
+  efforts: Option[];
+  /** Start is what a session with nothing in it yet offers. */
+  start?: StartView;
   /** Context is how full the model's context is, 0 to 1. */
   context: number;
   /** Older is there being earlier messages to load. */
@@ -509,6 +529,23 @@ export interface SlashCommand {
   page?: boolean;
 }
 
+/** Start is a way to begin; StartWith sends its prompt. */
+export interface Start {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+/**
+ * StartView is what a session with nothing in it yet offers: a line on
+ * its folder and ways to begin, picked from how the folder stands.
+ */
+export interface StartView {
+  /** Sub is the line under the heading: "main 分支 · 2 个未提交改动". */
+  sub?: string;
+  starts: Start[];
+}
+
 /**
  * Subject is what a permission request is about, as ACP v2's: a tool call,
  * or a command to run in a folder.
@@ -644,6 +681,8 @@ export const Versta = {
   automationForm: bind<[string], AutomationForm>("Versta.AutomationForm", (id: string) => [id]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
+  /** Checkout switches the open session's folder to branch. */
+  checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /**
    * ChooseFolder asks the user for a folder and starts a session there. It
    * returns false when the user canceled.
@@ -673,6 +712,11 @@ export const Versta = {
   loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
+  /**
+   * MoveNewSession moves the open session, while it has nothing in it, to
+   * the folder cwd; otherwise it starts a session there.
+   */
+  moveNewSession: bind<[string], void>("Versta.MoveNewSession", (cwd: string) => [cwd]),
   /**
    * NewSession starts a session in the folder cwd, or the app's folder when
    * cwd is empty, and opens it.
@@ -750,6 +794,11 @@ export const Versta = {
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /** SetModel, SetEffort and SetMode change the open session's settings. */
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
+  /**
+   * SetWorktree makes the open session, before its first message, work in
+   * a git worktree of its own, or in its folder.
+   */
+  setWorktree: bind<[boolean], void>("Versta.SetWorktree", (on: boolean) => [on]),
   /** ShowArchived lists archived sessions in the sidebar too. */
   showArchived: bind<[boolean], void>("Versta.ShowArchived", (show: boolean) => [show]),
   /**
@@ -771,6 +820,11 @@ export const Versta = {
    * revisions.
    */
   snapshot: bind<[], View>("Versta.Snapshot", () => []),
+  /**
+   * StartWith begins the open session, while it has nothing in it, the way
+   * its start id says.
+   */
+  startWith: bind<[string], void>("Versta.StartWith", (id: string) => [id]),
   /** Steer sends text into the running turn, after its current tool calls. */
   steer: bind<[string, string], void>("Versta.Steer", (sessionID: string, text: string) => [sessionID, text]),
   /**

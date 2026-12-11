@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Check, ChevronsUpDown, Plus, Square, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUp, Check, ChevronsUpDown, Folder, GitBranch, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type SlashCommand } from "../mygo";
 import { useView } from "../hooks";
@@ -7,6 +7,7 @@ import { usePresence } from "../motion";
 import { act } from "../actions";
 import { AnswerCard } from "./AnswerCard";
 import { SlashMenu, matching, slashQuery } from "./SlashMenu";
+import { useDismiss } from "./Inspector";
 
 /**
  * Dock is what sits at the bottom of every session page: the answer card,
@@ -119,7 +120,7 @@ function Composer({ tall }: { tall: boolean }) {
     <>
     <SlashMenu items={items} sel={sel} onPick={pick} />
     <div className={`composer lg ${tall ? "tall" : ""} ${canSend ? "" : "dis"}`}>
-      <button className="send" style={{ background: "var(--fill2)", color: "var(--label2)" }} disabled>
+      <button className="plus" title="附件、Agent、计划模式" disabled>
         <Plus />
       </button>
       <textarea
@@ -185,63 +186,133 @@ const modes = [
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
 
-function Pickers({ tall }: { tall: boolean }) {
-  const current = useView((s) => s.current);
-  const app = useView((s) => s.app);
-  const [menu, setMenu] = useState(false);
-  const pop = usePresence(menu ? true : null);
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", key);
-    };
-  }, [menu]);
-  if (!current) return <div className="cfoot" />;
-  const mode = modes.find((m) => m.id === current.mode);
-  const ctx = Math.round((current.context ?? 0) * 100);
+type Item = { id: string; name: string; sub?: string; on?: boolean };
+
+/**
+ * Picker is a pop-up button of the composer's footer and its menu, which
+ * grows from the button.
+ */
+function Picker({ label, icon, items, onPick, right, strong, width = 220, extra }: {
+  label: ReactNode;
+  icon?: ReactNode;
+  items: Item[];
+  onPick: (id: string) => void;
+  right?: boolean;
+  strong?: boolean;
+  width?: number;
+  extra?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
   return (
-    <div className="cfoot">
-      {tall && app?.project && (
-        <span className="popup v">
-          {app.project}
-        </span>
-      )}
-      <span className="popup v" title={current.model}>
-        {current.model}
-        {current.effort && <span className="sub">{current.effort}</span>}
-      </span>
-      <button className={`popup ${menu ? "open" : ""}`} onClick={() => setMenu(!menu)} aria-expanded={menu}>
-        {mode?.name() ?? current.mode}
+    <span style={{ position: "relative" }}>
+      <button className={`popup ${strong ? "v" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+        {icon}
+        {label}
         <ChevronsUpDown className="ud" />
       </button>
       {pop.shown && (
-        <div className="pop lg menu m-pop" style={{ left: 60, width: 250 }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
-          {modes.map((m) => (
+        <div className={`pop lg menu m-pop ${right ? "r" : ""}`} style={{ width }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+          {items.map((it) => (
             <button
-              key={m.id}
+              key={it.id}
               className="pi"
-              style={{ height: 40 }}
+              style={it.sub ? { height: 40 } : undefined}
               onClick={() => {
-                setMenu(false);
-                act(Versta.setMode(m.id));
+                setOpen(false);
+                onPick(it.id);
               }}
             >
-              <span className="ck">{m.id === current.mode && <Check />}</span>
-              <span>
-                {m.name()}
-                <span className="d" style={{ display: "block", fontSize: 11.5 }}>
-                  {m.sub()}
-                </span>
+              <span className="ck">{it.on && <Check />}</span>
+              <span className="ell">
+                {it.name}
+                {it.sub && (
+                  <span className="d" style={{ display: "block", fontSize: 11.5 }}>
+                    {it.sub}
+                  </span>
+                )}
               </span>
             </button>
           ))}
+          {extra}
         </div>
       )}
+    </span>
+  );
+}
+
+function Pickers({ tall }: { tall: boolean }) {
+  const current = useView((s) => s.current);
+  const composer = useView((s) => s.composer);
+  const projects = useView((s) => s.projects);
+  if (!current) return <div className="cfoot" />;
+  const ctx = Math.round((current.context ?? 0) * 100);
+  const fresh = !!composer?.fresh;
+  const model = (
+    <Picker
+      right={fresh}
+      label={
+        <>
+          {current.model}
+          {current.effortName && <span className="sub">{current.effortName}</span>}
+        </>
+      }
+      items={[
+        ...current.models.map((m) => ({ id: "m:" + m.id, name: m.name, on: m.id === current.modelId })),
+        ...current.efforts.map((e) => ({ id: "e:" + e.id, name: t.reasoningEffort() + " · " + e.name, on: e.id === (current.effort ?? "") })),
+      ]}
+      onPick={(id) => act(id.startsWith("m:") ? Versta.setModel(id.slice(2)) : Versta.setEffort(id.slice(2)))}
+    />
+  );
+  const mode = (
+    <Picker
+      right={fresh}
+      width={250}
+      label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
+      items={modes.map((m) => ({ id: m.id, name: m.name(), sub: m.sub(), on: m.id === current.mode }))}
+      onPick={(id) => act(Versta.setMode(id))}
+    />
+  );
+  if (tall && fresh && composer) {
+    const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
+    return (
+      <div className="cfoot">
+        <Picker
+          strong
+          icon={<Folder />}
+          label={composer.project}
+          items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.cwd })), { id: "", name: t.otherFolder() }]}
+          onPick={async (cwd) => {
+            const dir = cwd || (await Versta.pickFolder());
+            if (dir && dir !== current.cwd) act(Versta.moveNewSession(dir));
+          }}
+        />
+        {composer.branch && (
+          <Picker
+            strong
+            icon={<GitBranch />}
+            label={composer.branch}
+            items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}
+            onPick={(b) => b !== composer.branch && act(Versta.checkout(b))}
+          />
+        )}
+        {composer.canWorktree && (
+          <button className="ck" role="checkbox" aria-checked={!!composer.worktree} title={t.worktreeNote()} onClick={() => act(Versta.setWorktree(!composer.worktree))}>
+            <i>{composer.worktree && <Check />}</i>
+            {t.separateWorktree()}
+          </button>
+        )}
+        <span className="grow" />
+        {model}
+        {mode}
+      </div>
+    );
+  }
+  return (
+    <div className="cfoot">
+      {model}
+      {mode}
       <span className="grow" />
       {!tall && (
         <span className="ctx" title={t.contextUsage()}>

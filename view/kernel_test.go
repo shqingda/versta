@@ -7,6 +7,7 @@ import (
 	"flag"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -456,6 +457,48 @@ func writeView(t *testing.T, name string, v View) {
 	if err := os.WriteFile("../web/src/testdata/"+name+".json", append(b, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// A session with nothing in it offers ways to begin, from how its folder
+// stands, and begins with one.
+func TestFreshSession(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module calc\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "calc.go"), []byte("package calc\n"), 0o644)
+	git("init", "-q", "-b", "main")
+	git("add", ".")
+	git("commit", "-q", "-m", "init")
+	os.WriteFile(filepath.Join(dir, "calc.go"), []byte("package calc\n\nfunc Add(a, b int) int { return a + b }\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "calc_test.go"), []byte("package calc\n"), 0o644)
+
+	h := start(t, dir, &llm.Script{Turns: []llm.Turn{{Text: "Written."}}})
+	v := h.until("the starts", func(v View) bool {
+		return v.Current != nil && v.Current.Start != nil && v.Current.Start.Sub != "" && len(v.Current.Start.Starts) == 3
+	})
+	if st := v.Current.Start; st.Starts[0].ID != "tests" || st.Starts[1].ID != "review" || st.Starts[2].ID != "agents" {
+		t.Fatalf("%+v", st)
+	}
+	if c := v.Composer; !c.Fresh || c.Branch != "main" || !c.CanWorktree || c.Project == "" {
+		t.Fatalf("%+v", c)
+	}
+	if r := v.Sessions[0]; r.Ago != "" {
+		t.Errorf("a new session's row says %q", r.Ago)
+	}
+	writeView(t, "new", v)
+	if err := h.v.StartWith("agents"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the prompt sent", func(v View) bool {
+		return v.Current.Start == nil && !v.Composer.Fresh && slicesHas(v.Items, func(it Item) bool { return it.Kind == ItemUserMessage })
+	})
 }
 
 func TestQuestionAndSubmitRouting(t *testing.T) {

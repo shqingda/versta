@@ -168,7 +168,7 @@ export function start() {
 async function preview() {
   const q = new URLSearchParams(location.search);
   // ?view=settings or ?view=automations shows a view a Go test kept.
-  const views = import.meta.glob<{ default: View }>("./testdata/{settings,automations}.json");
+  const views = import.meta.glob<{ default: View }>("./testdata/{settings,automations,new}.json");
   const load = views[`./testdata/${q.get("view")}.json`];
   if (load) {
     set(fromView((await load()).default));

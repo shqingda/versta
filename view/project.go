@@ -84,6 +84,8 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	if b := c.Workspace.Branch; b != "" {
 		v.Subtitle += " · " + b
 	}
+	s.pickers(v, cur)
+	v.Start = s.startView()
 	if m, ok := s.modelInfo(); ok {
 		if m.Name != "" {
 			v.Model = m.Name
@@ -143,7 +145,7 @@ func (s *Store) sessionRows() []SessionRow {
 			Pinned:   x.Pinned,
 			Archived: x.Archived,
 			Selected: c.Current != nil && c.Current.ID == x.ID,
-			Ago:      ago(now, x.Updated),
+			Ago:      s.rowAgo(now, x),
 		}
 		switch s.mark(x) {
 		case "wait":
@@ -226,9 +228,12 @@ func (s *Store) composer() ComposerView {
 		v.Placeholder = locales.ComposerQueuePlaceholder()
 	case v.Suggestion != "":
 		v.Placeholder = v.Suggestion
+	case len(c.Entries) > 0:
+		v.Placeholder = locales.ComposerFollowUp()
 	default:
 		v.Placeholder = locales.ComposerPlaceholder()
 	}
+	s.freshComposer(&v)
 	return v
 }
 

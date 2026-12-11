@@ -1,0 +1,189 @@
+package view
+
+import (
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
+)
+
+// StartView is what a session with nothing in it yet offers: a line on
+// its folder and ways to begin, picked from how the folder stands.
+type StartView struct {
+	// Sub is the line under the heading: "main 分支 · 2 个未提交改动".
+	Sub    string  `json:"sub,omitempty"`
+	Starts []Start `json:"starts"`
+}
+
+// Start is a way to begin; StartWith sends its prompt.
+type Start struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Detail string `json:"detail"`
+}
+
+// fresh is the open session having nothing in it yet.
+func (s *Store) fresh() bool {
+	c := s.c
+	return c.Current != nil && len(c.Entries) == 0 && !c.Busy && len(c.Queued) == 0
+}
+
+// startView offers ways to begin in the open session's folder.
+func (s *Store) startView() *StartView {
+	if !s.fresh() {
+		return nil
+	}
+	c := s.c
+	ws := c.Workspace
+	v := &StartView{Starts: []Start{}}
+	if ws.Branch != "" {
+		v.Sub = locales.BranchLine(ws.Branch)
+		if n := len(ws.Files); n > 0 {
+			v.Sub += " · " + locales.UncommittedChanges(n)
+		}
+	}
+	for _, st := range s.starts() {
+		v.Starts = append(v.Starts, Start{ID: st.id, Title: st.title, Detail: st.detail})
+	}
+	return v
+}
+
+type offer struct {
+	id, title, detail, prompt string
+}
+
+// starts are the ways to begin the folder suggests: its tests, when it
+// has a test command; its uncommitted changes; a guide, when it has none.
+func (s *Store) starts() []offer {
+	c := s.c
+	cwd := c.Current.Cwd
+	var out []offer
+	if cmd := testCommand(cwd); cmd != "" {
+		out = append(out, offer{"tests", locales.StartTests(), locales.StartTestsDetail(cmd), locales.StartTestsPrompt(cmd)})
+	}
+	if ws := c.Workspace; len(ws.Files) > 0 {
+		out = append(out, offer{"review", locales.StartReview(), locales.StartReviewDetail(strconv.Itoa(len(ws.Files)), strconv.Itoa(ws.Added), strconv.Itoa(ws.Removed)), locales.ReviewPrompt()})
+	}
+	if !exists(filepath.Join(cwd, "AGENTS.md")) && !exists(filepath.Join(cwd, "CLAUDE.md")) {
+		out = append(out, offer{"agents", locales.StartAgents(), locales.StartAgentsDetail(), locales.InitPrompt()})
+	}
+	return out
+}
+
+// testCommand guesses how the folder runs its tests.
+func testCommand(cwd string) string {
+	for _, t := range []struct{ file, cmd string }{
+		{"go.mod", "go test ./..."},
+		{"Cargo.toml", "cargo test"},
+		{"package.json", "npm test"},
+		{"pyproject.toml", "pytest"},
+	} {
+		if exists(filepath.Join(cwd, t.file)) {
+			return t.cmd
+		}
+	}
+	return ""
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// startWith begins the open session the way id says.
+func (s *Store) startWith(id string) ([]proto.Command, error) {
+	if !s.fresh() {
+		return nil, errNoRequest
+	}
+	for _, st := range s.starts() {
+		if st.id == id {
+			return s.c.Prompt(st.prompt)
+		}
+	}
+	return nil, errNoRequest
+}
+
+// freshComposer adds to the composer what a new session's footer shows:
+// the folder, the branch, and whether to work in a worktree.
+func (s *Store) freshComposer(v *ComposerView) {
+	if !s.fresh() {
+		return
+	}
+	c := s.c
+	v.Fresh = true
+	v.Project = projectName(c.Current.Cwd)
+	v.Branch = c.Workspace.Branch
+	v.Branches = append([]string{}, c.Workspace.Branches...)
+	v.Worktree = c.Current.Worktree
+	v.CanWorktree = c.Workspace.Branch != ""
+}
+
+// pickers fills in the model and effort menus of the open session.
+func (s *Store) pickers(v *CurrentView, cur proto.Session) {
+	v.ModelID = cur.Model
+	v.Models, v.Efforts = []Option{}, []Option{}
+	for _, m := range s.models[cur.Account] {
+		v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
+		if m.ID == cur.Model && m.Name != "" {
+			v.Model = m.Name
+		}
+	}
+	for _, e := range efforts {
+		v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+		if e.id == cur.Effort && e.id != "" {
+			v.EffortName = e.name()
+		}
+	}
+}
+
+// keepModels keeps the client's model list by account, and asks for the
+// open session's account's when it has none.
+func (s *Store) keepModels() []proto.Command {
+	c := s.c
+	if s.models == nil {
+		s.models = map[string][]proto.Model{}
+		s.modelsAsked = map[string]bool{}
+	}
+	if c.ModelsFor != "" {
+		s.models[c.ModelsFor] = c.Models
+	}
+	if c.Phase != client.Ready || c.Current == nil {
+		return nil
+	}
+	acc := c.Current.Account
+	if acc == "" || s.modelsAsked[acc] {
+		return nil
+	}
+	s.modelsAsked[acc] = true
+	cmds, _ := c.ListModels(acc)
+	return cmds
+}
+
+// rowAgo is a sidebar row's time: none for the open session while it has
+// nothing in it.
+func (s *Store) rowAgo(now time.Time, x proto.Session) string {
+	if c := s.c; c.Current != nil && c.Current.ID == x.ID && s.fresh() {
+		return ""
+	}
+	return ago(now, x.Updated)
+}
+
+// moveFresh moves the open session, while it has nothing in it, to the
+// folder cwd: a new session there takes its place.
+func (s *Store) moveFresh(cwd string) ([]proto.Command, error) {
+	c := s.c
+	old := ""
+	if s.fresh() {
+		old = c.Current.ID
+	}
+	cmds, err := c.NewSessionIn(cwd)
+	if err != nil || old == "" {
+		return cmds, err
+	}
+	more, err := c.Delete(old)
+	return append(cmds, more...), err
+}

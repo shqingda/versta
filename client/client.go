@@ -184,7 +184,9 @@ type Client struct {
 	SignIn   *SignIn
 	Settings *proto.Settings // of new sessions, once read
 	Models   []proto.Model   // of the account last asked about
-	Unknown  []Unknown
+	// ModelsFor is the account Models are of.
+	ModelsFor string
+	Unknown   []Unknown
 
 	launch    string
 	nextCmd   int

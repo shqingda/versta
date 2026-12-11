@@ -139,6 +139,14 @@ type CurrentView struct {
 	Model  string `json:"model"`
 	Mode   string `json:"mode"`
 	Effort string `json:"effort,omitempty"`
+	// ModelID and EffortName are the picked model's id and the effort's
+	// name ("高"); Models and Efforts are the choices.
+	ModelID    string   `json:"modelId"`
+	EffortName string   `json:"effortName,omitempty"`
+	Models     []Option `json:"models"`
+	Efforts    []Option `json:"efforts"`
+	// Start is what a session with nothing in it yet offers.
+	Start *StartView `json:"start,omitempty"`
 	// Context is how full the model's context is, 0 to 1.
 	Context float64 `json:"context"`
 	// Older is there being earlier messages to load.
@@ -177,6 +185,14 @@ type ComposerView struct {
 	Suggestion string `json:"suggestion,omitempty"`
 	// Commands are the / commands, best first.
 	Commands []SlashCommand `json:"commands"`
+	// Fresh is the session having nothing in it yet; its footer offers
+	// the folder (Project), the branch and a worktree.
+	Fresh       bool     `json:"fresh,omitempty"`
+	Project     string   `json:"project,omitempty"`
+	Branch      string   `json:"branch,omitempty"`
+	Branches    []string `json:"branches,omitempty"`
+	Worktree    bool     `json:"worktree,omitempty"`
+	CanWorktree bool     `json:"canWorktree,omitempty"`
 }
 
 // QueuedPrompt is a prompt waiting for the turn to end.

@@ -48,12 +48,15 @@ type Store struct {
 	filter       string
 	showArchived bool
 
-	desk    desk
-	insp    inspector
-	pal     palette
-	page    string
-	prefs   prefs
-	version string
+	desk  desk
+	insp  inspector
+	pal   palette
+	page  string
+	prefs prefs
+	// models are the model lists read, by account.
+	models      map[string][]proto.Model
+	modelsAsked map[string]bool
+	version     string
 }
 
 // NewStore returns a store for the folder cwd. emit sends a patch to the
@@ -184,6 +187,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 func (s *Store) flush() {
 	s.dirty = false
 	s.send(s.follow())
+	s.send(s.keepModels())
 	s.send(s.followSettings())
 	v := s.project()
 	var ops []Op

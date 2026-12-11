@@ -13,10 +13,10 @@
 .row, .ses, .pi, .opt, .ib, .popup, .lrow, .disc {
   transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.cbtn, .send, .gcirc, .gcap > button {
+.cbtn, .send, .composer .plus, .gcirc, .gcap > button {
   transition: scale var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.cbtn:active, .send:active, .gcirc:active, .gcap > button:active { scale: var(--m-press); }
+.cbtn:active, .send:active, .composer .plus:active, .gcirc:active, .gcap > button:active { scale: var(--m-press); }
 .opt.press { background: var(--fill); }
 
 /* Floating glass that grows from its trigger: menus, the / list, ⌘K.

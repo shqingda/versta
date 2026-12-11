@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, Settings2, ChevronsUpDown, CircleAlert, PanelLeft, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, PanelLeft, Search, SquarePen } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";
@@ -120,7 +120,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         ) : (
           <span className="nm">{t.settings()}</span>
         )}
-        <Settings2 style={{ width: 14, height: 14, color: "var(--label2)", marginLeft: "auto" }} />
+        <ChevronDown style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
       </button>
     </aside>
   );

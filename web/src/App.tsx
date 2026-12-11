@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PanelLeft, PanelRight, SquarePen } from "lucide-react";
+import { ChevronRight, PanelLeft, PanelRight, SquarePen } from "lucide-react";
 import { messages as t } from "./locales";
 import { Versta } from "./mygo";
 import { useView } from "./hooks";
@@ -92,7 +92,23 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
         <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? t.newSession()} />
         <div className="nhero">
           <h3>{t.askInProject(current?.project ?? app?.project ?? "")}</h3>
-          {current?.subtitle && current.subtitle !== current.project && <div className="sub">{current.subtitle}</div>}
+          {current?.start?.sub && <div className="sub">{current.start.sub}</div>}
+          {!!current?.start?.starts.length && (
+            <div className="starts">
+              <div className="h">{t.startHere()}</div>
+              <div className="form">
+                {current.start.starts.map((st) => (
+                  <button key={st.id} className="st" onClick={() => act(Versta.startWith(st.id))}>
+                    <div>
+                      <div className="t">{st.title}</div>
+                      <div className="s">{st.detail}</div>
+                    </div>
+                    <ChevronRight className="chev" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <Dock tall />
       </>
@@ -115,6 +131,8 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
   const [renaming, setRenaming] = useState(false);
   const running = current?.state === "running";
   const changes = current?.changes;
+  // A session with nothing in it yet shows only its title.
+  const fresh = !!current?.start;
   return (
     <div className="tb">
       {!sidebar && (
@@ -147,7 +165,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
             {title}
           </b>
         )}
-        {current && (
+        {current && !fresh && (
           <span>
             {running ? (
               <>
@@ -167,7 +185,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           {app.connection === "disconnected" ? t.disconnectedNote() : <span className="spin" />}
         </span>
       )}
-      {current && (
+      {current && !fresh && (
         <span className="gcap lg">
           {changes && (
             <button title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
@@ -184,7 +202,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           </button>
         </span>
       )}
-      {current && <SessionMenu current={current} onRename={() => setRenaming(true)} />}
+      {current && !fresh && <SessionMenu current={current} onRename={() => setRenaming(true)} />}
     </div>
   );
 }
