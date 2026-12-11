@@ -778,13 +778,13 @@ func (msgs Messages) RuleOutside() string {
 	return Catalog.Format(msgs.locale, "ruleOutside", nil)
 }
 
-// ComposerDenyPlaceholder says "写下意见，⏎ 拒绝这一步并告诉它为什么"
+// ComposerDenyPlaceholder says "或者直接告诉它别的做法…"
 // in the language the app shows.
 func ComposerDenyPlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).ComposerDenyPlaceholder() })
 }
 
-// ComposerDenyPlaceholder says "写下意见，⏎ 拒绝这一步并告诉它为什么"
+// ComposerDenyPlaceholder says "或者直接告诉它别的做法…"
 // in the language of msgs.
 func (msgs Messages) ComposerDenyPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerDenyPlaceholder", nil)
@@ -802,13 +802,13 @@ func (msgs Messages) AlwaysAllowed() string {
 	return Catalog.Format(msgs.locale, "alwaysAllowed", nil)
 }
 
-// NoRules says "还没有。审批时点「总是允许」会存在这里。"
+// NoRules says "还没有。"
 // in the language the app shows.
 func NoRules() string {
 	return i18n.Say(func(l string) string { return In(l).NoRules() })
 }
 
-// NoRules says "还没有。审批时点「总是允许」会存在这里。"
+// NoRules says "还没有。"
 // in the language of msgs.
 func (msgs Messages) NoRules() string {
 	return Catalog.Format(msgs.locale, "noRules", nil)
@@ -1270,25 +1270,25 @@ func (msgs Messages) ComposerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholder", nil)
 }
 
-// ComposerQueuePlaceholder says "运行中：⏎ 排队，⌘⏎ 插话"
+// ComposerQueuePlaceholder says "排队一条消息，⌘⏎ 立即插入"
 // in the language the app shows.
 func ComposerQueuePlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).ComposerQueuePlaceholder() })
 }
 
-// ComposerQueuePlaceholder says "运行中：⏎ 排队，⌘⏎ 插话"
+// ComposerQueuePlaceholder says "排队一条消息，⌘⏎ 立即插入"
 // in the language of msgs.
 func (msgs Messages) ComposerQueuePlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerQueuePlaceholder", nil)
 }
 
-// ComposerAnswerPlaceholder says "回答上面的问题，回车发送"
+// ComposerAnswerPlaceholder says "或者用自己的话回答…"
 // in the language the app shows.
 func ComposerAnswerPlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).ComposerAnswerPlaceholder() })
 }
 
-// ComposerAnswerPlaceholder says "回答上面的问题，回车发送"
+// ComposerAnswerPlaceholder says "或者用自己的话回答…"
 // in the language of msgs.
 func (msgs Messages) ComposerAnswerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerAnswerPlaceholder", nil)
@@ -2506,49 +2506,49 @@ func (msgs Messages) Notifications() string {
 	return Catalog.Format(msgs.locale, "notifications", nil)
 }
 
-// NotifyWaitSetting says "需要确认"
+// NotifyWaitSetting says "等你允许或回答时"
 // in the language the app shows.
 func NotifyWaitSetting() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyWaitSetting() })
 }
 
-// NotifyWaitSetting says "需要确认"
+// NotifyWaitSetting says "等你允许或回答时"
 // in the language of msgs.
 func (msgs Messages) NotifyWaitSetting() string {
 	return Catalog.Format(msgs.locale, "notifyWaitSetting", nil)
 }
 
-// NotifyDoneSetting says "完成"
+// NotifyDoneSetting says "做完时"
 // in the language the app shows.
 func NotifyDoneSetting() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyDoneSetting() })
 }
 
-// NotifyDoneSetting says "完成"
+// NotifyDoneSetting says "做完时"
 // in the language of msgs.
 func (msgs Messages) NotifyDoneSetting() string {
 	return Catalog.Format(msgs.locale, "notifyDoneSetting", nil)
 }
 
-// NotifyFailSetting says "出错"
+// NotifyFailSetting says "出错时"
 // in the language the app shows.
 func NotifyFailSetting() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyFailSetting() })
 }
 
-// NotifyFailSetting says "出错"
+// NotifyFailSetting says "出错时"
 // in the language of msgs.
 func (msgs Messages) NotifyFailSetting() string {
 	return Catalog.Format(msgs.locale, "notifyFailSetting", nil)
 }
 
-// DockBadge says "在程序坞图标上显示数字"
+// DockBadge says "Dock 图标显示待处理数"
 // in the language the app shows.
 func DockBadge() string {
 	return i18n.Say(func(l string) string { return In(l).DockBadge() })
 }
 
-// DockBadge says "在程序坞图标上显示数字"
+// DockBadge says "Dock 图标显示待处理数"
 // in the language of msgs.
 func (msgs Messages) DockBadge() string {
 	return Catalog.Format(msgs.locale, "dockBadge", nil)
@@ -2854,25 +2854,25 @@ func (msgs Messages) WhileWorking() string {
 	return Catalog.Format(msgs.locale, "whileWorking", nil)
 }
 
-// PreventSleep says "运行时阻止系统休眠"
+// PreventSleep says "运行中阻止电脑睡眠"
 // in the language the app shows.
 func PreventSleep() string {
 	return i18n.Say(func(l string) string { return In(l).PreventSleep() })
 }
 
-// PreventSleep says "运行时阻止系统休眠"
+// PreventSleep says "运行中阻止电脑睡眠"
 // in the language of msgs.
 func (msgs Messages) PreventSleep() string {
 	return Catalog.Format(msgs.locale, "preventSleep", nil)
 }
 
-// PromptSuggestions says "回复后建议下一步提问"
+// PromptSuggestions says "输入建议"
 // in the language the app shows.
 func PromptSuggestions() string {
 	return i18n.Say(func(l string) string { return In(l).PromptSuggestions() })
 }
 
-// PromptSuggestions says "回复后建议下一步提问"
+// PromptSuggestions says "输入建议"
 // in the language of msgs.
 func (msgs Messages) PromptSuggestions() string {
 	return Catalog.Format(msgs.locale, "promptSuggestions", nil)
@@ -3982,13 +3982,13 @@ func (msgs Messages) HideSidebar() string {
 	return Catalog.Format(msgs.locale, "hideSidebar", nil)
 }
 
-// PalettePlaceholder says "搜索会话、操作和消息"
+// PalettePlaceholder says "搜索会话，或输入命令"
 // in the language the app shows.
 func PalettePlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).PalettePlaceholder() })
 }
 
-// PalettePlaceholder says "搜索会话、操作和消息"
+// PalettePlaceholder says "搜索会话，或输入命令"
 // in the language of msgs.
 func (msgs Messages) PalettePlaceholder() string {
 	return Catalog.Format(msgs.locale, "palettePlaceholder", nil)
@@ -4390,13 +4390,13 @@ func (msgs Messages) ReturnKey() string {
 	return Catalog.Format(msgs.locale, "returnKey", nil)
 }
 
-// QueueIt says "加入队列"
+// QueueIt says "排队"
 // in the language the app shows.
 func QueueIt() string {
 	return i18n.Say(func(l string) string { return In(l).QueueIt() })
 }
 
-// QueueIt says "加入队列"
+// QueueIt says "排队"
 // in the language of msgs.
 func (msgs Messages) QueueIt() string {
 	return Catalog.Format(msgs.locale, "queueIt", nil)
@@ -4438,25 +4438,25 @@ func (msgs Messages) CmdReturnQueues() string {
 	return Catalog.Format(msgs.locale, "cmdReturnQueues", nil)
 }
 
-// NotifyWhen says "什么时候通知"
+// NotifyWhen says "何时通知"
 // in the language the app shows.
 func NotifyWhen() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyWhen() })
 }
 
-// NotifyWhen says "什么时候通知"
+// NotifyWhen says "何时通知"
 // in the language of msgs.
 func (msgs Messages) NotifyWhen() string {
 	return Catalog.Format(msgs.locale, "notifyWhen", nil)
 }
 
-// NotifyInBackground says "后台时"
+// NotifyInBackground says "只在 Versta 在后台时"
 // in the language the app shows.
 func NotifyInBackground() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyInBackground() })
 }
 
-// NotifyInBackground says "后台时"
+// NotifyInBackground says "只在 Versta 在后台时"
 // in the language of msgs.
 func (msgs Messages) NotifyInBackground() string {
 	return Catalog.Format(msgs.locale, "notifyInBackground", nil)
@@ -7498,13 +7498,13 @@ func (msgs Messages) AutomationFailed(error string) string {
 	return Catalog.Format(msgs.locale, "automationFailed", map[string]any{"error": error})
 }
 
-// ReduceMotion says "减弱动态效果"
+// ReduceMotion says "减少动态效果"
 // in the language the app shows.
 func ReduceMotion() string {
 	return i18n.Say(func(l string) string { return In(l).ReduceMotion() })
 }
 
-// ReduceMotion says "减弱动态效果"
+// ReduceMotion says "减少动态效果"
 // in the language of msgs.
 func (msgs Messages) ReduceMotion() string {
 	return Catalog.Format(msgs.locale, "reduceMotion", nil)
@@ -9406,16 +9406,172 @@ func (msgs Messages) Accessibility() string {
 	return Catalog.Format(msgs.locale, "accessibility", nil)
 }
 
-// LookFoot says "「减少动态效果」默认跟随 macOS 辅助功能设置。"
+// LookFoot says "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。"
 // in the language the app shows.
 func LookFoot() string {
 	return i18n.Say(func(l string) string { return In(l).LookFoot() })
 }
 
-// LookFoot says "「减少动态效果」默认跟随 macOS 辅助功能设置。"
+// LookFoot says "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。"
 // in the language of msgs.
 func (msgs Messages) LookFoot() string {
 	return Catalog.Format(msgs.locale, "lookFoot", nil)
+}
+
+// GlassEffect says "玻璃效果"
+// in the language the app shows.
+func GlassEffect() string {
+	return i18n.Say(func(l string) string { return In(l).GlassEffect() })
+}
+
+// GlassEffect says "玻璃效果"
+// in the language of msgs.
+func (msgs Messages) GlassEffect() string {
+	return Catalog.Format(msgs.locale, "glassEffect", nil)
+}
+
+// GlassNote says "「通透」更能看到背后的内容，「着色」更好读"
+// in the language the app shows.
+func GlassNote() string {
+	return i18n.Say(func(l string) string { return In(l).GlassNote() })
+}
+
+// GlassNote says "「通透」更能看到背后的内容，「着色」更好读"
+// in the language of msgs.
+func (msgs Messages) GlassNote() string {
+	return Catalog.Format(msgs.locale, "glassNote", nil)
+}
+
+// GlassClear says "通透"
+// in the language the app shows.
+func GlassClear() string {
+	return i18n.Say(func(l string) string { return In(l).GlassClear() })
+}
+
+// GlassClear says "通透"
+// in the language of msgs.
+func (msgs Messages) GlassClear() string {
+	return Catalog.Format(msgs.locale, "glassClear", nil)
+}
+
+// GlassTinted says "着色"
+// in the language the app shows.
+func GlassTinted() string {
+	return i18n.Say(func(l string) string { return In(l).GlassTinted() })
+}
+
+// GlassTinted says "着色"
+// in the language of msgs.
+func (msgs Messages) GlassTinted() string {
+	return Catalog.Format(msgs.locale, "glassTinted", nil)
+}
+
+// ColorsHead says "颜色"
+// in the language the app shows.
+func ColorsHead() string {
+	return i18n.Say(func(l string) string { return In(l).ColorsHead() })
+}
+
+// ColorsHead says "颜色"
+// in the language of msgs.
+func (msgs Messages) ColorsHead() string {
+	return Catalog.Format(msgs.locale, "colorsHead", nil)
+}
+
+// AccentColor says "强调色"
+// in the language the app shows.
+func AccentColor() string {
+	return i18n.Say(func(l string) string { return In(l).AccentColor() })
+}
+
+// AccentColor says "强调色"
+// in the language of msgs.
+func (msgs Messages) AccentColor() string {
+	return Catalog.Format(msgs.locale, "accentColor", nil)
+}
+
+// AccentDefault says "蓝色"
+// in the language the app shows.
+func AccentDefault() string {
+	return i18n.Say(func(l string) string { return In(l).AccentDefault() })
+}
+
+// AccentDefault says "蓝色"
+// in the language of msgs.
+func (msgs Messages) AccentDefault() string {
+	return Catalog.Format(msgs.locale, "accentDefault", nil)
+}
+
+// AccentViolet says "紫色"
+// in the language the app shows.
+func AccentViolet() string {
+	return i18n.Say(func(l string) string { return In(l).AccentViolet() })
+}
+
+// AccentViolet says "紫色"
+// in the language of msgs.
+func (msgs Messages) AccentViolet() string {
+	return Catalog.Format(msgs.locale, "accentViolet", nil)
+}
+
+// AccentRose says "玫红"
+// in the language the app shows.
+func AccentRose() string {
+	return i18n.Say(func(l string) string { return In(l).AccentRose() })
+}
+
+// AccentRose says "玫红"
+// in the language of msgs.
+func (msgs Messages) AccentRose() string {
+	return Catalog.Format(msgs.locale, "accentRose", nil)
+}
+
+// AccentAmber says "琥珀"
+// in the language the app shows.
+func AccentAmber() string {
+	return i18n.Say(func(l string) string { return In(l).AccentAmber() })
+}
+
+// AccentAmber says "琥珀"
+// in the language of msgs.
+func (msgs Messages) AccentAmber() string {
+	return Catalog.Format(msgs.locale, "accentAmber", nil)
+}
+
+// AccentGreen says "绿色"
+// in the language the app shows.
+func AccentGreen() string {
+	return i18n.Say(func(l string) string { return In(l).AccentGreen() })
+}
+
+// AccentGreen says "绿色"
+// in the language of msgs.
+func (msgs Messages) AccentGreen() string {
+	return Catalog.Format(msgs.locale, "accentGreen", nil)
+}
+
+// AccentGraphite says "石墨"
+// in the language the app shows.
+func AccentGraphite() string {
+	return i18n.Say(func(l string) string { return In(l).AccentGraphite() })
+}
+
+// AccentGraphite says "石墨"
+// in the language of msgs.
+func (msgs Messages) AccentGraphite() string {
+	return Catalog.Format(msgs.locale, "accentGraphite", nil)
+}
+
+// ReduceTransparency says "降低透明度"
+// in the language the app shows.
+func ReduceTransparency() string {
+	return i18n.Say(func(l string) string { return In(l).ReduceTransparency() })
+}
+
+// ReduceTransparency says "降低透明度"
+// in the language of msgs.
+func (msgs Messages) ReduceTransparency() string {
+	return Catalog.Format(msgs.locale, "reduceTransparency", nil)
 }
 
 // NoServers says "还没有 MCP 服务器。"
@@ -9572,6 +9728,18 @@ func SeparateWorktree() string {
 // in the language of msgs.
 func (msgs Messages) SeparateWorktree() string {
 	return Catalog.Format(msgs.locale, "separateWorktree", nil)
+}
+
+// FilesWithChanges says "{count} 个文件有改动"
+// in the language the app shows.
+func FilesWithChanges(count int) string {
+	return i18n.Say(func(l string) string { return In(l).FilesWithChanges(count) })
+}
+
+// FilesWithChanges says "{count} 个文件有改动"
+// in the language of msgs.
+func (msgs Messages) FilesWithChanges(count int) string {
+	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
 // WorktreeNote says "在新的 git 工作树里做，不动当前目录"

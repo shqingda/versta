@@ -215,6 +215,14 @@ function Look({ s }: { s: SettingsView }) {
     { id: "light", name: t.themeLight(), pv: ["lt"] },
     { id: "dark", name: t.themeDark(), pv: ["dk"] },
   ];
+  const accentNames: Record<string, () => string> = {
+    "": t.accentDefault,
+    violet: t.accentViolet,
+    rose: t.accentRose,
+    amber: t.accentAmber,
+    green: t.accentGreen,
+    graphite: t.accentGraphite,
+  };
   return (
     <>
       <Group>
@@ -223,13 +231,40 @@ function Look({ s }: { s: SettingsView }) {
             <button key={th.id} className="th" role="radio" aria-checked={s.theme === th.id} onClick={() => save({ theme: th.id })}>
               <div className="pv">
                 {th.pv.map((c) => (
-                  <span key={c} className={c} />
+                  <ThemePreview key={c} kind={c} />
                 ))}
               </div>
               {th.name}
             </button>
           ))}
         </div>
+        <Row title={t.glassEffect()} sub={t.glassNote()}>
+          <Segmented
+            value={s.glass}
+            options={[
+              { id: "", name: t.glassClear() },
+              { id: "tinted", name: t.glassTinted() },
+            ]}
+            onChange={(glass) => save({ glass })}
+          />
+        </Row>
+      </Group>
+      <Group head={t.colorsHead()}>
+        <Row title={t.accentColor()}>
+          <div className="accents" role="radiogroup" aria-label={t.accentColor()}>
+            {s.accents.map((a) => (
+              <button
+                key={a}
+                role="radio"
+                aria-checked={s.accent === a}
+                aria-label={accentNames[a]?.() ?? a}
+                title={accentNames[a]?.() ?? a}
+                style={{ background: `var(--accent-${a || "blue"})` }}
+                onClick={() => save({ accent: a })}
+              />
+            ))}
+          </div>
+        </Row>
       </Group>
       <Group head={t.accessibility()} foot={t.lookFoot()}>
         <Row title={t.textSize()}>
@@ -243,11 +278,32 @@ function Look({ s }: { s: SettingsView }) {
             onChange={(textSize) => save({ textSize })}
           />
         </Row>
+        <Row title={t.reduceTransparency()}>
+          <Toggle on={s.reduceTransparency} label={t.reduceTransparency()} onChange={(reduceTransparency) => save({ reduceTransparency })} />
+        </Row>
         <Row title={t.reduceMotion()}>
           <Toggle on={s.reduceMotion} label={t.reduceMotion()} onChange={(reduceMotion) => save({ reduceMotion })} />
         </Row>
       </Group>
     </>
+  );
+}
+
+/** ThemePreview is a little window in the light ("lt") or dark ("dk") look: a sidebar and a page, with lines for text. */
+function ThemePreview({ kind }: { kind: string }) {
+  return (
+    <span className={kind}>
+      <span className="ps">
+        <i className="ac" style={{ width: "80%" }} />
+        <i style={{ width: "60%" }} />
+        <i style={{ width: "70%" }} />
+      </span>
+      <span className="pm">
+        <i className="ac" style={{ width: "45%" }} />
+        <i style={{ width: "80%", alignSelf: "flex-start" }} />
+        <i style={{ width: "60%", alignSelf: "flex-start" }} />
+      </span>
+    </span>
   );
 }
 

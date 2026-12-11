@@ -252,7 +252,7 @@ export interface Messages {
    */
   ruleOutside(): string;
   /**
-   * `写下意见，⏎ 拒绝这一步并告诉它为什么`
+   * `或者直接告诉它别的做法…`
    */
   composerDenyPlaceholder(): string;
   /**
@@ -260,7 +260,7 @@ export interface Messages {
    */
   alwaysAllowed(): string;
   /**
-   * `还没有。审批时点「总是允许」会存在这里。`
+   * `还没有。`
    */
   noRules(): string;
   /**
@@ -416,11 +416,11 @@ export interface Messages {
    */
   composerPlaceholder(): string;
   /**
-   * `运行中：⏎ 排队，⌘⏎ 插话`
+   * `排队一条消息，⌘⏎ 立即插入`
    */
   composerQueuePlaceholder(): string;
   /**
-   * `回答上面的问题，回车发送`
+   * `或者用自己的话回答…`
    */
   composerAnswerPlaceholder(): string;
   /**
@@ -828,19 +828,19 @@ export interface Messages {
    */
   notifications(): string;
   /**
-   * `需要确认`
+   * `等你允许或回答时`
    */
   notifyWaitSetting(): string;
   /**
-   * `完成`
+   * `做完时`
    */
   notifyDoneSetting(): string;
   /**
-   * `出错`
+   * `出错时`
    */
   notifyFailSetting(): string;
   /**
-   * `在程序坞图标上显示数字`
+   * `Dock 图标显示待处理数`
    */
   dockBadge(): string;
   /**
@@ -944,11 +944,11 @@ export interface Messages {
    */
   whileWorking(): string;
   /**
-   * `运行时阻止系统休眠`
+   * `运行中阻止电脑睡眠`
    */
   preventSleep(): string;
   /**
-   * `回复后建议下一步提问`
+   * `输入建议`
    */
   promptSuggestions(): string;
   /**
@@ -1320,7 +1320,7 @@ export interface Messages {
    */
   hideSidebar(): string;
   /**
-   * `搜索会话、操作和消息`
+   * `搜索会话，或输入命令`
    */
   palettePlaceholder(): string;
   /**
@@ -1456,7 +1456,7 @@ export interface Messages {
    */
   returnKey(): string;
   /**
-   * `加入队列`
+   * `排队`
    */
   queueIt(): string;
   /**
@@ -1472,11 +1472,11 @@ export interface Messages {
    */
   cmdReturnQueues(): string;
   /**
-   * `什么时候通知`
+   * `何时通知`
    */
   notifyWhen(): string;
   /**
-   * `后台时`
+   * `只在 Versta 在后台时`
    */
   notifyInBackground(): string;
   /**
@@ -2492,7 +2492,7 @@ export interface Messages {
    */
   automationFailed(error: string): string;
   /**
-   * `减弱动态效果`
+   * `减少动态效果`
    */
   reduceMotion(): string;
   /**
@@ -3128,9 +3128,61 @@ export interface Messages {
    */
   accessibility(): string;
   /**
-   * `「减少动态效果」默认跟随 macOS 辅助功能设置。`
+   * `「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。`
    */
   lookFoot(): string;
+  /**
+   * `玻璃效果`
+   */
+  glassEffect(): string;
+  /**
+   * `「通透」更能看到背后的内容，「着色」更好读`
+   */
+  glassNote(): string;
+  /**
+   * `通透`
+   */
+  glassClear(): string;
+  /**
+   * `着色`
+   */
+  glassTinted(): string;
+  /**
+   * `颜色`
+   */
+  colorsHead(): string;
+  /**
+   * `强调色`
+   */
+  accentColor(): string;
+  /**
+   * `蓝色`
+   */
+  accentDefault(): string;
+  /**
+   * `紫色`
+   */
+  accentViolet(): string;
+  /**
+   * `玫红`
+   */
+  accentRose(): string;
+  /**
+   * `琥珀`
+   */
+  accentAmber(): string;
+  /**
+   * `绿色`
+   */
+  accentGreen(): string;
+  /**
+   * `石墨`
+   */
+  accentGraphite(): string;
+  /**
+   * `降低透明度`
+   */
+  reduceTransparency(): string;
   /**
    * `还没有 MCP 服务器。`
    */
@@ -3183,6 +3235,10 @@ export interface Messages {
    * `独立工作树`
    */
   separateWorktree(): string;
+  /**
+   * `{count} 个文件有改动`
+   */
+  filesWithChanges(count: number): string;
   /**
    * `在新的 git 工作树里做，不动当前目录`
    */
@@ -4011,6 +4067,19 @@ const catalog = createCatalog<Messages>({
     "modeFullWarn": [],
     "accessibility": [],
     "lookFoot": [],
+    "glassEffect": [],
+    "glassNote": [],
+    "glassClear": [],
+    "glassTinted": [],
+    "colorsHead": [],
+    "accentColor": [],
+    "accentDefault": [],
+    "accentViolet": [],
+    "accentRose": [],
+    "accentAmber": [],
+    "accentGreen": [],
+    "accentGraphite": [],
+    "reduceTransparency": [],
     "noServers": [],
     "noSkills": [],
     "openSettings": [],
@@ -4024,6 +4093,7 @@ const catalog = createCatalog<Messages>({
     "startAgents": [],
     "startAgentsDetail": [],
     "separateWorktree": [],
+    "filesWithChanges": ["count"],
     "worktreeNote": [],
     "otherFolder": [],
     "commitMessageRequired": [],
@@ -4098,9 +4168,9 @@ const catalog = createCatalog<Messages>({
       "ruleCommands": "以 {prefix} 开头的命令",
       "ruleTool": "所有「{tool}」",
       "ruleOutside": "（沙箱外）",
-      "composerDenyPlaceholder": "写下意见，⏎ 拒绝这一步并告诉它为什么",
+      "composerDenyPlaceholder": "或者直接告诉它别的做法…",
       "alwaysAllowed": "总是允许的",
-      "noRules": "还没有。审批时点「总是允许」会存在这里。",
+      "noRules": "还没有。",
       "removeRule": "移除 {what}",
       "skip": "跳过",
       "enable": "启用",
@@ -4139,8 +4209,8 @@ const catalog = createCatalog<Messages>({
       "effortHigh": "高",
       "effortXhigh": "极高",
       "composerPlaceholder": "描述任务，@ 引用文件，/ 运行命令",
-      "composerQueuePlaceholder": "运行中：⏎ 排队，⌘⏎ 插话",
-      "composerAnswerPlaceholder": "回答上面的问题，回车发送",
+      "composerQueuePlaceholder": "排队一条消息，⌘⏎ 立即插入",
+      "composerAnswerPlaceholder": "或者用自己的话回答…",
       "noImageSupport": "当前模型看不了图片，换一个再发",
       "local": "本机",
       "localSub": "直接在当前文件夹中运行",
@@ -4242,10 +4312,10 @@ const catalog = createCatalog<Messages>({
       "themeLight": "浅色",
       "themeDark": "深色",
       "notifications": "通知",
-      "notifyWaitSetting": "需要确认",
-      "notifyDoneSetting": "完成",
-      "notifyFailSetting": "出错",
-      "dockBadge": "在程序坞图标上显示数字",
+      "notifyWaitSetting": "等你允许或回答时",
+      "notifyDoneSetting": "做完时",
+      "notifyFailSetting": "出错时",
+      "dockBadge": "Dock 图标显示待处理数",
       "addAccount": "添加账号…",
       "accountOptions": "{name} 选项",
       "signOut": "退出登录",
@@ -4271,8 +4341,8 @@ const catalog = createCatalog<Messages>({
       "toggleSidebar": "显示或隐藏边栏",
       "approvals": "审批",
       "whileWorking": "工作时",
-      "preventSleep": "运行时阻止系统休眠",
-      "promptSuggestions": "回复后建议下一步提问",
+      "preventSleep": "运行中阻止电脑睡眠",
+      "promptSuggestions": "输入建议",
       "acceptSuggestion": "按 Tab 接受建议",
       "regenerateTitle": "重新生成标题",
       "regenerateTitleNote": "根据对话内容重新生成会话标题",
@@ -4365,7 +4435,7 @@ const catalog = createCatalog<Messages>({
       "settingsMcpLede": "Versta 能用的技能和 MCP 服务器。",
       "toggleSidebarMenu": "显示或隐藏边栏",
       "hideSidebar": "隐藏边栏",
-      "palettePlaceholder": "搜索会话、操作和消息",
+      "palettePlaceholder": "搜索会话，或输入命令",
       "paletteNoMatches": "没有匹配的会话、操作或消息",
       "noOpenSession": "没有打开的会话",
       "notGitRepo": "这个文件夹不在 git 仓库里",
@@ -4399,12 +4469,12 @@ const catalog = createCatalog<Messages>({
       "settingsAbout": "关于",
       "settingsAboutWords": "关于 版本 构建 提交",
       "returnKey": "按回车",
-      "queueIt": "加入队列",
+      "queueIt": "排队",
       "sendRightAway": "立即发送",
       "cmdReturnSteers": "⌘回车 立即发送。",
       "cmdReturnQueues": "⌘回车 加入队列。",
-      "notifyWhen": "什么时候通知",
-      "notifyInBackground": "后台时",
+      "notifyWhen": "何时通知",
+      "notifyInBackground": "只在 Versta 在后台时",
       "notifyAlways": "总是",
       "notifyNever": "从不",
       "textSize": "文字大小",
@@ -4658,7 +4728,7 @@ const catalog = createCatalog<Messages>({
       "quotaResetsIn": "{time}后重置",
       "automationDone": "定时任务已完成",
       "automationFailed": "定时任务失败：{error}",
-      "reduceMotion": "减弱动态效果",
+      "reduceMotion": "减少动态效果",
       "reduceMotionNote": "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。",
       "scrollToBottom": "回到底部",
       "dropToAttach": "松开以添加附件",
@@ -4817,7 +4887,20 @@ const catalog = createCatalog<Messages>({
       "modeFoot": "单个会话可以在输入框下方的权限菜单里临时切换。",
       "modeFullWarn": "所有操作均无需确认。只在你信任的项目里用",
       "accessibility": "辅助功能",
-      "lookFoot": "「减少动态效果」默认跟随 macOS 辅助功能设置。",
+      "lookFoot": "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。",
+      "glassEffect": "玻璃效果",
+      "glassNote": "「通透」更能看到背后的内容，「着色」更好读",
+      "glassClear": "通透",
+      "glassTinted": "着色",
+      "colorsHead": "颜色",
+      "accentColor": "强调色",
+      "accentDefault": "蓝色",
+      "accentViolet": "紫色",
+      "accentRose": "玫红",
+      "accentAmber": "琥珀",
+      "accentGreen": "绿色",
+      "accentGraphite": "石墨",
+      "reduceTransparency": "降低透明度",
       "noServers": "还没有 MCP 服务器。",
       "noSkills": "还没有技能。",
       "openSettings": "设置…",
@@ -4831,6 +4914,7 @@ const catalog = createCatalog<Messages>({
       "startAgents": "写一份项目说明",
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
+      "filesWithChanges": "{count} 个文件有改动",
       "worktreeNote": "在新的 git 工作树里做，不动当前目录",
       "otherFolder": "其他文件夹…",
       "commitMessageRequired": "先写提交说明",
@@ -5205,7 +5289,7 @@ const catalog = createCatalog<Messages>({
       "settingsAbout": "About",
       "settingsAboutWords": "about version build commit",
       "returnKey": "Return key",
-      "queueIt": "Queue message",
+      "queueIt": "Queue",
       "sendRightAway": "Send right away",
       "cmdReturnSteers": "⌘Return sends right away.",
       "cmdReturnQueues": "⌘Return queues the message.",
@@ -5623,7 +5707,20 @@ const catalog = createCatalog<Messages>({
       "modeFoot": "A session can switch for itself in the menu under the composer.",
       "modeFullWarn": "Nothing asks first. Use it only in projects you trust",
       "accessibility": "Accessibility",
-      "lookFoot": "Reduce Motion follows macOS Accessibility unless set here.",
+      "lookFoot": "Reduce Transparency and Reduce Motion follow macOS Accessibility unless set here.",
+      "glassEffect": "Glass",
+      "glassNote": "Clear shows more of what is behind; Tinted is easier to read",
+      "glassClear": "Clear",
+      "glassTinted": "Tinted",
+      "colorsHead": "Color",
+      "accentColor": "Accent Color",
+      "accentDefault": "Blue",
+      "accentViolet": "Purple",
+      "accentRose": "Rose",
+      "accentAmber": "Amber",
+      "accentGreen": "Green",
+      "accentGraphite": "Graphite",
+      "reduceTransparency": "Reduce Transparency",
       "noServers": "No MCP servers yet.",
       "noSkills": "No skills yet.",
       "openSettings": "Settings…",
@@ -5637,6 +5734,7 @@ const catalog = createCatalog<Messages>({
       "startAgents": "Write a project guide",
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
+      "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
       "worktreeNote": "Work in a new git worktree, leaving this folder as it is",
       "otherFolder": "Other Folder…",
       "commitMessageRequired": "Write a commit message first",

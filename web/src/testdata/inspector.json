@@ -1,0 +1,274 @@
+{
+ "rev": 9,
+ "app": {
+  "connection": "ready",
+  "cwd": "/work/calc",
+  "project": "calc",
+  "waiting": 0
+ },
+ "current": {
+  "id": "b68b50e597447f3cb378bb7a",
+  "title": "mark it done",
+  "project": "calc",
+  "cwd": "/work/calc",
+  "state": "idle",
+  "subtitle": "calc",
+  "model": "script",
+  "mode": "full",
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "context": 0,
+  "changes": {
+   "files": 1,
+   "added": 1,
+   "removed": 1
+  },
+  "editor": "用 VS Code 打开"
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "b68b50e597447f3cb378bb7a",
+  "placeholder": "继续追问",
+  "canSend": true,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "compact",
+    "description": "压缩上下文：把之前的对话总结成摘要"
+   },
+   {
+    "name": "fork",
+    "description": "从当前对话复制出一个新会话继续"
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "undo",
+    "description": "全部撤销 · 改了 1 个文件"
+   },
+   {
+    "name": "retitle",
+    "description": "根据对话内容重新生成会话标题"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   }
+  ]
+ },
+ "sessions": [
+  {
+   "id": "b68b50e597447f3cb378bb7a",
+   "title": "mark it done",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "idle",
+   "group": "recent",
+   "selected": true,
+   "ago": "刚刚"
+  }
+ ],
+ "projects": [
+  {
+   "name": "calc",
+   "cwd": "/work/calc",
+   "sessions": 1
+  }
+ ],
+ "items": [
+  {
+   "id": "e1",
+   "kind": "user_message",
+   "text": "mark it done",
+   "turnSeq": 3
+  },
+  {
+   "id": "work:2",
+   "kind": "fold",
+   "text": "工作了 1 秒",
+   "detail": "1 个文件",
+   "turnSeq": 3
+  },
+  {
+   "id": "t:c1",
+   "kind": "tool_call",
+   "parent": "work:2",
+   "tool": {
+    "toolCallId": "c1",
+    "name": "write_file",
+    "kind": "edit",
+    "status": "completed",
+    "title": "写入",
+    "target": "notes.txt",
+    "result": "+1 −0",
+    "content": [
+     {
+      "type": "diff",
+      "diff": {
+       "path": "notes.txt",
+       "operation": "add",
+       "added": 1,
+       "removed": 0,
+       "hunks": [
+        {
+         "header": "@@ -0,0 +1,1 @@",
+         "lines": [
+          {
+           "kind": "add",
+           "new": 1,
+           "text": "done: ship"
+          }
+         ]
+        }
+       ],
+       "note": "新写入"
+      }
+     }
+    ],
+    "locations": [
+     {
+      "path": "notes.txt"
+     }
+    ]
+   }
+  },
+  {
+   "id": "e3",
+   "kind": "agent_message",
+   "text": "Done."
+  },
+  {
+   "id": "acts:3",
+   "kind": "turn_actions",
+   "text": "Done.",
+   "detail": "00:02",
+   "turnSeq": 3
+  },
+  {
+   "id": "sum:3",
+   "kind": "turn_summary",
+   "turnSeq": 3,
+   "summary": {
+    "files": 1,
+    "added": 1,
+    "removed": 1,
+    "text": "1 个文件有改动",
+    "paths": "notes.txt",
+    "took": "1 秒"
+   }
+  }
+ ],
+ "permissions": [],
+ "inspector": {
+  "scope": "session",
+  "files": 1,
+  "added": 1,
+  "removed": 1,
+  "canRevert": true
+ },
+ "changes": [
+  {
+   "id": "t:3:/work/calc/notes.txt",
+   "path": "notes.txt",
+   "abs": "/work/calc/notes.txt",
+   "added": 1,
+   "removed": 1,
+   "turnSeq": 3,
+   "diff": {
+    "path": "notes.txt",
+    "operation": "modify",
+    "added": 1,
+    "removed": 1,
+    "hunks": [
+     {
+      "header": "@@ -1,1 +1,1 @@",
+      "lines": [
+       {
+        "kind": "del",
+        "old": 1,
+        "text": "todo: ship"
+       },
+       {
+        "kind": "add",
+        "new": 1,
+        "text": "done: ship"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": null
+}

@@ -24,8 +24,9 @@ type PaletteRow struct {
 	// ID is what RunPalette takes: "s:<session>" or "c:<command>".
 	ID      string `json:"id"`
 	Section string `json:"section"`
-	// Icon names the row's kind for the page: "next", "session",
-	// "message" or "command".
+	// Icon names the row's icon for the page: "next", "session",
+	// "message", or a command's ("new", "panel", "shield", "fork",
+	// "sparkles", "archive", "folder").
 	Icon   string `json:"icon"`
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
@@ -43,9 +44,11 @@ type palette struct {
 // carries out ("folder" asks for a folder).
 type paletteCommand struct {
 	id, shortcut string
-	name         func() string
-	when         func(s *Store) bool
-	run          func(s *Store) ([]proto.Command, error)
+	// icon names the row's icon for the page.
+	icon string
+	name func() string
+	when func(s *Store) bool
+	run  func(s *Store) ([]proto.Command, error)
 }
 
 func hasSession(s *Store) bool { return s.c.Current != nil }
@@ -64,20 +67,20 @@ func modeName(name func() string) func() string {
 }
 
 var paletteCommands = []paletteCommand{
-	{id: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
-	{id: "inspector", shortcut: "⌥⌘I", name: locales.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "new", icon: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
+	{id: "inspector", icon: "panel", shortcut: "⌥⌘I", name: locales.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
-	{id: "mode:ask", name: modeName(locales.ModeAsk), when: hasSession, run: setMode("ask")},
-	{id: "mode:auto", name: modeName(locales.ModeAuto), when: hasSession, run: setMode("auto")},
-	{id: "mode:full", name: modeName(locales.ModeFull), when: hasSession, run: setMode("full")},
-	{id: "fork", name: locales.ForkSession, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
-	{id: "retitle", name: locales.RegenerateTitle, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
-	{id: "archived", name: locales.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
+	{id: "mode:ask", icon: "shield", name: modeName(locales.ModeAsk), when: hasSession, run: setMode("ask")},
+	{id: "mode:auto", icon: "shield", name: modeName(locales.ModeAuto), when: hasSession, run: setMode("auto")},
+	{id: "mode:full", icon: "shield", name: modeName(locales.ModeFull), when: hasSession, run: setMode("full")},
+	{id: "fork", icon: "fork", name: locales.ForkSession, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
+	{id: "retitle", icon: "sparkles", name: locales.RegenerateTitle, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
+	{id: "archived", icon: "archive", name: locales.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
 		s.showArchived = !s.showArchived
 		return nil, nil
 	}},
-	{id: "folder", name: locales.AddProject},
+	{id: "folder", icon: "folder", name: locales.AddProject},
 }
 
 // paletteView lists what matches the query: with none, the next session
@@ -134,7 +137,7 @@ func (s *Store) paletteView() *PaletteView {
 		if cmd.when != nil && !cmd.when(s) || !match(cmd.name()) {
 			continue
 		}
-		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: "command", Title: cmd.name(), Right: cmd.shortcut})
+		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name(), Right: cmd.shortcut})
 	}
 	return v
 }

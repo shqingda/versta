@@ -142,6 +142,8 @@ type harness struct {
 
 func start(t *testing.T, dir string, script *llm.Script) *harness {
 	t.Helper()
+	// Every Mac the tests run on has VS Code and nothing else.
+	hasApp = func(app string) bool { return app == "Visual Studio Code" }
 	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -239,6 +241,9 @@ func TestSessionThroughTheView(t *testing.T) {
 	if v.Current.State != StateRequiresAction {
 		t.Errorf("state %s", v.Current.State)
 	}
+	if v.Current.Since < began.Add(-time.Second).UnixMilli() {
+		t.Errorf("the running turn began at %d", v.Current.Since)
+	}
 	if itemByID(v, "t:c2") != nil {
 		t.Error("the step waiting on the request shows as a row too")
 	}
@@ -259,6 +264,9 @@ func TestSessionThroughTheView(t *testing.T) {
 	v = h.until("the turn's end", func(v View) bool {
 		return v.Current.State == StateIdle && len(v.Permissions) == 0 && slicesHas(v.Items, func(it Item) bool { return it.Kind == ItemAgentMessage && it.Text == reply && !it.Streaming })
 	})
+	if v.Current.Since != 0 {
+		t.Errorf("an idle session counts from %d", v.Current.Since)
+	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "notes.txt")); string(b) != "done: ship\n" {
 		t.Errorf("%q", b)
 	}
@@ -276,7 +284,7 @@ func TestSessionThroughTheView(t *testing.T) {
 	if w == nil || w.Parent != fold.ID || w.Tool.Status != ToolCompleted || len(w.Tool.Content) != 1 || w.Tool.Content[0].Diff == nil {
 		t.Errorf("write row %+v", w)
 	}
-	if last := v.Items[len(v.Items)-1]; last.Kind != ItemAgentMessage && last.Kind != ItemTurnSummary {
+	if last := v.Items[len(v.Items)-1]; last.Kind != ItemAgentMessage && last.Kind != ItemTurnActions && last.Kind != ItemTurnSummary {
 		t.Errorf("last item %+v", last)
 	}
 
@@ -339,6 +347,28 @@ func TestInspector(t *testing.T) {
 	v = h.until("the changed file with its diff", func(v View) bool {
 		return v.Inspector != nil && len(v.Changes) == 1 && v.Changes[0].Diff != nil
 	})
+	writeView(t, "inspector", v)
+	// The turn ends with its reply, the row under it, and what it changed.
+	n := len(v.Items)
+	acts, sum := v.Items[n-2], v.Items[n-1]
+	if acts.Kind != ItemTurnActions || acts.Text != "Done." || acts.TurnSeq == 0 {
+		t.Errorf("acts %+v", acts)
+	}
+	if sum.Kind != ItemTurnSummary || sum.Summary.Paths != "notes.txt" || sum.Summary.Files != 1 {
+		t.Errorf("summary %+v", sum.Summary)
+	}
+	if md := h.v.SessionMarkdown(); !strings.Contains(md, "## User\n\nmark it done") || !strings.Contains(md, "## Assistant\n\nDone.") {
+		t.Errorf("markdown %q", md)
+	}
+	var names []string
+	h.v.s.call(func() {
+		for _, c := range h.v.s.commands() {
+			names = append(names, c.Name)
+		}
+	})
+	if strings.Join(names[:4], " ") != "review init compact fork" {
+		t.Errorf("the / menu begins %v", names)
+	}
 	f := v.Changes[0]
 	if f.Path != "notes.txt" || f.Added != 1 || f.Removed != 1 || f.Diff.Added != 1 || v.Inspector.Files != 1 || !v.Inspector.CanRevert {
 		t.Fatalf("%+v %+v", f, v.Inspector)
@@ -359,6 +389,7 @@ func TestInspector(t *testing.T) {
 	if err := h.v.ShowPalette(true); err != nil {
 		t.Fatal(err)
 	}
+	writeView(t, "palette", h.until("the palette", func(v View) bool { return v.Palette != nil && len(v.Palette.Rows) > 0 }))
 	if err := h.v.SearchPalette("MARK"); err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +397,7 @@ func TestInspector(t *testing.T) {
 		return v.Palette != nil && len(v.Palette.Rows) > 0 && v.Palette.Rows[0].ID == "s:"+id
 	})
 	for _, r := range v.Palette.Rows {
-		if r.Icon == "command" {
+		if strings.HasPrefix(r.ID, "c:") {
 			t.Errorf("a command matched %q: %+v", "MARK", r)
 		}
 	}
@@ -433,14 +464,33 @@ func TestSettings(t *testing.T) {
 	if !v.Settings.NotifyDone || v.Settings.ReduceMotion || len(v.Settings.Efforts) == 0 {
 		t.Fatalf("%+v", v.Settings)
 	}
-	off, on, full, size := false, true, "full", "large"
-	if err := h.v.UpdateSettings(SettingsPatch{NotifyDone: &off, ReduceMotion: &on, Mode: &full, TextSize: &size}); err != nil {
+	off, on, full, size, violet, tinted := false, true, "full", "large", "violet", "tinted"
+	if err := h.v.UpdateSettings(SettingsPatch{NotifyDone: &off, ReduceMotion: &on, Mode: &full, TextSize: &size,
+		Accent: &violet, Glass: &tinted, ReduceTransparency: &on}); err != nil {
 		t.Fatal(err)
 	}
 	v = h.until("saved", func(v View) bool { return v.Settings != nil && !v.Settings.NotifyDone && v.Settings.ReduceMotion })
 	if v.Settings.Mode != "full" || !v.App.ReduceMotion || v.App.TextSize != "large" || !v.Settings.NotifyWait {
 		t.Fatalf("%+v %+v", v.Settings, v.App)
 	}
+	if v.App.Accent != "violet" || v.App.Glass != "tinted" || !v.App.ReduceTransparency || len(v.Settings.Accents) != 6 {
+		t.Fatalf("look %+v", v.App)
+	}
+	// A color the settings don't offer is left alone.
+	pink := "pink"
+	if err := h.v.UpdateSettings(SettingsPatch{Accent: &pink, NotifyDone: &on}); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("saved again", func(v View) bool { return v.Settings != nil && v.Settings.NotifyDone })
+	if v.Settings.Accent != "violet" {
+		t.Errorf("accent %q", v.Settings.Accent)
+	}
+	writeView(t, "settings-look", h.v.Snapshot())
+	none := ""
+	if err := h.v.UpdateSettings(SettingsPatch{Accent: &none, Glass: &none, ReduceTransparency: &off}); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the look reset", func(v View) bool { return v.App.Accent == "" && !v.App.ReduceTransparency })
 	writeView(t, "settings", h.v.Snapshot())
 }
 
@@ -514,6 +564,7 @@ func TestQuestionAndSubmitRouting(t *testing.T) {
 		t.Fatal(err)
 	}
 	v = h.until("the question", func(v View) bool { return len(v.Permissions) == 1 })
+	writeView(t, "question", v)
 	q := v.Permissions[0]
 	if q.Question != "Which?" || len(q.Options) != 2 || q.Options[1].Name != "Blue" {
 		t.Fatalf("%+v", q)

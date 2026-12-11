@@ -5,7 +5,9 @@ const zoom: Record<string, string> = { small: "0.92", large: "1.1" };
 
 /**
  * useWindowPrefs applies the settings every window follows: Reduce Motion
- * swaps the motion tokens (data-motion), and the text size zooms the page.
+ * swaps the motion tokens (data-motion), the text size zooms the page, and
+ * the accent, glass and Reduce Transparency set data-accent, data-glass and
+ * data-transparency, which base.css reads.
  */
 export function useWindowPrefs() {
   const reduce = useView((s) => !!s.app?.reduceMotion);
@@ -18,4 +20,17 @@ export function useWindowPrefs() {
   useEffect(() => {
     document.documentElement.style.zoom = zoom[size] ?? "";
   }, [size]);
+  const accent = useView((s) => s.app?.accent) ?? "";
+  const glass = useView((s) => s.app?.glass) ?? "";
+  const solid = useView((s) => !!s.app?.reduceTransparency);
+  useEffect(() => {
+    const d = document.documentElement.dataset;
+    if (accent) d.accent = accent;
+    else delete d.accent;
+    if (glass) d.glass = glass;
+    else delete d.glass;
+    // Off leaves the system's prefers-reduced-transparency in charge.
+    if (solid) d.transparency = "reduce";
+    else delete d.transparency;
+  }, [accent, glass, solid]);
 }

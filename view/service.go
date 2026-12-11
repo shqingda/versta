@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"github.com/shqingda/versta/client"
 	"strconv"
 	"strings"
 
@@ -493,4 +494,41 @@ func (v *Versta) SetWorktree(on bool) error {
 // Checkout switches the open session's folder to branch.
 func (v *Versta) Checkout(branch string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Checkout(branch) })
+}
+
+// SessionMarkdown is the open session as Markdown, for the clipboard.
+func (v *Versta) SessionMarkdown() string {
+	var md string
+	v.s.call(func() { md = v.s.sessionMarkdown() })
+	return md
+}
+
+// OpenInEditor opens the open session's folder in the preferred editor.
+func (v *Versta) OpenInEditor() error {
+	var dir string
+	v.s.call(func() {
+		if c := v.s.c.Current; c != nil {
+			dir = c.Cwd
+		}
+	})
+	return openFolder(dir)
+}
+
+// RetryTurn takes the session back to before the turn seq, its files too
+// when it or a later turn changed any, and sends its prompt again.
+func (v *Versta) RetryTurn(seq int64) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		c := v.s.c
+		if c.Busy {
+			return nil, client.ErrNotReady
+		}
+		action := "conversation"
+		for _, t := range c.Changes.Turns {
+			if t.TurnSeq >= seq && len(t.Files) > 0 && !c.Changes.Reverted[t.TurnSeq] {
+				action = "both"
+				break
+			}
+		}
+		return c.Retry(seq, action)
+	})
 }

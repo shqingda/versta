@@ -166,7 +166,7 @@ function Composer({ tall }: { tall: boolean }) {
           }
         }}
       />
-      {busy && !ready ? (
+      {current?.state === "running" && !ready ? (
         <button key="stop" className="send stop m-swap" title={t.stopEsc()} onClick={() => act(Versta.cancel(sessionId))}>
           <Square />
         </button>

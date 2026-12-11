@@ -71,6 +71,11 @@ type AppView struct {
 	// every window follows.
 	TextSize     string `json:"textSize,omitempty"`
 	ReduceMotion bool   `json:"reduceMotion,omitempty"`
+	// ReduceTransparency, Glass and Accent are the look every window
+	// follows, as the settings' are.
+	ReduceTransparency bool   `json:"reduceTransparency,omitempty"`
+	Glass              string `json:"glass,omitempty"`
+	Accent             string `json:"accent,omitempty"`
 }
 
 // SessionState is how a session's turn stands, as ACP v2's state_update.
@@ -156,6 +161,13 @@ type CurrentView struct {
 	Archived bool `json:"archived,omitempty"`
 	// Changes sum up what the session's turns changed.
 	Changes *ChangeSummary `json:"changes,omitempty"`
+	// Since is when the running turn started, in Unix milliseconds, 0
+	// when none runs: the toolbar counts up from it.
+	Since int64 `json:"since,omitempty"`
+	// Editor is the menu's "用 VS Code 打开", "" with no editor installed.
+	Editor string `json:"editor,omitempty"`
+	// Handoff is the menu's move to or from a worktree, "" when it can't.
+	Handoff string `json:"handoff,omitempty"`
 }
 
 // ChangeSummary is what turns changed, for the change line and inspector.
@@ -225,6 +237,9 @@ const (
 	ItemFold ItemKind = "fold"
 	// ItemTurnSummary closes a finished turn with what it changed.
 	ItemTurnSummary ItemKind = "turn_summary"
+	// ItemTurnActions is the row under the last reply: copy it, retry
+	// the turn, and when it ended.
+	ItemTurnActions ItemKind = "turn_actions"
 	// ItemOlder loads what came before.
 	ItemOlder ItemKind = "older"
 )
@@ -367,6 +382,8 @@ type TurnSummary struct {
 	Removed  int    `json:"removed"`
 	Reverted bool   `json:"reverted,omitempty"`
 	Text     string `json:"text"`
+	// Paths are the changed files' names, the first few: "calc.go, calc_test.go".
+	Paths string `json:"paths,omitempty"`
 	// Took and Cost are how long it ran and what it cost, "" when unknown.
 	Took string `json:"took,omitempty"`
 	Cost string `json:"cost,omitempty"`

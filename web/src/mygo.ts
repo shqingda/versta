@@ -41,6 +41,13 @@ export interface AppView {
    */
   textSize?: string;
   reduceMotion?: boolean;
+  /**
+   * ReduceTransparency, Glass and Accent are the look every window
+   * follows, as the settings' are.
+   */
+  reduceTransparency?: boolean;
+  glass?: string;
+  accent?: string;
 }
 
 /** AutomationForm is the sheet that makes or edits a scheduled task. */
@@ -177,6 +184,15 @@ export interface CurrentView {
   archived?: boolean;
   /** Changes sum up what the session's turns changed. */
   changes?: ChangeSummary;
+  /**
+   * Since is when the running turn started, in Unix milliseconds, 0
+   * when none runs: the toolbar counts up from it.
+   */
+  since?: number;
+  /** Editor is the menu's "用 VS Code 打开", "" with no editor installed. */
+  editor?: string;
+  /** Handoff is the menu's move to or from a worktree, "" when it can't. */
+  handoff?: string;
 }
 
 /** DiffLine is a line of a hunk. */
@@ -262,7 +278,7 @@ export interface Item {
 }
 
 /** ItemKind is what an Item is. */
-export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "older";
+export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
 
 /** Location is a file a tool call touches. */
 export interface Location {
@@ -309,8 +325,9 @@ export interface PaletteRow {
   id: string;
   section: string;
   /**
-   * Icon names the row's kind for the page: "next", "session",
-   * "message" or "command".
+   * Icon names the row's icon for the page: "next", "session",
+   * "message", or a command's ("new", "panel", "shield", "fork",
+   * "sparkles", "archive", "folder").
    */
   icon: string;
   title: string;
@@ -451,6 +468,9 @@ export interface SettingsPatch {
   theme?: string;
   textSize?: string;
   reduceMotion?: boolean;
+  reduceTransparency?: boolean;
+  glass?: string;
+  accent?: string;
   mode?: string;
   /** RemoveRule takes the rule of that index away. */
   removeRule?: number;
@@ -503,6 +523,11 @@ export interface SettingsView {
   theme: string;
   textSize: string;
   reduceMotion: boolean;
+  reduceTransparency: boolean;
+  glass: string;
+  accent: string;
+  /** Accents are the accent choices, by id. */
+  accents: string[];
   mode: string;
   rules: RuleRow[];
   mcp: MCPRow[];
@@ -626,6 +651,8 @@ export interface TurnSummary {
   removed: number;
   reverted?: boolean;
   text: string;
+  /** Paths are the changed files' names, the first few: "calc.go, calc_test.go". */
+  paths?: string;
   /** Took and Cost are how long it ran and what it cost, "" when unknown. */
   took?: string;
   cost?: string;
@@ -724,6 +751,8 @@ export const Versta = {
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
   /** NextRun tells when the trigger would next run, or why it cannot. */
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
+  /** OpenInEditor opens the open session's folder in the preferred editor. */
+  openInEditor: bind<[], void>("Versta.OpenInEditor", () => []),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings window and reads what it shows. */
@@ -752,6 +781,11 @@ export const Versta = {
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
   /** Retitle asks the model for a new title for the session id. */
   retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
+  /**
+   * RetryTurn takes the session back to before the turn seq, its files too
+   * when it or a later turn changed any, and sends its prompt again.
+   */
+  retryTurn: bind<[number], void>("Versta.RetryTurn", (seq: number) => [seq]),
   /**
    * RevertAll takes back every change of the session's turns not yet taken
    * back, the latest first.
@@ -785,6 +819,8 @@ export const Versta = {
   searchPalette: bind<[string], void>("Versta.SearchPalette", (query: string) => [query]),
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
+  /** SessionMarkdown is the open session as Markdown, for the clipboard. */
+  sessionMarkdown: bind<[], string>("Versta.SessionMarkdown", () => []),
   /**
    * SetDraft keeps what is being written to the session sessionID, so that
    * it is there when the session opens again.

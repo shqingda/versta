@@ -1,7 +1,11 @@
 # Where the app differs from the design
 
-Design: `design/redesign-apple.html`. Found by running `scripts/demo.sh` (2026-12-11).
-Only the new-session screen has been compared so far; the other screens still need a pass.
+Design: `design/redesign-apple.html`. The new-session screen was found by
+running `scripts/demo.sh` (2026-12-11); every other screen by screenshots in a
+headless browser (2026-12-12): the design with `?only=<id>`, the app with the
+dev server and `?preview=N`, `?view=<name>` (views `go test ./view -record`
+writes) or `?window=settings`. Differences that come only from the demo's
+data (titles, "script" as the model, no account) are left out.
 
 ## New session (design screen `#new`)
 
@@ -29,3 +33,86 @@ and uncommitted files, the footer from the workspace (branch, branches, a
 worktree when it is a git repo) and the account's models. Picking another
 project moves the empty session there. Checked against `?only=new` with the
 dev server's `?view=new` (recorded by `TestFreshSession -record`).
+
+## Session (`#session`, `#collapsed`, `#approve`, `#question`)
+
+- [x] The change line at the end of a turn. Design: "2 个文件有改动
+      calc.go, calc_test.go +12 −3 … 审查改动 ›". App: "改了 2 个文件 +12 −3 …
+      18 秒". It now names the files (the first three) and links to the
+      inspector; the time and cost are gone from it, as in the design.
+- [x] The row under the last reply (copy, retry, the time it ended) was
+      missing. Copy copies the reply; retry takes the turn back (its files too
+      when they changed) and sends its prompt again. The design's 👍 has
+      nothing behind it and is left out.
+- [x] Toolbar while running. Design: "正在运行 · 0:42". App: "正在运行". Go
+      sends when the turn started; the page counts.
+- [x] Placeholders. Running: "排队一条消息，⌘↩ 立即插入" (was "运行中：↩ 排队，
+      ⌘↩ 插话"). Approval: "或者直接告诉它别的做法…". Question: "或者用自己的话
+      回答…".
+- [x] Waiting on an approval or a question the composer showed stop; the
+      design shows send. Stop shows only while the turn runs.
+- [ ] The design's running row ("正在运行 go test -race ./... · 12 秒") counts
+      the step's seconds; the app's spinner row does not.
+
+## Menus (`#filter`, `#slash`, `#more`, `#palette`)
+
+- [x] Project filter: matches.
+- [x] `/` menu. Design: review, init, compact, fork, side, rewind. App: new,
+      init, review, changes, find, … with the agent's commands far down. The
+      agent's now come first in the design's order, then what opens part of
+      the app. The design's `/side` is the app's `/btw`; `/rewind` has no
+      command yet.
+- [x] ⋯ menu lacked "复制会话为 Markdown", "用 VS Code 打开" (the first editor
+      installed: VS Code, Cursor, Zed, …) and "迁移到 Worktree" (or back, when
+      the session is in one; only when idle in a git repo).
+- [x] ⌘K. Placeholder "搜索会话，或输入命令" (was "搜索会话、操作和消息"); each
+      command has its own icon (all had a terminal); the scrim is a third as
+      dark, as the design's `.06`.
+- [ ] ⌘K's design lists "切换模型…" and "打开终端面板"; the app has neither (the
+      terminal tab is part of the inspector work). The app lists three
+      permission modes where the design has one "切换权限模式…".
+
+## Empty (`#empty`)
+
+- [ ] The drop zone ("或者把文件夹拖到这里"), the footer's "选择项目" picker and
+      the placeholder "选好项目后，在这里描述任务" are missing. Dropping a folder
+      needs the window to hand the page a path, which isn't wired up.
+- [ ] The sidebar's "还没有会话" under 最近 is missing.
+
+## Scheduled tasks (`#auto`, `#auto-new`)
+
+- [x] The list matches. The sheet was compared in code (it needs Go to open):
+      name, prompt with the model, trigger, project, permissions, advanced,
+      next run, cancel and create are all there.
+
+## Settings (`#set-*`)
+
+- [x] General: labels now read as the design's ("排队", "输入建议", "何时通知"
+      / "只在 Versta 在后台时", "等你允许或回答时", "做完时", "出错时", "Dock 图标显
+      示待处理数", "运行中阻止电脑睡眠").
+- [ ] General: the design's "语言" and "回车键" rows are missing. The language
+      needs MyGo to switch locales while running; Return-to-send needs a
+      setting the composer and its steer key share.
+- [x] Appearance: glass "通透 / 着色", the accent color (six, from tokens
+      `accent-*`), "降低透明度" (also on with the system's
+      prefers-reduced-transparency), thumbnails drawn as the design's little
+      windows, and "减少动态效果" (was "减弱"). All windows follow them.
+- [ ] Appearance: "代码主题" is missing; diffs have no syntax colors yet.
+- [x] Permissions: the empty list said its note twice; it now says "还没有。"
+      and the note stays under it.
+- [ ] Accounts: "添加账号…", the plan's usage bar, and effort as a 低/中/高
+      segmented control (a pop-up now). Adding an account is the next piece
+      of work.
+- [ ] Extensions: Agents, Hooks and 插件 tabs and the + button; MCP rows have
+      no status dot or 登录 / 重试 yet.
+- [ ] The design's 快捷键 and 浏览器 panes are missing.
+- [ ] The design's window has back/forward arrows by the title and "Versta
+      0.9.2 · 已是最新" at the bottom of the sidebar; the app shows the
+      version only, and no arrows.
+
+## Inspector (`#session` with the panel)
+
+- [ ] Only 变更: 文件, 终端 and 浏览器 are missing.
+- [ ] The design opens on "未提交的改动" with a commit message box above
+      全部撤销; the app opens on the session's changes, and the box shows only
+      when the scope is uncommitted.

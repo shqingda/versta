@@ -171,6 +171,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
               <>
                 <span className="spin" />
                 {t.runningNow()}
+                {current.since ? <Elapsed since={current.since} /> : null}
               </>
             ) : (
               current.subtitle
@@ -205,4 +206,17 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
       {current && !fresh && <SessionMenu current={current} onRename={() => setRenaming(true)} />}
     </div>
   );
+}
+
+/** Elapsed counts up from since (Unix ms) as " · 0:42", once a second. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
+  const m = Math.floor(s / 60);
+  const clock = m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`;
+  return <span className="tnum"> · {clock}</span>;
 }

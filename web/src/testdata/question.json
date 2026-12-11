@@ -1,0 +1,169 @@
+{
+ "rev": 3,
+ "app": {
+  "connection": "ready",
+  "cwd": "/work/calc",
+  "project": "calc",
+  "waiting": 1
+ },
+ "current": {
+  "id": "c8011daf513eda9f898c67ff",
+  "title": "pick a color",
+  "project": "calc",
+  "cwd": "/work/calc",
+  "state": "requires_action",
+  "subtitle": "calc",
+  "model": "script",
+  "mode": "ask",
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "context": 0,
+  "since": 1797004963116,
+  "editor": "用 VS Code 打开"
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "c8011daf513eda9f898c67ff",
+  "placeholder": "或者用自己的话回答…",
+  "canSend": true,
+  "busy": true,
+  "queued": [],
+  "commands": [
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "retitle",
+    "description": "根据对话内容重新生成会话标题"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   }
+  ]
+ },
+ "sessions": [
+  {
+   "id": "c8011daf513eda9f898c67ff",
+   "title": "pick a color",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "requires_action",
+   "group": "waiting",
+   "waiting": "需要你回答",
+   "selected": true,
+   "ago": "刚刚"
+  }
+ ],
+ "projects": [
+  {
+   "name": "calc",
+   "cwd": "/work/calc",
+   "sessions": 1
+  }
+ ],
+ "items": [
+  {
+   "id": "e1",
+   "kind": "user_message",
+   "text": "pick a color",
+   "turnSeq": 2
+  }
+ ],
+ "permissions": [
+  {
+   "id": "74113b76cc2f52dc640ccca9",
+   "sessionId": "c8011daf513eda9f898c67ff",
+   "title": "需要你回答",
+   "subject": {
+    "type": "tool_call",
+    "toolCallId": "q1"
+   },
+   "options": [
+    {
+     "optionId": "0",
+     "name": "Red",
+     "kind": "allow_once"
+    },
+    {
+     "optionId": "1",
+     "name": "Blue",
+     "kind": "allow_once"
+    }
+   ],
+   "question": "Which?"
+  }
+ ],
+ "inspector": null,
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": null
+}

@@ -722,6 +722,13 @@ type Settings struct {
 	TextSize string `json:"textSize,omitempty"`
 	// ReduceMotion turns off spring and ambient animations for accessibility.
 	ReduceMotion bool `json:"reduceMotion,omitempty"`
+	// ReduceTransparency makes glass solid, for accessibility.
+	ReduceTransparency bool `json:"reduceTransparency,omitempty"`
+	// Glass is "" for clear glass, "tinted" for glass that reads better.
+	Glass string `json:"glass,omitempty"`
+	// Accent is the tint's color: "" for blue, or "violet", "rose",
+	// "amber", "green", "graphite".
+	Accent string `json:"accent,omitempty"`
 	// CollapsedProjects lists workspace cwds collapsed in the sidebar.
 	CollapsedProjects []string `json:"collapsedProjects,omitempty"`
 	// SidebarWidth and InspectorWidth are the widths, in points, the user

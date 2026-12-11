@@ -23,7 +23,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "placeholder": "描述任务，@ 引用文件，/ 运行命令",
       "canSend": false,
       "busy": false,
       "queued": [],
@@ -74,7 +74,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
@@ -82,7 +82,45 @@
       "subtitle": "calc",
       "model": "script",
       "mode": "ask",
-      "context": 0
+      "modelId": "script",
+      "models": [],
+      "efforts": [
+       {
+        "id": "",
+        "name": "默认"
+       },
+       {
+        "id": "minimal",
+        "name": "最低"
+       },
+       {
+        "id": "low",
+        "name": "低"
+       },
+       {
+        "id": "medium",
+        "name": "中"
+       },
+       {
+        "id": "high",
+        "name": "高"
+       },
+       {
+        "id": "xhigh",
+        "name": "极高"
+       }
+      ],
+      "start": {
+       "starts": [
+        {
+         "id": "agents",
+         "title": "写一份项目说明",
+         "detail": "还没有 AGENTS.md，生成一份给以后的会话用"
+        }
+       ]
+      },
+      "context": 0,
+      "editor": "用 VS Code 打开"
      }
     },
     {
@@ -90,23 +128,28 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "e81f8bf90f8b25657dc7eab4",
-      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "draftFor": "25137be019822987868c1bbe",
+      "placeholder": "描述任务，@ 引用文件，/ 运行命令",
       "canSend": true,
       "busy": false,
       "queued": [],
       "commands": [
        {
-        "name": "new",
-        "description": "新会话"
+        "name": "review",
+        "description": "审查当前未提交改动"
        },
        {
         "name": "init",
         "description": "生成或更新项目的 AGENTS.md 指引"
        },
        {
-        "name": "review",
-        "description": "审查当前未提交改动"
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       },
+       {
+        "name": "new",
+        "description": "新会话"
        },
        {
         "name": "changes",
@@ -137,35 +180,32 @@
         "name": "model",
         "description": "默认模型",
         "page": true
-       },
-       {
-        "name": "btw",
-        "description": "问一句，不打断当前对话，只读不存盘",
-        "args": "…"
        }
-      ]
+      ],
+      "fresh": true,
+      "project": "calc"
      }
     },
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "e81f8bf90f8b25657dc7eab4",
+     "id": "25137be019822987868c1bbe",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
       "state": "idle",
       "group": "recent",
       "selected": true,
-      "ago": "刚刚"
+      "ago": ""
      }
     },
     {
      "op": "order",
      "coll": "sessions",
      "value": [
-      "e81f8bf90f8b25657dc7eab4"
+      "25137be019822987868c1bbe"
      ]
     },
     {
@@ -194,7 +234,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -202,7 +242,37 @@
       "subtitle": "calc",
       "model": "script",
       "mode": "ask",
-      "context": 0
+      "modelId": "script",
+      "models": [],
+      "efforts": [
+       {
+        "id": "",
+        "name": "默认"
+       },
+       {
+        "id": "minimal",
+        "name": "最低"
+       },
+       {
+        "id": "low",
+        "name": "低"
+       },
+       {
+        "id": "medium",
+        "name": "中"
+       },
+       {
+        "id": "high",
+        "name": "高"
+       },
+       {
+        "id": "xhigh",
+        "name": "极高"
+       }
+      ],
+      "context": 0,
+      "since": 1797004961637,
+      "editor": "用 VS Code 打开"
      }
     },
     {
@@ -210,23 +280,32 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "e81f8bf90f8b25657dc7eab4",
-      "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
+      "draftFor": "25137be019822987868c1bbe",
+      "placeholder": "排队一条消息，⌘⏎ 立即插入",
       "canSend": true,
       "busy": true,
       "queued": [],
       "commands": [
        {
-        "name": "new",
-        "description": "新会话"
+        "name": "review",
+        "description": "审查当前未提交改动"
        },
        {
         "name": "init",
         "description": "生成或更新项目的 AGENTS.md 指引"
        },
        {
-        "name": "review",
-        "description": "审查当前未提交改动"
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "new",
+        "description": "新会话"
        },
        {
         "name": "changes",
@@ -257,15 +336,6 @@
         "name": "model",
         "description": "默认模型",
         "page": true
-       },
-       {
-        "name": "retitle",
-        "description": "根据对话内容重新生成会话标题"
-       },
-       {
-        "name": "btw",
-        "description": "问一句，不打断当前对话，只读不存盘",
-        "args": "…"
        }
       ]
      }
@@ -273,9 +343,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "e81f8bf90f8b25657dc7eab4",
+     "id": "25137be019822987868c1bbe",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -308,112 +378,6 @@
   {
    "rev": 4,
    "ops": [
-    {
-     "op": "set",
-     "coll": "app",
-     "value": {
-      "connection": "ready",
-      "cwd": "/work/calc",
-      "project": "calc",
-      "waiting": 1
-     }
-    },
-    {
-     "op": "set",
-     "coll": "current",
-     "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
-      "title": "mark the todo done",
-      "project": "calc",
-      "cwd": "/work/calc",
-      "state": "requires_action",
-      "subtitle": "calc",
-      "model": "script",
-      "mode": "ask",
-      "context": 0
-     }
-    },
-    {
-     "op": "set",
-     "coll": "composer",
-     "value": {
-      "draft": "",
-      "draftFor": "e81f8bf90f8b25657dc7eab4",
-      "placeholder": "写下意见，⏎ 拒绝这一步并告诉它为什么",
-      "canSend": true,
-      "busy": true,
-      "queued": [],
-      "commands": [
-       {
-        "name": "new",
-        "description": "新会话"
-       },
-       {
-        "name": "init",
-        "description": "生成或更新项目的 AGENTS.md 指引"
-       },
-       {
-        "name": "review",
-        "description": "审查当前未提交改动"
-       },
-       {
-        "name": "changes",
-        "description": "显示变更",
-        "page": true
-       },
-       {
-        "name": "find",
-        "description": "在会话中查找",
-        "page": true
-       },
-       {
-        "name": "search",
-        "description": "搜索",
-        "page": true
-       },
-       {
-        "name": "settings",
-        "description": "设置",
-        "page": true
-       },
-       {
-        "name": "skills",
-        "description": "技能与 MCP",
-        "page": true
-       },
-       {
-        "name": "model",
-        "description": "默认模型",
-        "page": true
-       },
-       {
-        "name": "retitle",
-        "description": "根据对话内容重新生成会话标题"
-       },
-       {
-        "name": "btw",
-        "description": "问一句，不打断当前对话，只读不存盘",
-        "args": "…"
-       }
-      ]
-     }
-    },
-    {
-     "op": "upsert",
-     "coll": "sessions",
-     "id": "e81f8bf90f8b25657dc7eab4",
-     "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
-      "title": "mark the todo done",
-      "project": "calc",
-      "cwd": "/work/calc",
-      "state": "requires_action",
-      "group": "waiting",
-      "waiting": "修改文件",
-      "selected": true,
-      "ago": "刚刚"
-     }
-    },
     {
      "op": "upsert",
      "coll": "items",
@@ -448,6 +412,180 @@
      }
     },
     {
+     "op": "upsert",
+     "coll": "items",
+     "id": "t:c2",
+     "value": {
+      "id": "t:c2",
+      "kind": "tool_call",
+      "tool": {
+       "toolCallId": "c2",
+       "name": "write_file",
+       "kind": "edit",
+       "status": "in_progress",
+       "title": "写入",
+       "target": "notes.txt",
+       "content": []
+      }
+     }
+    },
+    {
+     "op": "order",
+     "coll": "items",
+     "value": [
+      "e1",
+      "e2",
+      "t:c1",
+      "t:c2"
+     ]
+    }
+   ]
+  },
+  {
+   "rev": 5,
+   "ops": [
+    {
+     "op": "set",
+     "coll": "app",
+     "value": {
+      "connection": "ready",
+      "cwd": "/work/calc",
+      "project": "calc",
+      "waiting": 1
+     }
+    },
+    {
+     "op": "set",
+     "coll": "current",
+     "value": {
+      "id": "25137be019822987868c1bbe",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "requires_action",
+      "subtitle": "calc",
+      "model": "script",
+      "mode": "ask",
+      "modelId": "script",
+      "models": [],
+      "efforts": [
+       {
+        "id": "",
+        "name": "默认"
+       },
+       {
+        "id": "minimal",
+        "name": "最低"
+       },
+       {
+        "id": "low",
+        "name": "低"
+       },
+       {
+        "id": "medium",
+        "name": "中"
+       },
+       {
+        "id": "high",
+        "name": "高"
+       },
+       {
+        "id": "xhigh",
+        "name": "极高"
+       }
+      ],
+      "context": 0,
+      "since": 1797004961637,
+      "editor": "用 VS Code 打开"
+     }
+    },
+    {
+     "op": "set",
+     "coll": "composer",
+     "value": {
+      "draft": "",
+      "draftFor": "25137be019822987868c1bbe",
+      "placeholder": "或者直接告诉它别的做法…",
+      "canSend": true,
+      "busy": true,
+      "queued": [],
+      "commands": [
+       {
+        "name": "review",
+        "description": "审查当前未提交改动"
+       },
+       {
+        "name": "init",
+        "description": "生成或更新项目的 AGENTS.md 指引"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "new",
+        "description": "新会话"
+       },
+       {
+        "name": "changes",
+        "description": "显示变更",
+        "page": true
+       },
+       {
+        "name": "find",
+        "description": "在会话中查找",
+        "page": true
+       },
+       {
+        "name": "search",
+        "description": "搜索",
+        "page": true
+       },
+       {
+        "name": "settings",
+        "description": "设置",
+        "page": true
+       },
+       {
+        "name": "skills",
+        "description": "技能与 MCP",
+        "page": true
+       },
+       {
+        "name": "model",
+        "description": "默认模型",
+        "page": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "upsert",
+     "coll": "sessions",
+     "id": "25137be019822987868c1bbe",
+     "value": {
+      "id": "25137be019822987868c1bbe",
+      "title": "mark the todo done",
+      "project": "calc",
+      "cwd": "/work/calc",
+      "state": "requires_action",
+      "group": "waiting",
+      "waiting": "修改文件",
+      "selected": true,
+      "ago": "刚刚"
+     }
+    },
+    {
+     "op": "remove",
+     "coll": "items",
+     "id": "t:c2"
+    },
+    {
      "op": "order",
      "coll": "items",
      "value": [
@@ -459,10 +597,10 @@
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "6cfccd77067db6decf92719a",
+     "id": "41a45ee2b4bc3836eef506d0",
      "value": {
-      "id": "6cfccd77067db6decf92719a",
-      "sessionId": "e81f8bf90f8b25657dc7eab4",
+      "id": "41a45ee2b4bc3836eef506d0",
+      "sessionId": "25137be019822987868c1bbe",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -518,21 +656,21 @@
      "op": "order",
      "coll": "permissions",
      "value": [
-      "6cfccd77067db6decf92719a"
+      "41a45ee2b4bc3836eef506d0"
      ]
     }
    ]
   },
   {
-   "rev": 5,
+   "rev": 6,
    "ops": [
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "6cfccd77067db6decf92719a",
+     "id": "41a45ee2b4bc3836eef506d0",
      "value": {
-      "id": "6cfccd77067db6decf92719a",
-      "sessionId": "e81f8bf90f8b25657dc7eab4",
+      "id": "41a45ee2b4bc3836eef506d0",
+      "sessionId": "25137be019822987868c1bbe",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -588,7 +726,7 @@
    ]
   },
   {
-   "rev": 6,
+   "rev": 7,
    "ops": [
     {
      "op": "set",
@@ -604,7 +742,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -612,7 +750,37 @@
       "subtitle": "calc",
       "model": "script",
       "mode": "ask",
-      "context": 0
+      "modelId": "script",
+      "models": [],
+      "efforts": [
+       {
+        "id": "",
+        "name": "默认"
+       },
+       {
+        "id": "minimal",
+        "name": "最低"
+       },
+       {
+        "id": "low",
+        "name": "低"
+       },
+       {
+        "id": "medium",
+        "name": "中"
+       },
+       {
+        "id": "high",
+        "name": "高"
+       },
+       {
+        "id": "xhigh",
+        "name": "极高"
+       }
+      ],
+      "context": 0,
+      "since": 1797004961637,
+      "editor": "用 VS Code 打开"
      }
     },
     {
@@ -620,23 +788,32 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "e81f8bf90f8b25657dc7eab4",
-      "placeholder": "运行中：⏎ 排队，⌘⏎ 插话",
+      "draftFor": "25137be019822987868c1bbe",
+      "placeholder": "排队一条消息，⌘⏎ 立即插入",
       "canSend": true,
       "busy": true,
       "queued": [],
       "commands": [
        {
-        "name": "new",
-        "description": "新会话"
+        "name": "review",
+        "description": "审查当前未提交改动"
        },
        {
         "name": "init",
         "description": "生成或更新项目的 AGENTS.md 指引"
        },
        {
-        "name": "review",
-        "description": "审查当前未提交改动"
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "new",
+        "description": "新会话"
        },
        {
         "name": "changes",
@@ -667,15 +844,6 @@
         "name": "model",
         "description": "默认模型",
         "page": true
-       },
-       {
-        "name": "retitle",
-        "description": "根据对话内容重新生成会话标题"
-       },
-       {
-        "name": "btw",
-        "description": "问一句，不打断当前对话，只读不存盘",
-        "args": "…"
        }
       ]
      }
@@ -683,9 +851,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "e81f8bf90f8b25657dc7eab4",
+     "id": "25137be019822987868c1bbe",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -755,7 +923,7 @@
     {
      "op": "remove",
      "coll": "permissions",
-     "id": "6cfccd77067db6decf92719a"
+     "id": "41a45ee2b4bc3836eef506d0"
     },
     {
      "op": "order",
@@ -765,7 +933,7 @@
    ]
   },
   {
-   "rev": 7,
+   "rev": 8,
    "ops": [
     {
      "op": "upsert",
@@ -792,7 +960,7 @@
    ]
   },
   {
-   "rev": 8,
+   "rev": 9,
    "ops": [
     {
      "op": "append",
@@ -804,7 +972,7 @@
    ]
   },
   {
-   "rev": 9,
+   "rev": 10,
    "ops": [
     {
      "op": "append",
@@ -816,7 +984,7 @@
    ]
   },
   {
-   "rev": 10,
+   "rev": 11,
    "ops": [
     {
      "op": "append",
@@ -828,7 +996,7 @@
    ]
   },
   {
-   "rev": 11,
+   "rev": 12,
    "ops": [
     {
      "op": "append",
@@ -840,13 +1008,13 @@
    ]
   },
   {
-   "rev": 12,
+   "rev": 13,
    "ops": [
     {
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -854,7 +1022,36 @@
       "subtitle": "calc",
       "model": "script",
       "mode": "ask",
-      "context": 0
+      "modelId": "script",
+      "models": [],
+      "efforts": [
+       {
+        "id": "",
+        "name": "默认"
+       },
+       {
+        "id": "minimal",
+        "name": "最低"
+       },
+       {
+        "id": "low",
+        "name": "低"
+       },
+       {
+        "id": "medium",
+        "name": "中"
+       },
+       {
+        "id": "high",
+        "name": "高"
+       },
+       {
+        "id": "xhigh",
+        "name": "极高"
+       }
+      ],
+      "context": 0,
+      "editor": "用 VS Code 打开"
      }
     },
     {
@@ -862,23 +1059,40 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "e81f8bf90f8b25657dc7eab4",
-      "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+      "draftFor": "25137be019822987868c1bbe",
+      "placeholder": "继续追问",
       "canSend": true,
       "busy": false,
       "queued": [],
       "commands": [
        {
-        "name": "new",
-        "description": "新会话"
+        "name": "review",
+        "description": "审查当前未提交改动"
        },
        {
         "name": "init",
         "description": "生成或更新项目的 AGENTS.md 指引"
        },
        {
-        "name": "review",
-        "description": "审查当前未提交改动"
+        "name": "compact",
+        "description": "压缩上下文：把之前的对话总结成摘要"
+       },
+       {
+        "name": "fork",
+        "description": "从当前对话复制出一个新会话继续"
+       },
+       {
+        "name": "btw",
+        "description": "问一句，不打断当前对话，只读不存盘",
+        "args": "…"
+       },
+       {
+        "name": "retitle",
+        "description": "根据对话内容重新生成会话标题"
+       },
+       {
+        "name": "new",
+        "description": "新会话"
        },
        {
         "name": "changes",
@@ -909,23 +1123,6 @@
         "name": "model",
         "description": "默认模型",
         "page": true
-       },
-       {
-        "name": "compact",
-        "description": "压缩上下文：把之前的对话总结成摘要"
-       },
-       {
-        "name": "fork",
-        "description": "从当前对话复制出一个新会话继续"
-       },
-       {
-        "name": "retitle",
-        "description": "根据对话内容重新生成会话标题"
-       },
-       {
-        "name": "btw",
-        "description": "问一句，不打断当前对话，只读不存盘",
-        "args": "…"
        }
       ]
      }
@@ -933,9 +1130,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "e81f8bf90f8b25657dc7eab4",
+     "id": "25137be019822987868c1bbe",
      "value": {
-      "id": "e81f8bf90f8b25657dc7eab4",
+      "id": "25137be019822987868c1bbe",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -1051,6 +1248,18 @@
      }
     },
     {
+     "op": "upsert",
+     "coll": "items",
+     "id": "acts:2",
+     "value": {
+      "id": "acts:2",
+      "kind": "turn_actions",
+      "text": "Marked it done: the note now says it shipped, and nothing else changed.",
+      "detail": "00:02",
+      "turnSeq": 2
+     }
+    },
+    {
      "op": "order",
      "coll": "items",
      "value": [
@@ -1059,14 +1268,15 @@
       "e2",
       "t:c1",
       "t:c2",
-      "e5"
+      "e5",
+      "acts:2"
      ]
     }
    ]
   }
  ],
  "view": {
-  "rev": 12,
+  "rev": 13,
   "app": {
    "connection": "ready",
    "cwd": "/work/calc",
@@ -1074,7 +1284,7 @@
    "waiting": 0
   },
   "current": {
-   "id": "e81f8bf90f8b25657dc7eab4",
+   "id": "25137be019822987868c1bbe",
    "title": "mark the todo done",
    "project": "calc",
    "cwd": "/work/calc",
@@ -1082,27 +1292,73 @@
    "subtitle": "calc",
    "model": "script",
    "mode": "ask",
-   "context": 0
+   "modelId": "script",
+   "models": [],
+   "efforts": [
+    {
+     "id": "",
+     "name": "默认"
+    },
+    {
+     "id": "minimal",
+     "name": "最低"
+    },
+    {
+     "id": "low",
+     "name": "低"
+    },
+    {
+     "id": "medium",
+     "name": "中"
+    },
+    {
+     "id": "high",
+     "name": "高"
+    },
+    {
+     "id": "xhigh",
+     "name": "极高"
+    }
+   ],
+   "context": 0,
+   "editor": "用 VS Code 打开"
   },
   "composer": {
    "draft": "",
-   "draftFor": "e81f8bf90f8b25657dc7eab4",
-   "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+   "draftFor": "25137be019822987868c1bbe",
+   "placeholder": "继续追问",
    "canSend": true,
    "busy": false,
    "queued": [],
    "commands": [
     {
-     "name": "new",
-     "description": "新会话"
+     "name": "review",
+     "description": "审查当前未提交改动"
     },
     {
      "name": "init",
      "description": "生成或更新项目的 AGENTS.md 指引"
     },
     {
-     "name": "review",
-     "description": "审查当前未提交改动"
+     "name": "compact",
+     "description": "压缩上下文：把之前的对话总结成摘要"
+    },
+    {
+     "name": "fork",
+     "description": "从当前对话复制出一个新会话继续"
+    },
+    {
+     "name": "btw",
+     "description": "问一句，不打断当前对话，只读不存盘",
+     "args": "…"
+    },
+    {
+     "name": "retitle",
+     "description": "根据对话内容重新生成会话标题"
+    },
+    {
+     "name": "new",
+     "description": "新会话"
     },
     {
      "name": "changes",
@@ -1133,29 +1389,12 @@
      "name": "model",
      "description": "默认模型",
      "page": true
-    },
-    {
-     "name": "compact",
-     "description": "压缩上下文：把之前的对话总结成摘要"
-    },
-    {
-     "name": "fork",
-     "description": "从当前对话复制出一个新会话继续"
-    },
-    {
-     "name": "retitle",
-     "description": "根据对话内容重新生成会话标题"
-    },
-    {
-     "name": "btw",
-     "description": "问一句，不打断当前对话，只读不存盘",
-     "args": "…"
     }
    ]
   },
   "sessions": [
    {
-    "id": "e81f8bf90f8b25657dc7eab4",
+    "id": "25137be019822987868c1bbe",
     "title": "mark the todo done",
     "project": "calc",
     "cwd": "/work/calc",
@@ -1258,6 +1497,13 @@
     "id": "e5",
     "kind": "agent_message",
     "text": "Marked it done: the note now says it shipped, and nothing else changed."
+   },
+   {
+    "id": "acts:2",
+    "kind": "turn_actions",
+    "text": "Marked it done: the note now says it shipped, and nothing else changed.",
+    "detail": "00:02",
+    "turnSeq": 2
    }
   ],
   "permissions": [],

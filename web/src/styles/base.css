@@ -172,3 +172,22 @@ svg.lucide { flex: none; }
 .pi.danger, .pi.danger > svg { color: var(--red); }
 .pop hr { border: 0; height: .5px; background: var(--sep); margin: 5px 10px; }
 .ph2 { font-size: var(--text-xs); font-weight: 600; color: var(--label2); padding: 8px 10px 4px; }
+
+/* Accent color (Settings › Appearance): the tint follows the chosen color,
+   whose token has a light and a dark value. */
+:root[data-accent="violet"] { --tint: var(--accent-violet); --tintbg: color-mix(in srgb, var(--accent-violet) 12%, transparent); }
+:root[data-accent="rose"] { --tint: var(--accent-rose); --tintbg: color-mix(in srgb, var(--accent-rose) 12%, transparent); }
+:root[data-accent="amber"] { --tint: var(--accent-amber); --tintbg: color-mix(in srgb, var(--accent-amber) 12%, transparent); }
+:root[data-accent="green"] { --tint: var(--accent-green); --tintbg: color-mix(in srgb, var(--accent-green) 12%, transparent); }
+:root[data-accent="graphite"] { --tint: var(--accent-graphite); --tintbg: color-mix(in srgb, var(--accent-graphite) 12%, transparent); }
+
+/* Tinted glass lets less of what is behind show through. */
+:root[data-glass="tinted"] { --glass: var(--glass-tinted); }
+
+/* Reduce Transparency: glass becomes solid, and nothing blurs what is behind. */
+:root[data-transparency="reduce"] { --glass: var(--glass-solid); --side: var(--glass-solid); --window: var(--bg); }
+:root[data-transparency="reduce"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: var(--glass-solid); --side: var(--glass-solid); --window: var(--bg); }
+  * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}

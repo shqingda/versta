@@ -59,7 +59,9 @@ func (s *Store) appView() AppView {
 		a.Account = c.Accounts[0].Name
 	}
 	if c.Settings != nil {
-		a.TextSize, a.ReduceMotion = c.Settings.TextSize, c.Settings.ReduceMotion
+		set := c.Settings
+		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
+		a.ReduceTransparency, a.Glass, a.Accent = set.ReduceTransparency, set.Glass, set.Accent
 	}
 	return a
 }
@@ -86,6 +88,18 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	s.pickers(v, cur)
 	v.Start = s.startView()
+	if c.Busy && len(c.Turns) > 0 && !c.Turns[len(c.Turns)-1].Done {
+		v.Since = c.Turns[len(c.Turns)-1].Start.UnixMilli()
+	}
+	if e, ok := preferredEditor(); ok {
+		v.Editor = locales.OpenWith(e.label)
+	}
+	if v.Start == nil && !c.Busy && (c.Workspace.Branch != "" || cur.Worktree) {
+		v.Handoff = locales.HandoffToWorktree()
+		if cur.Worktree {
+			v.Handoff = locales.HandoffToLocal()
+		}
+	}
 	if m, ok := s.modelInfo(); ok {
 		if m.Name != "" {
 			v.Model = m.Name

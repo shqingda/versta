@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type FileDiff, type Item, type ToolCall } from "../mygo";
 import { useView } from "../hooks";
@@ -110,6 +110,7 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
       return item.summary ? (
         <div className="chgline m-in">
           <span>{item.summary.text}</span>
+          {item.summary.paths && <code className="ell">{item.summary.paths}</code>}
           {item.summary.reverted ? null : (
             <>
               <span className="add">+{item.summary.added}</span>
@@ -117,10 +118,13 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
             </>
           )}
           <span className="grow" />
-          {item.summary.took && <span className="s">{item.summary.took}</span>}
-          {item.summary.cost && <span className="s">{item.summary.cost}</span>}
+          <button className="link" onClick={() => act(Versta.showInspector(true, "session"))}>
+            {t.reviewChanges()}
+          </button>
         </div>
       ) : null;
+    case "turn_actions":
+      return <TurnActions item={item} />;
     case "older":
       return (
         <div className="older">
@@ -232,6 +236,27 @@ export function Diff({ diff }: { diff: FileDiff }) {
         </div>
       ))}
       {(diff.truncated ?? 0) > 0 && <div className="hh">… {diff.truncated}</div>}
+    </div>
+  );
+}
+
+/** TurnActions sits under the last reply: copy it, retry the turn, and when it ended. */
+function TurnActions({ item }: { item: Item }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    navigator.clipboard.writeText(item.text ?? "").then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  return (
+    <div className="acts m-in">
+      <button className="ib" title={t.copy()} aria-label={t.copy()} onClick={copy}>
+        {copied ? <Check /> : <Copy />}
+      </button>
+      <button className="ib" title={t.retry()} aria-label={t.retry()} onClick={() => act(Versta.retryTurn(item.turnSeq ?? 0))}>
+        <RotateCcw />
+      </button>
+      {item.detail && <span className="t">{item.detail}</span>}
     </div>
   );
 }

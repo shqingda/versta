@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { CornerDownRight, MessageSquare, Search, SquareTerminal, TextSearch } from "lucide-react";
+import { Archive, CornerDownRight, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PaletteRow } from "../mygo";
 import { useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
 
-const icons = { next: CornerDownRight, session: MessageSquare, message: TextSearch, command: SquareTerminal } as const;
+const icons = {
+  next: CornerDownRight,
+  session: MessageSquare,
+  message: TextSearch,
+  new: SquarePen,
+  panel: PanelRight,
+  shield: Shield,
+  fork: GitFork,
+  sparkles: Sparkles,
+  archive: Archive,
+  folder: FolderPlus,
+} as const;
 
 /**
  * Palette is ⌘K: one place to find sessions and run commands. Go decides
@@ -18,7 +29,7 @@ export function Palette() {
   const scrim = usePresence(pal ? true : null);
   return (
     <>
-      {scrim.shown && <div className="scrim m-scrim" ref={scrim.ref} hidden={scrim.hidden} onPointerDown={() => act(Versta.showPalette(false))} />}
+      {scrim.shown && <div className="scrim faint m-scrim" ref={scrim.ref} hidden={scrim.hidden} onPointerDown={() => act(Versta.showPalette(false))} />}
       {sheet.shown && (
         <div className="pop lg pal m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.search()}>
           <Body />
@@ -82,7 +93,7 @@ function Body() {
       </div>
       <div className="plist" ref={list}>
         {rows.map((r, i) => {
-          const Icon = icons[r.icon as keyof typeof icons] ?? MessageSquare;
+          const Icon = icons[r.icon as keyof typeof icons] ?? SquareTerminal;
           return (
             <div key={r.id + i}>
               {(i === 0 || rows[i - 1]!.section !== r.section) && <div className="ph2">{r.section}</div>}

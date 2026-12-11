@@ -1,5 +1,5 @@
 {
- "rev": 4,
+ "rev": 6,
  "app": {
   "connection": "ready",
   "cwd": "/work/calc",
@@ -9,7 +9,7 @@
   "reduceMotion": true
  },
  "current": {
-  "id": "95fd3899005bf465d7f414c5",
+  "id": "077234a1cf07ce8c3607ee7f",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -17,27 +17,70 @@
   "subtitle": "calc",
   "model": "script",
   "mode": "ask",
-  "context": 0
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "start": {
+   "starts": [
+    {
+     "id": "agents",
+     "title": "写一份项目说明",
+     "detail": "还没有 AGENTS.md，生成一份给以后的会话用"
+    }
+   ]
+  },
+  "context": 0,
+  "editor": "用 VS Code 打开"
  },
  "composer": {
   "draft": "",
-  "draftFor": "95fd3899005bf465d7f414c5",
-  "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+  "draftFor": "077234a1cf07ce8c3607ee7f",
+  "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
   "queued": [],
   "commands": [
    {
-    "name": "new",
-    "description": "新会话"
+    "name": "review",
+    "description": "审查当前未提交改动"
    },
    {
     "name": "init",
     "description": "生成或更新项目的 AGENTS.md 指引"
    },
    {
-    "name": "review",
-    "description": "审查当前未提交改动"
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
    },
    {
     "name": "changes",
@@ -68,24 +111,21 @@
     "name": "model",
     "description": "默认模型",
     "page": true
-   },
-   {
-    "name": "btw",
-    "description": "问一句，不打断当前对话，只读不存盘",
-    "args": "…"
    }
-  ]
+  ],
+  "fresh": true,
+  "project": "calc"
  },
  "sessions": [
   {
-   "id": "95fd3899005bf465d7f414c5",
+   "id": "077234a1cf07ce8c3607ee7f",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
    "state": "idle",
    "group": "recent",
    "selected": true,
-   "ago": "刚刚"
+   "ago": ""
   }
  ],
  "projects": [
@@ -149,7 +189,7 @@
   "suggestions": true,
   "notifyWhen": "",
   "notifyWait": true,
-  "notifyDone": false,
+  "notifyDone": true,
   "notifyFail": true,
   "badge": true,
   "preventSleep": false,
@@ -157,6 +197,17 @@
   "theme": "",
   "textSize": "large",
   "reduceMotion": true,
+  "reduceTransparency": false,
+  "glass": "",
+  "accent": "",
+  "accents": [
+   "",
+   "violet",
+   "rose",
+   "amber",
+   "green",
+   "graphite"
+  ],
   "mode": "full",
   "rules": [],
   "mcp": [],

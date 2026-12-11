@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "a97221896421f32173d00eb7",
+  "id": "2d525442a56f8265e3271adf",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -63,27 +63,33 @@
     }
    ]
   },
-  "context": 0
+  "context": 0,
+  "editor": "用 VS Code 打开"
  },
  "composer": {
   "draft": "",
-  "draftFor": "a97221896421f32173d00eb7",
+  "draftFor": "2d525442a56f8265e3271adf",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
   "queued": [],
   "commands": [
    {
-    "name": "new",
-    "description": "新会话"
+    "name": "review",
+    "description": "审查当前未提交改动"
    },
    {
     "name": "init",
     "description": "生成或更新项目的 AGENTS.md 指引"
    },
    {
-    "name": "review",
-    "description": "审查当前未提交改动"
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
    },
    {
     "name": "changes",
@@ -114,11 +120,6 @@
     "name": "model",
     "description": "默认模型",
     "page": true
-   },
-   {
-    "name": "btw",
-    "description": "问一句，不打断当前对话，只读不存盘",
-    "args": "…"
    }
   ],
   "fresh": true,
@@ -131,7 +132,7 @@
  },
  "sessions": [
   {
-   "id": "a97221896421f32173d00eb7",
+   "id": "2d525442a56f8265e3271adf",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

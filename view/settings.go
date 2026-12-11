@@ -46,9 +46,14 @@ type SettingsView struct {
 	PreventSleep bool   `json:"preventSleep"`
 	ComputerUse  bool   `json:"computerUse"`
 
-	Theme        string `json:"theme"`
-	TextSize     string `json:"textSize"`
-	ReduceMotion bool   `json:"reduceMotion"`
+	Theme              string `json:"theme"`
+	TextSize           string `json:"textSize"`
+	ReduceMotion       bool   `json:"reduceMotion"`
+	ReduceTransparency bool   `json:"reduceTransparency"`
+	Glass              string `json:"glass"`
+	Accent             string `json:"accent"`
+	// Accents are the accent choices, by id.
+	Accents []string `json:"accents"`
 
 	Mode  string    `json:"mode"`
 	Rules []RuleRow `json:"rules"`
@@ -104,28 +109,35 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
-	Account      *string `json:"account,omitempty"`
-	Model        *string `json:"model,omitempty"`
-	Effort       *string `json:"effort,omitempty"`
-	Sub          *string `json:"sub,omitempty"`
-	Light        *string `json:"light,omitempty"`
-	Fallback     *bool   `json:"fallback,omitempty"`
-	EnterSteers  *bool   `json:"enterSteers,omitempty"`
-	Suggestions  *bool   `json:"suggestions,omitempty"`
-	NotifyWhen   *string `json:"notifyWhen,omitempty"`
-	NotifyWait   *bool   `json:"notifyWait,omitempty"`
-	NotifyDone   *bool   `json:"notifyDone,omitempty"`
-	NotifyFail   *bool   `json:"notifyFail,omitempty"`
-	Badge        *bool   `json:"badge,omitempty"`
-	PreventSleep *bool   `json:"preventSleep,omitempty"`
-	ComputerUse  *bool   `json:"computerUse,omitempty"`
-	Theme        *string `json:"theme,omitempty"`
-	TextSize     *string `json:"textSize,omitempty"`
-	ReduceMotion *bool   `json:"reduceMotion,omitempty"`
-	Mode         *string `json:"mode,omitempty"`
+	Account            *string `json:"account,omitempty"`
+	Model              *string `json:"model,omitempty"`
+	Effort             *string `json:"effort,omitempty"`
+	Sub                *string `json:"sub,omitempty"`
+	Light              *string `json:"light,omitempty"`
+	Fallback           *bool   `json:"fallback,omitempty"`
+	EnterSteers        *bool   `json:"enterSteers,omitempty"`
+	Suggestions        *bool   `json:"suggestions,omitempty"`
+	NotifyWhen         *string `json:"notifyWhen,omitempty"`
+	NotifyWait         *bool   `json:"notifyWait,omitempty"`
+	NotifyDone         *bool   `json:"notifyDone,omitempty"`
+	NotifyFail         *bool   `json:"notifyFail,omitempty"`
+	Badge              *bool   `json:"badge,omitempty"`
+	PreventSleep       *bool   `json:"preventSleep,omitempty"`
+	ComputerUse        *bool   `json:"computerUse,omitempty"`
+	Theme              *string `json:"theme,omitempty"`
+	TextSize           *string `json:"textSize,omitempty"`
+	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
+	ReduceTransparency *bool   `json:"reduceTransparency,omitempty"`
+	Glass              *string `json:"glass,omitempty"`
+	Accent             *string `json:"accent,omitempty"`
+	Mode               *string `json:"mode,omitempty"`
 	// RemoveRule takes the rule of that index away.
 	RemoveRule *int `json:"removeRule,omitempty"`
 }
+
+// accents are the accent colors offered, "" being the default blue; each
+// has the color token accent-<id>.
+var accents = []string{"", "violet", "rose", "amber", "green", "graphite"}
 
 var efforts = []struct {
 	id   string
@@ -155,6 +167,7 @@ func (s *Store) settingsView() *SettingsView {
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
 		PreventSleep: set.PreventSleep, ComputerUse: set.ComputerUse,
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
+		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 	}
 	var others []string
@@ -358,6 +371,13 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	str(&set.Theme, p.Theme)
 	str(&set.TextSize, p.TextSize)
 	flag(&set.ReduceMotion, p.ReduceMotion)
+	flag(&set.ReduceTransparency, p.ReduceTransparency)
+	if p.Glass != nil && (*p.Glass == "" || *p.Glass == "tinted") {
+		set.Glass = *p.Glass
+	}
+	if p.Accent != nil && slices.Contains(accents, *p.Accent) {
+		set.Accent = *p.Accent
+	}
 	str(&set.Mode, p.Mode)
 	if i := p.RemoveRule; i != nil && *i >= 0 && *i < len(set.Rules) {
 		set.Rules = slices.Delete(set.Rules, *i, *i+1)

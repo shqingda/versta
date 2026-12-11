@@ -16,25 +16,16 @@ var pageCommands = map[string]bool{"changes": true, "find": true, "search": true
 // session now.
 func (s *Store) commands() []SlashCommand {
 	c := s.c
-	out := []SlashCommand{{Name: "new", Description: locales.NewSession()}}
+	newSession := SlashCommand{Name: "new", Description: locales.NewSession()}
 	if c.Current == nil {
-		return out
+		return []SlashCommand{newSession}
 	}
 	idle := !c.Busy
-	out = append(out,
-		SlashCommand{Name: "init", Description: locales.InitNote()},
-		SlashCommand{Name: "review", Description: locales.ReviewNote()},
-		SlashCommand{Name: "changes", Description: locales.ShowChanges()},
-		SlashCommand{Name: "find", Description: locales.FindInSession()},
-		SlashCommand{Name: "search", Description: locales.Search()},
-		SlashCommand{Name: "settings", Description: locales.Settings()},
-		SlashCommand{Name: "skills", Description: locales.SettingsMcp()},
-		SlashCommand{Name: "model", Description: locales.DefaultModel()},
-	)
-	if idle {
-		if seq, files := s.lastChange(); seq != 0 {
-			out = append(out, SlashCommand{Name: "undo", Description: locales.UndoAll() + " · " + locales.ChangedFiles(files)})
-		}
+	// What the agent does first, as the design orders them; then what
+	// opens part of the app.
+	out := []SlashCommand{
+		{Name: "review", Description: locales.ReviewNote()},
+		{Name: "init", Description: locales.InitNote()},
 	}
 	if idle && len(c.Entries) > 0 {
 		out = append(out,
@@ -42,10 +33,24 @@ func (s *Store) commands() []SlashCommand {
 			SlashCommand{Name: "fork", Description: locales.ForkNote()},
 		)
 	}
+	out = append(out, SlashCommand{Name: "btw", Description: locales.SideAskNote(), Args: "…"})
+	if idle {
+		if seq, files := s.lastChange(); seq != 0 {
+			out = append(out, SlashCommand{Name: "undo", Description: locales.UndoAll() + " · " + locales.ChangedFiles(files)})
+		}
+	}
 	if len(c.Entries) > 0 {
 		out = append(out, SlashCommand{Name: "retitle", Description: locales.RegenerateTitleNote()})
 	}
-	out = append(out, SlashCommand{Name: "btw", Description: locales.SideAskNote(), Args: "…"})
+	out = append(out,
+		newSession,
+		SlashCommand{Name: "changes", Description: locales.ShowChanges()},
+		SlashCommand{Name: "find", Description: locales.FindInSession()},
+		SlashCommand{Name: "search", Description: locales.Search()},
+		SlashCommand{Name: "settings", Description: locales.Settings()},
+		SlashCommand{Name: "skills", Description: locales.SettingsMcp()},
+		SlashCommand{Name: "model", Description: locales.DefaultModel()},
+	)
 	for i := range out {
 		out[i].Page = pageCommands[out[i].Name]
 	}

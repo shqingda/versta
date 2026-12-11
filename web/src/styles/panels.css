@@ -60,6 +60,8 @@
 
 /* ⌘K drops from under the toolbar, over a light scrim. */
 .scrim { position: fixed; inset: 0; z-index: 24; background: var(--scrim); }
+/* ⌘K dims the window only a little: it is a search, not a dialog. */
+.scrim.faint { background: color-mix(in srgb, var(--scrim) 33%, transparent); }
 .pal { position: fixed; z-index: 25; left: 50%; top: 84px; margin-left: calc(var(--size-palette) / -2); width: var(--size-palette); padding: 0 6px 6px; }
 .pal .in { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px; margin: 0 -6px 4px; box-shadow: inset 0 -.5px 0 var(--sep); }
 .pal .in svg { width: 18px; height: 18px; color: var(--label2); }

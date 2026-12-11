@@ -8,7 +8,7 @@
   "page": "automations"
  },
  "current": {
-  "id": "81b3a3ed2910c6b3d8fdc9dd",
+  "id": "31dd0fc23bdb7642de3937c3",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -16,27 +16,70 @@
   "subtitle": "calc",
   "model": "script",
   "mode": "ask",
-  "context": 0
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "start": {
+   "starts": [
+    {
+     "id": "agents",
+     "title": "写一份项目说明",
+     "detail": "还没有 AGENTS.md，生成一份给以后的会话用"
+    }
+   ]
+  },
+  "context": 0,
+  "editor": "用 VS Code 打开"
  },
  "composer": {
   "draft": "",
-  "draftFor": "81b3a3ed2910c6b3d8fdc9dd",
-  "placeholder": "描述任务，用 @ 引用文件，/ 调用操作",
+  "draftFor": "31dd0fc23bdb7642de3937c3",
+  "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
   "queued": [],
   "commands": [
    {
-    "name": "new",
-    "description": "新会话"
+    "name": "review",
+    "description": "审查当前未提交改动"
    },
    {
     "name": "init",
     "description": "生成或更新项目的 AGENTS.md 指引"
    },
    {
-    "name": "review",
-    "description": "审查当前未提交改动"
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
    },
    {
     "name": "changes",
@@ -67,24 +110,21 @@
     "name": "model",
     "description": "默认模型",
     "page": true
-   },
-   {
-    "name": "btw",
-    "description": "问一句，不打断当前对话，只读不存盘",
-    "args": "…"
    }
-  ]
+  ],
+  "fresh": true,
+  "project": "calc"
  },
  "sessions": [
   {
-   "id": "81b3a3ed2910c6b3d8fdc9dd",
+   "id": "31dd0fc23bdb7642de3937c3",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
    "state": "idle",
    "group": "recent",
    "selected": true,
-   "ago": "刚刚"
+   "ago": ""
   }
  ],
  "projects": [
@@ -100,12 +140,12 @@
  "changes": [],
  "palette": null,
  "autoPage": {
-  "subtitle": "1 个已开启 · 下一个在12-18 17:00",
+  "subtitle": "1 个已开启 · 下一个在周五 17:00",
   "foot": "到点后会开一个新会话，结果出现在侧栏的「等你处理」里。"
  },
  "automations": [
   {
-   "id": "73f6ddfa722728a5d18165e8",
+   "id": "7c144e9219decfb80f0bdab5",
    "time": "17:00",
    "name": "每日巡检",
    "meta": "每周五 · calc · 自动",

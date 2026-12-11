@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, CircleDot, Ellipsis, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
+import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
 import { usePresence } from "../motion";
@@ -55,6 +55,25 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
             <GitFork />
             {t.forkSession()}
           </button>
+          <button className="pi" onClick={pick(() => Versta.sessionMarkdown().then((md) => navigator.clipboard.writeText(md)))}>
+            <Copy />
+            {t.exportMarkdown()}
+          </button>
+          {current.editor && (
+            <button className="pi" onClick={pick(() => act(Versta.openInEditor()))}>
+              <Code />
+              {current.editor}
+            </button>
+          )}
+          {current.handoff && (
+            <>
+              <hr />
+              <button className="pi" onClick={pick(() => act(Versta.setWorktree(current.handoff === t.handoffToWorktree())))}>
+                <GitBranch />
+                {current.handoff}
+              </button>
+            </>
+          )}
           <hr />
           <button className="pi" onClick={pick(() => act(Versta.archive(current.id, !current.archived)))}>
             <Archive />

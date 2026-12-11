@@ -3,6 +3,7 @@ package view
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -211,6 +212,13 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	}
 	if last >= 0 {
 		t.add(t.entry(body[last], ""))
+		if tn == len(t.c.Turns)-1 && turn.Done && !t.c.Busy {
+			acts := Item{ID: fmt.Sprintf("acts:%d", turn.Seq), Kind: ItemTurnActions, TurnSeq: turn.Seq, Text: body[last].Text}
+			if !turn.End.IsZero() {
+				acts.Detail = turn.End.Local().Format("15:04")
+			}
+			t.add(acts)
+		}
 	}
 	for _, e := range body[tail:] {
 		t.add(t.entry(e, ""))
@@ -242,6 +250,9 @@ func workDetail(steps []*client.Entry) string {
 	return strings.Join(parts, " · ")
 }
 
+// maxSummaryPaths is how many file names a change line shows.
+const maxSummaryPaths = 3
+
 // summary is what a finished turn changed, nil when it changed nothing.
 func (t *transcript) summary(turn client.Turn) *TurnSummary {
 	if turn.Seq == 0 {
@@ -256,7 +267,16 @@ func (t *transcript) summary(turn client.Turn) *TurnSummary {
 			sum.Added += f.Added
 			sum.Removed += f.Removed
 		}
-		sum.Text = locales.ChangedFiles(sum.Files)
+		sum.Text = locales.FilesWithChanges(sum.Files)
+		var names []string
+		for i, f := range ch.Files {
+			if i == maxSummaryPaths {
+				names = append(names, "…")
+				break
+			}
+			names = append(names, filepath.Base(f.Path))
+		}
+		sum.Paths = strings.Join(names, ", ")
 		if sum.Reverted {
 			sum.Text = locales.UndidFiles(sum.Files)
 		}
