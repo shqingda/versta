@@ -61,7 +61,8 @@ type InspectorView struct {
 
 // ChangedFile is a file of the inspector.
 type ChangedFile struct {
-	ID string `json:"id"`
+	Excluded bool   `json:"excluded,omitempty"`
+	ID       string `json:"id"`
 	// Path is relative to the session's folder; Abs is as the kernel has it.
 	Path     string `json:"path"`
 	Abs      string `json:"abs"`
@@ -131,15 +132,15 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	} else if s.insp.scope == ScopeUncommitted {
 		v.Loading = c.Workspace.Read == 0
 		for _, f := range c.Workspace.Files {
-			cf := ChangedFile{ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
+			cf := ChangedFile{Excluded: c.Workspace.Excluded[f.Path], ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
 			if d, ok := c.Workspace.Diffs[f.Path]; ok {
 				d.Path = cf.Path
 				cf.Diff = changeDiff(d)
 			}
 			files = append(files, cf)
 		}
-		v.CanCommit = len(files) > 0 && !c.Busy
-		v.CanDiscard = v.CanCommit && !c.Workspace.Committing
+		v.CanCommit = len(c.Workspace.SelectedPaths()) > 0 && !c.Busy
+		v.CanDiscard = len(files) > 0 && !c.Busy && !c.Workspace.Committing
 		if len(files) > 0 && c.Workspace.MessageRead == c.Workspace.Read {
 			v.Message = c.Workspace.Message
 		}

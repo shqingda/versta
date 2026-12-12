@@ -22,7 +22,7 @@ func (l label) matches(q, aliases string) bool {
 
 func idle(s *Store) bool { return hasSession(s) && !s.c.Busy }
 func canCommit(s *Store) bool {
-	return idle(s) && len(s.c.Workspace.Files) > 0 && !s.c.Workspace.Committing
+	return idle(s) && len(s.c.Workspace.SelectedPaths()) > 0 && !s.c.Workspace.Committing
 }
 
 func (s *Store) nextWaiting() string {

@@ -159,6 +159,10 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
     <div className={`fileblk ${file.reverted ? "reverted" : ""}`}>
       <Discard open={confirm} path={file.abs} onClose={() => setConfirm(false)} />
       <div className="fh">
+        {scope === "uncommitted" && (
+          <input type="checkbox" aria-label={t.commit() + " " + file.path} checked={!file.excluded}
+            onChange={(e) => act(Versta.selectCommitFile(file.abs, e.currentTarget.checked))} />
+        )}
         <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} onClick={() => setOpen(!open)} aria-expanded={open}>
           <ChevronDown />
         </button>

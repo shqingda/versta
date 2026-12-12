@@ -207,3 +207,40 @@ func TestWorkspaceOverview(t *testing.T) {
 		t.Fatalf("in git: %+v", w.Recent)
 	}
 }
+
+func TestCommitSelection(t *testing.T) {
+	dir := t.TempDir()
+	ctx := context.Background()
+	for _, who := range []string{"AUTHOR", "COMMITTER"} {
+		t.Setenv("GIT_"+who+"_NAME", "test")
+		t.Setenv("GIT_"+who+"_EMAIL", "t@t")
+	}
+	run := func(args ...string) string {
+		out, err := git(ctx, dir, args...)
+		if err != nil {
+			t.Fatal(out, err)
+		}
+		return strings.TrimSpace(out)
+	}
+	run("init", "-q", "-b", "test")
+	for _, name := range []string{"a[1].txt", "a1.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("test"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run("add", "a1.txt")
+	p := proto.Commit{Cwd: dir, Message: "one", Paths: []string{}}
+	if _, err := commit(ctx, p); err == nil {
+		t.Fatal("accepted empty selection")
+	}
+	p.Paths = []string{filepath.Join(dir, "a[1].txt")}
+	if _, err := commit(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if got := run("ls-tree", "--name-only", "HEAD"); got != "a[1].txt" {
+		t.Fatal(got)
+	}
+	if got := run("diff", "--cached", "--name-only"); got != "a1.txt" {
+		t.Fatal(got)
+	}
+}

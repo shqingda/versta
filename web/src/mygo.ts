@@ -159,6 +159,7 @@ export interface ChangeSummary {
 
 /** ChangedFile is a file of the inspector. */
 export interface ChangedFile {
+  excluded?: boolean;
   id: string;
   /** Path is relative to the session's folder; Abs is as the kernel has it. */
   path: string;
@@ -1278,6 +1279,7 @@ export const Versta = {
    * name, and messages by content.
    */
   searchPalette: bind<[string], void>("Versta.SearchPalette", (query: string) => [query]),
+  selectCommitFile: bind<[string, boolean], void>("Versta.SelectCommitFile", (path: string, selected: boolean) => [path, selected]),
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */

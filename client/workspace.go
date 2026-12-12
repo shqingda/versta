@@ -11,6 +11,7 @@ import (
 // Workspace is what the current session's folder is in git, read on
 // request: the app asks while BranchStale is set.
 type Workspace struct {
+	Excluded map[string]bool
 	proto.Workspace
 	BranchStale bool
 	Committing  bool
@@ -56,13 +57,50 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 }
 
 // Commit commits everything in the current session's folder.
-func (c *Client) Commit(message string) ([]proto.Command, error) {
+func (c *Client) Commit(message string) ([]proto.Command, error) { return c.commit(message, nil, "") }
+
+func (w *Workspace) SelectedPaths() []string {
+	paths := []string{}
+	for _, f := range w.Files {
+		if !w.Excluded[f.Path] {
+			paths = append(paths, f.Path)
+		}
+	}
+	return paths
+}
+
+func (c *Client) CommitSelection(message, then string) ([]proto.Command, error) {
+	paths := c.Workspace.SelectedPaths()
+	if len(paths) == 0 || c.Workspace.Committing || c.Busy {
+		return nil, ErrNotReady
+	}
+	return c.commit(message, paths, then)
+}
+
+func (c *Client) commit(message string, paths []string, then string) ([]proto.Command, error) {
 	if c.Current == nil {
 		return nil, ErrNotReady
 	}
-	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message}, locales.CommitFailed)
+	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message, Paths: paths}, locales.CommitFailed)
 	if err == nil {
 		c.Workspace.Committing = true
+		session := c.Current.ID
+		p := c.pending[cmds[0].ID]
+		done := p.done
+		p.done = func(raw json.RawMessage) []proto.Command {
+			next := done(raw)
+			if c.Current == nil || c.Current.ID != session {
+				return next
+			}
+			var more []proto.Command
+			switch then {
+			case "push":
+				more, _ = c.Push()
+			case "pr":
+				more, _ = c.CreatePR(message, "")
+			}
+			return append(next, more...)
+		}
 	}
 	return cmds, err
 }

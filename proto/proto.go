@@ -706,8 +706,9 @@ type RecentFile struct {
 }
 
 type Commit struct {
-	Cwd     string `json:"cwd"`
-	Message string `json:"message"`
+	Paths   []string `json:"paths"` // absolute file paths; nil for legacy whole-repository commits
+	Cwd     string   `json:"cwd"`
+	Message string   `json:"message"`
 }
 
 // --- 登录 ---

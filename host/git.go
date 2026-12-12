@@ -335,10 +335,38 @@ func commit(ctx context.Context, p proto.Commit) (proto.Workspace, error) {
 	}
 	run, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if out, err := git(run, p.Cwd, "add", "-A"); err != nil {
+	dir := p.Cwd
+	add := []string{"add", "-A"}
+	args := []string{"commit", "-q", "-m", p.Message}
+	if p.Paths != nil {
+		if len(p.Paths) == 0 {
+			return proto.Workspace{}, proto.Errorf("bad_request", "no files selected")
+		}
+		top, err := repoTop(run, p.Cwd)
+		if err != nil {
+			return proto.Workspace{}, err
+		}
+		dir = top
+		// A literal pathspec prevents filenames with glob characters from
+		// selecting neighbours. --only leaves unrelated staged changes intact.
+		add = []string{"--literal-pathspecs", "add", "-A", "--"}
+		args = []string{"--literal-pathspecs", "commit", "--only", "-q", "-m", p.Message, "--"}
+		for _, path := range p.Paths {
+			rel, err := filepath.Rel(top, path)
+			if err != nil || !filepath.IsLocal(rel) || rel == "." {
+				return proto.Workspace{}, proto.Errorf("bad_request", "not a repository file")
+			}
+			if info, err := os.Lstat(path); err == nil && info.IsDir() {
+				return proto.Workspace{}, proto.Errorf("bad_request", "directories cannot be selected")
+			}
+			add = append(add, rel)
+			args = append(args, rel)
+		}
+	}
+	if out, err := git(run, dir, add...); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git add: %s", out)
 	}
-	if out, err := git(run, p.Cwd, "commit", "-q", "-m", p.Message); err != nil {
+	if out, err := git(run, dir, args...); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git commit: %s", out)
 	}
 	return workspace(ctx, p.Cwd)

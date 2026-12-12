@@ -404,12 +404,11 @@ func (v *Versta) Commit(message string, push bool) error {
 		if message == "" {
 			return nil, errorString(locales.CommitMessageRequired())
 		}
-		cmds, err := v.s.c.Commit(message)
-		if err != nil || !push {
-			return cmds, err
+		next := ""
+		if push {
+			next = "push"
 		}
-		more, err := v.s.c.Push()
-		return append(cmds, more...), err
+		return v.s.c.CommitSelection(message, next)
 	})
 }
 
@@ -857,12 +856,7 @@ func (v *Versta) CommitAndPR(message string) error {
 		if message == "" {
 			return nil, errorString(locales.CommitMessageRequired())
 		}
-		cmds, err := v.s.c.Commit(message)
-		if err != nil {
-			return cmds, err
-		}
-		more, err := v.s.c.CreatePR(message, "")
-		return append(cmds, more...), err
+		return v.s.c.CommitSelection(message, "pr")
 	})
 }
 
@@ -874,4 +868,22 @@ func (v *Versta) RetryMCP(name string) error {
 // LoginMCP signs in to a remote MCP server in the browser.
 func (v *Versta) LoginMCP(name string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.LoginMCP(name) })
+}
+
+func (v *Versta) SelectCommitFile(path string, selected bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		w := &v.s.c.Workspace
+		if w.Committing || !slices.ContainsFunc(w.Files, func(f proto.ChangeFile) bool { return f.Path == path }) {
+			return nil, errNoRequest
+		}
+		if w.Excluded == nil {
+			w.Excluded = map[string]bool{}
+		}
+		if selected {
+			delete(w.Excluded, path)
+		} else {
+			w.Excluded[path] = true
+		}
+		return nil, nil
+	})
 }
