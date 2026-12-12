@@ -16,7 +16,7 @@ export interface MentionMatch {
 export function mentionQuery(text: string, cursor: number): MentionMatch | null {
   const pos = Math.max(0, Math.min(cursor, text.length));
   const before = text.slice(0, pos);
-  const at = before.lastIndexOf("@");
+  const at = Math.max(before.lastIndexOf("@"), before.lastIndexOf("＠"));
   if (at < 0) return null;
   if (at > 0 && !/\s/.test(before[at - 1]!)) return null;
   const q = before.slice(at + 1);

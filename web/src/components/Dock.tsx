@@ -93,6 +93,9 @@ function Composer({ tall }: { tall: boolean }) {
     if (!canSend || !ready) return;
     const sent = text;
     setText("");
+    setCursor(0);
+    setShut("");
+    setMShut("");
     act(steer && busy ? Versta.steer(sessionId, sent) : Versta.submit(sessionId, sent));
   };
 
@@ -143,9 +146,11 @@ function Composer({ tall }: { tall: boolean }) {
       return;
     }
     let alive = true;
-    Versta.searchFiles(mqQuery).then((files) => {
-      if (alive) setMFiles(files ?? []);
-    });
+    Versta.searchFiles(mqQuery)
+      .then((files) => {
+        if (alive) setMFiles(files ?? []);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -156,7 +161,7 @@ function Composer({ tall }: { tall: boolean }) {
     const pos = mq.start + path.length + 2;
     setText(next);
     setCursor(pos);
-    setMFiles([]);
+    setMShut("");
     requestAnimationFrame(() => {
       area.current?.focus();
       area.current?.setSelectionRange(pos, pos);
@@ -164,7 +169,7 @@ function Composer({ tall }: { tall: boolean }) {
   };
 
   return (
-    <>
+    <div style={{ position: "relative" }}>
     <SlashMenu items={items} sel={sel} onPick={pick} />
     <MentionMenu items={mq ? mFiles : []} sel={mSel} onPick={pickMention} />
     <div className={`composer lg ${tall ? "tall" : ""} ${canSend ? "" : "dis"}`}>
@@ -178,10 +183,16 @@ function Composer({ tall }: { tall: boolean }) {
         placeholder={composer?.placeholder}
         disabled={!canSend}
         onChange={(e) => {
-          setText(e.target.value);
-          setCursor(e.target.selectionStart ?? e.target.value.length);
+          const val = e.target.value;
+          const pos = e.target.selectionStart;
+          setText(val);
+          setCursor(typeof pos === "number" && (pos > 0 || val.length === 0) ? pos : val.length);
+          if (shut) setShut("");
+          if (mShut) setMShut("");
         }}
-        onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
+        onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+        onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+        onCompositionEnd={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
         onKeyDown={(e) => {
           if (items.length && !e.nativeEvent.isComposing) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -253,7 +264,7 @@ function Composer({ tall }: { tall: boolean }) {
         </button>
       )}
     </div>
-    </>
+    </div>
   );
 }
 
