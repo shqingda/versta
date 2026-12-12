@@ -235,7 +235,7 @@ function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; s
       {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
       {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
         <span className="conn">
-          {app.connection === "disconnected" ? t.disconnectedNote() : <span className="spin" />}
+          {app.connection === "disconnected" ? <Button small title={t.disconnectedNote()} onClick={() => act(Versta.reconnect())}>{t.reconnect()}</Button> : <span className="spin" />}
         </span>
       )}
       {current && !fresh && (

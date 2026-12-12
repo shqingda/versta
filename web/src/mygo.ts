@@ -1243,6 +1243,11 @@ export const Versta = {
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
+  /**
+   * Reconnect starts a fresh pipe and handshake. Retire the old queue with
+   * its writer; the client checks receipts for pending mutations on ready.
+   */
+  reconnect: bind<[], void>("Versta.Reconnect", () => []),
   /** ReloadFiles reads the files tab again. */
   reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),
   /** RemoveMCP removes the MCP server name, the project's or the user's. */

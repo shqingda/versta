@@ -50,6 +50,7 @@ type Store struct {
 	jobs      chan func()
 	out       chan []proto.Command
 	outClosed chan struct{}
+	reconnect func()
 	diff      *differ
 	view      View
 	dirty     bool
@@ -109,24 +110,72 @@ type Kernel interface {
 // Serve connects the store to a kernel on in-process pipes and runs its
 // loop until ctx ends.
 func (s *Store) Serve(ctx context.Context, srv Kernel) {
-	cr, cw := io.Pipe()
-	fr, fw := io.Pipe()
-	go func() { srv.Serve(ctx, cr, fw); fw.Close() }()
-	s.Run(ctx, cw, fr)
+	var stop context.CancelFunc
+	var previous chan struct{}
+	s.reconnect = func() {
+		if stop != nil {
+			stop()
+		}
+		conn, cancel := context.WithCancel(ctx)
+		stop = cancel
+		cr, cw := io.Pipe()
+		fr, fw := io.Pipe()
+		context.AfterFunc(conn, func() { cr.Close(); fr.Close() })
+		last, done := previous, make(chan struct{})
+		previous = done
+		go func() {
+			defer close(done)
+			defer cancel()
+			defer fw.Close()
+			if last != nil {
+				select {
+				case <-last:
+				case <-conn.Done():
+					return
+				}
+			}
+			srv.Serve(conn, cr, fw)
+		}()
+		s.connect(ctx, conn, cw, fr)
+	}
+	s.reconnect()
+	defer func() { stop() }()
+	s.loop(ctx)
+}
+
+// Reconnect starts a fresh pipe and handshake. Retire the old queue with
+// its writer; the client checks receipts for pending mutations on ready.
+func (v *Versta) Reconnect() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		s := v.s
+		if s.c.Phase != client.Disconnected || s.reconnect == nil {
+			return nil, nil
+		}
+		s.c.Disconnected(nil)
+		s.c.Phase, s.c.Err, s.err = client.Starting, "", ""
+		s.reconnect()
+		return nil, nil
+	})
 }
 
 // Run runs the store's loop on a kernel connection: commands are written
 // to w as JSON lines, frames read from r.
 func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
-	s.outClosed = make(chan struct{})
+	s.connect(ctx, ctx, w, r)
+	s.loop(ctx)
+}
+
+func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Reader) {
+	out, closed := make(chan []proto.Command, 256), make(chan struct{})
+	s.out, s.outClosed = out, closed
 	// Commands go out on their own goroutine, so that the loop never waits
 	// on a pipe the kernel is not reading yet.
 	go func() {
-		defer close(s.outClosed)
+		defer close(closed)
 		defer w.Close()
 		for {
 			select {
-			case cmds := <-s.out:
+			case cmds := <-out:
 				for _, cmd := range cmds {
 					b, _ := json.Marshal(cmd)
 					if _, err := w.Write(append(b, '\n')); err != nil {
@@ -147,7 +196,10 @@ func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
 				continue
 			}
 			client.PreDecodeFrame(&f)
-			s.post(ctx, func() {
+			s.post(parent, func() {
+				if closed != s.outClosed {
+					return
+				}
 				s.send(s.c.Receive(f))
 				s.watch()
 			})
@@ -156,8 +208,15 @@ func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
 		if err == nil {
 			err = io.EOF
 		}
-		s.post(ctx, func() { s.c.Disconnected(err) })
+		s.post(parent, func() {
+			if closed == s.outClosed {
+				s.c.Disconnected(err)
+			}
+		})
 	}()
+}
+
+func (s *Store) loop(ctx context.Context) {
 	tick := time.NewTicker(frameInterval)
 	defer tick.Stop()
 	for {
