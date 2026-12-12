@@ -11,7 +11,11 @@ func (c *Client) ReadMCP() ([]proto.Command, error) {
 	if c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	return []proto.Command{c.readMCP(c.Cwd)}, nil
+	cwd := c.Cwd
+	if c.Current != nil && c.Current.Cwd != "" {
+		cwd = c.Current.Cwd
+	}
+	return []proto.Command{c.readMCP(cwd)}, nil
 }
 
 func (c *Client) readMCP(cwd string) proto.Command {

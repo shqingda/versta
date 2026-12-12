@@ -172,6 +172,18 @@
 .cfoot { display: flex; align-items: center; gap: 2px; height: 34px; padding: 2px 10px 0; position: relative; }
 .cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; gap: 6px; padding: 0 7px; }
 .cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 7px; font-variant-numeric: tabular-nums; }
+.ctxpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: 268px; border-radius: 14px; padding: 12px 14px; z-index: 30; transform-origin: 100% 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ctxpop .ctxh { font-size: 11.5px; font-weight: 600; color: var(--label2); margin-bottom: 6px; }
+.ctxpop .ctxrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--label); }
+.ctxpop .ctxrow.strong { font-weight: 600; margin-bottom: 6px; }
+.ctxpop .ctxrow .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.ctxpop .ctxrow .dot.a { background: var(--label); }
+.ctxpop .ctxrow .dot.b { background: var(--label3); }
+.ctxpop .ctxrow .dot.c { box-shadow: inset 0 0 0 1.2px var(--label3); }
+.ctxpop .ctxbar { height: 5px; border-radius: 3px; background: var(--fill2); overflow: hidden; display: flex; margin: 2px 0 8px; }
+.ctxpop .ctxbar i.a { display: block; height: 100%; background: var(--label); }
+.ctxpop .ctxbar i.b { display: block; height: 100%; background: var(--label3); }
+.ctxpop hr { margin: 8px 0; }
 .cfoot .menu { bottom: 34px; transform-origin: 0 100%; }
 .cfoot .menu.r { left: auto; right: 0; transform-origin: 100% 100%; }
 .cfoot .popup > svg:first-child { margin-right: 0; }

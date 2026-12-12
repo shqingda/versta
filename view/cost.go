@@ -12,6 +12,15 @@ func (s *Store) modelInfo() (proto.Model, bool) {
 	if cur == nil || cur.Model == "" {
 		return proto.Model{}, false
 	}
+	acc := cur.Account
+	if acc == "" {
+		acc = s.account()
+	}
+	for _, m := range s.models[acc] {
+		if m.ID == cur.Model {
+			return m, true
+		}
+	}
 	for _, m := range s.c.Models {
 		if m.ID == cur.Model {
 			return m, true

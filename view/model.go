@@ -166,6 +166,8 @@ type CurrentView struct {
 	Start *StartView `json:"start,omitempty"`
 	// Context is how full the model's context is, 0 to 1.
 	Context float64 `json:"context"`
+	// Usage breaks down context tokens and account quota for the popover.
+	Usage *ContextUsage `json:"usage,omitempty"`
 	// Older is there being earlier messages to load.
 	Older bool `json:"older,omitempty"`
 	// Pinned and Archived are the session's flags, for its menu.
@@ -180,6 +182,18 @@ type CurrentView struct {
 	Editor string `json:"editor,omitempty"`
 	// Handoff is the menu's move to or from a worktree, "" when it can't.
 	Handoff string `json:"handoff,omitempty"`
+}
+
+// ContextUsage is the detail shown when clicking the context pie in the dock.
+type ContextUsage struct {
+	Used       int    `json:"used"`
+	Limit      int    `json:"limit,omitempty"`
+	Input      int    `json:"input,omitempty"`
+	Cached     int    `json:"cached,omitempty"`
+	Output     int    `json:"output,omitempty"`
+	Account    string `json:"account,omitempty"`
+	QuotaPct   int    `json:"quotaPct"`
+	QuotaReset string `json:"quotaReset,omitempty"`
 }
 
 // ChangeSummary is what turns changed, for the change line and inspector.

@@ -63,6 +63,7 @@ type Store struct {
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
 	accountsKey string
+	skillsCwd   string
 	version     string
 }
 

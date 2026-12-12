@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, Folder, GitBranch, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type SlashCommand } from "../mygo";
+import { Versta, type CurrentView, type SlashCommand } from "../mygo";
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
@@ -436,13 +436,114 @@ function Pickers({ tall }: { tall: boolean }) {
       {model}
       {mode}
       <span className="grow" />
-      {!tall && (
-        <span className="ctx" title={t.contextUsage()}>
-          <Pie f={current.context ?? 0} />
-          {ctx}%
-        </span>
-      )}
+      <ContextPopover current={current} pct={ctx} />
     </div>
+  );
+}
+
+function fmtTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+/** ContextPopover opens on clicking the context pie to show token and quota usage. */
+function ContextPopover({ current, pct }: { current: CurrentView; pct: number }) {
+  const [open, setOpen] = useState(false);
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
+  const u = current.usage;
+  const limit = u?.limit ?? 0;
+  const used = u?.used ?? 0;
+  const free = limit > 0 ? Math.max(0, limit - used) : 0;
+  const cached = u?.cached ?? 0;
+  const input = u?.input ?? 0;
+  const output = u?.output ?? 0;
+  const cachedPct = limit > 0 ? Math.min(100, (cached / limit) * 100) : 0;
+  const usedPct = limit > 0 ? Math.min(100, (used / limit) * 100) : pct;
+  const en = document.documentElement.lang.startsWith("en");
+  return (
+    <span style={{ position: "relative" }}>
+      <button
+        type="button"
+        className={`ctx popup ${open ? "open" : ""}`}
+        title={t.contextUsage()}
+        aria-expanded={open}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Pie f={current.context ?? 0} />
+        {pct}%
+      </button>
+      {pop.shown && (
+        <div
+          className="pop lg ctxpop m-pop r"
+          ref={pop.ref}
+          hidden={pop.hidden}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="ctxh">{t.contextUsage()}</div>
+          <div className="ctxrow strong">
+            <span>{en ? `${pct}% used` : `已用 ${pct}%`}</span>
+            <span className="l2">
+              {limit > 0 ? `${fmtTokens(used)} / ${fmtTokens(limit)} tokens` : `${fmtTokens(used)} tokens`}
+            </span>
+          </div>
+          <div className="ctxbar">
+            {cachedPct > 0 && <i className="a" style={{ width: `${cachedPct}%` }} />}
+            <i className="b" style={{ width: `${Math.max(0, usedPct - cachedPct)}%` }} />
+          </div>
+          <div className="ctxrow">
+            <span>
+              <em className="dot a" />
+              {en ? "Input" : "输入"}
+            </span>
+            <span>{fmtTokens(input)}</span>
+          </div>
+          {cached > 0 && (
+            <div className="ctxrow">
+              <span>
+                <em className="dot b" />
+                {en ? "Cached" : "缓存读取"}
+              </span>
+              <span>{fmtTokens(cached)}</span>
+            </div>
+          )}
+          <div className="ctxrow">
+            <span>
+              <em className="dot b" />
+              {en ? "Output" : "输出"}
+            </span>
+            <span>{fmtTokens(output)}</span>
+          </div>
+          {limit > 0 && (
+            <div className="ctxrow">
+              <span>
+                <em className="dot c" />
+                {en ? "Free" : "剩余"}
+              </span>
+              <span>{fmtTokens(free)}</span>
+            </div>
+          )}
+          {u && u.quotaPct >= 0 && (
+            <>
+              <hr />
+              <div className="ctxh">{u.account || (en ? "Usage" : "账号额度")}</div>
+              <div className="ctxrow">
+                <span>
+                  {en ? "Quota remaining" : "剩余额度"}
+                  {u.quotaReset && <small className="l2" style={{ display: "block", fontSize: 11 }}>{u.quotaReset}</small>}
+                </span>
+                <span style={{ fontWeight: 600 }}>{u.quotaPct}%</span>
+              </div>
+              <div className="ctxbar">
+                <i className="a" style={{ width: `${u.quotaPct}%` }} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </span>
   );
 }
 

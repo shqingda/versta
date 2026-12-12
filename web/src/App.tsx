@@ -34,13 +34,21 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.metaKey || e.altKey || e.ctrlKey) return;
-      if (e.key === "b") {
+      const k = e.key.toLowerCase();
+      if (e.shiftKey) {
+        if (k === "p") {
+          e.preventDefault();
+          act(Versta.showPalette(!getState()?.palette));
+        }
+        return;
+      }
+      if (k === "b") {
         e.preventDefault();
         toggle();
-      } else if (e.key === "n") {
+      } else if (k === "n" && !e.repeat) {
         e.preventDefault();
         act(Versta.newSession(""));
-      } else if (e.key === "k") {
+      } else if (k === "k") {
         e.preventDefault();
         act(Versta.showPalette(!getState()?.palette));
       }

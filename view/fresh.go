@@ -193,15 +193,24 @@ func (s *Store) keepModels() []proto.Command {
 	if c.Phase != client.Ready || c.Current == nil {
 		return nil
 	}
+	var cmds []proto.Command
+	cwd := c.Current.Cwd
+	if cwd != "" && s.skillsCwd != cwd {
+		s.skillsCwd = cwd
+		if mc, err := c.ReadMCP(); err == nil {
+			cmds = append(cmds, mc...)
+		}
+	}
 	acc := c.Current.Account
 	if acc == "" {
 		acc = s.account()
 	}
-	if acc == "" || s.modelsAsked[acc] {
-		return nil
+	if acc != "" && !s.modelsAsked[acc] {
+		s.modelsAsked[acc] = true
+		if mc, err := c.ListModels(acc); err == nil {
+			cmds = append(cmds, mc...)
+		}
 	}
-	s.modelsAsked[acc] = true
-	cmds, _ := c.ListModels(acc)
 	return cmds
 }
 

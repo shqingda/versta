@@ -63,6 +63,26 @@ func (s *Store) commands() []SlashCommand {
 	for i := range out {
 		out[i].Page = pageCommands[out[i].Name]
 	}
+	if c.MCP != nil {
+		seen := make(map[string]bool, len(out))
+		for _, cmd := range out {
+			seen[cmd.Name] = true
+		}
+		for _, sk := range c.MCP.Skills {
+			if sk.Disabled || sk.Name == "" || seen[sk.Name] {
+				continue
+			}
+			seen[sk.Name] = true
+			desc := sk.Description
+			sc := scope(sk.Project)
+			if desc == "" {
+				desc = sc
+			} else {
+				desc = sc + " · " + desc
+			}
+			out = append(out, SlashCommand{Name: sk.Name, Description: desc, Args: "…"})
+		}
+	}
 	return out
 }
 

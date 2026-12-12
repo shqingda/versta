@@ -200,6 +200,18 @@ export interface ComposerView {
 /** Connection is where the link to the kernel stands. */
 export type Connection = "starting" | "syncing" | "ready" | "disconnected";
 
+/** ContextUsage is the detail shown when clicking the context pie in the dock. */
+export interface ContextUsage {
+  used: number;
+  limit?: number;
+  input?: number;
+  cached?: number;
+  output?: number;
+  account?: string;
+  quotaPct: number;
+  quotaReset?: string;
+}
+
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
   id: string;
@@ -228,6 +240,8 @@ export interface CurrentView {
   start?: StartView;
   /** Context is how full the model's context is, 0 to 1. */
   context: number;
+  /** Usage breaks down context tokens and account quota for the popover. */
+  usage?: ContextUsage;
   /** Older is there being earlier messages to load. */
   older?: boolean;
   /** Pinned and Archived are the session's flags, for its menu. */
