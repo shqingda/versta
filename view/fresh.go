@@ -133,14 +133,33 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			acc = def
 		}
 	}
+	matched := false
 	for _, m := range s.models[acc] {
 		v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
-		if m.ID == cur.Model && m.Name != "" {
-			v.Model = m.Name
+		if m.ID == cur.Model {
+			v.Model = or(m.Name, m.ID)
+			matched = true
 		}
 	}
-	if v.Model == "" && len(v.Models) > 0 {
-		v.Model = v.Models[0].Name
+	if !matched {
+		if len(v.Models) > 0 {
+			// Prefer the configured default model if it belongs to this account.
+			picked := v.Models[0]
+			if s.c.Settings != nil && s.c.Settings.Model != "" {
+				for _, m := range v.Models {
+					if m.ID == s.c.Settings.Model {
+						picked = m
+						break
+					}
+				}
+			}
+			v.ModelID = picked.ID
+			v.Model = picked.Name
+		} else if len(s.c.Accounts) == 0 {
+			// Never show an unconfigured fallback model when no account is logged in.
+			v.Model = ""
+			v.ModelID = ""
+		}
 	}
 	for _, e := range efforts {
 		v.Efforts = append(v.Efforts, Option{e.id, e.name()})

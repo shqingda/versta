@@ -1,6 +1,6 @@
 import { Diff } from "./Code";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
+import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type Item, type ToolCall } from "../mygo";
 import { useView } from "../hooks";
@@ -189,14 +189,7 @@ function Fold({ item, kids }: { item: Item; kids: Map<string, string[]> }) {
 const Entry = memo(function Entry({ item }: { item: Item }) {
   switch (item.kind) {
     case "user_message":
-      return (
-        <div className="u m-in m-rise">
-          <div>
-            {item.text}
-            {(item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
-          </div>
-        </div>
-      );
+      return <UserMessage item={item} />;
     case "agent_message":
       return <Reply text={item.text ?? ""} streaming={!!item.streaming} />;
     case "agent_thought":
@@ -235,6 +228,40 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
   }
   return null;
 });
+
+/** UserMessage renders the user's bubble with hover actions (time, copy, rewind). */
+function UserMessage({ item }: { item: Item }) {
+  const [copied, setCopied] = useState(false);
+  const busy = useView((s) => !!s.composer?.busy);
+  const copy = () => {
+    navigator.clipboard
+      .writeText(item.text ?? "")
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <div className="u m-in m-rise">
+      <div className="ubub">
+        {item.text}
+        {(item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
+      </div>
+      <div className="uacts">
+        {item.detail && <span className="t">{item.detail}</span>}
+        <button type="button" className="ib" title={t.copy()} aria-label={t.copy()} onClick={copy}>
+          {copied ? <Check /> : <Copy />}
+        </button>
+        {(item.turnSeq ?? 0) > 0 && (
+          <button type="button" className="ib" title={t.rewind()} aria-label={t.rewind()} disabled={busy} onClick={() => act(Versta.rewindTurn(item.turnSeq!))}>
+            <Undo2 />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** Reply is the model's text; it streams in without motion. */
 function Reply({ text, streaming }: { text: string; streaming: boolean }) {

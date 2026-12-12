@@ -15,8 +15,8 @@
 /* Content sits at the bottom until it fills the view. */
 .scroll::before { content: ""; flex: 1; }
 .col { max-width: var(--size-transcript); width: 100%; margin: 0 auto; }
-.u { display: flex; justify-content: flex-end; margin: 12px 0 22px; }
-.u > div {
+.u { display: flex; flex-direction: column; align-items: flex-end; margin: 12px 0 12px; }
+.u > .ubub {
   background: var(--bubble);
   border-radius: 18px;
   padding: 9px 15px;
@@ -26,6 +26,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.u .uacts { display: flex; align-items: center; gap: 2px; margin-top: 3px; opacity: 0; transition: opacity var(--dur-quick) var(--ease-standard); }
+.u:hover .uacts, .u:focus-within .uacts { opacity: 1; }
+.u .uacts .ib { width: 24px; height: 24px; border-radius: 6px; color: var(--label3); }
+.u .uacts .ib svg { width: 13px; height: 13px; }
+.u .uacts .t { font-size: var(--text-xs); color: var(--label3); margin-right: 4px; }
 .u .img { display: block; font-size: var(--text-sm); color: var(--label2); margin-top: 2px; }
 .a { font-size: var(--text-body); line-height: 1.65; margin: 0 0 14px; letter-spacing: -.005em; overflow-wrap: anywhere; }
 .a > :first-child { margin-top: 0; }

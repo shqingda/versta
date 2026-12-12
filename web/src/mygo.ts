@@ -1132,6 +1132,11 @@ export const Versta = {
    * it to one file.
    */
   revertTurn: bind<[number, string, boolean], void>("Versta.RevertTurn", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
+  /**
+   * RewindTurn takes the session back to before the turn seq, restoring its
+   * files when it or a later turn changed any, and puts its prompt in the composer.
+   */
+  rewindTurn: bind<[number], void>("Versta.RewindTurn", (seq: number) => [seq]),
   /** RunAutomation runs the scheduled task id now. */
   runAutomation: bind<[string], void>("Versta.RunAutomation", (id: string) => [id]),
   /**

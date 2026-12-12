@@ -736,8 +736,6 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 			if picked != "" {
 				p.Model = picked
 				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(picked)))
-			} else if p.Account == "" && sel.CurrentValue != "" {
-				p.Model = string(sel.CurrentValue)
 			}
 			break
 		}

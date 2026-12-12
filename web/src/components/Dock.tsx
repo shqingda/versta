@@ -96,15 +96,18 @@ function Composer({ tall }: { tall: boolean }) {
     act(steer && busy ? Versta.steer(sessionId, sent) : Versta.submit(sessionId, sent));
   };
 
-  // The / menu, while the draft is a / word and Esc has not put it away.
+  const [cursor, setCursor] = useState(0);
+  // The / menu, while the cursor is on a /word token and Esc has not put it away.
   const [sel, setSel] = useState(0);
   const [shut, setShut] = useState("");
-  const q = slashQuery(text);
-  const items = text === shut ? [] : matching(composer?.commands, q);
+  const sq = text === shut ? null : slashQuery(text, cursor);
+  const q = sq?.query ?? null;
+  const items = matching(composer?.commands, q);
   useEffect(() => setSel(0), [q]);
   const pick = (c: SlashCommand) => {
-    setText("");
+    const rest = sq ? (text.slice(0, sq.start) + text.slice(sq.end)).trim() : "";
     if (c.page) {
+      setText(rest);
       // Commands that open part of the page.
       if (c.name === "changes") act(Versta.showInspector(true, "session"));
       else if (c.name === "search" || c.name === "find") act(Versta.showPalette(true));
@@ -112,15 +115,22 @@ function Composer({ tall }: { tall: boolean }) {
       else if (c.name === "model") act(Versta.showPalette(true));
       return;
     }
-    if (c.args) {
-      setText("/" + c.name + " ");
+    if (c.args || rest) {
+      const next = sq ? text.slice(0, sq.start) + "/" + c.name + " " + text.slice(sq.end) : "/" + c.name + " ";
+      const pos = (sq ? sq.start : 0) + c.name.length + 2;
+      setText(next);
+      setCursor(pos);
+      requestAnimationFrame(() => {
+        area.current?.focus();
+        area.current?.setSelectionRange(pos, pos);
+      });
       return;
     }
+    setText("");
     act(Versta.runCommand(sessionId, c.name, ""));
   };
 
   // The @ file mention menu, when typing @ followed by a path filter.
-  const [cursor, setCursor] = useState(0);
   const [mSel, setMSel] = useState(0);
   const [mShut, setMShut] = useState("");
   const [mFiles, setMFiles] = useState<string[]>([]);
@@ -187,7 +197,12 @@ function Composer({ tall }: { tall: boolean }) {
             }
             if (e.key === "Tab") {
               e.preventDefault();
-              setText("/" + items[sel]!.name + " ");
+              const c = items[sel]!;
+              const next = sq ? text.slice(0, sq.start) + "/" + c.name + " " + text.slice(sq.end) : "/" + c.name + " ";
+              const pos = (sq ? sq.start : 0) + c.name.length + 2;
+              setText(next);
+              setCursor(pos);
+              requestAnimationFrame(() => area.current?.setSelectionRange(pos, pos));
               return;
             }
             if (e.key === "Escape") {
@@ -322,22 +337,46 @@ function Pickers({ tall }: { tall: boolean }) {
   }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
-  const model = (
+  const compactEfforts = current.efforts.filter((e) => e.id === "" || e.id === "low" || e.id === "medium" || e.id === "high");
+  const model = current.models.length > 0 || current.model ? (
     <Picker
       right={fresh}
+      width={240}
       label={
         <>
-          {current.model}
+          {current.model || t.defaultModel()}
           {current.effortName && <span className="sub">{current.effortName}</span>}
         </>
       }
-      items={[
-        ...current.models.map((m) => ({ id: "m:" + m.id, name: m.name, on: m.id === current.modelId })),
-        ...current.efforts.map((e) => ({ id: "e:" + e.id, name: t.reasoningEffort() + " · " + e.name, on: e.id === (current.effort ?? "") })),
-      ]}
-      onPick={(id) => act(id.startsWith("m:") ? Versta.setModel(id.slice(2)) : Versta.setEffort(id.slice(2)))}
+      items={current.models.map((m) => ({ id: m.id, name: m.name, on: m.id === current.modelId }))}
+      onPick={(id) => act(Versta.setModel(id))}
+      extra={
+        compactEfforts.length > 0 ? (
+          <>
+            <hr />
+            <div className="ph2">{t.reasoningEffort()}</div>
+            <div style={{ padding: "2px 6px 6px" }}>
+              <span className="seg plain" role="radiogroup" style={{ width: "100%", display: "flex" }}>
+                {compactEfforts.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={e.id === (current.effort ?? "")}
+                    className={e.id === (current.effort ?? "") ? "on" : ""}
+                    style={{ flex: 1, justifyContent: "center", padding: "0 6px" }}
+                    onClick={() => act(Versta.setEffort(e.id))}
+                  >
+                    {e.name}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </>
+        ) : undefined
+      }
     />
-  );
+  ) : null;
   const mode = (
     <Picker
       right={fresh}

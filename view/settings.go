@@ -455,5 +455,33 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	if i := p.RemoveRule; i != nil && *i >= 0 && *i < len(set.Rules) {
 		set.Rules = slices.Delete(set.Rules, *i, *i+1)
 	}
-	return s.c.SaveSettings(set)
+	cmds, err := s.c.SaveSettings(set)
+	if err != nil {
+		return nil, err
+	}
+	// If the currently open session is still empty (fresh), immediately sync
+	// updated default account/model/effort/mode so the user sees it right away.
+	if s.fresh() && s.c.Current != nil && (p.Account != nil || p.Model != nil || p.Effort != nil || p.Mode != nil) {
+		var u proto.SessionUpdate
+		if p.Account != nil || (p.Model != nil && set.Account != "") {
+			acc := set.Account
+			u.Account = &acc
+		}
+		if p.Model != nil {
+			m := set.Model
+			u.Model = &m
+		}
+		if p.Effort != nil {
+			e := set.Effort
+			u.Effort = &e
+		}
+		if p.Mode != nil {
+			m := set.Mode
+			u.Mode = &m
+		}
+		if ucmds, uerr := s.c.Update(u); uerr == nil {
+			cmds = append(cmds, ucmds...)
+		}
+	}
+	return cmds, nil
 }

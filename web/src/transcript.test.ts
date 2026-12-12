@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/Transcript";
 import { mentionQuery } from "./components/MentionMenu";
+import { slashQuery } from "./components/SlashMenu";
 
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => `msg-${i}`);
 
@@ -61,5 +62,14 @@ describe("mentionQuery", () => {
     expect(mentionQuery("fix @view/set", 13)).toEqual({ start: 4, end: 13, query: "view/set" });
     expect(mentionQuery("email a@b.com", 13)).toBeNull();
     expect(mentionQuery("fix @file.go next", 17)).toBeNull();
+  });
+});
+
+describe("slashQuery", () => {
+  it("matches / at start or after @mention whitespace", () => {
+    expect(slashQuery("/rev", 4)).toEqual({ start: 0, end: 4, query: "rev" });
+    expect(slashQuery("@go.mod /", 9)).toEqual({ start: 8, end: 9, query: "" });
+    expect(slashQuery("@go.mod /rev", 12)).toEqual({ start: 8, end: 12, query: "rev" });
+    expect(slashQuery("a/b", 3)).toBeNull();
   });
 });

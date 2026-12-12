@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type HookRow, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
-import { useCan, useView } from "../hooks";
+import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Row, Segmented, Select, Toggle } from "./Controls";
@@ -149,9 +149,7 @@ function Accounts({ s }: { s: SettingsView }) {
               ) : undefined
             }
           >
-            <button className="cbtn sm danger" onClick={() => act(Versta.signOut(a.id))}>
-              {t.signOut()}
-            </button>
+            <AccountMenu id={a.id} name={a.name} />
           </Row>
         ))}
         <Row
@@ -185,6 +183,47 @@ function Accounts({ s }: { s: SettingsView }) {
         </Row>
       </Group>
     </>
+  );
+}
+
+function AccountMenu({ id, name }: { id: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
+  return (
+    <span style={{ position: "relative", flex: "none" }}>
+      <button
+        type="button"
+        className={`ib ${open ? "on" : ""}`}
+        title={t.accountOptions(name)}
+        aria-label={t.accountOptions(name)}
+        aria-expanded={open}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Ellipsis />
+      </button>
+      {pop.shown && (
+        <div
+          className="pop lg menu m-pop r"
+          style={{ width: 140, right: 0, left: "auto", top: "calc(100% + 4px)", bottom: "auto", zIndex: 30 }}
+          ref={pop.ref}
+          hidden={pop.hidden}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="pi danger"
+            onClick={() => {
+              setOpen(false);
+              act(Versta.signOut(id));
+            }}
+          >
+            {t.signOut()}
+          </button>
+        </div>
+      )}
+    </span>
   );
 }
 

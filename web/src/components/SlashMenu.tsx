@@ -3,10 +3,25 @@ import { messages as t } from "../locales";
 import type { SlashCommand } from "../mygo";
 import { usePresence } from "../motion";
 
-/** slashQuery is the word after a draft's /, when the draft is only that. */
-export function slashQuery(text: string): string | null {
-  if (!text.startsWith("/") || /\s/.test(text)) return null;
-  return text.slice(1).toLowerCase();
+export interface SlashMatch {
+  start: number;
+  end: number;
+  query: string;
+}
+
+/**
+ * slashQuery returns the /command token immediately before the cursor
+ * when / is at the start of the text or preceded by whitespace.
+ */
+export function slashQuery(text: string, cursor?: number): SlashMatch | null {
+  const pos = Math.max(0, Math.min(cursor ?? text.length, text.length));
+  const before = text.slice(0, pos);
+  const slash = before.lastIndexOf("/");
+  if (slash < 0) return null;
+  if (slash > 0 && !/\s/.test(before[slash - 1]!)) return null;
+  const q = before.slice(slash + 1);
+  if (/\s/.test(q)) return null;
+  return { start: slash, end: pos, query: q.toLowerCase() };
 }
 
 /** matching are Go's commands whose name starts with the query, in Go's order. */

@@ -296,7 +296,11 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 	case client.User:
 		it.Kind, it.Text, it.Images = ItemUserMessage, e.Text, len(e.Images)
 		if e.Turn >= 0 && e.Turn < len(t.c.Turns) {
-			it.TurnSeq = t.c.Turns[e.Turn].Seq
+			turn := t.c.Turns[e.Turn]
+			it.TurnSeq = turn.Seq
+			if !turn.Start.IsZero() {
+				it.Detail = turn.Start.Local().Format("15:04")
+			}
 		}
 	case client.Assistant:
 		it.Kind, it.Text, it.Streaming = ItemAgentMessage, e.Text, !e.Done
