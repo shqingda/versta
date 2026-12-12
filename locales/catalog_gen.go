@@ -9742,6 +9742,30 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// SwitchPermissionModeMenu says "切换权限模式…"
+// in the language the app shows.
+func SwitchPermissionModeMenu() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchPermissionModeMenu() })
+}
+
+// SwitchPermissionModeMenu says "切换权限模式…"
+// in the language of msgs.
+func (msgs Messages) SwitchPermissionModeMenu() string {
+	return Catalog.Format(msgs.locale, "switchPermissionModeMenu", nil)
+}
+
+// PalettePickMode says "选择权限模式"
+// in the language the app shows.
+func PalettePickMode() string {
+	return i18n.Say(func(l string) string { return In(l).PalettePickMode() })
+}
+
+// PalettePickMode says "选择权限模式"
+// in the language of msgs.
+func (msgs Messages) PalettePickMode() string {
+	return Catalog.Format(msgs.locale, "palettePickMode", nil)
+}
+
 // ReturnKeySetting says "回车键"
 // in the language the app shows.
 func ReturnKeySetting() string {

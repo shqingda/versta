@@ -74,7 +74,7 @@ function Body() {
         <input
           autoFocus
           value={query}
-          placeholder={pal?.mode === "models" ? t.paletteModelsPlaceholder() : t.palettePlaceholder()}
+          placeholder={pal?.mode === "models" ? t.paletteModelsPlaceholder() : pal?.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {

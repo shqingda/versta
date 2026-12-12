@@ -1143,6 +1143,8 @@
       }
     }
   },
+  "switchPermissionModeMenu": "切换权限模式…",
+  "palettePickMode": "选择权限模式",
   "returnKeySetting": "回车键",
   "returnSends": "发送",
   "returnBreaks": "换行",

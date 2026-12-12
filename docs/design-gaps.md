@@ -70,8 +70,8 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       dark, as the design's `.06`.
 - [x] ⌘K has "切换模型…" (the palette then lists the session's models) and
       "打开终端面板" (the inspector's 终端 tab).
-- [ ] The app lists three permission modes where the design has one
-      "切换权限模式…".
+- [x] ⌘K has one "切换权限模式…", which lists the three modes with their
+      notes, the session's checked.
 
 ## Empty (`#empty`)
 
@@ -151,7 +151,6 @@ panes). Fixed: everything marked [x] above, each checked by a Go test and
 a headless screenshot of its recorded view; nothing was tried in a real
 window. Still open, with what each needs:
 
-- one "切换权限模式…" in ⌘K: a sub-list like the models one;
 - 语言: MyGo switching locales while the app runs;
 - 代码主题 and syntax colors in diffs and the files tab: a highlighter;
 - MCP 登录 / 重试: a kernel call that signs in to or reconnects a server;

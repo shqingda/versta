@@ -3240,6 +3240,14 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `切换权限模式…`
+   */
+  switchPermissionModeMenu(): string;
+  /**
+   * `选择权限模式`
+   */
+  palettePickMode(): string;
+  /**
    * `回车键`
    */
   returnKeySetting(): string;
@@ -4426,6 +4434,8 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "switchPermissionModeMenu": [],
+    "palettePickMode": [],
     "returnKeySetting": [],
     "returnSends": [],
     "returnBreaks": [],
@@ -5330,6 +5340,8 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "switchPermissionModeMenu": "切换权限模式…",
+      "palettePickMode": "选择权限模式",
       "returnKeySetting": "回车键",
       "returnSends": "发送",
       "returnBreaks": "换行",
@@ -6233,6 +6245,8 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "switchPermissionModeMenu": "Change Permission Mode…",
+      "palettePickMode": "Choose a permission mode",
       "returnKeySetting": "Return Key",
       "returnSends": "Sends",
       "returnBreaks": "New Line",

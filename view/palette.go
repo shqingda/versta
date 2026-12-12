@@ -14,7 +14,8 @@ const maxPaletteSessions = 8
 // PaletteView is ⌘K: sessions, messages and commands for what is typed,
 // nil when it is shut.
 type PaletteView struct {
-	// Mode is "" for everything, "models" for the models to switch to.
+	// Mode is "" for everything, "models" or "modes" for the models or
+	// permission modes to switch to.
 	Mode  string       `json:"mode,omitempty"`
 	Query string       `json:"query"`
 	Rows  []PaletteRow `json:"rows"`
@@ -24,7 +25,7 @@ type PaletteView struct {
 // it when it changes: "会话", "消息", "命令".
 type PaletteRow struct {
 	// ID is what RunPalette takes: "s:<session>", "c:<command>" or
-	// "m:<model>".
+	// "m:<model>" or "p:<permission mode>".
 	ID      string `json:"id"`
 	Section string `json:"section"`
 	// Icon names the row's icon for the page: "next", "session",
@@ -39,9 +40,9 @@ type PaletteRow struct {
 
 // palette is ⌘K's state in the store.
 type palette struct {
-	open   bool
-	query  string
-	models bool // listing the models
+	open  bool
+	query string
+	list  string // "models" or "modes" when listing those
 }
 
 // paletteCommand is a command of the palette. A nil run is one the page
@@ -59,30 +60,30 @@ func hasSession(s *Store) bool { return s.c.Current != nil }
 
 func hasEntries(s *Store) bool { return s.c.Current != nil && len(s.c.Entries) > 0 }
 
-func setMode(mode string) func(*Store) ([]proto.Command, error) {
-	return func(s *Store) ([]proto.Command, error) {
-		m := mode
-		return s.c.Update(proto.SessionUpdate{Mode: &m})
-	}
-}
-
-func modeName(name func() string) func() string {
-	return func() string { return locales.SwitchPermissionMode() + " · " + name() }
+// permissionModes are what "切换权限模式…" lists.
+var permissionModes = []struct {
+	id        string
+	name, sub func() string
+}{
+	{"ask", locales.ModeAsk, locales.ModeAskSub},
+	{"auto", locales.ModeAuto, locales.ModeAutoSub},
+	{"full", locales.ModeFull, locales.ModeFullSub},
 }
 
 var paletteCommands = []paletteCommand{
 	{id: "new", icon: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
 	{id: "model", icon: "cpu", name: locales.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
-		s.pal = palette{open: true, models: true}
+		s.pal = palette{open: true, list: "models"}
 		return nil, nil
 	}},
 	{id: "terminal", icon: "terminal", name: locales.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
 	{id: "inspector", icon: "panel", shortcut: "⌥⌘I", name: locales.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
-	{id: "mode:ask", icon: "shield", name: modeName(locales.ModeAsk), when: hasSession, run: setMode("ask")},
-	{id: "mode:auto", icon: "shield", name: modeName(locales.ModeAuto), when: hasSession, run: setMode("auto")},
-	{id: "mode:full", icon: "shield", name: modeName(locales.ModeFull), when: hasSession, run: setMode("full")},
+	{id: "mode", icon: "shield", name: locales.SwitchPermissionModeMenu, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+		s.pal = palette{open: true, list: "modes"}
+		return nil, nil
+	}},
 	{id: "fork", icon: "fork", name: locales.ForkSession, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
 	{id: "retitle", icon: "sparkles", name: locales.RegenerateTitle, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
 	{id: "archived", icon: "archive", name: locales.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
@@ -102,7 +103,21 @@ func (s *Store) paletteView() *PaletteView {
 	c := s.c
 	q := strings.ToLower(strings.TrimSpace(s.pal.query))
 	v := &PaletteView{Query: s.pal.query, Rows: []PaletteRow{}}
-	if s.pal.models {
+	if s.pal.list == "modes" {
+		v.Mode = "modes"
+		for _, m := range permissionModes {
+			if !strings.Contains(strings.ToLower(m.name()+" "+m.id), q) {
+				continue
+			}
+			r := PaletteRow{ID: "p:" + m.id, Section: locales.SwitchPermissionMode(), Icon: "shield", Title: m.name(), Detail: m.sub()}
+			if c.Current != nil && c.Current.Mode == m.id {
+				r.Right = "✓"
+			}
+			v.Rows = append(v.Rows, r)
+		}
+		return v
+	}
+	if s.pal.list == "models" {
 		v.Mode = "models"
 		if c.Current != nil {
 			var cv CurrentView
@@ -172,6 +187,12 @@ func (s *Store) paletteView() *PaletteView {
 // runPalette carries out the palette's row id and shuts it.
 func (s *Store) runPalette(id string) ([]proto.Command, error) {
 	s.pal = palette{}
+	if mode, ok := strings.CutPrefix(id, "p:"); ok {
+		if s.c.Current == nil {
+			return nil, client.ErrNotReady
+		}
+		return s.c.Update(proto.SessionUpdate{Mode: &mode})
+	}
 	if model, ok := strings.CutPrefix(id, "m:"); ok {
 		if s.c.Current == nil {
 			return nil, client.ErrNotReady

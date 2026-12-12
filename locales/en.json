@@ -809,6 +809,8 @@
   "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
   "separateWorktree": "Separate worktree",
   "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+  "switchPermissionModeMenu": "Change Permission Mode…",
+  "palettePickMode": "Choose a permission mode",
   "returnKeySetting": "Return Key",
   "returnSends": "Sends",
   "returnBreaks": "New Line",

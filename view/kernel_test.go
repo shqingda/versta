@@ -877,6 +877,21 @@ func TestPaletteModelAndTerminal(t *testing.T) {
 			t.Errorf("row %+v", r)
 		}
 	}
+	// One "切换权限模式…" lists the three modes, the session's checked.
+	if err := h.v.RunPalette("c:mode"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the modes", func(v View) bool { return v.Palette != nil && v.Palette.Mode == "modes" })
+	if r := v.Palette.Rows; len(r) != 3 || r[0].ID != "p:ask" || r[0].Right != "✓" || r[2].Detail == "" {
+		t.Fatalf("modes %+v", r)
+	}
+	if err := h.v.RunPalette("p:full"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("full access", func(v View) bool { return v.Palette == nil && v.Current.Mode == "full" })
+	if err := h.v.ShowPalette(true); err != nil {
+		t.Fatal(err)
+	}
 	if err := h.v.RunPalette("c:terminal"); err != nil {
 		t.Fatal(err)
 	}

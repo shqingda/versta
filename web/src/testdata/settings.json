@@ -10,7 +10,7 @@
   "returnKey": "newline"
  },
  "current": {
-  "id": "be575b55af89f2b7ce6ba800",
+  "id": "f8e64791e29c90a931b41f9b",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -60,7 +60,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "be575b55af89f2b7ce6ba800",
+  "draftFor": "f8e64791e29c90a931b41f9b",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -119,7 +119,7 @@
  },
  "sessions": [
   {
-   "id": "be575b55af89f2b7ce6ba800",
+   "id": "f8e64791e29c90a931b41f9b",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

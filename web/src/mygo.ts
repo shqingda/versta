@@ -412,7 +412,7 @@ export interface Option {
 export interface PaletteRow {
   /**
    * ID is what RunPalette takes: "s:<session>", "c:<command>" or
-   * "m:<model>".
+   * "m:<model>" or "p:<permission mode>".
    */
   id: string;
   section: string;
@@ -433,7 +433,10 @@ export interface PaletteRow {
  * nil when it is shut.
  */
 export interface PaletteView {
-  /** Mode is "" for everything, "models" for the models to switch to. */
+  /**
+   * Mode is "" for everything, "models" or "modes" for the models or
+   * permission modes to switch to.
+   */
   mode?: string;
   query: string;
   rows: PaletteRow[];
