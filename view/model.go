@@ -78,6 +78,8 @@ type AppView struct {
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
 	ReturnKey string `json:"returnKey,omitempty"`
+	// CodeTheme is the code colors: "", "github" or "none".
+	CodeTheme string `json:"codeTheme,omitempty"`
 	Accent    string `json:"accent,omitempty"`
 }
 
@@ -378,6 +380,8 @@ type DiffLine struct {
 	Old  int    `json:"old,omitempty"`
 	New  int    `json:"new,omitempty"`
 	Text string `json:"text"`
+	// Toks color Text by its syntax; none when it is plain.
+	Toks []Tok `json:"toks,omitempty"`
 }
 
 // TurnSummary is what a finished turn changed.

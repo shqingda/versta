@@ -57,6 +57,9 @@ type SettingsView struct {
 	// ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices.
 	ReturnKey  string   `json:"returnKey"`
 	ReturnKeys []Option `json:"returnKeys"`
+	// CodeTheme colors code: "" follows the appearance; CodeThemes the choices.
+	CodeTheme  string   `json:"codeTheme"`
+	CodeThemes []Option `json:"codeThemes"`
 	Glass      string   `json:"glass"`
 	Accent     string   `json:"accent"`
 	// Accents are the accent choices, by id.
@@ -159,6 +162,7 @@ type SettingsPatch struct {
 	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
 	ReduceTransparency *bool   `json:"reduceTransparency,omitempty"`
 	ReturnKey          *string `json:"returnKey,omitempty"`
+	CodeTheme          *string `json:"codeTheme,omitempty"`
 	Glass              *string `json:"glass,omitempty"`
 	Accent             *string `json:"accent,omitempty"`
 	Mode               *string `json:"mode,omitempty"`
@@ -200,6 +204,7 @@ func (s *Store) settingsView() *SettingsView {
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
+		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
@@ -417,6 +422,9 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	str(&set.TextSize, p.TextSize)
 	flag(&set.ReduceMotion, p.ReduceMotion)
 	flag(&set.ReduceTransparency, p.ReduceTransparency)
+	if p.CodeTheme != nil && (*p.CodeTheme == "" || *p.CodeTheme == "github" || *p.CodeTheme == "none") {
+		set.CodeTheme = *p.CodeTheme
+	}
 	if p.ReturnKey != nil && (*p.ReturnKey == "" || *p.ReturnKey == "newline") {
 		set.ReturnKey = *p.ReturnKey
 	}

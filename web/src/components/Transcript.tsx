@@ -1,3 +1,4 @@
+import { Code } from "./Code";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
 import { messages as t } from "../locales";
@@ -231,7 +232,7 @@ export function Diff({ diff }: { diff: FileDiff }) {
               <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>
                 {l.kind === "add" ? "+" : l.kind === "del" ? "-" : " "}
               </span>
-              {l.text}
+              <Code text={l.text} toks={l.toks} />
             </div>
           ))}
         </div>

@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "bcb278dff9d18b1280023a85",
+  "id": "0672b1f0d33abd75b8b810a4",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "bcb278dff9d18b1280023a85",
+  "draftFor": "0672b1f0d33abd75b8b810a4",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "bcb278dff9d18b1280023a85",
+   "id": "0672b1f0d33abd75b8b810a4",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",
@@ -488,6 +488,21 @@
    {
     "id": "newline",
     "name": "换行"
+   }
+  ],
+  "codeTheme": "",
+  "codeThemes": [
+   {
+    "id": "",
+    "name": "跟随外观"
+   },
+   {
+    "id": "github",
+    "name": "GitHub"
+   },
+   {
+    "id": "none",
+    "name": "不着色"
    }
   ],
   "glass": "",

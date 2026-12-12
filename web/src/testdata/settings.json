@@ -10,7 +10,7 @@
   "returnKey": "newline"
  },
  "current": {
-  "id": "e48732f10a60f633b2b7fd93",
+  "id": "c1990afe29afff9222a23239",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -60,7 +60,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "e48732f10a60f633b2b7fd93",
+  "draftFor": "c1990afe29afff9222a23239",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -119,7 +119,7 @@
  },
  "sessions": [
   {
-   "id": "e48732f10a60f633b2b7fd93",
+   "id": "c1990afe29afff9222a23239",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -491,6 +491,21 @@
    {
     "id": "newline",
     "name": "换行"
+   }
+  ],
+  "codeTheme": "",
+  "codeThemes": [
+   {
+    "id": "",
+    "name": "跟随外观"
+   },
+   {
+    "id": "github",
+    "name": "GitHub"
+   },
+   {
+    "id": "none",
+    "name": "不着色"
    }
   ],
   "glass": "",

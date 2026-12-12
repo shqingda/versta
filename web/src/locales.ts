@@ -3240,6 +3240,22 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `代码主题`
+   */
+  codeTheme(): string;
+  /**
+   * `用于差异和文件`
+   */
+  codeThemeNote(): string;
+  /**
+   * `跟随外观`
+   */
+  codeThemeAuto(): string;
+  /**
+   * `不着色`
+   */
+  codeThemeNone(): string;
+  /**
    * `需要登录`
    */
   mcpNeedsLogin(): string;
@@ -4478,6 +4494,10 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "codeTheme": [],
+    "codeThemeNote": [],
+    "codeThemeAuto": [],
+    "codeThemeNone": [],
     "mcpNeedsLogin": [],
     "mcpSigningIn": [],
     "mcpSignIn": [],
@@ -5395,6 +5415,10 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "codeTheme": "代码主题",
+      "codeThemeNote": "用于差异和文件",
+      "codeThemeAuto": "跟随外观",
+      "codeThemeNone": "不着色",
       "mcpNeedsLogin": "需要登录",
       "mcpSigningIn": "正在浏览器里登录…",
       "mcpSignIn": "登录",
@@ -6311,6 +6335,10 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "codeTheme": "Code Theme",
+      "codeThemeNote": "For diffs and files",
+      "codeThemeAuto": "Match Appearance",
+      "codeThemeNone": "Plain",
       "mcpNeedsLogin": "Needs sign-in",
       "mcpSigningIn": "Signing in in the browser…",
       "mcpSignIn": "Sign In",

@@ -133,3 +133,17 @@
 .baddr .ib svg { width: 14px; height: 14px; }
 .bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
 .pfoot .mnote { font-size: 11.5px; margin: -4px 2px 8px; }
+
+/* Code colors: the default theme's, GitHub's, or none (data-code). */
+.tk-k { color: var(--syn-k); }
+.tk-s { color: var(--syn-s); }
+.tk-n { color: var(--syn-n); }
+.tk-c { color: var(--syn-c); font-style: italic; }
+.tk-f { color: var(--syn-f); }
+.tk-t { color: var(--syn-t); }
+.tk-a { color: var(--syn-a); }
+[data-code="github"] {
+  --syn-k: var(--syn-gh-k); --syn-s: var(--syn-gh-s); --syn-n: var(--syn-gh-n); --syn-c: var(--syn-gh-c);
+  --syn-f: var(--syn-gh-f); --syn-t: var(--syn-gh-t); --syn-a: var(--syn-gh-a);
+}
+[data-code="none"] [class^="tk-"] { color: inherit; font-style: inherit; }

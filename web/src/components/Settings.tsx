@@ -403,6 +403,11 @@ function Look({ s }: { s: SettingsView }) {
           </div>
         </Row>
       </Group>
+      <Group>
+        <Row title={t.codeTheme()} sub={t.codeThemeNote()}>
+          <Select value={s.codeTheme} options={s.codeThemes} onChange={(codeTheme) => save({ codeTheme })} />
+        </Row>
+      </Group>
       <Group head={t.accessibility()} foot={t.lookFoot()}>
         <Row title={t.textSize()}>
           <Select

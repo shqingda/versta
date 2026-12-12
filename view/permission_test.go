@@ -2,6 +2,7 @@ package view
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/shqingda/versta/client"
@@ -86,7 +87,7 @@ func TestTextDiff(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 	l := d.Hunks[0].Lines
-	if l[1] != (DiffLine{Kind: "del", Old: 11, Text: "b"}) || l[2] != (DiffLine{Kind: "add", New: 11, Text: "B"}) {
+	if !reflect.DeepEqual(l[1], DiffLine{Kind: "del", Old: 11, Text: "b"}) || !reflect.DeepEqual(l[2], DiffLine{Kind: "add", New: 11, Text: "B"}) {
 		t.Errorf("%+v", l)
 	}
 }

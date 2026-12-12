@@ -38,6 +38,7 @@ func textDiff(path, before, after string, first int) *FileDiff {
 	}
 	off := first - 1
 	shown := 0
+	ha, hb := highlight(path, before), highlight(path, after)
 	for _, h := range hunks(edits, contextLines) {
 		hk := Hunk{Lines: make([]DiffLine, 0, len(h.edits))}
 		h.oldStart += off
@@ -51,11 +52,11 @@ func textDiff(path, before, after string, first int) *FileDiff {
 			shown++
 			switch e.op {
 			case '+':
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "add", New: e.b + 1 + off, Text: b[e.b]})
+				hk.Lines = append(hk.Lines, DiffLine{Kind: "add", New: e.b + 1 + off, Text: b[e.b], Toks: colored(hb, e.b, b[e.b])})
 			case '-':
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "del", Old: e.a + 1 + off, Text: a[e.a]})
+				hk.Lines = append(hk.Lines, DiffLine{Kind: "del", Old: e.a + 1 + off, Text: a[e.a], Toks: colored(ha, e.a, a[e.a])})
 			default:
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "ctx", Old: e.a + 1 + off, New: e.b + 1 + off, Text: b[e.b]})
+				hk.Lines = append(hk.Lines, DiffLine{Kind: "ctx", Old: e.a + 1 + off, New: e.b + 1 + off, Text: b[e.b], Toks: colored(hb, e.b, b[e.b])})
 			}
 		}
 		if len(hk.Lines) > 0 {

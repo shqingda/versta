@@ -67,6 +67,8 @@ export interface AppView {
    * breaks the line and ⌘↩ sends.
    */
   returnKey?: string;
+  /** CodeTheme is the code colors: "", "github" or "none". */
+  codeTheme?: string;
   accent?: string;
 }
 
@@ -239,6 +241,8 @@ export interface DiffLine {
   old?: number;
   new?: number;
   text: string;
+  /** Toks color Text by its syntax; none when it is plain. */
+  toks?: Tok[];
 }
 
 /** FileDiff is the change of one file, cut into hunks by Go. */
@@ -259,6 +263,11 @@ export interface FileDiff {
 export interface FilePreview {
   path: string;
   lines: string[];
+  /**
+   * Toks color the lines by their syntax, by index; empty for a plain
+   * line, none when the file has no language.
+   */
+  toks?: Tok[][];
   /** Note says the file is binary, too big or unreadable, or cut. */
   note?: string;
 }
@@ -607,6 +616,7 @@ export interface SettingsPatch {
   reduceMotion?: boolean;
   reduceTransparency?: boolean;
   returnKey?: string;
+  codeTheme?: string;
   glass?: string;
   accent?: string;
   mode?: string;
@@ -671,6 +681,9 @@ export interface SettingsView {
   /** ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices. */
   returnKey: string;
   returnKeys: Option[];
+  /** CodeTheme colors code: "" follows the appearance; CodeThemes the choices. */
+  codeTheme: string;
+  codeThemes: Option[];
   glass: string;
   accent: string;
   /** Accents are the accent choices, by id. */
@@ -795,6 +808,17 @@ export interface TerminalRun {
   failed?: boolean;
   /** Mine is a command the user typed, not the agent's. */
   mine?: boolean;
+}
+
+/**
+ * Tok is a run of a line in one syntax color: K is the kind, "" for plain
+ * text, else k (keyword), s (string), n (number), c (comment), f (function
+ * or name being defined), t (type or builtin), a (attribute, tag or
+ * decorator). The colors are the code theme's.
+ */
+export interface Tok {
+  k?: string;
+  t: string;
 }
 
 /** Tone is how a line reads: good, bad or a warning. */

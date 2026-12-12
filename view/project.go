@@ -62,7 +62,7 @@ func (s *Store) appView() AppView {
 		set := c.Settings
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
 		a.ReduceTransparency, a.Glass, a.Accent = set.ReduceTransparency, set.Glass, set.Accent
-		a.ReturnKey = set.ReturnKey
+		a.ReturnKey, a.CodeTheme = set.ReturnKey, set.CodeTheme
 	}
 	return a
 }

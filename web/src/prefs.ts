@@ -23,6 +23,11 @@ export function useWindowPrefs() {
   const accent = useView((s) => s.app?.accent) ?? "";
   const glass = useView((s) => s.app?.glass) ?? "";
   const solid = useView((s) => !!s.app?.reduceTransparency);
+  const code = useView((s) => s.app?.codeTheme) ?? "";
+  useEffect(() => {
+    if (code) document.documentElement.dataset.code = code;
+    else delete document.documentElement.dataset.code;
+  }, [code]);
   useEffect(() => {
     const d = document.documentElement.dataset;
     if (accent) d.accent = accent;

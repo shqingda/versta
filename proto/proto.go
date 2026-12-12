@@ -751,6 +751,9 @@ type Settings struct {
 	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
 	// the line), "newline" breaks the line (⌘↩ sends).
 	ReturnKey string `json:"returnKey,omitempty"`
+	// CodeTheme colors code in diffs and files: "" the app's colors, which
+	// follow the appearance, "github", or "none" for plain text.
+	CodeTheme string `json:"codeTheme,omitempty"`
 	// Glass is "" for clear glass, "tinted" for glass that reads better.
 	Glass string `json:"glass,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",

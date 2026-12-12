@@ -9742,6 +9742,54 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// CodeTheme says "代码主题"
+// in the language the app shows.
+func CodeTheme() string {
+	return i18n.Say(func(l string) string { return In(l).CodeTheme() })
+}
+
+// CodeTheme says "代码主题"
+// in the language of msgs.
+func (msgs Messages) CodeTheme() string {
+	return Catalog.Format(msgs.locale, "codeTheme", nil)
+}
+
+// CodeThemeNote says "用于差异和文件"
+// in the language the app shows.
+func CodeThemeNote() string {
+	return i18n.Say(func(l string) string { return In(l).CodeThemeNote() })
+}
+
+// CodeThemeNote says "用于差异和文件"
+// in the language of msgs.
+func (msgs Messages) CodeThemeNote() string {
+	return Catalog.Format(msgs.locale, "codeThemeNote", nil)
+}
+
+// CodeThemeAuto says "跟随外观"
+// in the language the app shows.
+func CodeThemeAuto() string {
+	return i18n.Say(func(l string) string { return In(l).CodeThemeAuto() })
+}
+
+// CodeThemeAuto says "跟随外观"
+// in the language of msgs.
+func (msgs Messages) CodeThemeAuto() string {
+	return Catalog.Format(msgs.locale, "codeThemeAuto", nil)
+}
+
+// CodeThemeNone says "不着色"
+// in the language the app shows.
+func CodeThemeNone() string {
+	return i18n.Say(func(l string) string { return In(l).CodeThemeNone() })
+}
+
+// CodeThemeNone says "不着色"
+// in the language of msgs.
+func (msgs Messages) CodeThemeNone() string {
+	return Catalog.Format(msgs.locale, "codeThemeNone", nil)
+}
+
 // McpNeedsLogin says "需要登录"
 // in the language the app shows.
 func McpNeedsLogin() string {

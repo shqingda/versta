@@ -1143,6 +1143,10 @@
       }
     }
   },
+  "codeTheme": "代码主题",
+  "codeThemeNote": "用于差异和文件",
+  "codeThemeAuto": "跟随外观",
+  "codeThemeNone": "不着色",
   "mcpNeedsLogin": "需要登录",
   "mcpSigningIn": "正在浏览器里登录…",
   "mcpSignIn": "登录",

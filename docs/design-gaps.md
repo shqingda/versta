@@ -159,6 +159,7 @@ a headless screenshot of its recorded view; nothing was tried in a real
 window. Still open, with what each needs:
 
 - 语言: MyGo switching locales while the app runs;
-- 代码主题 and syntax colors in diffs and the files tab: a highlighter;
+- 代码主题 for the terminal tab: the code colors cover diffs and files
+  (Go tokenizes with chroma; 跟随外观 / GitHub / 不着色), not terminal output;
 - the window's back/forward arrows and "已是最新": a history of pages and
   the updater's state in the view;

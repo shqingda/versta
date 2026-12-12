@@ -51,6 +51,9 @@ type FileRow struct {
 type FilePreview struct {
 	Path  string   `json:"path"`
 	Lines []string `json:"lines"`
+	// Toks color the lines by their syntax, by index; empty for a plain
+	// line, none when the file has no language.
+	Toks [][]Tok `json:"toks,omitempty"`
 	// Note says the file is binary, too big or unreadable, or cut.
 	Note string `json:"note,omitempty"`
 }
@@ -165,6 +168,12 @@ func readPreview(root, rel string) *FilePreview {
 	if cut {
 		f.Lines = f.Lines[:len(f.Lines)-1]
 		f.Note = locales.FileCut()
+	}
+	if hl := highlight(rel, strings.Join(f.Lines, "\n")); hl != nil {
+		f.Toks = make([][]Tok, len(f.Lines))
+		for i, l := range f.Lines {
+			f.Toks[i] = colored(hl, i, l)
+		}
 	}
 	return f
 }

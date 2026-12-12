@@ -1,3 +1,4 @@
+import { Code } from "./Code";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
@@ -165,7 +166,7 @@ function Line({ l }: { l: DiffLine }) {
     <div className={`dl ${cls}`}>
       <span className="n">{l.kind === "add" ? l.new : l.old}</span>
       <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>{mark}</span>
-      {l.text}
+      <Code text={l.text} toks={l.toks} />
     </div>
   );
 }
@@ -214,7 +215,7 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
   return (
     <div className={`dl ${cls}`}>
       <span className="n">{side === "old" ? l.old : l.new}</span>
-      {l.text}
+      <Code text={l.text} toks={l.toks} />
     </div>
   );
 }
@@ -390,7 +391,9 @@ function FilesTab() {
               {tree.file.lines.map((l, i) => (
                 <div key={i} className="dl">
                   <span className="n">{i + 1}</span>
-                  <span>{l}</span>
+                  <span>
+                    <Code text={l} toks={tree.file?.toks?.[i]} />
+                  </span>
                 </div>
               ))}
             </div>
