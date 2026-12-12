@@ -279,7 +279,16 @@ func (s *Store) composer() ComposerView {
 	v.Busy = c.Busy
 	v.CanSend = c.Phase == client.Ready
 	for _, q := range c.Queued {
-		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: q.Text})
+		label := client.QueuedLabel(q)
+		if q.WaitingFor != "" {
+			for _, other := range c.Sessions {
+				if other.ID == q.WaitingFor {
+					label = locales.WaitingFor(sessionTitle(other)) + " · " + label
+					break
+				}
+			}
+		}
+		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: label})
 	}
 	if !c.Busy && len(c.Approvals) == 0 {
 		v.Suggestion = strings.TrimSpace(c.Suggestion)

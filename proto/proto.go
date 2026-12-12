@@ -312,10 +312,11 @@ type SideAskResult struct {
 
 // Queued is a prompt waiting while a turn runs.
 type Queued struct {
-	ID     string `json:"id"`
-	Text   string `json:"text"`
-	Images int    `json:"images,omitempty"`
-	Steer  bool   `json:"steer,omitempty"` // joins the running turn
+	WaitingFor string `json:"waitingFor,omitempty"`
+	ID         string `json:"id"`
+	Text       string `json:"text"`
+	Images     int    `json:"images,omitempty"`
+	Steer      bool   `json:"steer,omitempty"` // joins the running turn
 }
 
 // MethodQueueEdit changes a waiting prompt: QueueEdit → {}.

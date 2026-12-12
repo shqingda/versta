@@ -465,3 +465,19 @@ func TestDraftImageAfterRestart(t *testing.T) {
 		t.Fatal("sent attachment stayed in the draft")
 	}
 }
+
+func TestQueueAcrossSessions(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	a, b := h.session(work).ID, h.session(work).ID
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: a, Text: "slow"}, nil)
+	var result proto.PromptResult
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: b, Text: "second", Steer: true}, &result)
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: b}, &snap)
+	if !result.Queued || snap.Running || len(snap.Queued) != 1 || snap.Queued[0].WaitingFor != a {
+		t.Fatalf("not waiting for first session: %+v", snap)
+	}
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: a}, nil)
+	waitUntil(t, 10*time.Second, "second session", func() bool { return h.countEvents(b, proto.EventTurnEnd) == 1 })
+}

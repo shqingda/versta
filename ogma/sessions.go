@@ -183,6 +183,13 @@ func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSessi
 	return err
 }
 
+func queueDir(dir string) string {
+	if real, err := filepath.EvalSymlinks(dir); err == nil {
+		return real
+	}
+	return filepath.Clean(dir)
+}
+
 // registerLive has the updates of the Ogma session go to x.
 func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.SessionConfigOption, queue []queuedPrompt) *liveSession {
 	s.mu.Lock()
@@ -191,7 +198,7 @@ func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.
 		verstaID:      x.ID,
 		queue:         queue,
 		ogmaID:        ogmaID,
-		cwd:           x.Cwd,
+		cwd:           queueDir(x.Cwd),
 		state:         state.New(ogmaID),
 		startedTC:     map[acp.ToolCallID]bool{},
 		endedTC:       map[acp.ToolCallID]bool{},
@@ -431,7 +438,7 @@ func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree boo
 		return err
 	}
 	s.mu.Lock()
-	ls.cwd = x.Cwd
+	ls.cwd = queueDir(x.Cwd)
 	s.mu.Unlock()
 	return nil
 }

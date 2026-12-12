@@ -58,8 +58,9 @@ type Server struct {
 	opts Options
 	host *host.Host
 
-	instance string
-	instOnce sync.Once
+	queueOrder uint64
+	instance   string
+	instOnce   sync.Once
 
 	agentMu      sync.Mutex
 	agent        *acp.AgentProcess
