@@ -328,6 +328,8 @@ type ToolCall struct {
 	Locations []Location    `json:"locations,omitempty"`
 	// Steps are what a running sub-agent is doing.
 	Steps []string `json:"steps,omitempty"`
+	// Since is when a running call started, in Unix ms, for its seconds.
+	Since int64 `json:"since,omitempty"`
 }
 
 // ToolContent is a part of a tool call's content, as ACP's.

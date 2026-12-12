@@ -51,8 +51,8 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       回答…".
 - [x] Waiting on an approval or a question the composer showed stop; the
       design shows send. Stop shows only while the turn runs.
-- [ ] The design's running row ("正在运行 go test -race ./... · 12 秒") counts
-      the step's seconds; the app's spinner row does not.
+- [x] The running row counts the step's seconds ("· 12 秒"), from the
+      time the kernel's tool event carries.
 
 ## Menus (`#filter`, `#slash`, `#more`, `#palette`)
 

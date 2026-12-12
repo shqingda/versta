@@ -90,6 +90,8 @@ type Entry struct {
 	// from the log.
 	Took time.Duration
 	at   time.Time // when a streaming thinking entry started
+	// Began is when a tool call started, as its event says.
+	Began time.Time
 }
 
 // Turn is one turn of the current session, as its log tells it.

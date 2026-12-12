@@ -1143,6 +1143,14 @@
       }
     }
   },
+  "stepSeconds": "{count} 秒",
+  "@stepSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tabFiles": "文件",
   "tabTerminal": "终端",
   "tabBrowser": "浏览器",

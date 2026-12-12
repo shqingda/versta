@@ -809,6 +809,7 @@
   "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
   "separateWorktree": "Separate worktree",
   "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+  "stepSeconds": "{count, plural, one {# s} other {# s}}",
   "tabFiles": "Files",
   "tabTerminal": "Terminal",
   "tabBrowser": "Browser",

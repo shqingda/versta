@@ -340,6 +340,9 @@ func toolCall(e *client.Entry) *ToolCall {
 	switch {
 	case !e.Done:
 		tc.Status = ToolInProgress
+		if !e.Began.IsZero() {
+			tc.Since = e.Began.UnixMilli()
+		}
 	case e.Skipped:
 		tc.Status, tc.Result = ToolCancelled, locales.Skipped()
 	case e.Failed:

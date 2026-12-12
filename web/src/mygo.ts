@@ -792,6 +792,8 @@ export interface ToolCall {
   locations?: Location[];
   /** Steps are what a running sub-agent is doing. */
   steps?: string[];
+  /** Since is when a running call started, in Unix ms, for its seconds. */
+  since?: number;
 }
 
 /** ToolContent is a part of a tool call's content, as ACP's. */

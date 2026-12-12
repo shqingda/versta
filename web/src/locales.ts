@@ -3240,6 +3240,10 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `{count} 秒`
+   */
+  stepSeconds(count: number): string;
+  /**
    * `文件`
    */
   tabFiles(): string;
@@ -4378,6 +4382,7 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "stepSeconds": ["count"],
     "tabFiles": [],
     "tabTerminal": [],
     "tabBrowser": [],
@@ -5270,6 +5275,7 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "stepSeconds": "{count} 秒",
       "tabFiles": "文件",
       "tabTerminal": "终端",
       "tabBrowser": "浏览器",
@@ -6161,6 +6167,7 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "stepSeconds": "{count, plural, one {# s} other {# s}}",
       "tabFiles": "Files",
       "tabTerminal": "Terminal",
       "tabBrowser": "Browser",

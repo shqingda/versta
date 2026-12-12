@@ -70,6 +70,9 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if json.Unmarshal(e.Data, &t) == nil {
 			c.endStream()
 			en := c.tool(t.Call)
+			if en.Began.IsZero() {
+				en.Began = e.At
+			}
 			if t.Result != nil {
 				c.toolResult(*t.Result)
 			} else {
@@ -138,7 +141,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if json.Unmarshal(e.Data, &sh) == nil {
 			c.endStream()
 			c.Busy = true
-			c.typed(sh.Command)
+			c.typed(sh.Command).Began = e.At
 		}
 	case proto.EventShell:
 		var sh proto.Shell

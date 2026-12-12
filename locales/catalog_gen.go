@@ -9742,6 +9742,18 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// StepSeconds says "{count} 秒"
+// in the language the app shows.
+func StepSeconds(count int) string {
+	return i18n.Say(func(l string) string { return In(l).StepSeconds(count) })
+}
+
+// StepSeconds says "{count} 秒"
+// in the language of msgs.
+func (msgs Messages) StepSeconds(count int) string {
+	return Catalog.Format(msgs.locale, "stepSeconds", map[string]any{"count": count})
+}
+
 // TabFiles says "文件"
 // in the language the app shows.
 func TabFiles() string {

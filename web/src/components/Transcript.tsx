@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type FileDiff, type Item, type ToolCall } from "../mygo";
@@ -177,6 +177,7 @@ function Tool({ tool }: { tool: ToolCall }) {
         {live && <span className="spin" />}
         <span className="v">{tool.title}</span>
         {tool.target && <span className="o ell">{tool.target}</span>}
+        {live && tool.since ? <Seconds since={tool.since} /> : null}
         {/* The spinner turns into the result. */}
         {!live && (
           <span key={tool.status} className={`r m-swap ${tone}`}>
@@ -259,4 +260,14 @@ function TurnActions({ item }: { item: Item }) {
       {item.detail && <span className="t">{item.detail}</span>}
     </div>
   );
+}
+
+/** Seconds counts how long a running step has taken: " · 12 秒". */
+function Seconds({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="r tnum l3">{t.stepSeconds(Math.max(0, Math.floor((now - since) / 1000)))}</span>;
 }
