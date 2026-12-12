@@ -223,10 +223,17 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 }
 
 func formatModelRef(r proto.ModelRef) string {
-	if r.Account == "" || strings.Contains(r.Model, "/") {
-		return r.Model
+	return formatModelID(r.Account, r.Model)
+}
+
+func formatModelID(account, model string) string {
+	if model == "" {
+		return ""
 	}
-	return r.Account + "/" + r.Model
+	if account == "" || strings.Contains(model, "/") {
+		return model
+	}
+	return account + "/" + model
 }
 
 func (s *Server) runShell(ctx context.Context, p proto.ShellRun) error {

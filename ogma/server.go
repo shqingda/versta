@@ -683,6 +683,12 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	if mode != "ask" {
 		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "mode", acp.SessionConfigValueID(mode)))
 	}
+	if m := formatModelID(p.Account, p.Model); m != "" {
+		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(m)))
+	}
+	if p.Effort != "" {
+		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "thought_level", acp.SessionConfigValueID(p.Effort)))
+	}
 	if p.Title != "" {
 		_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: resp.SessionID, Title: p.Title})
 	}
@@ -809,6 +815,14 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 		if ag, err := s.ensureAgent(ctx); err == nil {
 			if p.Mode != nil {
 				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "mode", acp.SessionConfigValueID(*p.Mode)))
+			}
+			if p.Model != nil || p.Account != nil {
+				if m := formatModelID(x.Account, x.Model); m != "" {
+					_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "model", acp.SessionConfigValueID(m)))
+				}
+			}
+			if p.Effort != nil && *p.Effort != "" {
+				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "thought_level", acp.SessionConfigValueID(*p.Effort)))
 			}
 			if p.Title != nil {
 				_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ls.ogmaID, Title: *p.Title})
@@ -952,14 +966,24 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 	case "_ogma/accounts/event":
 		var ev struct {
 			Event struct {
-				Type    string `json:"type"`
-				URL     string `json:"url"`
-				Code    string `json:"code"`
-				CodeURL string `json:"codeUrl"`
+				Type            string `json:"type"`
+				URL             string `json:"url"`
+				Code            string `json:"code"`
+				CodeURL         string `json:"codeUrl"`
+				UserCode        string `json:"userCode"`
+				VerificationURI string `json:"verificationUri"`
 			} `json:"event"`
 		}
 		if json.Unmarshal(params, &ev) == nil {
-			lp := proto.LoginProgress{URL: ev.Event.URL, Code: ev.Event.Code, CodeURL: ev.Event.CodeURL}
+			code := ev.Event.UserCode
+			if code == "" {
+				code = ev.Event.Code
+			}
+			codeURL := ev.Event.VerificationURI
+			if codeURL == "" {
+				codeURL = ev.Event.CodeURL
+			}
+			lp := proto.LoginProgress{URL: ev.Event.URL, Code: code, CodeURL: codeURL}
 			if lp.URL != "" || lp.Code != "" || lp.CodeURL != "" {
 				s.host.Broadcast(proto.EventLogin, lp)
 			}
