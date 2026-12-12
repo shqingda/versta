@@ -145,11 +145,13 @@ func (r ProjectRow) key() string { return r.Cwd }
 
 // CurrentView is the session the window shows.
 type CurrentView struct {
-	ID      string       `json:"id"`
-	Title   string       `json:"title"`
-	Project string       `json:"project"`
-	Cwd     string       `json:"cwd"`
-	State   SessionState `json:"state"`
+	JumpID      string       `json:"jumpId,omitempty"`
+	JumpRequest int          `json:"jumpRequest,omitempty"`
+	ID          string       `json:"id"`
+	Title       string       `json:"title"`
+	Project     string       `json:"project"`
+	Cwd         string       `json:"cwd"`
+	State       SessionState `json:"state"`
 	// Subtitle is the line under the title: "calc · main", or "正在运行".
 	Subtitle string `json:"subtitle"`
 	// Model, Mode and Effort are the session's settings, as the pickers

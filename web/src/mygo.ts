@@ -251,6 +251,8 @@ export interface ContextUsage {
 
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
+  jumpId?: string;
+  jumpRequest?: number;
   id: string;
   title: string;
   project: string;

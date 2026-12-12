@@ -1,6 +1,6 @@
 import { Button, IconButton } from "./UI";
 import { Diff } from "./Code";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type Item, type ToolCall } from "../mygo";
@@ -12,6 +12,7 @@ import { act } from "../actions";
 export const VIRTUALIZE_THRESHOLD = 80;
 const ESTIMATE_PX = 88;
 const OVERSCAN = 10;
+const Jump = createContext<{ id?: string; request?: number; ancestors: Set<string> }>({ ancestors: new Set() });
 
 /**
  * computeWindow returns the [start, end) slice of ids to mount for a viewport
@@ -79,12 +80,24 @@ export function Transcript() {
   }, [order, items]);
 
   const currentId = useView((s) => s.current?.id);
+  const id = useView((s) => s.current?.jumpId);
+  const request = useView((s) => s.current?.jumpRequest);
+  const jump = useMemo(() => {
+    const ancestors = new Set<string>();
+    let top = id;
+    while (top && items?.byId[top]?.parent) {
+      top = items.byId[top]!.parent!;
+      ancestors.add(top);
+    }
+    return { id, request, ancestors, top };
+  }, [id, request, items]);
+  const handled = useRef<number | undefined>(undefined);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const heights = useRef(new Map<string, number>());
   const [viewport, setViewport] = useState({ top: 0, height: 800 });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     heights.current.clear();
     stick.current = true;
     setViewport((prev) => (prev.top === 0 ? prev : { ...prev, top: 0 }));
@@ -95,9 +108,17 @@ export function Transcript() {
     if (!virtualized) return { start: 0, end: tree.top.length, topPad: 0, bottomPad: 0 };
     // When sticking to the bottom before first scroll measurement, anchor at the end.
     const totalEst = tree.top.reduce((acc, id) => acc + (heights.current.get(id) ?? ESTIMATE_PX), 0);
+    // Mount the destination even when it is far outside the current window.
+    if (jump.top && request !== handled.current) {
+      const index = tree.top.indexOf(jump.top);
+      if (index >= 0) {
+        const y = tree.top.slice(0, index).reduce((sum, key) => sum + (heights.current.get(key) ?? ESTIMATE_PX), 0);
+        return computeWindow(tree.top, heights.current, y, viewport.height);
+      }
+    }
     const effectiveTop = stick.current ? Math.max(0, totalEst - viewport.height) : viewport.top;
     return computeWindow(tree.top, heights.current, effectiveTop, viewport.height);
-  }, [tree.top, virtualized, viewport.top, viewport.height]);
+  }, [tree.top, virtualized, viewport.top, viewport.height, jump.top, request]);
 
   const measure = useCallback((id: string, el: HTMLDivElement | null) => {
     if (!el) return;
@@ -110,7 +131,14 @@ export function Transcript() {
   // Keep to the bottom while the user is there, as new text arrives.
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    const target = el.querySelector<HTMLElement>("[data-jump]");
+    if (target && request !== handled.current) {
+      handled.current = request;
+      stick.current = false;
+      target.scrollIntoView({ block: "center" });
+      setViewport({ top: el.scrollTop, height: el.clientHeight });
+    } else if (stick.current) el.scrollTop = el.scrollHeight;
   });
 
   const visible = tree.top.slice(win.start, win.end);
@@ -146,6 +174,7 @@ export function Transcript() {
     >
       <div className={`col ${!virtualized && live === currentId ? "live" : ""}`}>
         {win.topPad > 0 && <div style={{ height: win.topPad }} aria-hidden />}
+        <Jump.Provider value={jump}>
         {visible.map((id) =>
           virtualized ? (
             <div key={id} ref={(el) => measure(id, el)}>
@@ -155,6 +184,7 @@ export function Transcript() {
             <Node key={id} id={id} kids={tree.kids} />
           ),
         )}
+        </Jump.Provider>
         {win.bottomPad > 0 && <div style={{ height: win.bottomPad }} aria-hidden />}
       </div>
     </div>
@@ -163,16 +193,21 @@ export function Transcript() {
 
 function Node({ id, kids }: { id: string; kids: Map<string, string[]> }) {
   const it = useView((s) => s.items.byId[id]);
+  const jump = useContext(Jump);
   if (!it) return null;
-  if (it.kind === "fold") return <Fold item={it} kids={kids} />;
+  if (it.kind === "fold") {
+    const reveal = jump.ancestors.has(id);
+    return <Fold key={reveal ? jump.request : 0} item={it} kids={kids} reveal={reveal} />;
+  }
+  if (jump.id === id) return <div data-jump><Entry item={it} /></div>;
   return <Entry item={it} />;
 }
 
-function Fold({ item, kids }: { item: Item; kids: Map<string, string[]> }) {
+function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<string, string[]> }) {
   // A turn's work and a run of browsing steps start folded; do not mount
   // closed children until the user opens the fold.
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(reveal);
+  const [mounted, setMounted] = useState(reveal);
   const toggle = () => {
     if (!mounted) setMounted(true);
     setOpen((v) => !v);

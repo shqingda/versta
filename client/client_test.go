@@ -188,10 +188,10 @@ func TestUserMentionHidesAttachment(t *testing.T) {
 
 func TestEventsDuringSyncAreBuffered(t *testing.T) {
 	c, events := connected(t, nil)
-	c.Receive(ev(2, proto.EventMessage, msg(proto.User, "hi")))       // also in the log
-	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "x"}))  // belongs to seq 3, in the log
-	c.Receive(ev(3, proto.EventMessage, msg(proto.Assistant, "xy")))  // also in the log
-	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "ne"})) // newer
+	c.Receive(ev(2, proto.EventMessage, msg(proto.User, "hi")))      // also in the log
+	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "x"}))   // belongs to seq 3, in the log
+	c.Receive(ev(3, proto.EventMessage, msg(proto.Assistant, "xy"))) // also in the log
+	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "ne"}))  // newer
 	other := ev(1, proto.EventMessage, msg(proto.User, "elsewhere"))
 	other.Event.SessionID = "s0"
 	c.Receive(other)
@@ -637,6 +637,9 @@ func TestLoadOlder(t *testing.T) {
 	}}))
 	if got := texts(c); len(got) != 2 || got[0] != "user:old" || got[1] != "user:recent" || len(c.Turns) != 2 || !c.Older || c.Busy {
 		t.Fatalf("%v turns=%d", got, len(c.Turns))
+	}
+	if c.Entries[1].Turn != 1 {
+		t.Fatal("recent turn shifted after paging")
 	}
 	c.Receive(ev(605, proto.EventTurnStart, nil))
 	if len(c.Turns) != 3 || !c.Busy {

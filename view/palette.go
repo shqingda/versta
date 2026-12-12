@@ -1,6 +1,7 @@
 package view
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/shqingda/versta/client"
@@ -187,7 +188,7 @@ func (s *Store) paletteView() *PaletteView {
 			if i >= maxPaletteSessions {
 				break
 			}
-			v.Rows = append(v.Rows, PaletteRow{ID: "s:" + h.SessionID, Section: locales.PaletteMessages(), Icon: "message", Title: strings.TrimSpace(h.Snippet), Detail: titles[h.SessionID], Right: ago(now, h.At)})
+			v.Rows = append(v.Rows, PaletteRow{ID: "hit:" + strconv.FormatInt(h.Seq, 10) + ":" + h.SessionID, Section: locales.PaletteMessages(), Icon: "message", Title: strings.TrimSpace(h.Snippet), Detail: titles[h.SessionID], Right: ago(now, h.At)})
 		}
 	}
 	for _, cmd := range paletteCommands {
@@ -213,6 +214,14 @@ func (s *Store) runPalette(id string) ([]proto.Command, error) {
 			return nil, client.ErrNotReady
 		}
 		return s.c.Update(proto.SessionUpdate{Model: &model})
+	}
+	if hit, ok := strings.CutPrefix(id, "hit:"); ok {
+		raw, sid, _ := strings.Cut(hit, ":")
+		seq, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return nil, errNoRequest
+		}
+		return s.jumpTo(sid, seq)
 	}
 	if sid, ok := strings.CutPrefix(id, "s:"); ok {
 		s.page = PageSession

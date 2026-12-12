@@ -58,6 +58,7 @@ type Store struct {
 
 	desk  desk
 	insp  inspector
+	jump  messageJump
 	pal   palette
 	page  string
 	prefs prefs
@@ -215,6 +216,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 // flush projects the client and sends what changed.
 func (s *Store) flush() {
 	s.dirty = false
+	s.send(s.followJump())
 	s.send(s.follow())
 	s.send(s.keepModels())
 	s.send(s.followSettings())

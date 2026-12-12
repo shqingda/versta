@@ -19,6 +19,9 @@ func firstTurn(events []proto.Event) int {
 	return max(0, slices.IndexFunc(events, func(e proto.Event) bool { return e.Type == proto.EventTurnStart }))
 }
 
+// FirstEvent is the paging boundary of the loaded log.
+func (c *Client) FirstEvent() int64 { return c.first }
+
 // LoadOlder reads the page of the log before what is shown.
 func (c *Client) LoadOlder() ([]proto.Command, error) {
 	if !c.Older || c.LoadingOlder || c.Current == nil || c.Phase != Ready {
@@ -58,6 +61,11 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 			tmp.event(e)
 		}
 		c.nextKey = tmp.nextKey
+		for _, e := range c.Entries {
+			if e.Turn >= 0 {
+				e.Turn += len(tmp.Turns)
+			}
+		}
 		c.Entries = append(tmp.Entries, c.Entries...)
 		c.Turns = append(tmp.Turns, c.Turns...)
 		c.Usage = c.Usage.Add(tmp.Usage)

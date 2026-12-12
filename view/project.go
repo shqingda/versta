@@ -30,6 +30,9 @@ func (s *Store) project() View {
 	}
 	if cur := c.Current; cur != nil {
 		v.Current = s.current(*cur)
+		if s.jump.session == cur.ID && s.jump.target != "" {
+			v.Current.JumpID, v.Current.JumpRequest = s.jump.target, s.jump.request
+		}
 		v.Items = s.items()
 	}
 	v.Inspector, v.Changes = s.inspectorView()
