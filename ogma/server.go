@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/acp-go/state"
@@ -55,15 +55,23 @@ type Server struct {
 
 	agentMu    sync.Mutex
 	agent      *acp.AgentProcess
+	agentPID   int
 	agentInfo  *acp.InitializeResponse
 	agentErr   error
 	agentReady chan struct{}
 	closed     bool
+	crashes    []time.Time
 
-	mu        sync.Mutex
-	byVersta  map[string]*liveSession
-	byOgma    map[acp.SessionID]*liveSession
-	approvals map[string]*pendingApproval
+	mu          sync.Mutex
+	byVersta    map[string]*liveSession
+	byOgma      map[acp.SessionID]*liveSession
+	childParent map[acp.SessionID]childLink
+	approvals   map[string]*pendingApproval
+}
+
+type childLink struct {
+	parent *liveSession
+	callID string
 }
 
 type liveSession struct {
@@ -73,19 +81,20 @@ type liveSession struct {
 	mode     string
 	state    *state.Session
 
-	running   bool
-	seenRun   bool
-	textBuf   strings.Builder
-	thinkBuf  strings.Builder
-	startedTC map[acp.ToolCallID]bool
-	endedTC   map[acp.ToolCallID]bool
-	usage     llm.Usage
+	running       bool
+	seenRun       bool
+	textBuf       strings.Builder
+	thinkBuf      strings.Builder
+	startedTC     map[acp.ToolCallID]bool
+	endedTC       map[acp.ToolCallID]bool
+	usage         llm.Usage
+	queue         []queuedPrompt
+	settledSteers map[string]string
 }
 
 type pendingApproval struct {
-	sessionID string
-	approval  proto.Approval
-	// Exactly one of permCh or elicitCh is set.
+	sessionID  string
+	approval   proto.Approval
 	permOpts   []acp.PermissionOption
 	permCh     chan *acp.RequestPermissionResponse
 	elicitKeys []string
@@ -95,6 +104,7 @@ type pendingApproval struct {
 var (
 	_ acp.Client                   = (*Server)(nil)
 	_ acp.CreateElicitationHandler = (*Server)(nil)
+	_ acp.ExtensionHandler         = (*Server)(nil)
 )
 
 // New constructs a Server. It does not spawn Ogma yet so the caller can show
@@ -105,11 +115,12 @@ func New(opts Options) *Server {
 		h = &host.Host{Store: opts.Store}
 	}
 	s := &Server{
-		opts:      opts,
-		host:      h,
-		byVersta:  map[string]*liveSession{},
-		byOgma:    map[acp.SessionID]*liveSession{},
-		approvals: map[string]*pendingApproval{},
+		opts:        opts,
+		host:        h,
+		byVersta:    map[string]*liveSession{},
+		byOgma:      map[acp.SessionID]*liveSession{},
+		childParent: map[acp.SessionID]childLink{},
+		approvals:   map[string]*pendingApproval{},
 	}
 	h.Running = s.isRunning
 	return s
@@ -125,15 +136,23 @@ func (s *Server) Instance() string {
 	return s.instance
 }
 
+// AgentPID returns the PID of the currently running Ogma subprocess, or 0.
+func (s *Server) AgentPID() int {
+	s.agentMu.Lock()
+	defer s.agentMu.Unlock()
+	return s.agentPID
+}
+
 // Close shuts down the Ogma subprocess if it was started.
 func (s *Server) Close() error {
 	s.agentMu.Lock()
 	s.closed = true
 	ag := s.agent
 	s.agent = nil
+	s.agentPID = 0
 	s.agentMu.Unlock()
 
-	s.cancelAllApprovals()
+	s.cancelAllApprovals(false)
 	if ag != nil {
 		return ag.Close()
 	}
@@ -142,7 +161,15 @@ func (s *Server) Close() error {
 
 // Capabilities reports what this kernel currently supports.
 func (s *Server) Capabilities() []proto.Capability {
-	return nil
+	return []proto.Capability{
+		proto.CanSteer,
+		proto.CanCompact,
+		proto.CanFork,
+		proto.CanRetitle,
+		proto.CanSideAsk,
+		proto.CanRevert,
+		proto.CanSuggest,
+	}
 }
 
 // Serve implements view.Kernel: reads proto.Command JSON lines from r and
@@ -242,7 +269,7 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 	s.agentReady = ch
 	s.agentMu.Unlock()
 
-	ag, info, err := s.startAgent(ctx)
+	ag, pid, info, err := s.startAgent(ctx)
 
 	s.agentMu.Lock()
 	if err == nil && s.closed {
@@ -253,6 +280,7 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 	}
 	if err == nil {
 		s.agent = ag
+		s.agentPID = pid
 		s.agentInfo = info
 		s.agentErr = nil
 	} else {
@@ -261,23 +289,26 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 	}
 	s.agentMu.Unlock()
 	close(ch)
+	if err == nil {
+		go s.watchCrash(ag)
+	}
 	return ag, err
 }
 
-func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, *acp.InitializeResponse, error) {
+func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.InitializeResponse, error) {
 	if len(s.opts.Command) == 0 {
-		return nil, nil, errors.New("ogma: Command is empty")
+		return nil, 0, nil, errors.New("ogma: Command is empty")
 	}
 	home := s.opts.Home
 	if home == "" {
 		uh, err := os.UserHomeDir()
 		if err != nil {
-			return nil, nil, err
+			return nil, 0, nil, err
 		}
 		home = filepath.Join(uh, ".versta", "ogma")
 	}
 	if err := os.MkdirAll(home, 0o700); err != nil {
-		return nil, nil, err
+		return nil, 0, nil, err
 	}
 	cwd := s.opts.Cwd
 	if cwd == "" {
@@ -302,7 +333,11 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, *acp.Initia
 
 	ag, err := acp.StartAgent(cmd, s)
 	if err != nil {
-		return nil, nil, fmt.Errorf("ogma: start: %w", err)
+		return nil, 0, nil, fmt.Errorf("ogma: start: %w", err)
+	}
+	pid := 0
+	if cmd.Process != nil {
+		pid = cmd.Process.Pid
 	}
 	initResp, err := ag.Initialize(ctx, &acp.InitializeRequest{
 		ProtocolVersion: acp.CurrentProtocolVersion,
@@ -315,13 +350,83 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, *acp.Initia
 	})
 	if err != nil {
 		_ = ag.Close()
-		return nil, nil, fmt.Errorf("ogma: initialize: %w", err)
+		return nil, 0, nil, fmt.Errorf("ogma: initialize: %w", err)
 	}
 	if initResp.ProtocolVersion != acp.CurrentProtocolVersion {
 		_ = ag.Close()
-		return nil, nil, fmt.Errorf("ogma: unsupported ACP version %d", initResp.ProtocolVersion)
+		return nil, 0, nil, fmt.Errorf("ogma: unsupported ACP version %d", initResp.ProtocolVersion)
 	}
-	return ag, initResp, nil
+	return ag, pid, initResp, nil
+}
+
+// watchCrash detects unexpected Ogma subprocess exits, interrupts active turns
+// and pending approvals, resets live mappings, and schedules a backoff restart.
+func (s *Server) watchCrash(ag *acp.AgentProcess) {
+	<-ag.Done()
+
+	s.agentMu.Lock()
+	if s.closed || s.agent != ag {
+		s.agentMu.Unlock()
+		return
+	}
+	s.agent = nil
+	s.agentPID = 0
+	s.agentReady = nil
+	now := time.Now()
+	cutoff := now.Add(-5 * time.Minute)
+	kept := s.crashes[:0]
+	for _, t := range s.crashes {
+		if t.After(cutoff) {
+			kept = append(kept, t)
+		}
+	}
+	kept = append(kept, now)
+	s.crashes = kept
+	crashCount := len(kept)
+	s.agentMu.Unlock()
+
+	s.cancelAllApprovals(true)
+
+	s.mu.Lock()
+	sessions := make([]*liveSession, 0, len(s.byVersta))
+	for _, ls := range s.byVersta {
+		sessions = append(sessions, ls)
+	}
+	s.byVersta = map[string]*liveSession{}
+	s.byOgma = map[acp.SessionID]*liveSession{}
+	s.childParent = map[acp.SessionID]childLink{}
+	s.mu.Unlock()
+
+	ctx := context.Background()
+	for _, ls := range sessions {
+		if len(ls.queue) > 0 {
+			returned := s.queueSnapshotLocked(ls)
+			ls.queue = nil
+			s.emitQueue(ls.verstaID, nil, returned)
+		}
+		if ls.running {
+			ls.running = false
+			_ = s.host.Record(ctx, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{
+				Error: "Ogma process exited unexpectedly",
+			})
+		}
+	}
+
+	// Stop auto-restarting after 5 crashes in 5 minutes; manual retry via next
+	// prompt still works.
+	if crashCount >= 5 {
+		return
+	}
+	backoffs := []time.Duration{
+		500 * time.Millisecond,
+		1 * time.Second,
+		2 * time.Second,
+		4 * time.Second,
+		8 * time.Second,
+	}
+	delay := backoffs[min(crashCount-1, len(backoffs)-1)]
+	time.Sleep(delay)
+	_, _ = s.ensureAgent(context.Background())
 }
 
 func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
@@ -338,8 +443,26 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.SessionUpdate) (any, error) { return s.updateSession(ctx, p) })
 	case proto.MethodSessionDelete:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, s.deleteSession(ctx, p.SessionID) })
+	case proto.MethodSessionFork:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.forkSession(ctx, p.SessionID) })
+	case proto.MethodSessionRetitle:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.retitleSession(ctx, p.SessionID) })
 	case proto.MethodPrompt:
 		return host.Run(cmd, func(p proto.Prompt) (any, error) { return s.prompt(ctx, p, cmd.ID) })
+	case proto.MethodQueueEdit:
+		return host.Run(cmd, func(p proto.QueueEdit) (any, error) { return nil, s.editQueue(ctx, p) })
+	case proto.MethodSideAsk:
+		return host.Run(cmd, func(p proto.SideAsk) (any, error) { return s.sideAsk(ctx, p) })
+	case proto.MethodRewind:
+		return host.Run(cmd, func(p proto.Rewind) (any, error) { return s.rewindSession(ctx, p) })
+	case proto.MethodChangesList:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.changesList(ctx, p.SessionID) })
+	case proto.MethodChangesDiff:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesDiff(ctx, p) })
+	case proto.MethodChangesRevert:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesApply(ctx, p, false) })
+	case proto.MethodChangesRedo:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesApply(ctx, p, true) })
 	case proto.MethodCancel:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, s.cancel(ctx, p.SessionID) })
 	case proto.MethodApprovalRespond:
@@ -402,8 +525,10 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 	}
 	s.mu.Lock()
 	running := false
+	var queued []proto.Queued
 	if ls := s.byVersta[id]; ls != nil {
 		running = ls.running
+		queued = s.queueSnapshotLocked(ls)
 	}
 	var pending []proto.Approval
 	for _, p := range s.approvals {
@@ -416,6 +541,7 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 		Session:   s.host.SessionProto(ctx, x),
 		Revision:  rev,
 		Running:   running,
+		Queued:    queued,
 		Approvals: pending,
 		Draft:     s.host.Draft(ctx, id),
 	}, nil
@@ -444,7 +570,6 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	if err != nil {
 		return proto.Session{}, fmt.Errorf("ogma: session/new: %w", err)
 	}
-	// Permission mode is in-memory in Ogma; set explicitly after create.
 	if mode != "ask" {
 		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "mode", acp.SessionConfigValueID(mode)))
 	}
@@ -476,13 +601,14 @@ func (s *Server) registerLive(verstaID string, ogmaID acp.SessionID, cwd, mode s
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ls := &liveSession{
-		verstaID:  verstaID,
-		ogmaID:    ogmaID,
-		cwd:       cwd,
-		mode:      mode,
-		state:     state.New(ogmaID),
-		startedTC: map[acp.ToolCallID]bool{},
-		endedTC:   map[acp.ToolCallID]bool{},
+		verstaID:      verstaID,
+		ogmaID:        ogmaID,
+		cwd:           cwd,
+		mode:          mode,
+		state:         state.New(ogmaID),
+		startedTC:     map[acp.ToolCallID]bool{},
+		endedTC:       map[acp.ToolCallID]bool{},
+		settledSteers: map[string]string{},
 	}
 	s.byVersta[verstaID] = ls
 	s.byOgma[ogmaID] = ls
@@ -514,14 +640,12 @@ func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentPro
 		if err != nil {
 			return nil, nil, fmt.Errorf("ogma: session/resume: %w", err)
 		}
-		// Permission mode is in-memory in Ogma; always re-apply after resume.
 		if mode != "ask" {
 			_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ogmaID, "mode", acp.SessionConfigValueID(mode)))
 		}
 		ls = s.registerLive(x.ID, ogmaID, x.Cwd, mode)
 		return ag, ls, nil
 	}
-	// Session has no Ogma mapping yet: create one now.
 	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{
 		Cwd:        acp.AbsolutePath(x.Cwd),
 		MCPServers: []acp.MCPServer{},
@@ -606,57 +730,6 @@ func (s *Server) deleteSession(ctx context.Context, id string) error {
 	return s.opts.Store.DeleteSession(ctx, id)
 }
 
-func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (proto.PromptResult, error) {
-	x, err := s.host.Session(ctx, p.SessionID)
-	if err != nil {
-		return proto.PromptResult{}, err
-	}
-	ag, ls, err := s.ensureLive(ctx, x)
-	if err != nil {
-		return proto.PromptResult{}, err
-	}
-	// Record durable turn.start and user message before sending to Ogma.
-	_ = s.host.Record(ctx, x.ID, proto.EventTurnStart, proto.TurnStart{Text: p.Text})
-	parts := make([]llm.Part, 0, 1+len(p.Images))
-	if p.Text != "" {
-		parts = append(parts, llm.Part{Text: p.Text})
-	}
-	blocks := make([]acp.ContentBlock, 0, 1+len(p.Images))
-	if p.Text != "" {
-		blocks = append(blocks, acp.TextBlock(p.Text))
-	}
-	for i := range p.Images {
-		img := p.Images[i]
-		parts = append(parts, llm.Part{Image: &img})
-		blocks = append(blocks, acp.ImageBlock(base64.StdEncoding.EncodeToString(img.Data), acp.MediaType(img.MediaType)))
-	}
-	_ = s.host.Record(ctx, x.ID, proto.EventMessage, llm.Message{Role: llm.User, Parts: parts})
-
-	s.mu.Lock()
-	ls.running = true
-	ls.seenRun = false
-	ls.textBuf.Reset()
-	ls.thinkBuf.Reset()
-	ls.usage = llm.Usage{}
-	s.mu.Unlock()
-
-	req := &acp.PromptRequest{
-		SessionID: ls.ogmaID,
-		Prompt:    blocks,
-	}
-	if cmdID != "" {
-		req.IdempotencyKey = acp.Ptr(acp.IdempotencyKey(cmdID))
-	}
-	if _, err := ag.Prompt(ctx, req); err != nil {
-		s.mu.Lock()
-		ls.running = false
-		s.mu.Unlock()
-		_ = s.host.Record(ctx, x.ID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
-		return proto.PromptResult{}, err
-	}
-	return proto.PromptResult{}, nil
-}
-
 func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	s.mu.Lock()
 	ls := s.byVersta[sessionID]
@@ -690,12 +763,21 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 	return nil
 }
 
-func (s *Server) cancelAllApprovals() {
+func (s *Server) cancelAllApprovals(recordResolved bool) {
 	s.mu.Lock()
 	pending := s.approvals
 	s.approvals = map[string]*pendingApproval{}
 	s.mu.Unlock()
-	for _, p := range pending {
+	ctx := context.Background()
+	for id, p := range pending {
+		if recordResolved {
+			_ = s.host.Record(ctx, p.sessionID, proto.EventApprovalResolved, proto.ApprovalAnswer{
+				SessionID:  p.sessionID,
+				ApprovalID: id,
+				Allow:      false,
+				Text:       "Ogma process exited",
+			})
+		}
 		if p.permCh != nil {
 			select {
 			case p.permCh <- acp.CancelledOutcome():
@@ -710,12 +792,77 @@ func (s *Server) cancelAllApprovals() {
 	}
 }
 
-// --- acp.Client & acp.CreateElicitationHandler ---
+// --- acp.Client, acp.CreateElicitationHandler, acp.ExtensionHandler ---
+
+func (s *Server) HandleExtension(ctx context.Context, method string, params json.RawMessage) (any, error) {
+	switch method {
+	case "_ogma/session/steered":
+		var ev struct {
+			SessionID  string `json:"sessionId"`
+			SteeringID string `json:"steeringId"`
+			State      string `json:"state"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		if ls == nil {
+			s.mu.Unlock()
+			return nil, nil
+		}
+		removed, snap := s.popQueuedBySteeringIDLocked(ls, ev.SteeringID)
+		verstaID := ls.verstaID
+		if removed == nil {
+			// Notification arrived before _ogma/session/steer response.
+			ls.settledSteers[ev.SteeringID] = ev.State
+			s.mu.Unlock()
+			return nil, nil
+		}
+		s.mu.Unlock()
+		s.finishSteer(ctx, verstaID, *removed, ev.State, snap)
+		return nil, nil
+
+	case "_ogma/session/fallback":
+		var ev struct {
+			SessionID string `json:"sessionId"`
+			Model     string `json:"model"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		s.mu.Unlock()
+		if ls != nil {
+			_ = s.host.Record(ctx, ls.verstaID, proto.EventFallback, proto.Fallback{To: ev.Model})
+		}
+		return nil, nil
+	}
+	return nil, acp.NewMethodNotFound(method)
+}
 
 func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotification) error {
 	s.mu.Lock()
 	ls := s.byOgma[n.SessionID]
 	if ls == nil {
+		// Child subagent session update: forward tool calls as task.step on parent.
+		if link, ok := s.childParent[n.SessionID]; ok {
+			if tc, ok := n.Update.Variant.(*acp.ToolCallUpdate); ok {
+				if name, ok := tc.Name.Get(); ok && name != "" {
+					raw, _ := tc.RawInput.Get()
+					normName, normArgs := normalizeTool(name, raw)
+					parentID := link.parent.verstaID
+					callID := link.callID
+					s.mu.Unlock()
+					s.host.Stream(parentID, proto.EventTaskStep, proto.TaskStep{
+						CallID: callID,
+						Call:   llm.ToolCall{ID: string(tc.ToolCallID), Name: normName, Args: normArgs},
+					})
+					return nil
+				}
+			}
+		}
 		s.mu.Unlock()
 		return nil
 	}
@@ -723,6 +870,18 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	verstaID := ls.verstaID
 
 	switch u := n.Update.Variant.(type) {
+	case *acp.SubagentUpdate:
+		callID := ""
+		for _, tc := range ls.state.ToolCalls {
+			if tc.Name != nil && (*tc.Name == "subagent" || *tc.Name == "task") && tc.Status == acp.ToolCallStatusInProgress {
+				callID = string(tc.ID)
+				break
+			}
+		}
+		s.childParent[u.SessionID] = childLink{parent: ls, callID: callID}
+		s.mu.Unlock()
+		return nil
+
 	case *acp.AgentThoughtChunk:
 		text, ok := u.Content.Text()
 		if ok && text != "" {
@@ -830,6 +989,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			ls.seenRun = false
 			parts := flushAssistantParts(ls)
 			usage := ls.usage
+			ogmaID := ls.ogmaID
 			s.mu.Unlock()
 			if !wasRunning {
 				return nil
@@ -845,6 +1005,11 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 				end.Error = st.Error.Message
 			}
 			_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, end)
+			endedCleanly := !end.Stopped && end.Error == ""
+			s.drainNextQueued(ls, endedCleanly)
+			if endedCleanly {
+				go s.fetchSuggestion(verstaID, ogmaID)
+			}
 			return nil
 		}
 		s.mu.Unlock()
@@ -870,6 +1035,11 @@ func flushAssistantParts(ls *liveSession) []llm.Part {
 func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissionRequest) (*acp.RequestPermissionResponse, error) {
 	s.mu.Lock()
 	ls := s.byOgma[req.SessionID]
+	if ls == nil {
+		if link, ok := s.childParent[req.SessionID]; ok {
+			ls = link.parent
+		}
+	}
 	if ls == nil {
 		s.mu.Unlock()
 		return acp.CancelledOutcome(), nil
@@ -899,8 +1069,17 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 		return resp, nil
 	case <-ctx.Done():
 		s.mu.Lock()
+		_, stillPending := s.approvals[id]
 		delete(s.approvals, id)
 		s.mu.Unlock()
+		if stillPending {
+			_ = s.host.Record(context.Background(), verstaID, proto.EventApprovalResolved, proto.ApprovalAnswer{
+				SessionID:  verstaID,
+				ApprovalID: id,
+				Allow:      false,
+				Text:       "cancelled",
+			})
+		}
 		return acp.CancelledOutcome(), ctx.Err()
 	}
 }
@@ -935,8 +1114,17 @@ func (s *Server) CreateElicitation(ctx context.Context, req *acp.CreateElicitati
 		return resp, nil
 	case <-ctx.Done():
 		s.mu.Lock()
+		_, stillPending := s.approvals[id]
 		delete(s.approvals, id)
 		s.mu.Unlock()
+		if stillPending {
+			_ = s.host.Record(context.Background(), verstaID, proto.EventApprovalResolved, proto.ApprovalAnswer{
+				SessionID:  verstaID,
+				ApprovalID: id,
+				Allow:      false,
+				Text:       "cancelled",
+			})
+		}
 		return &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}, ctx.Err()
 	}
 }
