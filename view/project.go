@@ -90,6 +90,9 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	s.pickers(v, cur)
 	v.Start = s.startView()
+	if cur.Worktree {
+		v.Worktree = tildePath(cur.Cwd)
+	}
 	if c.Busy && len(c.Turns) > 0 && !c.Turns[len(c.Turns)-1].Done {
 		v.Since = c.Turns[len(c.Turns)-1].Start.UnixMilli()
 	}

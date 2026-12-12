@@ -17,7 +17,7 @@ export function Diff({ diff }: { diff: FileDiff }) {
       {diff.note && <div className="hh">{diff.note}</div>}
       {diff.hunks.map((h, i) => (
         <div key={i}>
-          <div className="hh">{h.header}</div>
+          {i > 0 && <div className="gap" />}
           {h.lines.map((l, j) => (
             <div key={j} className={`dl ${l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : ""}`}>
               <span className="n">{l.kind === "add" ? l.new : l.old}</span>

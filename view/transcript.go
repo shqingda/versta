@@ -241,7 +241,7 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	}
 }
 
-// workDetail sums up a turn's steps: "2 个文件 · 3 条命令".
+// workDetail sums up a turn's steps: "编辑 calc.go · 运行 3 条命令".
 func workDetail(steps []*client.Entry) string {
 	files, runs := map[string]bool{}, 0
 	for _, e := range steps {
@@ -254,7 +254,11 @@ func workDetail(steps []*client.Entry) string {
 		}
 	}
 	var parts []string
-	if len(files) > 0 {
+	if len(files) == 1 {
+		for f := range files {
+			parts = append(parts, locales.TurnFileEdited(filepath.Base(f)))
+		}
+	} else if len(files) > 0 {
 		parts = append(parts, locales.TurnFilesEdited(len(files)))
 	}
 	if runs > 0 {

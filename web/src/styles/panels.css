@@ -31,28 +31,39 @@
 .fh .ib svg { width: 14px; height: 14px; }
 .idiff { font: 11.5px/1.8 var(--font-mono); padding-bottom: 6px; overflow-x: auto; }
 .idiff .dl { white-space: pre; }
-.idiff .hh { color: var(--label3); }
 .idiff.split .srow { display: grid; grid-template-columns: 1fr 1fr; }
 .idiff.split .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
 .idiff.split .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
 .idiff .dl.empty { background: var(--fill2); }
 .pfoot { flex: none; padding: 10px 12px 14px; box-shadow: inset 0 .5px 0 var(--sep); position: relative; }
 .pfoot .msg {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: var(--radius-field-lg);
+  background: var(--field);
+  box-shadow: var(--field-ring);
+  font-size: var(--text-md);
+}
+.pfoot .msg textarea {
+  flex: 1;
   width: 100%;
   border: 0;
   outline: none;
   resize: none;
-  border-radius: var(--radius-field-lg);
-  background: var(--field);
-  box-shadow: var(--field-ring);
-  padding: 8px 10px;
-  font: var(--text-md)/1.45 var(--font-ui);
+  background: none;
+  padding: 0;
+  font: inherit;
+  line-height: 1.45;
   color: var(--label);
-  min-height: 54px;
   field-sizing: content;
   max-height: 160px;
 }
+.pfoot .msg span { font-size: 11.5px; }
+/* Between hunks: lines of the file are left out here. */
+.gap { height: 9px; background: var(--fill2); }
 .pfoot .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .split { display: inline-flex; border-radius: 15px; overflow: hidden; }
 .split > button { height: var(--size-button); display: inline-flex; align-items: center; background: var(--ink); color: var(--onink); font-size: var(--text-md); font-weight: 600; padding: 0 12px; }
@@ -92,6 +103,7 @@
 .sheet.lg { background: light-dark(color-mix(in srgb, var(--bg) 86%, transparent), rgba(40,40,44,.88)); box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 28px 70px -14px rgba(0,0,0,.35), 0 28px 70px -14px rgba(0,0,0,.85)); }
 .sheet h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 700; }
 .sheet p { margin: 0; font-size: var(--text-md); color: var(--label2); line-height: 1.5; }
+.sheet p.sel { margin-top: 8px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .sbtns { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .sbtns .cbtn { min-width: 76px; justify-content: center; }
 .cbtn.danger { background: var(--red); color: #fff; font-weight: 600; }
@@ -134,7 +146,6 @@
 .baddr .tf { flex: 1; height: 28px; font-size: 12px; }
 .baddr .ib svg { width: 14px; height: 14px; }
 .bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
-.pfoot .mnote { font-size: 11.5px; margin: -4px 2px 8px; }
 
 /* Code colors: the default theme's, GitHub's, or none (data-code). */
 .tk-k { color: var(--syn-k); }

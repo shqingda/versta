@@ -261,6 +261,13 @@ func TestWorktreeSessions(t *testing.T) {
 	if _, err := os.Stat(y.Cwd); err == nil {
 		t.Error("the deleted session's worktree is still there")
 	}
+
+	// Work that is nowhere else outlives its session.
+	var z proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &z)
+	h.turn(z.ID, "write b.txt only here")
+	h.call(proto.MethodSessionDelete, proto.SessionRef{SessionID: z.ID}, nil)
+	holds(t, filepath.Join(z.Cwd, "b.txt"), "only here\n")
 }
 
 func TestRulesAnswerForTheUser(t *testing.T) {

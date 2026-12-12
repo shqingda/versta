@@ -114,7 +114,6 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
       <button className="acct" title={t.openSettings() + " ⌘,"} onClick={() => act(Versta.openSettings())}>
         {app?.account ? (
           <>
-            <span className="avatar">{initials(app.account)}</span>
             <span className="nm ell">{app.account}</span>
             {app.plan && <span className="pl">· {app.plan}</span>}
           </>
@@ -127,11 +126,6 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   );
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const s = parts.length > 1 ? parts[0]![0]! + parts[1]![0]! : name.slice(0, 2);
-  return s.toUpperCase();
-}
 
 function Session({ row }: { row: SessionRow }) {
   const style = { viewTransitionName: vtName("ses", row.id) } as React.CSSProperties;

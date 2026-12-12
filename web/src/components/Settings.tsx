@@ -165,7 +165,7 @@ function Accounts({ s }: { s: SettingsView }) {
           {s.accounts.length > 1 && <Select value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
           <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />
         </Row>
-        <Row title={t.reasoningEffort()}>
+        <Row title={t.reasoningEffort()} sub={t.effortNote()}>
           <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
         </Row>
       </Group>

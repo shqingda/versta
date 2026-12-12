@@ -120,6 +120,7 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
             <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
               <h3>{t.deleteTitle(sheet.shown.title)}</h3>
               <p>{t.deleteBody()}</p>
+              {sheet.shown.worktree && <p className="sel">{t.deleteKeepsWork(sheet.shown.worktree)}</p>}
               <div className="sbtns">
                 <button className="cbtn" autoFocus onClick={() => setConfirm(null)}>
                   {t.cancel()}

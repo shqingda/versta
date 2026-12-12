@@ -56,6 +56,7 @@
     }
   },
   "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
+  "deleteKeepsWork": "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}",
   "nextWaiting": "下一个等你的会话",
   "redo": "重做",
   "allow": "允许",
@@ -309,7 +310,7 @@
   "sideAskBadge": "只读 · 不存盘",
   "searchShortcuts": "搜索快捷键",
   "noShortcutMatches": "没有匹配的快捷键。",
-  "worked": "工作了",
+  "worked": "已工作",
   "durationSeconds": "{n} 秒",
   "@durationSeconds": {
     "placeholders": {
@@ -996,7 +997,7 @@
   "filterFiles": "筛选工作区文件…",
   "browserOmnibox": "搜索或输入网址",
   "kernelReady": "就绪",
-  "turnFilesEdited": "{count} 个文件",
+  "turnFilesEdited": "编辑 {count} 个文件",
   "@turnFilesEdited": {
     "placeholders": {
       "count": {
@@ -1004,7 +1005,7 @@
       }
     }
   },
-  "turnCommandsRan": "{count} 条命令",
+  "turnCommandsRan": "运行 {count} 条命令",
   "@turnCommandsRan": {
     "placeholders": {
       "count": {
@@ -1029,6 +1030,8 @@
   "compactButton": "立即压缩",
   "contextUncounted": "还没有统计",
   "contextLeft": "剩余额度",
+  "effortNote": "越高想得越久，也越花额度",
+  "turnFileEdited": "编辑 {name}",
   "contextUsage": "上下文",
   "inspector": "检查器",
   "sessionMenu": "重命名、置顶、归档",

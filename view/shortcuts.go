@@ -99,3 +99,13 @@ func (s *Store) saveBrowsing(dir *string, clear bool) ([]proto.Command, error) {
 	}
 	return s.c.SaveSettings(set)
 }
+
+// tildePath is path with the home folder as ~.
+func tildePath(path string) string {
+	if home, err := os.UserHomeDir(); err == nil {
+		if rest, ok := strings.CutPrefix(path, home+string(filepath.Separator)); ok {
+			return filepath.Join("~", rest)
+		}
+	}
+	return path
+}

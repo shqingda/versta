@@ -622,6 +622,18 @@ func (msgs Messages) DeleteBody() string {
 	return Catalog.Format(msgs.locale, "deleteBody", nil)
 }
 
+// DeleteKeepsWork says "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}"
+// in the language the app shows.
+func DeleteKeepsWork(path string) string {
+	return i18n.Say(func(l string) string { return In(l).DeleteKeepsWork(path) })
+}
+
+// DeleteKeepsWork says "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}"
+// in the language of msgs.
+func (msgs Messages) DeleteKeepsWork(path string) string {
+	return Catalog.Format(msgs.locale, "deleteKeepsWork", map[string]any{"path": path})
+}
+
 // NextWaiting says "下一个等你的会话"
 // in the language the app shows.
 func NextWaiting() string {
@@ -3154,13 +3166,13 @@ func (msgs Messages) NoShortcutMatches() string {
 	return Catalog.Format(msgs.locale, "noShortcutMatches", nil)
 }
 
-// Worked says "工作了"
+// Worked says "已工作"
 // in the language the app shows.
 func Worked() string {
 	return i18n.Say(func(l string) string { return In(l).Worked() })
 }
 
-// Worked says "工作了"
+// Worked says "已工作"
 // in the language of msgs.
 func (msgs Messages) Worked() string {
 	return Catalog.Format(msgs.locale, "worked", nil)
@@ -8482,25 +8494,25 @@ func (msgs Messages) KernelReady() string {
 	return Catalog.Format(msgs.locale, "kernelReady", nil)
 }
 
-// TurnFilesEdited says "{count} 个文件"
+// TurnFilesEdited says "编辑 {count} 个文件"
 // in the language the app shows.
 func TurnFilesEdited(count int) string {
 	return i18n.Say(func(l string) string { return In(l).TurnFilesEdited(count) })
 }
 
-// TurnFilesEdited says "{count} 个文件"
+// TurnFilesEdited says "编辑 {count} 个文件"
 // in the language of msgs.
 func (msgs Messages) TurnFilesEdited(count int) string {
 	return Catalog.Format(msgs.locale, "turnFilesEdited", map[string]any{"count": count})
 }
 
-// TurnCommandsRan says "{count} 条命令"
+// TurnCommandsRan says "运行 {count} 条命令"
 // in the language the app shows.
 func TurnCommandsRan(count int) string {
 	return i18n.Say(func(l string) string { return In(l).TurnCommandsRan(count) })
 }
 
-// TurnCommandsRan says "{count} 条命令"
+// TurnCommandsRan says "运行 {count} 条命令"
 // in the language of msgs.
 func (msgs Messages) TurnCommandsRan(count int) string {
 	return Catalog.Format(msgs.locale, "turnCommandsRan", map[string]any{"count": count})
@@ -8708,6 +8720,30 @@ func ContextLeft() string {
 // in the language of msgs.
 func (msgs Messages) ContextLeft() string {
 	return Catalog.Format(msgs.locale, "contextLeft", nil)
+}
+
+// EffortNote says "越高想得越久，也越花额度"
+// in the language the app shows.
+func EffortNote() string {
+	return i18n.Say(func(l string) string { return In(l).EffortNote() })
+}
+
+// EffortNote says "越高想得越久，也越花额度"
+// in the language of msgs.
+func (msgs Messages) EffortNote() string {
+	return Catalog.Format(msgs.locale, "effortNote", nil)
+}
+
+// TurnFileEdited says "编辑 {name}"
+// in the language the app shows.
+func TurnFileEdited(name string) string {
+	return i18n.Say(func(l string) string { return In(l).TurnFileEdited(name) })
+}
+
+// TurnFileEdited says "编辑 {name}"
+// in the language of msgs.
+func (msgs Messages) TurnFileEdited(name string) string {
+	return Catalog.Format(msgs.locale, "turnFileEdited", map[string]any{"name": name})
 }
 
 // ContextUsage says "上下文"

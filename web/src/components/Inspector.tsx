@@ -149,7 +149,7 @@ function Unified({ diff }: { diff: FileDiff }) {
     <div className="idiff">
       {diff.hunks.map((h, i) => (
         <div key={i}>
-          <div className="dl hh">{h.header}</div>
+          {i > 0 && <div className="gap" />}
           {h.lines.map((l, j) => (
             <Line key={j} l={l} />
           ))}
@@ -197,7 +197,7 @@ function SplitDiff({ diff }: { diff: FileDiff }) {
         pair();
         return (
           <div key={i}>
-            <div className="dl hh">{h.header}</div>
+            {i > 0 && <div className="gap" />}
             {rows.map(([a, b], j) => (
               <div key={j} className="srow">
                 <Half l={a} side="old" />
@@ -262,16 +262,17 @@ function Footer() {
   return (
     <div className="pfoot">
       <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
-      <textarea
-        className="msg"
-        placeholder={t.commitMessage()}
-        value={message}
-        onChange={(e) => {
-          setMessage(e.target.value);
-          setOwn(true);
-        }}
-      />
-      {drafted && <div className="mnote l3">{t.messageDrafted()}</div>}
+      <label className="msg">
+        <textarea
+          placeholder={t.commitMessage()}
+          value={message}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setOwn(true);
+          }}
+        />
+        {drafted && <span className="l3">{t.messageDrafted()}</span>}
+      </label>
       <div className="btns">
         <button className="cbtn sm" disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
           {t.undoAll()}

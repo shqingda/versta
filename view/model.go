@@ -164,6 +164,8 @@ type CurrentView struct {
 	Efforts    []Option `json:"efforts"`
 	// Start is what a session with nothing in it yet offers.
 	Start *StartView `json:"start,omitempty"`
+	// Worktree is the folder of a session that has its own.
+	Worktree string `json:"worktree,omitempty"`
 	// Context is how full the model's context is, 0 to 1.
 	Context float64 `json:"context"`
 	// Usage breaks down context tokens and account quota for the popover.

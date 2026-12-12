@@ -119,24 +119,31 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 }
 
 // DisableWorktree removes a session's worktree. With restoreCwd its work
-// goes back to the repository first, and x.Cwd with it.
+// goes back to the repository first, and x.Cwd with it. Without, work found
+// nowhere else stays: the folder with changes that are not committed, the
+// branch with commits that are on no other.
 func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd bool) error {
 	meta, ok := h.worktreeMetaOf(ctx, x.ID)
 	if !ok {
 		return nil
 	}
-	if restoreCwd && h.hasStarted(ctx, x.ID) {
+	dirty, ahead := false, false
+	if restoreCwd {
 		if h.isRunning(x.ID) {
 			return proto.Errorf("bad_request", "cannot hand off to local while a turn is running")
 		}
 		if err := handoffWorktreeToLocal(ctx, meta); err != nil {
 			return err
 		}
+	} else {
+		dirty, ahead = onlyInWorktree(ctx, meta)
 	}
-	_, _ = gitExec(ctx, meta.Repo, "worktree", "remove", "--force", meta.Path)
-	_ = os.RemoveAll(meta.Path)
-	_, _ = gitExec(ctx, meta.Repo, "worktree", "prune")
-	if meta.Branch != "" {
+	if !dirty {
+		_, _ = gitExec(ctx, meta.Repo, "worktree", "remove", "--force", meta.Path)
+		_ = os.RemoveAll(meta.Path)
+		_, _ = gitExec(ctx, meta.Repo, "worktree", "prune")
+	}
+	if meta.Branch != "" && !dirty && !ahead {
 		_, _ = gitExec(ctx, meta.Repo, "branch", "-D", meta.Branch)
 	}
 	_ = os.Remove(filepath.Dir(meta.Path))
@@ -145,6 +152,30 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 		x.Cwd = meta.Repo
 	}
 	return nil
+}
+
+// onlyInWorktree tells whether the worktree has changes that are not
+// committed, and commits that no other branch, remote or tag has. What git
+// cannot tell counts as work.
+func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) {
+	if _, err := os.Stat(meta.Path); err == nil {
+		out, err := gitExec(ctx, meta.Path, "status", "--porcelain")
+		dirty = err != nil || out != ""
+		// The session may have left its branch, or be on none.
+		if out, err := gitExec(ctx, meta.Path, "rev-list", "--count", "HEAD", "--not", "--exclude="+meta.Branch, "--branches", "--remotes", "--tags"); err != nil || out != "0" {
+			head, _ := gitExec(ctx, meta.Path, "rev-parse", "--abbrev-ref", "HEAD")
+			ahead = true
+			dirty = dirty || head != meta.Branch // commits only this folder leads to
+		}
+	}
+	if meta.Branch == "" {
+		return dirty, ahead
+	}
+	if _, err := gitExec(ctx, meta.Repo, "rev-parse", "--verify", "-q", "refs/heads/"+meta.Branch); err == nil {
+		out, err := gitExec(ctx, meta.Repo, "rev-list", "--count", "refs/heads/"+meta.Branch, "--not", "--exclude="+meta.Branch, "--branches", "--remotes", "--tags")
+		ahead = ahead || err != nil || out != "0"
+	}
+	return dirty, ahead
 }
 
 // copyWorktreeIncludes copies files matched by .worktreeinclude in repoTop

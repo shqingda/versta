@@ -200,6 +200,10 @@ export interface Messages {
    */
   deleteBody(): string;
   /**
+   * `工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}`
+   */
+  deleteKeepsWork(path: string): string;
+  /**
    * `下一个等你的会话`
    */
   nextWaiting(): string;
@@ -1044,7 +1048,7 @@ export interface Messages {
    */
   noShortcutMatches(): string;
   /**
-   * `工作了`
+   * `已工作`
    */
   worked(): string;
   /**
@@ -2820,11 +2824,11 @@ export interface Messages {
    */
   kernelReady(): string;
   /**
-   * `{count} 个文件`
+   * `编辑 {count} 个文件`
    */
   turnFilesEdited(count: number): string;
   /**
-   * `{count} 条命令`
+   * `运行 {count} 条命令`
    */
   turnCommandsRan(count: number): string;
   /**
@@ -2895,6 +2899,14 @@ export interface Messages {
    * `剩余额度`
    */
   contextLeft(): string;
+  /**
+   * `越高想得越久，也越花额度`
+   */
+  effortNote(): string;
+  /**
+   * `编辑 {name}`
+   */
+  turnFileEdited(name: string): string;
   /**
    * `上下文`
    */
@@ -3826,6 +3838,7 @@ const catalog = createCatalog<Messages>({
     "removeProjectTitle": ["name"],
     "removeProjectBody": ["count"],
     "deleteBody": [],
+    "deleteKeepsWork": ["path"],
     "nextWaiting": [],
     "redo": [],
     "allow": [],
@@ -4500,6 +4513,8 @@ const catalog = createCatalog<Messages>({
     "compactButton": [],
     "contextUncounted": [],
     "contextLeft": [],
+    "effortNote": [],
+    "turnFileEdited": ["name"],
     "contextUsage": [],
     "inspector": [],
     "sessionMenu": [],
@@ -4770,6 +4785,7 @@ const catalog = createCatalog<Messages>({
       "removeProjectTitle": "移除「{name}」？",
       "removeProjectBody": "它的 {count} 个会话会连同记录和改动历史一起删掉，不能撤销。只想收起来的话，逐个归档。",
       "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
+      "deleteKeepsWork": "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}",
       "nextWaiting": "下一个等你的会话",
       "redo": "重做",
       "allow": "允许",
@@ -4981,7 +4997,7 @@ const catalog = createCatalog<Messages>({
       "sideAskBadge": "只读 · 不存盘",
       "searchShortcuts": "搜索快捷键",
       "noShortcutMatches": "没有匹配的快捷键。",
-      "worked": "工作了",
+      "worked": "已工作",
       "durationSeconds": "{n} 秒",
       "durationMinutes": "{n} 分",
       "durationMinutesSeconds": "{m} 分 {s} 秒",
@@ -5425,8 +5441,8 @@ const catalog = createCatalog<Messages>({
       "filterFiles": "筛选工作区文件…",
       "browserOmnibox": "搜索或输入网址",
       "kernelReady": "就绪",
-      "turnFilesEdited": "{count} 个文件",
-      "turnCommandsRan": "{count} 条命令",
+      "turnFilesEdited": "编辑 {count} 个文件",
+      "turnCommandsRan": "运行 {count} 条命令",
       "reduceMotionNoteM3": "关闭非必要的位移与过渡动画，保持界面静止清晰。",
       "groupWaiting": "等你处理",
       "groupRunning": "运行中",
@@ -5444,6 +5460,8 @@ const catalog = createCatalog<Messages>({
       "compactButton": "立即压缩",
       "contextUncounted": "还没有统计",
       "contextLeft": "剩余额度",
+      "effortNote": "越高想得越久，也越花额度",
+      "turnFileEdited": "编辑 {name}",
       "contextUsage": "上下文",
       "inspector": "检查器",
       "sessionMenu": "重命名、置顶、归档",
@@ -5713,6 +5731,7 @@ const catalog = createCatalog<Messages>({
       "removeProjectTitle": "Remove “{name}”?",
       "removeProjectBody": "{count, plural, one {Its session goes, with its messages and the history of its changes, for good. To put it away instead, archive it.} other {Its # sessions go, with their messages and the history of their changes, for good. To put them away instead, archive them.}}",
       "deleteBody": "Its messages and the history of its changes go with it, for good. To put it away instead, archive it.",
+      "deleteKeepsWork": "Changes in its worktree that are not committed or merged stay: {path}",
       "nextWaiting": "Next Session Waiting on You",
       "redo": "Redo",
       "allow": "Allow",
@@ -6368,8 +6387,8 @@ const catalog = createCatalog<Messages>({
       "filterFiles": "Filter workspace files…",
       "browserOmnibox": "Search or type a URL",
       "kernelReady": "Ready",
-      "turnFilesEdited": "{count, plural, one {1 file} other {# files}}",
-      "turnCommandsRan": "{count, plural, one {1 command} other {# commands}}",
+      "turnFilesEdited": "{count, plural, one {edited 1 file} other {edited # files}}",
+      "turnCommandsRan": "{count, plural, one {ran 1 command} other {ran # commands}}",
       "reduceMotionNoteM3": "Disables expressive slide and resize motion for calmer navigation.",
       "groupWaiting": "Waiting on You",
       "groupRunning": "Running",
@@ -6387,6 +6406,8 @@ const catalog = createCatalog<Messages>({
       "compactButton": "Compact now",
       "contextUncounted": "Not counted yet",
       "contextLeft": "Quota left",
+      "effortNote": "Higher thinks longer and uses more quota",
+      "turnFileEdited": "edited {name}",
       "contextUsage": "Context",
       "inspector": "Inspector",
       "sessionMenu": "Rename, pin, archive",

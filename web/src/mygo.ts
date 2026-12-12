@@ -274,6 +274,8 @@ export interface CurrentView {
   efforts: Option[];
   /** Start is what a session with nothing in it yet offers. */
   start?: StartView;
+  /** Worktree is the folder of a session that has its own. */
+  worktree?: string;
   /** Context is how full the model's context is, 0 to 1. */
   context: number;
   /** Usage breaks down context tokens and account quota for the popover. */
