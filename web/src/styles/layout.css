@@ -137,8 +137,9 @@
   gap: 4px;
 }
 .acct-info:is(:hover, [aria-expanded=true]) { background: var(--hover); }
-.acct-text { flex: 1; min-width: 0; display: grid; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.acct-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; line-height: 1.45; }
 .acct-info svg { width: var(--text-md); height: var(--text-md); color: var(--label2); }
+.acct-info .quota-ring { flex: none; width: 18px; height: 18px; margin-inline: 6px; fill: none; stroke: var(--tint); stroke-width: 2.5; transform: rotate(-90deg); }
 .acct .quota-pop { right: auto; left: 0; width: 100%; }
 .acct .quota-pop .meter { width: 100%; }
 .acct .quota-pop .meter i { background: var(--tint); }

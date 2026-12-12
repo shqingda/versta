@@ -59,7 +59,7 @@ func (s *Store) accountFooter(app *AppView) {
 	if a.Subscription {
 		app.Plan = locales.Subscription()
 	}
-	v := &QuotaView{Summary: locales.QuotaMissing(), Label: locales.UsageQuota(), Loading: s.c.QuotaReading == a.ID}
+	v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == a.ID}
 	app.Quota = v
 	if c := s.c.Current; c != nil {
 		v.Model = c.Model
@@ -91,11 +91,13 @@ func (s *Store) accountFooter(app *AppView) {
 		return
 	}
 	if q.Status == "unsupported" {
-		v.Detail = locales.QuotaOffline()
+		if v.URL == "" {
+			app.Quota = nil
+		}
 		return
 	}
 	if q.Status != "" {
-		v.Detail = locales.QuotaError()
+		v.Summary = locales.QuotaError()
 		return
 	}
 	if !q.UpdatedAt.IsZero() {

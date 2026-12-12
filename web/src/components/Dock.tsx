@@ -617,6 +617,7 @@ function ContextPopover({ current, pct }: { current: CurrentView; pct: number })
   const [open, setOpen] = useState(false);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
+  const q = useView(s => s.app?.quota);
   const u = current.usage;
   const known = !!u?.limit;
   return (
@@ -673,16 +674,16 @@ function ContextPopover({ current, pct }: { current: CurrentView; pct: number })
               )}
             </div>
           )}
-          {u.quotaPct >= 0 && (
+          {q?.summary && !q.loading && (
             <div className="cquota">
               <div className="chead">
-                <b>{u.account}</b>
-                <span>{`${t.contextLeft()} ${u.quotaPct}%`}</span>
+                <b>{q.label}</b>
+                <span>{q.summary}</span>
               </div>
-              <div className="cbar">
-                <i className="seg-messages" style={{ width: `${u.quotaPct}%` }} />
-              </div>
-              {u.quotaReset && <div className="cnote">{u.quotaReset}</div>}
+              {q.percent != null && <div className="cbar">
+                <i className="seg-messages" style={{ width: q.percent + "%" }} />
+              </div>}
+              {q.detail && <div className="cnote">{q.detail}</div>}
             </div>
           )}
         </Popover>

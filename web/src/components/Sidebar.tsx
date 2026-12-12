@@ -274,11 +274,15 @@ function AccountFooter() {
   return (
     <div className="acct">
       <button className="acct-info" aria-expanded={q ? open : undefined}
-        title={q ? t.usageQuota() : title} onClick={() => q ? setOpen(!open) : settings()}>
+        title={q ? q.summary || app?.account : title} onClick={() => q ? setOpen(!open) : settings()}>
         <span className="acct-text">
           <span className="nm ell">{app?.account || t.settings()}</span>
-          {q && <span className="pl ell">{q.summary}</span>}
+          {app?.plan && <span className="pl ell">· {app.plan}</span>}
         </span>
+        {q?.percent != null && <svg className="quota-ring" viewBox="0 0 20 20" aria-label={q.summary}>
+          <circle cx="10" cy="10" r="8" opacity=".2" />
+          <circle cx="10" cy="10" r="8" pathLength="100" strokeDasharray={q.percent + " 100"} />
+        </svg>}
         {q && <ChevronUp aria-hidden />}
       </button>
       <IconButton title={title} onClick={settings}><Settings /></IconButton>
@@ -290,7 +294,7 @@ function AccountFooter() {
             <span className="ell">{app?.plan}</span>
           </div>
           {q.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
-          <div className="cquota">
+          {q.summary && <div className="cquota">
             <div className="chead">
               <b>{q.label}</b>
               <IconButton disabled={q.loading} title={t.quotaRefresh()} onClick={() => act(Versta.refreshQuota())}>
@@ -301,7 +305,7 @@ function AccountFooter() {
             {q.percent != null && <div className="meter"><i style={{ width: q.percent + "%" }} /></div>}
             {q.detail && <div className="cnote">{q.detail}</div>}
             {q.updated && <div className="cnote">{t.quotaUpdated()} {q.updated}</div>}
-          </div>
+          </div>}
           {q.url && <button className="popup" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
             {t.quotaVisit()} <ExternalLink />
           </button>}
