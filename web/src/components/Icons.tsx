@@ -3,10 +3,10 @@
 
 function Panel({ side }: { side: "left" | "right" }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <g transform={side === "right" ? "matrix(-1 0 0 1 24 0)" : undefined}>
-        <rect x="1.5" y="4" width="21" height="16" rx="4" />
-        <path d="M9 4v16M4.75 8h1.1M4.75 11h1.1M4.75 14h1.1" strokeWidth="1.75" />
+        <rect x="2" y="4" width="20" height="16" rx="4" />
+        <path d="M9 4v16M5.25 8h1.2M5.25 11.25h1.2M5.25 14.5h1.2" strokeWidth="1.6" />
       </g>
     </svg>
   );

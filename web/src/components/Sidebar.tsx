@@ -54,13 +54,10 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   }
 
   return (
-    <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
-      <div className="sb-top">
-        <button className="gcirc lg" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
-          <PanelLeft />
-        </button>
-      </div>
-      <button className="row" onClick={() => act(Versta.newSession(""))}>
+    <>
+      <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
+        <div className="sb-top" />
+        <button className="row" onClick={() => act(Versta.newSession(""))}>
         <SquarePen />
         {t.newSession()}
         <span className="k">⌘N</span>
@@ -124,6 +121,12 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <ChevronDown style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
       </button>
     </aside>
+    {open && (
+      <button className="sb-toggle gcirc lg" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+        <PanelLeft />
+      </button>
+    )}
+    </>
   );
 }
 

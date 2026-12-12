@@ -89,13 +89,14 @@ svg.lucide { flex: none; }
 .gcirc {
   width: var(--size-glass-button);
   height: var(--size-glass-button);
-  border-radius: 18px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: var(--label);
   flex: none;
 }
-.gcirc svg { width: 17px; height: 17px; }
+.gcirc svg { width: 16px; height: 16px; }
 .gcirc.on { background: var(--fill); }
 .popup {
   display: inline-flex;

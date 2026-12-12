@@ -103,8 +103,8 @@ func main() {
 // toolbar buttons and titles sit on, 30 pt from the top (--size-toolbar / 2).
 var trafficLights = &mygo.Point{X: 23, Y: 23}
 
-// startBackend chooses between the built-in Go kernel (default) and Ogma
-// (VERSTA_KERNEL=ogma or settings.kernel="ogma").
+// startBackend chooses between Ogma (default) and the built-in Go kernel
+// fallback (VERSTA_KERNEL=go or settings.kernel="go", or VERSTA_DEMO).
 func startBackend(ctx context.Context, demo string) (view.Kernel, func(), error) {
 	if useOgma(demo) {
 		return startOgma(demo)
@@ -125,22 +125,22 @@ func useOgma(demo string) bool {
 	}
 	db := boot.DBPath()
 	if _, err := os.Stat(db); err != nil {
-		return false
+		return true
 	}
 	st, err := store.Open(db)
 	if err != nil {
-		return false
+		return true
 	}
 	defer st.Close()
 	b, err := st.Setting(context.Background(), "defaults")
 	if err != nil || len(b) == 0 {
-		return false
+		return true
 	}
 	var set proto.Settings
 	if json.Unmarshal(b, &set) != nil {
-		return false
+		return true
 	}
-	return strings.EqualFold(set.Kernel, "ogma")
+	return !strings.EqualFold(set.Kernel, "go")
 }
 
 func startOgma(demo string) (view.Kernel, func(), error) {

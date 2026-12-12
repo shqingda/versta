@@ -208,7 +208,7 @@ func (s *Store) settingsView() *SettingsView {
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
-		Kernel: set.Kernel, Kernels: []Option{{"", "Go（默认）"}, {"ogma", "Ogma"}},
+		Kernel: set.Kernel, Kernels: []Option{{"", "Ogma（默认）"}, {"go", "Go（旧内核）"}},
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
@@ -434,7 +434,7 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 		set.ReturnKey = *p.ReturnKey
 	}
 	if p.Kernel != nil && (*p.Kernel == "" || *p.Kernel == "go" || *p.Kernel == "ogma") {
-		if *p.Kernel == "go" {
+		if *p.Kernel == "ogma" {
 			set.Kernel = ""
 		} else {
 			set.Kernel = *p.Kernel
