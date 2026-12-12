@@ -12,7 +12,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
 )
 
 // Version is the protocol version; initialize reports it.
@@ -105,6 +104,7 @@ const (
 	MethodEvents           = "events"            // EventsQuery → EventPage
 	MethodApprovalRespond  = "approval.respond"  // ApprovalAnswer → {}
 	MethodAccounts         = "accounts.list"     // → []Account
+	MethodProviders        = "providers.list"    // → []Provider
 	MethodModels           = "models.list"       // ModelsQuery → []Model
 	MethodReceipt          = "receipt.get"       // ReceiptRef → Receipt
 	MethodPreviewOpen      = "preview.open"      // PreviewRequest → PreviewSnapshot
@@ -276,10 +276,10 @@ type DraftSet struct {
 // queue and starts the next turn once this one ends; one that steers
 // joins the running turn instead, after its current tool calls.
 type Prompt struct {
-	SessionID string      `json:"sessionId"`
-	Text      string      `json:"text"`
+	SessionID string  `json:"sessionId"`
+	Text      string  `json:"text"`
 	Images    []Image `json:"images,omitempty"`
-	Steer     bool        `json:"steer,omitempty"`
+	Steer     bool    `json:"steer,omitempty"`
 	// Compact summarizes the history now and runs no agent.
 	Compact bool `json:"compact,omitempty"`
 }
@@ -384,10 +384,10 @@ type Suggestion struct {
 
 // TurnEnd ends one. Error is empty for a turn that finished.
 type TurnEnd struct {
-	Usage   Usage `json:"usage"`
-	Stopped bool      `json:"stopped,omitempty"` // the user cancelled
-	Limit   bool      `json:"limit,omitempty"`   // it ran out of steps
-	Error   string    `json:"error,omitempty"`
+	Usage   Usage  `json:"usage"`
+	Stopped bool   `json:"stopped,omitempty"` // the user cancelled
+	Limit   bool   `json:"limit,omitempty"`   // it ran out of steps
+	Error   string `json:"error,omitempty"`
 }
 
 // Delta is streamed text.
@@ -471,6 +471,15 @@ type Account struct {
 	// Model is the provider's default model.
 	Model string        `json:"model,omitempty"`
 	Quota *AccountQuota `json:"quota,omitempty"`
+}
+
+// Provider is one that an account can be added from: by signing in, or with
+// an API key.
+type Provider struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	SignIn bool   `json:"signIn,omitempty"`
+	Key    bool   `json:"key,omitempty"`
 }
 
 // AccountQuota holds remaining plan quota and reset timing for a subscription account.
@@ -864,8 +873,8 @@ type Compaction struct {
 const EventTaskStep = "task.step"
 
 type TaskStep struct {
-	CallID string       `json:"callId"`
-	Task   string       `json:"task,omitempty"` // a run_tasks task's id
+	CallID string   `json:"callId"`
+	Task   string   `json:"task,omitempty"` // a run_tasks task's id
 	Call   ToolCall `json:"call"`
 }
 

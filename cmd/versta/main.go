@@ -122,7 +122,9 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		env = appendPathEnv(os.Environ(), extraBin)
 	}
 	srv := ogma.New(ogma.Options{
-		Store:       st,
+		Store: st,
+		// Not the default, a temporary folder: the system empties it.
+		WorktreeDir: filepath.Join(dir, "worktrees"),
 		Command:     cmd,
 		Home:        filepath.Join(dir, "ogma"),
 		Env:         env,

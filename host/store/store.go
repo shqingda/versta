@@ -366,6 +366,28 @@ func (s *Store) Append(ctx context.Context, sessionID, typ string, data any) (Ev
 	return Event{SessionID: sessionID, Seq: seq, Type: typ, Data: b, At: now}, tx.Commit()
 }
 
+// CopyEvents gives the session to the log of the session from, as it is:
+// the same seqs and times.
+func (s *Store) CopyEvents(ctx context.Context, from, to string) error {
+	if err := s.WaitSearchReady(ctx); err != nil {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, q := range []string{
+		`INSERT INTO events (session_id, seq, type, data, at) SELECT ?, seq, type, data, at FROM events WHERE session_id=?`,
+		`INSERT INTO message_search (session_id, seq, role, text) SELECT ?, seq, role, text FROM message_search WHERE session_id=?`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, to, from); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // Events lists a session's events after seq, oldest first; types filters
 // when given.
 func (s *Store) Events(ctx context.Context, sessionID string, after int64, limit int, types ...string) ([]Event, error) {

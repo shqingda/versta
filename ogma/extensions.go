@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/shqingda/acp-go/acp"
@@ -24,77 +27,80 @@ func (s *Server) Prompt(ctx context.Context, p proto.Prompt, receipt string) (pr
 	return s.prompt(ctx, p, receipt)
 }
 
-func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
+// ogmaProviders are the providers Ogma knows and the accounts signed in.
+type ogmaProviders struct {
+	Providers []struct {
+		ID             string `json:"id"`
+		Name           string `json:"name"`
+		Configured     bool   `json:"configured"`
+		CredentialType string `json:"credentialType"`
+		DefaultModel   string `json:"defaultModel"`
+		Methods        []struct {
+			ID string `json:"id"` // oauth, api_key
+		} `json:"methods"`
+	} `json:"providers"`
+	// Accounts are those beside each provider's default one.
+	Accounts []struct {
+		ProviderID     string `json:"providerId"`
+		Account        string `json:"account"`
+		CredentialType string `json:"credentialType"`
+	} `json:"accounts"`
+}
+
+func (s *Server) ogmaProviders(ctx context.Context) (ogmaProviders, error) {
+	var out ogmaProviders
 	ag, err := s.ensureAgent(ctx)
+	if err == nil {
+		err = ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &out)
+	}
+	return out, err
+}
+
+// listProviders lists what an account can be added from.
+func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
+	got, err := s.ogmaProviders(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var resp struct {
-		Providers []struct {
-			ID           string `json:"id"`
-			Name         string `json:"name"`
-			Configured   bool   `json:"configured"`
-			DefaultModel string `json:"defaultModel"`
-		} `json:"providers"`
-		Accounts []struct {
-			ProviderID     string `json:"providerId"`
-			Account        string `json:"account"`
-			CredentialType string `json:"credentialType"`
-		} `json:"accounts"`
-	}
-	if err := ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &resp); err != nil {
-		return nil, err
-	}
-	defaultModel := map[string]string{}
-	providerName := map[string]string{}
-	for _, p := range resp.Providers {
-		if p.DefaultModel != "" {
-			defaultModel[p.ID] = p.DefaultModel
+	out := []proto.Provider{}
+	for _, p := range got.Providers {
+		v := proto.Provider{ID: p.ID, Name: or(p.Name, p.ID)}
+		for _, m := range p.Methods {
+			v.SignIn = v.SignIn || m.ID == "oauth"
+			v.Key = v.Key || m.ID == "api_key"
 		}
-		if p.Name != "" {
-			providerName[p.ID] = p.Name
-		}
-	}
-	hasAccount := map[string]bool{}
-	out := make([]proto.Account, 0, len(resp.Providers)+len(resp.Accounts))
-	for _, a := range resp.Accounts {
-		hasAccount[a.ProviderID] = true
-		name := providerName[a.ProviderID]
-		if name == "" {
-			name = a.ProviderID
-		}
-		if a.Account != "" && a.Account != "default" {
-			name += " (" + a.Account + ")"
-		}
-		id := a.ProviderID
-		if a.Account != "" {
-			id = a.ProviderID + "/" + a.Account
-		}
-		out = append(out, proto.Account{
-			ID:           id,
-			Provider:     a.ProviderID,
-			Name:         name,
-			Model:        defaultModel[a.ProviderID],
-			Subscription: a.CredentialType == "oauth",
-		})
-	}
-	for _, p := range resp.Providers {
-		if !p.Configured || hasAccount[p.ID] {
-			continue
-		}
-		name := p.Name
-		if name == "" {
-			name = p.ID
-		}
-		out = append(out, proto.Account{
-			ID:       p.ID,
-			Provider: p.ID,
-			Name:     name,
-			Model:    p.DefaultModel,
-		})
+		out = append(out, v)
 	}
 	return out, nil
 }
+
+func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
+	got, err := s.ogmaProviders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []proto.Account{}
+	for _, p := range got.Providers {
+		if p.Configured {
+			out = append(out, proto.Account{
+				ID: p.ID, Provider: p.ID, Name: or(p.Name, p.ID), Model: p.DefaultModel,
+				Subscription: p.CredentialType == "oauth",
+			})
+		}
+		for _, a := range got.Accounts {
+			if a.ProviderID == p.ID && a.Account != "" {
+				out = append(out, proto.Account{
+					ID: p.ID + "/" + a.Account, Provider: p.ID, Name: or(p.Name, p.ID) + " (" + a.Account + ")",
+					Model: p.DefaultModel, Subscription: a.CredentialType == "oauth",
+				})
+			}
+		}
+	}
+	return out, nil
+}
+
+// signIn is a sign-in under way; a new one takes its place.
+type signIn struct{ cancel context.CancelFunc }
 
 func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error) {
 	ag, err := s.ensureAgent(ctx)
@@ -102,59 +108,68 @@ func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error
 		return proto.Account{}, err
 	}
 	loginCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	in := &signIn{cancel}
 	s.loginMu.Lock()
-	if s.loginCancel != nil {
-		s.loginCancel()
+	if s.signIn != nil {
+		s.signIn.cancel()
 	}
-	s.loginCancel = cancel
-	s.loginKey = q.Key
+	s.signIn, s.loginKey = in, q.Key
 	s.loginMu.Unlock()
 	defer func() {
-		cancel()
 		s.loginMu.Lock()
-		s.loginCancel = nil
-		s.loginKey = ""
+		if s.signIn == in {
+			s.signIn, s.loginKey = nil, ""
+		}
 		s.loginMu.Unlock()
 	}()
 
 	method := q.Method
-	if method == "" {
-		if q.Key != "" {
-			method = "api_key"
-		} else {
-			method = "oauth"
-		}
-	}
-	params := map[string]any{
-		"providerId": q.Provider,
-		"method":     method,
+	if q.Key != "" {
+		method = "api_key"
+	} else if method == "" {
+		method = "oauth"
 	}
 	var resp struct {
 		ProviderID string `json:"providerId"`
 		Account    string `json:"account"`
 	}
-	if err := ag.CallExtension(loginCtx, "_ogma/accounts/login", params, &resp); err != nil {
+	if err := ag.CallExtension(loginCtx, "_ogma/accounts/login", map[string]any{
+		"providerId": q.Provider, "method": method,
+	}, &resp); err != nil {
 		if loginCtx.Err() != nil {
 			return proto.Account{}, proto.Errorf("cancelled", "sign-in cancelled")
 		}
 		return proto.Account{}, err
 	}
-	id := resp.ProviderID
-	if id == "" {
-		id = q.Provider
-	}
+	id := or(resp.ProviderID, q.Provider)
 	if resp.Account != "" {
-		id = id + "/" + resp.Account
+		id += "/" + resp.Account
 	}
-	return proto.Account{ID: id, Provider: q.Provider, Name: id}, nil
+	accounts, err := s.listAccounts(ctx)
+	if err == nil {
+		for _, a := range accounts {
+			if a.ID == id {
+				return a, nil
+			}
+		}
+	}
+	return proto.Account{ID: id, Provider: q.Provider, Name: id, Subscription: method == "oauth"}, nil
+}
+
+func or(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 func (s *Server) cancelLogin() {
 	s.loginMu.Lock()
 	defer s.loginMu.Unlock()
-	if s.loginCancel != nil {
-		s.loginCancel()
-		s.loginCancel = nil
+	if s.signIn != nil {
+		s.signIn.cancel()
+		s.signIn, s.loginKey = nil, ""
 	}
 }
 
@@ -163,9 +178,9 @@ func (s *Server) logout(ctx context.Context, account string) error {
 	if err != nil {
 		return err
 	}
-	provider, label, hasLabel := strings.Cut(account, "/")
+	provider, label := splitAccount(account)
 	params := map[string]any{"providerId": provider}
-	if hasLabel && label != "" {
+	if label != "" {
 		params["account"] = label
 	}
 	return ag.CallExtension(ctx, "_ogma/accounts/logout", params, nil)
@@ -176,51 +191,44 @@ func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model,
 	if err != nil {
 		return nil, err
 	}
-	cwd := s.opts.Cwd
-	if cwd == "" {
-		cwd = s.opts.Home
-	}
-	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{
-		Cwd:        acp.AbsolutePath(cwd),
-		MCPServers: []acp.MCPServer{},
-	})
+	// Ogma lists models with a session; one made for it is deleted again.
+	id, opts, err := s.newOgma(ctx, ag, s.startDir())
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		_, _ = ag.CloseSession(context.Background(), &acp.CloseSessionRequest{SessionID: resp.SessionID})
-	}()
+	defer s.drop(ag, id)
 
-	providerFilter, _, _ := strings.Cut(account, "/")
-	var models []proto.Model
-	for _, opt := range resp.ConfigOptions {
+	provider, _ := splitAccount(account)
+	models := []proto.Model{}
+	for _, opt := range opts {
 		sel, ok := opt.Variant.(*acp.SessionConfigSelect)
 		if !ok || sel.ConfigID != "model" {
 			continue
 		}
-		add := func(id, name string) {
-			if providerFilter != "" && !strings.HasPrefix(id, providerFilter+"/") && !strings.HasPrefix(id, providerFilter+"@") {
-				return
-			}
-			models = append(models, proto.Model{
-				ID:      id,
-				Name:    name,
-				Default: id == string(sel.CurrentValue),
-			})
-		}
-		for _, o := range sel.Options.Options {
-			add(string(o.Value), o.Name)
-		}
+		all := slices.Clone(sel.Options.Options)
 		for _, g := range sel.Options.Groups {
-			for _, o := range g.Options {
-				add(string(o.Value), o.Name)
-			}
+			all = append(all, g.Options...)
 		}
-	}
-	if models == nil {
-		models = []proto.Model{}
+		for _, o := range all {
+			id := string(o.Value)
+			if provider != "" && !strings.HasPrefix(id, provider+"/") {
+				continue
+			}
+			models = append(models, proto.Model{ID: id, Name: o.Name, Default: id == string(sel.CurrentValue)})
+		}
 	}
 	return models, nil
+}
+
+// startDir is the folder Ogma is started in.
+func (s *Server) startDir() string {
+	if s.opts.Cwd != "" {
+		return s.opts.Cwd
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return home
+	}
+	return "/"
 }
 
 func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Settings, error) {
@@ -246,15 +254,26 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 	return saved, nil
 }
 
+// formatModelRef names a model as Ogma's settings do: provider/model, or
+// provider@account/model for another account than the provider's default.
 func formatModelRef(r proto.ModelRef) string {
-	return formatModelID(r.Account, r.Model)
+	provider, label := splitAccount(r.Account)
+	m := formatModelID(provider, r.Model)
+	if label != "" {
+		if model, ok := strings.CutPrefix(m, provider+"/"); ok {
+			return provider + "@" + label + "/" + model
+		}
+	}
+	return m
 }
 
+// formatModelID is the model as Ogma's options name it, provider/model:
+// Versta keeps models as listModels gives them, with the provider.
 func formatModelID(account, model string) string {
 	if model == "" {
 		return ""
 	}
-	if account == "" || strings.Contains(model, "/") {
+	if account == "" || strings.HasPrefix(model, account+"/") {
 		return model
 	}
 	return account + "/" + model
@@ -269,35 +288,52 @@ func (s *Server) runShell(ctx context.Context, p proto.ShellRun) error {
 	if cmdText == "" {
 		return proto.Errorf("bad_request", "empty command")
 	}
+	_, ls, err := s.ensureLive(ctx, x)
+	if err != nil {
+		return err
+	}
+	release, err := s.hold(ls)
+	if err != nil {
+		return err
+	}
+	defer release()
+	runCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+	defer cancel()
+	s.mu.Lock()
+	ls.stop = cancel
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		ls.stop = nil
+		s.mu.Unlock()
+	}()
 	s.host.Stream(x.ID, proto.EventShellStart, p)
 
-	runCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
 	c := exec.CommandContext(runCtx, "/bin/zsh", "-f", "-c", cmdText)
 	c.Dir = x.Cwd
+	// What the command started goes with it, and cannot hold its output open.
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	c.Cancel = func() error { return syscall.Kill(-c.Process.Pid, syscall.SIGKILL) }
+	c.WaitDelay = 2 * time.Second
 	var buf bytes.Buffer
 	c.Stdout = &buf
 	c.Stderr = &buf
 	runErr := c.Run()
-	out := buf.String()
+	out := strings.ToValidUTF8(buf.String(), "\uFFFD")
 	if len(out) > 32000 {
-		out = out[:32000] + "\n… (truncated)"
+		out = strings.ToValidUTF8(out[:32000], "") + "\n… (truncated)"
 	}
 	stopped := runCtx.Err() != nil
 	if runErr != nil && out == "" && !stopped {
 		out = runErr.Error()
 	}
 	sh := proto.Shell{Command: cmdText, Output: out, Stopped: stopped}
-	if err := s.host.Record(ctx, x.ID, proto.EventShell, sh); err != nil {
-		return err
-	}
-	// Attach output to the next prompt sent to Ogma (B2 workaround).
+	// The output goes with the next prompt: Ogma has no way to add to a
+	// conversation without starting a turn.
 	s.mu.Lock()
-	if ls := s.byVersta[x.ID]; ls != nil {
-		ls.pendingShell = append(ls.pendingShell, sh)
-	}
+	s.shells[x.ID] = append(s.shells[x.ID], sh)
 	s.mu.Unlock()
-	return nil
+	return s.host.Record(context.WithoutCancel(ctx), x.ID, proto.EventShell, sh)
 }
 
 func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) (proto.CommitMessage, error) {
@@ -311,7 +347,6 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	question := fmt.Sprintf("Write a concise one-line git commit message for these uncommitted changes. Output only the commit message:\n\n%s", changes)
 
 	var ogmaID acp.SessionID
-	var tempClose func()
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return proto.CommitMessage{}, err
@@ -324,18 +359,12 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 		}
 	}
 	if ogmaID == "" {
-		resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{
-			Cwd:        acp.AbsolutePath(p.Cwd),
-			MCPServers: []acp.MCPServer{},
-		})
+		id, _, err := s.newOgma(ctx, ag, p.Cwd)
 		if err != nil {
 			return proto.CommitMessage{}, err
 		}
-		ogmaID = resp.SessionID
-		tempClose = func() {
-			_, _ = ag.CloseSession(context.Background(), &acp.CloseSessionRequest{SessionID: ogmaID})
-		}
-		defer tempClose()
+		ogmaID = id
+		defer s.drop(ag, id)
 	}
 	var resp struct {
 		Answer string `json:"answer"`
@@ -349,18 +378,28 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	return proto.CommitMessage{Message: strings.TrimSpace(resp.Answer)}, nil
 }
 
-func (s *Server) reloadResourcesAsync(cwd string) {
+// reloadResourcesAsync has Ogma read skills, hooks and plugins again, in
+// each folder that has a session open.
+func (s *Server) reloadResourcesAsync() {
+	dirs := map[string]bool{"": true}
+	s.mu.Lock()
+	for _, ls := range s.byVersta {
+		dirs[ls.cwd] = true
+	}
+	s.mu.Unlock()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		ag, err := s.ensureAgent(ctx)
 		if err != nil {
 			return
 		}
-		params := map[string]any{}
-		if cwd != "" {
-			params["cwd"] = cwd
+		for dir := range dirs {
+			params := map[string]any{}
+			if dir != "" {
+				params["cwd"] = dir
+			}
+			_ = ag.CallExtension(ctx, "_ogma/resources/reload", params, nil)
 		}
-		_ = ag.CallExtension(ctx, "_ogma/resources/reload", params, nil)
 	}()
 }

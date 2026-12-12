@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,20 +22,38 @@ import (
 
 // rpcHarness talks directly to ogma.Server over in-process JSON-line pipes so
 // tests can exercise every proto command and observe every event frame.
+// lockedBuffer takes what one Ogma after another writes.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
 type rpcHarness struct {
 	t      *testing.T
 	srv    *ogma.Server
 	st     *store.Store
 	cancel context.CancelFunc
 	cw     *io.PipeWriter
-	stderr bytes.Buffer
+	stderr lockedBuffer
 
-	mu       sync.Mutex
-	nextID   int
-	pending  map[string]chan proto.Frame
-	events   []proto.Event
-	ready    proto.Frame
-	readyCh  chan struct{}
+	mu      sync.Mutex
+	nextID  int
+	pending map[string]chan proto.Frame
+	events  []proto.Event
+	ready   proto.Frame
+	readyCh chan struct{}
 }
 
 func startHarness(t *testing.T, work string) *rpcHarness {
@@ -108,19 +127,26 @@ func startHarness(t *testing.T, work string) *rpcHarness {
 		_ = cw.Close()
 		_ = h.srv.Close()
 		_ = st.Close()
-		if t.Failed() && h.stderr.Len() > 0 {
+		if t.Failed() && h.stderr.String() != "" {
 			t.Logf("ogma stderr:\n%s", h.stderr.String())
 		}
 	})
 	return h
 }
 
+// call sends a command and wants it to succeed; try gives its error back.
 func (h *rpcHarness) call(method string, params any, out any) {
+	h.t.Helper()
+	if _, err := h.try(method, params, out); err != nil {
+		h.t.Fatalf("%s failed: %s", method, err)
+	}
+}
+
+func (h *rpcHarness) try(method string, params any, out any) (id string, failed *proto.Error) {
 	h.t.Helper()
 	h.mu.Lock()
 	h.nextID++
-	id := "c" + strings.Repeat("0", 0) + json.Number(string(rune('0'+h.nextID%10))).String()
-	id = "cmd-" + time.Now().Format("150405.000000") + "-" + string(rune('a'+(h.nextID%26)))
+	id = fmt.Sprintf("cmd-%d", h.nextID)
 	ch := make(chan proto.Frame, 1)
 	h.pending[id] = ch
 	h.mu.Unlock()
@@ -135,16 +161,15 @@ func (h *rpcHarness) call(method string, params any, out any) {
 	}
 	select {
 	case f := <-ch:
-		if f.Error != nil {
-			h.t.Fatalf("%s failed: %s", method, f.Error)
-		}
-		if out != nil && len(f.Result) > 0 {
+		if f.Error == nil && out != nil && len(f.Result) > 0 {
 			if err := json.Unmarshal(f.Result, out); err != nil {
 				h.t.Fatalf("%s decode %s: %v", method, f.Result, err)
 			}
 		}
+		return id, f.Error
 	case <-time.After(20 * time.Second):
 		h.t.Fatalf("%s timed out", method)
+		return id, nil
 	}
 }
 
@@ -222,17 +247,18 @@ func TestOgmaStage3SessionFeatures(t *testing.T) {
 	}
 	aPath := turns[0].Files[0].Path
 	var diff proto.ChangeDiff
-	h.call(proto.MethodChangesDiff, proto.ChangeQuery{SessionID: sid, Path: aPath}, &diff)
-	if diff.After == nil || *diff.After == "" {
-		t.Fatalf("expected diff patch text, got %+v", diff)
+	wrote := turns[0].TurnSeq
+	h.call(proto.MethodChangesDiff, proto.ChangeQuery{SessionID: sid, TurnSeq: wrote, Path: aPath}, &diff)
+	if diff.Before != nil || diff.After == nil || *diff.After != "v1\n" {
+		t.Fatalf("expected the new file's text, got %+v", diff)
 	}
 	var revRes proto.ChangeResult
-	h.call(proto.MethodChangesRevert, proto.ChangeQuery{SessionID: sid, Path: aPath}, &revRes)
+	h.call(proto.MethodChangesRevert, proto.ChangeQuery{SessionID: sid, TurnSeq: wrote, Path: aPath}, &revRes)
 	if _, err := os.Stat(aPath); !os.IsNotExist(err) {
 		t.Fatalf("expected %s removed after revert", aPath)
 	}
 	var redoRes proto.ChangeResult
-	h.call(proto.MethodChangesRedo, proto.ChangeQuery{SessionID: sid, Path: aPath}, &redoRes)
+	h.call(proto.MethodChangesRedo, proto.ChangeQuery{SessionID: sid, TurnSeq: wrote, Path: aPath}, &redoRes)
 	if _, err := os.Stat(aPath); err != nil {
 		t.Fatalf("expected %s restored after redo: %v", aPath, err)
 	}

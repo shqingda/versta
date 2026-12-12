@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +29,9 @@ type Options struct {
 	Store *store.Store
 	// Host holds the model-independent state; created from Store when nil.
 	Host *host.Host
+	// WorktreeDir holds the sessions' git worktrees when Host is nil; a
+	// temporary folder by default.
+	WorktreeDir string
 	// Command is the executable and initial arguments that start Ogma
 	// (e.g. ["bun", "/path/to/ogma.mjs"] or ["/path/to/ogma"]).
 	// "--acp", "--home", and "--cwd" are appended automatically.
@@ -71,25 +75,32 @@ type Server struct {
 	byOgma      map[acp.SessionID]*liveSession
 	childParent map[acp.SessionID]childLink
 	approvals   map[string]*pendingApproval
+	lineCounts  map[string][2]int        // lines added and removed, by edits; see countLines
+	shells      map[string][]proto.Shell // run by the user since the last prompt, by session
+	rules       map[string][]proto.Rule  // what the user allowed for the rest of a session, by session
+	opening     map[string]*sync.Mutex   // held while a session is opened in Ogma, by session
 
-	loginMu     sync.Mutex
-	loginCancel context.CancelFunc
-	loginKey    string
+	loginMu  sync.Mutex
+	signIn   *signIn
+	loginKey string
 }
 
 type childLink struct {
 	parent *liveSession
 	callID string
+	state  *state.Session
 }
 
 type liveSession struct {
 	verstaID string
 	ogmaID   acp.SessionID
 	cwd      string
-	mode     string
 	state    *state.Session
 
 	running       bool
+	stop          context.CancelFunc // of the user's command under way
+	held          bool               // running, but not a turn: see hold
+	stale         bool               // its settings have yet to reach Ogma; see settle
 	seenRun       bool
 	textBuf       strings.Builder
 	thinkBuf      strings.Builder
@@ -98,7 +109,6 @@ type liveSession struct {
 	usage         proto.Usage
 	queue         []queuedPrompt
 	settledSteers map[string]string
-	pendingShell  []proto.Shell
 }
 
 type pendingApproval struct {
@@ -121,7 +131,7 @@ var (
 func New(opts Options) *Server {
 	h := opts.Host
 	if h == nil {
-		h = &host.Host{Store: opts.Store}
+		h = &host.Host{Store: opts.Store, WorktreeDir: opts.WorktreeDir}
 	}
 	s := &Server{
 		opts:        opts,
@@ -130,8 +140,12 @@ func New(opts Options) *Server {
 		byOgma:      map[acp.SessionID]*liveSession{},
 		childParent: map[acp.SessionID]childLink{},
 		approvals:   map[string]*pendingApproval{},
+		lineCounts:  map[string][2]int{},
+		shells:      map[string][]proto.Shell{},
+		rules:       map[string][]proto.Rule{},
+		opening:     map[string]*sync.Mutex{},
 	}
-	h.Running = s.isRunning
+	h.Running = s.inTurn
 	h.Runner = s
 	return s
 }
@@ -217,14 +231,12 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			keep := s.keepReceipt(ctx, cmd)
 			result, err := s.handle(ctx, cmd)
+			keep(err)
 			f := proto.Frame{Type: proto.FrameResponse, ID: cmd.ID}
 			if err != nil {
-				var pe *proto.Error
-				if !errors.As(err, &pe) {
-					pe = proto.Errorf("internal", "%v", err)
-				}
-				f.Error = pe
+				f.Error = asProtoError(err)
 			} else {
 				if result == nil {
 					result = struct{}{}
@@ -235,6 +247,45 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		}()
 	}
 	return sc.Err()
+}
+
+func asProtoError(err error) *proto.Error {
+	var pe *proto.Error
+	if errors.As(err, &pe) {
+		return pe
+	}
+	return proto.Errorf("internal", "%v", err)
+}
+
+// mutations are the commands whose outcome a client asks for after it lost
+// the answer (receipt.get).
+var mutations = map[string]bool{
+	proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
+	proto.MethodSessionFork: true, proto.MethodSessionRetitle: true, proto.MethodPrompt: true,
+	proto.MethodQueueEdit: true, proto.MethodSideAsk: true, proto.MethodRewind: true, proto.MethodShell: true,
+	proto.MethodCancel: true, proto.MethodApprovalRespond: true,
+	proto.MethodChangesRevert: true, proto.MethodChangesRedo: true, proto.MethodChangesRevertHunk: true,
+}
+
+// keepReceipt records that a mutation was received; the function returned
+// records what became of it, before the answer is sent. Once a command is
+// answered "unknown" to receipt.get, it was never carried out.
+func (s *Server) keepReceipt(ctx context.Context, cmd proto.Command) func(error) {
+	if cmd.ID == "" || !mutations[cmd.Method] {
+		return func(error) {}
+	}
+	var ref proto.SessionRef
+	_ = json.Unmarshal(cmd.Params, &ref)
+	ctx = context.WithoutCancel(ctx)
+	r := store.Receipt{ID: cmd.ID, SessionID: ref.SessionID, Method: cmd.Method, Status: "accepted"}
+	_ = s.opts.Store.PutReceipt(ctx, r)
+	return func(err error) {
+		r.Status = "completed"
+		if err != nil {
+			r.Status, r.Error = "failed", asProtoError(err).Message
+		}
+		_ = s.opts.Store.PutReceipt(ctx, r)
+	}
 }
 
 type frameWriter struct {
@@ -321,10 +372,7 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	}
 	cwd := s.opts.Cwd
 	if cwd == "" {
-		cwd, _ = os.UserHomeDir()
-		if cwd == "" {
-			cwd = home
-		}
+		cwd = s.startDir()
 	}
 	args := append([]string{}, s.opts.Command[1:]...)
 	args = append(args, "--acp", "--home", home, "--cwd", cwd)
@@ -406,7 +454,7 @@ func (s *Server) maybeStopIdle() {
 
 	// Never stop while a login is active or any session is running / waiting.
 	s.loginMu.Lock()
-	loggingIn := s.loginCancel != nil
+	loggingIn := s.signIn != nil
 	s.loginMu.Unlock()
 	if loggingIn {
 		return
@@ -475,9 +523,15 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	s.cancelAllApprovals(true)
 
 	s.mu.Lock()
-	sessions := make([]*liveSession, 0, len(s.byVersta))
+	type left struct {
+		verstaID string
+		returned []proto.Queued
+		turn     bool
+	}
+	var sessions []left
 	for _, ls := range s.byVersta {
-		sessions = append(sessions, ls)
+		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), ls.running && !ls.held})
+		ls.queue, ls.running = nil, false
 	}
 	s.byVersta = map[string]*liveSession{}
 	s.byOgma = map[acp.SessionID]*liveSession{}
@@ -486,13 +540,10 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 
 	ctx := context.Background()
 	for _, ls := range sessions {
-		if len(ls.queue) > 0 {
-			returned := s.queueSnapshotLocked(ls)
-			ls.queue = nil
-			s.emitQueue(ls.verstaID, nil, returned)
+		if len(ls.returned) > 0 {
+			s.emitQueue(ls.verstaID, nil, ls.returned)
 		}
-		if ls.running {
-			ls.running = false
+		if ls.turn {
 			_ = s.host.Record(ctx, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{
 				Error: "Ogma process exited unexpectedly",
 			})
@@ -551,10 +602,14 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesApply(ctx, p, false) })
 	case proto.MethodChangesRedo:
 		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesApply(ctx, p, true) })
+	case proto.MethodChangesRevertHunk:
+		return host.Run(cmd, func(p proto.HunkQuery) (any, error) { return s.changesRevertHunk(ctx, p) })
 	case proto.MethodCancel:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, s.cancel(ctx, p.SessionID) })
 	case proto.MethodApprovalRespond:
 		return host.Run(cmd, func(p proto.ApprovalAnswer) (any, error) { return nil, s.answerApproval(ctx, p) })
+	case proto.MethodProviders:
+		return s.listProviders(ctx)
 	case proto.MethodAccounts:
 		return s.listAccounts(ctx)
 	case proto.MethodModels:
@@ -582,7 +637,7 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		case proto.MethodSkillSave, proto.MethodSkillToggle, proto.MethodSkillRemove,
 			proto.MethodHooksSave,
 			proto.MethodPluginInstall, proto.MethodPluginToggle, proto.MethodPluginRemove:
-			s.reloadResourcesAsync("")
+			s.reloadResourcesAsync()
 		}
 	}
 	return result, err
@@ -593,6 +648,15 @@ func (s *Server) isRunning(sessionID string) bool {
 	defer s.mu.Unlock()
 	ls := s.byVersta[sessionID]
 	return ls != nil && ls.running
+}
+
+// inTurn tells whether a turn runs, not counting what else holds the
+// session; see hold.
+func (s *Server) inTurn(sessionID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ls := s.byVersta[sessionID]
+	return ls != nil && ls.running && !ls.held
 }
 
 func (s *Server) sessionState(sessionID string) string {
@@ -656,262 +720,18 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 	}, nil
 }
 
-func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (proto.Session, error) {
-	if p.Cwd == "" {
-		return proto.Session{}, proto.Errorf("bad_request", "cwd is required")
-	}
-	cwd, err := filepath.Abs(p.Cwd)
-	if err != nil {
-		return proto.Session{}, proto.Errorf("bad_request", "cwd: %v", err)
-	}
-	if set, err := s.host.Settings(ctx); err == nil {
-		if p.Account == "" {
-			p.Account = set.Account
-		}
-		if p.Model == "" {
-			p.Model = set.Model
-		}
-		if p.Effort == "" {
-			p.Effort = set.Effort
-		}
-		if p.Mode == "" {
-			p.Mode = set.Mode
-		}
-	}
-	mode := p.Mode
-	if mode == "" {
-		mode = "ask"
-	}
-	ag, err := s.ensureAgent(ctx)
-	if err != nil {
-		return proto.Session{}, err
-	}
-	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{
-		Cwd:        acp.AbsolutePath(cwd),
-		MCPServers: []acp.MCPServer{},
-	})
-	if err != nil {
-		return proto.Session{}, fmt.Errorf("ogma: session/new: %w", err)
-	}
-	if mode != "ask" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "mode", acp.SessionConfigValueID(mode)))
-	}
-	if m := formatModelID(p.Account, p.Model); m != "" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(m)))
-	} else {
-		// Pick the first configured account's model rather than Ogma's unconfigured default.
-		if p.Account == "" {
-			if accs, err := s.listAccounts(ctx); err == nil && len(accs) > 0 {
-				p.Account = accs[0].ID
-			}
-		}
-		provFilter, _, _ := strings.Cut(p.Account, "/")
-		for _, opt := range resp.ConfigOptions {
-			sel, ok := opt.Variant.(*acp.SessionConfigSelect)
-			if !ok || sel.ConfigID != "model" {
-				continue
-			}
-			var picked string
-			if provFilter != "" {
-				for _, o := range sel.Options.Options {
-					if v := string(o.Value); strings.HasPrefix(v, provFilter+"/") || strings.HasPrefix(v, provFilter+"@") {
-						picked = v
-						break
-					}
-				}
-				if picked == "" {
-					for _, g := range sel.Options.Groups {
-						for _, o := range g.Options {
-							if v := string(o.Value); strings.HasPrefix(v, provFilter+"/") || strings.HasPrefix(v, provFilter+"@") {
-								picked = v
-								break
-							}
-						}
-						if picked != "" {
-							break
-						}
-					}
-				}
-			}
-			if picked != "" {
-				p.Model = picked
-				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(picked)))
-			}
-			break
-		}
-	}
-	if p.Effort != "" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "thought_level", acp.SessionConfigValueID(p.Effort)))
-	}
-	if p.Title != "" {
-		_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: resp.SessionID, Title: p.Title})
-	}
-
-	id := host.NewID()
-	x := store.Session{
-		ID:          id,
-		Title:       p.Title,
-		Cwd:         cwd,
-		Account:     p.Account,
-		Model:       p.Model,
-		Effort:      p.Effort,
-		Mode:        mode,
-		OgmaSession: string(resp.SessionID),
-	}
-	if err := s.opts.Store.CreateSession(ctx, x); err != nil {
-		return proto.Session{}, err
-	}
-	s.registerLive(id, resp.SessionID, cwd, mode)
-	ps := s.host.SessionProto(ctx, x)
-	_ = s.host.Record(ctx, id, proto.EventSession, ps)
-	return ps, nil
-}
-
-func (s *Server) registerLive(verstaID string, ogmaID acp.SessionID, cwd, mode string) *liveSession {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	ls := &liveSession{
-		verstaID:      verstaID,
-		ogmaID:        ogmaID,
-		cwd:           cwd,
-		mode:          mode,
-		state:         state.New(ogmaID),
-		startedTC:     map[acp.ToolCallID]bool{},
-		endedTC:       map[acp.ToolCallID]bool{},
-		settledSteers: map[string]string{},
-	}
-	s.byVersta[verstaID] = ls
-	s.byOgma[ogmaID] = ls
-	return ls
-}
-
-func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentProcess, *liveSession, error) {
-	ag, err := s.ensureAgent(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	s.mu.Lock()
-	ls := s.byVersta[x.ID]
-	s.mu.Unlock()
-	if ls != nil {
-		return ag, ls, nil
-	}
-	mode := x.Mode
-	if mode == "" {
-		mode = "ask"
-	}
-	if x.OgmaSession != "" {
-		ogmaID := acp.SessionID(x.OgmaSession)
-		_, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{
-			SessionID:  ogmaID,
-			Cwd:        acp.AbsolutePath(x.Cwd),
-			MCPServers: []acp.MCPServer{},
-		})
-		if err != nil {
-			return nil, nil, fmt.Errorf("ogma: session/resume: %w", err)
-		}
-		if mode != "ask" {
-			_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ogmaID, "mode", acp.SessionConfigValueID(mode)))
-		}
-		ls = s.registerLive(x.ID, ogmaID, x.Cwd, mode)
-		return ag, ls, nil
-	}
-	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{
-		Cwd:        acp.AbsolutePath(x.Cwd),
-		MCPServers: []acp.MCPServer{},
-	})
-	if err != nil {
-		return nil, nil, fmt.Errorf("ogma: session/new: %w", err)
-	}
-	if mode != "ask" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "mode", acp.SessionConfigValueID(mode)))
-	}
-	if err := s.opts.Store.SetOgmaSession(ctx, x.ID, string(resp.SessionID)); err != nil {
-		return nil, nil, err
-	}
-	ls = s.registerLive(x.ID, resp.SessionID, x.Cwd, mode)
-	return ag, ls, nil
-}
-
-func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (proto.Session, error) {
-	x, err := s.host.Session(ctx, p.SessionID)
-	if err != nil {
-		return proto.Session{}, err
-	}
-	if p.Title != nil {
-		x.Title = *p.Title
-	}
-	if p.Account != nil {
-		x.Account = *p.Account
-	}
-	if p.Model != nil {
-		x.Model = *p.Model
-	}
-	if p.Effort != nil {
-		x.Effort = *p.Effort
-	}
-	if p.Mode != nil {
-		x.Mode = *p.Mode
-	}
-	if p.Agent != nil {
-		x.Agent = *p.Agent
-	}
-	if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
-		return proto.Session{}, err
-	}
-	s.mu.Lock()
-	ls := s.byVersta[x.ID]
-	if ls != nil && p.Mode != nil {
-		ls.mode = *p.Mode
-	}
-	s.mu.Unlock()
-	if ls != nil {
-		if ag, err := s.ensureAgent(ctx); err == nil {
-			if p.Mode != nil {
-				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "mode", acp.SessionConfigValueID(*p.Mode)))
-			}
-			if p.Model != nil || p.Account != nil {
-				if m := formatModelID(x.Account, x.Model); m != "" {
-					_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "model", acp.SessionConfigValueID(m)))
-				}
-			}
-			if p.Effort != nil && *p.Effort != "" {
-				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(ls.ogmaID, "thought_level", acp.SessionConfigValueID(*p.Effort)))
-			}
-			if p.Title != nil {
-				_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ls.ogmaID, Title: *p.Title})
-			}
-		}
-	}
-	ps := s.host.SessionProto(ctx, x)
-	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
-	return ps, nil
-}
-
-func (s *Server) deleteSession(ctx context.Context, id string) error {
-	x, err := s.host.Session(ctx, id)
-	if err != nil {
-		return err
-	}
-	s.mu.Lock()
-	ls := s.byVersta[id]
-	if ls != nil {
-		delete(s.byVersta, id)
-		delete(s.byOgma, ls.ogmaID)
-	}
-	s.mu.Unlock()
-	if x.OgmaSession != "" {
-		if ag, err := s.ensureAgent(ctx); err == nil {
-			_, _ = ag.DeleteSession(ctx, &acp.DeleteSessionRequest{SessionID: acp.SessionID(x.OgmaSession)})
-		}
-	}
-	return s.opts.Store.DeleteSession(ctx, id)
-}
-
 func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	s.mu.Lock()
 	ls := s.byVersta[sessionID]
+	var stop context.CancelFunc
+	if ls != nil {
+		stop = ls.stop
+	}
 	s.mu.Unlock()
+	if stop != nil {
+		stop()
+		return nil
+	}
 	if ls == nil {
 		return nil
 	}
@@ -932,6 +752,17 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 	if !ok {
 		return proto.Errorf("not_found", "no pending approval %s", ans.ApprovalID)
 	}
+	// A command the user changed is allowed this once: the rule was for the
+	// one asked about.
+	if r := p.approval.Rule; r != nil && ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command) {
+		if ans.Forever {
+			s.host.AddRule(ctx, *r)
+		} else if ans.Always {
+			s.mu.Lock()
+			s.rules[p.sessionID] = append(s.rules[p.sessionID], *r)
+			s.mu.Unlock()
+		}
+	}
 	_ = s.host.Record(ctx, p.sessionID, proto.EventApprovalResolved, ans)
 	if p.permCh != nil {
 		p.permCh <- buildPermissionResponse(p.permOpts, ans)
@@ -942,30 +773,36 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 }
 
 func (s *Server) cancelAllApprovals(recordResolved bool) {
+	why := ""
+	if recordResolved {
+		why = "Ogma process exited"
+	}
+	s.dropApprovals(func(*pendingApproval) bool { return true }, why)
+}
+
+// dropApprovals answers the approvals that match with a cancellation; the
+// log tells why, unless that is "".
+func (s *Server) dropApprovals(match func(*pendingApproval) bool, why string) {
+	dropped := map[string]*pendingApproval{}
 	s.mu.Lock()
-	pending := s.approvals
-	s.approvals = map[string]*pendingApproval{}
+	for id, p := range s.approvals {
+		if match(p) {
+			dropped[id] = p
+			delete(s.approvals, id)
+		}
+	}
 	s.mu.Unlock()
-	ctx := context.Background()
-	for id, p := range pending {
-		if recordResolved {
-			_ = s.host.Record(ctx, p.sessionID, proto.EventApprovalResolved, proto.ApprovalAnswer{
-				SessionID:  p.sessionID,
-				ApprovalID: id,
-				Allow:      false,
-				Text:       "Ogma process exited",
+	for id, p := range dropped {
+		if why != "" {
+			_ = s.host.Record(context.Background(), p.sessionID, proto.EventApprovalResolved, proto.ApprovalAnswer{
+				SessionID: p.sessionID, ApprovalID: id, Text: why,
 			})
 		}
+		// Each channel has room for its one answer.
 		if p.permCh != nil {
-			select {
-			case p.permCh <- acp.CancelledOutcome():
-			default:
-			}
+			p.permCh <- acp.CancelledOutcome()
 		} else if p.elicitCh != nil {
-			select {
-			case p.elicitCh <- &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}:
-			default:
-			}
+			p.elicitCh <- &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}
 		}
 	}
 }
@@ -1045,10 +882,23 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 		return nil, nil
 
 	case "_ogma/accounts/prompt":
+		var ask struct {
+			Prompt struct {
+				Type string `json:"type"`
+			} `json:"prompt"`
+		}
+		_ = json.Unmarshal(params, &ask)
 		s.loginMu.Lock()
 		key := s.loginKey
 		s.loginMu.Unlock()
-		return map[string]string{"value": key}, nil
+		if key != "" && (ask.Prompt.Type == "secret" || ask.Prompt.Type == "text") {
+			return map[string]string{"value": key}, nil
+		}
+		// A sign-in in the browser also takes the page's address pasted in,
+		// which Versta has no place for: the question stays open until the
+		// browser comes back or the user gives up.
+		<-ctx.Done()
+		return nil, ctx.Err()
 	}
 	return nil, acp.NewMethodNotFound(method)
 }
@@ -1060,6 +910,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	if ls == nil {
 		// Child subagent session update: forward tool calls as task.step on parent.
 		if link, ok := s.childParent[n.SessionID]; ok {
+			_ = link.state.Apply(n)
 			if tc, ok := n.Update.Variant.(*acp.ToolCallUpdate); ok {
 				if name, ok := tc.Name.Get(); ok && name != "" {
 					raw, _ := tc.RawInput.Get()
@@ -1090,7 +941,15 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 				break
 			}
 		}
-		s.childParent[u.SessionID] = childLink{parent: ls, callID: callID}
+		// A sub-agent is told of again with each change of its state.
+		link, known := s.childParent[u.SessionID]
+		if !known {
+			link = childLink{parent: ls, state: state.New(u.SessionID)}
+		}
+		if link.callID == "" {
+			link.callID = callID
+		}
+		s.childParent[u.SessionID] = link
 		s.mu.Unlock()
 		return nil
 
@@ -1191,11 +1050,19 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	case *acp.StateUpdate:
 		switch st := u.Variant.(type) {
 		case *acp.RunningStateUpdate:
+			if ls.held {
+				s.mu.Unlock()
+				return nil
+			}
 			ls.running = true
 			ls.seenRun = true
 			s.mu.Unlock()
 			return nil
 		case *acp.IdleStateUpdate:
+			if ls.held {
+				s.mu.Unlock()
+				return nil
+			}
 			wasRunning := ls.running || ls.seenRun
 			ls.running = false
 			ls.seenRun = false
@@ -1246,24 +1113,42 @@ func flushAssistantParts(ls *liveSession) []proto.Part {
 
 func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissionRequest) (*acp.RequestPermissionResponse, error) {
 	s.mu.Lock()
-	ls := s.byOgma[req.SessionID]
-	if ls == nil {
-		if link, ok := s.childParent[req.SessionID]; ok {
-			ls = link.parent
-		}
-	}
+	ls, calls := s.ownerLocked(req.SessionID)
 	if ls == nil {
 		s.mu.Unlock()
 		return acp.CancelledOutcome(), nil
 	}
 	var tc *state.ToolCall
 	if req.Subject != nil {
-		if sub, ok := req.Subject.Variant.(*acp.ToolCallPermissionSubject); ok {
-			tc = ls.state.ToolCalls[sub.ToolCall.ToolCallID]
+		switch sub := req.Subject.Variant.(type) {
+		case *acp.ToolCallPermissionSubject:
+			tc = calls.ToolCalls[sub.ToolCall.ToolCallID]
+		case *acp.CommandPermissionSubject:
+			if sub.ToolCallID != nil {
+				tc = calls.ToolCalls[*sub.ToolCallID]
+			}
 		}
 	}
 	id := host.NewID()
 	approval := approvalFromPermission(id, req, tc)
+	// Ogma offers to allow for good only what it does not have to ask about
+	// each time, as it must outside the sandbox; rules cover nothing else.
+	if findOption(req.Options, acp.PermissionOptionKindAllowAlways) != "" {
+		call := ruleCall(approval)
+		if rule := host.RuleFor(call); !call.Exec || rule.Prefix != "" {
+			approval.Rule = &rule
+		}
+		allowed := func(r proto.Rule) bool { return host.RuleAllows(r, call) }
+		if slices.ContainsFunc(s.rules[ls.verstaID], allowed) {
+			s.mu.Unlock()
+			return buildPermissionResponse(req.Options, proto.ApprovalAnswer{Allow: true}), nil
+		}
+		s.mu.Unlock()
+		if set, err := s.host.Settings(ctx); err == nil && slices.ContainsFunc(set.Rules, allowed) {
+			return buildPermissionResponse(req.Options, proto.ApprovalAnswer{Allow: true}), nil
+		}
+		s.mu.Lock()
+	}
 	ch := make(chan *acp.RequestPermissionResponse, 1)
 	s.approvals[id] = &pendingApproval{
 		sessionID: ls.verstaID,
@@ -1296,13 +1181,36 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 	}
 }
 
+// ownerLocked finds the session an Ogma session belongs to, itself or the
+// one whose sub-agent it is, and what is known of its tool calls.
+func (s *Server) ownerLocked(id acp.SessionID) (*liveSession, *state.Session) {
+	if ls := s.byOgma[id]; ls != nil {
+		return ls, ls.state
+	}
+	if link, ok := s.childParent[id]; ok {
+		return link.parent, link.state
+	}
+	return nil, nil
+}
+
+// ruleCall is what rules look at in what an approval asks for.
+func ruleCall(a proto.Approval) host.Call {
+	c := host.Call{Tool: a.Tool, Exec: a.Command != "", Command: a.Command}
+	var args struct {
+		Unrestricted bool `json:"unrestricted"`
+	}
+	_ = json.Unmarshal(a.Args, &args)
+	c.Unrestricted = args.Unrestricted
+	return c
+}
+
 func (s *Server) CreateElicitation(ctx context.Context, req *acp.CreateElicitationRequest) (*acp.CreateElicitationResponse, error) {
 	form, ok := req.Variant.(*acp.ElicitationFormMode)
 	if !ok || form.SessionID == nil {
 		return &acp.CreateElicitationResponse{Action: acp.ElicitationActionDecline}, nil
 	}
 	s.mu.Lock()
-	ls := s.byOgma[*form.SessionID]
+	ls, _ := s.ownerLocked(*form.SessionID)
 	if ls == nil {
 		s.mu.Unlock()
 		return &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}, nil

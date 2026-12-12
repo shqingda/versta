@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
+	"math"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/acp-go/state"
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
@@ -67,18 +69,17 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 			id:     qid,
 			text:   p.Text,
 			images: p.Images,
-			steer:  p.Steer,
+			steer:  p.Steer && len(p.Images) == 0, // Ogma steers with text alone; images wait their turn
 			cmdID:  cmdID,
 		}
-		if p.Steer {
+		if item.steer {
 			ls.queue = append(ls.queue, item)
 			snap := s.queueSnapshotLocked(ls)
 			ogmaID := ls.ogmaID
 			s.mu.Unlock()
 			s.emitQueue(x.ID, snap, nil)
 			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
-				s.removeQueuedItem(ls, qid)
-				return proto.PromptResult{}, err
+				s.unsteer(ls, qid)
 			}
 			return proto.PromptResult{Queued: true, ID: qid}, nil
 		}
@@ -96,13 +97,23 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	s.mu.Unlock()
 
 	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID); err != nil {
-		s.mu.Lock()
-		ls.running = false
-		s.mu.Unlock()
-		_ = s.host.Record(ctx, x.ID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+		s.failTurn(ls, err)
 		return proto.PromptResult{}, err
 	}
 	return proto.PromptResult{}, nil
+}
+
+// failTurn ends a turn whose prompt never got to Ogma; what waited goes
+// back to the user. A turn already ended, by a crash say, stays as it is.
+func (s *Server) failTurn(ls *liveSession, err error) {
+	s.mu.Lock()
+	was := ls.running
+	ls.running = false
+	s.mu.Unlock()
+	if was {
+		_ = s.host.Record(context.Background(), ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+	}
+	s.drainNextQueued(ls, false)
 }
 
 func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID string) error {
@@ -112,8 +123,8 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 		parts = append(parts, proto.Part{Text: text})
 	}
 	s.mu.Lock()
-	shells := ls.pendingShell
-	ls.pendingShell = nil
+	shells := s.shells[verstaID]
+	delete(s.shells, verstaID)
 	s.mu.Unlock()
 
 	promptText := text
@@ -144,6 +155,7 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	}
 	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
 
+	err := s.settle(ctx, ag, ls)
 	req := &acp.PromptRequest{
 		SessionID: ls.ogmaID,
 		Prompt:    blocks,
@@ -151,17 +163,23 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	if cmdID != "" {
 		req.IdempotencyKey = acp.Ptr(acp.IdempotencyKey(cmdID))
 	}
-	var err error
-	for attempt := 0; attempt < 3; attempt++ {
+	for attempt := 0; err == nil; attempt++ {
 		_, err = ag.Prompt(ctx, req)
-		if err == nil || !strings.Contains(err.Error(), "Session is running elsewhere") {
+		if err == nil || attempt == 2 || !strings.Contains(err.Error(), "Session is running elsewhere") {
 			break
 		}
 		select {
 		case <-time.After(200 * time.Millisecond):
+			err = nil
 		case <-ctx.Done():
-			return ctx.Err()
+			err = ctx.Err()
 		}
+	}
+	if err != nil && len(shells) > 0 {
+		// The output of the user's commands goes with the next prompt instead.
+		s.mu.Lock()
+		s.shells[verstaID] = append(shells, s.shells[verstaID]...)
+		s.mu.Unlock()
 	}
 	return err
 }
@@ -222,12 +240,21 @@ func (s *Server) popQueuedBySteeringIDLocked(ls *liveSession, steeringID string)
 	return nil, s.queueSnapshotLocked(ls)
 }
 
-func (s *Server) removeQueuedItem(ls *liveSession, qid string) {
+// unsteer has a queued prompt that could not go into the running turn, as
+// when it was just ending, wait for the next one.
+func (s *Server) unsteer(ls *liveSession, qid string) {
 	s.mu.Lock()
-	_, snap := s.popQueuedByIDLocked(ls, qid)
-	verstaID := ls.verstaID
+	for i := range ls.queue {
+		if ls.queue[i].id == qid {
+			ls.queue[i].steer, ls.queue[i].steeringID = false, ""
+		}
+	}
+	snap, running := s.queueSnapshotLocked(ls), ls.running
 	s.mu.Unlock()
-	s.emitQueue(verstaID, snap, nil)
+	s.emitQueue(ls.verstaID, snap, nil)
+	if !running {
+		s.drainNextQueued(ls, true) // the turn ended meanwhile
+	}
 }
 
 func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPrompt, state string, snap []proto.Queued) {
@@ -279,7 +306,14 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 		if err != nil {
 			return err
 		}
-		return s.sendSteer(ctx, ag, ls, ogmaID, target.id, target.text)
+		if len(target.images) > 0 {
+			s.unsteer(ls, target.id)
+			return proto.Errorf("bad_request", "a prompt with images waits for the next turn")
+		}
+		if err := s.sendSteer(ctx, ag, ls, ogmaID, target.id, target.text); err != nil {
+			s.unsteer(ls, target.id)
+		}
+		return nil
 	default:
 		s.mu.Unlock()
 		return proto.Errorf("bad_request", "unknown queue action %q", p.Action)
@@ -298,6 +332,10 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 		verstaID := ls.verstaID
 		s.mu.Unlock()
 		s.emitQueue(verstaID, nil, returned)
+		return
+	}
+	if ls.running {
+		s.mu.Unlock()
 		return
 	}
 	// Find next non-steer queued prompt.
@@ -328,39 +366,84 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 		ctx := context.Background()
 		ag, err := s.ensureAgent(ctx)
 		if err != nil {
-			s.mu.Lock()
-			ls.running = false
-			s.mu.Unlock()
-			_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+			s.failTurn(ls, err)
 			return
 		}
 		if err := s.dispatchPrompt(ctx, ag, ls, verstaID, next.text, next.images, next.cmdID); err != nil {
-			s.mu.Lock()
-			ls.running = false
-			s.mu.Unlock()
-			_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+			s.failTurn(ls, err)
 		}
 	}()
 }
 
-func (s *Server) switchOgmaSession(ctx context.Context, ag *acp.AgentProcess, verstaID string, oldOgma acp.SessionID, newOgma acp.SessionID, cwd, mode string) error {
-	if _, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{
-		SessionID:  newOgma,
-		Cwd:        acp.AbsolutePath(cwd),
-		MCPServers: []acp.MCPServer{},
-	}); err != nil {
-		return fmt.Errorf("ogma: session/resume: %w", err)
+// hold keeps prompts waiting while the session's conversation is replaced,
+// which no turn may run during; release lets the next one go.
+func (s *Server) hold(ls *liveSession) (release func(), err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ls.running {
+		return nil, errTurnRunning
 	}
-	if mode != "" && mode != "ask" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(newOgma, "mode", acp.SessionConfigValueID(mode)))
+	ls.running, ls.held = true, true
+	return func() {
+		s.mu.Lock()
+		ls.running, ls.held = false, false
+		s.mu.Unlock()
+		s.drainNextQueued(ls, true)
+	}, nil
+}
+
+// pastSession is an Ogma session a Versta session went on from: Ogma
+// compacts and rewinds into a new one, and the old one keeps the edits its
+// turns made. Until is when the turns that were dropped began, in Unix
+// milliseconds, 0 when none was.
+type pastSession struct {
+	ID    acp.SessionID `json:"id"`
+	Until int64         `json:"until,omitempty"`
+}
+
+func pastKey(verstaID string) string { return "ogma-past:" + verstaID }
+
+// past lists the Ogma sessions before the session's present one.
+func (s *Server) past(ctx context.Context, verstaID string) []pastSession {
+	var out []pastSession
+	if b, err := s.opts.Store.Setting(ctx, pastKey(verstaID)); err == nil {
+		_ = json.Unmarshal(b, &out)
 	}
-	if err := s.opts.Store.SetOgmaSession(ctx, verstaID, string(newOgma)); err != nil {
+	return out
+}
+
+// goOn has the session go on in the Ogma session next, with the turns
+// before until, or all of them when it is 0.
+func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, x store.Session, next acp.SessionID, until int64) error {
+	opts, err := s.resume(ctx, ag, next, x.Cwd)
+	if err != nil {
+		return err
+	}
+	opts, failed := s.configure(ctx, ag, next, opts, &x)
+	s.mu.Lock()
+	old := ls.ogmaID
+	s.mu.Unlock()
+	past := s.past(ctx, x.ID)
+	for i := range past {
+		if until != 0 && (past[i].Until == 0 || past[i].Until > until) {
+			past[i].Until = until
+		}
+	}
+	b, _ := json.Marshal(append(past, pastSession{old, until}))
+	if err := s.opts.Store.SetSetting(ctx, pastKey(x.ID), b); err != nil {
+		return err
+	}
+	if err := s.opts.Store.SetOgmaSession(ctx, x.ID, string(next)); err != nil {
 		return err
 	}
 	s.mu.Lock()
-	delete(s.byOgma, oldOgma)
-	s.mu.Unlock()
-	s.registerLive(verstaID, newOgma, cwd, mode)
+	defer s.mu.Unlock()
+	delete(s.byOgma, old)
+	s.byOgma[next] = ls
+	ls.ogmaID, ls.state = next, state.New(next)
+	ls.state.ConfigOptions = opts
+	ls.stale = failed != nil
+	ls.startedTC, ls.endedTC = map[acp.ToolCallID]bool{}, map[acp.ToolCallID]bool{}
 	return nil
 }
 
@@ -369,8 +452,13 @@ func (s *Server) compactSession(ctx context.Context, x store.Session) error {
 	if err != nil {
 		return err
 	}
+	release, err := s.hold(ls)
+	if err != nil {
+		return err
+	}
+	defer release()
 	var resp struct {
-		SessionID string `json:"sessionId"`
+		SessionID acp.SessionID `json:"sessionId"`
 	}
 	if err := ag.CallExtension(ctx, "_ogma/session/compact", map[string]any{
 		"sessionId": string(ls.ogmaID),
@@ -378,7 +466,7 @@ func (s *Server) compactSession(ctx context.Context, x store.Session) error {
 		return err
 	}
 	if resp.SessionID != "" {
-		if err := s.switchOgmaSession(ctx, ag, x.ID, ls.ogmaID, acp.SessionID(resp.SessionID), x.Cwd, x.Mode); err != nil {
+		if err := s.goOn(ctx, ag, ls, x, resp.SessionID, 0); err != nil {
 			return err
 		}
 	}
@@ -397,30 +485,25 @@ func (s *Server) forkSession(ctx context.Context, id string) (proto.Session, err
 	if err != nil {
 		return proto.Session{}, err
 	}
-	var resp struct {
-		SessionID string `json:"sessionId"`
+	// A worktree stays the session's own; its fork works in the repository.
+	cwd := x.Cwd
+	if repo, ok := s.host.WorktreeRepo(ctx, x.ID); ok {
+		cwd = repo
 	}
-	if err := ag.CallExtension(ctx, "_ogma/session/fork", map[string]any{
-		"sessionId": string(ls.ogmaID),
-	}, &resp); err != nil {
+	newOgma, err := s.branch(ctx, ag, ls.ogmaID, cwd)
+	if err != nil {
 		return proto.Session{}, err
 	}
-	newOgma := acp.SessionID(resp.SessionID)
-	if _, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{
-		SessionID:  newOgma,
-		Cwd:        acp.AbsolutePath(x.Cwd),
-		MCPServers: []acp.MCPServer{},
-	}); err != nil {
-		return proto.Session{}, fmt.Errorf("ogma: session/resume forked: %w", err)
+	opts, err := s.resume(ctx, ag, newOgma, cwd)
+	if err != nil {
+		return proto.Session{}, err
 	}
-	if x.Mode != "" && x.Mode != "ask" {
-		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(newOgma, "mode", acp.SessionConfigValueID(x.Mode)))
-	}
+	opts, failed := s.configure(ctx, ag, newOgma, opts, &x)
 	newID := host.NewID()
 	child := store.Session{
 		ID:          newID,
 		Title:       x.Title,
-		Cwd:         x.Cwd,
+		Cwd:         cwd,
 		Account:     x.Account,
 		Model:       x.Model,
 		Effort:      x.Effort,
@@ -432,13 +515,11 @@ func (s *Server) forkSession(ctx context.Context, id string) (proto.Session, err
 	if err := s.opts.Store.CreateSession(ctx, child); err != nil {
 		return proto.Session{}, err
 	}
-	// Copy Versta's display log so the forked session shows prior turns immediately.
-	if evs, err := s.opts.Store.Events(ctx, x.ID, 0, 2000); err == nil {
-		for _, ev := range evs {
-			_, _ = s.opts.Store.Append(ctx, newID, ev.Type, ev.Data)
-		}
+	// Versta's log too, so the fork shows the turns so far.
+	if err := s.opts.Store.CopyEvents(ctx, x.ID, newID); err != nil {
+		return proto.Session{}, err
 	}
-	s.registerLive(newID, newOgma, x.Cwd, x.Mode)
+	s.registerLive(child, newOgma, opts).stale = failed != nil
 	ps := s.host.SessionProto(ctx, child)
 	_ = s.host.Record(ctx, newID, proto.EventSession, ps)
 	return ps, nil
@@ -525,61 +606,45 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if err != nil {
 		return proto.RewindResult{}, err
 	}
-	// Map Versta's TurnSeq to Ogma's beforeSeq using fork_points.
-	turns, err := s.opts.Store.Events(ctx, x.ID, 0, 2000, proto.EventTurnStart)
+	release, err := s.hold(ls)
 	if err != nil {
 		return proto.RewindResult{}, err
 	}
-	turnIdx := -1
-	var turnText string
-	for i, ev := range turns {
-		if ev.Seq == p.TurnSeq {
-			turnIdx = i
-			var ts proto.TurnStart
-			_ = json.Unmarshal(ev.Data, &ts)
-			turnText = ts.Text
-			break
-		}
+	defer release()
+	starts, err := s.opts.Store.Events(ctx, x.ID, 0, 0, proto.EventTurnStart)
+	if err != nil {
+		return proto.RewindResult{}, err
 	}
-	if turnIdx < 0 {
+	i := slices.IndexFunc(starts, func(e store.Event) bool { return e.Seq == p.TurnSeq })
+	if i < 0 {
 		return proto.RewindResult{}, proto.Errorf("not_found", "no turn %d", p.TurnSeq)
 	}
+	began := starts[i].At.UnixMilli()
+	var start proto.TurnStart
+	_ = json.Unmarshal(starts[i].Data, &start)
+
 	var fp struct {
-		Points []struct {
-			Seq  int64  `json:"seq"`
-			Text string `json:"text"`
-		} `json:"points"`
+		Points []forkPoint `json:"points"`
 	}
 	if err := ag.CallExtension(ctx, "_ogma/session/fork_points", map[string]any{
 		"sessionId": string(ls.ogmaID),
 	}, &fp); err != nil {
 		return proto.RewindResult{}, err
 	}
-	if len(fp.Points) == 0 {
-		return proto.RewindResult{}, proto.Errorf("not_found", "no fork points in Ogma")
-	}
-	// fork_points are newest-first; reverse index into chronological order.
-	beforeSeq := fp.Points[len(fp.Points)-1].Seq
-	chronIdx := len(fp.Points) - 1 - turnIdx
-	if chronIdx >= 0 && chronIdx < len(fp.Points) {
-		beforeSeq = fp.Points[chronIdx].Seq
-	} else {
-		for _, pt := range fp.Points {
-			if pt.Text == turnText {
-				beforeSeq = pt.Seq
-				break
-			}
-		}
+	beforeSeq := promptOf(fp.Points, starts, i)
+	if beforeSeq == 0 {
+		return proto.RewindResult{}, proto.Errorf("not_found", "the conversation no longer has this prompt: it was compacted since, or never reached the model")
 	}
 
 	var resp struct {
 		RolledBack []string `json:"rolledBack"`
 		Conflict   *struct {
-			Path    string `json:"path"`
-			Message string `json:"message"`
+			Path string `json:"path"`
 		} `json:"conflict"`
-		SessionID string `json:"sessionId"`
+		SessionID acp.SessionID `json:"sessionId"`
 	}
+	// The edits' files are known by the log before the session goes on.
+	log := &changeSet{ag: ag, ogmaID: ls.ogmaID}
 	if err := ag.CallExtension(ctx, "_ogma/session/rewind", map[string]any{
 		"sessionId": string(ls.ogmaID),
 		"beforeSeq": beforeSeq,
@@ -587,216 +652,61 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	}, &resp); err != nil {
 		return proto.RewindResult{}, err
 	}
-	out := proto.RewindResult{
-		TurnSeq: p.TurnSeq,
-		Action:  p.Action,
+	out := proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}
+	if len(resp.RolledBack) > 0 {
+		if all, err := log.list(ctx); err == nil {
+			out.Paths = changePaths(all, resp.RolledBack)
+		}
 	}
 	if resp.Conflict != nil {
+		// The conversation stays as it is, in Ogma too.
 		out.Conflicts = []string{resp.Conflict.Path}
+		return out, nil
 	}
-	if resp.SessionID != "" {
-		if err := s.switchOgmaSession(ctx, ag, x.ID, ls.ogmaID, acp.SessionID(resp.SessionID), x.Cwd, x.Mode); err != nil {
-			return proto.RewindResult{}, err
-		}
-		if p.Action == "conversation" || p.Action == "both" {
-			_ = s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq)
-			out.Prompt = turnText
-		} else if p.Action == "summarize" {
-			_ = s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq)
-			_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
-				Summary: "Conversation summarized from rewind point",
-				Partial: true,
-			})
-		}
+	if resp.SessionID == "" {
+		return out, nil
 	}
-	return out, nil
-}
-
-type ogmaChange struct {
-	ChangeID   string `json:"changeId"`
-	Path       string `json:"path"`
-	Operation  string `json:"operation"`
-	State      string `json:"state"`
-	RunID      string `json:"runId"`
-	ToolCallID string `json:"toolCallId"`
-}
-
-func (s *Server) listOgmaChanges(ctx context.Context, ag *acp.AgentProcess, ogmaID acp.SessionID) ([]ogmaChange, error) {
-	var all []ogmaChange
-	cursor := ""
-	for {
-		params := map[string]any{"sessionId": string(ogmaID)}
-		if cursor != "" {
-			params["cursor"] = cursor
-		}
-		var resp struct {
-			Changes    []ogmaChange `json:"changes"`
-			NextCursor string       `json:"nextCursor"`
-		}
-		if err := ag.CallExtension(ctx, "_ogma/changes/list", params, &resp); err != nil {
-			return nil, err
-		}
-		all = append(all, resp.Changes...)
-		if resp.NextCursor == "" {
-			break
-		}
-		cursor = resp.NextCursor
+	until := began
+	if p.Action == "summarize" {
+		until = 0 // the turns are summed up, not undone
 	}
-	return all, nil
-}
-
-func (s *Server) changesList(ctx context.Context, sessionID string) ([]proto.ChangeTurn, error) {
-	x, err := s.host.Session(ctx, sessionID)
-	if err != nil {
-		return nil, err
+	if err := s.goOn(ctx, ag, ls, x, resp.SessionID, until); err != nil {
+		return proto.RewindResult{}, err
 	}
-	ag, ls, err := s.ensureLive(ctx, x)
-	if err != nil {
-		return nil, err
+	if err := s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq); err != nil {
+		return proto.RewindResult{}, err
 	}
-	changes, err := s.listOgmaChanges(ctx, ag, ls.ogmaID)
-	if err != nil {
-		return nil, err
-	}
-	if len(changes) == 0 {
-		return []proto.ChangeTurn{}, nil
-	}
-	// Group changes by runId (falling back to turn 1).
-	order := []string{}
-	byRun := map[string][]ogmaChange{}
-	for _, c := range changes {
-		key := c.RunID
-		if key == "" {
-			key = "run-1"
-		}
-		if _, ok := byRun[key]; !ok {
-			order = append(order, key)
-		}
-		byRun[key] = append(byRun[key], c)
-	}
-	turns, _ := s.opts.Store.Events(ctx, x.ID, 0, 2000, proto.EventTurnStart)
-	out := make([]proto.ChangeTurn, 0, len(order))
-	for i, key := range order {
-		seq := int64(i + 1)
-		if i < len(turns) {
-			seq = turns[i].Seq
-		}
-		seen := map[string]bool{}
-		var files []proto.ChangeFile
-		for _, c := range byRun[key] {
-			if seen[c.Path] {
-				continue
-			}
-			seen[c.Path] = true
-			files = append(files, proto.ChangeFile{Path: c.Path})
-		}
-		out = append(out, proto.ChangeTurn{TurnSeq: seq, Files: files})
-	}
-	return out, nil
-}
-
-func (s *Server) changesDiff(ctx context.Context, q proto.ChangeQuery) (proto.ChangeDiff, error) {
-	x, err := s.host.Session(ctx, q.SessionID)
-	if err != nil {
-		return proto.ChangeDiff{}, err
-	}
-	ag, ls, err := s.ensureLive(ctx, x)
-	if err != nil {
-		return proto.ChangeDiff{}, err
-	}
-	changes, err := s.listOgmaChanges(ctx, ag, ls.ogmaID)
-	if err != nil {
-		return proto.ChangeDiff{}, err
-	}
-	var targetID string
-	for i := len(changes) - 1; i >= 0; i-- {
-		if changes[i].Path == q.Path {
-			targetID = changes[i].ChangeID
-			break
-		}
-	}
-	if targetID == "" {
-		return proto.ChangeDiff{}, proto.Errorf("not_found", "no change for %s", q.Path)
-	}
-	var resp struct {
-		Diff struct {
-			Patch *struct {
-				Text string `json:"text"`
-			} `json:"patch"`
-		} `json:"diff"`
-	}
-	if err := ag.CallExtension(ctx, "_ogma/changes/diff", map[string]any{
-		"sessionId": string(ls.ogmaID),
-		"changeId":  targetID,
-	}, &resp); err != nil {
-		return proto.ChangeDiff{}, err
-	}
-	after := ""
-	if resp.Diff.Patch != nil {
-		after = resp.Diff.Patch.Text
-	}
-	return proto.ChangeDiff{Path: q.Path, After: &after}, nil
-}
-
-func (s *Server) changesApply(ctx context.Context, q proto.ChangeQuery, redo bool) (proto.ChangeResult, error) {
-	x, err := s.host.Session(ctx, q.SessionID)
-	if err != nil {
-		return proto.ChangeResult{}, err
-	}
-	ag, ls, err := s.ensureLive(ctx, x)
-	if err != nil {
-		return proto.ChangeResult{}, err
-	}
-	changes, err := s.listOgmaChanges(ctx, ag, ls.ogmaID)
-	if err != nil {
-		return proto.ChangeResult{}, err
-	}
-	var targets []ogmaChange
-	for _, c := range changes {
-		if q.Path != "" && c.Path != q.Path {
-			continue
-		}
-		targets = append(targets, c)
-	}
-	method := "_ogma/changes/rollback"
-	eventType := proto.EventChangesReverted
-	if redo {
-		method = "_ogma/changes/redo"
-		eventType = proto.EventChangesRedone
-	}
-	res := proto.ChangeResult{TurnSeq: q.TurnSeq, Path: q.Path}
-	seen := map[string]bool{}
-	if !redo {
-		// Rollback in reverse order (newest first).
-		for i := len(targets) - 1; i >= 0; i-- {
-			c := targets[i]
-			if err := ag.CallExtension(ctx, method, map[string]any{
-				"sessionId": string(ls.ogmaID),
-				"changeId":  c.ChangeID,
-			}, nil); err != nil {
-				res.Conflicts = append(res.Conflicts, c.Path)
-				continue
-			}
-			if !seen[c.Path] {
-				seen[c.Path] = true
-				res.Paths = append(res.Paths, c.Path)
-			}
-		}
+	if p.Action == "summarize" {
+		_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+			Summary: "Conversation summarized from rewind point",
+			Partial: true,
+		})
 	} else {
-		for _, c := range targets {
-			if err := ag.CallExtension(ctx, method, map[string]any{
-				"sessionId": string(ls.ogmaID),
-				"changeId":  c.ChangeID,
-			}, nil); err != nil {
-				res.Conflicts = append(res.Conflicts, c.Path)
-				continue
-			}
-			if !seen[c.Path] {
-				seen[c.Path] = true
-				res.Paths = append(res.Paths, c.Path)
-			}
+		out.Prompt = start.Text
+	}
+	return out, nil
+}
+
+// forkPoint is a message of the user's that Ogma can go back to.
+type forkPoint struct {
+	Seq       int64   `json:"seq"`
+	Timestamp float64 `json:"timestamp"` // Unix milliseconds
+}
+
+// promptOf finds the prompt of the turn starts[i] among points: the first
+// message between the start of that turn and of the next. Turns may have
+// none, or several, with what was steered in, so positions say nothing.
+// It is 0 when Ogma has none.
+func promptOf(points []forkPoint, starts []store.Event, i int) int64 {
+	from, to := float64(starts[i].At.UnixMilli()), math.Inf(1)
+	if i+1 < len(starts) {
+		to = float64(starts[i+1].At.UnixMilli())
+	}
+	var found forkPoint
+	for _, p := range points {
+		if p.Timestamp >= from && p.Timestamp < to && (found.Seq == 0 || p.Seq < found.Seq) {
+			found = p
 		}
 	}
-	_ = s.host.Record(ctx, x.ID, eventType, res)
-	return res, nil
+	return found.Seq
 }

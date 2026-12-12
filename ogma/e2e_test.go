@@ -1,7 +1,6 @@
 package ogma_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -80,7 +79,7 @@ func TestOgmaMinimalLoopAndRestart(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var stderr bytes.Buffer
+		var stderr lockedBuffer
 		srv := ogma.New(ogma.Options{
 			Store:     st,
 			Command:   cmd,
@@ -97,7 +96,7 @@ func TestOgmaMinimalLoopAndRestart(t *testing.T) {
 			cancel()
 			_ = srv.Close()
 			_ = st.Close()
-			if t.Failed() && stderr.Len() > 0 {
+			if t.Failed() && stderr.String() != "" {
 				t.Logf("ogma stderr:\n%s", stderr.String())
 			}
 		}

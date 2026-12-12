@@ -2,7 +2,6 @@ package ogma_test
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -25,7 +24,7 @@ func TestOgmaIdleShutdownAndWakeup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var stderr bytes.Buffer
+	var stderr lockedBuffer
 	srv := ogma.New(ogma.Options{
 		Store:       st,
 		Command:     cmd,
@@ -80,7 +79,7 @@ func TestOgmaIdleShutdownAndWakeup(t *testing.T) {
 		_ = cw.Close()
 		_ = srv.Close()
 		_ = st.Close()
-		if t.Failed() && stderr.Len() > 0 {
+		if t.Failed() && stderr.String() != "" {
 			t.Logf("ogma stderr:\n%s", stderr.String())
 		}
 	})

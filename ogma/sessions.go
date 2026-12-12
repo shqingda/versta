@@ -1,0 +1,468 @@
+package ogma
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/acp-go/state"
+	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/proto"
+)
+
+// A Versta session is backed by an Ogma session, made anew, or found again
+// after Ogma restarted. Versta keeps the settings; configure brings Ogma's
+// session in line with them each time one is opened.
+
+// newOgma starts an Ogma session in the folder cwd.
+func (s *Server) newOgma(ctx context.Context, ag *acp.AgentProcess, cwd string) (acp.SessionID, []acp.SessionConfigOption, error) {
+	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{Cwd: acp.AbsolutePath(cwd), MCPServers: []acp.MCPServer{}})
+	if err != nil {
+		return "", nil, fmt.Errorf("ogma: session/new: %w", err)
+	}
+	return resp.SessionID, resp.ConfigOptions, nil
+}
+
+// resume opens an Ogma session that was stored.
+func (s *Server) resume(ctx context.Context, ag *acp.AgentProcess, id acp.SessionID, cwd string) ([]acp.SessionConfigOption, error) {
+	resp, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: acp.AbsolutePath(cwd), MCPServers: []acp.MCPServer{}})
+	if err != nil {
+		return nil, fmt.Errorf("ogma: session/resume: %w", err)
+	}
+	return resp.ConfigOptions, nil
+}
+
+// drop deletes an Ogma session that nothing uses any more.
+func (s *Server) drop(ag *acp.AgentProcess, id acp.SessionID) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, _ = ag.DeleteSession(ctx, &acp.DeleteSessionRequest{SessionID: id})
+}
+
+// choices are the current value of a config option and the values it takes;
+// ok is false when Ogma does not offer the option.
+func choices(opts []acp.SessionConfigOption, id acp.SessionConfigID) (current string, values []string, ok bool) {
+	for _, opt := range opts {
+		sel, is := opt.Variant.(*acp.SessionConfigSelect)
+		if !is || sel.ConfigID != id {
+			continue
+		}
+		for _, o := range sel.Options.Options {
+			values = append(values, string(o.Value))
+		}
+		for _, g := range sel.Options.Groups {
+			for _, o := range g.Options {
+				values = append(values, string(o.Value))
+			}
+		}
+		return string(sel.CurrentValue), values, true
+	}
+	return "", nil, false
+}
+
+// splitAccount cuts an account's ID into its provider and, for one that is
+// not the provider's default account, its label.
+func splitAccount(id string) (provider, label string) {
+	provider, label, _ = strings.Cut(id, "/")
+	return provider, label
+}
+
+// configure gives an Ogma session the model, account, effort and mode of x,
+// each where it differs. Without a model x gets the first of its account,
+// rather than one of a provider that has no key. What Ogma does not offer
+// is left as it is; the error is one it refused. It returns the options as
+// they are then.
+func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.SessionID, opts []acp.SessionConfigOption, x *store.Session) ([]acp.SessionConfigOption, error) {
+	var failed error
+	set := func(config acp.SessionConfigID, value string) {
+		current, values, ok := choices(opts, config)
+		if !ok || current == value || !slices.Contains(values, value) {
+			return
+		}
+		resp, err := ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(id, config, acp.SessionConfigValueID(value)))
+		if err != nil {
+			failed = err
+			return
+		}
+		opts = resp.ConfigOptions
+	}
+	mode, _, _ := choices(opts, "mode")
+	switch {
+	case x.Mode != "" && x.Mode != "ask":
+		set("mode", x.Mode)
+	case mode != "ask":
+		// "ask" chosen in Ogma lets edits in the folder and commands in the
+		// sandbox go by; a session with no mode asks before them too, as
+		// Versta says it does.
+		var resp struct {
+			ConfigOptions []acp.SessionConfigOption `json:"configOptions"`
+		}
+		if err := ag.CallExtension(ctx, "_ogma/session/clear_mode", map[string]any{"sessionId": string(id)}, &resp); err != nil {
+			failed = err
+		} else {
+			opts = resp.ConfigOptions
+		}
+	}
+
+	provider, label := splitAccount(x.Account)
+	if x.Model == "" && provider != "" {
+		_, values, _ := choices(opts, "model")
+		if i := slices.IndexFunc(values, func(v string) bool { return strings.HasPrefix(v, provider+"/") }); i >= 0 {
+			x.Model = values[i]
+		}
+	}
+	if m := formatModelID(provider, x.Model); m != "" {
+		set("model", m)
+	}
+	if provider != "" {
+		if label == "" {
+			label = "default"
+		}
+		set("account", label)
+	}
+	// After the model: changing it takes the effort back to its default.
+	if x.Effort != "" {
+		set("thought_level", x.Effort)
+	} else {
+		set("thought_level", "auto")
+	}
+	return opts, failed
+}
+
+// settle brings the Ogma session in line with what the user chose while a
+// turn ran, which Ogma takes between turns only.
+func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSession) error {
+	s.mu.Lock()
+	stale, ogmaID, opts := ls.stale, ls.ogmaID, ls.state.ConfigOptions
+	ls.stale = false
+	s.mu.Unlock()
+	if !stale {
+		return nil
+	}
+	x, err := s.host.Session(ctx, ls.verstaID)
+	if err != nil {
+		return err
+	}
+	model := x.Model
+	// Ogma lets go of a turn just after it says that it ended.
+	for try := 0; ; try++ {
+		opts, err = s.configure(ctx, ag, ogmaID, opts, &x)
+		if err == nil || try == 20 || !strings.Contains(err.Error(), "Stop active runs") {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	s.mu.Lock()
+	ls.state.ConfigOptions = opts
+	ls.stale = ls.stale || err != nil
+	s.mu.Unlock()
+	if model != x.Model {
+		_ = s.opts.Store.UpdateSession(ctx, x) // the one picked for its account
+	}
+	return err
+}
+
+// registerLive has the updates of the Ogma session go to x.
+func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.SessionConfigOption) *liveSession {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ls := &liveSession{
+		verstaID:      x.ID,
+		ogmaID:        ogmaID,
+		cwd:           x.Cwd,
+		state:         state.New(ogmaID),
+		startedTC:     map[acp.ToolCallID]bool{},
+		endedTC:       map[acp.ToolCallID]bool{},
+		settledSteers: map[string]string{},
+	}
+	ls.state.ConfigOptions = opts
+	s.byVersta[x.ID] = ls
+	s.byOgma[ogmaID] = ls
+	return ls
+}
+
+// live is the session as it runs in Ogma now, nil when it does not.
+func (s *Server) live(id string) *liveSession {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.byVersta[id]
+}
+
+// openLock is what opening a session, or moving it, holds.
+func (s *Server) openLock(id string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := s.opening[id]
+	if m == nil {
+		m = &sync.Mutex{}
+		s.opening[id] = m
+	}
+	return m
+}
+
+// ensureLive opens x in Ogma if it is not yet.
+func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentProcess, *liveSession, error) {
+	ag, err := s.ensureAgent(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if ls := s.live(x.ID); ls != nil {
+		return ag, ls, nil
+	}
+	lock := s.openLock(x.ID)
+	lock.Lock()
+	defer lock.Unlock()
+	if ls := s.live(x.ID); ls != nil {
+		return ag, ls, nil // another command opened it meanwhile
+	}
+	if x, err = s.host.Session(ctx, x.ID); err != nil {
+		return nil, nil, err
+	}
+	id := acp.SessionID(x.OgmaSession)
+	var opts []acp.SessionConfigOption
+	if id != "" {
+		opts, err = s.resume(ctx, ag, id, x.Cwd)
+	} else if id, opts, err = s.newOgma(ctx, ag, x.Cwd); err == nil {
+		err = s.opts.Store.SetOgmaSession(ctx, x.ID, string(id))
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	opts, failed := s.configure(ctx, ag, id, opts, &x)
+	ls := s.registerLive(x, id, opts)
+	ls.stale = failed != nil
+	return ag, ls, nil
+}
+
+func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (proto.Session, error) {
+	if p.Cwd == "" {
+		return proto.Session{}, proto.Errorf("bad_request", "cwd is required")
+	}
+	cwd, err := filepath.Abs(p.Cwd)
+	if err != nil {
+		return proto.Session{}, proto.Errorf("bad_request", "cwd: %v", err)
+	}
+	if set, err := s.host.Settings(ctx); err == nil {
+		if p.Account == "" {
+			p.Account = set.Account
+			if p.Model == "" {
+				p.Model = set.Model
+			}
+		}
+		if p.Effort == "" {
+			p.Effort = set.Effort
+		}
+		if p.Mode == "" {
+			p.Mode = set.Mode
+		}
+	}
+	if p.Mode == "" {
+		p.Mode = "ask"
+	}
+	if !host.ValidMode(p.Mode) {
+		return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", p.Mode)
+	}
+	if p.Account == "" && p.Model == "" {
+		if accs, err := s.listAccounts(ctx); err == nil && len(accs) > 0 {
+			p.Account = accs[0].ID
+		}
+	}
+	ag, err := s.ensureAgent(ctx)
+	if err != nil {
+		return proto.Session{}, err
+	}
+	x := store.Session{
+		ID: host.NewID(), Title: p.Title, Cwd: cwd,
+		Account: p.Account, Model: p.Model, Effort: p.Effort, Mode: p.Mode,
+	}
+	var ogmaID acp.SessionID
+	undo := func() {
+		ctx := context.WithoutCancel(ctx)
+		if ogmaID != "" {
+			s.drop(ag, ogmaID)
+		}
+		_ = s.host.DisableWorktree(ctx, &x, false)
+	}
+	if p.Worktree {
+		if err := s.host.EnableWorktree(ctx, &x); err != nil {
+			return proto.Session{}, err
+		}
+	}
+	ogmaID, opts, err := s.newOgma(ctx, ag, x.Cwd)
+	if err != nil {
+		undo()
+		return proto.Session{}, err
+	}
+	opts, failed := s.configure(ctx, ag, ogmaID, opts, &x)
+	if p.Title != "" {
+		_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ogmaID, Title: p.Title})
+	}
+	x.OgmaSession = string(ogmaID)
+	if err := s.opts.Store.CreateSession(ctx, x); err != nil {
+		undo()
+		return proto.Session{}, err
+	}
+	s.registerLive(x, ogmaID, opts).stale = failed != nil
+	ps := s.host.SessionProto(ctx, x)
+	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
+	return ps, nil
+}
+
+func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (proto.Session, error) {
+	x, err := s.host.Session(ctx, p.SessionID)
+	if err != nil {
+		return proto.Session{}, err
+	}
+	if p.Mode != nil && !host.ValidMode(*p.Mode) {
+		return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", *p.Mode)
+	}
+	if p.Worktree != nil {
+		if err := s.moveSession(ctx, &x, *p.Worktree); err != nil {
+			return proto.Session{}, err
+		}
+	}
+	for _, f := range []struct {
+		to   *string
+		from *string
+	}{{&x.Title, p.Title}, {&x.Account, p.Account}, {&x.Model, p.Model}, {&x.Effort, p.Effort}, {&x.Mode, p.Mode}, {&x.Agent, p.Agent}} {
+		if f.from != nil {
+			*f.to = *f.from
+		}
+	}
+	if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
+		return proto.Session{}, err
+	}
+	if ls := s.live(x.ID); ls != nil {
+		if ag, err := s.ensureAgent(ctx); err == nil {
+			if p.Title != nil {
+				_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ls.ogmaID, Title: *p.Title})
+			}
+			if p.Mode != nil || p.Model != nil || p.Account != nil || p.Effort != nil {
+				s.mu.Lock()
+				ls.stale = true
+				s.mu.Unlock()
+				// The mode counts from the next call; the rest waits for a
+				// turn under way to end.
+				if s.isRunning(x.ID) {
+					s.mu.Lock()
+					opts := ls.state.ConfigOptions
+					s.mu.Unlock()
+					opts, _ = s.configure(ctx, ag, ls.ogmaID, opts, &x)
+					s.mu.Lock()
+					ls.state.ConfigOptions = opts
+					s.mu.Unlock()
+				} else if err := s.settle(ctx, ag, ls); err != nil {
+					return proto.Session{}, err
+				} else if x, err = s.host.Session(ctx, x.ID); err != nil {
+					return proto.Session{}, err
+				}
+			}
+		}
+	}
+	ps := s.host.SessionProto(ctx, x)
+	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
+	return ps, nil
+}
+
+// moveSession moves x into a git worktree of its own, or back to its
+// folder, and its conversation with it: Ogma's sessions stay in the folder
+// they were made in, so it goes on in a branch of its own there.
+func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree bool) error {
+	if _, in := s.host.WorktreeRepo(ctx, x.ID); in == worktree {
+		return nil
+	}
+	ag, ls, err := s.ensureLive(ctx, *x)
+	if err != nil {
+		return err
+	}
+	release, err := s.hold(ls)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if worktree {
+		err = s.host.EnableWorktree(ctx, x)
+	} else {
+		err = s.host.DisableWorktree(ctx, x, true)
+	}
+	if err != nil {
+		return err
+	}
+	// Kept before the conversation moves: the folder has changed by now.
+	if err := s.opts.Store.UpdateSession(ctx, *x); err != nil {
+		return err
+	}
+	var next acp.SessionID
+	if turns, err := s.opts.Store.Events(ctx, x.ID, 0, 1, proto.EventTurnStart); err == nil && len(turns) == 0 {
+		next, _, err = s.newOgma(ctx, ag, x.Cwd)
+		if err != nil {
+			return err
+		}
+	} else if next, err = s.branch(ctx, ag, ls.ogmaID, x.Cwd); err != nil {
+		return err
+	}
+	if err := s.goOn(ctx, ag, ls, *x, next, 0); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	ls.cwd = x.Cwd
+	s.mu.Unlock()
+	return nil
+}
+
+// branch copies an Ogma session into the folder cwd.
+func (s *Server) branch(ctx context.Context, ag *acp.AgentProcess, from acp.SessionID, cwd string) (acp.SessionID, error) {
+	var resp struct {
+		SessionID acp.SessionID `json:"sessionId"`
+	}
+	err := ag.CallExtension(ctx, "_ogma/session/fork", map[string]any{"sessionId": string(from), "cwd": cwd}, &resp)
+	if err == nil && resp.SessionID == "" {
+		err = proto.Errorf("internal", "Ogma made no branch")
+	}
+	return resp.SessionID, err
+}
+
+func (s *Server) deleteSession(ctx context.Context, id string) error {
+	x, err := s.host.Session(ctx, id)
+	if err != nil {
+		return err
+	}
+	if s.isRunning(id) {
+		_ = s.cancel(ctx, id)
+		for try := 0; try < 50 && s.isRunning(id); try++ {
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	s.dropApprovals(func(p *pendingApproval) bool { return p.sessionID == id }, "")
+	past := s.past(ctx, id)
+	s.mu.Lock()
+	if ls := s.byVersta[id]; ls != nil {
+		delete(s.byVersta, id)
+		delete(s.byOgma, ls.ogmaID)
+		for child, link := range s.childParent {
+			if link.parent == ls {
+				delete(s.childParent, child)
+			}
+		}
+	}
+	delete(s.rules, id)
+	delete(s.shells, id)
+	s.mu.Unlock()
+	if ag, err := s.ensureAgent(ctx); err == nil {
+		if x.OgmaSession != "" {
+			s.drop(ag, acp.SessionID(x.OgmaSession))
+		}
+		for _, p := range past {
+			s.drop(ag, p.ID)
+		}
+	}
+	_ = s.host.DisableWorktree(ctx, &x, false)
+	_ = s.opts.Store.DeleteSetting(ctx, pastKey(id))
+	return s.opts.Store.DeleteSession(ctx, id)
+}
