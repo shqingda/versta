@@ -16,6 +16,7 @@ import { getState } from "./store";
 import { part } from "./part";
 import { Bone, TranscriptBones } from "./components/Bones";
 
+const AddAccount = part(() => import("./components/AddAccount").then((m) => m.AddAccount));
 const Transcript = part(() => import("./components/Transcript").then((m) => m.Transcript), TranscriptBones);
 const Inspector = part(() => import("./components/Inspector").then((m) => m.Inspector));
 const Automations = part(() => import("./components/Automations").then((m) => m.Automations));
@@ -35,6 +36,9 @@ function useEver(flag: boolean | undefined): boolean {
  */
 export function App() {
   const [sidebar, setSidebar] = useState(true);
+  const login = useView((s) => s.app.loginEntry);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { if (!login) setAdding(false); }, [login]);
   const toggle = () => setSidebar((v) => !v);
 
   useEffect(() => {
@@ -94,16 +98,17 @@ export function App() {
         {page === "automations" ? (
           <Automations sidebar={sidebar} onToggle={toggle} />
         ) : (
-          <Session sidebar={sidebar} onToggle={toggle} />
+          <Session onLogin={() => setAdding(true)} sidebar={sidebar} onToggle={toggle} />
         )}
       </section>
+      {login && <AddAccount open={adding} s={login} onClose={() => setAdding(false)} />}
       {loadInspector && <Inspector />}
       {loadPalette && <Palette />}
     </div>
   );
 }
 
-function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void }) {
+function Session({ sidebar, onToggle, onLogin }: { onLogin: () => void; sidebar: boolean; onToggle: () => void }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const empty = useView((s) => s.items.order.length === 0);
@@ -111,7 +116,7 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
   if (app && !app.cwd && !current) {
     return (
       <>
-        <Toolbar sidebar={sidebar} onToggle={onToggle} title={t.newSession()} />
+        <Toolbar onLogin={onLogin} sidebar={sidebar} onToggle={onToggle} title={t.newSession()} />
         <div className="empty">
           <h3>{t.pickProject()}</h3>
           <p>{t.pickProjectBody()}</p>
@@ -157,13 +162,13 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
           <div className="edge" />
         </>
       )}
-      <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? (loading ? "" : t.newSession())} />
+      <Toolbar onLogin={onLogin} sidebar={sidebar} onToggle={onToggle} title={current?.title ?? (loading ? "" : t.newSession())} />
       <Dock />
     </>
   );
 }
 
-function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () => void; title: string }) {
+function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; sidebar: boolean; onToggle: () => void; title: string }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
@@ -221,6 +226,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
         )}
       </div>
       <span className="grow" />
+      {app?.loginEntry && <ToolGroup><ToolButton count onClick={onLogin}>{t.addAccount()}</ToolButton></ToolGroup>}
       {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
       {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
         <span className="conn">

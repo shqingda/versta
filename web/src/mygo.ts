@@ -29,8 +29,8 @@ export interface AgentRow {
   source?: string;
 }
 
-/** AppView is the state of the app as a whole. */
 export interface AppView {
+  loginEntry?: LoginEntry;
   control?: string;
   controlRev?: number;
   connection: Connection;
@@ -458,6 +458,12 @@ export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "too
 export interface Location {
   path: string;
   line?: number;
+}
+
+/** AppView is the state of the app as a whole. */
+export interface LoginEntry {
+  providers: ProviderRow[];
+  signIn?: SignInView;
 }
 
 /** MCPRow is an MCP server; Tone is "", "warn" or "bad". */

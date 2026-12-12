@@ -48,11 +48,17 @@ const (
 	ConnDisconnected Connection = "disconnected"
 )
 
+type LoginEntry struct {
+	Providers []ProviderRow `json:"providers"`
+	SignIn    *SignInView   `json:"signIn,omitempty"`
+}
+
 // AppView is the state of the app as a whole.
 type AppView struct {
-	Control    string     `json:"control,omitempty"`
-	ControlRev int        `json:"controlRev,omitempty"`
-	Connection Connection `json:"connection"`
+	LoginEntry *LoginEntry `json:"loginEntry,omitempty"`
+	Control    string      `json:"control,omitempty"`
+	ControlRev int         `json:"controlRev,omitempty"`
+	Connection Connection  `json:"connection"`
 	// Cwd is the folder new sessions start in.
 	Cwd string `json:"cwd"`
 	// Project is the name of Cwd.

@@ -45,6 +45,9 @@ func (s *Store) project() View {
 func (s *Store) appView() AppView {
 	c := s.c
 	a := AppView{Control: s.control, ControlRev: s.controlRev, Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing}
+	if c.Phase == client.Ready && c.Accounts != nil && len(c.Accounts) == 0 && c.AccountsErr == "" {
+		a.LoginEntry = &LoginEntry{Providers: s.providers(), SignIn: s.signInView()}
+	}
 	switch c.Phase {
 	case client.Starting, client.Handshaking:
 		a.Connection = ConnStarting
