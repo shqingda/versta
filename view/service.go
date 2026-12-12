@@ -240,7 +240,35 @@ func (v *Versta) Delete(id string) error {
 
 // SetModel, SetEffort and SetMode change the open session's settings.
 func (v *Versta) SetModel(model string) error {
-	return v.update(proto.SessionUpdate{Model: &model})
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		u := proto.SessionUpdate{Model: &model}
+		if v.s.c.Current.Account == "" {
+			if acc := v.s.account(); acc != "" {
+				u.Account = &acc
+			}
+		}
+		return v.s.c.Update(u)
+	})
+}
+
+// SearchFiles returns up to 20 relative file paths in the open session's
+// folder matching query (case-insensitive substring) for @ mentions.
+func (v *Versta) SearchFiles(query string) []string {
+	var cwd string
+	v.s.call(func() {
+		if v.s.c.Current != nil && v.s.c.Current.Cwd != "" {
+			cwd = v.s.c.Current.Cwd
+		} else {
+			cwd = v.s.c.Cwd
+		}
+	})
+	if cwd == "" {
+		return []string{}
+	}
+	return searchProjectFiles(cwd, query, 20)
 }
 
 func (v *Versta) SetEffort(effort string) error {

@@ -113,6 +113,8 @@ svg.lucide { flex: none; }
   white-space: nowrap;
 }
 .popup:hover, .popup.open { background: var(--hover); }
+.popup.red { color: var(--red); }
+.popup.red > svg:first-child { color: var(--red); }
 .popup > svg:first-child { width: 14px; height: 14px; color: var(--label2); margin-right: 1px; }
 .popup .ud { width: 11px; height: 11px; color: var(--label2); }
 .popup .sub { color: var(--label2); font-weight: 400; }
@@ -172,7 +174,7 @@ svg.lucide { flex: none; }
 .pi .ck svg { width: 12px; height: 12px; }
 .pi .r, .pi .n { margin-left: auto; font-size: var(--text-sm); color: var(--label3); white-space: nowrap; }
 .pi .d { color: var(--label2); font-size: 12.5px; }
-.pi.danger, .pi.danger > svg { color: var(--red); }
+.pi.danger, .pi.danger > svg, .pi.danger .d { color: var(--red); }
 .pop hr { border: 0; height: .5px; background: var(--sep); margin: 5px 10px; }
 .ph2 { font-size: var(--text-xs); font-weight: 600; color: var(--label2); padding: 8px 10px 4px; }
 

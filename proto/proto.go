@@ -777,6 +777,8 @@ type Settings struct {
 	// CodeTheme colors code in diffs and files: "" the app's colors, which
 	// follow the appearance, "github", or "none" for plain text.
 	CodeTheme string `json:"codeTheme,omitempty"`
+	// Language overrides the UI language: "" follows the system, "zh-Hans", or "en".
+	Language string `json:"language,omitempty"`
 	// Glass is "" for clear glass, "tinted" for glass that reads better.
 	Glass string `json:"glass,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",

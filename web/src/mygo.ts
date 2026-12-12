@@ -74,6 +74,8 @@ export interface AppView {
   returnKey?: string;
   /** CodeTheme is the code colors: "", "github" or "none". */
   codeTheme?: string;
+  /** Language is the UI language override: "" follows the system, "zh-Hans", or "en". */
+  language?: string;
   accent?: string;
 }
 
@@ -628,6 +630,7 @@ export interface SettingsPatch {
   reduceTransparency?: boolean;
   returnKey?: string;
   codeTheme?: string;
+  language?: string;
   glass?: string;
   accent?: string;
   mode?: string;
@@ -696,6 +699,9 @@ export interface SettingsView {
   /** CodeTheme colors code: "" follows the appearance; CodeThemes the choices. */
   codeTheme: string;
   codeThemes: Option[];
+  /** Language is "" (system), "zh-Hans", or "en"; Languages the choices. */
+  language: string;
+  languages: Option[];
   glass: string;
   accent: string;
   /** Accents are the accent choices, by id. */
@@ -1144,6 +1150,11 @@ export const Versta = {
    * command removes it.
    */
   saveHook: bind<[string, string, string, string, boolean], void>("Versta.SaveHook", (id: string, event: string, matcher: string, command: string, project: boolean) => [id, event, matcher, command, project]),
+  /**
+   * SearchFiles returns up to 20 relative file paths in the open session's
+   * folder matching query (case-insensitive substring) for @ mentions.
+   */
+  searchFiles: bind<[string], string[]>("Versta.SearchFiles", (query: string) => [query]),
   /**
    * SearchPalette shows what matches query in ⌘K: sessions and commands by
    * name, and messages by content.

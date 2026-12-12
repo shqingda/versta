@@ -18,8 +18,8 @@ const Settings = lazy(() => import("./components/Settings").then((m) => ({ defau
 const settings = new URLSearchParams(location.search).get("window") === "settings";
 
 function Root() {
-  useWindowPrefs();
-  return <Suspense fallback={null}>{settings ? <Settings /> : <App />}</Suspense>;
+  const lang = useWindowPrefs();
+  return <Suspense fallback={null}>{settings ? <Settings key={lang} /> : <App key={lang} />}</Suspense>;
 }
 
 start();

@@ -61,6 +61,7 @@ type Store struct {
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
+	accountsKey string
 	version     string
 }
 

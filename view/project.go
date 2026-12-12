@@ -60,9 +60,10 @@ func (s *Store) appView() AppView {
 	}
 	if c.Settings != nil {
 		set := c.Settings
+		setLanguage(set.Language)
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
 		a.ReduceTransparency, a.Glass, a.Accent = set.ReduceTransparency, set.Glass, set.Accent
-		a.ReturnKey, a.CodeTheme = set.ReturnKey, set.CodeTheme
+		a.ReturnKey, a.CodeTheme, a.Language = set.ReturnKey, set.CodeTheme, set.Language
 	}
 	return a
 }

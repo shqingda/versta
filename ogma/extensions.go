@@ -45,9 +45,41 @@ func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
 	if err := ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &resp); err != nil {
 		return nil, err
 	}
-	out := make([]proto.Account, 0, len(resp.Providers)+len(resp.Accounts))
+	defaultModel := map[string]string{}
+	providerName := map[string]string{}
 	for _, p := range resp.Providers {
-		if !p.Configured {
+		if p.DefaultModel != "" {
+			defaultModel[p.ID] = p.DefaultModel
+		}
+		if p.Name != "" {
+			providerName[p.ID] = p.Name
+		}
+	}
+	hasAccount := map[string]bool{}
+	out := make([]proto.Account, 0, len(resp.Providers)+len(resp.Accounts))
+	for _, a := range resp.Accounts {
+		hasAccount[a.ProviderID] = true
+		name := providerName[a.ProviderID]
+		if name == "" {
+			name = a.ProviderID
+		}
+		if a.Account != "" && a.Account != "default" {
+			name += " (" + a.Account + ")"
+		}
+		id := a.ProviderID
+		if a.Account != "" {
+			id = a.ProviderID + "/" + a.Account
+		}
+		out = append(out, proto.Account{
+			ID:           id,
+			Provider:     a.ProviderID,
+			Name:         name,
+			Model:        defaultModel[a.ProviderID],
+			Subscription: a.CredentialType == "oauth",
+		})
+	}
+	for _, p := range resp.Providers {
+		if !p.Configured || hasAccount[p.ID] {
 			continue
 		}
 		name := p.Name
@@ -59,14 +91,6 @@ func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
 			Provider: p.ID,
 			Name:     name,
 			Model:    p.DefaultModel,
-		})
-	}
-	for _, a := range resp.Accounts {
-		out = append(out, proto.Account{
-			ID:           a.ProviderID + "/" + a.Account,
-			Provider:     a.ProviderID,
-			Name:         a.ProviderID + " (" + a.Account + ")",
-			Subscription: a.CredentialType == "oauth",
 		})
 	}
 	return out, nil

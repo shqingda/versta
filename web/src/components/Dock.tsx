@@ -7,6 +7,7 @@ import { usePresence } from "../motion";
 import { act } from "../actions";
 import { AnswerCard } from "./AnswerCard";
 import { SlashMenu, matching, slashQuery } from "./SlashMenu";
+import { MentionMenu, mentionQuery } from "./MentionMenu";
 
 /**
  * Dock is what sits at the bottom of every session page: the answer card,
@@ -116,9 +117,44 @@ function Composer({ tall }: { tall: boolean }) {
     act(Versta.runCommand(sessionId, c.name, ""));
   };
 
+  // The @ file mention menu, when typing @ followed by a path filter.
+  const [cursor, setCursor] = useState(0);
+  const [mSel, setMSel] = useState(0);
+  const [mShut, setMShut] = useState("");
+  const [mFiles, setMFiles] = useState<string[]>([]);
+  const mq = items.length === 0 && text !== mShut ? mentionQuery(text, cursor) : null;
+  const mqQuery = mq?.query ?? null;
+  useEffect(() => {
+    setMSel(0);
+    if (mqQuery === null) {
+      setMFiles([]);
+      return;
+    }
+    let alive = true;
+    Versta.searchFiles(mqQuery).then((files) => {
+      if (alive) setMFiles(files ?? []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mqQuery, sessionId]);
+  const pickMention = (path: string) => {
+    if (!mq) return;
+    const next = text.slice(0, mq.start) + "@" + path + " " + text.slice(mq.end);
+    const pos = mq.start + path.length + 2;
+    setText(next);
+    setCursor(pos);
+    setMFiles([]);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(pos, pos);
+    });
+  };
+
   return (
     <>
     <SlashMenu items={items} sel={sel} onPick={pick} />
+    <MentionMenu items={mq ? mFiles : []} sel={mSel} onPick={pickMention} />
     <div className={`composer lg ${tall ? "tall" : ""} ${canSend ? "" : "dis"}`}>
       <button className="plus" title="附件、Agent、计划模式" disabled>
         <Plus />
@@ -129,7 +165,11 @@ function Composer({ tall }: { tall: boolean }) {
         value={text}
         placeholder={composer?.placeholder}
         disabled={!canSend}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setCursor(e.target.selectionStart ?? e.target.value.length);
+        }}
+        onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
         onKeyDown={(e) => {
           if (items.length && !e.nativeEvent.isComposing) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -151,6 +191,24 @@ function Composer({ tall }: { tall: boolean }) {
             if (e.key === "Escape") {
               e.preventDefault();
               setShut(text);
+              return;
+            }
+          }
+          if (mq && mFiles.length && !e.nativeEvent.isComposing) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const d = e.key === "ArrowDown" ? 1 : -1;
+              setMSel((i) => (i + d + mFiles.length) % mFiles.length);
+              return;
+            }
+            if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+              e.preventDefault();
+              pickMention(mFiles[mSel]!);
+              return;
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setMShut(text);
               return;
             }
           }
@@ -188,13 +246,13 @@ const modes = [
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
 
-type Item = { id: string; name: string; sub?: string; on?: boolean };
+type Item = { id: string; name: string; sub?: string; on?: boolean; danger?: boolean };
 
 /**
  * Picker is a pop-up button of the composer's footer and its menu, which
  * grows from the button.
  */
-function Picker({ label, icon, items, onPick, right, width = 220, extra }: {
+function Picker({ label, icon, items, onPick, right, width = 220, extra, danger }: {
   label: ReactNode;
   icon?: ReactNode;
   items: Item[];
@@ -202,13 +260,14 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra }: {
   right?: boolean;
   width?: number;
   extra?: ReactNode;
+  danger?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
   return (
     <span style={{ position: "relative" }}>
-      <button className={`popup ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         {label}
       </button>
@@ -217,7 +276,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra }: {
           {items.map((it) => (
             <button
               key={it.id}
-              className="pi"
+              className={`pi ${it.danger ? "danger" : ""}`}
               style={it.sub ? { height: 40 } : undefined}
               onClick={() => {
                 setOpen(false);
@@ -281,8 +340,9 @@ function Pickers({ tall }: { tall: boolean }) {
     <Picker
       right={fresh}
       width={250}
+      danger={current.mode === "full"}
       label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
-      items={modes.map((m) => ({ id: m.id, name: m.name(), sub: m.sub(), on: m.id === current.mode }))}
+      items={modes.map((m) => ({ id: m.id, name: m.name(), sub: m.sub(), on: m.id === current.mode, danger: m.id === "full" }))}
       onPick={(id) => act(Versta.setMode(id))}
     />
   );

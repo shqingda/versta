@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/shqingda/versta/client"
@@ -126,11 +127,20 @@ func (s *Store) freshComposer(v *ComposerView) {
 func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 	v.ModelID = cur.Model
 	v.Models, v.Efforts = []Option{}, []Option{}
-	for _, m := range s.models[cur.Account] {
+	acc := cur.Account
+	if acc == "" || len(s.models[acc]) == 0 {
+		if def := s.account(); def != "" {
+			acc = def
+		}
+	}
+	for _, m := range s.models[acc] {
 		v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
 		if m.ID == cur.Model && m.Name != "" {
 			v.Model = m.Name
 		}
+	}
+	if v.Model == "" && len(v.Models) > 0 {
+		v.Model = v.Models[0].Name
 	}
 	for _, e := range efforts {
 		v.Efforts = append(v.Efforts, Option{e.id, e.name()})
@@ -148,6 +158,16 @@ func (s *Store) keepModels() []proto.Command {
 		s.models = map[string][]proto.Model{}
 		s.modelsAsked = map[string]bool{}
 	}
+	// Reset asked cache when the signed-in account list changes (login/logout).
+	var key strings.Builder
+	for _, a := range c.Accounts {
+		key.WriteString(a.ID)
+		key.WriteByte('\x00')
+	}
+	if k := key.String(); k != s.accountsKey {
+		s.accountsKey = k
+		clear(s.modelsAsked)
+	}
 	if c.ModelsFor != "" {
 		s.models[c.ModelsFor] = c.Models
 	}
@@ -155,6 +175,9 @@ func (s *Store) keepModels() []proto.Command {
 		return nil
 	}
 	acc := c.Current.Account
+	if acc == "" {
+		acc = s.account()
+	}
 	if acc == "" || s.modelsAsked[acc] {
 		return nil
 	}

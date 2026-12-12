@@ -85,7 +85,9 @@ type AppView struct {
 	ReturnKey string `json:"returnKey,omitempty"`
 	// CodeTheme is the code colors: "", "github" or "none".
 	CodeTheme string `json:"codeTheme,omitempty"`
-	Accent    string `json:"accent,omitempty"`
+	// Language is the UI language override: "" follows the system, "zh-Hans", or "en".
+	Language string `json:"language,omitempty"`
+	Accent   string `json:"accent,omitempty"`
 }
 
 // SessionState is how a session's turn stands, as ACP v2's state_update.

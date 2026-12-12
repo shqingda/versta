@@ -103,6 +103,68 @@ const (
 // hiddenNames are left out of the tree.
 var hiddenNames = []string{".git", ".DS_Store", "node_modules"}
 
+// searchProjectFiles walks root (skipping hiddenNames and build dirs) and
+// returns up to limit relative file paths matching query (case-insensitive).
+func searchProjectFiles(root, query string, limit int) []string {
+	if root == "" || limit <= 0 {
+		return []string{}
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	var baseMatches, pathMatches []string
+	visited := 0
+	const maxVisited = 2500
+	var walk func(rel string, depth int)
+	walk = func(rel string, depth int) {
+		if depth > 8 || visited >= maxVisited || len(baseMatches) >= limit {
+			return
+		}
+		dir := root
+		if rel != "" {
+			dir = filepath.Join(root, rel)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range entries {
+			if visited >= maxVisited || len(baseMatches) >= limit {
+				return
+			}
+			name := e.Name()
+			if slices.Contains(hiddenNames, name) || name == "dist" || name == "build" || name == ".next" {
+				continue
+			}
+			visited++
+			child := name
+			if rel != "" {
+				child = rel + "/" + name
+			}
+			if e.IsDir() {
+				walk(child, depth+1)
+				continue
+			}
+			if q == "" {
+				baseMatches = append(baseMatches, child)
+				continue
+			}
+			if strings.Contains(strings.ToLower(name), q) {
+				baseMatches = append(baseMatches, child)
+			} else if len(pathMatches) < limit && strings.Contains(strings.ToLower(child), q) {
+				pathMatches = append(pathMatches, child)
+			}
+		}
+	}
+	walk("", 0)
+	out := append(baseMatches, pathMatches...)
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	if out == nil {
+		return []string{}
+	}
+	return out
+}
+
 // filesPane reads the tree under root, the folders the user opened shown.
 func (s *Store) filesPane(root string) *FilesPane {
 	p := &FilesPane{Rows: []FileRow{}}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/Transcript";
+import { mentionQuery } from "./components/MentionMenu";
 
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => `msg-${i}`);
 
@@ -51,5 +52,14 @@ describe("Transcript computeWindow", () => {
     }
     const perCallMs = (performance.now() - t0) / 100;
     expect(perCallMs).toBeLessThan(5);
+  });
+});
+
+describe("mentionQuery", () => {
+  it("matches @ at start or after whitespace, ignores emails and closed tokens", () => {
+    expect(mentionQuery("@", 1)).toEqual({ start: 0, end: 1, query: "" });
+    expect(mentionQuery("fix @view/set", 13)).toEqual({ start: 4, end: 13, query: "view/set" });
+    expect(mentionQuery("email a@b.com", 13)).toBeNull();
+    expect(mentionQuery("fix @file.go next", 17)).toBeNull();
   });
 });

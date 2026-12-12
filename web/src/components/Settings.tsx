@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type HookRow, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
-import { useCan, useView } from "../hooks";
+import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Row, Segmented, Select, Toggle } from "./Controls";
@@ -149,11 +149,7 @@ function Accounts({ s }: { s: SettingsView }) {
               ) : undefined
             }
           >
-            <span className="hov">
-              <button className="ib" title={t.signOut()} aria-label={t.accountOptions(a.name)} onClick={() => act(Versta.signOut(a.id))}>
-                <Ellipsis />
-              </button>
-            </span>
+            <AccountMenu id={a.id} name={a.name} />
           </Row>
         ))}
         <Row
@@ -187,6 +183,32 @@ function Accounts({ s }: { s: SettingsView }) {
         </Row>
       </Group>
     </>
+  );
+}
+
+function AccountMenu({ id, name }: { id: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
+  return (
+    <span style={{ position: "relative", flex: "none" }}>
+      <button className={`ib ${open ? "on" : ""}`} title={t.accountOptions(name)} aria-label={t.accountOptions(name)} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Ellipsis />
+      </button>
+      {pop.shown && (
+        <div className="pop lg menu m-pop r" style={{ width: 160, top: "calc(100% + 4px)", bottom: "auto" }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+          <button
+            className="pi danger"
+            onClick={() => {
+              setOpen(false);
+              act(Versta.signOut(id));
+            }}
+          >
+            {t.signOut()}
+          </button>
+        </div>
+      )}
+    </span>
   );
 }
 
@@ -314,6 +336,11 @@ function General({ s }: { s: SettingsView }) {
   const can = useCan();
   return (
     <>
+      <Group head={t.language()}>
+        <Row title={t.language()}>
+          <Select value={s.language} options={s.languages} label={t.language()} onChange={(language) => save({ language })} />
+        </Row>
+      </Group>
       <Group head={t.input()}>
         <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
           <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
@@ -554,8 +581,8 @@ function Perms({ s }: { s: SettingsView }) {
             <button key={m.id} className="fr" style={{ width: "100%", textAlign: "left" }} role="radio" aria-checked={s.mode === m.id} onClick={() => save({ mode: m.id })}>
               <span className="radio" aria-checked={s.mode === m.id} />
               <div className="grow">
-                <div className="t">{m.name}</div>
-                <div className={`s ${m.warn ? "warnline" : ""}`}>{m.sub}</div>
+                <div className={`t ${m.warn ? "danger" : ""}`}>{m.name}</div>
+                <div className={`s ${m.warn ? "danger" : ""}`}>{m.sub}</div>
               </div>
             </button>
           ))}

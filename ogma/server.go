@@ -664,6 +664,20 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	if err != nil {
 		return proto.Session{}, proto.Errorf("bad_request", "cwd: %v", err)
 	}
+	if set, err := s.host.Settings(ctx); err == nil {
+		if p.Account == "" {
+			p.Account = set.Account
+		}
+		if p.Model == "" {
+			p.Model = set.Model
+		}
+		if p.Effort == "" {
+			p.Effort = set.Effort
+		}
+		if p.Mode == "" {
+			p.Mode = set.Mode
+		}
+	}
 	mode := p.Mode
 	if mode == "" {
 		mode = "ask"
@@ -684,6 +698,18 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	}
 	if m := formatModelID(p.Account, p.Model); m != "" {
 		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(m)))
+	} else {
+		for _, opt := range resp.ConfigOptions {
+			if sel, ok := opt.Variant.(*acp.SessionConfigSelect); ok && sel.ConfigID == "model" && sel.CurrentValue != "" {
+				p.Model = string(sel.CurrentValue)
+				if p.Account == "" {
+					if prov, _, ok := strings.Cut(p.Model, "/"); ok && prov != "" {
+						p.Account = prov
+					}
+				}
+				break
+			}
+		}
 	}
 	if p.Effort != "" {
 		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "thought_level", acp.SessionConfigValueID(p.Effort)))
