@@ -70,6 +70,8 @@ export interface AppView {
    */
   reduceTransparency?: boolean;
   glass?: string;
+  undoArchive?: string;
+  undoLabel?: string;
   sidebarWidth?: number;
   inspectorWidth?: number;
   sidebar?: string;
@@ -1224,6 +1226,11 @@ export const Versta = {
   removeMCP: bind<[string, boolean], void>("Versta.RemoveMCP", (name: string, project: boolean) => [name, project]),
   /** RemovePlugin uninstalls a plugin. */
   removePlugin: bind<[string], void>("Versta.RemovePlugin", (name: string) => [name]),
+  /**
+   * RemoveProject hides recent sessions only. Picking the folder in the
+   * filter restores them; pending approvals and running tasks stay visible.
+   */
+  removeProject: bind<[string], void>("Versta.RemoveProject", (cwd: string) => [cwd]),
   /** Rename gives the session id a title. */
   rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
   /**

@@ -50,6 +50,13 @@ func (s *Store) project() View {
 func (s *Store) appView() AppView {
 	c := s.c
 	a := AppView{Control: s.control, ControlRev: s.controlRev, Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing}
+	for _, x := range c.Sessions {
+		if x.ID == s.undoArchive && x.Archived {
+			a.UndoArchive = x.ID
+			a.UndoLabel = locales.ArchivedSession(sessionTitle(x))
+			break
+		}
+	}
 	if c.Phase == client.Ready && c.Accounts != nil && len(c.Accounts) == 0 && c.AccountsErr == "" {
 		a.LoginEntry = &LoginEntry{Providers: s.providers(), SignIn: s.signInView()}
 	}
@@ -166,7 +173,7 @@ func (s *Store) mark(x proto.Session) string {
 	case StateRunning:
 		return "run"
 	}
-	return ""
+	return x.Mark
 }
 
 // sessionRows are the sidebar's sessions in the order shown: those waiting
@@ -206,6 +213,9 @@ func (s *Store) sessionRows() []SessionRow {
 			r.Unread = true
 		case "fail":
 			r.Failed = true
+		}
+		if r.Group == GroupRecent && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, x.Cwd) {
+			continue
 		}
 		rows = append(rows, r)
 	}

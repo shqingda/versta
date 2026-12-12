@@ -812,7 +812,8 @@ type Settings struct {
 	Sidebar string `json:"sidebar,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",
 	// "amber", "green", "graphite".
-	Accent string `json:"accent,omitempty"`
+	Accent         string   `json:"accent,omitempty"`
+	HiddenProjects []string `json:"hiddenProjects,omitempty"`
 	// CollapsedProjects lists workspace cwds collapsed in the sidebar.
 	CollapsedProjects []string `json:"collapsedProjects,omitempty"`
 	// SidebarWidth and InspectorWidth are the widths, in points, the user

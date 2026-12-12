@@ -62,7 +62,7 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 		return c.Flag(proto.SessionFlag{SessionID: s.currentID(), Pinned: &on})
 	case "archive", "unarchive":
 		on := id == "archive"
-		return c.Flag(proto.SessionFlag{SessionID: s.currentID(), Archived: &on})
+		return s.archive(s.currentID(), on)
 	case "unread":
 		mark := "unread"
 		return c.Flag(proto.SessionFlag{SessionID: s.currentID(), Mark: &mark})

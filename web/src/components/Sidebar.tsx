@@ -1,11 +1,12 @@
-import { Menu, MenuItem } from "./UI";
+import { composing } from "../keys";
+import { Field, Menu, MenuItem } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
-import { useView } from "../hooks";
+import { useView, useDismiss } from "../hooks";
 import { transition, usePresence, vtName } from "../motion";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
@@ -46,18 +47,42 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const waiting = rows.filter((r) => r.group === "waiting");
   const running = rows.filter((r) => r.group === "running");
   const recent = rows.filter((r) => r.group === "recent");
+  const [menu, setMenu] = useState<{x: number; y: number; cwd: string; row?: SessionRow}>();
+  const [editing, edit] = useState("");
+  useDismiss(!!menu, () => setMenu(undefined));
+  const row = menu?.row;
+  const projects = useView(s => s.projects);
+  function context(e: React.MouseEvent, cwd: string, row?: SessionRow) {
+    e.preventDefault();
+    const root = e.currentTarget.closest(".win")! as HTMLElement;
+    const scale = root.offsetWidth / root.getBoundingClientRect().width;
+    setMenu({x: e.clientX * scale, y: e.clientY * scale, cwd, row});
+  }
+  const renderSession = (r: SessionRow) => editing === r.id ?
+    <Field key={r.id} small autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
+      onBlur={e => {
+        edit("");
+        const title = e.target.value.trim();
+        if (title && title !== r.title) act(Versta.rename(r.id, title));
+      }} onKeyDown={e => {
+        if (composing(e.nativeEvent)) return;
+        if (e.key === "Escape") e.currentTarget.value = r.title;
+        if (e.key === "Escape" || e.key === "Enter") { e.stopPropagation(); e.currentTarget.blur(); }
+      }} /> :
+    <Session key={r.id} row={r} context={e => context(e, r.cwd, r)} />;
   const filtered = !!app?.filter;
   const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
   // Recent sessions are listed under their project unless one is picked.
-  const byProject: { project: string; rows: SessionRow[] }[] = [];
+  const byProject: { project: string; cwd: string; rows: SessionRow[] }[] = [];
   for (const r of recent) {
-    const at = byProject.find((g) => g.project === r.project);
+    const at = byProject.find((g) => g.cwd === r.cwd);
     if (at) at.rows.push(r);
-    else byProject.push({ project: r.project, rows: [r] });
+    else byProject.push({ project: r.project, cwd: r.cwd, rows: [r] });
   }
 
   return (
+    <>
     <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
         <ToolGroup>
@@ -80,7 +105,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <AlarmClock />
         {t.automations()}
       </button>
-      {rows.length > 0 || filtered ? <ProjectFilter /> : <div style={{ height: 14 }} />}
+      {projects?.order.length || rows.length > 0 || filtered || app?.showArchived || app?.connection === "ready" ? <ProjectFilter /> : <div style={{ height: 14 }} />}
       <div className="list">
         {rows.length === 0 && loading && <RowBones />}
         {rows.length === 0 && !loading && (
@@ -95,26 +120,20 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
               {t.groupWaiting()}
               <span className="c">{waiting.length}</span>
             </div>
-            {waiting.map((r) => (
-              <Session key={r.id} row={r} />
-            ))}
+            {waiting.map(renderSession)}
           </>
         )}
         {running.length > 0 && (
           <>
             <div className="sec">{t.groupRunning()}</div>
-            {running.map((r) => (
-              <Session key={r.id} row={r} />
-            ))}
+            {running.map(renderSession)}
           </>
         )}
         {recent.length > 0 && <div className="sec">{t.groupRecent()}</div>}
         {byProject.map((g) => (
-          <div key={g.project}>
-            {!filtered && <div className="grp">{g.project}</div>}
-            {g.rows.map((r) => (
-              <Session key={r.id} row={r} />
-            ))}
+          <div key={g.cwd}>
+            {!filtered && <div className="grp" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>{g.project}</div>}
+            {g.rows.map(renderSession)}
           </div>
         ))}
       </div>
@@ -130,16 +149,38 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <ChevronDown style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
       </button>
     </aside>
+    {menu && <Menu className="menu sidebar-menu" style={{left: menu.x, top: menu.y}}
+      ref={el => {
+        if (!el) return;
+        const parent = el.offsetParent as HTMLElement;
+        el.style.left = Math.max(0, Math.min(menu.x, parent.clientWidth - el.offsetWidth)) + "px";
+        el.style.top = Math.max(0, Math.min(menu.y, parent.clientHeight - el.offsetHeight)) + "px";
+      }} onPointerDown={e => e.stopPropagation()} onClick={() => setMenu(undefined)}>
+      {row ? <>
+        <MenuItem onClick={() => edit(row.id)}>{t.rename()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.pin(row.id, !row.pinned))}>{row.pinned ? t.unpin() : t.pin()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.markUnread(row.id, !(row.unread || row.failed)))}>{row.unread || row.failed ? t.markRead() : t.markUnread()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.archive(row.id, !row.archived))}>{row.archived ? t.unarchive() : t.archive()}</MenuItem>
+      </> : <>
+        <MenuItem onClick={() => act(Versta.newSession(menu.cwd))}>{t.newSession()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.removeProject(menu.cwd))}>{t.removeProject()}</MenuItem>
+      </>}
+    </Menu>}
+    {app?.undoArchive && <div className="pop lg archive-undo" role="status">
+      <span className="ell">{app.undoLabel}</span>
+      <button className="popup" onClick={() => act(Versta.archive(app.undoArchive!, false))}>{t.undo()}</button>
+    </div>}
+    </>
   );
 }
 
 
-function Session({ row }: { row: SessionRow }) {
+function Session({ row, context }: { row: SessionRow; context: React.MouseEventHandler }) {
   const style = { viewTransitionName: vtName("ses", row.id) } as React.CSSProperties;
   const open = () => act(Versta.openSession(row.id));
   if (row.group === "waiting") {
     return (
-      <button className={`ses two mrow ${row.selected ? "on" : ""}`} style={style} onClick={open}>
+      <button className={`ses two mrow ${row.selected ? "on" : ""}`} style={style} onContextMenu={context} onClick={open}>
         <span className="wd" />
         <div className="tx">
           <div className="ell">{row.title}</div>
@@ -151,7 +192,7 @@ function Session({ row }: { row: SessionRow }) {
     );
   }
   return (
-    <button className={`ses mrow ${row.selected ? "on" : ""}`} style={style} onClick={open} title={row.title}>
+    <button className={`ses mrow ${row.selected ? "on" : ""}`} style={style} onContextMenu={context} onClick={open} title={row.title}>
       {row.unread && <span className="ud" aria-label="unread" />}
       <span className="ell">{row.title}</span>
       <span className="tr">

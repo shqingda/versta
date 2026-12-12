@@ -60,6 +60,8 @@ type Store struct {
 	// showArchived lists archived sessions too.
 	filter       string
 	showArchived bool
+	undoArchive  string
+	undoUntil    time.Time
 
 	desk       desk
 	insp       inspector
@@ -164,6 +166,10 @@ func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
 			fn()
 			s.dirty = true
 		case <-tick.C:
+			if s.undoArchive != "" && !s.now().Before(s.undoUntil) {
+				s.undoArchive = ""
+				s.dirty = true
+			}
 			if s.dirty {
 				s.flush()
 			}

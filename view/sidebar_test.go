@@ -2,11 +2,26 @@ package view
 
 import (
 	"github.com/shqingda/versta/client"
-	"testing"
-
 	"github.com/shqingda/versta/proto"
+	"testing"
 )
 
+func TestHideProject(t *testing.T) {
+	s := NewStore("", nil, nil)
+	s.c.Phase = client.Ready
+	s.c.Settings = &proto.Settings{}
+	s.c.Sessions = []proto.Session{{ID: "a", Cwd: "/a"}, {ID: "b", Cwd: "/a"}}
+	s.c.Marks["b"] = "wait"
+	if _, err := s.hideProject("/a", true); err != nil {
+		t.Fatal(err)
+	}
+	if rows := s.sessionRows(); len(rows) != 1 || rows[0].ID != "b" || len(s.projectRows()) != 1 {
+		t.Fatal(rows)
+	}
+	if _, err := s.hideProject("/a", false); err != nil || len(s.sessionRows()) != 2 {
+		t.Fatal(err)
+	}
+}
 func TestSidebarPreference(t *testing.T) {
 	s := NewStore(t.TempDir(), nil, nil)
 	s.c.Phase = client.Ready

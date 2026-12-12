@@ -168,3 +168,16 @@
 .divider.left { left: calc(var(--left-space) - var(--sb-gap) / 2); translate: -50% 0; }
 .divider.right { right: var(--right-width); translate: 50% 0; }
 .divider:is(:hover, :active)::before { content: ""; position: absolute; inset: 0 40%; background: var(--sep); }
+
+.sidebar-menu { position: absolute; min-width: var(--size-sidebarMin); }
+.sb .list .tf { width: 100%; }
+.archive-undo {
+  position: absolute;
+  bottom: var(--size-inset);
+  left: var(--size-inset);
+  max-width: var(--size-inspector);
+  display: flex;
+  align-items: center;
+  padding-left: var(--size-inset);
+}
+.archive-undo button { color: var(--tint); flex: none; }

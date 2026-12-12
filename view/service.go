@@ -261,7 +261,7 @@ func (v *Versta) Pin(id string, pinned bool) error {
 // Archive archives or unarchives the session id.
 func (v *Versta) Archive(id string, archived bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Archived: &archived})
+		return v.s.archive(id, archived)
 	})
 }
 
@@ -347,6 +347,9 @@ func (v *Versta) RevertTurn(seq int64, path string, redo bool) error {
 func (v *Versta) FilterProject(cwd string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.filter = cwd
+		if set := v.s.c.Settings; set != nil && slices.Contains(set.HiddenProjects, cwd) {
+			return v.s.hideProject(cwd, false)
+		}
 		return nil, nil
 	})
 }

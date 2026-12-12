@@ -88,6 +88,8 @@ type AppView struct {
 	// follows, as the settings' are.
 	ReduceTransparency bool    `json:"reduceTransparency,omitempty"`
 	Glass              string  `json:"glass,omitempty"`
+	UndoArchive        string  `json:"undoArchive,omitempty"`
+	UndoLabel          string  `json:"undoLabel,omitempty"`
 	SidebarWidth       float32 `json:"sidebarWidth,omitempty"`
 	InspectorWidth     float32 `json:"inspectorWidth,omitempty"`
 	Sidebar            string  `json:"sidebar,omitempty"`
