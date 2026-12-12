@@ -75,19 +75,30 @@
 
 /* Both edges and the session move together. The panel remains mounted on exit. */
 .win { --panel-motion: var(--dur-medium) var(--ease-out); }
-.m-side, .sb {
-  transition: translate var(--panel-motion), opacity var(--panel-motion);
+.sb {
+  transition: translate var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion);
 }
 .m-side[data-leaving] { translate: 100% 0; opacity: 0; }
 @starting-style { .m-side { translate: 100% 0; opacity: 0; } }
 .sb.m-off { translate: calc(-100% - var(--sb-gap)) 0; opacity: 0; pointer-events: none; }
-.main { transition: left var(--panel-motion), right var(--panel-motion); }
+/* Keep the underlying session visible until the growing panel covers it. */
+.main {
+  transition: left var(--panel-motion), right var(--panel-motion),
+    opacity var(--panel-motion), visibility var(--panel-motion);
+}
+.m-side {
+  transition: translate var(--panel-motion), opacity var(--panel-motion),
+    width var(--panel-motion), bottom var(--panel-motion);
+}
+.main > :is(.tb, .nhero) {
+  transition: opacity var(--panel-motion), visibility var(--panel-motion);
+}
 .glass-tabs .lens { transition: translate var(--dur-medium) var(--ease-spring); }
 .insp > :is(.ftab, .ttab, .btab, .files) { transition: opacity var(--dur-quick) var(--ease-out); }
 @starting-style { .insp > :is(.ftab, .ttab, .btab, .files) { opacity: 0; } }
-:root[data-motion="reduce"] :is(.sb, .m-side, .main, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 }
 
 /* New lines in the transcript; .m-rise for the user's own message, which
@@ -122,7 +133,7 @@
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .m-fold { transition: none; } }
 
 /* The transcript makes room for an answer card in the same motion as the card. */
-.scroll { transition: padding-bottom var(--dur-spring) var(--ease-spring); }
+.scroll { transition: padding-bottom var(--dur-spring) var(--ease-spring), opacity var(--panel-motion), visibility var(--panel-motion); }
 :root[data-motion="reduce"] .scroll { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .scroll { transition: none; } }
 
@@ -148,4 +159,4 @@
 .spin { animation: spin .9s linear infinite; }
 :root[data-motion="reduce"] .spin { animation-duration: 2.4s; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .spin { animation-duration: 2.4s; } }
-.win:has(.divider:active) .main { transition: none; }
+.win:has(.divider:active) :is(.main, .m-side) { transition: none; }

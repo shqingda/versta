@@ -150,8 +150,8 @@
 .file-panes:not(:has(.fh)) .tree { width: 100%; box-shadow: none; }
 .file-panes:not(:has(.fh)) .fview { display: none; }
 .file-panes .fview { min-width: 0; }
-.win.expanded-files .main { right: 0; transition: none; }
-.win.expanded-files .main > :not(.dock) { visibility: hidden; }
+.win.expanded-files .main { right: 0; }
+.win.expanded-files .main > :not(.dock) { visibility: hidden; opacity: 0; }
 .win.expanded-files .insp {
   width: calc(100% - var(--left-space));
   bottom: var(--dock-h, 120px);

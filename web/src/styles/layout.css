@@ -165,7 +165,7 @@
 }
 .win.nosb { --left-space: 0px; }
 .win.maximized .insp { width: 100%; }
-.win.maximized .main, .win.maximized .sb { visibility: hidden; }
+.win.maximized .main, .win.maximized .sb { visibility: hidden; opacity: 0; }
 .divider {
   position: absolute;
   inset-block: 0;
