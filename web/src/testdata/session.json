@@ -74,7 +74,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
@@ -128,7 +128,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "25137be019822987868c1bbe",
+      "draftFor": "8cf4b5206b53ef81937ab326",
       "placeholder": "描述任务，@ 引用文件，/ 运行命令",
       "canSend": true,
       "busy": false,
@@ -189,9 +189,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "25137be019822987868c1bbe",
+     "id": "8cf4b5206b53ef81937ab326",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "新会话",
       "project": "calc",
       "cwd": "/work/calc",
@@ -205,7 +205,7 @@
      "op": "order",
      "coll": "sessions",
      "value": [
-      "25137be019822987868c1bbe"
+      "8cf4b5206b53ef81937ab326"
      ]
     },
     {
@@ -234,7 +234,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -271,7 +271,7 @@
        }
       ],
       "context": 0,
-      "since": 1797004961637,
+      "since": 1797005303716,
       "editor": "用 VS Code 打开"
      }
     },
@@ -280,7 +280,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "25137be019822987868c1bbe",
+      "draftFor": "8cf4b5206b53ef81937ab326",
       "placeholder": "排队一条消息，⌘⏎ 立即插入",
       "canSend": true,
       "busy": true,
@@ -343,9 +343,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "25137be019822987868c1bbe",
+     "id": "8cf4b5206b53ef81937ab326",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -399,31 +399,8 @@
        "toolCallId": "c1",
        "name": "read_file",
        "kind": "read",
-       "status": "completed",
-       "title": "读取",
-       "target": "notes.txt",
-       "content": [
-        {
-         "type": "content",
-         "text": "     1\ttodo: ship\n"
-        }
-       ]
-      }
-     }
-    },
-    {
-     "op": "upsert",
-     "coll": "items",
-     "id": "t:c2",
-     "value": {
-      "id": "t:c2",
-      "kind": "tool_call",
-      "tool": {
-       "toolCallId": "c2",
-       "name": "write_file",
-       "kind": "edit",
        "status": "in_progress",
-       "title": "写入",
+       "title": "读取",
        "target": "notes.txt",
        "content": []
       }
@@ -435,8 +412,7 @@
      "value": [
       "e1",
       "e2",
-      "t:c1",
-      "t:c2"
+      "t:c1"
      ]
     }
    ]
@@ -458,7 +434,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -495,7 +471,7 @@
        }
       ],
       "context": 0,
-      "since": 1797004961637,
+      "since": 1797005303716,
       "editor": "用 VS Code 打开"
      }
     },
@@ -504,7 +480,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "25137be019822987868c1bbe",
+      "draftFor": "8cf4b5206b53ef81937ab326",
       "placeholder": "或者直接告诉它别的做法…",
       "canSend": true,
       "busy": true,
@@ -567,9 +543,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "25137be019822987868c1bbe",
+     "id": "8cf4b5206b53ef81937ab326",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -581,26 +557,35 @@
      }
     },
     {
-     "op": "remove",
+     "op": "upsert",
      "coll": "items",
-     "id": "t:c2"
-    },
-    {
-     "op": "order",
-     "coll": "items",
-     "value": [
-      "e1",
-      "e2",
-      "t:c1"
-     ]
+     "id": "t:c1",
+     "value": {
+      "id": "t:c1",
+      "kind": "tool_call",
+      "tool": {
+       "toolCallId": "c1",
+       "name": "read_file",
+       "kind": "read",
+       "status": "completed",
+       "title": "读取",
+       "target": "notes.txt",
+       "content": [
+        {
+         "type": "content",
+         "text": "     1\ttodo: ship\n"
+        }
+       ]
+      }
+     }
     },
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "41a45ee2b4bc3836eef506d0",
+     "id": "da9d2a754a7fecf9a56c50fd",
      "value": {
-      "id": "41a45ee2b4bc3836eef506d0",
-      "sessionId": "25137be019822987868c1bbe",
+      "id": "da9d2a754a7fecf9a56c50fd",
+      "sessionId": "8cf4b5206b53ef81937ab326",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -656,7 +641,7 @@
      "op": "order",
      "coll": "permissions",
      "value": [
-      "41a45ee2b4bc3836eef506d0"
+      "da9d2a754a7fecf9a56c50fd"
      ]
     }
    ]
@@ -667,10 +652,10 @@
     {
      "op": "upsert",
      "coll": "permissions",
-     "id": "41a45ee2b4bc3836eef506d0",
+     "id": "da9d2a754a7fecf9a56c50fd",
      "value": {
-      "id": "41a45ee2b4bc3836eef506d0",
-      "sessionId": "25137be019822987868c1bbe",
+      "id": "da9d2a754a7fecf9a56c50fd",
+      "sessionId": "8cf4b5206b53ef81937ab326",
       "title": "需要你允许",
       "label": "修改文件",
       "description": "要改文件",
@@ -742,7 +727,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -779,7 +764,7 @@
        }
       ],
       "context": 0,
-      "since": 1797004961637,
+      "since": 1797005303716,
       "editor": "用 VS Code 打开"
      }
     },
@@ -788,7 +773,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "25137be019822987868c1bbe",
+      "draftFor": "8cf4b5206b53ef81937ab326",
       "placeholder": "排队一条消息，⌘⏎ 立即插入",
       "canSend": true,
       "busy": true,
@@ -851,9 +836,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "25137be019822987868c1bbe",
+     "id": "8cf4b5206b53ef81937ab326",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -923,7 +908,7 @@
     {
      "op": "remove",
      "coll": "permissions",
-     "id": "41a45ee2b4bc3836eef506d0"
+     "id": "da9d2a754a7fecf9a56c50fd"
     },
     {
      "op": "order",
@@ -1014,7 +999,7 @@
      "op": "set",
      "coll": "current",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -1059,7 +1044,7 @@
      "coll": "composer",
      "value": {
       "draft": "",
-      "draftFor": "25137be019822987868c1bbe",
+      "draftFor": "8cf4b5206b53ef81937ab326",
       "placeholder": "继续追问",
       "canSend": true,
       "busy": false,
@@ -1130,9 +1115,9 @@
     {
      "op": "upsert",
      "coll": "sessions",
-     "id": "25137be019822987868c1bbe",
+     "id": "8cf4b5206b53ef81937ab326",
      "value": {
-      "id": "25137be019822987868c1bbe",
+      "id": "8cf4b5206b53ef81937ab326",
       "title": "mark the todo done",
       "project": "calc",
       "cwd": "/work/calc",
@@ -1255,7 +1240,7 @@
       "id": "acts:2",
       "kind": "turn_actions",
       "text": "Marked it done: the note now says it shipped, and nothing else changed.",
-      "detail": "00:02",
+      "detail": "00:08",
       "turnSeq": 2
      }
     },
@@ -1284,7 +1269,7 @@
    "waiting": 0
   },
   "current": {
-   "id": "25137be019822987868c1bbe",
+   "id": "8cf4b5206b53ef81937ab326",
    "title": "mark the todo done",
    "project": "calc",
    "cwd": "/work/calc",
@@ -1325,7 +1310,7 @@
   },
   "composer": {
    "draft": "",
-   "draftFor": "25137be019822987868c1bbe",
+   "draftFor": "8cf4b5206b53ef81937ab326",
    "placeholder": "继续追问",
    "canSend": true,
    "busy": false,
@@ -1394,7 +1379,7 @@
   },
   "sessions": [
    {
-    "id": "25137be019822987868c1bbe",
+    "id": "8cf4b5206b53ef81937ab326",
     "title": "mark the todo done",
     "project": "calc",
     "cwd": "/work/calc",
@@ -1502,7 +1487,7 @@
     "id": "acts:2",
     "kind": "turn_actions",
     "text": "Marked it done: the note now says it shipped, and nothing else changed.",
-    "detail": "00:02",
+    "detail": "00:08",
     "turnSeq": 2
    }
   ],

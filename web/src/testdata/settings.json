@@ -9,7 +9,7 @@
   "reduceMotion": true
  },
  "current": {
-  "id": "077234a1cf07ce8c3607ee7f",
+  "id": "cc42dcb5fdd5aedf583c160e",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -59,7 +59,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "077234a1cf07ce8c3607ee7f",
+  "draftFor": "cc42dcb5fdd5aedf583c160e",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -118,7 +118,7 @@
  },
  "sessions": [
   {
-   "id": "077234a1cf07ce8c3607ee7f",
+   "id": "cc42dcb5fdd5aedf583c160e",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -144,6 +144,301 @@
  "automations": [],
  "settings": {
   "accounts": [],
+  "providers": [
+   {
+    "id": "openai",
+    "name": "OpenAI",
+    "logins": [
+     {
+      "id": "chatgpt",
+      "name": "用 ChatGPT 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://platform.openai.com/api-keys"
+   },
+   {
+    "id": "codex",
+    "name": "ChatGPT (Codex)",
+    "logins": [
+     {
+      "id": "codex",
+      "name": "用 ChatGPT (Codex) 登录"
+     }
+    ],
+    "device": true
+   },
+   {
+    "id": "copilot",
+    "name": "GitHub Copilot",
+    "logins": [
+     {
+      "id": "copilot",
+      "name": "用 GitHub Copilot 登录"
+     }
+    ]
+   },
+   {
+    "id": "xai",
+    "name": "xAI",
+    "logins": [
+     {
+      "id": "xai",
+      "name": "用 SuperGrok or X Premium 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://console.x.ai"
+   },
+   {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "logins": [
+     {
+      "id": "openrouter",
+      "name": "用 OpenRouter 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://openrouter.ai/keys"
+   },
+   {
+    "id": "kimi-coding",
+    "name": "Kimi For Coding",
+    "logins": [
+     {
+      "id": "kimi",
+      "name": "用 Kimi Code 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.anthropic.com/settings/keys"
+   },
+   {
+    "id": "google",
+    "name": "Google Gemini",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://aistudio.google.com/apikey"
+   },
+   {
+    "id": "opencode",
+    "name": "OpenCode Zen",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "vercel-ai-gateway",
+    "name": "Vercel AI Gateway",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://vercel.com/ai-gateway"
+   },
+   {
+    "id": "fireworks",
+    "name": "Fireworks",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://fireworks.ai/account/api-keys"
+   },
+   {
+    "id": "groq",
+    "name": "Groq",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.groq.com/keys"
+   },
+   {
+    "id": "cerebras",
+    "name": "Cerebras",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://cloud.cerebras.ai/"
+   },
+   {
+    "id": "together",
+    "name": "Together",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://api.together.xyz/settings/api-keys"
+   },
+   {
+    "id": "baseten",
+    "name": "Baseten",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://app.baseten.co/settings/api_keys"
+   },
+   {
+    "id": "huggingface",
+    "name": "Hugging Face",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://huggingface.co/settings/tokens"
+   },
+   {
+    "id": "nvidia",
+    "name": "NVIDIA",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://build.nvidia.com/explore/discover"
+   },
+   {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.deepseek.com/api_keys"
+   },
+   {
+    "id": "kimi-coding-global",
+    "name": "Kimi For Coding Global",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "moonshotai",
+    "name": "Moonshot AI (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.ai/console/api-keys"
+   },
+   {
+    "id": "moonshotai-cn",
+    "name": "Moonshot AI CN (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.cn/console/api-keys"
+   },
+   {
+    "id": "zai",
+    "name": "Z.AI (GLM Coding)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-api",
+    "name": "Z.AI Pay-as-you-go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-coding-cn",
+    "name": "Z.AI Coding CN (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "zhipuai",
+    "name": "Zhipu AI (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "qwen",
+    "name": "Qwen (Alibaba Cloud)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/?tab=playground#/api-key"
+   },
+   {
+    "id": "qwen-token-plan",
+    "name": "Qwen Token Plan",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-cn",
+    "name": "Qwen Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual",
+    "name": "Qwen Token Plan Individual",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual-cn",
+    "name": "Qwen Token Plan Individual CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "minimax",
+    "name": "MiniMax",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimax.io/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "minimax-cn",
+    "name": "MiniMax CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "xiaomi",
+    "name": "Xiaomi MiMo",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-cn",
+    "name": "Xiaomi Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-sgp",
+    "name": "Xiaomi Token Plan SGP",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-ams",
+    "name": "Xiaomi Token Plan AMS",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "ant-ling",
+    "name": "Ant Ling",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://ling.tbox.cn/"
+   }
+  ],
   "account": "",
   "model": "",
   "models": [],

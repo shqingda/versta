@@ -20,6 +20,7 @@ import (
 	"github.com/shqingda/versta/kernel/store"
 	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
 )
 
 // record writes the patches of TestSessionThroughTheView for the page's tests.
@@ -140,7 +141,7 @@ type harness struct {
 	m *mirror
 }
 
-func start(t *testing.T, dir string, script *llm.Script) *harness {
+func start(t *testing.T, dir string, script *llm.Script, opts ...func(*rpc.Server)) *harness {
 	t.Helper()
 	// Every Mac the tests run on has VS Code and nothing else.
 	hasApp = func(app string) bool { return app == "Visual Studio Code" }
@@ -156,6 +157,9 @@ func start(t *testing.T, dir string, script *llm.Script) *harness {
 	cr, cw := io.Pipe()
 	fr, fw := io.Pipe()
 	srv := &rpc.Server{Sessions: mgr}
+	for _, o := range opts {
+		o(srv)
+	}
 	done := make(chan struct{}, 2)
 	go func() { srv.Serve(ctx, cr, fw); fw.Close(); done <- struct{}{} }()
 	go func() { s.Run(ctx, cw, fr); done <- struct{}{} }()
@@ -592,4 +596,60 @@ func slicesHas(items []Item, f func(Item) bool) bool {
 		}
 	}
 	return false
+}
+
+// An account is added from the settings: a sign-in shows what the user has
+// to do and can be given up; a key adds the account at once.
+func TestAddAccount(t *testing.T) {
+	h := start(t, t.TempDir(), &llm.Script{}, func(srv *rpc.Server) {
+		srv.Login = func(ctx context.Context, q proto.Login, progress func(proto.LoginProgress)) (proto.Account, error) {
+			if q.Key != "" {
+				return proto.Account{ID: q.Provider, Name: "Anthropic", Provider: q.Provider}, nil
+			}
+			progress(proto.LoginProgress{URL: "https://auth.example.test/sign-in"})
+			<-ctx.Done()
+			return proto.Account{}, ctx.Err()
+		}
+	})
+	h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
+	if err := h.v.OpenSettings(); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the settings", func(v View) bool { return v.Settings != nil })
+	var openai, anthropic *ProviderRow
+	for i, p := range v.Settings.Providers {
+		switch p.ID {
+		case "openai":
+			openai = &v.Settings.Providers[i]
+		case "anthropic":
+			anthropic = &v.Settings.Providers[i]
+		}
+	}
+	if openai == nil || len(openai.Logins) != 1 || openai.Logins[0].ID != "chatgpt" || !openai.Key || anthropic == nil || len(anthropic.Logins) != 0 || !anthropic.Key {
+		t.Fatalf("providers %+v", v.Settings.Providers)
+	}
+	if v.Settings.Providers[0].Logins == nil || len(v.Settings.Providers[0].Logins) == 0 {
+		t.Errorf("sign-ins come first: %+v", v.Settings.Providers[0])
+	}
+
+	if err := h.v.Login("openai", "chatgpt", "", false); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the page to open", func(v View) bool { return v.Settings.SignIn != nil && v.Settings.SignIn.URL != "" })
+	if in := v.Settings.SignIn; in.Provider != "openai" || in.Name != "OpenAI" || in.URL != "https://auth.example.test/sign-in" {
+		t.Errorf("sign-in %+v", in)
+	}
+	writeView(t, "signin", v)
+	if err := h.v.CancelLogin(); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the sign-in given up", func(v View) bool { return v.Settings.SignIn == nil })
+
+	if err := h.v.Login("anthropic", "", "  sk-test  ", false); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the account", func(v View) bool { return len(v.Settings.Accounts) == 1 })
+	if a := v.Settings.Accounts[0]; a.ID != "anthropic" || a.Name != "Anthropic" {
+		t.Errorf("account %+v", a)
+	}
 }

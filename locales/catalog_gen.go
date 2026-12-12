@@ -2170,13 +2170,13 @@ func (msgs Messages) UseDeviceCode() string {
 	return Catalog.Format(msgs.locale, "useDeviceCode", nil)
 }
 
-// PasteKey says "粘贴 key"
+// PasteKey says "粘贴 API 密钥"
 // in the language the app shows.
 func PasteKey() string {
 	return i18n.Say(func(l string) string { return In(l).PasteKey() })
 }
 
-// PasteKey says "粘贴 key"
+// PasteKey says "粘贴 API 密钥"
 // in the language of msgs.
 func (msgs Messages) PasteKey() string {
 	return Catalog.Format(msgs.locale, "pasteKey", nil)
@@ -9226,13 +9226,13 @@ func (msgs Messages) AccountsHead() string {
 	return Catalog.Format(msgs.locale, "accountsHead", nil)
 }
 
-// NoAccounts says "还没有账号。在终端运行 verstad login 登录。"
+// NoAccounts says "还没有账号。"
 // in the language the app shows.
 func NoAccounts() string {
 	return i18n.Say(func(l string) string { return In(l).NoAccounts() })
 }
 
-// NoAccounts says "还没有账号。在终端运行 verstad login 登录。"
+// NoAccounts says "还没有账号。"
 // in the language of msgs.
 func (msgs Messages) NoAccounts() string {
 	return Catalog.Format(msgs.locale, "noAccounts", nil)
@@ -9740,6 +9740,138 @@ func FilesWithChanges(count int) string {
 // in the language of msgs.
 func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
+}
+
+// SignInWith says "用 {name} 登录"
+// in the language the app shows.
+func SignInWith(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SignInWith(name) })
+}
+
+// SignInWith says "用 {name} 登录"
+// in the language of msgs.
+func (msgs Messages) SignInWith(name string) string {
+	return Catalog.Format(msgs.locale, "signInWith", map[string]any{"name": name})
+}
+
+// AddAccountTitle says "添加账号"
+// in the language the app shows.
+func AddAccountTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AddAccountTitle() })
+}
+
+// AddAccountTitle says "添加账号"
+// in the language of msgs.
+func (msgs Messages) AddAccountTitle() string {
+	return Catalog.Format(msgs.locale, "addAccountTitle", nil)
+}
+
+// AddAccountNote says "订阅按你的套餐计费；API 密钥按用量计费。"
+// in the language the app shows.
+func AddAccountNote() string {
+	return i18n.Say(func(l string) string { return In(l).AddAccountNote() })
+}
+
+// AddAccountNote says "订阅按你的套餐计费；API 密钥按用量计费。"
+// in the language of msgs.
+func (msgs Messages) AddAccountNote() string {
+	return Catalog.Format(msgs.locale, "addAccountNote", nil)
+}
+
+// WithDeviceCode says "用设备码登录"
+// in the language the app shows.
+func WithDeviceCode() string {
+	return i18n.Say(func(l string) string { return In(l).WithDeviceCode() })
+}
+
+// WithDeviceCode says "用设备码登录"
+// in the language of msgs.
+func (msgs Messages) WithDeviceCode() string {
+	return Catalog.Format(msgs.locale, "withDeviceCode", nil)
+}
+
+// GetKey says "获取密钥 ›"
+// in the language the app shows.
+func GetKey() string {
+	return i18n.Say(func(l string) string { return In(l).GetKey() })
+}
+
+// GetKey says "获取密钥 ›"
+// in the language of msgs.
+func (msgs Messages) GetKey() string {
+	return Catalog.Format(msgs.locale, "getKey", nil)
+}
+
+// SignInBrowser says "在浏览器里完成登录。"
+// in the language the app shows.
+func SignInBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).SignInBrowser() })
+}
+
+// SignInBrowser says "在浏览器里完成登录。"
+// in the language of msgs.
+func (msgs Messages) SignInBrowser() string {
+	return Catalog.Format(msgs.locale, "signInBrowser", nil)
+}
+
+// OpenAgain says "再次打开"
+// in the language the app shows.
+func OpenAgain() string {
+	return i18n.Say(func(l string) string { return In(l).OpenAgain() })
+}
+
+// OpenAgain says "再次打开"
+// in the language of msgs.
+func (msgs Messages) OpenAgain() string {
+	return Catalog.Format(msgs.locale, "openAgain", nil)
+}
+
+// EnterCode says "在 {url} 输入这个代码："
+// in the language the app shows.
+func EnterCode(url string) string {
+	return i18n.Say(func(l string) string { return In(l).EnterCode(url) })
+}
+
+// EnterCode says "在 {url} 输入这个代码："
+// in the language of msgs.
+func (msgs Messages) EnterCode(url string) string {
+	return Catalog.Format(msgs.locale, "enterCode", map[string]any{"url": url})
+}
+
+// SigningIn says "正在登录 {name}…"
+// in the language the app shows.
+func SigningIn(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SigningIn(name) })
+}
+
+// SigningIn says "正在登录 {name}…"
+// in the language of msgs.
+func (msgs Messages) SigningIn(name string) string {
+	return Catalog.Format(msgs.locale, "signingIn", map[string]any{"name": name})
+}
+
+// Subscriptions says "订阅"
+// in the language the app shows.
+func Subscriptions() string {
+	return i18n.Say(func(l string) string { return In(l).Subscriptions() })
+}
+
+// Subscriptions says "订阅"
+// in the language of msgs.
+func (msgs Messages) Subscriptions() string {
+	return Catalog.Format(msgs.locale, "subscriptions", nil)
+}
+
+// ApiKeys says "API 密钥"
+// in the language the app shows.
+func ApiKeys() string {
+	return i18n.Say(func(l string) string { return In(l).ApiKeys() })
+}
+
+// ApiKeys says "API 密钥"
+// in the language of msgs.
+func (msgs Messages) ApiKeys() string {
+	return Catalog.Format(msgs.locale, "apiKeys", nil)
 }
 
 // WorktreeNote says "在新的 git 工作树里做，不动当前目录"

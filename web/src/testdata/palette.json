@@ -1,5 +1,5 @@
 {
- "rev": 12,
+ "rev": 10,
  "app": {
   "connection": "ready",
   "cwd": "/work/calc",
@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "b68b50e597447f3cb378bb7a",
+  "id": "f84a1d2a87461fecf98fec37",
   "title": "mark it done",
   "project": "calc",
   "cwd": "/work/calc",
@@ -53,7 +53,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "b68b50e597447f3cb378bb7a",
+  "draftFor": "f84a1d2a87461fecf98fec37",
   "placeholder": "继续追问",
   "canSend": true,
   "busy": false,
@@ -126,7 +126,7 @@
  },
  "sessions": [
   {
-   "id": "b68b50e597447f3cb378bb7a",
+   "id": "f84a1d2a87461fecf98fec37",
    "title": "mark it done",
    "project": "calc",
    "cwd": "/work/calc",
@@ -209,7 +209,7 @@
    "id": "acts:3",
    "kind": "turn_actions",
    "text": "Done.",
-   "detail": "00:02",
+   "detail": "00:08",
    "turnSeq": 3
   },
   {

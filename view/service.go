@@ -532,3 +532,19 @@ func (v *Versta) RetryTurn(seq int64) error {
 		return c.Retry(seq, action)
 	})
 }
+
+// Login adds an account from provider: with key when it is not "", else
+// by its sign-in method, device asking for a code to enter elsewhere. It
+// returns once the sign-in has begun; the settings' SignIn follows it.
+func (v *Versta) Login(provider, method, key string, device bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.login(provider, method, key, device) })
+}
+
+// CancelLogin gives up the sign-in under way.
+func (v *Versta) CancelLogin() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.CancelLogin() })
+}
+
+// OpenLink opens a web address in the default browser: where an API key is
+// made, or a sign-in page to open again.
+func (v *Versta) OpenLink(url string) error { return openLink(url) }

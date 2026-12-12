@@ -70,6 +70,14 @@ func openFolder(dir string) error {
 	return nil
 }
 
+// openLink opens an http(s) address in the default browser.
+func openLink(u string) error {
+	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+		return fmt.Errorf("not a web address: %q", u)
+	}
+	return exec.Command("open", u).Start()
+}
+
 // sessionMarkdown is the open session as Markdown: its title, then each
 // message, tool line and notice.
 func (s *Store) sessionMarkdown() string {

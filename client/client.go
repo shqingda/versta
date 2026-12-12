@@ -183,7 +183,9 @@ type Client struct {
 	Accounts []proto.Account
 	SignIn   *SignIn
 	Settings *proto.Settings // of new sessions, once read
-	Models   []proto.Model   // of the account last asked about
+	// settingsRev counts saves of Settings, so a late answer is not kept.
+	settingsRev int
+	Models      []proto.Model // of the account last asked about
 	// ModelsFor is the account Models are of.
 	ModelsFor string
 	Unknown   []Unknown
@@ -341,7 +343,7 @@ func (c *Client) ready(f proto.Frame) []proto.Command {
 	}
 	c.Phase, c.Err, c.Instance = Handshaking, "", f.Instance
 	return []proto.Command{c.read(proto.MethodInitialize, nil, func(json.RawMessage) []proto.Command {
-		cmds := []proto.Command{c.listAccounts(), c.read(proto.MethodSettings, nil, c.keepSettings), c.listSessions(true, true)}
+		cmds := []proto.Command{c.listAccounts(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
 		return append(cmds, c.checkUnknown()...)
 	})}
 }

@@ -7,7 +7,7 @@
   "waiting": 1
  },
  "current": {
-  "id": "c8011daf513eda9f898c67ff",
+  "id": "17ac2157275e79399082a0eb",
   "title": "pick a color",
   "project": "calc",
   "cwd": "/work/calc",
@@ -44,12 +44,12 @@
    }
   ],
   "context": 0,
-  "since": 1797004963116,
+  "since": 1797005305305,
   "editor": "用 VS Code 打开"
  },
  "composer": {
   "draft": "",
-  "draftFor": "c8011daf513eda9f898c67ff",
+  "draftFor": "17ac2157275e79399082a0eb",
   "placeholder": "或者用自己的话回答…",
   "canSend": true,
   "busy": true,
@@ -110,7 +110,7 @@
  },
  "sessions": [
   {
-   "id": "c8011daf513eda9f898c67ff",
+   "id": "17ac2157275e79399082a0eb",
    "title": "pick a color",
    "project": "calc",
    "cwd": "/work/calc",
@@ -138,8 +138,8 @@
  ],
  "permissions": [
   {
-   "id": "74113b76cc2f52dc640ccca9",
-   "sessionId": "c8011daf513eda9f898c67ff",
+   "id": "73fa638b6bedd23cdc9798b1",
+   "sessionId": "17ac2157275e79399082a0eb",
    "title": "需要你回答",
    "subject": {
     "type": "tool_call",

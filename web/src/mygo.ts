@@ -401,6 +401,22 @@ export interface ProjectRow {
   selected?: boolean;
 }
 
+/**
+ * ProviderRow is a provider an account can be added from: by signing in
+ * (Logins) or with an API key (Key).
+ */
+export interface ProviderRow {
+  id: string;
+  name: string;
+  /** Logins are its sign-ins: id the method, name "用 ChatGPT 登录". */
+  logins: Option[];
+  /** Key is its taking an API key; KeyURL is where one is made. */
+  key?: boolean;
+  keyUrl?: string;
+  /** Device is its sign-in also offering a code to enter on another device. */
+  device?: boolean;
+}
+
 /** QueuedPrompt is a prompt waiting for the turn to end. */
 export interface QueuedPrompt {
   id: string;
@@ -484,6 +500,12 @@ export interface SettingsView {
   version?: string;
   accounts: AccountRow[];
   /**
+   * Providers are what an account can be added from; SignIn is the
+   * sign-in under way.
+   */
+  providers: ProviderRow[];
+  signIn?: SignInView;
+  /**
    * Model is the default model of new sessions, of Account; Models are
    * that account's.
    */
@@ -533,6 +555,19 @@ export interface SettingsView {
   mcp: MCPRow[];
   mcpError?: string;
   skills: SkillRow[];
+}
+
+/**
+ * SignInView is a sign-in under way and what the user has to do for it:
+ * finish it in the browser at URL, or enter Code at CodeURL.
+ */
+export interface SignInView {
+  provider: string;
+  name: string;
+  url?: string;
+  code?: string;
+  codeUrl?: string;
+  err?: string;
 }
 
 /** SkillRow is a skill. */
@@ -708,6 +743,8 @@ export const Versta = {
   automationForm: bind<[string], AutomationForm>("Versta.AutomationForm", (id: string) => [id]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
+  /** CancelLogin gives up the sign-in under way. */
+  cancelLogin: bind<[], void>("Versta.CancelLogin", () => []),
   /** Checkout switches the open session's folder to branch. */
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /**
@@ -737,6 +774,12 @@ export const Versta = {
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /** LoadOlder loads the open session's earlier messages. */
   loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
+  /**
+   * Login adds an account from provider: with key when it is not "", else
+   * by its sign-in method, device asking for a code to enter elsewhere. It
+   * returns once the sign-in has begun; the settings' SignIn follows it.
+   */
+  login: bind<[string, string, string, boolean], void>("Versta.Login", (provider: string, method: string, key: string, device: boolean) => [provider, method, key, device]),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
   /**
@@ -753,6 +796,11 @@ export const Versta = {
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
   /** OpenInEditor opens the open session's folder in the preferred editor. */
   openInEditor: bind<[], void>("Versta.OpenInEditor", () => []),
+  /**
+   * OpenLink opens a web address in the default browser: where an API key is
+   * made, or a sign-in page to open again.
+   */
+  openLink: bind<[string], void>("Versta.OpenLink", (url: string) => [url]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings window and reads what it shows. */

@@ -14,6 +14,10 @@ import (
 type SettingsView struct {
 	Version  string       `json:"version,omitempty"`
 	Accounts []AccountRow `json:"accounts"`
+	// Providers are what an account can be added from; SignIn is the
+	// sign-in under way.
+	Providers []ProviderRow `json:"providers"`
+	SignIn    *SignInView   `json:"signIn,omitempty"`
 
 	// Model is the default model of new sessions, of Account; Models are
 	// that account's.
@@ -169,6 +173,7 @@ func (s *Store) settingsView() *SettingsView {
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
+		Providers: providers(), SignIn: s.signInView(),
 	}
 	var others []string
 	for _, a := range c.Accounts {

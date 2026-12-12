@@ -59,3 +59,20 @@ func TestSettingsAndLogout(t *testing.T) {
 		t.Fatalf("after signing out: %+v %+v", c.Accounts, c.Settings)
 	}
 }
+
+// An answer for settings asked before a later save does not undo the save.
+func TestLateSettingsAnswer(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	read, _ := c.ReadSettings()
+	first, _ := c.SaveSettings(proto.Settings{Mode: "ask"})
+	second, _ := c.SaveSettings(proto.Settings{Mode: "full"})
+	c.Receive(resp(read[0].ID, proto.Settings{Mode: "auto"}))
+	c.Receive(resp(first[0].ID, proto.Settings{Mode: "ask"}))
+	if c.Settings.Mode != "full" {
+		t.Fatalf("a late answer undid the save: %q", c.Settings.Mode)
+	}
+	c.Receive(resp(second[0].ID, proto.Settings{Mode: "full", Account: "codex"}))
+	if c.Settings.Account != "codex" {
+		t.Fatalf("the last save's answer was not kept: %+v", c.Settings)
+	}
+}

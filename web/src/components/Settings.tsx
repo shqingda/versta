@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
-import { Ellipsis, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Ellipsis, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type SettingsPatch, type SettingsView } from "../mygo";
+import { Versta, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
+import { usePresence } from "../motion";
 import { Row, Segmented, Select, Toggle } from "./Controls";
 
 type Pane = "accounts" | "general" | "look" | "perms" | "ext";
@@ -94,8 +95,10 @@ function Group({ head, foot, children }: { head?: string; foot?: string; childre
 }
 
 function Accounts({ s }: { s: SettingsView }) {
+  const [adding, setAdding] = useState(false);
   return (
     <>
+      <AddAccount open={adding || !!s.signIn} s={s} onClose={() => setAdding(false)} />
       <Group head={t.accountsHead()}>
         {s.accounts.length === 0 && <Row title={<span className="l2">{t.noAccounts()}</span>} />}
         {s.accounts.map((a) => (
@@ -127,6 +130,13 @@ function Accounts({ s }: { s: SettingsView }) {
             </span>
           </Row>
         ))}
+        <Row
+          title={
+            <button className="link" onClick={() => setAdding(true)}>
+              {t.addAccount()}
+            </button>
+          }
+        />
       </Group>
       <Group head={t.newSessions()}>
         <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
@@ -150,6 +160,126 @@ function Accounts({ s }: { s: SettingsView }) {
           <Toggle on={s.fallback} disabled={!s.canFallback} label={t.switchAccount()} onChange={(fallback) => save({ fallback })} />
         </Row>
       </Group>
+    </>
+  );
+}
+
+/**
+ * AddAccount is the sheet an account is added from: pick a provider, then
+ * sign in or paste a key. While a sign-in runs it says what to do in the
+ * browser, and closing it gives the sign-in up.
+ */
+function AddAccount({ open, s, onClose }: { open: boolean; s: SettingsView; onClose: () => void }) {
+  const [pick, setPick] = useState<ProviderRow | null>(null);
+  const [key, setKey] = useState("");
+  const sheet = usePresence(open ? true : null);
+  const accounts = s.accounts.length;
+  const [had, setHad] = useState(accounts);
+  // A new account closes the sheet.
+  useEffect(() => {
+    if (accounts > had && open) close();
+    setHad(accounts);
+  }, [accounts]);
+  const close = () => {
+    if (s.signIn) act(Versta.cancelLogin());
+    setPick(null);
+    setKey("");
+    onClose();
+  };
+  if (!sheet.shown) return null;
+  const subs = s.providers.filter((p) => p.logins.length > 0);
+  const keys = s.providers.filter((p) => p.logins.length === 0);
+  const list = (head: string, ps: ProviderRow[]) => (
+    <>
+      <div className="lbl">{head}</div>
+      <div className="form plist">
+        {ps.map((p) => (
+          <button key={p.id} className="fr" onClick={() => setPick(p)}>
+            <span className="t">{p.name}</span>
+            <span className="grow" />
+            <ChevronRight />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const body = s.signIn ? (
+    <div className="signin">
+      <p className="t">{t.signingIn(s.signIn.name)}</p>
+      {s.signIn.code ? (
+        <>
+          <p className="s">{t.enterCode(s.signIn.codeUrl ?? "")}</p>
+          <div className="code">{s.signIn.code}</div>
+        </>
+      ) : (
+        <p className="s">{t.signInBrowser()}</p>
+      )}
+      {s.signIn.err && <p className="s bad">{t.signInFailed(s.signIn.err)}</p>}
+      {(s.signIn.url || s.signIn.codeUrl) && (
+        <button className="cbtn sm" onClick={() => act(Versta.openLink(s.signIn?.codeUrl || s.signIn?.url || ""))}>
+          {t.openAgain()}
+        </button>
+      )}
+    </div>
+  ) : pick ? (
+    <>
+      <button className="back" onClick={() => setPick(null)}>
+        <ChevronLeft />
+        {pick.name}
+      </button>
+      {pick.logins.length > 0 && (
+        <div className="form plist">
+          {pick.logins.map((m) => (
+            <button key={m.id} className="fr" onClick={() => act(Versta.login(pick.id, m.id, "", false))}>
+              <span className="t">{m.name}</span>
+            </button>
+          ))}
+          {pick.device && (
+            <button className="fr" onClick={() => act(Versta.login(pick.id, pick.logins[0].id, "", true))}>
+              <span className="t">{t.withDeviceCode()}</span>
+            </button>
+          )}
+        </div>
+      )}
+      {pick.key && (
+        <form
+          className="keyrow"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (key.trim()) act(Versta.login(pick.id, "", key, false));
+          }}
+        >
+          <input className="tf" type="password" autoComplete="off" placeholder={t.pasteKey()} value={key} onChange={(e) => setKey(e.target.value)} />
+          <button className="cbtn pri" disabled={!key.trim()}>
+            {t.addIt()}
+          </button>
+          {pick.keyUrl && (
+            <button type="button" className="link" onClick={() => act(Versta.openLink(pick.keyUrl ?? ""))}>
+              {t.getKey()}
+            </button>
+          )}
+        </form>
+      )}
+    </>
+  ) : (
+    <>
+      <p className="note">{t.addAccountNote()}</p>
+      {list(t.subscriptions(), subs)}
+      {list(t.apiKeys(), keys)}
+    </>
+  );
+  return (
+    <>
+      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={close} />
+      <div className="sheet wide lg m-sheet addacct" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.addAccountTitle()}>
+        <h4>{t.addAccountTitle()}</h4>
+        <div className="addbody">{body}</div>
+        <div className="sbtns">
+          <button className="cbtn" onClick={close}>
+            {t.cancel()}
+          </button>
+        </div>
+      </div>
     </>
   );
 }

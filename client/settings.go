@@ -12,7 +12,7 @@ func (c *Client) ReadSettings() ([]proto.Command, error) {
 	if c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	return []proto.Command{c.read(proto.MethodSettings, nil, c.keepSettings)}, nil
+	return []proto.Command{c.read(proto.MethodSettings, nil, c.keepSettings())}, nil
 }
 
 // SaveSettings changes them; Settings shows the change at once.
@@ -20,16 +20,23 @@ func (c *Client) SaveSettings(s proto.Settings) ([]proto.Command, error) {
 	if c.Phase != Ready {
 		return nil, ErrNotReady
 	}
+	c.settingsRev++
 	c.Settings = &s
-	return []proto.Command{c.mutate(proto.MethodSetSettings, s, c.keepSettings)}, nil
+	return []proto.Command{c.mutate(proto.MethodSetSettings, s, c.keepSettings())}, nil
 }
 
-func (c *Client) keepSettings(r json.RawMessage) []proto.Command {
-	var s proto.Settings
-	if json.Unmarshal(r, &s) == nil {
-		c.Settings = &s
+// keepSettings takes the settings an answer carries, unless they were
+// saved again after it was asked for: a read or an earlier save answered
+// late would undo the newer change.
+func (c *Client) keepSettings() func(json.RawMessage) []proto.Command {
+	rev := c.settingsRev
+	return func(r json.RawMessage) []proto.Command {
+		var s proto.Settings
+		if rev == c.settingsRev && json.Unmarshal(r, &s) == nil {
+			c.Settings = &s
+		}
+		return nil
 	}
-	return nil
 }
 
 // Logout forgets an account.

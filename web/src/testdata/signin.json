@@ -1,0 +1,557 @@
+{
+ "rev": 5,
+ "app": {
+  "connection": "ready",
+  "cwd": "/work/calc",
+  "project": "calc",
+  "waiting": 0
+ },
+ "current": {
+  "id": "aaae32e26467f6144373fbcb",
+  "title": "新会话",
+  "project": "calc",
+  "cwd": "/work/calc",
+  "state": "idle",
+  "subtitle": "calc",
+  "model": "script",
+  "mode": "ask",
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "start": {
+   "starts": [
+    {
+     "id": "agents",
+     "title": "写一份项目说明",
+     "detail": "还没有 AGENTS.md，生成一份给以后的会话用"
+    }
+   ]
+  },
+  "context": 0,
+  "editor": "用 VS Code 打开"
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "aaae32e26467f6144373fbcb",
+  "placeholder": "描述任务，@ 引用文件，/ 运行命令",
+  "canSend": true,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   }
+  ],
+  "fresh": true,
+  "project": "calc"
+ },
+ "sessions": [
+  {
+   "id": "aaae32e26467f6144373fbcb",
+   "title": "新会话",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "idle",
+   "group": "recent",
+   "selected": true,
+   "ago": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "calc",
+   "cwd": "/work/calc",
+   "sessions": 1
+  }
+ ],
+ "items": [],
+ "permissions": [],
+ "inspector": null,
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": {
+  "accounts": [],
+  "providers": [
+   {
+    "id": "openai",
+    "name": "OpenAI",
+    "logins": [
+     {
+      "id": "chatgpt",
+      "name": "用 ChatGPT 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://platform.openai.com/api-keys"
+   },
+   {
+    "id": "codex",
+    "name": "ChatGPT (Codex)",
+    "logins": [
+     {
+      "id": "codex",
+      "name": "用 ChatGPT (Codex) 登录"
+     }
+    ],
+    "device": true
+   },
+   {
+    "id": "copilot",
+    "name": "GitHub Copilot",
+    "logins": [
+     {
+      "id": "copilot",
+      "name": "用 GitHub Copilot 登录"
+     }
+    ]
+   },
+   {
+    "id": "xai",
+    "name": "xAI",
+    "logins": [
+     {
+      "id": "xai",
+      "name": "用 SuperGrok or X Premium 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://console.x.ai"
+   },
+   {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "logins": [
+     {
+      "id": "openrouter",
+      "name": "用 OpenRouter 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://openrouter.ai/keys"
+   },
+   {
+    "id": "kimi-coding",
+    "name": "Kimi For Coding",
+    "logins": [
+     {
+      "id": "kimi",
+      "name": "用 Kimi Code 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.anthropic.com/settings/keys"
+   },
+   {
+    "id": "google",
+    "name": "Google Gemini",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://aistudio.google.com/apikey"
+   },
+   {
+    "id": "opencode",
+    "name": "OpenCode Zen",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "vercel-ai-gateway",
+    "name": "Vercel AI Gateway",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://vercel.com/ai-gateway"
+   },
+   {
+    "id": "fireworks",
+    "name": "Fireworks",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://fireworks.ai/account/api-keys"
+   },
+   {
+    "id": "groq",
+    "name": "Groq",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.groq.com/keys"
+   },
+   {
+    "id": "cerebras",
+    "name": "Cerebras",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://cloud.cerebras.ai/"
+   },
+   {
+    "id": "together",
+    "name": "Together",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://api.together.xyz/settings/api-keys"
+   },
+   {
+    "id": "baseten",
+    "name": "Baseten",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://app.baseten.co/settings/api_keys"
+   },
+   {
+    "id": "huggingface",
+    "name": "Hugging Face",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://huggingface.co/settings/tokens"
+   },
+   {
+    "id": "nvidia",
+    "name": "NVIDIA",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://build.nvidia.com/explore/discover"
+   },
+   {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.deepseek.com/api_keys"
+   },
+   {
+    "id": "kimi-coding-global",
+    "name": "Kimi For Coding Global",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "moonshotai",
+    "name": "Moonshot AI (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.ai/console/api-keys"
+   },
+   {
+    "id": "moonshotai-cn",
+    "name": "Moonshot AI CN (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.cn/console/api-keys"
+   },
+   {
+    "id": "zai",
+    "name": "Z.AI (GLM Coding)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-api",
+    "name": "Z.AI Pay-as-you-go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-coding-cn",
+    "name": "Z.AI Coding CN (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "zhipuai",
+    "name": "Zhipu AI (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "qwen",
+    "name": "Qwen (Alibaba Cloud)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/?tab=playground#/api-key"
+   },
+   {
+    "id": "qwen-token-plan",
+    "name": "Qwen Token Plan",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-cn",
+    "name": "Qwen Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual",
+    "name": "Qwen Token Plan Individual",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual-cn",
+    "name": "Qwen Token Plan Individual CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "minimax",
+    "name": "MiniMax",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimax.io/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "minimax-cn",
+    "name": "MiniMax CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "xiaomi",
+    "name": "Xiaomi MiMo",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-cn",
+    "name": "Xiaomi Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-sgp",
+    "name": "Xiaomi Token Plan SGP",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-ams",
+    "name": "Xiaomi Token Plan AMS",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "ant-ling",
+    "name": "Ant Ling",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://ling.tbox.cn/"
+   }
+  ],
+  "signIn": {
+   "provider": "openai",
+   "name": "OpenAI",
+   "url": "https://auth.example.test/sign-in"
+  },
+  "account": "",
+  "model": "",
+  "models": [],
+  "effort": "",
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "sub": "",
+  "light": "",
+  "roles": [
+   {
+    "id": "",
+    "name": "与默认模型相同"
+   }
+  ],
+  "fallback": false,
+  "canFallback": false,
+  "fallbackNote": "添加其他账号后才能切换。",
+  "enterSteers": false,
+  "suggestions": true,
+  "notifyWhen": "",
+  "notifyWait": true,
+  "notifyDone": true,
+  "notifyFail": true,
+  "badge": true,
+  "preventSleep": false,
+  "computerUse": false,
+  "theme": "",
+  "textSize": "",
+  "reduceMotion": false,
+  "reduceTransparency": false,
+  "glass": "",
+  "accent": "",
+  "accents": [
+   "",
+   "violet",
+   "rose",
+   "amber",
+   "green",
+   "graphite"
+  ],
+  "mode": "auto",
+  "rules": [],
+  "mcp": [],
+  "skills": [
+   {
+    "name": "brand-guidelines",
+    "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "frontend-design",
+    "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "gemini-frontend-design",
+    "description": "Design and build polished websites and web apps tailored to the brief. Use when creating or redesigning web interfaces, covering layout, color, typography, custom imagery, and motion.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "humanizer",
+    "description": "Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "modern-web-guidance",
+    "description": "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns. Trigger immediately for: modals/dialogs/popovers, tables, dark mode, anchor positioning, container queries, view transitions, scroll-driven animations, parallax/reveals, forms, validation, autofill, accessibility, custom selects, scrollbars, CWV (LCP, INP, CLS), content-visibility, fetch priority, image optimization, security, passkeys, HTML sanitization, web components, dates/timezones, built-in AI, WebAssembly, standard HTML/CSS/DOM in frameworks, etc. DO NOT trigger for: backend (SQL, ORMs, API routes), infra/scripts (CI/CD, Docker, Actions, Python/Go, Git), or tooling/trivial (Vite, tsconfig, ESLint, tests, copy/renames, 3P docs), etc.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "rederive",
+    "description": "Teaches a codebase by making the user re-derive its design decisions from first principles through Socratic questions, instead of explaining the code. Works on the user's own repo or any open source repo (local path or git URL). Use when the user runs /rederive, wants to explain a project they built with AI, is preparing to talk about a project in an interview, or wants to learn how a well-known project works.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "ste",
+    "description": "Make the agent report results to the user by the ASD-STE100 (Simplified Technical English) principles, in Chinese: key information first, one word one meaning, one fact per sentence, fixed status words, honest verification state, short sentences. Use only when the user explicitly activates it; never activate it automatically, including for task result reports. Once activated, applies to every reply in the session until the user says \"停止 ste\" or \"stop ste\". 让 Agent 按 ASD-STE100 原则用中文向用户汇报结果: 只在用户明确激活时使用, 不得自动使用, 任务结果汇报也不例外. Explicit activation: \"/ste\", \"用 STE 规范输出\", \"按 ASD-STE100 汇报\", \"简化技术中文\", \"report in STE style\".",
+    "scope": "全局",
+    "enabled": true
+   }
+  ]
+ }
+}

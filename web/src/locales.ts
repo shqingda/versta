@@ -716,7 +716,7 @@ export interface Messages {
    */
   useDeviceCode(): string;
   /**
-   * `粘贴 key`
+   * `粘贴 API 密钥`
    */
   pasteKey(): string;
   /**
@@ -3068,7 +3068,7 @@ export interface Messages {
    */
   accountsHead(): string;
   /**
-   * `还没有账号。在终端运行 verstad login 登录。`
+   * `还没有账号。`
    */
   noAccounts(): string;
   /**
@@ -3239,6 +3239,50 @@ export interface Messages {
    * `{count} 个文件有改动`
    */
   filesWithChanges(count: number): string;
+  /**
+   * `用 {name} 登录`
+   */
+  signInWith(name: string): string;
+  /**
+   * `添加账号`
+   */
+  addAccountTitle(): string;
+  /**
+   * `订阅按你的套餐计费；API 密钥按用量计费。`
+   */
+  addAccountNote(): string;
+  /**
+   * `用设备码登录`
+   */
+  withDeviceCode(): string;
+  /**
+   * `获取密钥 ›`
+   */
+  getKey(): string;
+  /**
+   * `在浏览器里完成登录。`
+   */
+  signInBrowser(): string;
+  /**
+   * `再次打开`
+   */
+  openAgain(): string;
+  /**
+   * `在 {url} 输入这个代码：`
+   */
+  enterCode(url: string): string;
+  /**
+   * `正在登录 {name}…`
+   */
+  signingIn(name: string): string;
+  /**
+   * `订阅`
+   */
+  subscriptions(): string;
+  /**
+   * `API 密钥`
+   */
+  apiKeys(): string;
   /**
    * `在新的 git 工作树里做，不动当前目录`
    */
@@ -4094,6 +4138,17 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "signInWith": ["name"],
+    "addAccountTitle": [],
+    "addAccountNote": [],
+    "withDeviceCode": [],
+    "getKey": [],
+    "signInBrowser": [],
+    "openAgain": [],
+    "enterCode": ["url"],
+    "signingIn": ["name"],
+    "subscriptions": [],
+    "apiKeys": [],
     "worktreeNote": [],
     "otherFolder": [],
     "commitMessageRequired": [],
@@ -4284,7 +4339,7 @@ const catalog = createCatalog<Messages>({
       "signInBrowserOpened": "已在浏览器打开登录页，完成后自动回来。",
       "openingBrowser": "正在打开浏览器…",
       "useDeviceCode": "浏览器打不开？用设备码",
-      "pasteKey": "粘贴 key",
+      "pasteKey": "粘贴 API 密钥",
       "keySaveFailed": "没存上：{error}",
       "keyCreateAt": "在 {url} 创建",
       "settingsGeneral": "通用",
@@ -4872,7 +4927,7 @@ const catalog = createCatalog<Messages>({
       "general": "通用",
       "permissionsPane": "权限",
       "accountsHead": "账号",
-      "noAccounts": "还没有账号。在终端运行 verstad login 登录。",
+      "noAccounts": "还没有账号。",
       "inUse": "正在使用",
       "enterKey": "回车键",
       "enterKeyNote": "按回车发送，Shift-回车换行",
@@ -4915,6 +4970,17 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "signInWith": "用 {name} 登录",
+      "addAccountTitle": "添加账号",
+      "addAccountNote": "订阅按你的套餐计费；API 密钥按用量计费。",
+      "withDeviceCode": "用设备码登录",
+      "getKey": "获取密钥 ›",
+      "signInBrowser": "在浏览器里完成登录。",
+      "openAgain": "再次打开",
+      "enterCode": "在 {url} 输入这个代码：",
+      "signingIn": "正在登录 {name}…",
+      "subscriptions": "订阅",
+      "apiKeys": "API 密钥",
       "worktreeNote": "在新的 git 工作树里做，不动当前目录",
       "otherFolder": "其他文件夹…",
       "commitMessageRequired": "先写提交说明",
@@ -5104,7 +5170,7 @@ const catalog = createCatalog<Messages>({
       "signInBrowserOpened": "The sign-in page is open in your browser. Versta continues when you’re done.",
       "openingBrowser": "Opening your browser…",
       "useDeviceCode": "Browser won’t open? Use a device code",
-      "pasteKey": "Paste key",
+      "pasteKey": "Paste an API key",
       "keySaveFailed": "Couldn’t save: {error}",
       "keyCreateAt": "Create one at {url}",
       "settingsGeneral": "General",
@@ -5692,7 +5758,7 @@ const catalog = createCatalog<Messages>({
       "general": "General",
       "permissionsPane": "Permissions",
       "accountsHead": "Accounts",
-      "noAccounts": "No accounts yet. Sign in with verstad login in a terminal.",
+      "noAccounts": "No accounts yet.",
       "inUse": "In use",
       "enterKey": "Return key",
       "enterKeyNote": "Return sends, Shift-Return adds a line",
@@ -5735,6 +5801,17 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "signInWith": "Sign in with {name}",
+      "addAccountTitle": "Add Account",
+      "addAccountNote": "A subscription uses your plan; an API key is billed by use.",
+      "withDeviceCode": "Sign in with a code",
+      "getKey": "Get a Key ›",
+      "signInBrowser": "Finish signing in in your browser.",
+      "openAgain": "Open Again",
+      "enterCode": "Enter this code at {url}:",
+      "signingIn": "Signing in to {name}…",
+      "subscriptions": "Subscriptions",
+      "apiKeys": "API Keys",
       "worktreeNote": "Work in a new git worktree, leaving this folder as it is",
       "otherFolder": "Other Folder…",
       "commitMessageRequired": "Write a commit message first",

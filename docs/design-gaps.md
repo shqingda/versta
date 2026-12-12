@@ -100,9 +100,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [ ] Appearance: "代码主题" is missing; diffs have no syntax colors yet.
 - [x] Permissions: the empty list said its note twice; it now says "还没有。"
       and the note stays under it.
-- [ ] Accounts: "添加账号…", the plan's usage bar, and effort as a 低/中/高
-      segmented control (a pop-up now). Adding an account is the next piece
-      of work.
+- [x] Accounts: "添加账号…" opens a sheet: providers (sign-ins first, then
+      API keys), a provider's sign-ins or key field, then what to do in the
+      browser (or the device code) until the account arrives; closing the
+      sheet gives the sign-in up. Checked with a fake sign-in only, never a
+      real account.
+- [ ] Accounts: effort as a 低/中/高 segmented control (a pop-up now).
 - [ ] Extensions: Agents, Hooks and 插件 tabs and the + button; MCP rows have
       no status dot or 登录 / 重试 yet.
 - [ ] The design's 快捷键 and 浏览器 panes are missing.
@@ -116,3 +119,13 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [ ] The design opens on "未提交的改动" with a commit message box above
       全部撤销; the app opens on the session's changes, and the box shows only
       when the scope is uncommitted.
+
+## Where this stands (2026-12-12)
+
+Compared: every design screen (session, collapsed, approve, question,
+filter, slash, more, palette, new, empty, auto, auto-new, all five settings
+panes). Fixed: everything marked [x] above. Still to do, in this order:
+the 快捷键 and 浏览器 settings panes (not started); Agents, Hooks and 插件
+under Extensions (the client has ReadHooks/SaveHooks and the plugin calls;
+no view yet); the inspector's 文件, 终端 and 浏览器 tabs; then the [ ] items
+above.
