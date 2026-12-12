@@ -146,7 +146,15 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 ## Where this stands (2026-12-12)
 
 Compared: every design screen (session, collapsed, approve, question,
-filter, slash, more, palette, new, empty, auto, auto-new, all five settings
-panes). Fixed: everything marked [x] above. Still to do, in this order:
-the [ ] items
-above.
+filter, slash, more, palette, new, empty, auto, auto-new, all settings
+panes). Fixed: everything marked [x] above, each checked by a Go test and
+a headless screenshot of its recorded view; nothing was tried in a real
+window. Still open, with what each needs:
+
+- one "切换权限模式…" in ⌘K: a sub-list like the models one;
+- 语言: MyGo switching locales while the app runs;
+- 代码主题 and syntax colors in diffs and the files tab: a highlighter;
+- MCP 登录 / 重试: a kernel call that signs in to or reconnects a server;
+- the window's back/forward arrows and "已是最新": a history of pages and
+  the updater's state in the view;
+- the inspector opening on "未提交的改动" with the commit box first.
