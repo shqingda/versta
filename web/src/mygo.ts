@@ -955,6 +955,9 @@ export type Tone = "" | "ok" | "bad" | "warn";
 
 /** ToolCall is a tool call, as ACP v2's tool_call_update. */
 export interface ToolCall {
+  command?: string;
+  path?: string;
+  outputKey?: number;
   toolCallId: string;
   name: string;
   kind: ToolKind;
@@ -1374,6 +1377,8 @@ export const Versta = {
   togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),
   /** ToggleSkill turns the skill name on or off. */
   toggleSkill: bind<[string, boolean], void>("Versta.ToggleSkill", (name: string, enabled: boolean) => [name, enabled]),
+  /** ToolOutput returns the original text when the view only carries a preview. */
+  toolOutput: bind<[string, number], string>("Versta.ToolOutput", (session: string, key: number) => [session, key]),
   /** TrustMCP lets the project's MCP server name run, or stops it. */
   trustMCP: bind<[string, boolean], void>("Versta.TrustMCP", (name: string, trust: boolean) => [name, trust]),
   /** Resolve the header against the current diff instead of trusting client ranges. */

@@ -394,6 +394,9 @@ const (
 
 // ToolCall is a tool call, as ACP v2's tool_call_update.
 type ToolCall struct {
+	Command    string     `json:"command,omitempty"`
+	Path       string     `json:"path,omitempty"`
+	OutputKey  *int       `json:"outputKey,omitempty"`
 	ToolCallID string     `json:"toolCallId"`
 	Name       string     `json:"name"`
 	Kind       ToolKind   `json:"kind"`

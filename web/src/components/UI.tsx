@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useImperativeHandle, type ComponentProps, type Ref } from "react";
+import { Check, CircleAlert, Copy } from "lucide-react";
+import { useState, useLayoutEffect, useRef, useImperativeHandle, type ComponentProps, type Ref } from "react";
 
 type Action = ComponentProps<"button"> & { danger?: boolean };
 
@@ -77,4 +78,23 @@ export function Sheet({ ref, wide, className, ...props }: ComponentProps<"div"> 
 export function SheetForm({ ref, wide, className, ...props }: ComponentProps<"form"> & { wide?: boolean }) {
   const node = useLayer(ref, props.hidden);
   return <form ref={node} tabIndex={-1} aria-modal className={sheetClass(wide, className)} {...props} />;
+}
+
+export function CopyButton({ title, text }: { title: string; text: string | (() => Promise<string>) }) {
+  const [result, setResult] = useState<"ok" | "error">();
+  const copy = async () => {
+    try {
+      if (typeof text === "string") await navigator.clipboard.writeText(text);
+      else {
+        // WebKit needs the write to start during the user gesture.
+        const data = text().then(value => new Blob([value], { type: "text/plain" }));
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": data })]);
+      }
+      setResult("ok");
+    } catch { setResult("error"); }
+    setTimeout(() => setResult(undefined), 1500);
+  };
+  return <IconButton title={title} aria-label={title} onClick={copy}>
+    {result === "ok" ? <Check /> : result === "error" ? <CircleAlert /> : <Copy />}
+  </IconButton>;
 }

@@ -638,6 +638,26 @@ func (v *Versta) Checkout(branch string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Checkout(branch) })
 }
 
+// ToolOutput returns the original text when the view only carries a preview.
+func (v *Versta) ToolOutput(session string, key int) (string, error) {
+	var out string
+	v.s.call(func() {
+		if session != v.s.currentID() {
+			return
+		}
+		for _, e := range v.s.c.Entries {
+			if e.Key == key && e.Role == client.Tool {
+				out = e.Output
+				return
+			}
+		}
+	})
+	if out == "" {
+		return "", errNoRequest
+	}
+	return out, nil
+}
+
 // SessionMarkdown is the open session as Markdown, for the clipboard.
 func (v *Versta) SessionMarkdown() string {
 	var md string

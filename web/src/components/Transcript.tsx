@@ -1,4 +1,4 @@
-import { Button, IconButton } from "./UI";
+import { CopyButton, Button, IconButton } from "./UI";
 import { Diff } from "./Code";
 import { createContext, useContext, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
@@ -361,6 +361,7 @@ function Tool({ tool }: { tool: ToolCall }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const live = tool.status === "in_progress" || tool.status === "pending";
+  const session = useView(s => s.current?.id);
   const body = tool.content ?? [];
   const tone = tool.resultTone === "ok" ? "ok" : tool.resultTone === "bad" ? "bad" : "";
   const toggle = () => {
@@ -370,6 +371,7 @@ function Tool({ tool }: { tool: ToolCall }) {
   };
   return (
     <div className="m-in">
+      <div className="tool-line">
       <button className={`lrow ${live ? "live" : ""}`} onClick={toggle} aria-expanded={body.length ? open : undefined}>
         {live && <span className="spin" />}
         <span className="v">{tool.title}</span>
@@ -382,6 +384,9 @@ function Tool({ tool }: { tool: ToolCall }) {
           </span>
         )}
       </button>
+      {tool.command && <CopyButton title={t.copyCommand()} text={tool.command} />}
+      {tool.path && <CopyButton title={t.copyPath()} text={tool.path} />}
+      </div>
       {live && tool.steps && tool.steps.length > 0 && <div className="steps">{tool.steps[tool.steps.length - 1]}</div>}
       {body.length > 0 && (
         <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
@@ -392,6 +397,8 @@ function Tool({ tool }: { tool: ToolCall }) {
                   <Diff key={i} diff={c.diff} />
                 ) : (
                   <div key={i} className="out">
+                    <CopyButton title={t.copyOutput()} text={tool.outputKey != null && session
+                      ? () => Versta.toolOutput(session, tool.outputKey!) : c.text ?? ""} />
                     <pre>{c.text}</pre>
                   </div>
                 ),

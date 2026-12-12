@@ -384,6 +384,14 @@ func toolCall(e *client.Entry) *ToolCall {
 		Content:    []ToolContent{},
 		Steps:      e.Steps,
 	}
+	var args struct{ Command, Path string }
+	if json.Unmarshal(e.Args, &args) == nil {
+		if e.Text == "shell" {
+			tc.Command = args.Command
+		} else {
+			tc.Path = args.Path
+		}
+	}
 	if t, ok := tools[e.Text]; ok {
 		tc.Kind = t.kind
 	}
@@ -413,6 +421,9 @@ func toolCall(e *client.Entry) *ToolCall {
 		return tc
 	}
 	out := clip(e.Output, 40)
+	if out != e.Output {
+		tc.OutputKey = &e.Key
+	}
 	switch {
 	case e.Text == "shell":
 		tc.Content = append(tc.Content, ToolContent{Type: "terminal", Text: out})

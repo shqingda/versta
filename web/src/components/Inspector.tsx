@@ -1,5 +1,5 @@
 import { useControl } from "../hooks";
-import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
+import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ToolGroup, ToolButton } from "./Tools";
@@ -182,6 +182,7 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
         <button className="mono grow ell" title={file.abs} onClick={() => act(Versta.openFileInEditor(file.path))}>
           {file.path}
         </button>
+        <CopyButton title={t.copyPath()} text={file.path} />
         <span className="add">+{file.added}</span>
         <span className="del">−{file.removed}</span>
         {scope === "uncommitted" && (
@@ -447,6 +448,7 @@ function FilesTab() {
           <>
             <div className="fh">
               <span className="mono grow ell">{tree.file.path}</span>
+              <CopyButton title={t.copyPath()} text={tree.file.path} />
               <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
                 <SquarePen />
               </IconButton>
