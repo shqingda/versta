@@ -115,8 +115,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       user wrote) and 插件 (install from a folder or git, turn off, remove)
       tabs; the + button adds an MCP server, a hook or a plugin. MCP rows
       show a status dot.
-- [ ] MCP rows have no 登录 / 重试 yet: the kernel has no call that signs in
-      to a server or reconnects one.
+- [x] MCP 重试 and 登录. A server that failed shows 重试 (the kernel's
+      mcp.retry dials it again). A remote server that answers 401 shows
+      "需要登录" and 登录: mcp.login runs the OAuth sign-in (discovery, dynamic
+      client registration, PKCE) in the default browser, with a callback on
+      127.0.0.1, and keeps the token in the keychain under "versta-mcp",
+      refreshing it as it goes. Not tried against a real provider.
 - [x] 快捷键: the keys the app answers, by part (App, composer, approvals),
       read-only for now.
 - [x] 浏览器: where downloads go (the main window's downloads follow it),
@@ -156,6 +160,5 @@ window. Still open, with what each needs:
 
 - 语言: MyGo switching locales while the app runs;
 - 代码主题 and syntax colors in diffs and the files tab: a highlighter;
-- MCP 登录 / 重试: a kernel call that signs in to or reconnects a server;
 - the window's back/forward arrows and "已是最新": a history of pages and
   the updater's state in the view;

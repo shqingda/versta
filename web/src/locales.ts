@@ -3240,6 +3240,22 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `需要登录`
+   */
+  mcpNeedsLogin(): string;
+  /**
+   * `正在浏览器里登录…`
+   */
+  mcpSigningIn(): string;
+  /**
+   * `登录`
+   */
+  mcpSignIn(): string;
+  /**
+   * `打开登录页`
+   */
+  openSignInPage(): string;
+  /**
    * `无法撤销改动：{error}`
    */
   discardFailed(error: string): string;
@@ -4462,6 +4478,10 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "mcpNeedsLogin": [],
+    "mcpSigningIn": [],
+    "mcpSignIn": [],
+    "openSignInPage": [],
     "discardFailed": ["error"],
     "messageDrafted": [],
     "createPR": [],
@@ -5375,6 +5395,10 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "mcpNeedsLogin": "需要登录",
+      "mcpSigningIn": "正在浏览器里登录…",
+      "mcpSignIn": "登录",
+      "openSignInPage": "打开登录页",
       "discardFailed": "无法撤销改动：{error}",
       "messageDrafted": "提交说明已根据改动生成，可以直接改",
       "createPR": "创建 PR",
@@ -6287,6 +6311,10 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "mcpNeedsLogin": "Needs sign-in",
+      "mcpSigningIn": "Signing in in the browser…",
+      "mcpSignIn": "Sign In",
+      "openSignInPage": "Open sign-in page",
       "discardFailed": "Couldn’t discard the changes: {error}",
       "messageDrafted": "Drafted from the changes; edit it as you like",
       "createPR": "Create Pull Request",

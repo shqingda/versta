@@ -393,6 +393,12 @@ export interface MCPRow {
   untrusted?: boolean;
   /** Failed is a server that did not connect, which may be retried. */
   failed?: boolean;
+  /**
+   * Login is a remote server waiting for the user to sign in; LoginURL
+   * is the page of a sign-in under way.
+   */
+  login?: boolean;
+  loginUrl?: string;
 }
 
 /** Op is one change of the view. */
@@ -993,6 +999,8 @@ export const Versta = {
    * returns once the sign-in has begun; the settings' SignIn follows it.
    */
   login: bind<[string, string, string, boolean], void>("Versta.Login", (provider: string, method: string, key: string, device: boolean) => [provider, method, key, device]),
+  /** LoginMCP signs in to a remote MCP server in the browser. */
+  loginMCP: bind<[string], void>("Versta.LoginMCP", (name: string) => [name]),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
   /**

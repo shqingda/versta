@@ -733,3 +733,8 @@ func (v *Versta) CommitAndPR(message string) error {
 func (v *Versta) RetryMCP(name string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RetryMCP(name) })
 }
+
+// LoginMCP signs in to a remote MCP server in the browser.
+func (v *Versta) LoginMCP(name string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.LoginMCP(name) })
+}

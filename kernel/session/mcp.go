@@ -95,7 +95,7 @@ func (m *Manager) MCPList(ctx context.Context, q proto.MCPQuery) (proto.MCPList,
 		if st.Server.Command != "" {
 			target = strings.Join(append([]string{st.Server.Command}, st.Server.Args...), " ")
 		}
-		out.Servers = append(out.Servers, proto.MCPServer{Name: st.Name, Project: st.Project, Target: target, State: st.State, Error: st.Error, Tools: st.Tools, Logs: st.Logs})
+		out.Servers = append(out.Servers, proto.MCPServer{Name: st.Name, Project: st.Project, Target: target, State: st.State, Error: st.Error, LoginURL: st.LoginURL, Tools: st.Tools, Logs: st.Logs})
 	}
 	out.Resources = m.MCP.Resources(q.Cwd)
 	out.Prompts = m.MCP.Prompts(q.Cwd)
@@ -491,6 +491,21 @@ func (m *Manager) MCPRetry(ctx context.Context, r proto.MCPRef) (proto.MCPList, 
 	}
 	if !m.MCP.Retry(r.Cwd, r.Name) {
 		return proto.MCPList{}, proto.Errorf("not_found", "no server %q", r.Name)
+	}
+	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+}
+
+// MCPLogin signs in to a remote server in the browser, then connects.
+func (m *Manager) MCPLogin(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
+	if m.MCP == nil {
+		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
+	}
+	ok, err := m.MCP.Login(r.Cwd, r.Name)
+	if !ok {
+		return proto.MCPList{}, proto.Errorf("not_found", "no server %q", r.Name)
+	}
+	if err != nil {
+		return proto.MCPList{}, proto.Errorf("bad_request", "%s", err.Error())
 	}
 	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }

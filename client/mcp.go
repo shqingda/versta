@@ -61,6 +61,12 @@ func (c *Client) SaveMCP(s proto.MCPSave) ([]proto.Command, error) {
 	return c.mcpMutate(proto.MethodMCPSave, s, s.Cwd)
 }
 
+// LoginMCP signs in to a remote MCP server in the browser.
+func (c *Client) LoginMCP(name string) ([]proto.Command, error) {
+	cwd := c.mcpCwd()
+	return c.mcpMutate(proto.MethodMCPLogin, proto.MCPRef{Cwd: cwd, Name: name}, cwd)
+}
+
 // RetryMCP connects to an MCP server again.
 func (c *Client) RetryMCP(name string) ([]proto.Command, error) {
 	cwd := c.mcpCwd()

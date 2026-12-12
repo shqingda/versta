@@ -1,5 +1,5 @@
 {
- "rev": 7,
+ "rev": 6,
  "app": {
   "connection": "ready",
   "cwd": "/work/calc",
@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "5bd64c0480720a7b3377f013",
+  "id": "96937037e3d7558cb166eb99",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -63,7 +63,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "5bd64c0480720a7b3377f013",
+  "draftFor": "96937037e3d7558cb166eb99",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -127,7 +127,7 @@
  },
  "sessions": [
   {
-   "id": "5bd64c0480720a7b3377f013",
+   "id": "96937037e3d7558cb166eb99",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

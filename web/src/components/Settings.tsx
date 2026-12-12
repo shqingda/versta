@@ -591,6 +591,16 @@ function Ext({ s }: { s: SettingsView }) {
           {s.mcp.map((m) => (
             <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
               <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>
+              {m.login && (
+                <button className="cbtn sm" onClick={() => act(Versta.loginMCP(m.name))}>
+                  {t.mcpSignIn()}
+                </button>
+              )}
+              {m.loginUrl && (
+                <button className="cbtn sm" onClick={() => act(Versta.openLink(m.loginUrl ?? ""))}>
+                  {t.openSignInPage()}
+                </button>
+              )}
               {m.failed && (
                 <button className="cbtn sm" onClick={() => act(Versta.retryMCP(m.name))}>
                   {t.retry()}

@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/modelcontextprotocol/go-sdk/auth"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -48,10 +50,12 @@ type Entry struct {
 // Status is how a server is for a folder.
 type Status struct {
 	Entry
-	State string // untrusted, connecting, ok, fail
+	State string // untrusted, connecting, ok, fail, auth (needs a sign-in)
 	Error string
-	Tools []string
-	Logs  []string
+	// LoginURL is the page of a sign-in under way.
+	LoginURL string
+	Tools    []string
+	Logs     []string
 }
 
 // connectTimeout bounds starting a server and listing its tools.
@@ -130,6 +134,10 @@ type Hub struct {
 	ExtraEntries func(cwd string) []Entry
 	// Changed is told when a server connects or fails.
 	Changed func()
+	// Tokens keeps what signing in to remote servers gave; OpenURL shows
+	// a sign-in page.
+	Tokens  TokenStore
+	OpenURL func(url string) error
 
 	mu    sync.Mutex
 	conns map[string]*conn
@@ -143,6 +151,8 @@ type conn struct {
 	prompts   []proto.MCPPrompt
 	err       error
 	logs      *logRing
+	// login is the sign-in this connection waits for, if the user asked.
+	login *login
 }
 
 type logRing struct {
@@ -214,6 +224,12 @@ func (h *Hub) entries(cwd string) ([]Entry, error) {
 
 // conn returns the connection of e, starting it the first time.
 func (h *Hub) conn(cwd string, e Entry) *conn {
+	return h.connect(cwd, e, nil)
+}
+
+// connect returns the connection of e, starting it, through the sign-in
+// l when there is one, if there is none.
+func (h *Hub) connect(cwd string, e Entry, l *login) *conn {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	k := key(cwd, e)
@@ -223,12 +239,24 @@ func (h *Hub) conn(cwd string, e Entry) *conn {
 	if h.conns == nil {
 		h.conns = map[string]*conn{}
 	}
-	c := &conn{ready: make(chan struct{}), logs: &logRing{}}
+	c := &conn{ready: make(chan struct{}), logs: &logRing{}, login: l}
 	h.conns[k] = c
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+		timeout := connectTimeout
+		if l != nil {
+			timeout += loginTimeout
+			defer l.ln.Close()
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
-		c.session, c.tools, c.resources, c.prompts, c.err = dial(ctx, cwd, e, c.logs)
+		var oh auth.OAuthHandler
+		if e.Server.URL != "" {
+			var err error
+			if oh, err = h.oauth(e, l); err != nil {
+				c.logs.add("sign-in: " + err.Error())
+			}
+		}
+		c.session, c.tools, c.resources, c.prompts, c.err = dial(ctx, cwd, e, c.logs, oh)
 		if c.err != nil {
 			c.logs.add("connect error: " + c.err.Error())
 		}
@@ -252,7 +280,7 @@ func (h *Hub) drop(cwd string, e Entry, c *conn) {
 	}
 }
 
-func dial(ctx context.Context, cwd string, e Entry, logs *logRing) (*sdk.ClientSession, []*sdk.Tool, []proto.MCPResource, []proto.MCPPrompt, error) {
+func dial(ctx context.Context, cwd string, e Entry, logs *logRing, oh auth.OAuthHandler) (*sdk.ClientSession, []*sdk.Tool, []proto.MCPResource, []proto.MCPPrompt, error) {
 	var t sdk.Transport
 	s := e.Server
 	switch {
@@ -274,7 +302,7 @@ func dial(ctx context.Context, cwd string, e Entry, logs *logRing) (*sdk.ClientS
 			headers[k] = os.ExpandEnv(v)
 		}
 		t = &sdk.StreamableClientTransport{Endpoint: os.ExpandEnv(s.URL), DisableStandaloneSSE: true,
-			HTTPClient: &http.Client{Transport: headerTransport(headers)}}
+			HTTPClient: &http.Client{Transport: headerTransport(headers)}, OAuthHandler: oh}
 	default:
 		return nil, nil, nil, nil, errors.New("neither command nor url is set")
 	}
@@ -339,6 +367,46 @@ func (h headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
+// Login connects to the remote server name for cwd again, signing in
+// through the browser; it says whether there was such a server.
+func (h *Hub) Login(cwd, name string) (bool, error) {
+	es, _ := h.entries(cwd)
+	i := slices.IndexFunc(es, func(e Entry) bool { return e.Name == name })
+	if i < 0 {
+		return false, nil
+	}
+	e := es[i]
+	if e.Server.URL == "" {
+		return true, errors.New(name + " is not a remote server")
+	}
+	h.mu.Lock()
+	c := h.conns[key(cwd, e)]
+	h.mu.Unlock()
+	if c != nil {
+		select {
+		case <-c.ready:
+		default:
+			if c.login != nil {
+				return true, nil // signing in already
+			}
+		}
+		h.drop(cwd, e, c)
+	}
+	if h.Tokens != nil {
+		h.Tokens.Delete(tokenKey(e))
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return true, err
+	}
+	l := &login{ln: ln, redirect: fmt.Sprintf("http://127.0.0.1:%d/callback", ln.Addr().(*net.TCPAddr).Port)}
+	h.connect(cwd, e, l)
+	if h.Changed != nil {
+		h.Changed()
+	}
+	return true, nil
+}
+
 // Retry forgets the connection of the server name for cwd, so that it
 // dials again; it says whether there was such a server.
 func (h *Hub) Retry(cwd, name string) bool {
@@ -379,12 +447,18 @@ func (h *Hub) Status(cwd string) ([]Status, error) {
 				st.State = "ok"
 				if c.err != nil {
 					st.State, st.Error = "fail", c.err.Error()
+					if e.Server.URL != "" && needsLogin(c.err) {
+						st.State = "auth"
+					}
 				}
 				for _, t := range c.tools {
 					st.Tools = append(st.Tools, t.Name)
 				}
 			default:
 				st.State = "connecting"
+				if c.login != nil {
+					st.LoginURL = c.login.URL()
+				}
 			}
 			st.Logs = c.logs.snapshot()
 		}

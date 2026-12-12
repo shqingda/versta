@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "ff6ad6a453c263696fbf5b44",
+  "id": "bcb278dff9d18b1280023a85",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "ff6ad6a453c263696fbf5b44",
+  "draftFor": "bcb278dff9d18b1280023a85",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "ff6ad6a453c263696fbf5b44",
+   "id": "bcb278dff9d18b1280023a85",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",

@@ -121,6 +121,10 @@ type MCPRow struct {
 	Untrusted bool `json:"untrusted,omitempty"`
 	// Failed is a server that did not connect, which may be retried.
 	Failed bool `json:"failed,omitempty"`
+	// Login is a remote server waiting for the user to sign in; LoginURL
+	// is the page of a sign-in under way.
+	Login    bool   `json:"login,omitempty"`
+	LoginURL string `json:"loginUrl,omitempty"`
 }
 
 // SkillRow is a skill.
@@ -260,8 +264,13 @@ func (s *Store) settingsView() *SettingsView {
 				r.Status, r.Tone, r.Untrusted = locales.McpUntrusted(), "warn", true
 			case "fail":
 				r.Status, r.Tone, r.Failed = locales.McpConnectFailed(firstLine(m.Error)), "bad", true
+			case "auth":
+				r.Status, r.Tone, r.Login = locales.McpNeedsLogin(), "warn", true
 			default:
 				r.Status, r.Tone = locales.McpConnecting(), "warn"
+				if m.LoginURL != "" {
+					r.Status, r.LoginURL = locales.McpSigningIn(), m.LoginURL
+				}
 			}
 			v.MCP = append(v.MCP, r)
 		}

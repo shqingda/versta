@@ -859,7 +859,10 @@ const (
 	MethodMCPSave   = "mcp.save"   // MCPSave → MCPList
 	MethodMCPRemove = "mcp.remove" // MCPRemove → MCPList
 	// MethodMCPRetry connects to a server again: MCPRef → MCPList.
-	MethodMCPRetry    = "mcp.retry"
+	MethodMCPRetry = "mcp.retry"
+	// MethodMCPLogin signs in to a remote server in the browser and
+	// connects again: MCPRef → MCPList.
+	MethodMCPLogin    = "mcp.login"
 	MethodSkillSave   = "skill.save"   // SkillSave → MCPList
 	MethodSkillToggle = "skill.toggle" // SkillToggle → MCPList
 	MethodSkillRemove = "skill.remove" // SkillRemove → MCPList
@@ -986,13 +989,15 @@ type SkillInfo struct {
 }
 
 type MCPServer struct {
-	Name    string   `json:"name"`
-	Project bool     `json:"project,omitempty"` // from the folder's .mcp.json
-	Target  string   `json:"target"`            // the command or URL
-	State   string   `json:"state"`             // untrusted, connecting, ok, fail
-	Error   string   `json:"error,omitempty"`
-	Tools   []string `json:"tools,omitempty"`
-	Logs    []string `json:"logs,omitempty"`
+	Name    string `json:"name"`
+	Project bool   `json:"project,omitempty"` // from the folder's .mcp.json
+	Target  string `json:"target"`            // the command or URL
+	State   string `json:"state"`             // untrusted, connecting, ok, fail, auth
+	Error   string `json:"error,omitempty"`
+	// LoginURL is the page of a sign-in under way, to open it again.
+	LoginURL string   `json:"loginUrl,omitempty"`
+	Tools    []string `json:"tools,omitempty"`
+	Logs     []string `json:"logs,omitempty"`
 }
 
 // MCPRef names a server of a folder.

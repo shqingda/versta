@@ -5,6 +5,7 @@ package boot
 
 import (
 	"context"
+	"github.com/shqingda/versta/kernel/mcp"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -31,6 +32,9 @@ type Options struct {
 	Demo bool
 	// OpenURL shows a sign-in page; the default browser when nil.
 	OpenURL func(u string) error
+	// MCPTokens keeps what signing in to remote MCP servers gave; with
+	// none, those sign-ins last until the app quits.
+	MCPTokens mcp.TokenStore
 }
 
 // Kernel is an assembled kernel.
@@ -98,6 +102,7 @@ func Start(ctx context.Context, o Options) (*Kernel, error) {
 	if browse == nil {
 		browse = openURL
 	}
+	m.MCP.OpenURL, m.MCP.Tokens = browse, o.MCPTokens
 	account := func(id string) proto.Account {
 		a := proto.Account{ID: id}
 		if o.Demo {
@@ -228,3 +233,18 @@ func cmpOr(a, b string) string {
 	}
 	return b
 }
+
+// KeychainTokens keeps MCP sign-ins in the keychain, under their own
+// service so that they never show as accounts.
+type KeychainTokens struct{ K *auth.Keychain }
+
+func (k KeychainTokens) Get(key string) ([]byte, error) {
+	c, err := k.K.Get(key)
+	return []byte(c.Key), err
+}
+
+func (k KeychainTokens) Set(key string, b []byte) error {
+	return k.K.Set(key, auth.Credential{Kind: auth.KindAPIKey, Key: string(b)})
+}
+
+func (k KeychainTokens) Delete(key string) error { return k.K.Delete(key) }

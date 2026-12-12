@@ -92,7 +92,7 @@ func main() {
 // ~/.versta and the keychain: a fresh data directory, one scripted account,
 // and sessions seeded in scripts/demo.sh's folders.
 func startKernel(ctx context.Context, demo string) (*boot.Kernel, error) {
-	opts := boot.Options{Creds: &auth.Keychain{}}
+	opts := boot.Options{Creds: &auth.Keychain{}, MCPTokens: boot.KeychainTokens{K: &auth.Keychain{Service: "versta-mcp"}}}
 	if demo != "" {
 		dir, err := os.MkdirTemp("", "versta-demo-")
 		if err != nil {

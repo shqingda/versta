@@ -8,7 +8,7 @@
   "page": "automations"
  },
  "current": {
-  "id": "278193922ac491e499c0c98c",
+  "id": "ad37c1bb59f79fb631511c51",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -58,7 +58,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "278193922ac491e499c0c98c",
+  "draftFor": "ad37c1bb59f79fb631511c51",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -117,7 +117,7 @@
  },
  "sessions": [
   {
-   "id": "278193922ac491e499c0c98c",
+   "id": "ad37c1bb59f79fb631511c51",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -145,7 +145,7 @@
  },
  "automations": [
   {
-   "id": "6eeeceb9ba28e96b8737827f",
+   "id": "7333767df6f5df4fd4cadbb3",
    "time": "17:00",
    "name": "每日巡检",
    "meta": "每周五 · calc · 自动",

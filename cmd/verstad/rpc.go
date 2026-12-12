@@ -19,7 +19,7 @@ func serveRPC(ctx context.Context, creds auth.Store, args []string) error {
 	script := fs.String("script", "", "replay model turns from a JSON `file` instead of calling providers (for tests)")
 	fs.Parse(args)
 
-	o := boot.Options{DB: *db, Creds: creds}
+	o := boot.Options{DB: *db, Creds: creds, MCPTokens: boot.KeychainTokens{K: &auth.Keychain{Service: "versta-mcp"}}}
 	if *script != "" {
 		b, err := os.ReadFile(*script)
 		if err != nil {

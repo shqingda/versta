@@ -9742,6 +9742,54 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// McpNeedsLogin says "需要登录"
+// in the language the app shows.
+func McpNeedsLogin() string {
+	return i18n.Say(func(l string) string { return In(l).McpNeedsLogin() })
+}
+
+// McpNeedsLogin says "需要登录"
+// in the language of msgs.
+func (msgs Messages) McpNeedsLogin() string {
+	return Catalog.Format(msgs.locale, "mcpNeedsLogin", nil)
+}
+
+// McpSigningIn says "正在浏览器里登录…"
+// in the language the app shows.
+func McpSigningIn() string {
+	return i18n.Say(func(l string) string { return In(l).McpSigningIn() })
+}
+
+// McpSigningIn says "正在浏览器里登录…"
+// in the language of msgs.
+func (msgs Messages) McpSigningIn() string {
+	return Catalog.Format(msgs.locale, "mcpSigningIn", nil)
+}
+
+// McpSignIn says "登录"
+// in the language the app shows.
+func McpSignIn() string {
+	return i18n.Say(func(l string) string { return In(l).McpSignIn() })
+}
+
+// McpSignIn says "登录"
+// in the language of msgs.
+func (msgs Messages) McpSignIn() string {
+	return Catalog.Format(msgs.locale, "mcpSignIn", nil)
+}
+
+// OpenSignInPage says "打开登录页"
+// in the language the app shows.
+func OpenSignInPage() string {
+	return i18n.Say(func(l string) string { return In(l).OpenSignInPage() })
+}
+
+// OpenSignInPage says "打开登录页"
+// in the language of msgs.
+func (msgs Messages) OpenSignInPage() string {
+	return Catalog.Format(msgs.locale, "openSignInPage", nil)
+}
+
 // DiscardFailed says "无法撤销改动：{error}"
 // in the language the app shows.
 func DiscardFailed(error string) string {

@@ -1143,6 +1143,10 @@
       }
     }
   },
+  "mcpNeedsLogin": "需要登录",
+  "mcpSigningIn": "正在浏览器里登录…",
+  "mcpSignIn": "登录",
+  "openSignInPage": "打开登录页",
   "discardFailed": "无法撤销改动：{error}",
   "messageDrafted": "提交说明已根据改动生成，可以直接改",
   "createPR": "创建 PR",
