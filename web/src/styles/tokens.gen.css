@@ -79,6 +79,7 @@
   --size-glass-button: 36px;
   --size-inset: 8px;
   --size-inspector: 430px;
+  --size-inspectorMin: 356px;
   --size-menu-item: 34px;
   --size-palette: 600px;
   --size-row: 30px;
@@ -86,9 +87,12 @@
   --size-row-sm: 26px;
   --size-segment: 28px;
   --size-segment-sm: 24px;
+  --size-sessionMin: 414px;
   --size-settings: 640px;
   --size-sheet: 560px;
   --size-sidebar: 256px;
+  --size-sidebarMax: 480px;
+  --size-sidebarMin: 206px;
   --size-tool-padding: 12px;
   --size-toolbar: 60px;
   --size-transcript: 680px;

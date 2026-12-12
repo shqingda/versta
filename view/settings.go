@@ -153,31 +153,33 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
-	Account            *string `json:"account,omitempty"`
-	Model              *string `json:"model,omitempty"`
-	Effort             *string `json:"effort,omitempty"`
-	Sub                *string `json:"sub,omitempty"`
-	Light              *string `json:"light,omitempty"`
-	Fallback           *bool   `json:"fallback,omitempty"`
-	EnterSteers        *bool   `json:"enterSteers,omitempty"`
-	Suggestions        *bool   `json:"suggestions,omitempty"`
-	NotifyWhen         *string `json:"notifyWhen,omitempty"`
-	NotifyWait         *bool   `json:"notifyWait,omitempty"`
-	NotifyDone         *bool   `json:"notifyDone,omitempty"`
-	NotifyFail         *bool   `json:"notifyFail,omitempty"`
-	Badge              *bool   `json:"badge,omitempty"`
-	PreventSleep       *bool   `json:"preventSleep,omitempty"`
-	Theme              *string `json:"theme,omitempty"`
-	TextSize           *string `json:"textSize,omitempty"`
-	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
-	ReduceTransparency *bool   `json:"reduceTransparency,omitempty"`
-	ReturnKey          *string `json:"returnKey,omitempty"`
-	CodeTheme          *string `json:"codeTheme,omitempty"`
-	Language           *string `json:"language,omitempty"`
-	Glass              *string `json:"glass,omitempty"`
-	Sidebar            *string `json:"sidebar,omitempty"`
-	Accent             *string `json:"accent,omitempty"`
-	Mode               *string `json:"mode,omitempty"`
+	Account            *string  `json:"account,omitempty"`
+	Model              *string  `json:"model,omitempty"`
+	Effort             *string  `json:"effort,omitempty"`
+	Sub                *string  `json:"sub,omitempty"`
+	Light              *string  `json:"light,omitempty"`
+	Fallback           *bool    `json:"fallback,omitempty"`
+	EnterSteers        *bool    `json:"enterSteers,omitempty"`
+	Suggestions        *bool    `json:"suggestions,omitempty"`
+	NotifyWhen         *string  `json:"notifyWhen,omitempty"`
+	NotifyWait         *bool    `json:"notifyWait,omitempty"`
+	NotifyDone         *bool    `json:"notifyDone,omitempty"`
+	NotifyFail         *bool    `json:"notifyFail,omitempty"`
+	Badge              *bool    `json:"badge,omitempty"`
+	PreventSleep       *bool    `json:"preventSleep,omitempty"`
+	Theme              *string  `json:"theme,omitempty"`
+	TextSize           *string  `json:"textSize,omitempty"`
+	ReduceMotion       *bool    `json:"reduceMotion,omitempty"`
+	ReduceTransparency *bool    `json:"reduceTransparency,omitempty"`
+	ReturnKey          *string  `json:"returnKey,omitempty"`
+	CodeTheme          *string  `json:"codeTheme,omitempty"`
+	Language           *string  `json:"language,omitempty"`
+	Glass              *string  `json:"glass,omitempty"`
+	SidebarWidth       *float32 `json:"sidebarWidth,omitempty"`
+	InspectorWidth     *float32 `json:"inspectorWidth,omitempty"`
+	Sidebar            *string  `json:"sidebar,omitempty"`
+	Accent             *string  `json:"accent,omitempty"`
+	Mode               *string  `json:"mode,omitempty"`
 	// RemoveRule takes the rule of that index away.
 	RemoveRule *int `json:"removeRule,omitempty"`
 }
@@ -470,6 +472,12 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	if p.ReturnKey != nil && (*p.ReturnKey == "" || *p.ReturnKey == "newline") {
 		set.ReturnKey = *p.ReturnKey
+	}
+	if p.SidebarWidth != nil {
+		set.SidebarWidth = max(0, min(480, *p.SidebarWidth))
+	}
+	if p.InspectorWidth != nil {
+		set.InspectorWidth = max(0, min(2000, *p.InspectorWidth))
 	}
 	if p.Sidebar != nil && (*p.Sidebar == "" || *p.Sidebar == "flush") {
 		set.Sidebar = *p.Sidebar

@@ -2,7 +2,7 @@ import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button } from "./components/UI";
 import { ToolButton, ToolGroup } from "./components/Tools";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
@@ -38,13 +38,27 @@ function useEver(flag: boolean | undefined): boolean {
  * look: whether the sidebar shows.
  */
 export function App() {
-  const [sidebar, setSidebar] = useState(true);
+  const [visible, setSidebar] = useState(true);
+  const left = useView(s => s.app.sidebarWidth);
+  const right = useView(s => s.app.inspectorWidth);
+  const full = useView(s => s.inspector?.maximized);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(".win")!;
+    const observer = new ResizeObserver(([entry]) => {
+      const css = getComputedStyle(el);
+      const min = (name: string) => parseFloat(css.getPropertyValue("--size-" + name));
+      setNarrow(entry!.contentRect.width < min("sidebarMin") + min("sessionMin") + min("inspectorMin") + 2 * min("inset"));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const rewind = useView(s => s.current?.rewind);
   const sessionId = useView(s => s.current?.id);
   const login = useView((s) => s.app.loginEntry);
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (!login) setAdding(false); }, [login]);
-  const toggle = () => setSidebar((v) => !v);
+
 
   useControl("close-window", () => act(Versta.closeWindow()));
   useEffect(() => {
@@ -68,11 +82,19 @@ export function App() {
   const inspector = useView((s) => !!s.inspector);
   const palette = useView((s) => !!s.palette);
   const page = useView((s) => s.app?.page ?? "");
+  const sidebar = visible && !(inspector && narrow);
+  const toggle = () => {
+    if (narrow && inspector) act(Versta.showInspector(false, ""));
+    setSidebar(!sidebar);
+  };
   const loadInspector = useEver(inspector);
   const loadPalette = useEver(palette);
 
   return (
-    <div className={`win ${sidebar ? "" : "nosb"}`}>
+    <div className={`win ${sidebar ? "" : "nosb"} ${full ? "maximized" : ""}`}
+      style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
+      {sidebar && !full && <Divider side="left" />}
+      {inspector && !full && <Divider side="right" />}
       <Sidebar open={sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
         {page === "automations" ? (
@@ -250,4 +272,29 @@ function Elapsed({ since }: { since: number }) {
   const m = Math.floor(s / 60);
   const clock = m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`;
   return <span className="tnum"> · {clock}</span>;
+}
+
+function Divider({ side }: { side: "left" | "right" }) {
+  const left = side === "left";
+  const prop = left ? "--left-preview" : "--right-preview";
+  const save = (width: number) => act(Versta.updateSettings(left ? {sidebarWidth: width} : {inspectorWidth: width}));
+  return <div className={`divider ${side}`} onDoubleClick={() => save(0)} onPointerDown={e => {
+    if (e.button !== 0) return;
+    const handle = e.currentTarget;
+    const win = handle.parentElement!;
+    const panel = win.querySelector<HTMLElement>(left ? ".sb" : ".insp")!;
+    const start = e.clientX;
+    const width = panel.offsetWidth;
+    const scale = win.offsetWidth / win.getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    handle.onpointermove = ev => {
+      win.style.setProperty(prop, width + (ev.clientX - start) * scale * (left ? 1 : -1) + "px");
+    };
+    handle.onlostpointercapture = ev => {
+      handle.onpointermove = handle.onlostpointercapture = null;
+      const next = panel.offsetWidth;
+      win.style.removeProperty(prop);
+      if (ev.type === "lostpointercapture" && next !== width) save(next);
+    };
+  }} />;
 }

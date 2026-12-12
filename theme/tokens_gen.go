@@ -146,6 +146,7 @@ const (
 	SizeGlassButton  = 36
 	SizeInset        = 8
 	SizeInspector    = 430
+	SizeInspectorMin = 356
 	SizeMenuItem     = 34
 	SizePalette      = 600
 	SizeRow          = 30
@@ -153,9 +154,12 @@ const (
 	SizeRowSm        = 26
 	SizeSegment      = 28
 	SizeSegmentSm    = 24
+	SizeSessionMin   = 414
 	SizeSettings     = 640
 	SizeSheet        = 560
 	SizeSidebar      = 256
+	SizeSidebarMax   = 480
+	SizeSidebarMin   = 206
 	SizeToolPadding  = 12
 	SizeToolbar      = 60
 	SizeTranscript   = 680

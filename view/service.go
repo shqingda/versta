@@ -366,6 +366,13 @@ func (v *Versta) ShowInspector(open bool, scope string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.showInspector(open, scope) })
 }
 
+func (v *Versta) MaximizeInspector(full bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.maximized = full && v.s.insp.open
+		return nil, nil
+	})
+}
+
 // RevertFile takes back what the turn seq did to the file path (absolute),
 // or puts it back with redo.
 func (v *Versta) RevertFile(seq int64, path string, redo bool) error {

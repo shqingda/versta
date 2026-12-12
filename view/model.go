@@ -86,9 +86,11 @@ type AppView struct {
 	ReduceMotion bool   `json:"reduceMotion,omitempty"`
 	// ReduceTransparency, Glass and Accent are the look every window
 	// follows, as the settings' are.
-	ReduceTransparency bool   `json:"reduceTransparency,omitempty"`
-	Glass              string `json:"glass,omitempty"`
-	Sidebar            string `json:"sidebar,omitempty"`
+	ReduceTransparency bool    `json:"reduceTransparency,omitempty"`
+	Glass              string  `json:"glass,omitempty"`
+	SidebarWidth       float32 `json:"sidebarWidth,omitempty"`
+	InspectorWidth     float32 `json:"inspectorWidth,omitempty"`
+	Sidebar            string  `json:"sidebar,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
 	ReturnKey string `json:"returnKey,omitempty"`

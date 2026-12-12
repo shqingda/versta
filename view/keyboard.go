@@ -40,7 +40,7 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		case s.page == PageAutomations:
 			s.page = PageSession
 		case s.insp.open:
-			s.insp.open = false
+			s.insp.open, s.insp.maximized = false, false
 		default:
 			s.requestControl("close-window")
 		}

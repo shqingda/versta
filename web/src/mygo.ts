@@ -70,6 +70,8 @@ export interface AppView {
    */
   reduceTransparency?: boolean;
   glass?: string;
+  sidebarWidth?: number;
+  inspectorWidth?: number;
   sidebar?: string;
   /**
    * ReturnKey is what Return does in the composer: "" sends, "newline"
@@ -399,6 +401,7 @@ export interface Hunk {
  * Its files are the collection "changes".
  */
 export interface InspectorView {
+  maximized?: boolean;
   remarks?: Remark[];
   base?: string;
   scope: string;
@@ -723,6 +726,8 @@ export interface SettingsPatch {
   codeTheme?: string;
   language?: string;
   glass?: string;
+  sidebarWidth?: number;
+  inspectorWidth?: number;
   sidebar?: string;
   accent?: string;
   mode?: string;
@@ -1166,6 +1171,7 @@ export const Versta = {
   loginMCP: bind<[string], void>("Versta.LoginMCP", (name: string) => [name]),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
+  maximizeInspector: bind<[boolean], void>("Versta.MaximizeInspector", (full: boolean) => [full]),
   /**
    * MoveNewSession moves the open session, while it has nothing in it, to
    * the folder cwd; otherwise it starts a session there.

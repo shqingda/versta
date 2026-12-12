@@ -2,7 +2,8 @@ import { useControl } from "../hooks";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
+import { ToolGroup, ToolButton } from "./Tools";
+import { Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
 import { useDismiss, useView } from "../hooks";
@@ -15,8 +16,7 @@ const TerminalTab = part(() => import("./Terminal").then(m => m.TerminalTab), Fo
 
 /**
  * Inspector is the panel beside the session: the changes of the session's
- * turns, or what the folder has not committed, file by file. It slides in
- * from the right edge. Go reads the files and their diffs; the page only
+ * turns, or what the folder has not committed, file by file.  Go reads the files and their diffs; the page only
  * picks how a diff is laid out.
  */
 export function Inspector() {
@@ -24,7 +24,7 @@ export function Inspector() {
   const panel = usePresence(insp);
   if (!panel.shown) return null;
   return (
-    <aside className="insp m-side" ref={panel.ref} hidden={panel.hidden}>
+    <aside className="insp" ref={panel.ref} hidden={panel.hidden}>
       <Body />
     </aside>
   );
@@ -43,6 +43,12 @@ function Body() {
             </button>
           ))}
         </span>
+        <ToolGroup>
+          <ToolButton title={insp.maximized ? t.restorePane() : t.maximizePane()} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
+            {insp.maximized ? <Minimize2 /> : <Maximize2 />}
+          </ToolButton>
+          {insp.maximized && <ToolButton title={t.close()} onClick={() => act(Versta.showInspector(false, ""))}><X /></ToolButton>}
+        </ToolGroup>
       </div>
       {insp.tab === "files" ? <FilesTab /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
     </>

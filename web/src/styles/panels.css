@@ -1,19 +1,19 @@
 /* The inspector, ⌘K, the / menu, the ⋯ menu and sheets, from the design. */
 
-.main.with-insp { right: var(--size-inspector); }
+.main.with-insp { right: var(--right-width); }
 .insp {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: var(--size-inspector);
+  width: var(--right-width);
   display: flex;
   flex-direction: column;
   background: var(--bg2);
   box-shadow: inset .5px 0 0 var(--sep);
   z-index: 5;
 }
-.insp .itb { height: var(--bar); display: flex; align-items: center; justify-content: center; flex: none; --app-region: drag; }
+.insp .itb { height: var(--bar); display: flex; align-items: center; justify-content: center; gap: var(--size-inset); flex: none; --app-region: drag; }
 .insp .itb .seg { height: calc(var(--size-glass-button) / var(--zoom, 1)); align-items: center; }
 .insp .itb button, .insp .itb .seg { --app-region: no-drag; }
 .seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); gap: 2px; }

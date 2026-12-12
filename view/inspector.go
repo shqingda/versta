@@ -26,8 +26,9 @@ const maxInspectorDiffs = 40
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
 type InspectorView struct {
-	Remarks []Remark `json:"remarks,omitempty"`
-	Base    string   `json:"base,omitempty"`
+	Maximized bool     `json:"maximized,omitempty"`
+	Remarks   []Remark `json:"remarks,omitempty"`
+	Base      string   `json:"base,omitempty"`
 
 	Scope   string `json:"scope"`
 	Loading bool   `json:"loading,omitempty"`
@@ -81,9 +82,10 @@ func (f ChangedFile) key() string { return f.ID }
 
 // inspector is the inspector's state in the store.
 type inspector struct {
-	open  bool
-	scope string
-	asked map[string]bool // diffs requested
+	maximized bool
+	open      bool
+	scope     string
+	asked     map[string]bool // diffs requested
 
 	tab    string
 	opened map[string]bool // folders open in the tree
@@ -101,7 +103,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		return nil, files
 	}
 	c := s.c
-	v := &InspectorView{Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	v := &InspectorView{Maximized: s.insp.maximized, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
 	if c.Workspace.Ahead > 0 {
 		v.Ahead = locales.AheadCommits(c.Workspace.Ahead)
 	}
@@ -284,6 +286,9 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 		scope = ScopeSession
 	}
 	reopen := open && (!s.insp.open || s.insp.scope != scope)
+	if !open || !s.insp.open {
+		s.insp.maximized = false
+	}
 	s.insp.open, s.insp.scope = open, scope
 	if !reopen {
 		return nil, nil
