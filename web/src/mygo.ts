@@ -675,7 +675,6 @@ export interface SettingsPatch {
   notifyFail?: boolean;
   badge?: boolean;
   preventSleep?: boolean;
-  computerUse?: boolean;
   theme?: string;
   textSize?: string;
   reduceMotion?: boolean;
@@ -747,7 +746,6 @@ export interface SettingsView {
   notifyFail: boolean;
   badge: boolean;
   preventSleep: boolean;
-  computerUse: boolean;
   theme: string;
   textSize: string;
   reduceMotion: boolean;

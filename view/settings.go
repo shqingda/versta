@@ -54,7 +54,6 @@ type SettingsView struct {
 	NotifyFail   bool   `json:"notifyFail"`
 	Badge        bool   `json:"badge"`
 	PreventSleep bool   `json:"preventSleep"`
-	ComputerUse  bool   `json:"computerUse"`
 
 	Theme              string `json:"theme"`
 	TextSize           string `json:"textSize"`
@@ -165,7 +164,6 @@ type SettingsPatch struct {
 	NotifyFail         *bool   `json:"notifyFail,omitempty"`
 	Badge              *bool   `json:"badge,omitempty"`
 	PreventSleep       *bool   `json:"preventSleep,omitempty"`
-	ComputerUse        *bool   `json:"computerUse,omitempty"`
 	Theme              *string `json:"theme,omitempty"`
 	TextSize           *string `json:"textSize,omitempty"`
 	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
@@ -214,8 +212,8 @@ func (s *Store) settingsView() *SettingsView {
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
 		NotifyWhen: set.NotifyWhen, NotifyWait: !slices.Contains(set.Quiet, "wait"), NotifyDone: !slices.Contains(set.Quiet, "done"),
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
-		PreventSleep: set.PreventSleep, ComputerUse: set.ComputerUse,
-		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
+		PreventSleep: set.PreventSleep,
+		Theme:        set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
@@ -453,7 +451,6 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	quiet("fail", p.NotifyFail)
 	quiet("badge", p.Badge)
 	flag(&set.PreventSleep, p.PreventSleep)
-	flag(&set.ComputerUse, p.ComputerUse)
 	str(&set.Theme, p.Theme)
 	str(&set.TextSize, p.TextSize)
 	flag(&set.ReduceMotion, p.ReduceMotion)

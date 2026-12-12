@@ -410,9 +410,6 @@ function General({ s }: { s: SettingsView }) {
         <Row title={t.preventSleep()} sub={t.sleepNote()}>
           <Toggle on={s.preventSleep} label={t.preventSleep()} onChange={(preventSleep) => save({ preventSleep })} />
         </Row>
-        <Row title={t.computerUseToggle()} sub={t.computerUseNote()}>
-          <Toggle on={s.computerUse} label={t.computerUse()} onChange={(computerUse) => save({ computerUse })} />
-        </Row>
       </Group>
     </>
   );

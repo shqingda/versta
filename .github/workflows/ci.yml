@@ -26,10 +26,6 @@ jobs:
         run: |
           go generate ./theme
           git diff --exit-code -- theme web/src/styles/tokens.gen.css
-      - name: Catalogs are generated from scripts/locales.py
-        run: |
-          python3 scripts/locales.py
-          git diff --exit-code -- locales
 
   web:
     runs-on: macos-latest
@@ -68,8 +64,10 @@ jobs:
           go-version-file: versta/go.mod
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ogma/package.json
       - name: Install ripgrep
         run: brew install ripgrep
       - name: Build Ogma

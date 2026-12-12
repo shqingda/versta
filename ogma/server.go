@@ -1097,7 +1097,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, end)
 			endedCleanly := !end.Stopped && end.Error == ""
 			s.drainNextQueued(ls, endedCleanly)
-			if endedCleanly {
+			if set, err := s.host.Settings(ctx); endedCleanly && err == nil && !set.NoSuggestions {
 				go s.fetchSuggestion(verstaID, ogmaID)
 			}
 			return nil
