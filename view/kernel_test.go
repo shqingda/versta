@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -852,4 +853,32 @@ func rowNames(rows []FileRow) string {
 		out = append(out, n)
 	}
 	return strings.Join(out, " ")
+}
+
+// ⌘K switches to the models, and opens the terminal.
+func TestPaletteModelAndTerminal(t *testing.T) {
+	h := start(t, t.TempDir(), &llm.Script{})
+	h.until("a session", func(v View) bool { return v.App.Connection == ConnReady && v.Current != nil })
+	if err := h.v.ShowPalette(true); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the palette", func(v View) bool { return v.Palette != nil })
+	if !slices.ContainsFunc(v.Palette.Rows, func(r PaletteRow) bool { return r.ID == "c:model" }) || !slices.ContainsFunc(v.Palette.Rows, func(r PaletteRow) bool { return r.ID == "c:terminal" }) {
+		t.Fatalf("rows %+v", v.Palette.Rows)
+	}
+	if err := h.v.RunPalette("c:model"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the models", func(v View) bool { return v.Palette != nil && v.Palette.Mode == "models" })
+	for _, r := range v.Palette.Rows {
+		if !strings.HasPrefix(r.ID, "m:") {
+			t.Errorf("row %+v", r)
+		}
+	}
+	if err := h.v.RunPalette("c:terminal"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the terminal", func(v View) bool {
+		return v.Palette == nil && v.Inspector != nil && v.Inspector.Tab == TabTerminal
+	})
 }

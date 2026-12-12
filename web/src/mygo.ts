@@ -405,13 +405,16 @@ export interface Option {
  * it when it changes: "会话", "消息", "命令".
  */
 export interface PaletteRow {
-  /** ID is what RunPalette takes: "s:<session>" or "c:<command>". */
+  /**
+   * ID is what RunPalette takes: "s:<session>", "c:<command>" or
+   * "m:<model>".
+   */
   id: string;
   section: string;
   /**
    * Icon names the row's icon for the page: "next", "session",
    * "message", or a command's ("new", "panel", "shield", "fork",
-   * "sparkles", "archive", "folder").
+   * "sparkles", "archive", "folder", "cpu", "terminal").
    */
   icon: string;
   title: string;
@@ -425,6 +428,8 @@ export interface PaletteRow {
  * nil when it is shut.
  */
 export interface PaletteView {
+  /** Mode is "" for everything, "models" for the models to switch to. */
+  mode?: string;
   query: string;
   rows: PaletteRow[];
 }

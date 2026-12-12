@@ -3240,6 +3240,18 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `打开终端面板`
+   */
+  openTerminalPanel(): string;
+  /**
+   * `模型`
+   */
+  paletteModels(): string;
+  /**
+   * `选择模型`
+   */
+  paletteModelsPlaceholder(): string;
+  /**
    * `{count} 秒`
    */
   stepSeconds(count: number): string;
@@ -4382,6 +4394,9 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "openTerminalPanel": [],
+    "paletteModels": [],
+    "paletteModelsPlaceholder": [],
     "stepSeconds": ["count"],
     "tabFiles": [],
     "tabTerminal": [],
@@ -5275,6 +5290,9 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "openTerminalPanel": "打开终端面板",
+      "paletteModels": "模型",
+      "paletteModelsPlaceholder": "选择模型",
       "stepSeconds": "{count} 秒",
       "tabFiles": "文件",
       "tabTerminal": "终端",
@@ -6167,6 +6185,9 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "openTerminalPanel": "Open Terminal Panel",
+      "paletteModels": "Models",
+      "paletteModelsPlaceholder": "Choose a model",
       "stepSeconds": "{count, plural, one {# s} other {# s}}",
       "tabFiles": "Files",
       "tabTerminal": "Terminal",

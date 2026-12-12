@@ -9742,6 +9742,42 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// OpenTerminalPanel says "打开终端面板"
+// in the language the app shows.
+func OpenTerminalPanel() string {
+	return i18n.Say(func(l string) string { return In(l).OpenTerminalPanel() })
+}
+
+// OpenTerminalPanel says "打开终端面板"
+// in the language of msgs.
+func (msgs Messages) OpenTerminalPanel() string {
+	return Catalog.Format(msgs.locale, "openTerminalPanel", nil)
+}
+
+// PaletteModels says "模型"
+// in the language the app shows.
+func PaletteModels() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteModels() })
+}
+
+// PaletteModels says "模型"
+// in the language of msgs.
+func (msgs Messages) PaletteModels() string {
+	return Catalog.Format(msgs.locale, "paletteModels", nil)
+}
+
+// PaletteModelsPlaceholder says "选择模型"
+// in the language the app shows.
+func PaletteModelsPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteModelsPlaceholder() })
+}
+
+// PaletteModelsPlaceholder says "选择模型"
+// in the language of msgs.
+func (msgs Messages) PaletteModelsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "paletteModelsPlaceholder", nil)
+}
+
 // StepSeconds says "{count} 秒"
 // in the language the app shows.
 func StepSeconds(count int) string {

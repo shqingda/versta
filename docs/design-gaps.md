@@ -68,9 +68,10 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [x] ⌘K. Placeholder "搜索会话，或输入命令" (was "搜索会话、操作和消息"); each
       command has its own icon (all had a terminal); the scrim is a third as
       dark, as the design's `.06`.
-- [ ] ⌘K's design lists "切换模型…" and "打开终端面板"; the app has neither (the
-      terminal tab is part of the inspector work). The app lists three
-      permission modes where the design has one "切换权限模式…".
+- [x] ⌘K has "切换模型…" (the palette then lists the session's models) and
+      "打开终端面板" (the inspector's 终端 tab).
+- [ ] The app lists three permission modes where the design has one
+      "切换权限模式…".
 
 ## Empty (`#empty`)
 

@@ -14,6 +14,8 @@ const maxPaletteSessions = 8
 // PaletteView is ⌘K: sessions, messages and commands for what is typed,
 // nil when it is shut.
 type PaletteView struct {
+	// Mode is "" for everything, "models" for the models to switch to.
+	Mode  string       `json:"mode,omitempty"`
 	Query string       `json:"query"`
 	Rows  []PaletteRow `json:"rows"`
 }
@@ -21,12 +23,13 @@ type PaletteView struct {
 // PaletteRow is a line of the palette. Section heads the rows that follow
 // it when it changes: "会话", "消息", "命令".
 type PaletteRow struct {
-	// ID is what RunPalette takes: "s:<session>" or "c:<command>".
+	// ID is what RunPalette takes: "s:<session>", "c:<command>" or
+	// "m:<model>".
 	ID      string `json:"id"`
 	Section string `json:"section"`
 	// Icon names the row's icon for the page: "next", "session",
 	// "message", or a command's ("new", "panel", "shield", "fork",
-	// "sparkles", "archive", "folder").
+	// "sparkles", "archive", "folder", "cpu", "terminal").
 	Icon   string `json:"icon"`
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
@@ -36,8 +39,9 @@ type PaletteRow struct {
 
 // palette is ⌘K's state in the store.
 type palette struct {
-	open  bool
-	query string
+	open   bool
+	query  string
+	models bool // listing the models
 }
 
 // paletteCommand is a command of the palette. A nil run is one the page
@@ -68,6 +72,11 @@ func modeName(name func() string) func() string {
 
 var paletteCommands = []paletteCommand{
 	{id: "new", icon: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
+	{id: "model", icon: "cpu", name: locales.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+		s.pal = palette{open: true, models: true}
+		return nil, nil
+	}},
+	{id: "terminal", icon: "terminal", name: locales.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
 	{id: "inspector", icon: "panel", shortcut: "⌥⌘I", name: locales.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
@@ -93,6 +102,24 @@ func (s *Store) paletteView() *PaletteView {
 	c := s.c
 	q := strings.ToLower(strings.TrimSpace(s.pal.query))
 	v := &PaletteView{Query: s.pal.query, Rows: []PaletteRow{}}
+	if s.pal.models {
+		v.Mode = "models"
+		if c.Current != nil {
+			var cv CurrentView
+			s.pickers(&cv, *c.Current)
+			for _, m := range cv.Models {
+				if !strings.Contains(strings.ToLower(m.Name+" "+m.ID), q) {
+					continue
+				}
+				r := PaletteRow{ID: "m:" + m.ID, Section: locales.PaletteModels(), Icon: "cpu", Title: m.Name}
+				if m.ID == cv.ModelID {
+					r.Right = "✓"
+				}
+				v.Rows = append(v.Rows, r)
+			}
+		}
+		return v
+	}
 	now := s.now()
 	match := func(texts ...string) bool {
 		if q == "" {
@@ -145,6 +172,12 @@ func (s *Store) paletteView() *PaletteView {
 // runPalette carries out the palette's row id and shuts it.
 func (s *Store) runPalette(id string) ([]proto.Command, error) {
 	s.pal = palette{}
+	if model, ok := strings.CutPrefix(id, "m:"); ok {
+		if s.c.Current == nil {
+			return nil, client.ErrNotReady
+		}
+		return s.c.Update(proto.SessionUpdate{Model: &model})
+	}
 	if sid, ok := strings.CutPrefix(id, "s:"); ok {
 		s.page = PageSession
 		return s.c.Open(sid)

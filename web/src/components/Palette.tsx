@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, CornerDownRight, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
+import { Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PaletteRow } from "../mygo";
 import { useView } from "../hooks";
@@ -17,6 +17,8 @@ const icons = {
   sparkles: Sparkles,
   archive: Archive,
   folder: FolderPlus,
+  cpu: Cpu,
+  terminal: SquareTerminal,
 } as const;
 
 /**
@@ -32,7 +34,7 @@ export function Palette() {
       {scrim.shown && <div className="scrim faint m-scrim" ref={scrim.ref} hidden={scrim.hidden} onPointerDown={() => act(Versta.showPalette(false))} />}
       {sheet.shown && (
         <div className="pop lg pal m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.search()}>
-          <Body />
+          <Body key={pal?.mode ?? ""} />
         </div>
       )}
     </>
@@ -72,7 +74,7 @@ function Body() {
         <input
           autoFocus
           value={query}
-          placeholder={t.palettePlaceholder()}
+          placeholder={pal?.mode === "models" ? t.paletteModelsPlaceholder() : t.palettePlaceholder()}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {

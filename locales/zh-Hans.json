@@ -1143,6 +1143,9 @@
       }
     }
   },
+  "openTerminalPanel": "打开终端面板",
+  "paletteModels": "模型",
+  "paletteModelsPlaceholder": "选择模型",
   "stepSeconds": "{count} 秒",
   "@stepSeconds": {
     "placeholders": {
