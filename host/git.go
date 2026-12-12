@@ -1,4 +1,4 @@
-package rpc
+package host
 
 import (
 	"bytes"
@@ -452,9 +452,9 @@ func realPath(path string) string {
 	return path
 }
 
-// uncommitted is what the folder has not committed, for a model to sum up:
+// Uncommitted is what the folder has not committed, for a model to sum up:
 // the stat, the new files, and the diff, cut at limit bytes.
-func uncommitted(ctx context.Context, cwd string, limit int) string {
+func Uncommitted(ctx context.Context, cwd string, limit int) string {
 	var b strings.Builder
 	b.WriteString(gitOut(ctx, cwd, "diff", "HEAD", "--stat"))
 	if untracked := gitOut(ctx, cwd, "ls-files", "--others", "--exclude-standard"); untracked != "" {

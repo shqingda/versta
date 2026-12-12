@@ -15,8 +15,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/shqingda/versta/host/preview"
-	ws "github.com/shqingda/versta/host/workspace"
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/kernel/session"
 	"github.com/shqingda/versta/proto"
 )
@@ -110,456 +109,100 @@ func (w *writer) send(f proto.Frame) {
 	w.enc.Encode(f)
 }
 
-func params[T any](cmd proto.Command) (T, error) {
-	var v T
-	if len(cmd.Params) == 0 {
-		return v, nil
-	}
-	if err := json.Unmarshal(cmd.Params, &v); err != nil {
-		return v, proto.Errorf("bad_request", "%s: %v", cmd.Method, err)
-	}
-	return v, nil
-}
-
 func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	m := s.Sessions
 	switch cmd.Method {
 	case proto.MethodInitialize:
 		return proto.Hello{Version: proto.Version, Instance: s.Instance()}, nil
-	case proto.MethodSessionCreate:
-		p, err := params[proto.SessionCreate](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Create(ctx, p)
 	case proto.MethodSessionList:
 		return m.List(ctx)
-	case proto.MethodSessionGet:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Get(ctx, p.SessionID)
-	case proto.MethodSessionUpdate:
-		p, err := params[proto.SessionUpdate](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Update(ctx, p)
-	case proto.MethodSessionFlag:
-		p, err := params[proto.SessionFlag](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Flag(ctx, p)
-	case proto.MethodSessionFork:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Fork(ctx, p)
-	case proto.MethodSessionRetitle:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Retitle(ctx, p.SessionID)
-	case proto.MethodSessionDelete:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return nil, m.Delete(ctx, p.SessionID)
-	case proto.MethodPrompt:
-		p, err := params[proto.Prompt](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Prompt(ctx, p, cmd.ID)
-	case proto.MethodSideAsk:
-		p, err := params[proto.SideAsk](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.SideAsk(ctx, p)
-	case proto.MethodShell:
-		p, err := params[proto.ShellRun](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return nil, m.Shell(ctx, p)
-	case proto.MethodDraftSet:
-		p, err := params[proto.DraftSet](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return nil, m.SetDraft(ctx, p)
-	case proto.MethodRewind:
-		p, err := params[proto.Rewind](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Rewind(ctx, p)
-	case proto.MethodQueueEdit:
-		p, err := params[proto.QueueEdit](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return nil, m.EditQueue(p)
 	case proto.MethodCancel:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		m.Cancel(p.SessionID)
-		return nil, nil
-	case proto.MethodEvents:
-		p, err := params[proto.EventsQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Events(ctx, p)
-	case proto.MethodApprovalRespond:
-		p, err := params[proto.ApprovalAnswer](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return nil, m.Answer(p)
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) {
+			m.Cancel(p.SessionID)
+			return nil, nil
+		})
 	case proto.MethodAccounts:
 		if s.Accounts == nil {
 			return []proto.Account{}, nil
 		}
 		return s.Accounts(ctx)
 	case proto.MethodModels:
-		p, err := params[proto.ModelsQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		if s.Models == nil {
-			return []proto.Model{}, nil
-		}
-		return s.Models(ctx, p.Account)
-	case proto.MethodReceipt:
-		p, err := params[proto.ReceiptRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return m.Receipt(ctx, p.ID)
-	}
-	// --- 任务3 ---
-	if result, err, handled := s.handleChanges(ctx, cmd); handled {
-		return result, err
-	}
-
-	// --- 任务4 ---
-	if cmd.Method == proto.MethodSearch {
-		return s.search(ctx, cmd)
-	}
-	if cmd.Method == proto.MethodFilesFind {
-		p, err := params[proto.FilesQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		if p.Limit <= 0 {
-			p.Limit = 20
-		}
-		return ws.Match(withDirs(listed(ctx, p.Cwd)), p.Query, p.Limit), nil
-	}
-	if cmd.Method == proto.MethodWorkspace {
-		p, err := params[proto.WorkspaceQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return workspace(ctx, p.Cwd)
-	}
-	if cmd.Method == proto.MethodWorkspaceDiff {
-		p, err := params[proto.WorkspaceQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return workspaceDiff(ctx, p)
-	}
-	switch cmd.Method {
-	case proto.MethodLogin:
-		p, err := params[proto.Login](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.login(ctx, p)
+		return host.Run(cmd, func(p proto.ModelsQuery) (any, error) {
+			if s.Models == nil {
+				return []proto.Model{}, nil
+			}
+			return s.Models(ctx, p.Account)
+		})
 	case proto.MethodLoginCancel:
 		s.cancelLogin(nil)
-		return struct{}{}, nil
+		return nil, nil
 	case proto.MethodLogout:
-		p, err := params[proto.AccountRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		if s.Logout == nil {
-			return nil, proto.Errorf("bad_request", "sign-out is not available")
-		}
-		return struct{}{}, s.Logout(ctx, p.Account)
-	case proto.MethodSettings:
-		return s.Sessions.Settings(ctx)
-	case proto.MethodMCPList:
-		p, err := params[proto.MCPQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPList(ctx, p)
-	case proto.MethodMCPLogin:
-		p, err := params[proto.MCPRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPLogin(ctx, p)
-	case proto.MethodMCPRetry:
-		p, err := params[proto.MCPRef](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPRetry(ctx, p)
-	case proto.MethodMCPTrust:
-		p, err := params[proto.MCPTrust](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPTrust(ctx, p)
-	case proto.MethodMCPSave:
-		p, err := params[proto.MCPSave](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPSave(ctx, p)
-	case proto.MethodMCPRemove:
-		p, err := params[proto.MCPRemove](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.MCPRemove(ctx, p)
-	case proto.MethodSkillSave:
-		p, err := params[proto.SkillSave](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.SkillSave(ctx, p)
-	case proto.MethodSkillToggle:
-		p, err := params[proto.SkillToggle](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.SkillToggle(ctx, p)
-	case proto.MethodSkillRemove:
-		p, err := params[proto.SkillRemove](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.SkillRemove(ctx, p)
-	case proto.MethodSetSettings:
-		p, err := params[proto.Settings](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return s.Sessions.SetSettings(ctx, p)
-	}
-	if cmd.Method == proto.MethodCommit {
-		p, err := params[proto.Commit](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return commit(ctx, p)
-	}
-	if cmd.Method == proto.MethodPush {
-		p, err := params[proto.WorkspaceQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return push(ctx, p)
-	}
-	if cmd.Method == proto.MethodCreatePR {
-		p, err := params[proto.CreatePR](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return createPR(ctx, p)
-	}
-	if cmd.Method == proto.MethodDiscard {
-		p, err := params[proto.Discard](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return discard(ctx, p)
-	}
-	if cmd.Method == proto.MethodCommitMessage {
-		p, err := params[proto.CommitMessageQuery](cmd)
-		if err != nil {
-			return nil, err
-		}
-		if !filepath.IsAbs(p.Cwd) {
-			return nil, proto.Errorf("bad_request", "cwd must be absolute")
-		}
-		changes := uncommitted(ctx, p.Cwd, 8000)
-		if strings.TrimSpace(changes) == "" {
-			return nil, proto.Errorf("bad_request", "nothing to commit")
-		}
-		msg, err := s.Sessions.CommitMessage(ctx, p.SessionID, changes)
-		if err != nil {
-			return nil, err
-		}
-		return proto.CommitMessage{Message: msg}, nil
-	}
-	if cmd.Method == proto.MethodCheckout {
-		p, err := params[proto.Checkout](cmd)
-		if err != nil {
-			return nil, err
-		}
-		return checkout(ctx, p)
-	}
-	return nil, proto.Errorf("bad_request", "unknown method %q", cmd.Method)
-}
-
-// --- 任务3 ---
-
-func (s *Server) handleChanges(ctx context.Context, cmd proto.Command) (any, error, bool) {
-	switch cmd.Method {
+		return host.Run(cmd, func(p proto.AccountRef) (any, error) {
+			if s.Logout == nil {
+				return nil, proto.Errorf("bad_request", "sign-out is not available")
+			}
+			return nil, s.Logout(ctx, p.Account)
+		})
+	case proto.MethodSessionCreate:
+		return host.Run(cmd, func(p proto.SessionCreate) (any, error) { return m.Create(ctx, p) })
+	case proto.MethodSessionGet:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return m.Get(ctx, p.SessionID) })
+	case proto.MethodSessionUpdate:
+		return host.Run(cmd, func(p proto.SessionUpdate) (any, error) { return m.Update(ctx, p) })
+	case proto.MethodSessionFork:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return m.Fork(ctx, p) })
+	case proto.MethodSessionRetitle:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return m.Retitle(ctx, p.SessionID) })
+	case proto.MethodSessionDelete:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, m.Delete(ctx, p.SessionID) })
+	case proto.MethodPrompt:
+		return host.Run(cmd, func(p proto.Prompt) (any, error) { return m.Prompt(ctx, p, cmd.ID) })
+	case proto.MethodSideAsk:
+		return host.Run(cmd, func(p proto.SideAsk) (any, error) { return m.SideAsk(ctx, p) })
+	case proto.MethodShell:
+		return host.Run(cmd, func(p proto.ShellRun) (any, error) { return nil, m.Shell(ctx, p) })
+	case proto.MethodRewind:
+		return host.Run(cmd, func(p proto.Rewind) (any, error) { return m.Rewind(ctx, p) })
+	case proto.MethodQueueEdit:
+		return host.Run(cmd, func(p proto.QueueEdit) (any, error) { return nil, m.EditQueue(p) })
+	case proto.MethodApprovalRespond:
+		return host.Run(cmd, func(p proto.ApprovalAnswer) (any, error) { return nil, m.Answer(p) })
 	case proto.MethodChangesList:
-		p, err := params[proto.SessionRef](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		result, err := s.Sessions.ChangesList(ctx, p.SessionID)
-		return result, err, true
-	case proto.MethodChangesDiff, proto.MethodChangesRevert, proto.MethodChangesRedo:
-		p, err := params[proto.ChangeQuery](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		if cmd.Method == proto.MethodChangesDiff {
-			result, err := s.Sessions.ChangesDiff(ctx, p)
-			return result, err, true
-		}
-		result, err := s.Sessions.ChangesApply(ctx, p, cmd.Method == proto.MethodChangesRedo)
-		return result, err, true
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return m.ChangesList(ctx, p.SessionID) })
+	case proto.MethodChangesDiff:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return m.ChangesDiff(ctx, p) })
+	case proto.MethodChangesRevert:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return m.ChangesApply(ctx, p, false) })
+	case proto.MethodChangesRedo:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return m.ChangesApply(ctx, p, true) })
 	case proto.MethodChangesRevertHunk:
-		p, err := params[proto.HunkQuery](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		result, err := s.Sessions.ChangesRevertHunk(ctx, p)
-		return result, err, true
-	case proto.MethodPreviewOpen:
-		p, err := params[proto.PreviewRequest](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		snap, err := preview.Default.Open(ctx, p.URL)
-		return toPreviewProto(snap), err, true
-	case proto.MethodPreviewState:
-		return toPreviewProto(preview.Default.State()), nil, true
-	case proto.MethodAutomationList:
-		res, err := s.Sessions.ListAutomations(ctx)
-		return res, err, true
-	case proto.MethodAutomationUpsert:
-		p, err := params[proto.Automation](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.UpsertAutomation(ctx, p)
-		return res, err, true
-	case proto.MethodAutomationDelete:
-		p, err := params[proto.AutomationID](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		return nil, s.Sessions.DeleteAutomation(ctx, p.ID), true
-	case proto.MethodAutomationRun:
-		p, err := params[proto.AutomationID](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.RunAutomationNow(ctx, p.ID)
-		return res, err, true
-	case proto.MethodHooksList:
-		p, err := params[proto.HooksQuery](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.ListHooks(ctx, p.Cwd)
-		return res, err, true
-	case proto.MethodHooksSave:
-		p, err := params[proto.HooksSave](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.SaveHooks(ctx, p)
-		return res, err, true
-	case proto.MethodPluginList:
-		p, err := params[proto.HooksQuery](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.ListPlugins(ctx, p.Cwd)
-		return res, err, true
-	case proto.MethodPluginInstall:
-		p, err := params[proto.PluginInstall](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.InstallPlugin(ctx, p)
-		return res, err, true
-	case proto.MethodPluginToggle:
-		p, err := params[proto.PluginToggle](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.TogglePlugin(ctx, p)
-		return res, err, true
-	case proto.MethodPluginRemove:
-		p, err := params[proto.PluginRemove](cmd)
-		if err != nil {
-			return nil, err, true
-		}
-		res, err := s.Sessions.RemovePlugin(ctx, p)
-		return res, err, true
+		return host.Run(cmd, func(p proto.HunkQuery) (any, error) { return m.ChangesRevertHunk(ctx, p) })
+	case proto.MethodCommitMessage:
+		return host.Run(cmd, func(p proto.CommitMessageQuery) (any, error) { return s.commitMessage(ctx, p) })
+	case proto.MethodLogin:
+		return host.Run(cmd, func(p proto.Login) (any, error) { return s.login(ctx, p) })
 	}
-	return nil, nil, false
+	result, err := m.Handle(ctx, cmd)
+	if errors.Is(err, host.ErrNotHere) {
+		return nil, proto.Errorf("bad_request", "unknown method %q", cmd.Method)
+	}
+	return result, err
 }
 
-func toPreviewProto(s preview.Snapshot) proto.PreviewSnapshot {
-	out := proto.PreviewSnapshot{
-		URL:        s.URL,
-		Title:      s.Title,
-		Status:     s.Status,
-		Screenshot: s.Screenshot,
-		Error:      s.Error,
-		UpdatedAt:  s.UpdatedAt,
+// commitMessage has the light model sum up what a folder has not committed.
+func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) (any, error) {
+	if !filepath.IsAbs(p.Cwd) {
+		return nil, proto.Errorf("bad_request", "cwd must be absolute")
 	}
-	for _, c := range s.Console {
-		out.Console = append(out.Console, proto.PreviewConsoleEntry{
-			Level:  c.Level,
-			Text:   c.Text,
-			Source: c.Source,
-			Line:   c.Line,
-		})
+	changes := host.Uncommitted(ctx, p.Cwd, 8000)
+	if strings.TrimSpace(changes) == "" {
+		return nil, proto.Errorf("bad_request", "nothing to commit")
 	}
-	for _, n := range s.Network {
-		out.Network = append(out.Network, proto.PreviewNetworkEntry{
-			URL:    n.URL,
-			Status: n.Status,
-			Method: n.Method,
-			Error:  n.Error,
-		})
-	}
-	return out
-}
-
-// --- 任务4 ---
-
-func (s *Server) search(ctx context.Context, cmd proto.Command) (any, error) {
-	p, err := params[proto.SearchQuery](cmd)
+	msg, err := s.Sessions.CommitMessage(ctx, p.SessionID, changes)
 	if err != nil {
 		return nil, err
 	}
-	return s.Sessions.Search(ctx, p)
+	return proto.CommitMessage{Message: msg}, nil
 }
 
 // login runs one sign-in at a time: a new one ends the last.
