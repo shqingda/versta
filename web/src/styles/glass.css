@@ -1,0 +1,26 @@
+/* macOS 26 and later: the system's own Liquid Glass, with its refraction,
+   rim and shadow, in place of the one base.css draws. WebKit knows the
+   property only in a web view with the system's appearance on (systemGlass
+   in cmd/versta); elsewhere the drawn glass stays. Imported last, over the
+   fills and shadows of the single parts. The sidebar keeps its tint and
+   sheets their fill, as forms need a calm ground. */
+
+@supports (-apple-visual-effect: -apple-system-glass-material) {
+  .lg:not(.sb, .sheet) {
+    -apple-visual-effect: -apple-system-glass-material;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .lg:not(.sb, .sheet)::before { content: none; }
+
+  /* Tinted glass: a fill over the material. */
+  :root[data-glass="tinted"] .lg:not(.sb, .sheet) { background: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
+
+  /* Reduce Transparency: solid, as drawn. */
+  :root[data-transparency="reduce"] .lg:not(.sb, .sheet) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+  @media (prefers-reduced-transparency: reduce) {
+    :root .lg:not(.sb, .sheet) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, PanelLeft, PanelRight, SquarePen } from "lucide-react";
+import { ChevronRight, SquarePen } from "lucide-react";
+import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
 import { Versta } from "./mygo";
 import { useView } from "./hooks";

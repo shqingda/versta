@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, PanelLeft, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";

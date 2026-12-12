@@ -7,6 +7,7 @@ import "./styles/session.css";
 import "./styles/panels.css";
 import "./styles/forms.css";
 import "./styles/motion.css";
+import "./styles/glass.css";
 import { App } from "./App";
 import { Settings } from "./components/Settings";
 import { useWindowPrefs } from "./prefs";
