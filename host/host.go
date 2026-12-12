@@ -7,12 +7,13 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"sync"
 
 	"github.com/shqingda/versta/host/mcp"
-	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/host/skills"
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -87,10 +88,31 @@ func (h *Host) SetDraft(ctx context.Context, d proto.DraftSet) error {
 	if _, err := h.Session(ctx, d.SessionID); err != nil {
 		return err
 	}
+	if d.Images != nil {
+		key := store.DraftImagesKey(d.SessionID)
+		if len(*d.Images) == 0 {
+			return h.Store.DeleteSetting(ctx, key)
+		}
+		data, err := json.Marshal(*d.Images)
+		if err != nil {
+			return err
+		}
+		return h.Store.SetSetting(ctx, key, data)
+	}
 	if d.Text == "" {
 		return h.Store.DeleteSetting(ctx, store.DraftKey(d.SessionID))
 	}
 	return h.Store.SetSetting(ctx, store.DraftKey(d.SessionID), []byte(d.Text))
+}
+
+func (h *Host) DraftImages(ctx context.Context, id string) ([]proto.Image, error) {
+	data, err := h.Store.Setting(ctx, store.DraftImagesKey(id))
+	if err != nil || data == nil {
+		return nil, err
+	}
+	var images []proto.Image
+	err = json.Unmarshal(data, &images)
+	return images, err
 }
 
 // Draft is what the user was writing to a session.

@@ -18,6 +18,7 @@ export default {
       id: "fixture",
       model: "m",
       contextWindow: 32000,
+      supportsImages: true,
       async *stream({ system, messages, signal }) {
         signal.throwIfAborted();
         const done = (text, more) => ({ type: "done", message: { role: "assistant", text, timestamp: 1, ...more }, usage });

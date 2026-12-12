@@ -270,8 +270,8 @@ func (s *Store) composer() ComposerView {
 	}
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
 	v.Plan = c.Current.Agent == proto.AgentPlan
-	for _, a := range s.attached[c.Current.ID] {
-		v.Attachments = append(v.Attachments, Attachment{ID: a.id, Name: a.name})
+	for _, a := range c.DraftImages {
+		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name})
 	}
 	if c.SideQuestion != "" && c.SideSession == c.Current.ID {
 		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}

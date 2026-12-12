@@ -231,9 +231,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 			out.send(proto.Frame{Type: proto.FrameResponse, Error: proto.Errorf("bad_request", "not a command: %v", err)})
 			continue
 		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		run := func() {
 			keep := s.keepReceipt(ctx, cmd)
 			result, err := s.handle(ctx, cmd)
 			keep(err)
@@ -247,7 +245,13 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 				f.Result, _ = json.Marshal(result)
 			}
 			out.send(f)
-		}()
+		}
+		// A fast detach or session switch must observe the preceding draft.
+		if cmd.Method == proto.MethodDraftSet {
+			run()
+		} else {
+			wg.Go(run)
+		}
 	}
 	return sc.Err()
 }
@@ -603,7 +607,13 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	case proto.MethodSessionRetitle:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.retitleSession(ctx, p.SessionID) })
 	case proto.MethodPrompt:
-		return host.Run(cmd, func(p proto.Prompt) (any, error) { return s.prompt(ctx, p, cmd.ID) })
+		return host.Run(cmd, func(p proto.Prompt) (any, error) {
+			result, err := s.prompt(ctx, p, cmd.ID)
+			if err == nil && len(p.Images) > 0 {
+				_ = s.opts.Store.ClearSentImages(ctx, p.SessionID, p.Images)
+			}
+			return result, err
+		})
 	case proto.MethodQueueEdit:
 		return host.Run(cmd, func(p proto.QueueEdit) (any, error) { return nil, s.editQueue(ctx, p) })
 	case proto.MethodSideAsk:
@@ -737,13 +747,18 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 		}
 	}
 	s.mu.Unlock()
+	images, err := s.host.DraftImages(ctx, id)
+	if err != nil {
+		return proto.Snapshot{}, err
+	}
 	return proto.Snapshot{
-		Session:   s.host.SessionProto(ctx, x),
-		Revision:  rev,
-		Running:   running,
-		Queued:    queued,
-		Approvals: pending,
-		Draft:     s.host.Draft(ctx, id),
+		DraftImages: images,
+		Session:     s.host.SessionProto(ctx, x),
+		Revision:    rev,
+		Running:     running,
+		Queued:      queued,
+		Approvals:   pending,
+		Draft:       s.host.Draft(ctx, id),
 	}, nil
 }
 

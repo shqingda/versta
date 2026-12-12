@@ -1,6 +1,7 @@
 package view
 
 import (
+	"crypto/rand"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -10,12 +11,6 @@ import (
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
-
-// attachment is an image that goes with the next prompt.
-type attachment struct {
-	id, name string
-	image    proto.Image
-}
 
 // maxAttached bounds the images of one prompt: they cross to the kernel in
 // one line, in base64 (proto.MaxLine).
@@ -31,29 +26,19 @@ func (s *Store) currentID() string {
 	return s.c.Current.ID
 }
 
-// attach has the image data go with the open session's next prompt.
-func (s *Store) attach(name string, data []byte) error {
-	id := s.currentID()
-	if id == "" {
-		return errNoSession
-	}
+func addImage(images []proto.Image, name string, data []byte) ([]proto.Image, error) {
 	kind := http.DetectContentType(data)
 	if !imageTypes[kind] {
-		return errorString(locales.NotAnImage(name))
+		return nil, errorString(locales.NotAnImage(name))
 	}
 	total := len(data)
-	for _, a := range s.attached[id] {
-		total += len(a.image.Data)
+	for _, a := range images {
+		total += len(a.Data)
 	}
 	if total > maxAttached {
-		return errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
+		return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
 	}
-	if s.attached == nil {
-		s.attached = map[string][]attachment{}
-	}
-	s.attachments++
-	s.attached[id] = append(s.attached[id], attachment{strconv.Itoa(s.attachments), name, proto.Image{MediaType: kind, Data: data}})
-	return nil
+	return append(images, proto.Image{ID: rand.Text(), Name: name, MediaType: kind, Data: data}), nil
 }
 
 // attachPaths attaches the images among paths and returns the others, those
@@ -64,6 +49,7 @@ func (v *Versta) attachPaths(paths []string) ([]string, error) {
 		if v.s.c.Current == nil {
 			return nil, errNoSession
 		}
+		images := v.s.c.DraftImages
 		for _, p := range paths {
 			if imageFile(p) {
 				if st, err := os.Stat(p); err == nil && st.Size() > maxAttached {
@@ -73,7 +59,8 @@ func (v *Versta) attachPaths(paths []string) ([]string, error) {
 				if err != nil {
 					return nil, err
 				}
-				if err := v.s.attach(filepath.Base(p), data); err != nil {
+				images, err = addImage(images, filepath.Base(p), data)
+				if err != nil {
 					return nil, err
 				}
 				continue
@@ -83,7 +70,10 @@ func (v *Versta) attachPaths(paths []string) ([]string, error) {
 			}
 			mention = append(mention, p)
 		}
-		return nil, nil
+		if len(images) == len(v.s.c.DraftImages) {
+			return nil, nil
+		}
+		return v.s.c.SetDraftImages(images)
 	})
 }
 

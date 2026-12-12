@@ -74,9 +74,6 @@ type Store struct {
 	pal        palette
 	page       string
 	prefs      prefs
-	// attached are the images the next prompt takes along, by session.
-	attached    map[string][]attachment
-	attachments int // made so far
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool

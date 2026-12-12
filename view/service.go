@@ -162,15 +162,27 @@ func (v *Versta) AttachImage(name, data string) error {
 	if err != nil {
 		return err
 	}
-	return v.s.act(func() ([]proto.Command, error) { return nil, v.s.attach(name, b) })
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		images, err := addImage(v.s.c.DraftImages, name, b)
+		if err != nil {
+			return nil, err
+		}
+		return v.s.c.SetDraftImages(images)
+	})
 }
 
 // Detach takes an attachment back.
 func (v *Versta) Detach(id string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		at := v.s.currentID()
-		v.s.attached[at] = slices.DeleteFunc(v.s.attached[at], func(a attachment) bool { return a.id == id })
-		return nil, nil
+		images := v.s.c.DraftImages
+		i := slices.IndexFunc(images, func(a proto.Image) bool { return a.ID == id })
+		if i < 0 {
+			return nil, nil
+		}
+		return v.s.c.SetDraftImages(slices.Delete(slices.Clone(images), i, i+1))
 	})
 }
 

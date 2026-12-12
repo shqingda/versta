@@ -199,12 +199,13 @@ type SessionUpdate struct {
 
 // Snapshot is a session's state at a revision.
 type Snapshot struct {
-	Session   Session    `json:"session"`
-	Revision  int64      `json:"revision"`
-	Running   bool       `json:"running"`
-	Queued    []Queued   `json:"queued,omitempty"`    // prompts waiting for the turn to take them
-	Approvals []Approval `json:"approvals,omitempty"` // waiting for the user
-	Draft     string     `json:"draft,omitempty"`     // what the user was writing to it
+	DraftImages []Image    `json:"draftImages,omitempty"`
+	Session     Session    `json:"session"`
+	Revision    int64      `json:"revision"`
+	Running     bool       `json:"running"`
+	Queued      []Queued   `json:"queued,omitempty"`    // prompts waiting for the turn to take them
+	Approvals   []Approval `json:"approvals,omitempty"` // waiting for the user
+	Draft       string     `json:"draft,omitempty"`     // what the user was writing to it
 }
 
 // MethodShell runs a command the user typed (!command) in the session's
@@ -274,8 +275,10 @@ type RewindResult struct {
 
 // DraftSet is a session's draft; empty forgets it.
 type DraftSet struct {
-	SessionID string `json:"sessionId"`
-	Text      string `json:"text"`
+	// A non-nil Images replaces only attachments, leaving the text alone.
+	Images    *[]Image `json:"images,omitempty"`
+	SessionID string   `json:"sessionId"`
+	Text      string   `json:"text"`
 }
 
 // Prompt sends the user's message. While a turn runs, it waits in the

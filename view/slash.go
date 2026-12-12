@@ -155,7 +155,7 @@ func (s *Store) enterSteers() bool {
 func (s *Store) submit(text string) ([]proto.Command, error) {
 	c := s.c
 	text = strings.TrimSpace(text)
-	if text == "" && len(s.attached[s.currentID()]) == 0 {
+	if text == "" && len(c.DraftImages) == 0 {
 		return nil, nil
 	}
 	if text != "" && len(c.Approvals) > 0 {
@@ -188,18 +188,14 @@ func (s *Store) submit(text string) ([]proto.Command, error) {
 // sendPrompt sends a prompt with what is attached: into the running turn, or for
 // a turn of its own. Images always wait for their own.
 func (s *Store) sendPrompt(text string, steer bool) ([]proto.Command, error) {
-	id := s.currentID()
-	var images []proto.Image
-	for _, a := range s.attached[id] {
-		images = append(images, a.image)
-	}
+	images := s.c.DraftImages
 	prompt := s.c.Prompt
 	if steer && s.c.Busy && len(images) == 0 {
 		prompt = s.c.Steer
 	}
 	cmds, err := prompt(text, images...)
 	if err == nil {
-		delete(s.attached, id)
+		s.c.DraftImages = nil
 	}
 	return cmds, err
 }

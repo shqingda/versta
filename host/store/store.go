@@ -273,6 +273,18 @@ func (s *Store) SetSetting(ctx context.Context, key string, value []byte) error 
 // DraftKey is the setting a session's draft is kept under.
 func DraftKey(id string) string { return "draft:" + id }
 
+func DraftImagesKey(id string) string { return "draft-images:" + id }
+
+// ClearSentImages leaves a newer draft entered during dispatch alone.
+func (s *Store) ClearSentImages(ctx context.Context, id string, images []proto.Image) error {
+	data, err := json.Marshal(images)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "DELETE FROM settings WHERE key=? AND value=?", DraftImagesKey(id), data)
+	return err
+}
+
 // DeleteSetting forgets what is kept under key.
 func (s *Store) DeleteSetting(ctx context.Context, key string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM settings WHERE key=?`, key)
@@ -316,7 +328,7 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key=?`, DraftKey(id)); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?)`, DraftKey(id), DraftImagesKey(id)); err != nil {
 		return err
 	}
 	return tx.Commit()

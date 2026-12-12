@@ -144,7 +144,8 @@ type Client struct {
 	Returned map[string][]string
 	// Draft is what the user was writing to the current session when it
 	// was last left, as the kernel kept it.
-	Draft string
+	Draft       string
+	DraftImages []proto.Image
 	// Files are the workspace's files FindFiles last found, for FilesFor.
 	Files    []string
 	FilesFor string
@@ -488,7 +489,7 @@ func (c *Client) bind(id string) proto.Command {
 		c.Current = &s.Session
 		c.upsertSession(s.Session)
 		c.Queued = s.Queued
-		c.Draft = s.Draft
+		c.Draft, c.DraftImages = s.Draft, s.DraftImages
 		if c.redraft != "" {
 			c.Draft, c.redraft = c.redraft, ""
 			c.Redrafts++
@@ -513,6 +514,7 @@ func (c *Client) bind(id string) proto.Command {
 
 func (c *Client) resetTranscript() {
 	c.Current, c.Entries, c.streaming, c.Turns = nil, nil, nil, nil
+	c.DraftImages = nil
 	c.thinking, c.thought, c.LastInput = nil, nil, 0
 	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, proto.Usage{}
 	c.Context, c.ContextStale, c.contextReq = nil, true, ""

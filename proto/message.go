@@ -38,6 +38,8 @@ type Thinking struct {
 
 // Image is an inline image.
 type Image struct {
+	ID        string `json:"id,omitempty"`
+	Name      string `json:"name,omitempty"`
 	MediaType string `json:"mediaType"` // image/png, image/jpeg…
 	Data      []byte `json:"data"`
 }

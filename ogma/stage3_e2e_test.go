@@ -436,3 +436,32 @@ func TestQueueAfterRestart(t *testing.T) {
 		t.Fatal("selected prompt did not run")
 	}
 }
+
+func TestDraftImageAfterRestart(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work, db := t.TempDir(), filepath.Join(t.TempDir(), "versta.db")
+	var sid string
+	data := []byte("\x89PNG\r\n\x1a\nfixture")
+	if !t.Run("save", func(t *testing.T) {
+		h := harnessAt(t, work, cmd, home, db)
+		sid = h.session(work).ID
+		images := []proto.Image{{Name: "shot.png", ID: "i", MediaType: "image/png", Data: data}}
+		h.call(proto.MethodDraftSet, proto.DraftSet{SessionID: sid, Images: &images}, nil)
+		h.call(proto.MethodDraftSet, proto.DraftSet{SessionID: sid, Text: "explain"}, nil)
+	}) {
+		return
+	}
+	h := harnessAt(t, work, cmd, home, db)
+	h.nextID = 100
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
+	if snap.Draft != "explain" || len(snap.DraftImages) != 1 || snap.DraftImages[0].Name != "shot.png" || !bytes.Equal(snap.DraftImages[0].Data, data) {
+		t.Fatal("draft did not round-trip")
+	}
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: snap.Draft, Images: snap.DraftImages}, nil)
+	var after proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &after)
+	if len(after.DraftImages) != 0 {
+		t.Fatal("sent attachment stayed in the draft")
+	}
+}

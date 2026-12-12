@@ -256,6 +256,17 @@ func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
 	return []proto.Command{c.mutate(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text}, nil)}, nil
 }
 
+func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {
+	if images == nil {
+		images = []proto.Image{}
+	}
+	cmds, err := c.mutation(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID(c.Current), Images: &images}, nil)
+	if err == nil {
+		c.DraftImages = images
+	}
+	return cmds, err
+}
+
 // Unqueue takes back a waiting prompt; SendNow makes it join the running
 // turn.
 func (c *Client) Unqueue(id string) ([]proto.Command, error) { return c.editQueue(id, "remove") }

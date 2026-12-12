@@ -124,7 +124,7 @@ func TestAttachments(t *testing.T) {
 	if err := v.AttachImage("notes.txt", "aGVsbG8="); err == nil {
 		t.Error("text passed for an image")
 	}
-	if err := s.attach("big.png", append(png, make([]byte, maxAttached)...)); err == nil {
+	if _, err := addImage(nil, "big.png", append(png, make([]byte, maxAttached)...)); err == nil {
 		t.Error("more than a line holds was attached")
 	}
 	if got := s.composer().Attachments; len(got) != 1 || got[0].Name != "shot.png" {
