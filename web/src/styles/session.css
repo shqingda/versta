@@ -316,3 +316,11 @@
 .a pre, .out:has(> .ib) { position: relative; }
 .a pre, .out:has(> .ib) pre { padding-right: var(--size-glass-button); }
 .a pre > .ib, .out > .ib { position: absolute; top: 2px; right: 2px; }
+
+.to-bottom {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--dock-h, 120px) + var(--size-inset));
+  z-index: 2;
+}

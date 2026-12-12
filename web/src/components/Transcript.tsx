@@ -1,7 +1,8 @@
 import { CopyButton, Button, IconButton } from "./UI";
 import { Diff } from "./Code";
 import { createContext, useContext, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
+import { ToolButton, ToolGroup } from "./Tools";
+import { ArrowDown, Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type Item, type ToolCall } from "../mygo";
 import { useView } from "../hooks";
@@ -94,16 +95,20 @@ export function Transcript() {
   }, [id, request, items]);
   const handled = useRef<number | undefined>(undefined);
   const scroller = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
   const stick = useRef(true);
   const heights = useRef(new Map<string, number>());
   const [viewport, setViewport] = useState({ top: 0, height: 800 });
 
   useLayoutEffect(() => {
+    setAway(false);
     heights.current.clear();
     stick.current = true;
     setViewport((prev) => (prev.top === 0 ? prev : { ...prev, top: 0 }));
   }, [currentId]);
 
+  const [revision, remeasure] = useState(0);
+  const resized = useRef(false);
   const virtualized = tree.top.length > VIRTUALIZE_THRESHOLD;
   const win = useMemo(() => {
     if (!virtualized) return { start: 0, end: tree.top.length, topPad: 0, bottomPad: 0 };
@@ -119,13 +124,14 @@ export function Transcript() {
     }
     const effectiveTop = stick.current ? Math.max(0, totalEst - viewport.height) : viewport.top;
     return computeWindow(tree.top, heights.current, effectiveTop, viewport.height);
-  }, [tree.top, virtualized, viewport.top, viewport.height, jump.top, request]);
+  }, [revision, tree.top, virtualized, viewport.top, viewport.height, jump.top, request]);
 
   const measure = useCallback((id: string, el: HTMLDivElement | null) => {
     if (!el) return;
     const h = el.offsetHeight;
     if (h > 0 && heights.current.get(id) !== h) {
       heights.current.set(id, h);
+      resized.current = true;
     }
   }, []);
 
@@ -133,11 +139,16 @@ export function Transcript() {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    if (resized.current) {
+      resized.current = false;
+      remeasure(n => n + 1);
+    }
     const target = el.querySelector<HTMLElement>("[data-jump]");
     if (target && request !== handled.current) {
       handled.current = request;
       stick.current = false;
       target.scrollIntoView({ block: "center" });
+      setAway(el.scrollHeight - el.scrollTop - el.clientHeight >= 40);
       setViewport({ top: el.scrollTop, height: el.clientHeight });
     } else if (stick.current) el.scrollTop = el.scrollHeight;
   });
@@ -186,12 +197,14 @@ export function Transcript() {
   }, [currentId, drawn]);
 
   return (
+    <>
     <div
       className="scroll"
       ref={scroller}
       onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        setAway(!stick.current);
         if (virtualized) {
           setViewport((prev) =>
             Math.abs(prev.top - el.scrollTop) > 40 || prev.height !== el.clientHeight
@@ -217,6 +230,15 @@ export function Transcript() {
         {win.bottomPad > 0 && <div style={{ height: win.bottomPad }} aria-hidden />}
       </div>
     </div>
+    {away && <div className="to-bottom">
+      <ToolGroup><ToolButton title={t.scrollToBottom()} onClick={() => {
+        const el = scroller.current!;
+        stick.current = true;
+        setAway(false);
+        setViewport({ top: el.scrollHeight, height: el.clientHeight });
+      }}><ArrowDown /></ToolButton></ToolGroup>
+    </div>}
+    </>
   );
 }
 
