@@ -9,15 +9,15 @@ TypeScript, rendered in the system's web view.
 | Path | What it is |
 |---|---|
 | `cmd/versta` | the app: starts the kernel, binds the view to the page, opens the window |
-| `cmd/verstad` | the kernel as a headless process (`verstad rpc` speaks the JSON-lines protocol on stdio) |
-| `kernel/`, `llm/`, `proto/` | the agent kernel, model adapters and the protocol between kernel and UI |
-| `host/` | what needs no model, whichever kernel runs: session records, settings, git, MCP, skills, plugins, scheduled tasks |
+| `ogma/` | runs [Ogma](https://github.com/shqingda/ogma), the agent engine, as a child process over ACP v2 |
+| `proto/` | the protocol between the back end and the UI |
+| `host/` | what needs no model: session records, settings, git, MCP, skills, plugins, scheduled tasks |
 | `client/` | the UI's state machine over the protocol (no I/O) |
 | `view/` | the view model: everything the window shows, and every decision about it |
 | `web/` | the page (Vite, React, TypeScript): renders the view, sends what the user did |
 | `tokens/tokens.json` | the design tokens, the one source of colors, sizes, type and motion |
 | `theme/` | the tokens as Go constants (generated) |
-| `locales/` | message catalogs (`scripts/locales.py` writes them) |
+| `locales/` | message catalogs: `zh-Hans.json` is the source, with each message's placeholders, `en.json` the translation |
 | `design/` | the design the UI follows (`redesign-apple.html`) |
 
 ## The page and the core
@@ -63,12 +63,11 @@ reload. `bun run dev` is `mygo dev` on your real data.
 
 | Command | What it does |
 |---|---|
-| `go test ./...` | the Go tests, including a session run through the view against an in-process kernel |
+| `go test ./...` | the Go tests; with `VERSTA_E2E_OGMA=<ogma>/dist/ogma.mjs` also those that run Ogma itself |
 | `bun run test` | the page's tests |
 | `bun run typecheck` | TypeScript |
 | `go generate ./theme` | the token files, after changing `tokens/tokens.json` |
-| `python3 scripts/locales.py && go tool mygo generate` | the catalogs and bindings, after changing messages or `view.Versta` |
-| `go test ./view -run TestSessionThroughTheView -record` | records the patch stream the page's store test replays |
+| `go tool mygo generate` | the catalogs and bindings, after changing messages or `view.Versta` |
 
 In a browser tab of the dev server (`bun run dev:web`), `?preview=N` shows
 that recorded session as of patch N, for working on the layout.

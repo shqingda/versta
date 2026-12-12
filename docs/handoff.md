@@ -162,5 +162,6 @@ Electron 45 空壳加示例页面是 274–294 MB，再加 Ogma 53 MB，体积 2
 
 ### 还没做
 1. 真实窗口里没有试过这一轮的任何改动，只跑过测试和无头浏览器。要用户跑 `scripts/demo.sh`。
-2. Ogma 还缺：额度、模型的上下文大小和价格（B1）、平时的任务清单（B9）、token 明细和重试通知（B5）、用轻量模型写提交信息（B3）。编号见 [kernel-swap.md](kernel-swap.md) 2.3 节。
+2. Ogma 还缺：额度、模型价格（B1；上下文大小已改用 `_ogma/context/usage`）、平时的任务清单（B9）、token 明细和重试通知（B5）、用轻量模型写提交信息（B3）。编号见 [kernel-swap.md](kernel-swap.md) 2.3 节。
 3. 排查报告里其余的 P1 和 P2。
+4. 和设计稿、Stratum、旧版 Versta 的差距，按优先级列在 [feature-gaps.md](feature-gaps.md)。
