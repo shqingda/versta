@@ -164,3 +164,13 @@ func (e *Entry) task(id string) *GraphTask {
 	}
 	return nil
 }
+
+// FindMessages searches the whole session independently of the global palette.
+func (c *Client) FindMessages(q proto.SearchQuery, done func([]proto.SearchHit)) []proto.Command {
+	return []proto.Command{c.read(proto.MethodSearch, q, func(r json.RawMessage) []proto.Command {
+		var hits []proto.SearchHit
+		_ = json.Unmarshal(r, &hits)
+		done(hits)
+		return nil
+	})}
+}

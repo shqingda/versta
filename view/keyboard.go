@@ -1,0 +1,143 @@
+package view
+
+import (
+	"slices"
+	"strconv"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
+)
+
+// visibleSessions follows the sidebar, including the grouping of recent
+// sessions by project after waiting and running sessions.
+func (s *Store) visibleSessions() []string {
+	var ids, projects []string
+	recent := map[string][]string{}
+	for _, r := range s.sessionRows() {
+		if r.Group != GroupRecent {
+			ids = append(ids, r.ID)
+			continue
+		}
+		if _, ok := recent[r.Project]; !ok {
+			projects = append(projects, r.Project)
+		}
+		recent[r.Project] = append(recent[r.Project], r.ID)
+	}
+	for _, p := range projects {
+		ids = append(ids, recent[p]...)
+	}
+	return ids
+}
+
+func (s *Store) shortcut(key string) ([]proto.Command, error) {
+	c := s.c
+	if key == "close" {
+		switch {
+		case s.pal.open:
+			s.pal = palette{}
+		case s.find.session != "":
+			s.closeFind()
+		case s.page == PageAutomations:
+			s.page = PageSession
+		case s.insp.open:
+			s.insp.open = false
+		default:
+			s.requestControl("close-window")
+		}
+		return nil, nil
+	}
+	if key == "larger" || key == "smaller" || key == "reset" {
+		if c.Settings == nil {
+			return nil, nil
+		}
+		sizes := []string{"small", "", "large"}
+		i := slices.Index(sizes, c.Settings.TextSize)
+		switch key {
+		case "larger":
+			i++
+		case "smaller":
+			i--
+		default:
+			i = 1
+		}
+		size := sizes[min(2, max(0, i))]
+		return s.updateSettings(SettingsPatch{TextSize: &size})
+	}
+	if !c.CanAct() {
+		return nil, nil
+	}
+	if n, err := strconv.Atoi(key); err == nil || key == "previous" || key == "following" {
+		ids := s.visibleSessions()
+		if len(ids) == 0 {
+			return nil, nil
+		}
+		if key == "previous" || key == "following" {
+			i := slices.Index(ids, s.currentID())
+			if key == "previous" {
+				i--
+			} else {
+				i++
+			}
+			n = (i+len(ids))%len(ids) + 1
+		}
+		if n >= 1 && n <= len(ids) {
+			s.page = PageSession
+			return c.Open(ids[n-1])
+		}
+		return nil, nil
+	}
+	switch key {
+	case "find", "find-next", "find-previous":
+		s.page = PageSession
+		if key == "find" || s.find.session != s.currentID() {
+			s.find.session = s.currentID()
+			s.requestControl("find")
+		} else if key == "find-next" {
+			s.stepFind(1)
+		} else {
+			s.stepFind(-1)
+		}
+	case "focus":
+		s.page = PageSession
+		s.requestControl("focus")
+	case "permissions":
+		modes := []string{"ask", "auto", "full"}
+		next := modes[(slices.Index(modes, c.Current.Mode)+1)%len(modes)]
+		return c.Update(proto.SessionUpdate{Mode: &next})
+	case "terminal":
+		s.page = PageSession
+		if s.insp.open && s.insp.tab == TabTerminal {
+			return s.showInspector(false, s.insp.scope)
+		}
+		return s.showTab(TabTerminal)
+	case "archive", "unread", "next", "stop":
+		for _, cmd := range paletteCommands {
+			if cmd.id == key && cmd.when(s) {
+				return cmd.run(s)
+			}
+		}
+	}
+	return nil, nil
+}
+
+func (v *Versta) Shortcut(key string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.shortcut(key) })
+}
+
+func (v *Versta) LastReply() string {
+	var text string
+	v.s.call(func() {
+		for _, e := range v.s.c.Entries {
+			if e.Role == client.Assistant && e.Done && e.Text != "" {
+				text = e.Text
+			}
+		}
+	})
+	return text
+}
+
+func (v *Versta) CloseWindow() {
+	if h, ok := v.s.host.(interface{ CloseWindow() }); ok {
+		h.CloseWindow()
+	}
+}

@@ -38,6 +38,7 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
+	find  findState
 	terms terminals
 	c     *client.Client
 	host  Host
@@ -219,6 +220,9 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 // flush projects the client and sends what changed.
 func (s *Store) flush() {
 	s.dirty = false
+	if s.find.session != "" && s.currentID() != s.find.session {
+		s.closeFind()
+	}
 	s.send(s.followJump())
 	s.send(s.follow())
 	s.send(s.keepModels())

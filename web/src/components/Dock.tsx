@@ -170,6 +170,7 @@ function Composer({ tall }: { tall: boolean }) {
     area.current?.focus();
   }, [composer?.draftFor, composer?.draftRev, composer?.draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
     setText((old) => "/btw " + old);
     area.current?.focus();

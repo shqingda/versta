@@ -18,6 +18,11 @@ type host struct {
 
 func newHost() host { return host{awake: &sleepGuard{}} }
 
+func (host) CloseWindow() {
+	if w := mygo.FocusedWindow(); w != nil {
+		w.Close()
+	}
+}
 func (host) CheckForUpdates()   { updater.CheckForUpdates() }
 func (host) Active() bool       { return mygo.App.IsActive() }
 func (host) Badge(n int)        { mygo.App.SetBadgeCount(n) }

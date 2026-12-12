@@ -153,6 +153,7 @@ func (r ProjectRow) key() string { return r.Cwd }
 
 // CurrentView is the session the window shows.
 type CurrentView struct {
+	Find        *FindView    `json:"find,omitempty"`
 	JumpID      string       `json:"jumpId,omitempty"`
 	JumpRequest int          `json:"jumpRequest,omitempty"`
 	ID          string       `json:"id"`

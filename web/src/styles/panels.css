@@ -155,3 +155,5 @@
 }
 [data-code="none"] [class^="tk-"] { color: inherit; font-style: inherit; }
 .terminal-screen .xterm .xterm-viewport { background-color: var(--bg2); }
+.tb .find { padding: 0; min-width: 0; flex: 1; --app-region: no-drag; }
+.tb .find .tf { min-width: 0; }

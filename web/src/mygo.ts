@@ -254,6 +254,7 @@ export interface ContextUsage {
 
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
+  find?: FindView;
   jumpId?: string;
   jumpRequest?: number;
   id: string;
@@ -363,6 +364,12 @@ export interface FilesPane {
   /** More is the tree having been cut at maxTreeRows. */
   more?: boolean;
   file?: FilePreview;
+}
+
+export interface FindView {
+  query: string;
+  index: number;
+  count: number;
 }
 
 /**
@@ -1069,6 +1076,7 @@ export const Versta = {
   chooseFolder: bind<[], boolean>("Versta.ChooseFolder", () => []),
   /** ClearBrowsing deletes what sites stored in the browser and closes its tabs. */
   clearBrowsing: bind<[], void>("Versta.ClearBrowsing", () => []),
+  closeWindow: bind<[], void>("Versta.CloseWindow", () => []),
   /**
    * Commit commits everything in the session's folder with message; push
    * then pushes the branch.
@@ -1113,6 +1121,7 @@ export const Versta = {
    * all of them for "".
    */
   filterProject: bind<[string], void>("Versta.FilterProject", (cwd: string) => [cwd]),
+  find: bind<[string, boolean], void>("Versta.Find", (query: string, closeBar: boolean) => [query, closeBar]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /**
@@ -1120,6 +1129,7 @@ export const Versta = {
    * a GitHub owner/name.
    */
   installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
+  lastReply: bind<[], string>("Versta.LastReply", () => []),
   /** LoadOlder loads the open session's earlier messages. */
   loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
   /**
@@ -1270,6 +1280,7 @@ export const Versta = {
    * a git worktree of its own, or in its folder.
    */
   setWorktree: bind<[boolean], void>("Versta.SetWorktree", (on: boolean) => [on]),
+  shortcut: bind<[string], void>("Versta.Shortcut", (key: string) => [key]),
   /** ShowArchived lists archived sessions in the sidebar too. */
   showArchived: bind<[boolean], void>("Versta.ShowArchived", (show: boolean) => [show]),
   /**

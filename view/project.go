@@ -30,6 +30,10 @@ func (s *Store) project() View {
 	}
 	if cur := c.Current; cur != nil {
 		v.Current = s.current(*cur)
+		if s.find.session == cur.ID {
+			f := s.find.FindView
+			v.Current.Find = &f
+		}
 		if s.jump.session == cur.ID && s.jump.target != "" {
 			v.Current.JumpID, v.Current.JumpRequest = s.jump.target, s.jump.request
 		}

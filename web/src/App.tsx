@@ -12,7 +12,8 @@ import { composing } from "./keys";
 import { Sidebar } from "./components/Sidebar";
 import { Dock } from "./components/Dock";
 import { SessionMenu } from "./components/SessionMenu";
-import { getState } from "./store";
+import { shortcutFor, dispatchShortcut } from "./shortcuts";
+import { Find } from "./components/Find";
 import { part } from "./part";
 import { Bone, TranscriptBones } from "./components/Bones";
 
@@ -41,42 +42,16 @@ export function App() {
   useEffect(() => { if (!login) setAdding(false); }, [login]);
   const toggle = () => setSidebar((v) => !v);
 
+  useControl("close-window", () => act(Versta.closeWindow()));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.metaKey || e.altKey || e.ctrlKey) return;
-      const k = e.key.toLowerCase();
-      if (e.shiftKey) {
-        if (k === "p") {
-          e.preventDefault();
-          act(Versta.showPalette(!getState()?.palette));
-        }
-        return;
-      }
-      if (k === "b") {
-        e.preventDefault();
-        toggle();
-      } else if (k === "n" && !e.repeat) {
-        e.preventDefault();
-        act(Versta.newSession(""));
-      } else if (k === "k") {
-        e.preventDefault();
-        act(Versta.showPalette(!getState()?.palette));
-      }
-    };
-    const onAlt = (e: KeyboardEvent) => {
-      // ⌥⌘I: e.code, as ⌥ changes e.key.
-      if (e.metaKey && e.altKey && e.code === "KeyI") {
-        e.preventDefault();
-        const insp = getState()?.inspector;
-        act(Versta.showInspector(!insp, insp?.scope ?? ""));
-      }
+      const key = shortcutFor(e);
+      if (!key) return;
+      e.preventDefault();
+      if (!e.repeat || key === "larger" || key === "smaller") dispatchShortcut(key, toggle);
     };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("keydown", onAlt);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keydown", onAlt);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
   // Once the window shows, get what a click or a key opens next.
   useEffect(() => {
@@ -191,7 +166,7 @@ function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; s
           </ToolButton>
         </ToolGroup>
       )}
-      <div className="tt">
+      {current?.find ? <Find find={current.find} /> : <div className="tt">
         {renaming && current ? (
           <input
             className="rename"
@@ -224,7 +199,7 @@ function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; s
             )}
           </span>
         )}
-      </div>
+      </div>}
       <span className="grow" />
       {app?.loginEntry && <ToolGroup><ToolButton count onClick={onLogin}>{t.addAccount()}</ToolButton></ToolGroup>}
       {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
