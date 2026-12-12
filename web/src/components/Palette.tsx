@@ -1,6 +1,6 @@
 import { MenuItem, Popover } from "./UI";
 import { useEffect, useRef, useState } from "react";
-import { Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
+import { Clock, File, Pencil, Pin, Settings, Square, Trash2, Copy, Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PaletteRow, type PaletteView } from "../mygo";
 import { useView } from "../hooks";
@@ -8,6 +8,7 @@ import { act } from "../actions";
 import { composing } from "../keys";
 
 const icons = {
+  clock: Clock, file: File, edit: Pencil, pin: Pin, settings: Settings, stop: Square, trash: Trash2, copy: Copy,
   next: CornerDownRight,
   session: MessageSquare,
   message: TextSearch,
@@ -76,6 +77,11 @@ function Body({ pal }: { pal: PaletteView }) {
 
   const run = (r: PaletteRow | undefined) => {
     if (!r) return;
+    if (r.id === "c:export") {
+      act(Versta.showPalette(false));
+      act(Versta.sessionMarkdown().then((md) => navigator.clipboard.writeText(md)));
+      return;
+    }
     if (r.id === "c:folder") {
       act(Versta.showPalette(false));
       act(Versta.chooseFolder());
@@ -91,7 +97,7 @@ function Body({ pal }: { pal: PaletteView }) {
         <input
           autoFocus
           value={query}
-          placeholder={pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
+          placeholder={pal.mode === "findfile" ? t.searchFileName() : pal.mode === "effort" ? t.reasoningEffort() : pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
           onChange={(e) => {
             setEnter(false);
             setQuery(e.target.value);

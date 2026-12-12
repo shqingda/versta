@@ -41,6 +41,7 @@ type PaletteRow struct {
 
 // palette is ⌘K's state in the store.
 type palette struct {
+	files []string
 	open  bool
 	query string
 	list  string // "models" or "modes" when listing those
@@ -51,10 +52,11 @@ type palette struct {
 type paletteCommand struct {
 	id, shortcut string
 	// icon names the row's icon for the page.
-	icon string
-	name func() string
-	when func(s *Store) bool
-	run  func(s *Store) ([]proto.Command, error)
+	icon    string
+	aliases string
+	name    label
+	when    func(s *Store) bool
+	run     func(s *Store) ([]proto.Command, error)
 }
 
 func hasSession(s *Store) bool { return s.c.Current != nil }
@@ -68,14 +70,14 @@ func withEntries(x proto.Capability) func(*Store) bool {
 // permissionModes are what "切换权限模式…" lists.
 var permissionModes = []struct {
 	id        string
-	name, sub func() string
+	name, sub label
 }{
-	{"ask", locales.ModeAsk, locales.ModeAskSub},
-	{"auto", locales.ModeAuto, locales.ModeAutoSub},
-	{"full", locales.ModeFull, locales.ModeFullSub},
+	{"ask", locales.Messages.ModeAsk, locales.Messages.ModeAskSub},
+	{"auto", locales.Messages.ModeAuto, locales.Messages.ModeAutoSub},
+	{"full", locales.Messages.ModeFull, locales.Messages.ModeFullSub},
 }
 
-func sidebarCommand(id, style string, name func() string) paletteCommand {
+func sidebarCommand(id, style string, name label) paletteCommand {
 	return paletteCommand{id: id, icon: "panel", name: name,
 		when: func(s *Store) bool {
 			return s.c.Settings != nil && (s.c.Settings.Sidebar == "flush") != (style == "flush")
@@ -84,30 +86,30 @@ func sidebarCommand(id, style string, name func() string) paletteCommand {
 	}
 }
 
-var paletteCommands = []paletteCommand{
-	{id: "new", icon: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
-	{id: "model", icon: "cpu", name: locales.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+var paletteCommands = append([]paletteCommand{
+	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
+	{id: "model", aliases: "models 模型", icon: "cpu", name: locales.Messages.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "models"}
 		return nil, nil
 	}},
-	{id: "terminal", icon: "terminal", name: locales.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
-	{id: "inspector", icon: "panel", shortcut: "⌥⌘I", name: locales.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "terminal", aliases: "shell zsh console 控制台", icon: "terminal", name: locales.Messages.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
+	{id: "inspector", aliases: "panel 面板", icon: "panel", shortcut: "⌥⌘I", name: locales.Messages.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
-	{id: "mode", icon: "shield", name: locales.SwitchPermissionModeMenu, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "mode", aliases: "permissions 授权", icon: "shield", name: locales.Messages.SwitchPermissionModeMenu, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "modes"}
 		return nil, nil
 	}},
-	{id: "fork", icon: "fork", name: locales.ForkSession, when: withEntries(proto.CanFork), run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
-	{id: "retitle", icon: "sparkles", name: locales.RegenerateTitle, when: withEntries(proto.CanRetitle), run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
-	{id: "archived", icon: "archive", name: locales.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
+	{id: "fork", icon: "fork", name: locales.Messages.ForkSession, when: withEntries(proto.CanFork), run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
+	{id: "retitle", icon: "sparkles", name: locales.Messages.RegenerateTitle, when: withEntries(proto.CanRetitle), run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
+	{id: "archived", icon: "archive", name: locales.Messages.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
 		s.showArchived = !s.showArchived
 		return nil, nil
 	}},
-	sidebarCommand("flush", "flush", locales.MakeSidebarFlush),
-	sidebarCommand("float", "", locales.FloatSidebar),
-	{id: "folder", icon: "folder", name: locales.AddProject},
-}
+	sidebarCommand("flush", "flush", locales.Messages.MakeSidebarFlush),
+	sidebarCommand("float", "", locales.Messages.FloatSidebar),
+	{id: "folder", icon: "folder", name: locales.Messages.AddProject},
+}, extraCommands()...)
 
 // paletteView lists what matches the query: with none, the next session
 // waiting on the user and the latest sessions; then sessions by title and
@@ -119,13 +121,29 @@ func (s *Store) paletteView() *PaletteView {
 	c := s.c
 	q := strings.ToLower(strings.TrimSpace(s.pal.query))
 	v := &PaletteView{Query: s.pal.query, Rows: []PaletteRow{}}
+	if s.pal.list == "effort" {
+		v.Mode = "effort"
+		for _, e := range efforts {
+			if e.name.matches(q, e.id) {
+				v.Rows = append(v.Rows, PaletteRow{ID: "effort:" + e.id, Title: e.name.text(), Icon: "cpu", Section: locales.ReasoningEffort()})
+			}
+		}
+		return v
+	}
+	if s.pal.list == "findfile" {
+		v.Mode = "findfile"
+		for _, path := range s.pal.files {
+			v.Rows = append(v.Rows, PaletteRow{ID: "file:" + path, Title: path, Section: locales.Files(), Icon: "file"})
+		}
+		return v
+	}
 	if s.pal.list == "modes" {
 		v.Mode = "modes"
 		for _, m := range permissionModes {
-			if !strings.Contains(strings.ToLower(m.name()+" "+m.id), q) {
+			if !m.name.matches(q, m.id) && !m.sub.matches(q, "") {
 				continue
 			}
-			r := PaletteRow{ID: "p:" + m.id, Section: locales.SwitchPermissionMode(), Icon: "shield", Title: m.name(), Detail: m.sub()}
+			r := PaletteRow{ID: "p:" + m.id, Section: locales.SwitchPermissionMode(), Icon: "shield", Title: m.name.text(), Detail: m.sub.text()}
 			if c.Current != nil && c.Current.Mode == m.id {
 				r.Right = "✓"
 			}
@@ -192,10 +210,13 @@ func (s *Store) paletteView() *PaletteView {
 		}
 	}
 	for _, cmd := range paletteCommands {
-		if cmd.when != nil && !cmd.when(s) || !match(cmd.name()) {
+		if q == "" && cmd.id != "new" && cmd.id != "model" && cmd.id != "terminal" && cmd.id != "mode" && cmd.id != "folder" && cmd.id != "findfile" {
 			continue
 		}
-		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name(), Right: cmd.shortcut})
+		if !cmd.name.matches(q, cmd.id+" "+cmd.aliases) || cmd.when != nil && !cmd.when(s) {
+			continue
+		}
+		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name.text(), Right: cmd.shortcut})
 	}
 	return v
 }
@@ -203,6 +224,21 @@ func (s *Store) paletteView() *PaletteView {
 // runPalette carries out the palette's row id and shuts it.
 func (s *Store) runPalette(id string) ([]proto.Command, error) {
 	s.pal = palette{}
+	if path, ok := strings.CutPrefix(id, "file:"); ok {
+		if err := s.pickFile(path); err != nil {
+			return nil, err
+		}
+		s.page = PageSession
+		return s.showTab(TabFiles)
+	}
+	if effort, ok := strings.CutPrefix(id, "effort:"); ok {
+		for _, e := range efforts {
+			if e.id == effort && hasSession(s) {
+				return s.c.Update(proto.SessionUpdate{Effort: &effort})
+			}
+		}
+		return nil, errNoRequest
+	}
 	if mode, ok := strings.CutPrefix(id, "p:"); ok {
 		if s.c.Current == nil {
 			return nil, client.ErrNotReady

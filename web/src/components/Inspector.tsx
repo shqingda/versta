@@ -1,3 +1,4 @@
+import { useControl } from "../hooks";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -234,6 +235,9 @@ function Footer() {
   const [own, setOwn] = useState(false);
   const [more, setMore] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const messageBox = useRef<HTMLTextAreaElement>(null);
+  useControl("commit", () => messageBox.current?.focus());
+  useControl("pr", () => setMore(true));
   const menu = usePresence(more ? true : null);
   useDismiss(more, () => setMore(false));
   const draft = insp?.message ?? "";
@@ -267,6 +271,7 @@ function Footer() {
       <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
       <label className="msg">
         <textarea
+          ref={messageBox}
           placeholder={t.commitMessage()}
           value={message}
           onChange={(e) => {

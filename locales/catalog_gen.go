@@ -9814,6 +9814,18 @@ func (msgs Messages) FloatSidebar() string {
 	return Catalog.Format(msgs.locale, "floatSidebar", nil)
 }
 
+// SearchFileName says "按名称搜索文件"
+// in the language the app shows.
+func SearchFileName() string {
+	return i18n.Say(func(l string) string { return In(l).SearchFileName() })
+}
+
+// SearchFileName says "按名称搜索文件"
+// in the language of msgs.
+func (msgs Messages) SearchFileName() string {
+	return Catalog.Format(msgs.locale, "searchFileName", nil)
+}
+
 // GlassClear says "通透"
 // in the language the app shows.
 func GlassClear() string {

@@ -56,12 +56,14 @@ type Store struct {
 	filter       string
 	showArchived bool
 
-	desk  desk
-	insp  inspector
-	jump  messageJump
-	pal   palette
-	page  string
-	prefs prefs
+	desk       desk
+	insp       inspector
+	control    string
+	controlRev int
+	jump       messageJump
+	pal        palette
+	page       string
+	prefs      prefs
 	// attached are the images the next prompt takes along, by session.
 	attached    map[string][]attachment
 	attachments int // made so far

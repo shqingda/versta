@@ -39,7 +39,7 @@ func TestMissingCapabilities(t *testing.T) {
 	if got := gone(slash, noSlash); !slices.Equal(got, []string{"compact", "fork", "btw", "undo", "retitle"}) {
 		t.Errorf("hidden / commands: %q", got)
 	}
-	if got := gone(palette, noPalette); !slices.Equal(got, []string{"fork", "retitle"}) {
+	if got := gone(palette, noPalette); !slices.Equal(got, []string{"fork", "retitle", "compact", "btw"}) {
 		t.Errorf("hidden palette commands: %q", got)
 	}
 }

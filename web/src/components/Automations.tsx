@@ -1,3 +1,4 @@
+import { useControl } from "../hooks";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState } from "react";
@@ -21,6 +22,7 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
   const [form, setForm] = useState<AutomationForm | null>(null);
   const [deleting, setDeleting] = useState<AutomationRow | null>(null);
   const edit = async (id: string) => setForm(await Versta.automationForm(id));
+  useControl("schedule", () => { void edit(""); });
   if (!page) return null;
   const list = rows ? rows.order.map((id) => rows.byId[id]!).filter(Boolean) : [];
   return (

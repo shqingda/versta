@@ -44,7 +44,7 @@ func (s *Store) project() View {
 
 func (s *Store) appView() AppView {
 	c := s.c
-	a := AppView{Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing}
+	a := AppView{Control: s.control, ControlRev: s.controlRev, Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing}
 	switch c.Phase {
 	case client.Starting, client.Handshaking:
 		a.Connection = ConnStarting

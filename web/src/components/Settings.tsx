@@ -47,6 +47,13 @@ export function Settings() {
   const [query, setQuery] = useState("");
   const all = panes.flat();
   const shown = query ? all.filter((p) => p.name().toLowerCase().includes(query.toLowerCase())) : all;
+  useEffect(() => {
+    const requested = all.find((p) => p.id === set?.pane);
+    if (requested) {
+      setQuery("");
+      navigate(requested.id);
+    }
+  }, [set?.navigation]);
   const current = all.find((p) => p.id === pane)!;
   return (
     <div className="win swin">

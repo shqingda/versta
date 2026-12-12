@@ -3264,6 +3264,10 @@ export interface Messages {
    */
   floatSidebar(): string;
   /**
+   * `按名称搜索文件`
+   */
+  searchFileName(): string;
+  /**
    * `通透`
    */
   glassClear(): string;
@@ -4624,6 +4628,7 @@ const catalog = createCatalog<Messages>({
     "flushSidebar": [],
     "makeSidebarFlush": [],
     "floatSidebar": [],
+    "searchFileName": [],
     "glassClear": [],
     "glassTinted": [],
     "colorsHead": [],
@@ -5576,6 +5581,7 @@ const catalog = createCatalog<Messages>({
       "flushSidebar": "贴边",
       "makeSidebarFlush": "侧边栏改为贴边",
       "floatSidebar": "侧边栏改为悬浮",
+      "searchFileName": "按名称搜索文件",
       "glassClear": "通透",
       "glassTinted": "着色",
       "colorsHead": "颜色",
@@ -6527,6 +6533,7 @@ const catalog = createCatalog<Messages>({
       "flushSidebar": "Flush",
       "makeSidebarFlush": "Make sidebar flush",
       "floatSidebar": "Float sidebar",
+      "searchFileName": "Find file by name",
       "glassClear": "Clear",
       "glassTinted": "Tinted",
       "colorsHead": "Color",

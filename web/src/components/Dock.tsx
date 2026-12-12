@@ -1,3 +1,4 @@
+import { useControl } from "../hooks";
 import { Button, IconButton, Menu, MenuItem, Popover } from "./UI";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
@@ -168,6 +169,11 @@ function Composer({ tall }: { tall: boolean }) {
     setText(saved.current);
     area.current?.focus();
   }, [composer?.draftFor, composer?.draftRev, composer?.draft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useControl("btw", () => {
+    setText((old) => "/btw " + old);
+    area.current?.focus();
+  });
 
   // Keep the draft in Go, a moment after typing stops.
   useEffect(() => {

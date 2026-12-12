@@ -31,6 +31,8 @@ export interface AgentRow {
 
 /** AppView is the state of the app as a whole. */
 export interface AppView {
+  control?: string;
+  controlRev?: number;
   connection: Connection;
   /** Cwd is the folder new sessions start in. */
   cwd: string;
@@ -698,6 +700,8 @@ export interface SettingsPatch {
  * the settings are being read.
  */
 export interface SettingsView {
+  pane?: string;
+  navigation?: number;
   version?: string;
   updateNote?: string;
   accounts: AccountRow[];
@@ -1078,6 +1082,7 @@ export const Versta = {
    * titled with it.
    */
   commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
+  controlShown: bind<[number], void>("Versta.ControlShown", (rev: number) => [rev]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /** DeleteAutomation deletes the scheduled task id. */

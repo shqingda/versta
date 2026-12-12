@@ -1,3 +1,4 @@
+import { useControl } from "./hooks";
 import { Button } from "./components/UI";
 import { ToolButton, ToolGroup } from "./components/Tools";
 import { useEffect, useState } from "react";
@@ -169,6 +170,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
   const filled = useView((s) => s.items.order.length > 0); // else placeholders say it is loading
   const [renaming, setRenaming] = useState(false);
   const running = current?.state === "running";
+  useControl("rename", () => setRenaming(true));
   const changes = current?.changes;
   // A session with nothing in it yet shows only its title.
   const fresh = !!current?.start;

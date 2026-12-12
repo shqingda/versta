@@ -162,9 +162,9 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 		}
 	}
 	for _, e := range efforts {
-		v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+		v.Efforts = append(v.Efforts, Option{e.id, e.name.text()})
 		if e.id == cur.Effort && e.id != "" {
-			v.EffortName = e.name()
+			v.EffortName = e.name.text()
 		}
 	}
 }

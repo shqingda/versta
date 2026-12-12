@@ -1,3 +1,4 @@
+import { useControl } from "../hooks";
 import { Button, Menu, MenuItem, Sheet } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
@@ -19,6 +20,7 @@ import { useCan, useDismiss } from "../hooks";
 export function SessionMenu({ current, onRename, children }: { current: CurrentView; onRename: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<CurrentView | null>(null);
+  useControl("delete", () => setConfirm(current));
   const can = useCan();
   const menu = usePresence(open ? true : null);
   const sheet = usePresence(confirm);

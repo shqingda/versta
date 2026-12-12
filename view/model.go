@@ -50,6 +50,8 @@ const (
 
 // AppView is the state of the app as a whole.
 type AppView struct {
+	Control    string     `json:"control,omitempty"`
+	ControlRev int        `json:"controlRev,omitempty"`
 	Connection Connection `json:"connection"`
 	// Cwd is the folder new sessions start in.
 	Cwd string `json:"cwd"`

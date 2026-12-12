@@ -12,6 +12,8 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
+	Pane       string       `json:"pane,omitempty"`
+	Navigation int          `json:"navigation,omitempty"`
 	Version    string       `json:"version,omitempty"`
 	UpdateNote string       `json:"updateNote,omitempty"`
 	Accounts   []AccountRow `json:"accounts"`
@@ -186,15 +188,17 @@ var accents = []string{"", "violet", "rose", "amber", "green", "graphite"}
 
 var efforts = []struct {
 	id   string
-	name func() string
+	name label
 }{
-	{"", locales.EffortDefault}, {"minimal", locales.EffortMinimal}, {"low", locales.EffortLow},
-	{"medium", locales.EffortMedium}, {"high", locales.EffortHigh}, {"xhigh", locales.EffortXhigh},
+	{"", locales.Messages.EffortDefault}, {"minimal", locales.Messages.EffortMinimal}, {"low", locales.Messages.EffortLow},
+	{"medium", locales.Messages.EffortMedium}, {"high", locales.Messages.EffortHigh}, {"xhigh", locales.Messages.EffortXhigh},
 }
 
 // prefs is the settings window's state in the store.
 type prefs struct {
-	open bool
+	pane       string
+	navigation int
+	open       bool
 }
 
 func (s *Store) settingsView() *SettingsView {
@@ -208,7 +212,7 @@ func (s *Store) settingsView() *SettingsView {
 	if s.version != "" {
 		updateNote = locales.UpToDate()
 	}
-	v := &SettingsView{
+	v := &SettingsView{Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
@@ -279,7 +283,7 @@ func (s *Store) settingsView() *SettingsView {
 	// keeps all of them.
 	for _, e := range efforts {
 		if e.id == "low" || e.id == "medium" || e.id == "high" {
-			v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+			v.Efforts = append(v.Efforts, Option{e.id, e.name.text()})
 		}
 	}
 	for i, r := range set.Rules {

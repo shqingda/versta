@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/view"
 )
@@ -17,6 +18,7 @@ type host struct {
 
 func newHost() host { return host{awake: &sleepGuard{}} }
 
+func (host) CheckForUpdates()   { updater.CheckForUpdates() }
 func (host) Active() bool       { return mygo.App.IsActive() }
 func (host) Badge(n int)        { mygo.App.SetBadgeCount(n) }
 func (h host) SetAwake(on bool) { h.awake.Set(on) }

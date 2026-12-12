@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { Versta } from "./mygo";
+import { act } from "./actions";
+import { useRef, useEffect, useSyncExternalStore } from "react";
 import { getState, subscribe, type State } from "./store";
 import type { Capability } from "./mygo";
 
@@ -33,4 +35,16 @@ export function useDismiss(open: boolean, close: () => void) {
       window.removeEventListener("keydown", key, true);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// Consume once, including when a lazy pane mounts after the action arrives.
+export function useControl(name: string, show: () => void) {
+  const rev = useView((s) => s.app.control === name ? s.app.controlRev : undefined);
+  const seen = useRef(0);
+  useEffect(() => {
+    if (!rev || seen.current === rev) return;
+    seen.current = rev;
+    show();
+    act(Versta.controlShown(rev));
+  }, [rev]);
 }
