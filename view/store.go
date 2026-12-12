@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/client"
-	"github.com/shqingda/versta/kernel/rpc"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -83,9 +82,15 @@ func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 	return s
 }
 
+// Kernel answers the commands of one connection: it reads them from r as
+// JSON lines and writes frames to w, until r ends or ctx does.
+type Kernel interface {
+	Serve(ctx context.Context, r io.Reader, w io.Writer) error
+}
+
 // Serve connects the store to a kernel on in-process pipes and runs its
 // loop until ctx ends.
-func (s *Store) Serve(ctx context.Context, srv *rpc.Server) {
+func (s *Store) Serve(ctx context.Context, srv Kernel) {
 	cr, cw := io.Pipe()
 	fr, fw := io.Pipe()
 	go func() { srv.Serve(ctx, cr, fw); fw.Close() }()
