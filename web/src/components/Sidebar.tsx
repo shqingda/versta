@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";
@@ -34,7 +35,7 @@ function useShownSessions() {
   return shown;
 }
 
-export function Sidebar({ open }: { open: boolean }) {
+export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const page = useView((s) => s.app?.page ?? "");
   const sessions = useShownSessions();
   const app = useView((s) => s.app);
@@ -54,7 +55,11 @@ export function Sidebar({ open }: { open: boolean }) {
 
   return (
     <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
-      <div className="sb-top" />
+      <div className="sb-top">
+        <button className="ib" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+          <PanelLeft />
+        </button>
+      </div>
       <button className="row" onClick={() => act(Versta.newSession(""))}>
         <SquarePen />
         {t.newSession()}
