@@ -576,6 +576,46 @@ export interface Messages {
    */
   usageTitle(): string;
   /**
+   * `暂无额度数据`
+   */
+  quotaMissing(): string;
+  /**
+   * `该服务商暂不提供可读取的额度。`
+   */
+  quotaOffline(): string;
+  /**
+   * `未能读取额度，请检查账号或稍后重试。`
+   */
+  quotaError(): string;
+  /**
+   * `刷新额度`
+   */
+  quotaRefresh(): string;
+  /**
+   * `查看官方用量`
+   */
+  quotaVisit(): string;
+  /**
+   * `正在查询额度…`
+   */
+  quotaLoading(): string;
+  /**
+   * `可用余额`
+   */
+  quotaBalance(): string;
+  /**
+   * `密钥限额`
+   */
+  quotaKeyLimit(): string;
+  /**
+   * `剩余`
+   */
+  quotaLeft(): string;
+  /**
+   * `更新于`
+   */
+  quotaUpdated(): string;
+  /**
    * `账号额度`
    */
   usageQuota(): string;
@@ -4020,6 +4060,16 @@ const catalog = createCatalog<Messages>({
     "unfavoriteModel": [],
     "usageView": [],
     "usageTitle": [],
+    "quotaMissing": [],
+    "quotaOffline": [],
+    "quotaError": [],
+    "quotaRefresh": [],
+    "quotaVisit": [],
+    "quotaLoading": [],
+    "quotaBalance": [],
+    "quotaKeyLimit": [],
+    "quotaLeft": [],
+    "quotaUpdated": [],
     "usageQuota": [],
     "usageSession": [],
     "usageNoData": [],
@@ -4989,6 +5039,16 @@ const catalog = createCatalog<Messages>({
       "unfavoriteModel": "取消收藏",
       "usageView": "查看用量",
       "usageTitle": "用量",
+      "quotaMissing": "暂无额度数据",
+      "quotaOffline": "该服务商暂不提供可读取的额度。",
+      "quotaError": "未能读取额度，请检查账号或稍后重试。",
+      "quotaRefresh": "刷新额度",
+      "quotaVisit": "查看官方用量",
+      "quotaLoading": "正在查询额度…",
+      "quotaBalance": "可用余额",
+      "quotaKeyLimit": "密钥限额",
+      "quotaLeft": "剩余",
+      "quotaUpdated": "更新于",
       "usageQuota": "账号额度",
       "usageSession": "当前会话上下文",
       "usageNoData": "暂无用量数据",
@@ -5957,6 +6017,16 @@ const catalog = createCatalog<Messages>({
       "unfavoriteModel": "Remove from favorites",
       "usageView": "View Usage",
       "usageTitle": "Usage",
+      "quotaMissing": "Usage unavailable",
+      "quotaOffline": "This provider does not report a balance here.",
+      "quotaError": "Could not refresh usage. Check the account or try again.",
+      "quotaRefresh": "Refresh usage",
+      "quotaVisit": "View provider usage",
+      "quotaLoading": "Checking usage…",
+      "quotaBalance": "Available balance",
+      "quotaKeyLimit": "Key budget",
+      "quotaLeft": "Remaining",
+      "quotaUpdated": "Updated",
       "usageQuota": "Account Quota",
       "usageSession": "Session Context",
       "usageNoData": "No usage data yet",

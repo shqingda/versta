@@ -226,6 +226,7 @@ func (c *Client) keepAccounts(accs []proto.Account) {
 	if accs == nil {
 		accs = []proto.Account{}
 	}
+	c.quotaReq, c.QuotaReading = "", ""
 	c.Accounts, c.AccountsErr = accs, ""
 }
 

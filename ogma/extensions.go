@@ -74,6 +74,26 @@ func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
 	return out, nil
 }
 
+// Quota is optional. Older Ogma versions do not expose the extension.
+func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuota, error) {
+	q := proto.AccountQuota{RemainingPct: -1}
+	ag, err := s.ensureAgent(ctx)
+	if err != nil {
+		return q, err
+	}
+	provider, label := splitAccount(id)
+	args := map[string]string{"providerId": provider}
+	if label != "" {
+		args["account"] = label
+	}
+	run, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := ag.CallExtension(run, "_ogma/accounts/quota", args, &q); err != nil {
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
+	}
+	return q, nil
+}
+
 func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
 	got, err := s.ogmaProviders(ctx)
 	if err != nil {

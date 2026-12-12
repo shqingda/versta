@@ -73,9 +73,7 @@ func (s *Store) appView() AppView {
 	if a.Error == "" {
 		a.Error = c.Err
 	}
-	if len(c.Accounts) > 0 {
-		a.Account = c.Accounts[0].Name
-	}
+	s.accountFooter(&a)
 	if c.Settings != nil {
 		set := c.Settings
 		setLanguage(set.Language)

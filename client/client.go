@@ -192,8 +192,10 @@ type Client struct {
 	Suggestion string
 
 	// Accounts is nil until they are read, or AccountsErr says why not.
-	Accounts    []proto.Account
-	AccountsErr string
+	quotaReq     string
+	QuotaReading string
+	Accounts     []proto.Account
+	AccountsErr  string
 	// Providers are what an account can be added from.
 	Providers []proto.Provider
 	SignIn    *SignIn
@@ -601,6 +603,7 @@ func (c *Client) fail(msg string) {
 // become unknown; nothing is resent.
 func (c *Client) Disconnected(err error) {
 	c.endStream()
+	c.quotaReq, c.QuotaReading = "", ""
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {
 		if p.mutation {

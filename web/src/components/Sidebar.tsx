@@ -1,8 +1,8 @@
 import { composing } from "../keys";
-import { Field, Menu, MenuItem } from "./UI";
+import { Field, IconButton, Menu, MenuItem, Popover } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronUp, ExternalLink, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
@@ -137,17 +137,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           </div>
         ))}
       </div>
-      <button className="acct" title={t.openSettings() + " ⌘,"} onClick={() => act(Versta.openSettings())}>
-        {app?.account ? (
-          <>
-            <span className="nm ell">{app.account}</span>
-            {app.plan && <span className="pl">· {app.plan}</span>}
-          </>
-        ) : (
-          <span className="nm">{t.settings()}</span>
-        )}
-        <ChevronDown style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
-      </button>
+      <AccountFooter />
     </aside>
     {menu && <Menu className="menu sidebar-menu" style={{left: menu.x, top: menu.y}}
       ref={el => {
@@ -268,6 +258,54 @@ function ProjectFilter() {
             {t.addProject()}
           </MenuItem>
         </Menu>
+      )}
+    </div>
+  );
+}
+
+function AccountFooter() {
+  const app = useView(s => s.app);
+  const [open, setOpen] = useState(false);
+  const q = app?.quota;
+  useDismiss(open, () => setOpen(false));
+  useEffect(() => { setOpen(false); }, [app?.account]);
+  const settings = () => { setOpen(false); act(Versta.openSettings()); };
+  const title = t.openSettings() + " ⌘,";
+  return (
+    <div className="acct">
+      <button className="acct-info" aria-expanded={q ? open : undefined}
+        title={q ? t.usageQuota() : title} onClick={() => q ? setOpen(!open) : settings()}>
+        <span className="acct-text">
+          <span className="nm ell">{app?.account || t.settings()}</span>
+          {q && <span className="pl ell">{q.summary}</span>}
+        </span>
+        {q && <ChevronUp aria-hidden />}
+      </button>
+      <IconButton title={title} onClick={settings}><Settings /></IconButton>
+      {open && q && (
+        <Popover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()}
+          onPointerDown={e => e.stopPropagation()}>
+          <div className="chead">
+            <b className="ell">{app?.account}</b>
+            <span className="ell">{app?.plan}</span>
+          </div>
+          {q.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
+          <div className="cquota">
+            <div className="chead">
+              <b>{q.label}</b>
+              <IconButton disabled={q.loading} title={t.quotaRefresh()} onClick={() => act(Versta.refreshQuota())}>
+                {q.loading ? <span className="spin" /> : <RefreshCw />}
+              </IconButton>
+            </div>
+            <div aria-live="polite">{q.summary}</div>
+            {q.percent != null && <div className="meter"><i style={{ width: q.percent + "%" }} /></div>}
+            {q.detail && <div className="cnote">{q.detail}</div>}
+            {q.updated && <div className="cnote">{t.quotaUpdated()} {q.updated}</div>}
+          </div>
+          {q.url && <button className="popup" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
+            {t.quotaVisit()} <ExternalLink />
+          </button>}
+        </Popover>
       )}
     </div>
   );

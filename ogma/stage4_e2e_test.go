@@ -121,3 +121,15 @@ func TestOgmaStage4AccountsModelsShellCommitAutomation(t *testing.T) {
 	var mcps proto.MCPList
 	h.call(proto.MethodMCPList, proto.MCPQuery{Cwd: work}, &mcps)
 }
+
+// The fixture has no billing endpoint. A missing extension on older builds
+// must not result in "0% remaining" either.
+func TestOgmaQuotaOffline(t *testing.T) {
+	h := startHarness(t, t.TempDir())
+	var q proto.AccountQuota
+	h.call(proto.MethodQuota, proto.AccountRef{Account: "fixture"}, &q)
+	if q.RemainingPct != -1 || q.Remaining != nil || (q.Status != "unsupported" && q.Status != "unavailable") {
+		t.Fatal(q)
+	}
+	t.Logf("fixture quota: %s", q.Status)
+}

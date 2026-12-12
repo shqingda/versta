@@ -77,7 +77,8 @@ type AppView struct {
 	// Account names who is signed in, for the sidebar's footer.
 	Account string `json:"account,omitempty"`
 	// Plan is the account's plan, "Pro".
-	Plan string `json:"plan,omitempty"`
+	Plan  string     `json:"plan,omitempty"`
+	Quota *QuotaView `json:"quota,omitempty"`
 	// Page is what the main window shows: "" a session, "automations".
 	Page string `json:"page,omitempty"`
 	// TextSize ("", "small", "large") and ReduceMotion are the settings

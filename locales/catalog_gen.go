@@ -1750,6 +1750,126 @@ func (msgs Messages) UsageTitle() string {
 	return Catalog.Format(msgs.locale, "usageTitle", nil)
 }
 
+// QuotaMissing says "暂无额度数据"
+// in the language the app shows.
+func QuotaMissing() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaMissing() })
+}
+
+// QuotaMissing says "暂无额度数据"
+// in the language of msgs.
+func (msgs Messages) QuotaMissing() string {
+	return Catalog.Format(msgs.locale, "quotaMissing", nil)
+}
+
+// QuotaOffline says "该服务商暂不提供可读取的额度。"
+// in the language the app shows.
+func QuotaOffline() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaOffline() })
+}
+
+// QuotaOffline says "该服务商暂不提供可读取的额度。"
+// in the language of msgs.
+func (msgs Messages) QuotaOffline() string {
+	return Catalog.Format(msgs.locale, "quotaOffline", nil)
+}
+
+// QuotaError says "未能读取额度，请检查账号或稍后重试。"
+// in the language the app shows.
+func QuotaError() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaError() })
+}
+
+// QuotaError says "未能读取额度，请检查账号或稍后重试。"
+// in the language of msgs.
+func (msgs Messages) QuotaError() string {
+	return Catalog.Format(msgs.locale, "quotaError", nil)
+}
+
+// QuotaRefresh says "刷新额度"
+// in the language the app shows.
+func QuotaRefresh() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaRefresh() })
+}
+
+// QuotaRefresh says "刷新额度"
+// in the language of msgs.
+func (msgs Messages) QuotaRefresh() string {
+	return Catalog.Format(msgs.locale, "quotaRefresh", nil)
+}
+
+// QuotaVisit says "查看官方用量"
+// in the language the app shows.
+func QuotaVisit() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaVisit() })
+}
+
+// QuotaVisit says "查看官方用量"
+// in the language of msgs.
+func (msgs Messages) QuotaVisit() string {
+	return Catalog.Format(msgs.locale, "quotaVisit", nil)
+}
+
+// QuotaLoading says "正在查询额度…"
+// in the language the app shows.
+func QuotaLoading() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaLoading() })
+}
+
+// QuotaLoading says "正在查询额度…"
+// in the language of msgs.
+func (msgs Messages) QuotaLoading() string {
+	return Catalog.Format(msgs.locale, "quotaLoading", nil)
+}
+
+// QuotaBalance says "可用余额"
+// in the language the app shows.
+func QuotaBalance() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaBalance() })
+}
+
+// QuotaBalance says "可用余额"
+// in the language of msgs.
+func (msgs Messages) QuotaBalance() string {
+	return Catalog.Format(msgs.locale, "quotaBalance", nil)
+}
+
+// QuotaKeyLimit says "密钥限额"
+// in the language the app shows.
+func QuotaKeyLimit() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaKeyLimit() })
+}
+
+// QuotaKeyLimit says "密钥限额"
+// in the language of msgs.
+func (msgs Messages) QuotaKeyLimit() string {
+	return Catalog.Format(msgs.locale, "quotaKeyLimit", nil)
+}
+
+// QuotaLeft says "剩余"
+// in the language the app shows.
+func QuotaLeft() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaLeft() })
+}
+
+// QuotaLeft says "剩余"
+// in the language of msgs.
+func (msgs Messages) QuotaLeft() string {
+	return Catalog.Format(msgs.locale, "quotaLeft", nil)
+}
+
+// QuotaUpdated says "更新于"
+// in the language the app shows.
+func QuotaUpdated() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaUpdated() })
+}
+
+// QuotaUpdated says "更新于"
+// in the language of msgs.
+func (msgs Messages) QuotaUpdated() string {
+	return Catalog.Format(msgs.locale, "quotaUpdated", nil)
+}
+
 // UsageQuota says "账号额度"
 // in the language the app shows.
 func UsageQuota() string {

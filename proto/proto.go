@@ -103,6 +103,7 @@ const (
 	MethodCancel           = "cancel"            // SessionRef → {}
 	MethodEvents           = "events"            // EventsQuery → EventPage
 	MethodApprovalRespond  = "approval.respond"  // ApprovalAnswer → {}
+	MethodQuota            = "accounts.quota"    // AccountRef → AccountQuota
 	MethodAccounts         = "accounts.list"     // → []Account
 	MethodProviders        = "providers.list"    // → []Provider
 	MethodContextUsage     = "context.usage"     // SessionRef → ContextUsage
@@ -502,6 +503,10 @@ type ContextUsage struct {
 
 // AccountQuota holds remaining plan quota and reset timing for a subscription account.
 type AccountQuota struct {
+	Status       string    `json:"status,omitempty"`
+	Currency     string    `json:"currency,omitempty"`
+	Remaining    *float64  `json:"remaining,omitempty"`
+	Total        *float64  `json:"total,omitempty"`
 	RemainingPct int       `json:"remainingPct"` // 0..100, -1 if unknown
 	ResetAt      time.Time `json:"resetAt,omitempty"`
 	Window       string    `json:"window,omitempty"` // e.g. "5h", "7d", "monthly"

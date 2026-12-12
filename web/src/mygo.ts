@@ -56,6 +56,7 @@ export interface AppView {
   account?: string;
   /** Plan is the account's plan, "Pro". */
   plan?: string;
+  quota?: QuotaView;
   /** Page is what the main window shows: "" a session, "automations". */
   page?: string;
   /**
@@ -651,6 +652,17 @@ export interface ProviderRow {
 export interface QueuedPrompt {
   id: string;
   text: string;
+}
+
+export interface QuotaView {
+  summary: string;
+  detail?: string;
+  label: string;
+  model?: string;
+  url?: string;
+  updated?: string;
+  loading?: boolean;
+  percent?: number;
 }
 
 export interface Remark {
@@ -1266,6 +1278,7 @@ export const Versta = {
    * its writer; the client checks receipts for pending mutations on ready.
    */
   reconnect: bind<[], void>("Versta.Reconnect", () => []),
+  refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */
   reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),
   /** RemoveMCP removes the MCP server name, the project's or the user's. */

@@ -38,6 +38,8 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
+	quotaAt       time.Time
+	quotaFor      string
 	remarks       map[string][]Remark
 	rewind        *RewindView
 	rewindSession string
@@ -294,6 +296,7 @@ func (s *Store) flush() {
 	if s.rewindSession != s.currentID() || s.c.Busy {
 		s.rewind = nil
 	}
+	s.send(s.readQuota(false))
 	s.send(s.followJump())
 	s.send(s.follow())
 	s.send(s.keepModels())

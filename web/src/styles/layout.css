@@ -117,7 +117,33 @@
 .ses .wd { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); margin-top: 6px; flex: none; }
 .ses .ud { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); flex: none; }
 .sbempty { padding: 6px 8px; font-size: 12.5px; color: var(--label3); }
-.acct { width: calc(100% + 2 * var(--sb-pad)); text-align: left; height: 50px; display: flex; align-items: center; gap: 9px; padding: 0 18px 4px; margin: 0 calc(-1 * var(--sb-pad)); flex: none; }
+.acct {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-block: var(--size-inset);
+  padding-right: 4px;
+}
+.acct-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: var(--radius-row);
+  gap: 4px;
+}
+.acct-info:is(:hover, [aria-expanded=true]) { background: var(--hover); }
+.acct-text { flex: 1; min-width: 0; display: grid; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.acct-info svg { width: var(--text-md); height: var(--text-md); color: var(--label2); }
+.acct .quota-pop { right: auto; left: 0; width: 100%; }
+.acct .quota-pop .meter { width: 100%; }
+.acct .quota-pop .meter i { background: var(--tint); }
+.acct .quota-pop .popup { color: var(--tint); margin: var(--size-inset) 0 0; }
+.acct .quota-pop .popup svg { width: var(--text-md); height: var(--text-md); }
 .acct .nm { font-size: var(--text-md); font-weight: 500; }
 .acct .pl { font-size: var(--text-sm); color: var(--label2); }
 

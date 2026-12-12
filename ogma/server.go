@@ -628,6 +628,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.ApprovalAnswer) (any, error) { return nil, s.answerApproval(ctx, p) })
 	case proto.MethodProviders:
 		return s.listProviders(ctx)
+	case proto.MethodQuota:
+		return host.Run(cmd, func(p proto.AccountRef) (any, error) { return s.accountQuota(ctx, p.Account) })
 	case proto.MethodAccounts:
 		return s.listAccounts(ctx)
 	case proto.MethodModels:
