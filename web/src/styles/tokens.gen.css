@@ -71,9 +71,12 @@
   --radius-row: 9px;
   --radius-row-lg: 10px;
   --radius-sheet: 26px;
+  --radius-sidebar: 14px;
   --radius-window: 22px;
   --size-button: 30px;
+  --size-flush-padding: 10px;
   --size-glass-button: 36px;
+  --size-inset: 8px;
   --size-inspector: 430px;
   --size-palette: 600px;
   --size-row: 30px;
@@ -89,6 +92,7 @@
   --blur-edge: 6px;
   --blur-glass: 14px;
   --blur-menu: 24px;
+  --blur-sidebar: 30px;
   --text-body: 15px;
   --text-clock: 36px;
   --text-hero: 26px;

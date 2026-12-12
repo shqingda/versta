@@ -134,24 +134,27 @@ const (
 	RadiusRow      = 9
 	RadiusRowLg    = 10
 	RadiusSheet    = 26
+	RadiusSidebar  = 14
 	RadiusWindow   = 22
 )
 
 // Size tokens, in px.
 const (
-	SizeButton      = 30
-	SizeGlassButton = 36
-	SizeInspector   = 430
-	SizePalette     = 600
-	SizeRow         = 30
-	SizeRowLg       = 44
-	SizeRowSm       = 26
-	SizeSettings    = 640
-	SizeSheet       = 560
-	SizeSidebar     = 256
-	SizeToolPadding = 12
-	SizeToolbar     = 60
-	SizeTranscript  = 680
+	SizeButton       = 30
+	SizeFlushPadding = 10
+	SizeGlassButton  = 36
+	SizeInset        = 8
+	SizeInspector    = 430
+	SizePalette      = 600
+	SizeRow          = 30
+	SizeRowLg        = 44
+	SizeRowSm        = 26
+	SizeSettings     = 640
+	SizeSheet        = 560
+	SizeSidebar      = 256
+	SizeToolPadding  = 12
+	SizeToolbar      = 60
+	SizeTranscript   = 680
 )
 
 // Blur tokens, in px.
@@ -160,6 +163,7 @@ const (
 	BlurEdge     = 6
 	BlurGlass    = 14
 	BlurMenu     = 24
+	BlurSidebar  = 30
 )
 
 // Text tokens, in px.

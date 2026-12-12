@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useView } from "./hooks";
 import { messages, messagesIn, type Messages } from "./locales";
 
@@ -36,6 +36,15 @@ export function useWindowPrefs(): string {
     root.setProperty("--zoom", zoom[size] ?? "1");
   }, [size]);
   const accent = useView((s) => s.app?.accent) ?? "";
+  const sidebar = useView((s) => s.app?.sidebar);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (sidebar === "flush") root.dataset.sidebar = sidebar;
+    else delete root.dataset.sidebar;
+    try {
+      localStorage.setItem("sidebar", sidebar ?? "");
+    } catch { /* Storage can be unavailable in a WebView. */ }
+  }, [sidebar]);
   const glass = useView((s) => s.app?.glass) ?? "";
   const solid = useView((s) => !!s.app?.reduceTransparency);
   const code = useView((s) => s.app?.codeTheme) ?? "";

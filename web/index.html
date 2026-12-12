@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Versta</title>
     <script>
+      // Cache only the frame for first paint. Go supplies the live preference.
+      try {
+        if (localStorage.getItem("sidebar") === "flush") document.documentElement.dataset.sidebar = "flush";
+      } catch {}
       if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
     </script>
   </head>

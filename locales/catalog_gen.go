@@ -9754,6 +9754,66 @@ func (msgs Messages) GlassNote() string {
 	return Catalog.Format(msgs.locale, "glassNote", nil)
 }
 
+// SidebarStyle says "侧边栏"
+// in the language the app shows.
+func SidebarStyle() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarStyle() })
+}
+
+// SidebarStyle says "侧边栏"
+// in the language of msgs.
+func (msgs Messages) SidebarStyle() string {
+	return Catalog.Format(msgs.locale, "sidebarStyle", nil)
+}
+
+// FloatingSidebar says "悬浮"
+// in the language the app shows.
+func FloatingSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).FloatingSidebar() })
+}
+
+// FloatingSidebar says "悬浮"
+// in the language of msgs.
+func (msgs Messages) FloatingSidebar() string {
+	return Catalog.Format(msgs.locale, "floatingSidebar", nil)
+}
+
+// FlushSidebar says "贴边"
+// in the language the app shows.
+func FlushSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).FlushSidebar() })
+}
+
+// FlushSidebar says "贴边"
+// in the language of msgs.
+func (msgs Messages) FlushSidebar() string {
+	return Catalog.Format(msgs.locale, "flushSidebar", nil)
+}
+
+// MakeSidebarFlush says "侧边栏改为贴边"
+// in the language the app shows.
+func MakeSidebarFlush() string {
+	return i18n.Say(func(l string) string { return In(l).MakeSidebarFlush() })
+}
+
+// MakeSidebarFlush says "侧边栏改为贴边"
+// in the language of msgs.
+func (msgs Messages) MakeSidebarFlush() string {
+	return Catalog.Format(msgs.locale, "makeSidebarFlush", nil)
+}
+
+// FloatSidebar says "侧边栏改为悬浮"
+// in the language the app shows.
+func FloatSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).FloatSidebar() })
+}
+
+// FloatSidebar says "侧边栏改为悬浮"
+// in the language of msgs.
+func (msgs Messages) FloatSidebar() string {
+	return Catalog.Format(msgs.locale, "floatSidebar", nil)
+}
+
 // GlassClear says "通透"
 // in the language the app shows.
 func GlassClear() string {

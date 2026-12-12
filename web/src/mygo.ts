@@ -67,6 +67,7 @@ export interface AppView {
    */
   reduceTransparency?: boolean;
   glass?: string;
+  sidebar?: string;
   /**
    * ReturnKey is what Return does in the composer: "" sends, "newline"
    * breaks the line and ⌘↩ sends.
@@ -683,6 +684,7 @@ export interface SettingsPatch {
   codeTheme?: string;
   language?: string;
   glass?: string;
+  sidebar?: string;
   accent?: string;
   mode?: string;
   /** RemoveRule takes the rule of that index away. */
@@ -760,6 +762,7 @@ export interface SettingsView {
   language: string;
   languages: Option[];
   glass: string;
+  sidebar: string;
   accent: string;
   /** Accents are the accent choices, by id. */
   accents: string[];

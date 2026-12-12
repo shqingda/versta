@@ -74,6 +74,15 @@ var permissionModes = []struct {
 	{"full", locales.ModeFull, locales.ModeFullSub},
 }
 
+func sidebarCommand(id, style string, name func() string) paletteCommand {
+	return paletteCommand{id: id, icon: "panel", name: name,
+		when: func(s *Store) bool {
+			return s.c.Settings != nil && (s.c.Settings.Sidebar == "flush") != (style == "flush")
+		},
+		run: func(s *Store) ([]proto.Command, error) { return s.updateSettings(SettingsPatch{Sidebar: &style}) },
+	}
+}
+
 var paletteCommands = []paletteCommand{
 	{id: "new", icon: "new", shortcut: "⌘N", name: locales.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
 	{id: "model", icon: "cpu", name: locales.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
@@ -94,6 +103,8 @@ var paletteCommands = []paletteCommand{
 		s.showArchived = !s.showArchived
 		return nil, nil
 	}},
+	sidebarCommand("flush", "flush", locales.MakeSidebarFlush),
+	sidebarCommand("float", "", locales.FloatSidebar),
 	{id: "folder", icon: "folder", name: locales.AddProject},
 }
 

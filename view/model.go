@@ -80,6 +80,7 @@ type AppView struct {
 	// follows, as the settings' are.
 	ReduceTransparency bool   `json:"reduceTransparency,omitempty"`
 	Glass              string `json:"glass,omitempty"`
+	Sidebar            string `json:"sidebar,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
 	ReturnKey string `json:"returnKey,omitempty"`

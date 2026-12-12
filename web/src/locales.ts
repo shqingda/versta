@@ -3244,6 +3244,26 @@ export interface Messages {
    */
   glassNote(): string;
   /**
+   * `侧边栏`
+   */
+  sidebarStyle(): string;
+  /**
+   * `悬浮`
+   */
+  floatingSidebar(): string;
+  /**
+   * `贴边`
+   */
+  flushSidebar(): string;
+  /**
+   * `侧边栏改为贴边`
+   */
+  makeSidebarFlush(): string;
+  /**
+   * `侧边栏改为悬浮`
+   */
+  floatSidebar(): string;
+  /**
    * `通透`
    */
   glassClear(): string;
@@ -4599,6 +4619,11 @@ const catalog = createCatalog<Messages>({
     "lookFoot": [],
     "glassEffect": [],
     "glassNote": [],
+    "sidebarStyle": [],
+    "floatingSidebar": [],
+    "flushSidebar": [],
+    "makeSidebarFlush": [],
+    "floatSidebar": [],
     "glassClear": [],
     "glassTinted": [],
     "colorsHead": [],
@@ -5546,6 +5571,11 @@ const catalog = createCatalog<Messages>({
       "lookFoot": "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。",
       "glassEffect": "玻璃效果",
       "glassNote": "「通透」更能看到背后的内容，「着色」更好读",
+      "sidebarStyle": "侧边栏",
+      "floatingSidebar": "悬浮",
+      "flushSidebar": "贴边",
+      "makeSidebarFlush": "侧边栏改为贴边",
+      "floatSidebar": "侧边栏改为悬浮",
       "glassClear": "通透",
       "glassTinted": "着色",
       "colorsHead": "颜色",
@@ -6492,6 +6522,11 @@ const catalog = createCatalog<Messages>({
       "lookFoot": "Reduce Transparency and Reduce Motion follow macOS Accessibility unless set here.",
       "glassEffect": "Glass",
       "glassNote": "Clear shows more of what is behind; Tinted is easier to read",
+      "sidebarStyle": "Sidebar",
+      "floatingSidebar": "Floating",
+      "flushSidebar": "Flush",
+      "makeSidebarFlush": "Make sidebar flush",
+      "floatSidebar": "Float sidebar",
       "glassClear": "Clear",
       "glassTinted": "Tinted",
       "colorsHead": "Color",

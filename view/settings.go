@@ -69,6 +69,7 @@ type SettingsView struct {
 	Language  string   `json:"language"`
 	Languages []Option `json:"languages"`
 	Glass     string   `json:"glass"`
+	Sidebar   string   `json:"sidebar"`
 	Accent    string   `json:"accent"`
 	// Accents are the accent choices, by id.
 	Accents []string `json:"accents"`
@@ -172,6 +173,7 @@ type SettingsPatch struct {
 	CodeTheme          *string `json:"codeTheme,omitempty"`
 	Language           *string `json:"language,omitempty"`
 	Glass              *string `json:"glass,omitempty"`
+	Sidebar            *string `json:"sidebar,omitempty"`
 	Accent             *string `json:"accent,omitempty"`
 	Mode               *string `json:"mode,omitempty"`
 	// RemoveRule takes the rule of that index away.
@@ -214,7 +216,7 @@ func (s *Store) settingsView() *SettingsView {
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
 		PreventSleep: set.PreventSleep,
 		Theme:        set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
-		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
+		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Sidebar: set.Sidebar, Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Language: set.Language, Languages: []Option{{"", locales.LanguageSystem()}, {"zh-Hans", "简体中文"}, {"en", "English"}},
@@ -464,6 +466,9 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	if p.ReturnKey != nil && (*p.ReturnKey == "" || *p.ReturnKey == "newline") {
 		set.ReturnKey = *p.ReturnKey
+	}
+	if p.Sidebar != nil && (*p.Sidebar == "" || *p.Sidebar == "flush") {
+		set.Sidebar = *p.Sidebar
 	}
 	if p.Glass != nil && (*p.Glass == "" || *p.Glass == "tinted") {
 		set.Glass = *p.Glass

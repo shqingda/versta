@@ -445,6 +445,16 @@ function Look({ s }: { s: SettingsView }) {
             </button>
           ))}
         </div>
+        <Row title={t.sidebarStyle()}>
+          <Segmented
+            value={s.sidebar ?? ""}
+            options={[
+              { id: "", name: t.floatingSidebar() },
+              { id: "flush", name: t.flushSidebar() },
+            ]}
+            onChange={(sidebar) => save({ sidebar })}
+          />
+        </Row>
         <Row title={t.glassEffect()} sub={t.glassNote()}>
           <Segmented
             value={s.glass}

@@ -56,8 +56,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .sbtns .hint.bad { color: var(--red); }
 
 /* The settings window. */
-.swin .sb { width: 220px; }
-.swin .main { left: 220px; }
+.swin { --sb-width: 220px; }
 .swin .page { padding: 4px 32px 32px; }
 .sgap { height: 14px; flex: none; }
 .thumbs { display: flex; gap: 18px; padding: 14px 16px 12px; }

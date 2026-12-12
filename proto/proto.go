@@ -807,7 +807,8 @@ type Settings struct {
 	// Language overrides the UI language: "" follows the system, "zh-Hans", or "en".
 	Language string `json:"language,omitempty"`
 	// Glass is "" for clear glass, "tinted" for glass that reads better.
-	Glass string `json:"glass,omitempty"`
+	Glass   string `json:"glass,omitempty"`
+	Sidebar string `json:"sidebar,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",
 	// "amber", "green", "graphite".
 	Accent string `json:"accent,omitempty"`

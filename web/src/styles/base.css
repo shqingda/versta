@@ -73,14 +73,14 @@ svg.lucide { flex: none; }
 .ib svg { width: 17px; height: 17px; }
 /* Every button of a toolbar sits in one of these, in all windows: those of
    one side share a capsule, parted by hairlines, and one alone is a circle. */
-.gcap { height: var(--size-glass-button); border-radius: 18px; display: inline-flex; align-items: center; flex: none; }
+.gcap { height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: 18px; display: inline-flex; align-items: center; flex: none; }
 .gcap > button {
-  height: var(--size-glass-button);
+  height: calc(var(--size-glass-button) / var(--zoom, 1));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: var(--size-glass-button);
+  width: calc(var(--size-glass-button) / var(--zoom, 1));
   padding: 0;
   font-size: var(--text-md);
   font-weight: 500;
