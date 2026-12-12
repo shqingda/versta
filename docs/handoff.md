@@ -134,3 +134,28 @@ Electron 45 空壳加示例页面是 274–294 MB，再加 Ogma 53 MB，体积 2
 带着 JS 引擎，体积不可能回到 32 MB。App 从启动到第一屏的时间还没量过，因为要打开窗口，量之前先问用户。
 
 每次优化都写下改动前后的数字，没有效果就撤回。
+
+## 8. 2026-12-12 补充交接（交回 Claude）
+
+### 当前状态
+- **`versta`**（`main`）：`origin/main` 在 `87a86f4`，本地有 **5 笔未推送提交**：`0506738`、`7031b80`、`0056d50`、`495cfa6`、`530fb27`。工作区仅剩 `design/*.html` 5 个未动过的暂存文件。
+- **`legacy-go-kernel`** tag 已打在 `85424b3` 并推送；旧 Go 内核（`kernel/`、`llm/`、`cmd/verstad/`）已删除。
+- **`ogma`**：`main` 在 `f5739ad`（已推送）；**`acp-go`**：`v0.1.0` 在 `148dac5`（已推送）。
+- **验证命令**（`cmd/verstad` 已删）：
+  ```sh
+  bun run typecheck && bun run test && bun run build:web
+  go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=/Users/shqingda/Projects/ogma/dist/ogma.mjs go test ./...
+  ```
+
+### 新增交互规范（必看）
+- **动画要因地制宜**：不该加的地方去掉，适合的地方保留克制、自然、有助于理解空间关系或状态反馈的动效。
+  - **去掉动画**：高频点击、需要即时响应的切换操作不要加渐变 / 淡入淡出——例如设置页左侧各个面板按钮点击切换（如 `.pane-in` 淡入）、命令面板（`Palette` / `⌘K` / `⌘⇧P`）里的各个操作。
+  - **保留适宜动画**：有明确空间过渡或反馈价值的地方（如侧栏/检查器展开收起、折叠块展开、浮层弹出等）保持合适、不拖沓的动效；排查 `web/src/styles/motion.css` 和 `forms.css` 按场景取舍。
+
+### 优先待办
+1. 先问用户是否推送本地 5 笔提交（`0506738` → `530fb27`）。
+2. 按上面规范移除设置页侧栏切换、命令面板操作及其他多余的淡入淡出动画。
+3. 修复剩余 2 条 P0（详情见全量 Bug 排查报告）：
+   - `ogma/session_ops.go:741-760`：`changes.revert` / `changes.redo` 忽略 `TurnSeq`，只按 `Path` 过滤，会误回滚整场会话改动。
+   - `ogma/server.go:218-235`：`Store.PutReceipt` 从未调用，断线重连后 `receipt.get` 永远返回 `unknown`。
+4. 继续处理报告中的高价值 P1：Ogma 补齐 `Worktree` 开关、`changes.revertHunk`、`changes.diff`、`AddRule` 落盘、`q.Device` 透传；`view/` 补齐 `EnterSteers`、`/btw` 投影、对齐 Ogma 的 34 家提供商；`web/` 补齐 `AnswerCard` `isComposing` 与弹窗穿透保护、输入框 `+` 按钮功能。
