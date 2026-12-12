@@ -191,7 +191,9 @@ type Client struct {
 	// Suggestion is the post-reply follow-up prompt offered in the composer.
 	Suggestion string
 
-	Accounts []proto.Account
+	// Accounts is nil until they are read, or AccountsErr says why not.
+	Accounts    []proto.Account
+	AccountsErr string
 	// Providers are what an account can be added from.
 	Providers []proto.Provider
 	SignIn    *SignIn
@@ -201,7 +203,9 @@ type Client struct {
 	Models      []proto.Model // of the account last asked about
 	// ModelsFor is the account Models are of.
 	ModelsFor string
-	Unknown   []Unknown
+	// ModelsFailed is the account whose models could not be read last.
+	ModelsFailed string
+	Unknown      []Unknown
 
 	launch    string
 	nextCmd   int
@@ -307,7 +311,7 @@ func (c *Client) Receive(f proto.Frame) []proto.Command {
 		case proto.EventAccounts:
 			var accs []proto.Account
 			if json.Unmarshal(f.Event.Data, &accs) == nil {
-				c.Accounts = accs
+				c.keepAccounts(accs)
 			}
 			return nil
 		case proto.EventAutomation:
@@ -423,11 +427,7 @@ func (c *Client) response(f proto.Frame) []proto.Command {
 		if p.failed != nil {
 			return p.failed(f.Error)
 		}
-		if c.Phase == Handshaking || c.Phase == Syncing {
-			c.fail(f.Error.Message)
-			return nil
-		}
-		c.notice("fail", "%s", locales.RequestFailed(p.method, f.Error.Message))
+		c.failed(p.method, f.Error)
 		return nil
 	}
 	if p.done != nil {
@@ -581,6 +581,16 @@ func (c *Client) catchUp() proto.Command {
 		}
 		return cmds
 	})
+}
+
+// failed is a request failing: it ends a connection being made, and is only
+// told of after.
+func (c *Client) failed(method string, e *proto.Error) {
+	if c.Phase == Handshaking || c.Phase == Syncing {
+		c.fail(e.Message)
+		return
+	}
+	c.notice("fail", "%s", locales.RequestFailed(method, e.Message))
 }
 
 func (c *Client) fail(msg string) {

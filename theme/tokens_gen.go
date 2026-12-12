@@ -134,7 +134,6 @@ const (
 	RadiusRow      = 9
 	RadiusRowLg    = 10
 	RadiusSheet    = 26
-	RadiusSidebar  = 14
 	RadiusWindow   = 22
 )
 
@@ -142,7 +141,6 @@ const (
 const (
 	SizeButton      = 30
 	SizeGlassButton = 36
-	SizeInset       = 8
 	SizeInspector   = 430
 	SizePalette     = 600
 	SizeRow         = 30
@@ -161,7 +159,6 @@ const (
 	BlurEdge     = 6
 	BlurGlass    = 14
 	BlurMenu     = 24
-	BlurSidebar  = 30
 )
 
 // Text tokens, in px.

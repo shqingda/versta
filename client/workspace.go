@@ -183,11 +183,28 @@ func (c *Client) DiffBase(path string) ([]proto.Command, error) {
 	})}, nil
 }
 
+// keepAccounts takes the accounts as read: none is not nil.
+func (c *Client) keepAccounts(accs []proto.Account) {
+	if accs == nil {
+		accs = []proto.Account{}
+	}
+	c.Accounts, c.AccountsErr = accs, ""
+}
+
 func (c *Client) listAccounts() proto.Command {
-	return c.read(proto.MethodAccounts, nil, func(r json.RawMessage) []proto.Command {
-		_ = json.Unmarshal(r, &c.Accounts)
+	p := &pending{}
+	p.done = func(r json.RawMessage) []proto.Command {
+		var accs []proto.Account
+		_ = json.Unmarshal(r, &accs)
+		c.keepAccounts(accs)
 		return nil
-	})
+	}
+	p.failed = func(e *proto.Error) []proto.Command {
+		c.AccountsErr = e.Message
+		c.failed(proto.MethodAccounts, e)
+		return nil
+	}
+	return c.send(proto.MethodAccounts, nil, p)
 }
 
 func (c *Client) listProviders() proto.Command {

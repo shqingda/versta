@@ -57,7 +57,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 
 /* The settings window. */
 .swin .sb { width: 220px; }
-.swin .main { left: calc(220px + 2 * var(--size-inset)); }
+.swin .main { left: 220px; }
 .swin .page { padding: 4px 32px 32px; }
 .nav2 { display: inline-flex; }
 .nav2 .ib { width: 28px; height: 28px; }

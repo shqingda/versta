@@ -6,6 +6,7 @@ import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";
 import { transition, usePresence, vtName } from "../motion";
 import { act } from "../actions";
+import { RowBones } from "./Bones";
 import type { Collection } from "../store";
 
 /** groupKey is what moves rows around the sidebar: their order and groups. */
@@ -44,6 +45,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const running = rows.filter((r) => r.group === "running");
   const recent = rows.filter((r) => r.group === "recent");
   const filtered = !!app?.filter;
+  const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
   // Recent sessions are listed under their project unless one is picked.
   const byProject: { project: string; rows: SessionRow[] }[] = [];
@@ -76,7 +78,8 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
       </button>
       {rows.length > 0 || filtered ? <ProjectFilter /> : <div style={{ height: 14 }} />}
       <div className="list">
-        {rows.length === 0 && (
+        {rows.length === 0 && loading && <RowBones />}
+        {rows.length === 0 && !loading && (
           <>
             <div className="sec">{t.groupRecent()}</div>
             <div className="sbempty">{t.noSessions()}</div>

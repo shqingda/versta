@@ -46,6 +46,8 @@ type Options struct {
 	Stderr io.Writer
 	// Env optionally overrides the subprocess environment.
 	Env []string
+	// Ready, when set, is waited for before Ogma starts.
+	Ready <-chan struct{}
 	// IdleTimeout, when positive, exits the Ogma subprocess after all sessions
 	// have been idle for that long; the next prompt or automation wakes it up.
 	IdleTimeout time.Duration
@@ -378,6 +380,13 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	args = append(args, "--acp", "--home", home, "--cwd", cwd)
 	args = append(args, s.opts.ExtraArgs...)
 
+	if s.opts.Ready != nil {
+		select {
+		case <-s.opts.Ready:
+		case <-ctx.Done():
+			return nil, 0, nil, ctx.Err()
+		}
+	}
 	cmd := exec.Command(s.opts.Command[0], args...)
 	if s.opts.Stderr != nil {
 		cmd.Stderr = s.opts.Stderr

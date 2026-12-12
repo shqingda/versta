@@ -138,12 +138,12 @@ export function getState(): State | null {
   return state;
 }
 
-/** start reads the view and keeps it in step with Go. */
-export function start() {
+/** start reads the view and keeps it in step with Go; it resolves once the view is in. */
+export async function start(): Promise<void> {
   if (!isMyGo()) {
     // A browser tab of the dev server has no Go. For working on the layout,
     // ?preview=N shows the recorded session (testdata) as of patch N.
-    if (import.meta.env.DEV) void preview();
+    if (import.meta.env.DEV) await preview();
     return;
   }
   let syncing = true;
@@ -157,12 +157,10 @@ export function start() {
     if (next) set(next);
     else void resync();
   });
-  void Versta.snapshot().then((v) => {
-    let s = fromView(v);
-    for (const p of queued) s = applyPatch(s, p) ?? s;
-    syncing = false;
-    set(s);
-  });
+  let s = fromView(await Versta.snapshot());
+  for (const p of queued) s = applyPatch(s, p) ?? s;
+  syncing = false;
+  set(s);
 }
 
 async function preview() {

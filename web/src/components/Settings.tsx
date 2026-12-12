@@ -5,6 +5,7 @@ import { Versta, type HookRow, type ProviderRow, type SettingsPatch, type Settin
 import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
+import { Bone, FormBones } from "./Bones";
 import { Row, Segmented, Select, Toggle } from "./Controls";
 
 type Pane = "accounts" | "general" | "look" | "keys" | "perms" | "browser" | "ext";
@@ -100,8 +101,10 @@ export function Settings() {
               {pane === "ext" && <Ext s={set} />}
             </div>
           ) : (
-            <div className="sbempty">
-              <span className="spin" />
+            <div className="pcol">
+              <FormBones />
+              <div className="gh" />
+              <FormBones rows={2} />
             </div>
           )}
         </div>
@@ -126,7 +129,7 @@ function Accounts({ s }: { s: SettingsView }) {
     <>
       <AddAccount open={adding || !!s.signIn} s={s} onClose={() => setAdding(false)} />
       <Group head={t.accountsHead()}>
-        {s.accounts.length === 0 && <Row title={<span className="l2">{t.noAccounts()}</span>} />}
+        {s.accounts.length === 0 && <Row title={s.accountsNote ? <span className="l2">{s.accountsNote}</span> : <Bone w={120} />} sub={s.accountsNote ? undefined : <Bone w={72} />} />}
         {s.accounts.map((a) => (
           <Row
             key={a.id}
@@ -163,7 +166,7 @@ function Accounts({ s }: { s: SettingsView }) {
       <Group head={t.newSessions()}>
         <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
           {s.accounts.length > 1 && <Select value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
-          <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />
+          {s.modelsLoading && !s.model ? <Bone w={96} /> : <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />}
         </Row>
         <Row title={t.reasoningEffort()} sub={t.effortNote()}>
           <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />

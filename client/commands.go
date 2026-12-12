@@ -391,7 +391,7 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 		if c.modelsReq != cmd.ID {
 			return nil
 		}
-		c.Models, c.ModelsFor = nil, account
+		c.Models, c.ModelsFor, c.ModelsFailed = nil, account, ""
 		_ = json.Unmarshal(r, &c.Models)
 		return nil
 	})
@@ -399,7 +399,7 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 	// not, must not end a handshake or sync that started after it.
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
 		if c.modelsReq == cmd.ID {
-			c.Models = nil // the app shows the error in its menu
+			c.Models, c.ModelsFailed = nil, account // the app shows the error in its menu
 		}
 		return nil
 	}

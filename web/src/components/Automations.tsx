@@ -6,6 +6,7 @@ import { Versta, type AutomationForm, type AutomationRow, type Trigger } from ".
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { FormBones } from "./Bones";
 import { Select, Toggle } from "./Controls";
 
 /**
@@ -42,9 +43,7 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
       <div className="page">
         <div className="pcol">
           {page.loading ? (
-            <div className="sbempty">
-              <span className="spin" />
-            </div>
+            <FormBones />
           ) : list.length === 0 ? (
             <div className="empty" style={{ position: "static", marginTop: 80 }}>
               <h3>{t.automations()}</h3>

@@ -145,6 +145,16 @@ svg.lucide { flex: none; }
   flex: none;
   display: inline-block;
 }
+/* What is on its way (Bones.tsx): still blocks, and only once it has taken
+   a moment. */
+.bone { display: inline-block; height: 10px; border-radius: 5px; background: var(--fill); vertical-align: middle; animation: bone 1ms .15s both; }
+.bones { display: flex; flex-direction: column; gap: 14px; }
+.bones .me { align-self: flex-end; width: 38%; height: 38px; border-radius: 19px; margin-bottom: 18px; }
+.frbone { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; }
+.frbone + .frbone { border-top: .5px solid var(--sep); }
+.dock .boxbone { display: block; max-width: var(--size-transcript); height: 48px; border-radius: 24px; margin: 0 auto 22px; }
+[data-window="settings"] .boot-main, html:not([data-window]) .boot-settings { display: none; }
+@keyframes bone { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes spin { to { rotate: 360deg; } }
 
 /* Menus and popovers that grow from their trigger. */

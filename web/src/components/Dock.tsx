@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView, type SlashCommand } from "../mygo";
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { part } from "../part";
 import { composing } from "../keys";
 import { AnswerCard } from "./AnswerCard";
 import { SlashMenu, matching, slashQuery } from "./SlashMenu";
@@ -39,7 +40,7 @@ export function Dock({ tall = false }: { tall?: boolean }) {
 }
 
 // With the markdown it brings, it is not needed to start.
-const Reply = lazy(() => import("./Reply").then((m) => ({ default: m.Reply })));
+const Reply = part(() => import("./Reply").then((m) => m.Reply));
 
 /** SideCard is the question asked aside (/btw) and its answer; nothing of it is kept. */
 function SideCard() {
@@ -58,7 +59,7 @@ function SideCard() {
         </button>
       </div>
       <div className="said" aria-live="polite">
-        {err ? <p className="bad">{err}</p> : answer ? <Suspense><Reply text={answer} streaming={false} /></Suspense> : <p className="l2">{t.sideThinking()}</p>}
+        {err ? <p className="bad">{err}</p> : answer ? <Reply text={answer} streaming={false} /> : <p className="l2">{t.sideThinking()}</p>}
       </div>
     </div>
   );

@@ -102,6 +102,35 @@ func TestIdsAreUniqueAcrossLaunches(t *testing.T) {
 	}
 }
 
+// No accounts, accounts not read yet and accounts that could not be read
+// are three things.
+func TestAccountsRead(t *testing.T) {
+	ask := func() (*Client, proto.Command) {
+		c := newClient("/w", "t")
+		init := one(t, c.Receive(proto.Frame{Type: proto.FrameReady, Version: proto.Version}), proto.MethodInitialize)
+		return c, one(t, c.Receive(resp(init.ID, proto.Hello{Version: proto.Version})), proto.MethodAccounts)
+	}
+	c, cmd := ask()
+	if c.Accounts != nil {
+		t.Error("accounts before they were read")
+	}
+	c.Receive(resp(cmd.ID, nil))
+	if c.Accounts == nil || len(c.Accounts) != 0 || c.AccountsErr != "" {
+		t.Errorf("none: %#v, %q", c.Accounts, c.AccountsErr)
+	}
+	c, cmd = ask()
+	c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Error: &proto.Error{Message: "no engine"}})
+	if c.Accounts != nil || c.AccountsErr != "no engine" {
+		t.Errorf("failed: %#v, %q", c.Accounts, c.AccountsErr)
+	}
+	// Sessions are read without the engine: they stay.
+	c, _ = connected(t, []proto.Event{})
+	c.Receive(proto.Frame{Type: proto.FrameResponse, ID: c.listAccounts().ID, Error: &proto.Error{Message: "no engine"}})
+	if c.Phase != Ready || c.AccountsErr == "" {
+		t.Errorf("phase %s, %q", c.Phase, c.AccountsErr)
+	}
+}
+
 func TestProtocolMismatch(t *testing.T) {
 	c := newClient("/w", "t")
 	if cmds := c.Receive(proto.Frame{Type: proto.FrameReady, Version: proto.Version + 1}); cmds != nil || c.Phase != Disconnected || c.Err == "" {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
@@ -10,11 +10,13 @@ import { Sidebar } from "./components/Sidebar";
 import { Dock } from "./components/Dock";
 import { SessionMenu } from "./components/SessionMenu";
 import { getState } from "./store";
+import { part } from "./part";
+import { Bone, TranscriptBones } from "./components/Bones";
 
-const Transcript = lazy(() => import("./components/Transcript").then((m) => ({ default: m.Transcript })));
-const Inspector = lazy(() => import("./components/Inspector").then((m) => ({ default: m.Inspector })));
-const Automations = lazy(() => import("./components/Automations").then((m) => ({ default: m.Automations })));
-const Palette = lazy(() => import("./components/Palette").then((m) => ({ default: m.Palette })));
+const Transcript = part(() => import("./components/Transcript").then((m) => m.Transcript), TranscriptBones);
+const Inspector = part(() => import("./components/Inspector").then((m) => m.Inspector));
+const Automations = part(() => import("./components/Automations").then((m) => m.Automations));
+const Palette = part(() => import("./components/Palette").then((m) => m.Palette));
 
 /** Stays true once flag has been true, so lazy panels keep exit animations. */
 function useEver(flag: boolean | undefined): boolean {
@@ -69,6 +71,13 @@ export function App() {
       window.removeEventListener("keydown", onAlt);
     };
   }, []);
+  // Once the window shows, get what a click or a key opens next.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const p of [Transcript, Palette, Inspector, Automations]) void p.load().catch(() => {});
+    }, 100);
+    return () => clearTimeout(id);
+  }, []);
   const inspector = useView((s) => !!s.inspector);
   const palette = useView((s) => !!s.palette);
   const page = useView((s) => s.app?.page ?? "");
@@ -80,23 +89,13 @@ export function App() {
       <Sidebar open={sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
         {page === "automations" ? (
-          <Suspense fallback={null}>
-            <Automations sidebar={sidebar} onToggle={toggle} />
-          </Suspense>
+          <Automations sidebar={sidebar} onToggle={toggle} />
         ) : (
           <Session sidebar={sidebar} onToggle={toggle} />
         )}
       </section>
-      {loadInspector && (
-        <Suspense fallback={null}>
-          <Inspector />
-        </Suspense>
-      )}
-      {loadPalette && (
-        <Suspense fallback={null}>
-          <Palette />
-        </Suspense>
-      )}
+      {loadInspector && <Inspector />}
+      {loadPalette && <Palette />}
     </div>
   );
 }
@@ -122,9 +121,13 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
       </>
     );
   }
+  // Until the session's log is read, nothing says whether it has messages.
+  const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   return (
     <>
-      {!current || empty ? (
+      {loading ? (
+        <TranscriptBones />
+      ) : !current || empty ? (
         <div className="nhero">
           <h3>{t.askInProject(current?.project ?? app?.project ?? "")}</h3>
           {current?.start?.sub && <div className="sub">{current.start.sub}</div>}
@@ -147,13 +150,11 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
         </div>
       ) : (
         <>
-          <Suspense fallback={null}>
-            <Transcript />
-          </Suspense>
+          <Transcript />
           <div className="edge" />
         </>
       )}
-      <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? t.newSession()} />
+      <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? (loading ? "" : t.newSession())} />
       <Dock />
     </>
   );
@@ -163,6 +164,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
+  const filled = useView((s) => s.items.order.length > 0); // else placeholders say it is loading
   const [renaming, setRenaming] = useState(false);
   const running = current?.state === "running";
   const changes = current?.changes;
@@ -197,7 +199,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           />
         ) : (
           <b className="ell" onDoubleClick={() => current && setRenaming(true)}>
-            {title}
+            {title || <Bone w={140} />}
           </b>
         )}
         {current && !fresh && (
@@ -216,7 +218,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
       </div>
       <span className="grow" />
       {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
-      {app && app.connection !== "ready" && (
+      {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
         <span className="conn">
           {app.connection === "disconnected" ? t.disconnectedNote() : <span className="spin" />}
         </span>

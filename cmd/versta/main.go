@@ -117,13 +117,19 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		return nil, nil, err
 	}
 	cmd, extraBin := ogmaCommand()
-	setPath(extraBin)
+	// Asking the shell takes a moment, which the window need not wait for.
+	ready := make(chan struct{})
+	go func() {
+		defer close(ready)
+		setPath(extraBin)
+	}()
 	srv := ogma.New(ogma.Options{
 		Store: st,
 		// Not the default, a temporary folder: the system empties it.
 		WorktreeDir: filepath.Join(dir, "worktrees"),
 		Command:     cmd,
 		Home:        filepath.Join(dir, "ogma"),
+		Ready:       ready,
 		IdleTimeout: 5 * time.Minute,
 	})
 	return srv, func() {

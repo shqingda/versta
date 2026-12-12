@@ -120,7 +120,7 @@
 
 /* Sidebar: one layout change, standard curve. */
 .sb { transition: translate var(--dur-long) var(--ease-standard), opacity var(--dur-long) var(--ease-standard); }
-.sb.m-off { translate: calc(-100% - var(--size-inset)) 0; opacity: 0; pointer-events: none; }
+.sb.m-off { translate: -100% 0; opacity: 0; pointer-events: none; }
 :root[data-motion="reduce"] .sb.m-off { translate: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .sb.m-off { translate: none; } }
 .main { transition: left var(--dur-long) var(--ease-standard), right var(--dur-long) var(--ease-standard); }

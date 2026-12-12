@@ -699,6 +699,13 @@ export interface SettingsView {
   updateNote?: string;
   accounts: AccountRow[];
   /**
+   * AccountsNote stands in for no accounts: that there are none, or why
+   * they could not be read; "" while they are on their way. ModelsLoading
+   * is the same of Models.
+   */
+  accountsNote?: string;
+  modelsLoading?: boolean;
+  /**
    * Providers are what an account can be added from; SignIn is the
    * sign-in under way.
    */

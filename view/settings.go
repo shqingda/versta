@@ -15,6 +15,11 @@ type SettingsView struct {
 	Version    string       `json:"version,omitempty"`
 	UpdateNote string       `json:"updateNote,omitempty"`
 	Accounts   []AccountRow `json:"accounts"`
+	// AccountsNote stands in for no accounts: that there are none, or why
+	// they could not be read; "" while they are on their way. ModelsLoading
+	// is the same of Models.
+	AccountsNote  string `json:"accountsNote,omitempty"`
+	ModelsLoading bool   `json:"modelsLoading,omitempty"`
 	// Providers are what an account can be added from; SignIn is the
 	// sign-in under way.
 	Providers []ProviderRow `json:"providers"`
@@ -236,6 +241,14 @@ func (s *Store) settingsView() *SettingsView {
 			others = append(others, a.Name)
 		}
 	}
+	switch {
+	case c.AccountsErr != "":
+		v.AccountsNote = c.AccountsErr
+	case c.Accounts != nil && len(c.Accounts) == 0:
+		v.AccountsNote = locales.NoAccounts()
+	}
+	_, read := s.models[v.Account]
+	v.ModelsLoading = v.AccountsNote == "" && !read && (v.Account == "" || c.ModelsFailed != v.Account)
 	switch len(others) {
 	case 0:
 		v.FallbackNote = locales.FallbackNeedsAccount()

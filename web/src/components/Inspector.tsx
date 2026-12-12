@@ -6,6 +6,7 @@ import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo"
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { FormBones } from "./Bones";
 
 /**
  * Inspector is the panel beside the session: the changes of the session's
@@ -95,6 +96,7 @@ function Changes() {
       </div>
       <div className="files">
         {insp.error && <div className="notice bad">{insp.error}</div>}
+        {insp.loading && files.length === 0 && <FormBones />}
         {!insp.loading && files.length === 0 && (
           <div className="sbempty">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
         )}
