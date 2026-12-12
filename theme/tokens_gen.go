@@ -149,6 +149,7 @@ const (
 	SizeSettings    = 640
 	SizeSheet       = 560
 	SizeSidebar     = 256
+	SizeToolPadding = 12
 	SizeToolbar     = 60
 	SizeTranscript  = 680
 )

@@ -1,3 +1,4 @@
+import { ToolButton, ToolGroup } from "./components/Tools";
 import { useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
@@ -173,14 +174,14 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
   return (
     <div className="tb">
       {!sidebar && (
-        <span className="gcap lg">
-          <button title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
+        <ToolGroup>
+          <ToolButton title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
             <PanelLeft />
-          </button>
-          <button title={t.newSession() + " ⌘N"} onClick={() => act(Versta.newSession(""))}>
+          </ToolButton>
+          <ToolButton title={t.newSession() + " ⌘N"} onClick={() => act(Versta.newSession(""))}>
             <SquarePen />
-          </button>
-        </span>
+          </ToolButton>
+        </ToolGroup>
       )}
       <div className="tt">
         {renaming && current ? (
@@ -224,21 +225,25 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
         </span>
       )}
       {current && !fresh && (
-        <SessionMenu current={current} onRename={() => setRenaming(true)}>
+        <>
           {changes && (
-            <button title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
-              <b className="add" style={{ fontWeight: 600 }}>+{changes.added}</b>
-              <b className="del" style={{ fontWeight: 600 }}>−{changes.removed}</b>
-            </button>
+            <ToolGroup>
+              <ToolButton count title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
+                <b className="add">+{changes.added}</b>
+                <b className="del">−{changes.removed}</b>
+              </ToolButton>
+            </ToolGroup>
           )}
-          <button
-            className={inspector ? "on" : ""}
-            title={t.toggleInspector() + " ⌥⌘I"}
-            onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
-          >
-            <PanelRight />
-          </button>
-        </SessionMenu>
+          <SessionMenu current={current} onRename={() => setRenaming(true)}>
+            <ToolButton
+              className={inspector ? "on" : ""}
+              title={t.toggleInspector() + " ⌥⌘I"}
+              onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
+            >
+              <PanelRight />
+            </ToolButton>
+          </SessionMenu>
+        </>
       )}
     </div>
   );

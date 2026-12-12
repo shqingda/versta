@@ -74,19 +74,21 @@ svg.lucide { flex: none; }
 /* Every button of a toolbar sits in one of these, in all windows: those of
    one side share a capsule, parted by hairlines, and one alone is a circle. */
 .gcap { height: var(--size-glass-button); border-radius: 18px; display: inline-flex; align-items: center; flex: none; }
-.gcap > button, .gcap > span {
+.gcap > button {
   height: var(--size-glass-button);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 12px;
+  width: var(--size-glass-button);
+  padding: 0;
   font-size: var(--text-md);
   font-weight: 500;
   position: relative;
   border-radius: 18px;
 }
-.gcap > button:only-child { width: var(--size-glass-button); padding: 0; }
+.gcap > .tool-count { width: auto; padding: 0 var(--size-tool-padding); }
+.tool-count b { font-weight: 600; }
 .gcap > * + *::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: .5px; background: var(--sep); }
 .gcap svg { width: 16px; height: 16px; color: var(--label); }
 .gcap > button:disabled svg { opacity: .32; }

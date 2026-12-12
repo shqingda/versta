@@ -1,3 +1,4 @@
+import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
@@ -77,14 +78,14 @@ export function Settings() {
       </aside>
       <section className="main">
         <div className="tb">
-          <span className="gcap lg">
-            <button title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
+          <ToolGroup>
+            <ToolButton title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
               <ChevronLeft />
-            </button>
-            <button title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
+            </ToolButton>
+            <ToolButton title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
               <ChevronRight />
-            </button>
-          </span>
+            </ToolButton>
+          </ToolGroup>
           <div className="tt">
             <b>{current.name()}</b>
           </div>
@@ -654,11 +655,11 @@ function Ext({ s }: { s: SettingsView }) {
           ))}
         </span>
         {add && (
-          <span className="gcap lg">
-            <button title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>
+          <ToolGroup>
+            <ToolButton title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>
               <Plus />
-            </button>
-          </span>
+            </ToolButton>
+          </ToolGroup>
         )}
       </div>
       {tab === "mcp" && (

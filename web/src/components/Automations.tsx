@@ -1,3 +1,4 @@
+import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { PanelLeft } from "./Icons";
@@ -25,22 +26,22 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
     <>
       <div className="tb">
         {!sidebar && (
-          <span className="gcap lg">
-            <button title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
+          <ToolGroup>
+            <ToolButton title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
               <PanelLeft />
-            </button>
-          </span>
+            </ToolButton>
+          </ToolGroup>
         )}
         <div className="tt">
           <b>{t.automations()}</b>
           <span>{page.subtitle}</span>
         </div>
         <span className="grow" />
-        <span className="gcap lg">
-          <button title={t.newAutomation()} onClick={() => edit("")}>
+        <ToolGroup>
+          <ToolButton title={t.newAutomation()} onClick={() => edit("")}>
             <Plus />
-          </button>
-        </span>
+          </ToolButton>
+        </ToolGroup>
       </div>
       <div className="page">
         <div className="pcol">

@@ -1,3 +1,4 @@
+import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
@@ -58,11 +59,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   return (
     <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
-        <span className="gcap lg">
-          <button title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+        <ToolGroup>
+          <ToolButton title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
             <PanelLeft />
-          </button>
-        </span>
+          </ToolButton>
+        </ToolGroup>
       </div>
       <button className="row" onClick={() => act(Versta.newSession(""))}>
         <SquarePen />

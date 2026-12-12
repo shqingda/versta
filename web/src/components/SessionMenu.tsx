@@ -1,3 +1,4 @@
+import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
@@ -43,9 +44,9 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
   };
   return (
     <>
-      <span className="gcap lg">
+      <ToolGroup>
         {children}
-        <button
+        <ToolButton
           className={open ? "on" : ""}
           title={t.sessionMenu()}
           onPointerDown={(e) => e.stopPropagation()}
@@ -53,8 +54,8 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           aria-expanded={open}
         >
           <Ellipsis />
-        </button>
-      </span>
+        </ToolButton>
+      </ToolGroup>
       {menu.shown && (
         <div
           className="pop lg m-pop"
