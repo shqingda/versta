@@ -1,10 +1,11 @@
+import { isMyGo } from "mygo-runtime";
 import { AddAccount } from "./AddAccount";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type HookRow, type SettingsPatch, type SettingsView } from "../mygo";
+import { events, Versta, type HookRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
@@ -35,6 +36,15 @@ const save = (p: SettingsPatch) => act(Versta.updateSettings(p));
  */
 export function Settings() {
   const set = useView((s) => s.settings);
+  useEffect(() => !isMyGo() ? undefined : events.menuAction.on(key => {
+    if (key === "close") {
+      const el = document.activeElement ?? document.body;
+      if (document.querySelector(".sheet:not([hidden]), .pop:not([hidden])")) {
+        el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      } else act(Versta.closeWindow());
+    } else if (key === "find") document.querySelector<HTMLInputElement>(".search input")?.focus();
+    else if (["larger", "smaller", "reset"].includes(key)) act(Versta.shortcut(key));
+  }), []);
   const [hist, setHist] = useState<Pane[]>(["accounts"]);
   const [idx, setIdx] = useState(0);
   const pane = hist[idx] ?? "accounts";

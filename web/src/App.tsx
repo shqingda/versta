@@ -1,3 +1,4 @@
+import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button } from "./components/UI";
 import { ToolButton, ToolGroup } from "./components/Tools";
@@ -5,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
-import { Versta } from "./mygo";
+import { events, Versta } from "./mygo";
 import { useView } from "./hooks";
 import { act } from "./actions";
 import { composing } from "./keys";
@@ -50,8 +51,9 @@ export function App() {
       e.preventDefault();
       if (!e.repeat || key === "larger" || key === "smaller") dispatchShortcut(key, toggle);
     };
+    const off = isMyGo() ? events.menuAction.on(key => dispatchShortcut(key, toggle)) : undefined;
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { off?.(); window.removeEventListener("keydown", onKey); };
   }, []);
   // Once the window shows, get what a click or a key opens next.
   useEffect(() => {

@@ -1352,4 +1352,9 @@ export const Versta = {
 export const events = {
   /** Changed carries the view's patches to the page: the one event of the app. */
   view: event<Patch>("view"),
+  /**
+   * Send the action to the focused page, which knows about open sheets,
+   * text input and terminal focus. Actions use the same routing as key events.
+   */
+  menuAction: event<string>("menuAction"),
 } as const;

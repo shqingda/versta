@@ -21,7 +21,7 @@ import (
 	"github.com/shqingda/versta/view"
 )
 
-// Changed carries the view's patches to the page: the one event of the app.
+// Changed carries the view's patches to the page.
 var Changed = mygo.NewEvent[view.Patch]("view")
 
 func main() {
@@ -48,8 +48,18 @@ func main() {
 	if dir := os.Getenv("VERSTA_FRONTEND"); dir != "" {
 		mygo.SetFrontend(os.DirFS(dir))
 	}
-	store := view.NewStore(cwd, newHost(), func(p view.Patch) { Changed.Broadcast(p) })
-	service := view.NewService(store)
+	var service *view.Versta
+	var menuLanguage string
+	store := view.NewStore(cwd, newHost(), func(p view.Patch) {
+		for _, op := range p.Ops {
+			if app, ok := op.Value.(view.AppView); ok && app.Language != menuLanguage {
+				menuLanguage = app.Language
+				mygo.App.SetMenu(menu(service))
+			}
+		}
+		Changed.Broadcast(p)
+	})
+	service = view.NewService(store)
 	mygo.Bind(service)
 	openFromNotifications(service)
 	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
@@ -204,7 +214,7 @@ func menu(v *view.Versta) *mygo.Menu {
 			{Role: mygo.RoleQuit},
 		}},
 		{Role: mygo.RoleEditMenu},
-		{Role: mygo.RoleViewMenu},
+		sessionMenu(), displayMenu(),
 		{Role: mygo.RoleWindowMenu},
 	})
 }

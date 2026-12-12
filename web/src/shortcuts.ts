@@ -25,6 +25,10 @@ export function shortcutFor(e: KeyboardEvent) {
 
 export function dispatchShortcut(key: string, toggle: () => void) {
   const state = getState();
+  if (key === "find" && document.activeElement?.closest(".ttab")) {
+    document.querySelector<HTMLButtonElement>(".ttab .btabs .ib:last-child")?.click();
+    return;
+  }
   if (key === "close" && !state?.palette && covered()) {
     const el = document.activeElement ?? document.body;
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
