@@ -409,10 +409,23 @@ function TerminalTab() {
           <div key={r.id} className={`trun ${r.failed ? "bad" : ""}`}>
             <div className="tcmd">
               <span className="pr">{r.mine ? "$" : "›"}</span>
-              <span className="grow">{r.command}</span>
+              <span className="grow">
+                <Code text={r.command} toks={r.commandToks} />
+              </span>
               {r.running ? <span className="spin" /> : !r.mine && <span className="l3">{t.agentRan()}</span>}
             </div>
-            {r.output && <pre>{r.output}</pre>}
+            {r.output && (
+              <pre>
+                {r.outputToks?.length
+                  ? r.output.split("\n").map((line, i, arr) => (
+                      <span key={i}>
+                        <Code text={line} toks={r.outputToks?.[i]} />
+                        {i + 1 < arr.length ? "\n" : ""}
+                      </span>
+                    ))
+                  : r.output}
+              </pre>
+            )}
           </div>
         ))}
         <div ref={end} />

@@ -31,7 +31,16 @@ const save = (p: SettingsPatch) => act(Versta.updateSettings(p));
  */
 export function Settings() {
   const set = useView((s) => s.settings);
-  const [pane, setPane] = useState<Pane>("accounts");
+  const [hist, setHist] = useState<Pane[]>(["accounts"]);
+  const [idx, setIdx] = useState(0);
+  const pane = hist[idx] ?? "accounts";
+  const navigate = (next: Pane) => {
+    if (next === pane) return;
+    setHist((h) => [...h.slice(0, idx + 1), next]);
+    setIdx((i) => i + 1);
+  };
+  const canBack = idx > 0;
+  const canForward = idx < hist.length - 1;
   const [query, setQuery] = useState("");
   const all = panes.flat();
   const shown = query ? all.filter((p) => p.name().toLowerCase().includes(query.toLowerCase())) : all;
@@ -50,7 +59,7 @@ export function Settings() {
             {g
               .filter((p) => shown.includes(p))
               .map((p) => (
-                <button key={p.id} className={`row ${p.id === pane ? "on" : ""}`} onClick={() => setPane(p.id)}>
+                <button key={p.id} className={`row ${p.id === pane ? "on" : ""}`} onClick={() => navigate(p.id)}>
                   <p.icon />
                   {p.name()}
                 </button>
@@ -58,10 +67,23 @@ export function Settings() {
           </div>
         ))}
         <span className="grow" />
-        {set?.version && <div style={{ fontSize: 11, color: "var(--label3)", padding: "0 8px 14px" }}>Versta {set.version}</div>}
+        {set?.version && (
+          <div style={{ fontSize: 11, color: "var(--label3)", padding: "0 8px 14px" }}>
+            Versta {set.version}
+            {set.updateNote ? ` · ${set.updateNote}` : ""}
+          </div>
+        )}
       </aside>
       <section className="main">
         <div className="tb">
+          <span className="nav2">
+            <button className="ib" title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
+              <ChevronLeft />
+            </button>
+            <button className="ib" title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
+              <ChevronRight />
+            </button>
+          </span>
           <div className="tt">
             <b>{current.name()}</b>
           </div>

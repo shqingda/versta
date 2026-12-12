@@ -2196,6 +2196,10 @@ export interface Messages {
    */
   forward(): string;
   /**
+   * `已是最新`
+   */
+  upToDate(): string;
+  /**
    * `重新载入此页面`
    */
   reload(): string;
@@ -4233,6 +4237,7 @@ const catalog = createCatalog<Messages>({
     "browserEmpty": [],
     "back": [],
     "forward": [],
+    "upToDate": [],
     "reload": [],
     "stopLoading": [],
     "newTab": [],
@@ -5154,6 +5159,7 @@ const catalog = createCatalog<Messages>({
       "browserEmpty": "输入网址，在这里预览你的应用。",
       "back": "后退",
       "forward": "前进",
+      "upToDate": "已是最新",
       "reload": "重新载入此页面",
       "stopLoading": "停止载入此页面",
       "newTab": "新建标签页",
@@ -6074,6 +6080,7 @@ const catalog = createCatalog<Messages>({
       "browserEmpty": "Enter an address to preview your app here.",
       "back": "Back",
       "forward": "Forward",
+      "upToDate": "Up to date",
       "reload": "Reload This Page",
       "stopLoading": "Stop Loading This Page",
       "newTab": "New Tab",

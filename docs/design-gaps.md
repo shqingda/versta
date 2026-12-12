@@ -101,7 +101,8 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       `accent-*`), "降低透明度" (also on with the system's
       prefers-reduced-transparency), thumbnails drawn as the design's little
       windows, and "减少动态效果" (was "减弱"). All windows follow them.
-- [ ] Appearance: "代码主题" is missing; diffs have no syntax colors yet.
+- [x] Appearance: "代码主题" (跟随外观 / GitHub / 不着色) covers diffs, files,
+      and terminal tab commands/output.
 - [x] Permissions: the empty list said its note twice; it now says "还没有。"
       and the note stays under it.
 - [x] Accounts: "添加账号…" opens a sheet: providers (sign-ins first, then
@@ -127,9 +128,8 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       and clearing the browser's history and cookies (MyGo's
       `Session.ClearData`). Asking where to save each download is left out:
       it needs a modal dialog inside the download listener, not checked yet.
-- [ ] The design's window has back/forward arrows by the title and "Versta
-      0.9.2 · 已是最新" at the bottom of the sidebar; the app shows the
-      version only, and no arrows.
+- [x] The design's settings window has back/forward arrows by the title and
+      "Versta <version> · 已是最新" at the bottom of the sidebar.
 
 ## Inspector (`#session` with the panel)
 
@@ -158,8 +158,5 @@ panes). Fixed: everything marked [x] above, each checked by a Go test and
 a headless screenshot of its recorded view; nothing was tried in a real
 window. Still open, with what each needs:
 
-- 语言: MyGo switching locales while the app runs;
-- 代码主题 for the terminal tab: the code colors cover diffs and files
-  (Go tokenizes with chroma; 跟随外观 / GitHub / 不着色), not terminal output;
-- the window's back/forward arrows and "已是最新": a history of pages and
-  the updater's state in the view;
+- 语言: MyGo switching locales while the app runs (only item remaining;
+  `egoist/mygo/i18n` has no runtime webview locale switch yet);

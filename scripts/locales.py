@@ -602,6 +602,7 @@ m("browserAddress", "搜索或输入网站名称", "Search or enter website name
 m("browserEmpty", "输入网址，在这里预览你的应用。", "Enter an address to preview your app here.")
 m("back", "后退", "Back")
 m("forward", "前进", "Forward")
+m("upToDate", "已是最新", "Up to date")
 m("reload", "重新载入此页面", "Reload This Page")
 m("stopLoading", "停止载入此页面", "Stop Loading This Page")
 m("newTab", "新建标签页", "New Tab")

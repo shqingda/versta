@@ -641,6 +641,7 @@ export interface SettingsPatch {
  */
 export interface SettingsView {
   version?: string;
+  updateNote?: string;
   accounts: AccountRow[];
   /**
    * Providers are what an account can be added from; SignIn is the
@@ -814,7 +815,9 @@ export interface TerminalPane {
 export interface TerminalRun {
   id: string;
   command: string;
+  commandToks?: Tok[];
   output?: string;
+  outputToks?: Tok[][];
   running?: boolean;
   failed?: boolean;
   /** Mine is a command the user typed, not the agent's. */

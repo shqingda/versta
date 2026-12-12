@@ -131,3 +131,144 @@ func colored(lines [][]Tok, i int, text string) []Tok {
 	}
 	return l
 }
+
+// highlightCommand tokenizes a shell command line using chroma's shell lexer.
+func highlightCommand(cmd string) []Tok {
+	if cmd == "" || strings.Contains(cmd, "\n") {
+		return nil
+	}
+	lines := highlight("cmd.sh", cmd)
+	return colored(lines, 0, cmd)
+}
+
+// highlightOutput tokenizes terminal output lines into the same tk-* classes
+// used by code themes: status markers (PASS/ok/FAIL/ERROR), diff headers,
+// and quoted/path spans. Returns nil when no line has color.
+func highlightOutput(text string) [][]Tok {
+	if text == "" || len(text) > maxHighlightBytes {
+		return nil
+	}
+	raw := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	out := make([][]Tok, len(raw))
+	anyColored := false
+	for i, line := range raw {
+		toks := tokenizeTerminalLine(line)
+		if len(toks) > 0 {
+			out[i] = toks
+			anyColored = true
+		}
+	}
+	if !anyColored {
+		return nil
+	}
+	return out
+}
+
+func tokenizeTerminalLine(line string) []Tok {
+	if line == "" {
+		return nil
+	}
+	trimmed := strings.TrimSpace(line)
+	switch {
+	case strings.HasPrefix(line, "@@ ") && strings.Contains(line[3:], " @@"):
+		return []Tok{{K: "a", T: line}}
+	case strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "//"):
+		return []Tok{{K: "c", T: line}}
+	}
+	var toks []Tok
+	colored := false
+	add := func(k, s string) {
+		if s == "" {
+			return
+		}
+		if k != "" {
+			colored = true
+		}
+		if n := len(toks); n > 0 && toks[n-1].K == k {
+			toks[n-1].T += s
+			return
+		}
+		toks = append(toks, Tok{K: k, T: s})
+	}
+	i := 0
+	for i < len(line) {
+		ch := line[i]
+		if ch == '"' || ch == '\'' {
+			j := i + 1
+			for j < len(line) && line[j] != ch {
+				if line[j] == '\\' && j+1 < len(line) {
+					j += 2
+					continue
+				}
+				j++
+			}
+			if j < len(line) {
+				add("s", line[i:j+1])
+				i = j + 1
+				continue
+			}
+		}
+		if ch == ' ' || ch == '\t' {
+			j := i + 1
+			for j < len(line) && (line[j] == ' ' || line[j] == '\t') {
+				j++
+			}
+			add("", line[i:j])
+			i = j
+			continue
+		}
+		j := i + 1
+		for j < len(line) && line[j] != ' ' && line[j] != '\t' && line[j] != '"' && line[j] != '\'' {
+			j++
+		}
+		word := line[i:j]
+		add(terminalWordKind(word), word)
+		i = j
+	}
+	if !colored {
+		return nil
+	}
+	return toks
+}
+
+func terminalWordKind(w string) string {
+	clean := strings.TrimRight(w, ":,;.")
+	switch clean {
+	case "FAIL", "FAILED", "ERROR", "Error", "error", "panic", "FATAL":
+		return "k"
+	case "PASS", "PASSED", "OK", "ok", "✓", "✔":
+		return "f"
+	case "WARN", "WARNING", "SKIP", "SKIPPED":
+		return "a"
+	}
+	if strings.HasPrefix(w, "--") && len(w) > 2 {
+		return "t"
+	}
+	if strings.Contains(w, ":") && (strings.Contains(w, "/") || strings.Contains(w, ".go:") || strings.Contains(w, ".ts:") || strings.Contains(w, ".tsx:")) {
+		return "a"
+	}
+	if isNumberToken(clean) {
+		return "n"
+	}
+	return ""
+}
+
+func isNumberToken(s string) bool {
+	if s == "" {
+		return false
+	}
+	s = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(s, "ms"), "s"), "%")
+	if s == "" {
+		return false
+	}
+	digits := 0
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= '0' && c <= '9' {
+			digits++
+		} else if c != '.' {
+			return false
+		}
+	}
+	return digits > 0
+}

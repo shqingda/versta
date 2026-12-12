@@ -50,13 +50,33 @@ jobs:
         run: bun run test
       - name: Build
         run: bun run build:web
+      - name: Build desktop binary
+        run: go build -o /dev/null ./cmd/versta
 
-  verstad-linux:
-    runs-on: ubuntu-latest
+  ogma-e2e:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: versta
+      - uses: actions/checkout@v4
+        with:
+          repository: shqingda/ogma
+          path: ogma
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - name: Build the headless kernel for Linux
-        run: CGO_ENABLED=0 GOOS=linux go build ./cmd/verstad
+          go-version-file: versta/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v4
+      - name: Install ripgrep
+        run: brew install ripgrep
+      - name: Build Ogma
+        working-directory: ogma
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Run Ogma E2E tests
+        working-directory: versta
+        env:
+          VERSTA_E2E_OGMA: ${{ github.workspace }}/ogma/dist/ogma.mjs
+        run: go test -count=1 ./ogma

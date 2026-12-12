@@ -68,11 +68,13 @@ type TerminalPane struct {
 
 // TerminalRun is one command and what it printed.
 type TerminalRun struct {
-	ID      string `json:"id"`
-	Command string `json:"command"`
-	Output  string `json:"output,omitempty"`
-	Running bool   `json:"running,omitempty"`
-	Failed  bool   `json:"failed,omitempty"`
+	ID          string  `json:"id"`
+	Command     string  `json:"command"`
+	CommandToks []Tok   `json:"commandToks,omitempty"`
+	Output      string  `json:"output,omitempty"`
+	OutputToks  [][]Tok `json:"outputToks,omitempty"`
+	Running     bool    `json:"running,omitempty"`
+	Failed      bool    `json:"failed,omitempty"`
 	// Mine is a command the user typed, not the agent's.
 	Mine bool `json:"mine,omitempty"`
 }
@@ -243,7 +245,17 @@ func (s *Store) terminalPane() *TerminalPane {
 		if e.Role != client.Tool || e.Text != "shell" {
 			continue
 		}
-		r := TerminalRun{ID: "run" + strconv.Itoa(e.Key), Command: e.Detail, Output: tail(e.Output, maxRunOutput), Running: !e.Done, Failed: e.Failed, Mine: e.Typed}
+		out := tail(e.Output, maxRunOutput)
+		r := TerminalRun{
+			ID:          "run" + strconv.Itoa(e.Key),
+			Command:     e.Detail,
+			CommandToks: highlightCommand(e.Detail),
+			Output:      out,
+			OutputToks:  highlightOutput(out),
+			Running:     !e.Done,
+			Failed:      e.Failed,
+			Mine:        e.Typed,
+		}
 		p.Runs = append(p.Runs, r)
 	}
 	return p

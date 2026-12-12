@@ -12,8 +12,9 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
-	Version  string       `json:"version,omitempty"`
-	Accounts []AccountRow `json:"accounts"`
+	Version    string       `json:"version,omitempty"`
+	UpdateNote string       `json:"updateNote,omitempty"`
+	Accounts   []AccountRow `json:"accounts"`
 	// Providers are what an account can be added from; SignIn is the
 	// sign-in under way.
 	Providers []ProviderRow `json:"providers"`
@@ -194,8 +195,12 @@ func (s *Store) settingsView() *SettingsView {
 	}
 	set := *c.Settings
 	now := s.now()
+	updateNote := ""
+	if s.version != "" {
+		updateNote = locales.UpToDate()
+	}
 	v := &SettingsView{
-		Version: s.version, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
+		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
 		NotifyWhen: set.NotifyWhen, NotifyWait: !slices.Contains(set.Quiet, "wait"), NotifyDone: !slices.Contains(set.Quiet, "done"),

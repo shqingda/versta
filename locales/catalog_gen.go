@@ -6610,6 +6610,18 @@ func (msgs Messages) Forward() string {
 	return Catalog.Format(msgs.locale, "forward", nil)
 }
 
+// UpToDate says "已是最新"
+// in the language the app shows.
+func UpToDate() string {
+	return i18n.Say(func(l string) string { return In(l).UpToDate() })
+}
+
+// UpToDate says "已是最新"
+// in the language of msgs.
+func (msgs Messages) UpToDate() string {
+	return Catalog.Format(msgs.locale, "upToDate", nil)
+}
+
 // Reload says "重新载入此页面"
 // in the language the app shows.
 func Reload() string {

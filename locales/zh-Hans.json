@@ -826,6 +826,7 @@
   "browserEmpty": "输入网址，在这里预览你的应用。",
   "back": "后退",
   "forward": "前进",
+  "upToDate": "已是最新",
   "reload": "重新载入此页面",
   "stopLoading": "停止载入此页面",
   "newTab": "新建标签页",
