@@ -10738,6 +10738,30 @@ func (msgs Messages) TerminalSettings() string {
 	return Catalog.Format(msgs.locale, "terminalSettings", nil)
 }
 
+// MarkdownSource says "显示源码"
+// in the language the app shows.
+func MarkdownSource() string {
+	return i18n.Say(func(l string) string { return In(l).MarkdownSource() })
+}
+
+// MarkdownSource says "显示源码"
+// in the language of msgs.
+func (msgs Messages) MarkdownSource() string {
+	return Catalog.Format(msgs.locale, "markdownSource", nil)
+}
+
+// MarkdownPreview says "预览"
+// in the language the app shows.
+func MarkdownPreview() string {
+	return i18n.Say(func(l string) string { return In(l).MarkdownPreview() })
+}
+
+// MarkdownPreview says "预览"
+// in the language of msgs.
+func (msgs Messages) MarkdownPreview() string {
+	return Catalog.Format(msgs.locale, "markdownPreview", nil)
+}
+
 // ToggleFileTree says "显示或隐藏文件树"
 // in the language the app shows.
 func ToggleFileTree() string {

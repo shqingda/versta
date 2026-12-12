@@ -892,6 +892,8 @@
   "terminalContrast": "High contrast",
   "terminalSystem": "Match window",
   "terminalSettings": "Terminal settings",
+  "markdownSource": "View Source",
+  "markdownPreview": "Preview",
   "toggleFileTree": "Toggle file tree",
   "noRuns": "No commands have run in this session.",
   "runPlaceholder": "Run a command…",

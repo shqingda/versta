@@ -339,6 +339,8 @@ export interface FileDiff {
 
 /** FilePreview is the text of a file, or why it is not shown. */
 export interface FilePreview {
+  markdown?: boolean;
+  source?: boolean;
   path: string;
   lines: string[];
   /**
@@ -1379,6 +1381,7 @@ export const Versta = {
    * "terminal" or "browser") in front, opening the inspector.
    */
   showInspectorTab: bind<[string], void>("Versta.ShowInspectorTab", (tab: string) => [tab]),
+  showMarkdownSource: bind<[string, boolean], void>("Versta.ShowMarkdownSource", (path: string, source: boolean) => [path, source]),
   /** ShowPalette opens ⌘K, or shuts it. */
   showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
   /** SignOut signs the account id out. */

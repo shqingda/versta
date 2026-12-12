@@ -82,11 +82,12 @@ func (f ChangedFile) key() string { return f.ID }
 
 // inspector is the inspector's state in the store.
 type inspector struct {
-	history   bool
-	maximized bool
-	open      bool
-	scope     string
-	asked     map[string]bool // diffs requested
+	sourceFiles map[string]bool
+	history     bool
+	maximized   bool
+	open        bool
+	scope       string
+	asked       map[string]bool // diffs requested
 
 	tab        string
 	opened     map[string]bool // folders open in the tree

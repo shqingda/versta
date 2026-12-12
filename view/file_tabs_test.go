@@ -1,6 +1,8 @@
 package view
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/shqingda/versta/proto"
@@ -41,5 +43,29 @@ func TestFileIcons(t *testing.T) {
 		if got := fileIcon(name); got != want {
 			t.Errorf("%s: %s", name, got)
 		}
+	}
+}
+
+func TestMarkdownPreview(t *testing.T) {
+	root := t.TempDir()
+	s := NewStore(root, nil, nil)
+	s.c.Current = &proto.Session{ID: "s", Cwd: root}
+	path := "README.MD"
+	if err := os.WriteFile(filepath.Join(root, path), []byte("# Title\n\nhello\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.pickFile(path); err != nil {
+		t.Fatal(err)
+	}
+	if f := s.filesPane(root).File; !f.Markdown || f.Source || len(f.Lines) != 3 {
+		t.Fatal(f)
+	}
+	s.insp.sourceFiles = map[string]bool{path: true}
+	if f := s.filesPane(root).File; !f.Source || f.Lines[0] != "# Title" {
+		t.Fatal(f)
+	}
+	s.closeFile(path)
+	if s.insp.sourceFiles[path] {
+		t.Fatal("source override survived closing file")
 	}
 }

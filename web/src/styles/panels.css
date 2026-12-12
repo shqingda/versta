@@ -238,3 +238,10 @@
 .trow .file-icon:is(.test, .shell) { color: var(--green); }
 .trow .file-icon:is(.config, .data) { color: var(--syn-k); }
 .fview .idiff.code { font-size: var(--text-code); tab-size: 4; }
+
+.markdown-file { max-width: var(--size-transcript); margin: 0 auto; padding: 0 var(--size-tool-padding); }
+.markdown-file .a { font-size: var(--text-lg); }
+.markdown-file .a h1 { font-size: var(--text-title); }
+.markdown-file .a table { display: block; overflow: auto; }
+.markdown-file .a :is(th, td) { padding: var(--size-inset); }
+.markdown-file .a th { font-weight: 600; }

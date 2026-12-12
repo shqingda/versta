@@ -2,6 +2,7 @@ import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { PanelRight } from "./Icons";
 import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
+import { Reply } from "./Reply";
 import { Code } from "./Code";
 import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
 import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
@@ -450,12 +451,22 @@ function FilesTab() {
             <>
               <div className="fh">
                 <span className="mono grow ell" title={tree.file.path}>{tree.file.path}</span>
+                {tree.file.markdown && (
+                  <button className="popup" onClick={() => act(Versta.showMarkdownSource(tree.file!.path, !tree.file!.source))}>
+                    {tree.file.source ? t.markdownPreview() : t.markdownSource()}
+                  </button>
+                )}
                 <CopyButton title={t.copyPath()} text={tree.file.path} />
                 <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
                   <SquarePen />
                 </IconButton>
               </div>
               {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
+              {tree.file.markdown && !tree.file.source ? (
+                <article className="markdown-file">
+                  <Reply text={tree.file.lines.join("\n")} streaming={false} />
+                </article>
+              ) : (
               <div className="idiff code">
                 {tree.file.lines.map((l, i) => (
                   <div key={i} className="dl">
@@ -466,6 +477,7 @@ function FilesTab() {
                   </div>
                 ))}
               </div>
+              )}
             </>
           ) : (
             <div className="sbempty">{t.noFilePicked()}</div>

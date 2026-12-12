@@ -51,8 +51,10 @@ type FileRow struct {
 
 // FilePreview is the text of a file, or why it is not shown.
 type FilePreview struct {
-	Path  string   `json:"path"`
-	Lines []string `json:"lines"`
+	Markdown bool     `json:"markdown,omitempty"`
+	Source   bool     `json:"source,omitempty"`
+	Path     string   `json:"path"`
+	Lines    []string `json:"lines"`
 	// Toks color the lines by their syntax, by index; empty for a plain
 	// line, none when the file has no language.
 	Toks [][]Tok `json:"toks,omitempty"`
@@ -166,7 +168,7 @@ func fileIcon(name string) string {
 		return "config"
 	case ".json", ".jsonc", ".jsonl":
 		return "data"
-	case ".md", ".mdx", ".txt", ".rst", ".pdf":
+	case ".md", ".markdown", ".mdown", ".mkd", ".mdx", ".txt", ".rst", ".pdf":
 		return "doc"
 	case ".svg", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".ico":
 		return "image"
@@ -223,13 +225,13 @@ func (s *Store) filesPane(root string) *FilesPane {
 	}
 	walk("", 0)
 	if s.insp.picked != "" {
-		p.File = readPreview(root, s.insp.picked)
+		p.File = readPreview(root, s.insp.picked, s.insp.sourceFiles[s.insp.picked])
 	}
 	return p
 }
 
 // readPreview reads the file rel of root as text.
-func readPreview(root, rel string) *FilePreview {
+func readPreview(root, rel string, source bool) *FilePreview {
 	f := &FilePreview{Path: rel, Lines: []string{}}
 	b, err := readHead(filepath.Join(root, rel), maxFileBytes+1)
 	if err != nil {
@@ -248,6 +250,13 @@ func readPreview(root, rel string) *FilePreview {
 	if cut {
 		f.Lines = f.Lines[:len(f.Lines)-1]
 		f.Note = locales.FileCut()
+	}
+	switch strings.ToLower(filepath.Ext(rel)) {
+	case ".md", ".markdown", ".mdown", ".mkd":
+		f.Markdown, f.Source = true, source
+		if !source {
+			return f
+		}
 	}
 	if hl := highlight(rel, strings.Join(f.Lines, "\n")); hl != nil {
 		f.Toks = make([][]Tok, len(f.Lines))
@@ -307,8 +316,24 @@ func (s *Store) fileRoot(root string) {
 	if i.fileRoot == root {
 		return
 	}
+	i.sourceFiles = nil
 	i.fileRoot, i.fileTabs, i.opened, i.picked, i.treeHidden = root, nil, nil, "", false
 	i.files = nil
+}
+
+func (v *Versta) ShowMarkdownSource(path string, source bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		i := &v.s.insp
+		if i.picked != path || i.files == nil || i.files.File == nil || !i.files.File.Markdown {
+			return nil, errNoRequest
+		}
+		if i.sourceFiles == nil {
+			i.sourceFiles = map[string]bool{}
+		}
+		i.sourceFiles[path] = source
+		i.files = nil
+		return nil, nil
+	})
 }
 
 func (v *Versta) ToggleFileTree() error {
@@ -334,6 +359,7 @@ func (s *Store) closeFile(path string) {
 		return
 	}
 	i.files = nil
+	delete(i.sourceFiles, path)
 	i.fileTabs = slices.Delete(i.fileTabs, n, n+1)
 	if len(i.fileTabs) == 0 {
 		i.treeHidden = false

@@ -3572,6 +3572,14 @@ export interface Messages {
    */
   terminalSettings(): string;
   /**
+   * `显示源码`
+   */
+  markdownSource(): string;
+  /**
+   * `预览`
+   */
+  markdownPreview(): string;
+  /**
    * `显示或隐藏文件树`
    */
   toggleFileTree(): string;
@@ -4761,6 +4769,8 @@ const catalog = createCatalog<Messages>({
     "terminalContrast": [],
     "terminalSystem": [],
     "terminalSettings": [],
+    "markdownSource": [],
+    "markdownPreview": [],
     "toggleFileTree": [],
     "noRuns": [],
     "runPlaceholder": [],
@@ -5728,6 +5738,8 @@ const catalog = createCatalog<Messages>({
       "terminalContrast": "高对比度",
       "terminalSystem": "跟随窗口",
       "terminalSettings": "终端设置",
+      "markdownSource": "显示源码",
+      "markdownPreview": "预览",
       "toggleFileTree": "显示或隐藏文件树",
       "noRuns": "这个会话还没运行过命令。",
       "runPlaceholder": "运行命令…",
@@ -6694,6 +6706,8 @@ const catalog = createCatalog<Messages>({
       "terminalContrast": "High contrast",
       "terminalSystem": "Match window",
       "terminalSettings": "Terminal settings",
+      "markdownSource": "View Source",
+      "markdownPreview": "Preview",
       "toggleFileTree": "Toggle file tree",
       "noRuns": "No commands have run in this session.",
       "runPlaceholder": "Run a command…",
