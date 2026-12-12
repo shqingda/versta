@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"errors"
 	"github.com/shqingda/versta/client"
 	"strconv"
 	"strings"
@@ -548,3 +549,36 @@ func (v *Versta) CancelLogin() error {
 // OpenLink opens a web address in the default browser: where an API key is
 // made, or a sign-in page to open again.
 func (v *Versta) OpenLink(url string) error { return openLink(url) }
+
+// ChooseDownloads asks for the folder the browser saves files to.
+func (v *Versta) ChooseDownloads(ctx context.Context) error {
+	dir, err := v.s.host.ChooseFolder(ctx)
+	if err != nil || dir == "" {
+		return err
+	}
+	return v.s.act(func() ([]proto.Command, error) { return v.s.saveBrowsing(&dir, false) })
+}
+
+// DownloadPath is where a download named name goes: the chosen folder,
+// numbered when a file has that name. The app's download listener asks it.
+func (v *Versta) DownloadPath(name string) string {
+	var dir string
+	v.s.call(func() {
+		if set := v.s.c.Settings; set != nil {
+			dir = set.BrowserDownloads
+		}
+	})
+	return freePath(downloadsDir(dir), name)
+}
+
+// ClearBrowsing deletes what sites stored in the browser and closes its tabs.
+func (v *Versta) ClearBrowsing() error {
+	b, ok := v.s.host.(Browsing)
+	if !ok {
+		return errors.New("this app keeps no browser data")
+	}
+	if err := b.ClearBrowsingData(); err != nil {
+		return err
+	}
+	return v.s.act(func() ([]proto.Command, error) { return v.s.saveBrowsing(nil, true) })
+}

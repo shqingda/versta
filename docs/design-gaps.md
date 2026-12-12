@@ -108,7 +108,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [ ] Accounts: effort as a 低/中/高 segmented control (a pop-up now).
 - [ ] Extensions: Agents, Hooks and 插件 tabs and the + button; MCP rows have
       no status dot or 登录 / 重试 yet.
-- [ ] The design's 快捷键 and 浏览器 panes are missing.
+- [x] 快捷键: the keys the app answers, by part (App, composer, approvals),
+      read-only for now.
+- [x] 浏览器: where downloads go (the main window's downloads follow it),
+      and clearing the browser's history and cookies (MyGo's
+      `Session.ClearData`). Asking where to save each download is left out:
+      it needs a modal dialog inside the download listener, not checked yet.
 - [ ] The design's window has back/forward arrows by the title and "Versta
       0.9.2 · 已是最新" at the bottom of the sidebar; the app shows the
       version only, and no arrows.
@@ -125,7 +130,7 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 Compared: every design screen (session, collapsed, approve, question,
 filter, slash, more, palette, new, empty, auto, auto-new, all five settings
 panes). Fixed: everything marked [x] above. Still to do, in this order:
-the 快捷键 and 浏览器 settings panes (not started); Agents, Hooks and 插件
+Agents, Hooks and 插件
 under Extensions (the client has ReadHooks/SaveHooks and the plugin calls;
 no view yet); the inspector's 文件, 终端 and 浏览器 tabs; then the [ ] items
 above.

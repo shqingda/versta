@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "aaae32e26467f6144373fbcb",
+  "id": "eb425ecd182cbf65c5a3e8e8",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "aaae32e26467f6144373fbcb",
+  "draftFor": "eb425ecd182cbf65c5a3e8e8",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "aaae32e26467f6144373fbcb",
+   "id": "eb425ecd182cbf65c5a3e8e8",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -508,6 +508,78 @@
   ],
   "mode": "auto",
   "rules": [],
+  "shortcuts": [
+   {
+    "title": "App",
+    "items": [
+     {
+      "name": "新会话",
+      "keys": "⌘N"
+     },
+     {
+      "name": "搜索",
+      "keys": "⌘K"
+     },
+     {
+      "name": "显示或隐藏边栏",
+      "keys": "⌘B"
+     },
+     {
+      "name": "切换审阅面板",
+      "keys": "⌥⌘I"
+     },
+     {
+      "name": "设置",
+      "keys": "⌘,"
+     }
+    ]
+   },
+   {
+    "title": "输入框",
+    "items": [
+     {
+      "name": "发送；运行中排队",
+      "keys": "↩"
+     },
+     {
+      "name": "换行",
+      "keys": "⇧↩"
+     },
+     {
+      "name": "立即插入正在运行的一轮",
+      "keys": "⌘↩"
+     },
+     {
+      "name": "停止",
+      "keys": "esc"
+     },
+     {
+      "name": "采用输入建议",
+      "keys": "⇥"
+     },
+     {
+      "name": "命令菜单",
+      "keys": "/"
+     }
+    ]
+   },
+   {
+    "title": "允许和回答",
+    "items": [
+     {
+      "name": "选第几项",
+      "keys": "1 – 9"
+     },
+     {
+      "name": "拒绝或跳过",
+      "keys": "esc"
+     }
+    ]
+   }
+  ],
+  "downloads": "/Users/you/Downloads",
+  "tabs": 0,
+  "canClear": false,
   "mcp": [],
   "skills": [
    {

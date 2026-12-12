@@ -490,6 +490,23 @@ func TestSettings(t *testing.T) {
 		t.Errorf("accent %q", v.Settings.Accent)
 	}
 	writeView(t, "settings-look", h.v.Snapshot())
+
+	// The shortcuts and the browser's downloads.
+	if len(v.Settings.Shortcuts) != 3 || v.Settings.Shortcuts[0].Items[0].Keys != "⌘N" || filepath.Base(v.Settings.Downloads) != "Downloads" || v.Settings.CanClear {
+		t.Fatalf("shortcuts %+v downloads %q clear %v", v.Settings.Shortcuts, v.Settings.Downloads, v.Settings.CanClear)
+	}
+	dl := t.TempDir()
+	os.WriteFile(filepath.Join(dl, "a.zip"), nil, 0o644)
+	if err := h.v.s.act(func() ([]proto.Command, error) { return h.v.s.saveBrowsing(&dl, false) }); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the downloads folder", func(v View) bool { return v.Settings.Downloads == dl })
+	if p := h.v.DownloadPath("../a.zip"); p != filepath.Join(dl, "a 2.zip") {
+		t.Errorf("download path %q", p)
+	}
+	if err := h.v.ClearBrowsing(); err == nil {
+		t.Error("cleared a browser the app has not")
+	}
 	none := ""
 	if err := h.v.UpdateSettings(SettingsPatch{Accent: &none, Glass: &none, ReduceTransparency: &off}); err != nil {
 		t.Fatal(err)
@@ -508,6 +525,11 @@ func writeView(t *testing.T, name string, v View) {
 	// The test's folder reads as the demo's.
 	b = regexp.MustCompile(`(/private)?/var/folders/[^"]*/001`).ReplaceAll(b, []byte("/work/calc"))
 	b = regexp.MustCompile(`\b001\b`).ReplaceAll(b, []byte("calc"))
+	// Other folders, and this machine's home, read as anyone's.
+	b = regexp.MustCompile(`(/private)?/var/folders/[^"]*`).ReplaceAll(b, []byte("/Users/you/Downloads"))
+	if home, err := os.UserHomeDir(); err == nil {
+		b = bytes.ReplaceAll(b, []byte(home), []byte("/Users/you"))
+	}
 	if err := os.WriteFile("../web/src/testdata/"+name+".json", append(b, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}

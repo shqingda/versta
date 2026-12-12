@@ -24,6 +24,12 @@ type Host interface {
 	Version() string
 }
 
+// Browsing is a Host whose pages keep site data the user can clear.
+type Browsing interface {
+	// ClearBrowsingData deletes the cookies and other data sites stored.
+	ClearBrowsingData() error
+}
+
 // frameInterval is how often patches go out at most: streamed text that
 // arrives faster is gathered into one.
 const frameInterval = 30 * time.Millisecond

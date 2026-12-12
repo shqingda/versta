@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Ellipsis, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useView } from "../hooks";
@@ -7,16 +7,18 @@ import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Row, Segmented, Select, Toggle } from "./Controls";
 
-type Pane = "accounts" | "general" | "look" | "perms" | "ext";
+type Pane = "accounts" | "general" | "look" | "keys" | "perms" | "browser" | "ext";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
   [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }],
   [
     { id: "general", icon: Settings2, name: t.general },
     { id: "look", icon: PaletteIcon, name: t.appearance },
+    { id: "keys", icon: Keyboard, name: t.shortcutsPane },
   ],
   [
     { id: "perms", icon: Shield, name: t.permissionsPane },
+    { id: "browser", icon: Globe, name: t.settingsBrowser },
     { id: "ext", icon: Puzzle, name: t.extensions },
   ],
 ];
@@ -70,7 +72,9 @@ export function Settings() {
               {pane === "accounts" && <Accounts s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}
+              {pane === "keys" && <Keys s={set} />}
               {pane === "perms" && <Perms s={set} />}
+              {pane === "browser" && <Browser s={set} />}
               {pane === "ext" && <Ext s={set} />}
             </div>
           ) : (
@@ -434,6 +438,70 @@ function ThemePreview({ kind }: { kind: string }) {
         <i style={{ width: "60%", alignSelf: "flex-start" }} />
       </span>
     </span>
+  );
+}
+
+function Keys({ s }: { s: SettingsView }) {
+  return (
+    <>
+      {s.shortcuts.map((g, i) => (
+        <Group key={g.title} head={g.title} foot={i === s.shortcuts.length - 1 ? t.shortcutsFoot() : undefined}>
+          {g.items.map((k) => (
+            <Row key={k.name} title={k.name}>
+              <kbd>{k.keys}</kbd>
+            </Row>
+          ))}
+        </Group>
+      ))}
+    </>
+  );
+}
+
+function Browser({ s }: { s: SettingsView }) {
+  const [confirm, setConfirm] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const sheet = usePresence(confirm ? true : null);
+  return (
+    <>
+      <p className="lede">{t.browserLede()}</p>
+      <Group head={t.downloadsHead()}>
+        <Row title={t.downloadsTo()} sub={<span className="mono ell">{s.downloads}</span>}>
+          <button className="cbtn sm" onClick={() => act(Versta.chooseDownloads())}>
+            {t.changeFolder()}
+          </button>
+        </Row>
+      </Group>
+      <Group head={t.historyHead()} foot={cleared ? t.clearedNote() : s.tabs > 0 ? t.openTabs(s.tabs) : undefined}>
+        <Row title={t.clearBrowserData()}>
+          <button className="cbtn sm" disabled={!s.canClear} onClick={() => setConfirm(true)}>
+            {t.clearIt()}
+          </button>
+        </Row>
+      </Group>
+      {sheet.shown && (
+        <>
+          <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(false)} />
+          <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.clearBrowserData()}>
+            <h3>{t.clearBrowserData()}</h3>
+            <p>{t.clearWebBody()}</p>
+            <div className="sbtns">
+              <button className="cbtn" autoFocus onClick={() => setConfirm(false)}>
+                {t.cancel()}
+              </button>
+              <button
+                className="cbtn danger"
+                onClick={() => {
+                  setConfirm(false);
+                  act(Versta.clearBrowsing().then(() => setCleared(true)));
+                }}
+              >
+                {t.clearWebOK()}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 

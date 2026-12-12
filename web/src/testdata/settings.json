@@ -1,5 +1,5 @@
 {
- "rev": 6,
+ "rev": 7,
  "app": {
   "connection": "ready",
   "cwd": "/work/calc",
@@ -9,7 +9,7 @@
   "reduceMotion": true
  },
  "current": {
-  "id": "cc42dcb5fdd5aedf583c160e",
+  "id": "6ac0aae655b6c91a76463473",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -59,7 +59,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "cc42dcb5fdd5aedf583c160e",
+  "draftFor": "6ac0aae655b6c91a76463473",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -118,7 +118,7 @@
  },
  "sessions": [
   {
-   "id": "cc42dcb5fdd5aedf583c160e",
+   "id": "6ac0aae655b6c91a76463473",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -505,7 +505,122 @@
   ],
   "mode": "full",
   "rules": [],
+  "shortcuts": [
+   {
+    "title": "App",
+    "items": [
+     {
+      "name": "新会话",
+      "keys": "⌘N"
+     },
+     {
+      "name": "搜索",
+      "keys": "⌘K"
+     },
+     {
+      "name": "显示或隐藏边栏",
+      "keys": "⌘B"
+     },
+     {
+      "name": "切换审阅面板",
+      "keys": "⌥⌘I"
+     },
+     {
+      "name": "设置",
+      "keys": "⌘,"
+     }
+    ]
+   },
+   {
+    "title": "输入框",
+    "items": [
+     {
+      "name": "发送；运行中排队",
+      "keys": "↩"
+     },
+     {
+      "name": "换行",
+      "keys": "⇧↩"
+     },
+     {
+      "name": "立即插入正在运行的一轮",
+      "keys": "⌘↩"
+     },
+     {
+      "name": "停止",
+      "keys": "esc"
+     },
+     {
+      "name": "采用输入建议",
+      "keys": "⇥"
+     },
+     {
+      "name": "命令菜单",
+      "keys": "/"
+     }
+    ]
+   },
+   {
+    "title": "允许和回答",
+    "items": [
+     {
+      "name": "选第几项",
+      "keys": "1 – 9"
+     },
+     {
+      "name": "拒绝或跳过",
+      "keys": "esc"
+     }
+    ]
+   }
+  ],
+  "downloads": "/Users/you/Downloads",
+  "tabs": 0,
+  "canClear": false,
   "mcp": [],
-  "skills": []
+  "skills": [
+   {
+    "name": "brand-guidelines",
+    "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "frontend-design",
+    "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "gemini-frontend-design",
+    "description": "Design and build polished websites and web apps tailored to the brief. Use when creating or redesigning web interfaces, covering layout, color, typography, custom imagery, and motion.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "humanizer",
+    "description": "Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "modern-web-guidance",
+    "description": "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns. Trigger immediately for: modals/dialogs/popovers, tables, dark mode, anchor positioning, container queries, view transitions, scroll-driven animations, parallax/reveals, forms, validation, autofill, accessibility, custom selects, scrollbars, CWV (LCP, INP, CLS), content-visibility, fetch priority, image optimization, security, passkeys, HTML sanitization, web components, dates/timezones, built-in AI, WebAssembly, standard HTML/CSS/DOM in frameworks, etc. DO NOT trigger for: backend (SQL, ORMs, API routes), infra/scripts (CI/CD, Docker, Actions, Python/Go, Git), or tooling/trivial (Vite, tsconfig, ESLint, tests, copy/renames, 3P docs), etc.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "rederive",
+    "description": "Teaches a codebase by making the user re-derive its design decisions from first principles through Socratic questions, instead of explaining the code. Works on the user's own repo or any open source repo (local path or git URL). Use when the user runs /rederive, wants to explain a project they built with AI, is preparing to talk about a project in an interview, or wants to learn how a well-known project works.",
+    "scope": "全局",
+    "enabled": true
+   },
+   {
+    "name": "ste",
+    "description": "Make the agent report results to the user by the ASD-STE100 (Simplified Technical English) principles, in Chinese: key information first, one word one meaning, one fact per sentence, fixed status words, honest verification state, short sentences. Use only when the user explicitly activates it; never activate it automatically, including for task result reports. Once activated, applies to every reply in the session until the user says \"停止 ste\" or \"stop ste\". 让 Agent 按 ASD-STE100 原则用中文向用户汇报结果: 只在用户明确激活时使用, 不得自动使用, 任务结果汇报也不例外. Explicit activation: \"/ste\", \"用 STE 规范输出\", \"按 ASD-STE100 汇报\", \"简化技术中文\", \"report in STE style\".",
+    "scope": "全局",
+    "enabled": true
+   }
+  ]
  }
 }

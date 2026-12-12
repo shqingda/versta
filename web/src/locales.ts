@@ -3240,6 +3240,86 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `快捷键`
+   */
+  shortcutsPane(): string;
+  /**
+   * `App`
+   */
+  shortcutsApp(): string;
+  /**
+   * `输入框`
+   */
+  shortcutsComposer(): string;
+  /**
+   * `允许和回答`
+   */
+  shortcutsCards(): string;
+  /**
+   * `发送；运行中排队`
+   */
+  keySend(): string;
+  /**
+   * `换行`
+   */
+  keyNewLine(): string;
+  /**
+   * `立即插入正在运行的一轮`
+   */
+  keySteer(): string;
+  /**
+   * `停止`
+   */
+  keyStop(): string;
+  /**
+   * `采用输入建议`
+   */
+  keySuggestion(): string;
+  /**
+   * `命令菜单`
+   */
+  keyCommands(): string;
+  /**
+   * `选第几项`
+   */
+  keyPickOption(): string;
+  /**
+   * `拒绝或跳过`
+   */
+  keyDecline(): string;
+  /**
+   * `快捷键暂不能修改。`
+   */
+  shortcutsFoot(): string;
+  /**
+   * `检查器里的浏览器访问过的网页、存储的数据和下载的文件。`
+   */
+  browserLede(): string;
+  /**
+   * `下载`
+   */
+  downloadsHead(): string;
+  /**
+   * `保存到`
+   */
+  downloadsTo(): string;
+  /**
+   * `历史记录`
+   */
+  historyHead(): string;
+  /**
+   * `清除…`
+   */
+  clearIt(): string;
+  /**
+   * `已清除。`
+   */
+  clearedNote(): string;
+  /**
+   * `{count} 个打开的标签页`
+   */
+  openTabs(count: number): string;
+  /**
    * `用 {name} 登录`
    */
   signInWith(name: string): string;
@@ -4138,6 +4218,26 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "shortcutsPane": [],
+    "shortcutsApp": [],
+    "shortcutsComposer": [],
+    "shortcutsCards": [],
+    "keySend": [],
+    "keyNewLine": [],
+    "keySteer": [],
+    "keyStop": [],
+    "keySuggestion": [],
+    "keyCommands": [],
+    "keyPickOption": [],
+    "keyDecline": [],
+    "shortcutsFoot": [],
+    "browserLede": [],
+    "downloadsHead": [],
+    "downloadsTo": [],
+    "historyHead": [],
+    "clearIt": [],
+    "clearedNote": [],
+    "openTabs": ["count"],
     "signInWith": ["name"],
     "addAccountTitle": [],
     "addAccountNote": [],
@@ -4970,6 +5070,26 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "shortcutsPane": "快捷键",
+      "shortcutsApp": "App",
+      "shortcutsComposer": "输入框",
+      "shortcutsCards": "允许和回答",
+      "keySend": "发送；运行中排队",
+      "keyNewLine": "换行",
+      "keySteer": "立即插入正在运行的一轮",
+      "keyStop": "停止",
+      "keySuggestion": "采用输入建议",
+      "keyCommands": "命令菜单",
+      "keyPickOption": "选第几项",
+      "keyDecline": "拒绝或跳过",
+      "shortcutsFoot": "快捷键暂不能修改。",
+      "browserLede": "检查器里的浏览器访问过的网页、存储的数据和下载的文件。",
+      "downloadsHead": "下载",
+      "downloadsTo": "保存到",
+      "historyHead": "历史记录",
+      "clearIt": "清除…",
+      "clearedNote": "已清除。",
+      "openTabs": "{count} 个打开的标签页",
       "signInWith": "用 {name} 登录",
       "addAccountTitle": "添加账号",
       "addAccountNote": "订阅按你的套餐计费；API 密钥按用量计费。",
@@ -5801,6 +5921,26 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "shortcutsPane": "Keyboard Shortcuts",
+      "shortcutsApp": "App",
+      "shortcutsComposer": "Composer",
+      "shortcutsCards": "Approvals and Questions",
+      "keySend": "Send; queue while running",
+      "keyNewLine": "New line",
+      "keySteer": "Send into the running turn now",
+      "keyStop": "Stop",
+      "keySuggestion": "Take the suggestion",
+      "keyCommands": "Commands",
+      "keyPickOption": "Pick an option",
+      "keyDecline": "Decline or skip",
+      "shortcutsFoot": "Shortcuts can’t be changed yet.",
+      "browserLede": "The pages the inspector’s browser visited, the data it stores, and the files it downloads.",
+      "downloadsHead": "Downloads",
+      "downloadsTo": "Save To",
+      "historyHead": "History",
+      "clearIt": "Clear…",
+      "clearedNote": "Cleared.",
+      "openTabs": "{count, plural, one {# open tab} other {# open tabs}}",
       "signInWith": "Sign in with {name}",
       "addAccountTitle": "Add Account",
       "addAccountNote": "A subscription uses your plan; an API key is billed by use.",

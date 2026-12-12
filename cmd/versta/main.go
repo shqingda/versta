@@ -59,7 +59,7 @@ func main() {
 		go store.Serve(ctx, k.Server)
 
 		mygo.App.SetMenu(menu(service))
-		mygo.NewWindow(mygo.WindowOptions{
+		w := mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Versta",
 			URL:             "/",
 			Width:           1240,
@@ -71,6 +71,10 @@ func main() {
 			Transparent:     true,
 			Vibrancy:        mygo.VibrancyGlass,
 			BackgroundColor: "#00000000",
+		})
+		// The inspector's browser saves files where the settings say.
+		w.Page().OnWillDownload(func(e *mygo.DownloadEvent) {
+			e.Path = service.DownloadPath(e.SuggestedName)
 		})
 	})
 	if err := mygo.App.Run(); err != nil {

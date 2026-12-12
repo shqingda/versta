@@ -1,0 +1,96 @@
+package view
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/proto"
+)
+
+// ShortcutGroup is a part of the app and the keys it answers.
+type ShortcutGroup struct {
+	Title string     `json:"title"`
+	Items []Shortcut `json:"items"`
+}
+
+// Shortcut is what keys do: "新会话", "⌘N".
+type Shortcut struct {
+	Name string `json:"name"`
+	Keys string `json:"keys"`
+}
+
+// shortcuts are the keys the app answers, as the page and the menu bind
+// them; the settings list them.
+func shortcuts() []ShortcutGroup {
+	return []ShortcutGroup{
+		{locales.ShortcutsApp(), []Shortcut{
+			{locales.NewSession(), "⌘N"},
+			{locales.Search(), "⌘K"},
+			{locales.ToggleSidebar(), "⌘B"},
+			{locales.ToggleInspector(), "⌥⌘I"},
+			{locales.Settings(), "⌘,"},
+		}},
+		{locales.ShortcutsComposer(), []Shortcut{
+			{locales.KeySend(), "↩"},
+			{locales.KeyNewLine(), "⇧↩"},
+			{locales.KeySteer(), "⌘↩"},
+			{locales.KeyStop(), "esc"},
+			{locales.KeySuggestion(), "⇥"},
+			{locales.KeyCommands(), "/"},
+		}},
+		{locales.ShortcutsCards(), []Shortcut{
+			{locales.KeyPickOption(), "1 – 9"},
+			{locales.KeyDecline(), "esc"},
+		}},
+	}
+}
+
+// downloadsDir is where the browser saves files: the chosen folder, or
+// ~/Downloads.
+func downloadsDir(chosen string) string {
+	if chosen != "" {
+		return chosen
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, "Downloads")
+	}
+	return ""
+}
+
+// freePath is name in dir, numbered ("a 2.zip") when a file has that name.
+func freePath(dir, name string) string {
+	name = filepath.Base(filepath.Clean("/" + name))
+	if name == "/" || name == "." {
+		name = "download"
+	}
+	p := filepath.Join(dir, name)
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	for i := 2; ; i++ {
+		if _, err := os.Lstat(p); os.IsNotExist(err) {
+			return p
+		}
+		p = filepath.Join(dir, fmt.Sprintf("%s %d%s", stem, i, ext))
+	}
+}
+
+// saveBrowsing sets the downloads folder, when dir is not nil, and forgets
+// the browser's tabs with clear.
+func (s *Store) saveBrowsing(dir *string, clear bool) ([]proto.Command, error) {
+	if s.c.Settings == nil {
+		return nil, errNoRequest
+	}
+	set := *s.c.Settings
+	set.Quiet, set.Rules = slices.Clone(set.Quiet), slices.Clone(set.Rules)
+	if dir != nil {
+		set.BrowserDownloads = *dir
+	}
+	if clear {
+		set.BrowserTabs, set.BrowserTab = nil, 0
+	}
+	return s.c.SaveSettings(set)
+}

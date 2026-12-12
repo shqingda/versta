@@ -62,6 +62,14 @@ type SettingsView struct {
 	Mode  string    `json:"mode"`
 	Rules []RuleRow `json:"rules"`
 
+	// Shortcuts are the keys the app answers.
+	Shortcuts []ShortcutGroup `json:"shortcuts"`
+	// Downloads is the folder the browser saves files to; Tabs how many
+	// browser tabs are open; CanClear the browser's data being clearable.
+	Downloads string `json:"downloads"`
+	Tabs      int    `json:"tabs"`
+	CanClear  bool   `json:"canClear"`
+
 	MCP      []MCPRow   `json:"mcp"`
 	MCPError string     `json:"mcpError,omitempty"`
 	Skills   []SkillRow `json:"skills"`
@@ -174,7 +182,9 @@ func (s *Store) settingsView() *SettingsView {
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
+		Shortcuts: shortcuts(), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
 	}
+	_, v.CanClear = s.host.(Browsing)
 	var others []string
 	for _, a := range c.Accounts {
 		r := AccountRow{ID: a.ID, Name: a.Name, Quota: -1, Active: a.ID == v.Account}

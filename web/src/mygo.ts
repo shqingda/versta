@@ -552,9 +552,30 @@ export interface SettingsView {
   accents: string[];
   mode: string;
   rules: RuleRow[];
+  /** Shortcuts are the keys the app answers. */
+  shortcuts: ShortcutGroup[];
+  /**
+   * Downloads is the folder the browser saves files to; Tabs how many
+   * browser tabs are open; CanClear the browser's data being clearable.
+   */
+  downloads: string;
+  tabs: number;
+  canClear: boolean;
   mcp: MCPRow[];
   mcpError?: string;
   skills: SkillRow[];
+}
+
+/** Shortcut is what keys do: "新会话", "⌘N". */
+export interface Shortcut {
+  name: string;
+  keys: string;
+}
+
+/** ShortcutGroup is a part of the app and the keys it answers. */
+export interface ShortcutGroup {
+  title: string;
+  items: Shortcut[];
 }
 
 /**
@@ -747,11 +768,15 @@ export const Versta = {
   cancelLogin: bind<[], void>("Versta.CancelLogin", () => []),
   /** Checkout switches the open session's folder to branch. */
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
+  /** ChooseDownloads asks for the folder the browser saves files to. */
+  chooseDownloads: bind<[], void>("Versta.ChooseDownloads", () => []),
   /**
    * ChooseFolder asks the user for a folder and starts a session there. It
    * returns false when the user canceled.
    */
   chooseFolder: bind<[], boolean>("Versta.ChooseFolder", () => []),
+  /** ClearBrowsing deletes what sites stored in the browser and closes its tabs. */
+  clearBrowsing: bind<[], void>("Versta.ClearBrowsing", () => []),
   /**
    * Commit commits everything in the session's folder with message; push
    * then pushes the branch.
@@ -761,6 +786,11 @@ export const Versta = {
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
+  /**
+   * DownloadPath is where a download named name goes: the chosen folder,
+   * numbered when a file has that name. The app's download listener asks it.
+   */
+  downloadPath: bind<[string], string>("Versta.DownloadPath", (name: string) => [name]),
   /** DuplicateAutomation makes a copy of the scheduled task id, turned off. */
   duplicateAutomation: bind<[string], void>("Versta.DuplicateAutomation", (id: string) => [id]),
   /** EnableAutomation turns the scheduled task id on or off. */

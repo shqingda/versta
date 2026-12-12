@@ -9742,6 +9742,246 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// ShortcutsPane says "快捷键"
+// in the language the app shows.
+func ShortcutsPane() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutsPane() })
+}
+
+// ShortcutsPane says "快捷键"
+// in the language of msgs.
+func (msgs Messages) ShortcutsPane() string {
+	return Catalog.Format(msgs.locale, "shortcutsPane", nil)
+}
+
+// ShortcutsApp says "App"
+// in the language the app shows.
+func ShortcutsApp() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutsApp() })
+}
+
+// ShortcutsApp says "App"
+// in the language of msgs.
+func (msgs Messages) ShortcutsApp() string {
+	return Catalog.Format(msgs.locale, "shortcutsApp", nil)
+}
+
+// ShortcutsComposer says "输入框"
+// in the language the app shows.
+func ShortcutsComposer() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutsComposer() })
+}
+
+// ShortcutsComposer says "输入框"
+// in the language of msgs.
+func (msgs Messages) ShortcutsComposer() string {
+	return Catalog.Format(msgs.locale, "shortcutsComposer", nil)
+}
+
+// ShortcutsCards says "允许和回答"
+// in the language the app shows.
+func ShortcutsCards() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutsCards() })
+}
+
+// ShortcutsCards says "允许和回答"
+// in the language of msgs.
+func (msgs Messages) ShortcutsCards() string {
+	return Catalog.Format(msgs.locale, "shortcutsCards", nil)
+}
+
+// KeySend says "发送；运行中排队"
+// in the language the app shows.
+func KeySend() string {
+	return i18n.Say(func(l string) string { return In(l).KeySend() })
+}
+
+// KeySend says "发送；运行中排队"
+// in the language of msgs.
+func (msgs Messages) KeySend() string {
+	return Catalog.Format(msgs.locale, "keySend", nil)
+}
+
+// KeyNewLine says "换行"
+// in the language the app shows.
+func KeyNewLine() string {
+	return i18n.Say(func(l string) string { return In(l).KeyNewLine() })
+}
+
+// KeyNewLine says "换行"
+// in the language of msgs.
+func (msgs Messages) KeyNewLine() string {
+	return Catalog.Format(msgs.locale, "keyNewLine", nil)
+}
+
+// KeySteer says "立即插入正在运行的一轮"
+// in the language the app shows.
+func KeySteer() string {
+	return i18n.Say(func(l string) string { return In(l).KeySteer() })
+}
+
+// KeySteer says "立即插入正在运行的一轮"
+// in the language of msgs.
+func (msgs Messages) KeySteer() string {
+	return Catalog.Format(msgs.locale, "keySteer", nil)
+}
+
+// KeyStop says "停止"
+// in the language the app shows.
+func KeyStop() string {
+	return i18n.Say(func(l string) string { return In(l).KeyStop() })
+}
+
+// KeyStop says "停止"
+// in the language of msgs.
+func (msgs Messages) KeyStop() string {
+	return Catalog.Format(msgs.locale, "keyStop", nil)
+}
+
+// KeySuggestion says "采用输入建议"
+// in the language the app shows.
+func KeySuggestion() string {
+	return i18n.Say(func(l string) string { return In(l).KeySuggestion() })
+}
+
+// KeySuggestion says "采用输入建议"
+// in the language of msgs.
+func (msgs Messages) KeySuggestion() string {
+	return Catalog.Format(msgs.locale, "keySuggestion", nil)
+}
+
+// KeyCommands says "命令菜单"
+// in the language the app shows.
+func KeyCommands() string {
+	return i18n.Say(func(l string) string { return In(l).KeyCommands() })
+}
+
+// KeyCommands says "命令菜单"
+// in the language of msgs.
+func (msgs Messages) KeyCommands() string {
+	return Catalog.Format(msgs.locale, "keyCommands", nil)
+}
+
+// KeyPickOption says "选第几项"
+// in the language the app shows.
+func KeyPickOption() string {
+	return i18n.Say(func(l string) string { return In(l).KeyPickOption() })
+}
+
+// KeyPickOption says "选第几项"
+// in the language of msgs.
+func (msgs Messages) KeyPickOption() string {
+	return Catalog.Format(msgs.locale, "keyPickOption", nil)
+}
+
+// KeyDecline says "拒绝或跳过"
+// in the language the app shows.
+func KeyDecline() string {
+	return i18n.Say(func(l string) string { return In(l).KeyDecline() })
+}
+
+// KeyDecline says "拒绝或跳过"
+// in the language of msgs.
+func (msgs Messages) KeyDecline() string {
+	return Catalog.Format(msgs.locale, "keyDecline", nil)
+}
+
+// ShortcutsFoot says "快捷键暂不能修改。"
+// in the language the app shows.
+func ShortcutsFoot() string {
+	return i18n.Say(func(l string) string { return In(l).ShortcutsFoot() })
+}
+
+// ShortcutsFoot says "快捷键暂不能修改。"
+// in the language of msgs.
+func (msgs Messages) ShortcutsFoot() string {
+	return Catalog.Format(msgs.locale, "shortcutsFoot", nil)
+}
+
+// BrowserLede says "检查器里的浏览器访问过的网页、存储的数据和下载的文件。"
+// in the language the app shows.
+func BrowserLede() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserLede() })
+}
+
+// BrowserLede says "检查器里的浏览器访问过的网页、存储的数据和下载的文件。"
+// in the language of msgs.
+func (msgs Messages) BrowserLede() string {
+	return Catalog.Format(msgs.locale, "browserLede", nil)
+}
+
+// DownloadsHead says "下载"
+// in the language the app shows.
+func DownloadsHead() string {
+	return i18n.Say(func(l string) string { return In(l).DownloadsHead() })
+}
+
+// DownloadsHead says "下载"
+// in the language of msgs.
+func (msgs Messages) DownloadsHead() string {
+	return Catalog.Format(msgs.locale, "downloadsHead", nil)
+}
+
+// DownloadsTo says "保存到"
+// in the language the app shows.
+func DownloadsTo() string {
+	return i18n.Say(func(l string) string { return In(l).DownloadsTo() })
+}
+
+// DownloadsTo says "保存到"
+// in the language of msgs.
+func (msgs Messages) DownloadsTo() string {
+	return Catalog.Format(msgs.locale, "downloadsTo", nil)
+}
+
+// HistoryHead says "历史记录"
+// in the language the app shows.
+func HistoryHead() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryHead() })
+}
+
+// HistoryHead says "历史记录"
+// in the language of msgs.
+func (msgs Messages) HistoryHead() string {
+	return Catalog.Format(msgs.locale, "historyHead", nil)
+}
+
+// ClearIt says "清除…"
+// in the language the app shows.
+func ClearIt() string {
+	return i18n.Say(func(l string) string { return In(l).ClearIt() })
+}
+
+// ClearIt says "清除…"
+// in the language of msgs.
+func (msgs Messages) ClearIt() string {
+	return Catalog.Format(msgs.locale, "clearIt", nil)
+}
+
+// ClearedNote says "已清除。"
+// in the language the app shows.
+func ClearedNote() string {
+	return i18n.Say(func(l string) string { return In(l).ClearedNote() })
+}
+
+// ClearedNote says "已清除。"
+// in the language of msgs.
+func (msgs Messages) ClearedNote() string {
+	return Catalog.Format(msgs.locale, "clearedNote", nil)
+}
+
+// OpenTabs says "{count} 个打开的标签页"
+// in the language the app shows.
+func OpenTabs(count int) string {
+	return i18n.Say(func(l string) string { return In(l).OpenTabs(count) })
+}
+
+// OpenTabs says "{count} 个打开的标签页"
+// in the language of msgs.
+func (msgs Messages) OpenTabs(count int) string {
+	return Catalog.Format(msgs.locale, "openTabs", map[string]any{"count": count})
+}
+
 // SignInWith says "用 {name} 登录"
 // in the language the app shows.
 func SignInWith(name string) string {

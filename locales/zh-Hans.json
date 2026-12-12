@@ -1143,6 +1143,33 @@
       }
     }
   },
+  "shortcutsPane": "快捷键",
+  "shortcutsApp": "App",
+  "shortcutsComposer": "输入框",
+  "shortcutsCards": "允许和回答",
+  "keySend": "发送；运行中排队",
+  "keyNewLine": "换行",
+  "keySteer": "立即插入正在运行的一轮",
+  "keyStop": "停止",
+  "keySuggestion": "采用输入建议",
+  "keyCommands": "命令菜单",
+  "keyPickOption": "选第几项",
+  "keyDecline": "拒绝或跳过",
+  "shortcutsFoot": "快捷键暂不能修改。",
+  "browserLede": "检查器里的浏览器访问过的网页、存储的数据和下载的文件。",
+  "downloadsHead": "下载",
+  "downloadsTo": "保存到",
+  "historyHead": "历史记录",
+  "clearIt": "清除…",
+  "clearedNote": "已清除。",
+  "openTabs": "{count} 个打开的标签页",
+  "@openTabs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "signInWith": "用 {name} 登录",
   "addAccountTitle": "添加账号",
   "addAccountNote": "订阅按你的套餐计费；API 密钥按用量计费。",

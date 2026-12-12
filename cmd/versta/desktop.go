@@ -96,3 +96,10 @@ func (host) OpenSettings(closed func()) {
 }
 
 func (host) Version() string { return mygo.App.Version() }
+
+// ClearBrowsingData deletes what sites stored in the app's pages: the
+// inspector's browser shares the app's session, whose own pages keep
+// nothing there.
+func (host) ClearBrowsingData() error {
+	return mygo.DefaultSession().ClearData(mygo.SiteDataAll)
+}
