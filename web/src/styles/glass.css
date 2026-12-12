@@ -18,13 +18,6 @@
   /* Tinted glass: a fill over the material. */
   :root[data-glass="tinted"] .lg:not(.sb, .sheet) { background: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
 
-  /* The sidebar toggle floats over translucent vibrancy rather than the
-     opaque main canvas; add a neutral fill so it matches the collapsed
-     toolbar capsule instead of picking up the sidebar's tint and harsh rim. */
-  .sb-toggle.lg {
-    background: light-dark(rgba(255, 255, 255, .72), rgba(44, 44, 46, .68));
-  }
-
   /* Reduce Transparency: solid, as drawn. */
   :root[data-transparency="reduce"] .lg:not(.sb, .sheet) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   @media (prefers-reduced-transparency: reduce) {

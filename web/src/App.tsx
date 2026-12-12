@@ -57,7 +57,7 @@ export function App() {
 
   return (
     <div className={`win ${sidebar ? "" : "nosb"}`}>
-      <Sidebar open={sidebar} onToggle={toggle} />
+      <Sidebar open={sidebar} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
         {page === "automations" ? <Automations sidebar={sidebar} onToggle={toggle} /> : <Session sidebar={sidebar} onToggle={toggle} />}
       </section>
@@ -137,16 +137,16 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
   const fresh = !!current?.start;
   return (
     <div className="tb">
-      {!sidebar && (
-        <span className="gcap lg">
-          <button title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
-            <PanelLeft />
-          </button>
+      <span className="gcap lg">
+        <button title={(sidebar ? t.hideSidebar() : t.showSidebar()) + " ⌘B"} onClick={onToggle}>
+          <PanelLeft />
+        </button>
+        {!sidebar && (
           <button title={t.newSession() + " ⌘N"} onClick={() => act(Versta.newSession(""))}>
             <SquarePen />
           </button>
-        </span>
-      )}
+        )}
+      </span>
       <div className="tt">
         {renaming && current ? (
           <input

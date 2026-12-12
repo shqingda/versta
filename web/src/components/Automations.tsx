@@ -24,11 +24,11 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
   return (
     <>
       <div className="tb">
-        {!sidebar && (
-          <button className="gcirc lg" title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
+        <span className="gcap lg">
+          <button title={(sidebar ? t.hideSidebar() : t.showSidebar()) + " ⌘B"} onClick={onToggle}>
             <PanelLeft />
           </button>
-        )}
+        </span>
         <div className="tt">
           <b>{t.automations()}</b>
           <span>{page.subtitle}</span>

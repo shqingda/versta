@@ -44,15 +44,6 @@
   --app-region: drag;
 }
 .sb-top button { --app-region: no-drag; }
-/* Rendered as a sibling of .sb so .sb's backdrop-filter never flattens
-   WebKit's system Liquid Glass material on the circular toggle button. */
-.sb-toggle {
-  position: absolute;
-  z-index: 5;
-  top: calc(var(--size-inset) + 6px);
-  left: calc(var(--size-inset) + var(--size-sidebar) - var(--size-glass-button) - 8px);
-  --app-region: no-drag;
-}
 .row {
   height: var(--size-row);
   border-radius: var(--radius-row);

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
-import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView } from "../hooks";
@@ -35,7 +34,7 @@ function useShownSessions() {
   return shown;
 }
 
-export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function Sidebar({ open }: { open: boolean }) {
   const page = useView((s) => s.app?.page ?? "");
   const sessions = useShownSessions();
   const app = useView((s) => s.app);
@@ -54,10 +53,9 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   }
 
   return (
-    <>
-      <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
-        <div className="sb-top" />
-        <button className="row" onClick={() => act(Versta.newSession(""))}>
+    <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
+      <div className="sb-top" />
+      <button className="row" onClick={() => act(Versta.newSession(""))}>
         <SquarePen />
         {t.newSession()}
         <span className="k">⌘N</span>
@@ -121,14 +119,6 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <ChevronDown style={{ width: 13, height: 13, color: "var(--label2)", marginLeft: "auto" }} />
       </button>
     </aside>
-    {open && (
-      <span className="sb-toggle gcap lg">
-        <button title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
-          <PanelLeft />
-        </button>
-      </span>
-    )}
-    </>
   );
 }
 
