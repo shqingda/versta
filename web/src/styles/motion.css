@@ -73,18 +73,21 @@
 @starting-style { .m-scrim { opacity: 0; } }
 .m-scrim[hidden] { display: none; opacity: 0; }
 
-/* The inspector slides in from the right edge. */
-.m-side {
-  transition: opacity var(--dur-long) var(--ease-out), translate var(--dur-long) var(--ease-out), display var(--dur-long);
-  transition-behavior: allow-discrete;
+/* Both edges and the session move together. The panel remains mounted on exit. */
+.win { --panel-motion: var(--dur-medium) var(--ease-out); }
+.m-side, .sb {
+  transition: translate var(--panel-motion), opacity var(--panel-motion);
 }
-@starting-style { .m-side { opacity: 0; translate: var(--m-slide) 0; } }
-.m-side[hidden] {
-  display: none;
-  opacity: 0;
-  translate: var(--m-slide) 0;
-  transition-duration: var(--dur-short);
-  transition-timing-function: var(--ease-in);
+.m-side[data-leaving] { translate: 100% 0; opacity: 0; }
+@starting-style { .m-side { translate: 100% 0; opacity: 0; } }
+.sb.m-off { translate: calc(-100% - var(--sb-gap)) 0; opacity: 0; pointer-events: none; }
+.main { transition: left var(--panel-motion), right var(--panel-motion); }
+.glass-tabs .lens { transition: translate var(--dur-medium) var(--ease-spring); }
+.insp > :is(.ftab, .ttab, .btab, .files) { transition: opacity var(--dur-quick) var(--ease-out); }
+@starting-style { .insp > :is(.ftab, .ttab, .btab, .files) { opacity: 0; } }
+:root[data-motion="reduce"] :is(.sb, .m-side, .main, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 }
 
 /* New lines in the transcript; .m-rise for the user's own message, which
@@ -117,15 +120,6 @@
 .disc.shut > svg:first-child { rotate: -90deg; }
 :root[data-motion="reduce"] .m-fold { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .m-fold { transition: none; } }
-
-/* Sidebar: one layout change, standard curve. */
-.sb { transition: translate var(--dur-long) var(--ease-standard), opacity var(--dur-long) var(--ease-standard); }
-.sb.m-off { translate: calc(-100% - var(--sb-gap)) 0; opacity: 0; pointer-events: none; }
-:root[data-motion="reduce"] .sb.m-off { translate: none; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .sb.m-off { translate: none; } }
-.main { transition: left var(--dur-long) var(--ease-standard), right var(--dur-long) var(--ease-standard); }
-:root[data-motion="reduce"] .main { transition: none; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .main { transition: none; } }
 
 /* The transcript makes room for an answer card in the same motion as the card. */
 .scroll { transition: padding-bottom var(--dur-spring) var(--ease-spring); }

@@ -1,7 +1,7 @@
 import { Code } from "./Code";
-import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { History, Plus, Search, X } from "lucide-react";
-import { useView } from "../hooks";
+import { PanelContent, useView } from "../hooks";
 import { act } from "../actions";
 import { Versta } from "../mygo";
 import { messages as t } from "../locales";
@@ -16,7 +16,7 @@ import "@xterm/xterm/css/xterm.css";
 const action = (op: string, id = "") => act(Versta.terminalAction(op, id));
 
 export function TerminalTab() {
-  const pane = useView(s => s.inspector?.terminal);
+  const pane = useContext(PanelContent)?.inspector?.terminal;
   const [finding, setFinding] = useState(false);
   const cwd = useView(s => s.current?.cwd);
   useEffect(() => { if (cwd) action("open"); }, [cwd]);
@@ -130,7 +130,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
 }
 
 function CommandHistory() {
-  const term = useView((s) => s.inspector?.terminal?.history);
+  const term = useContext(PanelContent)?.inspector?.terminal?.history;
   const sessionId = useView((s) => s.current?.id) ?? "";
   const [cmd, setCmd] = useState("");
   const end = useRef<HTMLDivElement>(null);

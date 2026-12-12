@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 
 /** settled resolves when the element's transitions and animations end, or after 2 s. */
 export async function settled(el: Element): Promise<void> {
-  const running = el.getAnimations({ subtree: true });
+  const running = el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity);
   if (running.length === 0) return;
   await Promise.race([
     Promise.allSettled(running.map((a) => a.finished)),

@@ -1,10 +1,10 @@
-import { useControl } from "../hooks";
+import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { PanelRight } from "./Icons";
 import { Search } from "lucide-react";
 import { Code } from "./Code";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ToolGroup, ToolButton } from "./Tools";
+import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
+import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
 import { Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
@@ -16,35 +16,28 @@ import { FormBones } from "./Bones";
 import { part } from "../part";
 const TerminalTab = part(() => import("./Terminal").then(m => m.TerminalTab), FormBones);
 
-/**
- * Inspector is the panel beside the session: the changes of the session's
- * turns, or what the folder has not committed, file by file.  Go reads the files and their diffs; the page only
- * picks how a diff is laid out.
- */
 export function Inspector() {
-  const insp = useView((s) => s.inspector);
-  const panel = usePresence(insp);
+  const inspector = useView(s => s.inspector);
+  const changes = useView(s => s.changes);
+  const content = useMemo(() => inspector && changes ? { inspector, changes } : null, [inspector, changes]);
+  const panel = usePresence(content);
   if (!panel.shown) return null;
   return (
-    <aside className="insp m-side" ref={panel.ref} hidden={panel.hidden}>
-      <Body />
+    <aside className="insp m-side" ref={panel.ref} inert={panel.hidden} data-leaving={panel.hidden || undefined}>
+      <PanelContent value={content ?? panel.shown}>
+        <Body />
+      </PanelContent>
     </aside>
   );
 }
 
 function Body() {
-  const insp = useView((s) => s.inspector);
+  const insp = useContext(PanelContent)?.inspector;
   if (!insp) return null;
   return (
     <>
       <div className="itb">
-        <span className="seg lg" role="tablist">
-          {insp.tabs.map((x) => (
-            <button key={x.id} role="tab" aria-selected={insp.tab === x.id} className={insp.tab === x.id ? "on" : ""} onClick={() => act(Versta.showInspectorTab(x.id))}>
-              {x.name}
-            </button>
-          ))}
-        </span>
+        <GlassTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
         <ToolGroup>
           <ToolButton title={insp.maximized ? t.restorePane() : t.maximizePane()} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
             {insp.maximized ? <Minimize2 /> : <Maximize2 />}
@@ -58,8 +51,8 @@ function Body() {
 }
 
 function Changes() {
-  const insp = useView((s) => s.inspector);
-  const changes = useView((s) => s.changes);
+  const insp = useContext(PanelContent)?.inspector;
+  const changes = useContext(PanelContent)?.changes;
   const [fold, setFold] = useState({ all: false, rev: 0 });
   const [split, setSplit] = useState(false);
   const [scopeMenu, setScopeMenu] = useState(false);
@@ -153,7 +146,7 @@ const Review = createContext<{ file: ChangedFile; comment: (side: string, line: 
 
 function HunkBar({ header }: { header: string }) {
   const review = useContext(Review);
-  const can = useView(s => s.inspector?.canRevert);
+  const can = useContext(PanelContent)?.inspector?.canRevert;
   if (!review?.file.turnSeq || review.file.reverted || review.file.diff?.truncated || !can) return null;
   return <div className="fh">
     <span className="grow l3">{header}</span>
@@ -304,7 +297,7 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
 }
 
 function Footer() {
-  const insp = useView((s) => s.inspector);
+  const insp = useContext(PanelContent)?.inspector;
   const [message, setMessage] = useState("");
   // The drafted message fills the box until the user writes their own.
   const [own, setOwn] = useState(false);
@@ -424,7 +417,7 @@ function Discard({ open, path, onClose }: { open: boolean; path: string; onClose
 
 /** FilesTab is the session's folder as a tree, and the file picked in it. */
 function FilesTab() {
-  const tree = useView((s) => s.inspector?.tree);
+  const tree = useContext(PanelContent)?.inspector?.tree;
   if (!tree) return null;
   return (
     <div className="ftab">
@@ -499,7 +492,7 @@ function FilesTab() {
  * WebKit keeps apart from the app's own page.
  */
 function BrowserTab() {
-  const b = useView((s) => s.inspector?.browser);
+  const b = useContext(PanelContent)?.inspector?.browser;
   const [addr, setAddr] = useState("");
   const [reloads, setReloads] = useState(0);
   const url = b?.url ?? "";

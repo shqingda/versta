@@ -1,8 +1,11 @@
 import { Versta } from "./mygo";
 import { act } from "./actions";
-import { useRef, useEffect, useSyncExternalStore } from "react";
+import { createContext, useRef, useEffect, useSyncExternalStore } from "react";
 import { getState, subscribe, type State } from "./store";
 import type { Capability } from "./mygo";
+
+// A departing panel keeps its last rendered contents until it slides out.
+export const PanelContent = createContext<Pick<State, "inspector" | "changes"> | null>(null);
 
 /** useView reads a part of the view; the component renders when it changes. */
 export function useView<T>(select: (s: State) => T): T | undefined {
