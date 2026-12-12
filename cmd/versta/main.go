@@ -12,11 +12,15 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/boot"
 	"github.com/shqingda/versta/llm/auth"
 	"github.com/shqingda/versta/locales"
+	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/proto"
 	"github.com/shqingda/versta/view"
+	"os/exec"
+	"strings"
 )
 
 // Changed carries the view's patches to the page: the one event of the app.
@@ -55,12 +59,11 @@ func main() {
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
 	// app is ready.
 	mygo.App.WhenReady(func() {
-		k, err := startKernel(ctx, demo)
+		srv, closeKernel, err := startBackend(ctx, demo)
 		if err != nil {
 			log.Fatal(err)
 		}
-		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { k.Close() })
-		go store.Serve(ctx, k.Server)
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { closeKernel() })
 
 		mygo.App.SetMenu(menu(service))
 		w := mygo.NewWindow(mygo.WindowOptions{
@@ -85,6 +88,9 @@ func main() {
 		w.Page().OnWillDownload(func(e *mygo.DownloadEvent) {
 			e.Path = service.DownloadPath(e.SuggestedName)
 		})
+		// Start serving after the window is created so Ogma startup never
+		// blocks the first screen.
+		go store.Serve(ctx, srv)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
@@ -94,6 +100,64 @@ func main() {
 // trafficLights centers the window's 14 pt controls on the line the page's
 // toolbar buttons and titles sit on, 30 pt from the top (--size-toolbar / 2).
 var trafficLights = &mygo.Point{X: 23, Y: 23}
+
+// startBackend chooses between the built-in Go kernel (default) and Ogma
+// (VERSTA_KERNEL=ogma).
+func startBackend(ctx context.Context, demo string) (view.Kernel, func(), error) {
+	if strings.EqualFold(os.Getenv("VERSTA_KERNEL"), "ogma") {
+		return startOgma(demo)
+	}
+	k, err := startKernel(ctx, demo)
+	if err != nil {
+		return nil, nil, err
+	}
+	return k.Server, func() { k.Close() }, nil
+}
+
+func startOgma(demo string) (view.Kernel, func(), error) {
+	dir := auth.Dir
+	if demo != "" {
+		tmp, err := os.MkdirTemp("", "versta-ogma-demo-")
+		if err != nil {
+			return nil, nil, err
+		}
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { os.RemoveAll(tmp) })
+		dir = tmp
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, nil, err
+	}
+	st, err := store.Open(filepath.Join(dir, "versta.db"))
+	if err != nil {
+		return nil, nil, err
+	}
+	cmd := ogmaCommand()
+	srv := ogma.New(ogma.Options{
+		Store:   st,
+		Command: cmd,
+		Home:    filepath.Join(dir, "ogma"),
+	})
+	return srv, func() {
+		_ = srv.Close()
+		_ = st.Close()
+	}, nil
+}
+
+func ogmaCommand() []string {
+	if raw := strings.TrimSpace(os.Getenv("VERSTA_OGMA_CMD")); raw != "" {
+		return strings.Fields(raw)
+	}
+	script := os.Getenv("VERSTA_E2E_OGMA")
+	if script == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			script = filepath.Join(home, "Projects", "ogma", "dist", "ogma.mjs")
+		}
+	}
+	if bun, err := exec.LookPath("bun"); err == nil {
+		return []string{bun, script}
+	}
+	return []string{"node", "--max-semi-space-size=1", script}
+}
 
 // startKernel starts the kernel in this process. A demo keeps out of
 // ~/.versta and the keychain: a fresh data directory, one scripted account,

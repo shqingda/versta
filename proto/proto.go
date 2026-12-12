@@ -400,6 +400,8 @@ type Delta struct {
 type ToolEvent struct {
 	Call   llm.ToolCall    `json:"call"`
 	Result *llm.ToolResult `json:"result,omitempty"`
+	// Diff is an optional unified diff (git patch) reported by the kernel.
+	Diff string `json:"diff,omitempty"`
 }
 
 // Retry says a request failed and is tried again.
