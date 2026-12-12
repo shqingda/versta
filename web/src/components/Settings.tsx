@@ -90,7 +90,7 @@ export function Settings() {
         </div>
         <div className="page">
           {set ? (
-            <div className="pcol pane-in" key={pane}>
+            <div className="pcol" key={pane}>
               {pane === "accounts" && <Accounts s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}

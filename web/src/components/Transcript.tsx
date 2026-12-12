@@ -114,6 +114,19 @@ export function Transcript() {
 
   const visible = tree.top.slice(win.start, win.end);
 
+  // What the session had when opened is there at once; only what comes
+  // after enters with motion. Long sessions mount lines as they scroll, so
+  // those stay still.
+  const [live, setLive] = useState<string>();
+  const drawn = visible.length > 0;
+  useEffect(() => {
+    if (!currentId || !drawn) return;
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => setLive(currentId));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [currentId, drawn]);
+
   return (
     <div
       className="scroll"
@@ -130,7 +143,7 @@ export function Transcript() {
         }
       }}
     >
-      <div className="col">
+      <div className={`col ${!virtualized && live === currentId ? "live" : ""}`}>
         {win.topPad > 0 && <div style={{ height: win.topPad }} aria-hidden />}
         {visible.map((id) =>
           virtualized ? (

@@ -3,14 +3,17 @@
    prefers-reduced-motion unless data-motion="full") only swaps their values
    in tokens.gen.css. Entering uses @starting-style; leaving sets [hidden],
    and the component is removed once the transition ends (usePresence).
-   Not animated: streamed text, timers, cost, context use, theme changes
-   and the keyboard highlight. */
+   Not animated, as they are done often and must answer at once: ⌘K, the
+   settings' panes, going to another session, and the highlight of rows in
+   lists and menus. Nor are streamed text, timers, cost, context use and
+   theme changes. */
 
 /* Only named elements take part in view transitions; the page never cross-fades. */
 :root { view-transition-name: none; }
 
-/* Hover and press: colors stay in reduced motion; only the press scale goes. */
-.row, .ses, .pi, .opt, .ib, .popup, .lrow, .disc {
+/* Hover and press: colors stay in reduced motion; only the press scale goes.
+   Rows (.row, .ses, .pi, .opt) light up at once, as in macOS lists. */
+.ib, .popup, .lrow, .disc {
   transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
 .cbtn, .send, .composer .plus, .gcirc, .gcap > button {
@@ -19,7 +22,7 @@
 .cbtn:active, .send:active, .composer .plus:active, .gcirc:active, .gcap > button:active { scale: var(--m-press); }
 .opt.press { background: var(--fill); }
 
-/* Floating glass that grows from its trigger: menus, the / list, ⌘K.
+/* Floating glass that grows from its trigger: menus, the / and @ lists.
    transform-origin is set where each one touches its trigger. */
 .m-pop {
   transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
@@ -95,6 +98,11 @@
 /* A spinner turning into a result, the send key turning into stop. */
 .m-swap { display: inline-flex; align-items: center; gap: 4px; transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-short) var(--ease-out); }
 @starting-style { .m-swap { opacity: 0; scale: var(--m-icon); } }
+
+/* Only what comes while a session is open enters with motion: what it had
+   when opened, or scrolls into view, is just there (Transcript's .live).
+   A fold's children come with the fold. */
+.col:not(.live) .m-in, .col:not(.live) .m-swap, .log .m-in { transition: none; }
 
 /* Folding the work log into one line. WebKit has no interpolate-size, so
    the height rides on grid rows. Reduced motion turns size animation off. */

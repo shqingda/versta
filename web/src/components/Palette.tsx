@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type PaletteRow } from "../mygo";
+import { Versta, type PaletteRow, type PaletteView } from "../mygo";
 import { useView } from "../hooks";
-import { usePresence } from "../motion";
 import { act } from "../actions";
 
 const icons = {
@@ -23,36 +22,52 @@ const icons = {
 
 /**
  * Palette is ⌘K: one place to find sessions and run commands. Go decides
- * what matches; the page keeps only the highlighted row.
+ * what matches; the page keeps only the highlighted row. It comes and goes
+ * at once, without motion.
  */
 export function Palette() {
   const pal = useView((s) => s.palette);
-  const sheet = usePresence(pal);
-  const scrim = usePresence(pal ? true : null);
+  if (!pal) return null;
   return (
     <>
-      {scrim.shown && <div className="scrim faint m-scrim" ref={scrim.ref} hidden={scrim.hidden} onPointerDown={() => act(Versta.showPalette(false))} />}
-      {sheet.shown && (
-        <div className="pop lg pal m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.search()}>
-          <Body key={pal?.mode ?? ""} />
-        </div>
-      )}
+      <div className="scrim faint" onPointerDown={() => act(Versta.showPalette(false))} />
+      <div
+        className="pop lg pal"
+        role="dialog"
+        aria-label={t.search()}
+        // The input keeps the focus, and with it the keys.
+        onMouseDown={(e) => {
+          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        }}
+      >
+        <Body key={pal.mode ?? ""} pal={pal} />
+      </div>
     </>
   );
 }
 
-function Body() {
-  const pal = useView((s) => s.palette);
-  const [query, setQuery] = useState(pal?.query ?? "");
-  const [sel, setSel] = useState(0);
+function Body({ pal }: { pal: PaletteView }) {
+  const [query, setQuery] = useState(pal.query);
+  const [picked, setSel] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const rows = pal?.rows ?? [];
+  const rows = pal.rows;
+  const sel = Math.max(0, Math.min(picked, rows.length - 1));
 
+  // The rows are those of pal.query: ask again when it is not what is typed.
+  const stale = query !== pal.query;
   useEffect(() => {
-    const id = setTimeout(() => act(Versta.searchPalette(query)), 120);
     setSel(0);
+    if (!stale) return;
+    const id = setTimeout(() => act(Versta.searchPalette(query)), 120);
     return () => clearTimeout(id);
-  }, [query]);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Return before the rows are in runs the first one when they are.
+  const [enter, setEnter] = useState(false);
+  useEffect(() => {
+    if (!enter || stale) return;
+    setEnter(false);
+    run(rows[0]);
+  }, [enter, stale]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     list.current?.querySelector(".pi.hl")?.scrollIntoView({ block: "nearest" });
   }, [sel]);
@@ -74,18 +89,25 @@ function Body() {
         <input
           autoFocus
           value={query}
-          placeholder={pal?.mode === "models" ? t.paletteModelsPlaceholder() : pal?.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
-          onChange={(e) => setQuery(e.target.value)}
+          placeholder={pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
+          onChange={(e) => {
+            setEnter(false);
+            setQuery(e.target.value);
+          }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return; // the input method's keys
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setSel((i) => Math.min(i + 1, rows.length - 1));
+              setSel(Math.min(sel + 1, rows.length - 1));
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
-              setSel((i) => Math.max(i - 1, 0));
-            } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              setSel(Math.max(sel - 1, 0));
+            } else if (e.key === "Enter") {
               e.preventDefault();
-              run(rows[sel]);
+              if (stale) {
+                setEnter(true);
+                act(Versta.searchPalette(query));
+              } else run(rows[sel]);
             } else if (e.key === "Escape") {
               e.preventDefault();
               act(Versta.showPalette(false));
