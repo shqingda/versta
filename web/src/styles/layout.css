@@ -11,13 +11,12 @@
   inset: 0;
   overflow: hidden;
   color: var(--label);
-  background: linear-gradient(var(--fill2), var(--fill2)), var(--bg);
+  background: var(--bg);
   /* The toolbar's height, the same in the window whatever the text size, so
      its middle stays level with the traffic lights (trafficLights in Go). */
   --bar: calc(var(--size-toolbar) / var(--zoom, 1));
 }
 [data-sidebar="flush"] .win {
-  background: var(--bg);
   --sb-gap: 0px;
   --sb-pad: var(--size-flush-padding);
   --sb-radius: 0px;
@@ -29,6 +28,16 @@
   overflow: hidden;
 }
 .win.nosb .main { left: 0; }
+
+/* A continuous tint under the floating glass, including the exposed rim. */
+:root:not([data-sidebar="flush"]) .win::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--sb-width) + 2 * var(--sb-gap));
+  background: var(--side);
+  pointer-events: none;
+}
 
 /* Sidebar */
 .sb {
@@ -42,12 +51,12 @@
   padding: 0 var(--sb-pad);
 }
 .sb.lg {
-  background: var(--side), var(--bg);
-  backdrop-filter: blur(var(--blur-sidebar));
-  -webkit-backdrop-filter: blur(var(--blur-sidebar));
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur-sidebar)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-sidebar)) saturate(150%);
   box-shadow: inset 0 0 0 .5px var(--sep), var(--sidesel-shadow);
 }
-[data-sidebar="flush"] .sb.lg { box-shadow: inset -.5px 0 0 var(--sep); }
+[data-sidebar="flush"] .sb.lg { background: var(--side); box-shadow: inset -.5px 0 0 var(--sep); }
 [data-sidebar="flush"] .sb.lg::before { content: none; }
 .sb-top {
   height: calc(var(--bar) - 2 * var(--sb-gap));
