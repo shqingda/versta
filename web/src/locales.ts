@@ -1680,6 +1680,10 @@ export interface Messages {
    */
   noTerminal(): string;
   /**
+   * `进程已退出`
+   */
+  terminalExited(): string;
+  /**
    * `终端没有启动`
    */
   terminalFailed(): string;
@@ -4232,6 +4236,7 @@ const catalog = createCatalog<Messages>({
     "openInTerminal": [],
     "closeTerminal": [],
     "noTerminal": [],
+    "terminalExited": [],
     "terminalFailed": [],
     "terminateTitle": [],
     "terminateBody": ["name"],
@@ -5185,6 +5190,7 @@ const catalog = createCatalog<Messages>({
       "openInTerminal": "在终端中打开",
       "closeTerminal": "关闭终端",
       "noTerminal": "没有打开的终端",
+      "terminalExited": "进程已退出",
       "terminalFailed": "终端没有启动",
       "terminateTitle": "要终止这个终端里的进程吗？",
       "terminateBody": "关闭这个终端会终止正在运行的进程：{name}。",
@@ -6137,6 +6143,7 @@ const catalog = createCatalog<Messages>({
       "openInTerminal": "Open in Terminal",
       "closeTerminal": "Close Terminal",
       "noTerminal": "No terminal is open",
+      "terminalExited": "Process exited",
       "terminalFailed": "The terminal didn’t start",
       "terminateTitle": "Terminate the process running in this terminal?",
       "terminateBody": "Closing this terminal will terminate the running process: {name}.",

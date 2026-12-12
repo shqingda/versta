@@ -8,11 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
+
 	"strings"
 	"unicode/utf8"
 
-	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -58,27 +57,6 @@ type FilePreview struct {
 	Note string `json:"note,omitempty"`
 }
 
-// TerminalPane is the commands the session ran, the user's and the
-// agent's, oldest first.
-type TerminalPane struct {
-	Runs []TerminalRun `json:"runs"`
-	// CanRun is the session taking a command now.
-	CanRun bool `json:"canRun"`
-}
-
-// TerminalRun is one command and what it printed.
-type TerminalRun struct {
-	ID          string  `json:"id"`
-	Command     string  `json:"command"`
-	CommandToks []Tok   `json:"commandToks,omitempty"`
-	Output      string  `json:"output,omitempty"`
-	OutputToks  [][]Tok `json:"outputToks,omitempty"`
-	Running     bool    `json:"running,omitempty"`
-	Failed      bool    `json:"failed,omitempty"`
-	// Mine is a command the user typed, not the agent's.
-	Mine bool `json:"mine,omitempty"`
-}
-
 // BrowserPane is the inspector's browser: its tabs, the one in front, and
 // the address it shows.
 type BrowserPane struct {
@@ -97,7 +75,6 @@ type BrowserTabRow struct {
 const (
 	maxTreeRows  = 2000
 	maxFileBytes = 256 << 10
-	maxRunOutput = 400
 )
 
 // hiddenNames are left out of the tree.
@@ -297,40 +274,6 @@ func (s *Store) pickFile(rel string) error {
 	}
 	s.insp.picked = rel
 	return nil
-}
-
-// terminalPane is the session's commands.
-func (s *Store) terminalPane() *TerminalPane {
-	c := s.c
-	p := &TerminalPane{Runs: []TerminalRun{}, CanRun: c.Phase == client.Ready && !c.Busy}
-	for _, e := range c.Entries {
-		if e.Role != client.Tool || e.Text != "shell" {
-			continue
-		}
-		out := tail(e.Output, maxRunOutput)
-		r := TerminalRun{
-			ID:          "run" + strconv.Itoa(e.Key),
-			Command:     e.Detail,
-			CommandToks: highlightCommand(e.Detail),
-			Output:      out,
-			OutputToks:  highlightOutput(out),
-			Running:     !e.Done,
-			Failed:      e.Failed,
-			Mine:        e.Typed,
-		}
-		p.Runs = append(p.Runs, r)
-	}
-	return p
-}
-
-// tail keeps the last n lines of s.
-func tail(s string, n int) string {
-	s = strings.TrimRight(s, "\n")
-	lines := strings.Split(s, "\n")
-	if len(lines) <= n {
-		return s
-	}
-	return locales.LinesAbove(len(lines)-n) + "\n" + strings.Join(lines[len(lines)-n:], "\n")
 }
 
 // browserPane is the browser's tabs, as the settings keep them.

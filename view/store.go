@@ -38,9 +38,10 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
-	c    *client.Client
-	host Host
-	emit func(Patch)
+	terms terminals
+	c     *client.Client
+	host  Host
+	emit  func(Patch)
 
 	jobs      chan func()
 	out       chan []proto.Command

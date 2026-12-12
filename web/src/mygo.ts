@@ -29,6 +29,7 @@ export interface AgentRow {
   source?: string;
 }
 
+/** AppView is the state of the app as a whole. */
 export interface AppView {
   loginEntry?: LoginEntry;
   control?: string;
@@ -460,7 +461,6 @@ export interface Location {
   line?: number;
 }
 
-/** AppView is the state of the app as a whole. */
 export interface LoginEntry {
   providers: ProviderRow[];
   signIn?: SignInView;
@@ -889,27 +889,18 @@ export interface Subject {
   text?: string;
 }
 
-/**
- * TerminalPane is the commands the session ran, the user's and the
- * agent's, oldest first.
- */
-export interface TerminalPane {
-  runs: TerminalRun[];
-  /** CanRun is the session taking a command now. */
-  canRun: boolean;
+export interface TerminalOutput {
+  data: string;
+  offset: number;
+  exited: boolean;
 }
 
-/** TerminalRun is one command and what it printed. */
-export interface TerminalRun {
-  id: string;
-  command: string;
-  commandToks?: Tok[];
-  output?: string;
-  outputToks?: Tok[][];
-  running?: boolean;
-  failed?: boolean;
-  /** Mine is a command the user typed, not the agent's. */
-  mine?: boolean;
+export interface TerminalPane {
+  ready?: boolean;
+  tabs: Option[];
+  active: string;
+  confirm?: string;
+  error?: string;
 }
 
 /**
@@ -1324,6 +1315,14 @@ export const Versta = {
    * queued while a turn runs.
    */
   submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  terminalAction: bind<[string, string], void>("Versta.TerminalAction", (op: string, id: string) => [op, id]),
+  terminalInput: bind<[string, string], void>("Versta.TerminalInput", (id: string, text: string) => [id, text]),
+  /**
+   * The byte stream bypasses snapshots and other windows. Never hold the
+   * store loop while waiting on a slow program.
+   */
+  terminalRead: bind<[string, number], TerminalOutput>("Versta.TerminalRead", (id: string, offset: number) => [id, offset]),
+  terminalResize: bind<[string, number, number], void>("Versta.TerminalResize", (id: string, cols: number, rows: number) => [id, cols, rows]),
   /** TogglePlugin turns a plugin on or off. */
   togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),
   /** ToggleSkill turns the skill name on or off. */

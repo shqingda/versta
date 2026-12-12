@@ -180,15 +180,12 @@
    }
   ],
   "terminal": {
-   "runs": [
-    {
-     "id": "run1",
-     "command": "echo hello",
-     "output": "hello",
-     "mine": true
-    }
+   "ready": true,
+   "tabs": [
+    {"id": "1", "name": "zsh 1"},
+    {"id": "2", "name": "zsh 2"}
    ],
-   "canRun": true
+   "active": "1"
   }
  },
  "changes": [],

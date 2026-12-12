@@ -61,7 +61,12 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { closeKernel() })
+		dir := verstaDir()
+		if demo != "" {
+			dir = filepath.Join(demo, ".versta-data")
+		}
+		store.InitTerminals(filepath.Join(dir, "terminal-tabs.json"))
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { store.CloseTerminals(); closeKernel() })
 
 		mygo.App.SetMenu(menu(service))
 		w := mygo.NewWindow(mygo.WindowOptions{

@@ -530,6 +530,7 @@
   "openInTerminal": "在终端中打开",
   "closeTerminal": "关闭终端",
   "noTerminal": "没有打开的终端",
+  "terminalExited": "进程已退出",
   "terminalFailed": "终端没有启动",
   "terminateTitle": "要终止这个终端里的进程吗？",
   "terminateBody": "关闭这个终端会终止正在运行的进程：{name}。",

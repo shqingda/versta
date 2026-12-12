@@ -419,6 +419,7 @@
   "openInTerminal": "Open in Terminal",
   "closeTerminal": "Close Terminal",
   "noTerminal": "No terminal is open",
+  "terminalExited": "Process exited",
   "terminalFailed": "The terminal didn’t start",
   "terminateTitle": "Terminate the process running in this terminal?",
   "terminateBody": "Closing this terminal will terminate the running process: {name}.",

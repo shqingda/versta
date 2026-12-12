@@ -3,6 +3,7 @@ module github.com/shqingda/versta
 go 1.27.4
 
 require (
+	github.com/creack/pty v1.1.24
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/ebitengine/purego v0.11.3
 	github.com/egoist/mygo v1.0.0-beta.10

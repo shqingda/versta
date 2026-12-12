@@ -5062,6 +5062,18 @@ func (msgs Messages) NoTerminal() string {
 	return Catalog.Format(msgs.locale, "noTerminal", nil)
 }
 
+// TerminalExited says "进程已退出"
+// in the language the app shows.
+func TerminalExited() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalExited() })
+}
+
+// TerminalExited says "进程已退出"
+// in the language of msgs.
+func (msgs Messages) TerminalExited() string {
+	return Catalog.Format(msgs.locale, "terminalExited", nil)
+}
+
 // TerminalFailed says "终端没有启动"
 // in the language the app shows.
 func TerminalFailed() string {

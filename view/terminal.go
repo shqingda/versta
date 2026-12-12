@@ -1,0 +1,205 @@
+package view
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"sync"
+
+	"github.com/shqingda/versta/host/terminal"
+	"github.com/shqingda/versta/proto"
+)
+
+type TerminalPane struct {
+	Ready   bool     `json:"ready,omitempty"`
+	Tabs    []Option `json:"tabs"`
+	Active  string   `json:"active"`
+	Confirm string   `json:"confirm,omitempty"`
+	Error   string   `json:"error,omitempty"`
+}
+
+type TerminalOutput struct {
+	Data   string `json:"data"`
+	Offset int64  `json:"offset"`
+	Exited bool   `json:"exited"`
+}
+
+type terminals struct {
+	path, shell string
+	next        int
+	layouts     map[string]*TerminalPane
+	live        sync.Map // tab ID -> *terminal.Shell, also read outside the view loop
+}
+
+// InitTerminals runs before Serve. Restore the tab strip, never old input or
+// output. Each shell starts lazily when its tab becomes visible.
+func (s *Store) InitTerminals(path string) {
+	t := &s.terms
+	t.path = path
+	t.shell = or(os.Getenv("SHELL"), "/bin/zsh")
+	b, _ := os.ReadFile(path)
+	var saved map[string]TerminalPane
+	if json.Unmarshal(b, &saved) != nil {
+		return
+	}
+	t.layouts = map[string]*TerminalPane{}
+	for dir, p := range saved {
+		if len(p.Tabs) == 0 || p.index(p.Active) < 0 {
+			continue
+		}
+		t.layouts[dir] = &p
+		for _, tab := range p.Tabs {
+			n, _ := strconv.Atoi(tab.ID)
+			t.next = max(n, t.next)
+		}
+	}
+}
+
+func (s *Store) CloseTerminals() {
+	s.terms.live.Range(func(_, value any) bool { value.(*terminal.Shell).Close(); return true })
+}
+
+func (t *terminals) save() error {
+	if t.path == "" {
+		return nil
+	}
+	snapshot := map[string]TerminalPane{}
+	for dir, p := range t.layouts {
+		snapshot[dir] = TerminalPane{Tabs: p.Tabs, Active: p.Active}
+	}
+	b, err := json.Marshal(snapshot)
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(t.path), ".tabs-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(b)
+	if e := tmp.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), t.path)
+}
+
+func (p *TerminalPane) index(id string) int {
+	return slices.IndexFunc(p.Tabs, func(x Option) bool { return x.ID == id })
+}
+
+func (s *Store) terminalPane() *TerminalPane {
+	if s.c.Current == nil {
+		return nil
+	}
+	p := s.terms.layouts[s.c.Current.Cwd]
+	if p == nil {
+		return &TerminalPane{Tabs: []Option{}}
+	}
+	snapshot := *p
+	_, snapshot.Ready = s.terms.live.Load(p.Active)
+	snapshot.Tabs = slices.Clone(p.Tabs)
+	return &snapshot
+}
+
+func (v *Versta) TerminalAction(op, id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return nil, v.s.terminalAction(op, id) })
+}
+
+func (s *Store) terminalAction(op, id string) error {
+	if s.c.Current == nil || s.c.Current.Cwd == "" {
+		return errNoSession
+	}
+	dir := s.c.Current.Cwd
+	t := &s.terms
+	if t.layouts == nil {
+		t.layouts = map[string]*TerminalPane{}
+	}
+	p := t.layouts[dir]
+	if p == nil {
+		if op != "open" && op != "new" {
+			return errNoRequest
+		}
+		p = &TerminalPane{Tabs: []Option{}}
+		t.layouts[dir] = p
+	}
+	i := p.index(id)
+	switch op {
+	case "open", "new":
+		if op == "new" || len(p.Tabs) == 0 {
+			t.next++
+			p.Active = strconv.Itoa(t.next)
+			p.Tabs = append(p.Tabs, Option{ID: p.Active, Name: filepath.Base(t.shell) + " " + p.Active})
+		}
+	case "select":
+		if i < 0 {
+			return errNoRequest
+		}
+		p.Active = id
+	case "close":
+		if i < 0 {
+			return errNoRequest
+		}
+		p.Confirm = id
+		return nil
+	case "cancel":
+		p.Confirm = ""
+		return nil
+	case "confirm":
+		if i < 0 || p.Confirm != id {
+			return errNoRequest
+		}
+		if value, ok := t.live.LoadAndDelete(id); ok {
+			value.(*terminal.Shell).Close()
+		}
+		p.Tabs = slices.Delete(p.Tabs, i, i+1)
+		p.Confirm = ""
+		if len(p.Tabs) == 0 {
+			delete(t.layouts, dir)
+			s.insp.open = false
+			return t.save()
+		}
+		if p.Active == id {
+			p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
+		}
+	default:
+		return errNoRequest
+	}
+	p.Error = ""
+	if _, ok := t.live.Load(p.Active); !ok {
+		sh, err := terminal.Start(dir, t.shell)
+		if err != nil {
+			p.Error = err.Error()
+			return err
+		}
+		t.live.Store(p.Active, sh)
+	}
+	return t.save()
+}
+
+// The byte stream bypasses snapshots and other windows. Never hold the
+// store loop while waiting on a slow program.
+func (v *Versta) TerminalRead(id string, offset int64) TerminalOutput {
+	value, ok := v.s.terms.live.Load(id)
+	if !ok {
+		return TerminalOutput{Exited: true}
+	}
+	data, next, done := value.(*terminal.Shell).Read(offset)
+	return TerminalOutput{Data: data, Offset: next, Exited: done}
+}
+func (v *Versta) TerminalInput(id, text string) error {
+	if value, ok := v.s.terms.live.Load(id); ok {
+		return value.(*terminal.Shell).Write(text)
+	}
+	return errNoRequest
+}
+func (v *Versta) TerminalResize(id string, cols, rows int) error {
+	if value, ok := v.s.terms.live.Load(id); ok {
+		return value.(*terminal.Shell).Resize(cols, rows)
+	}
+	return errNoRequest
+}

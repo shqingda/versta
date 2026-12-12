@@ -1,7 +1,7 @@
 import { useControl } from "../hooks";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
@@ -9,6 +9,9 @@ import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
 import { FormBones } from "./Bones";
+
+import { part } from "../part";
+const TerminalTab = part(() => import("./Terminal").then(m => m.TerminalTab), FormBones);
 
 /**
  * Inspector is the panel beside the session: the changes of the session's
@@ -398,63 +401,6 @@ function FilesTab() {
           <div className="sbempty">{t.noFilePicked()}</div>
         )}
       </div>
-    </div>
-  );
-}
-
-/** TerminalTab is the commands the session ran, and a line to run one. */
-function TerminalTab() {
-  const term = useView((s) => s.inspector?.terminal);
-  const sessionId = useView((s) => s.current?.id) ?? "";
-  const [cmd, setCmd] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-  const runs = term?.runs.length ?? 0;
-  const last = term?.runs[runs - 1]?.output;
-  useLayoutEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [runs, last]);
-  if (!term) return null;
-  return (
-    <div className="ttab">
-      <div className="tout">
-        {runs === 0 && <div className="sbempty">{t.noRuns()}</div>}
-        {term.runs.map((r) => (
-          <div key={r.id} className={`trun ${r.failed ? "bad" : ""}`}>
-            <div className="tcmd">
-              <span className="pr">{r.mine ? "$" : "›"}</span>
-              <span className="grow">
-                <Code text={r.command} toks={r.commandToks} />
-              </span>
-              {r.running ? <span className="spin" /> : !r.mine && <span className="l3">{t.agentRan()}</span>}
-            </div>
-            {r.output && (
-              <pre>
-                {r.outputToks?.length
-                  ? r.output.split("\n").map((line, i, arr) => (
-                      <span key={i}>
-                        <Code text={line} toks={r.outputToks?.[i]} />
-                        {i + 1 < arr.length ? "\n" : ""}
-                      </span>
-                    ))
-                  : r.output}
-              </pre>
-            )}
-          </div>
-        ))}
-        <div ref={end} />
-      </div>
-      <form
-        className="tin"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!cmd.trim() || !term.canRun) return;
-          act(Versta.runShell(sessionId, cmd));
-          setCmd("");
-        }}
-      >
-        <span className="pr">$</span>
-        <input className="mono" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder={t.runPlaceholder()} disabled={!term.canRun} aria-label={t.runPlaceholder()} spellCheck={false} />
-      </form>
     </div>
   );
 }

@@ -12,6 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/xterm": "^6.0.0",
     "lucide-react": "^1.89.0",
     "marked": "^18.4.1",
     "mygo-runtime": "1.0.0-beta.10",
