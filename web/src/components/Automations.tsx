@@ -36,9 +36,11 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
           <span>{page.subtitle}</span>
         </div>
         <span className="grow" />
-        <button className="gcirc lg" title={t.newAutomation()} onClick={() => edit("")}>
-          <Plus />
-        </button>
+        <span className="gcap lg">
+          <button title={t.newAutomation()} onClick={() => edit("")}>
+            <Plus />
+          </button>
+        </span>
       </div>
       <div className="page">
         <div className="pcol">

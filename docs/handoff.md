@@ -1,167 +1,116 @@
-# 交接：Versta 换用 Ogma，并降低体积、启动时间和内存
+# 交接（2026-12-12）
 
-写于 2026-12-12。给接手的编码 agent（Codex、Antigravity 等）。先读完本文，再读 [kernel-swap.md](kernel-swap.md)（换内核的完整计划）和 [design-gaps.md](design-gaps.md)（界面与设计稿的差距）。
+给接手的编码 agent（Codex、Claude Code 等）。先读完本文，再读 [feature-gaps.md](feature-gaps.md)（还差什么，按顺序排好了）和 [README](../README.md)（目录和架构）。需要查 Ogma 缺口的编号（B1、B6 等）时看 [kernel-swap.md](kernel-swap.md) 2.3 节，那份文档的其余部分是换内核之前写的，已经过时。
 
-## 1. 项目
+## 1. 给接手 agent 的提示词
 
-都在 `~/Projects`，GitHub 上是 `shqingda/<名字>`，Versta 和 Ogma 是公开仓库。
+整段复制给新会话，工作目录设为 `~/Projects/versta`：
 
-| 目录 | 是什么 |
-| --- | --- |
-| `versta` | 桌面 agent 应用。Go 后端，TS/React 界面，用 MyGo 的系统 WebView（WKWebView）。现在自带 Go 内核 |
-| `ogma` | TS 写的 agent 引擎和终端界面。将通过 ACP v2 成为 Versta 的内核 |
-| `acp-go` | ACP v2 的 Go SDK。Versta 用它驱动 Ogma |
-| `versta-electron` | 旧的 Electron 版，只作参考。`PORTING.md` 列出以后要移植的功能 |
+```text
+你接手 Versta：macOS 上的桌面编码 agent，Go 后端加 React 界面（MyGo 的系统 WebView），
+唯一的内核是同级目录 ../ogma，通过 ACP v2 连接（SDK 在 ../acp-go）。
 
-目标结构：`React 界面 ── Go 后端（窗口、会话记录、git、定时任务、设置） ──ACP── Ogma（模型、工具、审批、沙箱）`。
+先读 docs/handoff.md 全文，再读 docs/feature-gaps.md 和 README.md。
+读完用几句话告诉我你理解的现状和第一步，然后直接开始，不用等我确认。
 
-## 2. 用户定下的规矩
+按这个顺序做，每完成一项就跑完整检查并在本地提交：
+1. 「额度用尽时换账号」的开关没有接到 Ogma，接上（_ogma/settings/set 的 fallback）。
+2. 命令面板里搜到的消息，选中后要跳到那一条，现在只打开会话。
+3. 命令面板：中英文都能搜到，并补上更多命令。细节在 feature-gaps.md 的「命令面板」。
+4. 没有账号时，主窗口直接给登录入口。
+5. 真正的终端，再往后按 feature-gaps.md 第一批的顺序。
 
-- 用中文回复，写短、说白话。
-- **提交和推送前先问用户。** 例外：Versta 每一步可以直接本地提交，但推送要问。Ogma 的改动先不提交，接近完成时再问。
-- **不要自己打开或操作真实的 App 窗口**，会抢用户的鼠标和焦点。用无窗口的办法验证，需要看真实窗口时请用户运行 `scripts/demo.sh`。
-- 状态和逻辑都放在 Go，React 只管显示，这样以后能换成纯 Go 界面。
-- 界面不要装饰性的字母块、图标块。目标设计稿是 `design/redesign-apple.html`。`design/` 下 5 个未提交的 HTML 不要动。
-- ACP 用 v2。v1 已有的保留，不新增、不修改。
-- 用户会在同一个目录里跑 demo，所以工作区要随时能构建。
-- 不编造测试结果。没跑就写没跑。
-
-## 3. 现在的状态
-
-**Versta**：代码到 `9aaeda4`，CI 通过；之后只有文档和测量脚本，都已推送。阶段 1（把与模型无关的功能拆到 `host/`）已完成。玻璃效果用的是系统 Liquid Glass：`cmd/versta/glass_darwin.go` 打开 WebKit 的私有开关，`web/src/styles/glass.css` 使用它。
-
-**Ogma**：`origin/main` = `87922b7`。工作区有一大批**未提交**的改动，不要丢：
-- 第三轮：轻量模型压缩、从某条提示回退并总结、流式旁问。
-- A1–A5：插话；取消排队消息后不再执行；权限模式按会话生效；审批带回理由和改过的命令；崩溃后立即接管会话。
-
-- A6：`web_search`。
-
-以上代码、测试和文档都已写完（以下是 Ogma 会话的汇报，协调会话没有复核）：
-- `pnpm check` 最后一次包含 A1–A6，通过：186 个文件，1200 项测试。
-- TCK 在 A1–A5 之后跑过：v2 为 186 PASS / 0 FAIL；v1 为 59 PASS / 2 个已知 FAIL（`ACP-ERROR-003`、`ACP-SESSION-004`）。**加入 A6 后没有跑完。** 两版要依次跑，并行会被系统杀掉。
-- 没有验证：与 Versta 的实际对接、真实模型、Linux 上判断进程是否还在。
-- 新文件要一起提交：`lease-holder.mjs`、`web-search.ts` 和 3 个测试文件。
-
-Versta 对接时的坑：
-- 审批的 `reason` 和 `command` 必须放在 `_meta["dev.ogma/extensions"]` 下。**直接放在 `_meta` 下会被忽略，用户点允许时执行的是原命令**，这是安全问题，Versta 一侧要有测试。
-- 权限模式只存在内存里。新建、`session/resume`、分叉、压缩、回退之后都要重新设一次。
-- 插话通知可能比响应先到。
-- 无法确认原进程已退出时，接管会话仍最长等 30 秒。
-- 细节见 Ogma `TODO.md` 的 G25、G26 和 `docs/specs/acp-ogma-extensions.md` 的“运行中的会话”。
-
-**acp-go**：`origin/main` = `148dac5`，CI 通过。没有打 tag，等 Versta 真正用上后再打 `v0.1.0`。
-
-## 4. 用户已经决定的事
-
-1. 继续换成 Ogma。旧内核先保留，用 `VERSTA_KERNEL=go|ogma` 切换。
-2. Ogma 加 `web_search`（A6，已写完，待复核）：做法照 `versta/kernel/tools/web.go:96`，抓 DuckDuckGo 结果页，不用 API key。每次搜索都请求审批，并显示搜索词。被限流或页面改版时要报错，不能当成没有结果。测试用本地假页面。同时改掉 Ogma `TODO.md` “不做”一节和 README 里的旧决定。
-3. **整个应用要大幅降低体积、启动时间和内存**，包括前端、后端和内核。见第 6 节。
-
-`kernel-swap.md` 第 7 节的其他问题按其中的建议做，用户没有反对，也没有逐条确认。
-
-## 5. 接下来做什么
-
-1. **Ogma 收尾**：A6 已写完。依次重跑两版 TCK（`scripts/acp-tck.mjs`，基线见 `docs/validation/acp-tck.md`）。A3、A4 涉及权限，要审一遍“不该放行”的测试。然后问用户能否提交推送。
-2. **Ogma 运行时瘦身**（第 6 节的 P1、P2），放在打包之前，因为它决定打包方式。
-3. **Versta 阶段 2**：最小闭环，见 `kernel-swap.md` 第 3 节。Ogma 进程在窗口显示之后再启动，不能挡住第一屏。
-4. 阶段 3–7，然后打 acp-go `v0.1.0`，再按 `PORTING.md` 移植功能。
-5. 界面剩下三项：运行时切换语言、终端页的代码配色、窗口前进后退与“已是最新”提示。
-
-每一步的检查（Versta）：
-
-```sh
-bun run build:web && (cd web && bunx vitest run)
-go vet ./... && go test ./...
-CGO_ENABLED=0 GOOS=linux go build -o /dev/null ./cmd/verstad
+必须遵守：
+- 用中文回复，写短，说白话。没验证的事直接说没验证，不编造测试结果。
+- 可以在本地提交；推送前必须问我。两个仓库都改了时先推 Ogma。
+- 不要打开或操作真实的 App 窗口，不要抢鼠标和焦点。用无头浏览器截图检查；
+  要看真实窗口时，请我运行 scripts/demo.sh。
+- 状态和逻辑写在 Go，React 只负责显示。
+- 界面要统一：先找有没有现成的样式，没有充分理由不要新造一种。
+  每个界面改动都要看浅色和深色两种截图。
+- 命令面板、面板切换等高频操作不要加动画。不要装饰性的字母块、图标块。
+- 不要动也不要提交 design/ 下未提交的 5 个 HTML；git add 只写具体文件名。
 ```
 
-## 6. 性能
+## 2. 现在的状态
 
-### 6.1 实测
-
-Apple Silicon，macOS 27.2，2026-12-12。内存是 `footprint` 的数值，与“活动监视器”同口径，不能和 `ps` 的 RSS 混着比。
-
-现在的 App（演示数据，空闲）：
-
-| 进程 | 内存 |
+| 仓库 | 状态 |
 | --- | --- |
-| Go 主进程（含旧内核） | 47 MB |
-| WebKit 页面进程 | 82 MB |
-| WebKit GPU 进程 | 21 MB |
-| WebKit 网络进程 | 7 MB |
-| 合计 | 157 MB |
+| `versta` | 已推送到 `6e05b0c`，CI 三项全过。之后的本地提交见 `git log origin/main..`，推送前先问用户 |
+| `ogma` | 已全部推送，工作区干净 |
+| `acp-go` | 已全部推送，已打 `v0.1.0` |
 
-App 体积 32.1 MB，其中 Go 程序 31.4 MB（已去掉符号表）。前端 JS 467 KB，gzip 后 146 KB。
+三个都在 `~/Projects`，只用 `main` 分支。`versta-electron` 是旧版，只作参考。更早的原生界面叫 Stratum，代码在 `git show 0f4f6ec^:app/…`。
 
-Ogma 进程（`scripts/bench-ogma.py`，新建会话之后）：
+`git status` 里有 5 个 `design/*.html` 显示为 ` A`，是用户的文件，保持原样。
 
-| 运行方式 | 启动 | 内存 | 运行时体积 |
-| --- | --- | --- | --- |
-| Node（现在） | 0.16–0.18 s | 87 MB | 官方 `bin/node` 147 MB |
-| Node `--max-semi-space-size=1` | 0.18–0.20 s | 69 MB | 同上 |
-| Node `--optimize-for-size` | 0.24 s | 73 MB | 同上 |
-| Node `--jitless` | 0.27 s | 91 MB | 同上，不采用 |
-| **Bun 1.4.5** | 0.12–0.28 s | **59 MB** | **87 MB**，gzip 37 MB，xz 25 MB |
-| Bun 单文件（`bun build --compile --minify`） | 0.12–0.14 s，第一次 1.0 s | 初始化后 44 MB；新建会话**失败** | 94 MB，已含 JS |
+### 最近做完的
 
-Bun 那一行只证明 `initialize` 和 `session/new` 能用，**没有跑过测试、工具、终端和登录**。单文件失败的原因是找不到 `worker.mjs`。
+- 换成 Ogma 内核，旧 Go 内核已删除（tag `legacy-go-kernel`）。
+- 窗口打开变快：设置窗口从约 430 毫秒降到约 95 毫秒，主窗口从约 750 毫秒降到约 255 毫秒。是在不显示的真实 WKWebView 里量的。原因是 React 的 Suspense 占位至少停留 300 毫秒，所以懒加载一律用 `web/src/part.tsx`，**不要用 `Suspense`**。
+- 骨架屏：`web/src/components/Bones.tsx`。数据可能晚到的地方都要有，超过 150 毫秒才出现，没有动画。
+- 侧边栏贴到窗口边缘（macOS 27 的做法）。
+- 工具栏按钮统一，见下一节。
 
-Electron 45 空壳加示例页面是 274–294 MB，再加 Ogma 53 MB，体积 254 MB 起，所以不换 Electron。
+### 没有验证的
 
-### 6.2 要做的
+- 工具栏统一只看过无头截图，没有在真实窗口里看。真实窗口用的是系统 Liquid Glass，无头浏览器里是近似效果。
+- `feature-gaps.md` 是对照代码写的，没有把旧的两版运行起来逐项试。
 
-- **P1 立即可得**：启动 Ogma 时加 `--max-semi-space-size=1`，省约 18 MB。先用 `pnpm bench:harness` 确认长会话没有明显变慢。
-- **P2 换成 Bun 运行 Ogma**：收益最大，风险也最大。先判断能不能行：
-  - `node-pty`、`@napi-rs/keyring`、`node:sqlite`、`worker_threads`、`fork`、沙箱在 Bun 下逐个验证。
-  - 用 Bun 跑两版 TCK 和 ACP 测试，结果必须与 Node 一致。
-  - 通过后再做单文件：把 `packages/storage/src/worker.mjs`、`packages/tools/src/codemode-worker.mjs` 作为额外入口打进去。`packages/tools/src/process.ts:41` 和 `terminal.ts:189` 用 `process.execPath` 启动脚本，单文件下会启动 Ogma 自己，需要改。
-  - 不行就留在 Node，用 P1 和 P3。
-- **P3 减少 Ogma 的附带文件**：不带 Node 时是 86.9 MB。Playwright 占 19.5 MB，改为第一次用浏览器工具时再装，或者用 Versta 自己的预览窗口代替。其余依赖用 esbuild 打进包里，只留原生模块；source map 不随 App 发布。
-- **P4 Go 程序**：阶段 7 删掉 `kernel/`、`llm/` 后重新量。再看 `modernc.org/sqlite`、chroma 的全部语言、MyGo 的原生界面包分别占多少。
-- **P5 界面**：设置窗口关闭时销毁；长会话只渲染看得见的消息；inspector、设置、代码高亮按需加载。量 1000 条消息的会话，空闲值意义不大。
-- **P6 Ogma 进程按需运行**：窗口出现后再启动；所有会话空闲一段时间后可以退出，下次发消息再启动。A5 修好之后才可以这样做。定时任务到点时要能把它拉起来。
+## 3. 界面约定
 
-### 6.3 目标
+- **工具栏按钮只有一种**：`<span className="gcap lg">` 里放 `<button>`。同一侧的放进同一个胶囊，中间用细线隔开；只有一个时自动变成圆形。侧边栏顶部、主窗口、定时任务和设置窗口都用它。原来单独的圆形样式 `.gcirc` 和设置里的 `.nav2` 已删除，不要加回来。
+- 侧边栏顶部的按钮在设计稿里没有底色，这里**特意**改成和工具栏一样，因为用户要求整个界面一致。
+- 弹出菜单要放在胶囊外面：玻璃里再放玻璃，模糊会失效。做法见 `SessionMenu.tsx`。
+- 内容区里的小图标按钮用 `.ib`，文字按钮用 `.cbtn`，下拉用 `.popup`，分段选择用 `.seg`。
+- 颜色、尺寸、动画时长只改 `tokens/tokens.json`，再跑 `go generate ./theme`。
+- **动画**：高频操作不加（命令面板包括搜索时、设置页切换、会话切换）。有空间关系的可以有（侧栏收起、浮层弹出、折叠展开）。命令面板和 `/`、`@` 列表不能用系统玻璃，它们边打字边变大小，系统材质每次都会自己渐变。
+- 目标设计稿是 `design/redesign-apple.html`。
 
-以下是目标，不是实测：
+**还没统一的**（这次只处理了工具栏，没有逐个排查）：内容区里 `.ib`、`.cbtn`、`.popup`、`.seg` 的圆角和高度各有几种变体，例如 `.popup.box`、`.seg.plain`、`.cbtn.sm`。值得整个界面过一遍，把它们归到少数几个尺寸。
 
-| | 现在 | 照原计划换 Ogma（估算） | 目标 |
-| --- | --- | --- | --- |
-| App 体积 | 32 MB | 266 MB | 150 MB 以内 |
-| 空闲内存 | 157 MB | 约 230–245 MB | 200 MB 以内；Ogma 退出后 150 MB 以内 |
-| Ogma 启动 | — | 0.2 s | 0.15 s 以内，且不挡窗口 |
+## 4. 做事的规矩
 
-带着 JS 引擎，体积不可能回到 32 MB。App 从启动到第一屏的时间还没量过，因为要打开窗口，量之前先问用户。
+- 用中文回复，写短、说白话。
+- 可以在本地提交，**推送前先问用户**，每次都要重新问。Ogma 的改动提交前也要问。两个都改了时先推 Ogma，否则 Versta CI 的 `ogma-e2e` 会失败。
+- **不要自己打开或操作真实的 App 窗口**。
+- 不用用户的真实账号测试，用 `scripts/demo.sh` 的假账号。
+- ACP 用 v2。v1 已有的保留，不新增、不修改。
+- OAuth 的 originator 和 xAI 的 referrer 必须是 `versta`。
+- 用户会在同一个目录里跑 demo，工作区要随时能构建。
 
-每次优化都写下改动前后的数字，没有效果就撤回。
+## 5. 检查
 
-## 8. 2026-12-12 补充交接（交回 Claude）
+提交前都要通过。环境变量要写在同一行，漏了它，和 Ogma 对接的测试会直接跳过：
 
-### 当前状态
-- 动画取舍、两条 P0 和下面列的 P1 都已做完，分三笔提交：`47ef024`（动画）、`a27578f`（Ogma 对接）、`c37ddaf`（输入框和 `view`）。推送前先问用户。
-- **Versta 依赖 Ogma 的新接口**：`_ogma/changes/amend`、`_ogma/session/clear_mode`、`_ogma/session/fork` 的 `cwd`、改动列表里的哈希和时间、配置项 `plan`。Ogma 要先推送，否则 Versta CI 的 `ogma-e2e` 会失败；随 App 带的 Ogma 要重新跑 `scripts/bundle-ogma.sh`。
-- **`legacy-go-kernel`** tag 已打在 `85424b3` 并推送；旧 Go 内核（`kernel/`、`llm/`、`cmd/verstad/`）已删除。
-- **验证命令**（环境变量要写在同一行，漏了 E2E 会直接跳过）：
-  ```sh
-  bun run typecheck && bun run test && bun run build:web
-  go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=/Users/shqingda/Projects/ogma/dist/ogma.mjs go test ./...
-  ```
+```bash
+bun run typecheck && bun run test && bun run build:web
+```
 
-### 这一轮定下来的行为
-- **工作树**放在 `~/.versta/worktrees`。对话跟着搬过去，原来的文件夹不动。
-- **“总是允许”** 只对 Ogma 肯放行的操作有效，沙箱外的命令每次都问。
-- **设备码登录没有单独入口**：OpenAI 和 OpenRouter 在 Ogma 里只能走浏览器，xAI 和 Kimi 一律用设备码，没有可选的地方，所以 `q.Device` 不传。
-- **图片**总是等下一轮发：Ogma 的插话只收文字。一次最多 10 MB，因为一条消息要装进一行 JSON（`proto.MaxLine`）。
-- **计划模式**用会话的 `Agent: "plan"` 表示。Ogma 没有这个配置项时直接报错，不会假装只读。退出计划模式不等于“批准计划”，所以 Ogma 的步骤进度（`update_plan_step`）还用不上。
-- **`+` 菜单里没有 Agent**：Ogma 没有可切换的主 Agent，只有子任务角色。
+```bash
+go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Projects/ogma/dist/ogma.mjs go test ./...
+```
 
-### 新增交互规范（必看）
-- **动画要因地制宜**：不该加的地方去掉，适合的地方保留克制、自然、有助于理解空间关系或状态反馈的动效。
-  - **去掉动画**：高频点击、需要即时响应的切换操作不要加渐变 / 淡入淡出——例如设置页左侧各个面板按钮点击切换（如 `.pane-in` 淡入）、命令面板（`Palette` / `⌘K` / `⌘⇧P`）里的各个操作。命令面板和 `/`、`@` 列表也不能用系统玻璃：它们边打字边变大小，系统材质每次都会自己渐变。
-  - **保留适宜动画**：有明确空间过渡或反馈价值的地方（如侧栏/检查器展开收起、折叠块展开、浮层弹出等）保持合适、不拖沓的动效；排查 `web/src/styles/motion.css` 和 `forms.css` 按场景取舍。
+改了文案（`locales/*.json`）或 `view.Versta` 的方法后跑 `go tool mygo generate`。改了 Ogma 后先在 `../ogma` 跑 `pnpm build`。
 
-### 还没做
-1. 真实窗口里没有试过这一轮的任何改动，只跑过测试和无头浏览器。要用户跑 `scripts/demo.sh`。
-2. Ogma 还缺：额度、模型价格（B1；上下文大小已改用 `_ogma/context/usage`）、平时的任务清单（B9）、token 明细和重试通知（B5）、用轻量模型写提交信息（B3）。编号见 [kernel-swap.md](kernel-swap.md) 2.3 节。
-3. 排查报告里其余的 P1 和 P2。
-4. 和设计稿、Stratum、旧版 Versta 的差距，按优先级列在 [feature-gaps.md](feature-gaps.md)。
+看界面：`bun run dev:web` 后在无头浏览器里打开 `?preview=N`，设置窗口加 `?window=settings`。
+
+## 6. 前三项的入口
+
+1. **换账号**：`proto.Settings.Fallback` 只是个开关；Ogma 的 `fallback` 要的是最多 4 个 `provider/model`（指定账号写 `provider@account/model`），说明在 `../ogma/docs/specs/acp-ogma-extensions.md` 第 154 行附近。需要在 `ogma/server.go` 里按用户的账号算出备选，设置改变和账号增减时都重新发送。实际切换后的通知 `_ogma/session/fallback` 已经接好了。
+2. **消息跳转**：`proto.SearchHit` 有 `Seq`，`view/palette.go` 没有用它，行的 ID 只有会话。长会话只渲染看得见的消息，所以要先加载到那一条再滚动。会话内查找（⌘F）也会用到这套跳转，一起设计。
+3. **命令面板**：全在 `view/palette.go`，要求见 `feature-gaps.md`。
+
+## 7. 容易踩的坑
+
+- 审批的 `reason` 和 `command` 必须放在 `_meta["dev.ogma/extensions"]` 下。直接放在 `_meta` 下会被忽略，**执行的是原命令**。
+- Ogma 的权限模式只存在内存里。新建、恢复、分叉、压缩、回退之后都要重新设一次。
+- Ogma 空闲 5 分钟会退出，下次用到时再启动。
+- Go 里的空列表要传 `[]`，传 `null` 会被界面当成“还在读取”。
+- 从 Dock 打开时 PATH 要另外读（后台进行，只有 Ogma 等它）。
+- 只有 `ogma/` 能引用 acp-go；`view/` 不能引用 mygo。有测试守着。
+
+## 8. 要用户决定的
+
+- 网页版要不要（旧版 Versta 有）。越早定越省事。
+- 目标模式和 token 预算，应当由 Ogma 做。

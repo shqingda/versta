@@ -110,6 +110,7 @@
   --app-region: drag;
 }
 .tb button, .tb .gcap { --app-region: no-drag; }
+.tb:has(.pop) { z-index: 4; } /* its menu goes over the composer */
 /* Without the sidebar the toolbar starts after the traffic lights. */
 .win.nosb .tb { padding-left: calc(var(--mygo-titlebar-inset-left, 83px) / var(--zoom, 1) + 14px); }
 .win.nosb .tb .tt { margin-left: 8px; }

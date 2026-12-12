@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
@@ -10,9 +10,11 @@ import { useCan, useDismiss } from "../hooks";
 /**
  * SessionMenu is the toolbar's ⋯: what can be done to the open session,
  * in four groups (change it, make something of it, put it away), the
- * dangerous last and red. Deleting asks first.
+ * dangerous last and red. Deleting asks first. children are the buttons
+ * before it in the same capsule; the menu is outside, as glass in glass
+ * does not blur.
  */
-export function SessionMenu({ current, onRename }: { current: CurrentView; onRename: () => void }) {
+export function SessionMenu({ current, onRename, children }: { current: CurrentView; onRename: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<CurrentView | null>(null);
   const can = useCan();
@@ -41,15 +43,18 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
   };
   return (
     <>
-      <button
-        className={`gcirc lg ${open ? "on" : ""}`}
-        title={t.sessionMenu()}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-      >
-        <Ellipsis />
-      </button>
+      <span className="gcap lg">
+        {children}
+        <button
+          className={open ? "on" : ""}
+          title={t.sessionMenu()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+        >
+          <Ellipsis />
+        </button>
+      </span>
       {menu.shown && (
         <div
           className="pop lg m-pop"

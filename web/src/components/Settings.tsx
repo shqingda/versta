@@ -77,11 +77,11 @@ export function Settings() {
       </aside>
       <section className="main">
         <div className="tb">
-          <span className="nav2">
-            <button className="ib" title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
+          <span className="gcap lg">
+            <button title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
               <ChevronLeft />
             </button>
-            <button className="ib" title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
+            <button title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
               <ChevronRight />
             </button>
           </span>
@@ -654,9 +654,11 @@ function Ext({ s }: { s: SettingsView }) {
           ))}
         </span>
         {add && (
-          <button className="ib lg add" title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>
-            <Plus />
-          </button>
+          <span className="gcap lg">
+            <button title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>
+              <Plus />
+            </button>
+          </span>
         )}
       </div>
       {tab === "mcp" && (

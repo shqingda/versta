@@ -58,9 +58,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   return (
     <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
-        <button className="ib" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
-          <PanelLeft />
-        </button>
+        <span className="gcap lg">
+          <button title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+            <PanelLeft />
+          </button>
+        </span>
       </div>
       <button className="row" onClick={() => act(Versta.newSession(""))}>
         <SquarePen />

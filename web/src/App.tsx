@@ -224,7 +224,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
         </span>
       )}
       {current && !fresh && (
-        <span className="gcap lg">
+        <SessionMenu current={current} onRename={() => setRenaming(true)}>
           {changes && (
             <button title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
               <b className="add" style={{ fontWeight: 600 }}>+{changes.added}</b>
@@ -238,9 +238,8 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           >
             <PanelRight />
           </button>
-        </span>
+        </SessionMenu>
       )}
-      {current && !fresh && <SessionMenu current={current} onRename={() => setRenaming(true)} />}
     </div>
   );
 }

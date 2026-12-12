@@ -71,6 +71,8 @@ svg.lucide { flex: none; }
 }
 .ib:hover { background: var(--hover); color: var(--label); }
 .ib svg { width: 17px; height: 17px; }
+/* Every button of a toolbar sits in one of these, in all windows: those of
+   one side share a capsule, parted by hairlines, and one alone is a circle. */
 .gcap { height: var(--size-glass-button); border-radius: 18px; display: inline-flex; align-items: center; flex: none; }
 .gcap > button, .gcap > span {
   height: var(--size-glass-button);
@@ -87,19 +89,8 @@ svg.lucide { flex: none; }
 .gcap > button:only-child { width: var(--size-glass-button); padding: 0; }
 .gcap > * + *::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: .5px; background: var(--sep); }
 .gcap svg { width: 16px; height: 16px; color: var(--label); }
-.gcap .on { background: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.1)); }
-.gcirc {
-  width: var(--size-glass-button);
-  height: var(--size-glass-button);
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--label);
-  flex: none;
-}
-.gcirc svg { width: 16px; height: 16px; }
-.gcirc.on { background: var(--fill); }
+.gcap > button:disabled svg { opacity: .32; }
+.gcap > button:not(:disabled):hover, .gcap .on { background: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.1)); }
 .popup {
   display: inline-flex;
   align-items: center;
