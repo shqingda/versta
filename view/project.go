@@ -259,7 +259,14 @@ func (s *Store) composer() ComposerView {
 		}
 		return v
 	}
-	v.Draft, v.DraftFor = c.Draft, c.Current.ID
+	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
+	v.Plan = c.Current.Agent == proto.AgentPlan
+	for _, a := range s.attached[c.Current.ID] {
+		v.Attachments = append(v.Attachments, Attachment{ID: a.id, Name: a.name})
+	}
+	if c.SideQuestion != "" && c.SideSession == c.Current.ID {
+		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}
+	}
 	v.Busy = c.Busy
 	v.CanSend = c.Phase == client.Ready
 	for _, q := range c.Queued {
@@ -274,7 +281,19 @@ func (s *Store) composer() ComposerView {
 	case len(c.Approvals) > 0:
 		v.Placeholder = locales.ComposerDenyPlaceholder()
 	case c.Busy:
-		v.Placeholder = locales.ComposerQueuePlaceholder()
+		// The other of the two ways to send; see Versta.Steer.
+		key := "⌘⏎"
+		if c.Settings != nil && c.Settings.ReturnKey == "newline" {
+			key = "⇧⌘⏎"
+		}
+		switch {
+		case !c.Can(proto.CanSteer):
+			v.Placeholder = locales.ComposerQueueOnlyPlaceholder()
+		case s.enterSteers():
+			v.Placeholder = locales.ComposerSteerPlaceholder(key)
+		default:
+			v.Placeholder = locales.ComposerQueuePlaceholder(key)
+		}
 	case v.Suggestion != "":
 		v.Placeholder = v.Suggestion
 	case len(c.Entries) > 0:

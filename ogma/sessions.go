@@ -73,7 +73,7 @@ func splitAccount(id string) (provider, label string) {
 	return provider, label
 }
 
-// configure gives an Ogma session the model, account, effort and mode of x,
+// configure gives an Ogma session the model, account, effort, mode and plan mode of x,
 // each where it differs. Without a model x gets the first of its account,
 // rather than one of a provider that has no key. What Ogma does not offer
 // is left as it is; the error is one it refused. It returns the options as
@@ -132,7 +132,22 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 	} else {
 		set("thought_level", "auto")
 	}
+	if x.Agent == proto.AgentPlan {
+		// Never work in earnest where the user was told that nothing changes.
+		if _, _, ok := choices(opts, "plan"); !ok {
+			return opts, proto.Errorf("unsupported", "this Ogma has no plan mode")
+		}
+		set("plan", "on")
+	} else {
+		set("plan", "off")
+	}
 	return opts, failed
+}
+
+// busyWith tells whether Ogma refused a setting because the last turn has
+// not quite let go.
+func busyWith(err error) bool {
+	return strings.Contains(err.Error(), "Stop active runs") || strings.Contains(err.Error(), "Finish or cancel")
 }
 
 // settle brings the Ogma session in line with what the user chose while a
@@ -153,7 +168,7 @@ func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSessi
 	// Ogma lets go of a turn just after it says that it ended.
 	for try := 0; ; try++ {
 		opts, err = s.configure(ctx, ag, ogmaID, opts, &x)
-		if err == nil || try == 20 || !strings.Contains(err.Error(), "Stop active runs") {
+		if err == nil || try == 20 || !busyWith(err) {
 			break
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -343,7 +358,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 			if p.Title != nil {
 				_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ls.ogmaID, Title: *p.Title})
 			}
-			if p.Mode != nil || p.Model != nil || p.Account != nil || p.Effort != nil {
+			if p.Mode != nil || p.Model != nil || p.Account != nil || p.Effort != nil || p.Agent != nil {
 				s.mu.Lock()
 				ls.stale = true
 				s.mu.Unlock()

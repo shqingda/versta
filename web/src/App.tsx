@@ -5,6 +5,7 @@ import { messages as t } from "./locales";
 import { Versta } from "./mygo";
 import { useView } from "./hooks";
 import { act } from "./actions";
+import { composing } from "./keys";
 import { Sidebar } from "./components/Sidebar";
 import { Dock } from "./components/Dock";
 import { SessionMenu } from "./components/SessionMenu";
@@ -188,7 +189,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
             onFocus={(e) => e.currentTarget.select()}
             onBlur={() => setRenaming(false)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              if (e.key === "Enter" && !composing(e.nativeEvent)) {
                 act(Versta.rename(current.id, e.currentTarget.value));
                 setRenaming(false);
               } else if (e.key === "Escape") setRenaming(false);

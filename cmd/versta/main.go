@@ -191,6 +191,10 @@ func (host) ChooseFolder(ctx context.Context) (string, error) {
 	return paths[0], nil
 }
 
+func (host) ChooseFiles(ctx context.Context) ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Multiple: true})
+}
+
 // menu is the default menu bar with "Check for Updates…" after About
 // and Settings… (⌘,).
 func menu(v *view.Versta) *mygo.Menu {

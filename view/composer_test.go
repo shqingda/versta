@@ -1,0 +1,202 @@
+package view
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
+)
+
+var png = []byte("\x89PNG\r\n\x1a\n and the rest")
+
+// composing is a store with a session open and a kernel that can do all.
+func composing(t *testing.T) *Store {
+	t.Helper()
+	s := NewStore(t.TempDir(), nil, func(Patch) {})
+	s.c.Receive(proto.Frame{Type: proto.FrameReady, Version: proto.Version, Capabilities: proto.AllCapabilities()})
+	s.c.Phase = client.Ready
+	s.c.Settings = &proto.Settings{}
+	s.c.Current = &proto.Session{ID: "s", Cwd: s.c.Cwd}
+	return s
+}
+
+// prompt is the prompt the commands send.
+func prompt(t *testing.T, cmds []proto.Command, err error) proto.Prompt {
+	t.Helper()
+	if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodPrompt {
+		t.Fatalf("%+v, %v", cmds, err)
+	}
+	var p proto.Prompt
+	b, _ := json.Marshal(cmds[0].Params)
+	if err := json.Unmarshal(b, &p); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// Return, while a turn runs, does what the settings say, and the composer
+// says the same.
+func TestReturnWhileBusy(t *testing.T) {
+	s := composing(t)
+	sent := func() bool {
+		t.Helper()
+		cmds, err := s.submit("more")
+		return prompt(t, cmds, err).Steer
+	}
+	s.c.Settings.EnterSteers = true
+	if sent() {
+		t.Error("steered with no turn running")
+	}
+	s.c.Busy = true
+	if !sent() {
+		t.Error("the setting did nothing")
+	}
+	steers := s.composer().Placeholder
+	s.c.Settings.EnterSteers = false
+	if sent() {
+		t.Error("steered though Return queues")
+	}
+	if queues := s.composer().Placeholder; queues == steers || queues == "" {
+		t.Errorf("the composer says %q either way", queues)
+	}
+}
+
+func TestSideAnswer(t *testing.T) {
+	s := composing(t)
+	if s.composer().Side != nil {
+		t.Fatal("an answer to nothing")
+	}
+	cmds, err := s.submit("/btw why?")
+	if err != nil || len(cmds) != 1 {
+		t.Fatalf("%+v, %v", cmds, err)
+	}
+	if got := s.composer().Side; got == nil || *got != (SideView{Question: "why?"}) {
+		t.Fatalf("%+v", got)
+	}
+	s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmds[0].ID, Result: json.RawMessage(`{"answer":"because"}`)})
+	if got := s.composer().Side; got == nil || got.Answer != "because" {
+		t.Fatalf("%+v", got)
+	}
+	s.c.Current = &proto.Session{ID: "other"}
+	if s.composer().Side != nil {
+		t.Error("the answer shows in another session")
+	}
+}
+
+// files is a host whose user picks these.
+type files struct {
+	Host
+	picked []string
+}
+
+func (f files) ChooseFiles(context.Context) ([]string, error) { return f.picked, nil }
+func (files) Version() string                                 { return "" }
+
+func TestAttachments(t *testing.T) {
+	s := composing(t)
+	shot, code := filepath.Join(s.c.Cwd, "shot.png"), filepath.Join(s.c.Cwd, "src", "a.go")
+	if err := os.MkdirAll(filepath.Dir(code), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for p, b := range map[string][]byte{shot: png, code: []byte("package a")} {
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.host = files{picked: []string{shot, code, "/elsewhere/b.txt"}}
+	go func() {
+		for fn := range s.jobs {
+			fn()
+		}
+	}()
+	defer close(s.jobs)
+	v := &Versta{s: s}
+	mention, err := v.AttachFiles(t.Context())
+	if err != nil || !reflect.DeepEqual(mention, []string{filepath.Join("src", "a.go"), "/elsewhere/b.txt"}) {
+		t.Fatalf("%q, %v", mention, err)
+	}
+	if err := v.AttachImage("notes.txt", "aGVsbG8="); err == nil {
+		t.Error("text passed for an image")
+	}
+	if err := s.attach("big.png", append(png, make([]byte, maxAttached)...)); err == nil {
+		t.Error("more than a line holds was attached")
+	}
+	if got := s.composer().Attachments; len(got) != 1 || got[0].Name != "shot.png" {
+		t.Fatalf("%+v", got)
+	}
+
+	// An image makes a prompt without words, and waits for a turn of its own.
+	s.c.Busy, s.c.Settings.EnterSteers = true, true
+	cmds, err := s.submit("")
+	p := prompt(t, cmds, err)
+	if p.Steer || len(p.Images) != 1 || p.Images[0].MediaType != "image/png" {
+		t.Fatalf("%+v", p)
+	}
+	if len(s.composer().Attachments) != 0 {
+		t.Error("the image would go twice")
+	}
+}
+
+// A skill picked in the / menu is followed, with what was typed after it.
+func TestSkillCommand(t *testing.T) {
+	s := composing(t)
+	s.c.MCP = &proto.MCPList{Skills: []proto.SkillInfo{{Name: "ship", Dir: "/skills/ship"}}}
+	cmds, err := s.submit("/ship to staging")
+	if p := prompt(t, cmds, err); !strings.Contains(p.Text, "/skills/ship/SKILL.md") || !strings.HasSuffix(p.Text, "to staging") {
+		t.Errorf("%q", p.Text)
+	}
+}
+
+func TestProviders(t *testing.T) {
+	s := composing(t)
+	s.c.Providers = []proto.Provider{
+		{ID: "anthropic", Name: "Anthropic", Key: true},
+		{ID: "openai", Name: "OpenAI", SignIn: true, Key: true},
+	}
+	got := s.providers()
+	if len(got) != 2 || got[0].ID != "openai" || len(got[0].Logins) != 1 || len(got[1].Logins) != 0 || !got[1].Key {
+		t.Errorf("%+v", got)
+	}
+}
+
+// Accounts and models both have slashes in their names.
+func TestRefOf(t *testing.T) {
+	s := composing(t)
+	s.c.Accounts = []proto.Account{{ID: "openrouter"}, {ID: "openrouter/work"}}
+	for key, want := range map[string]proto.ModelRef{
+		"openrouter/z-ai/glm":      {Account: "openrouter", Model: "z-ai/glm"},
+		"openrouter/work/z-ai/glm": {Account: "openrouter/work", Model: "z-ai/glm"},
+		"gone/m":                   {Account: "gone", Model: "m"},
+	} {
+		if got := s.refOf(key); got == nil || *got != want {
+			t.Errorf("%s: %+v", key, got)
+		}
+	}
+}
+
+// A proposed plan is read, not looked for in the fold of the turn's steps.
+func TestProposedPlan(t *testing.T) {
+	s := composing(t)
+	s.c.Turns = []client.Turn{{Seq: 1, Done: true}}
+	s.c.Entries = []*client.Entry{
+		{Key: 1, Role: client.User, Text: "plan it"},
+		{Key: 2, Role: client.Tool, Text: "read_file", CallID: "a", Done: true},
+		{Key: 3, Role: client.Tool, Text: "submit_plan", CallID: "b", Done: true, Args: json.RawMessage(`{"title":"Move it","steps":["Read","Write\nand check"],"validation":"go test"}`)},
+		{Key: 4, Role: client.Assistant, Text: "Over to you.", Done: true},
+	}
+	var plan *Item
+	for _, it := range s.items() {
+		if strings.Contains(it.Text, "Move it") {
+			plan = &it
+		}
+	}
+	if plan == nil || plan.Kind != ItemAgentMessage || plan.Parent != "" || !strings.Contains(plan.Text, "2. Write\n   and check") || !strings.Contains(plan.Text, "go test") {
+		t.Fatalf("%+v", plan)
+	}
+}

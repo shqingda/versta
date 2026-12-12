@@ -2,10 +2,12 @@ package view
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"github.com/shqingda/versta/client"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -112,17 +114,63 @@ func (v *Versta) Submit(sessionID, text string) error {
 	})
 }
 
-// Steer sends text into the running turn, after its current tool calls, or
-// queues it when the kernel cannot.
+// Steer sends text the other way than Submit does while a turn runs: into
+// the turn, after its current tool calls, or, when the user has Return do
+// that, queued for the next.
 func (v *Versta) Steer(sessionID, text string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}
-		if !v.s.c.Can(proto.CanSteer) {
-			return v.s.c.Prompt(text)
-		}
-		return v.s.c.Steer(text)
+		return v.s.sendPrompt(strings.TrimSpace(text), v.s.c.Can(proto.CanSteer) && !v.s.enterSteers())
+	})
+}
+
+// DismissSide puts the answer to a question asked aside away.
+func (v *Versta) DismissSide() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.c.ClearSide()
+		return nil, nil
+	})
+}
+
+// SetPlan has the open session read and plan only, or work again.
+func (v *Versta) SetPlan(on bool) error {
+	agent := ""
+	if on {
+		agent = proto.AgentPlan
+	}
+	return v.update(proto.SessionUpdate{Agent: &agent})
+}
+
+// AttachFiles asks the user for files. Images wait to go with the next
+// prompt; of the others it returns the paths, for the prompt to mention.
+func (v *Versta) AttachFiles(ctx context.Context) ([]string, error) {
+	if v.s.host == nil {
+		return []string{}, nil
+	}
+	paths, err := v.s.host.ChooseFiles(ctx)
+	if err != nil {
+		return []string{}, err
+	}
+	return v.attachPaths(paths)
+}
+
+// AttachImage attaches an image pasted or dropped into the page, as base64.
+func (v *Versta) AttachImage(name, data string) error {
+	b, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return err
+	}
+	return v.s.act(func() ([]proto.Command, error) { return nil, v.s.attach(name, b) })
+}
+
+// Detach takes an attachment back.
+func (v *Versta) Detach(id string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		at := v.s.currentID()
+		v.s.attached[at] = slices.DeleteFunc(v.s.attached[at], func(a attachment) bool { return a.id == id })
+		return nil, nil
 	})
 }
 

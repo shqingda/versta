@@ -160,7 +160,7 @@ func (c *Client) Rewind(turn int64, action string) ([]proto.Command, error) {
 			return nil
 		}
 		if out.Action != "summarize" && out.Action != "summarize_before" {
-			c.Draft = out.Prompt
+			c.redraft = out.Prompt
 		}
 		return []proto.Command{c.bind(id)}
 	})

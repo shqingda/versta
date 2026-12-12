@@ -166,6 +166,19 @@
   flex: none;
 }
 .composer .plus svg { width: 17px; height: 17px; }
+.pop.addmenu { bottom: calc(100% + 8px); left: 0; width: 290px; transform-origin: 26px 100%; }
+.addmenu .pi { height: auto; min-height: 44px; padding: 5px 10px; gap: 10px; text-align: left; }
+.addmenu .pi .d { display: block; font-size: 11.5px; line-height: 15px; }
+.addmenu .pi .on { margin-left: auto; color: var(--label); }
+.composer.has { flex-wrap: wrap; }
+.composer.has textarea { flex-basis: 0; }
+.composer.has.tall textarea { flex-basis: 100%; }
+.composer .atts { flex-basis: 100%; order: -2; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 2px 2px; }
+.composer .att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 9px; border-radius: 9px; background: var(--fill2); font-size: 12.5px; }
+.composer .att > svg { width: 14px; height: 14px; color: var(--label2); flex: none; }
+.composer .att button { width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); flex: none; }
+.composer .att button:hover { background: var(--hover); color: var(--label); }
+.composer .att button svg { width: 12px; height: 12px; }
 .send.ready { background: var(--ink); color: var(--onink); }
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
@@ -223,6 +236,12 @@
 }
 .ask textarea.cmd { display: block; width: calc(100% - 16px); border: 0; outline: 2px solid var(--tint); color: var(--label); resize: none; field-sizing: content; }
 .ask .out { margin: 10px 8px; max-height: 200px; }
+.ask.side .q { padding-right: 0; }
+.ask.side .q .l2 { flex: none; }
+.ask.side .said { max-height: min(320px, 40vh); overflow: auto; padding: 4px 8px; font-size: var(--text-md); user-select: text; }
+.ask.side .said p.l2, .ask.side .said p.bad { margin: 4px 0; }
+.ask.side .said p.l2 { color: var(--label2); }
+.ask.side .said p.bad { color: var(--red); }
 .ask .qt { font-size: var(--text-lg); padding: 8px; line-height: 1.5; user-select: text; }
 .opt {
   min-height: 34px;

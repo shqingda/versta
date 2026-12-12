@@ -65,7 +65,7 @@ type SettingsView struct {
 	Language  string   `json:"language"`
 	Languages []Option `json:"languages"`
 	Glass     string   `json:"glass"`
-	Accent     string   `json:"accent"`
+	Accent    string   `json:"accent"`
 	// Accents are the accent choices, by id.
 	Accents []string `json:"accents"`
 
@@ -216,7 +216,7 @@ func (s *Store) settingsView() *SettingsView {
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Language: set.Language, Languages: []Option{{"", locales.LanguageSystem()}, {"zh-Hans", "简体中文"}, {"en", "English"}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
-		Providers: providers(), SignIn: s.signInView(),
+		Providers: s.providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(s.c.Can), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
 	}
 	_, v.CanClear = s.host.(Browsing)
@@ -252,8 +252,11 @@ func (s *Store) settingsView() *SettingsView {
 	}
 	for _, key := range []string{v.Sub, v.Light} {
 		if key != "" && !slices.ContainsFunc(v.Roles, func(o Option) bool { return o.ID == key }) {
-			_, model, _ := strings.Cut(key, "/")
-			v.Roles = append(v.Roles, Option{key, model})
+			name := key
+			if r := s.refOf(key); r != nil {
+				name = r.Model
+			}
+			v.Roles = append(v.Roles, Option{key, name})
 		}
 	}
 	if v.Model != "" && !slices.ContainsFunc(v.Models, func(o Option) bool { return o.ID == v.Model }) {
@@ -322,8 +325,15 @@ func refKey(r *proto.ModelRef) string {
 	return r.Account + "/" + r.Model
 }
 
-func refOf(key string) *proto.ModelRef {
+// refOf reads what refKey wrote. Both an account and a model may have a
+// slash in them, so the account is the longest one known that fits.
+func (s *Store) refOf(key string) *proto.ModelRef {
 	acc, model, ok := strings.Cut(key, "/")
+	for _, a := range s.c.Accounts {
+		if rest, fits := strings.CutPrefix(key, a.ID+"/"); fits && len(a.ID) > len(acc) {
+			acc, model = a.ID, rest
+		}
+	}
 	if !ok || key == "" {
 		return nil
 	}
@@ -414,10 +424,10 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	str(&set.Model, p.Model)
 	str(&set.Effort, p.Effort)
 	if p.Sub != nil {
-		set.Sub = refOf(*p.Sub)
+		set.Sub = s.refOf(*p.Sub)
 	}
 	if p.Light != nil {
-		set.Light = refOf(*p.Light)
+		set.Light = s.refOf(*p.Light)
 	}
 	flag(&set.Fallback, p.Fallback)
 	flag(&set.EnterSteers, p.EnterSteers)

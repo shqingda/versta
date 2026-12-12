@@ -179,6 +179,10 @@ type SessionRef struct {
 	SessionID string `json:"sessionId"`
 }
 
+// AgentPlan is the Agent of a session in plan mode: it reads and proposes a
+// plan, and changes nothing.
+const AgentPlan = "plan"
+
 // SessionUpdate changes the given fields of a session.
 type SessionUpdate struct {
 	SessionID string  `json:"sessionId"`

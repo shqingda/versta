@@ -5,10 +5,15 @@ import { Versta, type PermissionRequest } from "../mygo";
 import { useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { composing, covered } from "../keys";
 import { Diff } from "./Code";
 
-/** emptyComposer is the user not writing: number keys then answer the card. */
+/**
+ * freeKeys is the user not writing and nothing lying over the card: number
+ * keys and esc then answer it.
+ */
 function freeKeys(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || composing(e) || covered()) return false;
   const el = e.target as HTMLElement | null;
   if (!el) return true;
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value.trim() === "";
@@ -76,10 +81,11 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      if (e.key === "Escape" && reject && freeKeys(e)) {
+      if (e.key === "Escape" && freeKeys(e)) {
+        if (!editing && !reject) return;
         e.preventDefault();
         if (editing) setEditing(false);
-        else respond(reject.optionId);
+        else respond(reject!.optionId);
         return;
       }
       const n = Number(e.key);
@@ -107,9 +113,14 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
             value={command}
             onChange={(e) => setCommand(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (composing(e.nativeEvent)) return;
+              if (e.key === "Escape") {
+                // Back to the command as asked; another esc rejects it.
                 e.preventDefault();
-                respond(allow[0]!.optionId);
+                setEditing(false);
+              } else if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (allow[0] && command.trim()) respond(allow[0].optionId);
               }
             }}
             aria-label={t.editCommandHint()}

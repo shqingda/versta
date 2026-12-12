@@ -32,29 +32,30 @@ type SignInView struct {
 	Err      string `json:"err,omitempty"`
 }
 
-type providerDef struct {
-	id, name, loginLabel, keyURL string
-	oauth, device                bool
-}
+// signInNames are what signing in to a provider is done with, where it is
+// not called as the provider is.
+var signInNames = map[string]string{"openai": "ChatGPT", "xai": "SuperGrok / X", "kimi-coding": "Kimi Code"}
 
-var ogmaProviders = []providerDef{
-	{id: "openai", name: "OpenAI", loginLabel: "ChatGPT", keyURL: "https://platform.openai.com/api-keys", oauth: true, device: true},
-	{id: "anthropic", name: "Anthropic", loginLabel: "Claude", keyURL: "https://console.anthropic.com/settings/keys", oauth: true},
-	{id: "google", name: "Google", loginLabel: "Google", keyURL: "https://aistudio.google.com/apikey", oauth: true},
-	{id: "xai", name: "xAI", loginLabel: "SuperGrok / X", keyURL: "https://console.x.ai/", oauth: true, device: true},
-	{id: "openrouter", name: "OpenRouter", keyURL: "https://openrouter.ai/keys"},
-	{id: "deepseek", name: "DeepSeek", keyURL: "https://platform.deepseek.com/api_keys"},
+// keyURLs are the pages that make a provider's API keys.
+var keyURLs = map[string]string{
+	"openai":        "https://platform.openai.com/api-keys",
+	"anthropic":     "https://console.anthropic.com/settings/keys",
+	"google":        "https://aistudio.google.com/apikey",
+	"xai":           "https://console.x.ai/",
+	"openrouter":    "https://openrouter.ai/keys",
+	"deepseek":      "https://platform.deepseek.com/api_keys",
+	"groq":          "https://console.groq.com/keys",
+	"huggingface":   "https://huggingface.co/settings/tokens",
+	"moonshotai-cn": "https://platform.moonshot.cn/console/api-keys",
 }
 
 // providers lists what an account can be added from, sign-ins first.
-func providers() []ProviderRow {
-	var signIn, keys []ProviderRow
-	for _, p := range ogmaProviders {
-		r := ProviderRow{ID: p.id, Name: p.name, Logins: []Option{}, Key: p.keyURL != "", KeyURL: p.keyURL, Device: p.device}
-		if p.oauth {
-			r.Logins = append(r.Logins, Option{ID: "oauth", Name: locales.SignInWith(p.loginLabel)})
-		}
-		if len(r.Logins) > 0 {
+func (s *Store) providers() []ProviderRow {
+	signIn, keys := []ProviderRow{}, []ProviderRow{}
+	for _, p := range s.c.Providers {
+		r := ProviderRow{ID: p.ID, Name: p.Name, Logins: []Option{}, Key: p.Key, KeyURL: keyURLs[p.ID]}
+		if p.SignIn {
+			r.Logins = append(r.Logins, Option{ID: "oauth", Name: locales.SignInWith(or(signInNames[p.ID], p.Name))})
 			signIn = append(signIn, r)
 		} else {
 			keys = append(keys, r)
@@ -70,9 +71,9 @@ func (s *Store) signInView() *SignInView {
 		return nil
 	}
 	v := &SignInView{Provider: in.Provider, Name: in.Provider, URL: in.URL, Code: in.Code, CodeURL: in.CodeURL, Err: in.Err}
-	for _, p := range ogmaProviders {
-		if p.id == in.Provider {
-			v.Name = p.name
+	for _, p := range s.c.Providers {
+		if p.ID == in.Provider {
+			v.Name = p.Name
 			break
 		}
 	}

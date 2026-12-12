@@ -1,6 +1,7 @@
 package view
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -126,19 +127,32 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 	case "btw":
 		return c.SideAsk(args)
 	}
+	if c.MCP != nil {
+		for _, k := range c.MCP.Skills {
+			if k.Name == name && !k.Disabled {
+				return c.Prompt(strings.TrimSpace(locales.FollowSkill(name, filepath.Join(k.Dir, "SKILL.md")) + "\n" + args))
+			}
+		}
+	}
 	return nil, nil // a page command
+}
+
+// enterSteers is Return, while a turn runs, sending into the turn.
+func (s *Store) enterSteers() bool {
+	return s.c.Settings != nil && s.c.Settings.EnterSteers && s.c.Can(proto.CanSteer)
 }
 
 // submit sends what the composer holds, as what it means now: an answer
 // to the model's question, words declining the step waiting, a /command,
-// a !shell command, or a prompt (queued while a turn runs).
+// a !shell command, or a prompt (while a turn runs queued, or sent into it,
+// as the user set). Only a prompt takes the attached images along.
 func (s *Store) submit(text string) ([]proto.Command, error) {
 	c := s.c
 	text = strings.TrimSpace(text)
-	if text == "" {
+	if text == "" && len(s.attached[s.currentID()]) == 0 {
 		return nil, nil
 	}
-	if len(c.Approvals) > 0 {
+	if text != "" && len(c.Approvals) > 0 {
 		ap := c.Approvals[0]
 		if ap.Kind == "question" {
 			return c.Reply(ap.ID, text)
@@ -162,7 +176,26 @@ func (s *Store) submit(text string) ([]proto.Command, error) {
 	if c.Phase != client.Ready {
 		return nil, client.ErrNotReady
 	}
-	return c.Prompt(text)
+	return s.sendPrompt(text, s.enterSteers())
+}
+
+// sendPrompt sends a prompt with what is attached: into the running turn, or for
+// a turn of its own. Images always wait for their own.
+func (s *Store) sendPrompt(text string, steer bool) ([]proto.Command, error) {
+	id := s.currentID()
+	var images []proto.Image
+	for _, a := range s.attached[id] {
+		images = append(images, a.image)
+	}
+	prompt := s.c.Prompt
+	if steer && s.c.Busy && len(images) == 0 {
+		prompt = s.c.Steer
+	}
+	cmds, err := prompt(text, images...)
+	if err == nil {
+		delete(s.attached, id)
+	}
+	return cmds, err
 }
 
 type errorString string

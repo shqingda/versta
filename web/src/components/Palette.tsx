@@ -4,6 +4,7 @@ import { messages as t } from "../locales";
 import { Versta, type PaletteRow, type PaletteView } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
+import { composing } from "../keys";
 
 const icons = {
   next: CornerDownRight,
@@ -95,7 +96,7 @@ function Body({ pal }: { pal: PaletteView }) {
             setQuery(e.target.value);
           }}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return; // the input method's keys
+            if (composing(e.nativeEvent)) return; // the input method's keys
             if (e.key === "ArrowDown") {
               e.preventDefault();
               setSel(Math.min(sel + 1, rows.length - 1));

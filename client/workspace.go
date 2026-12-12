@@ -190,6 +190,13 @@ func (c *Client) listAccounts() proto.Command {
 	})
 }
 
+func (c *Client) listProviders() proto.Command {
+	return c.read(proto.MethodProviders, nil, func(r json.RawMessage) []proto.Command {
+		_ = json.Unmarshal(r, &c.Providers)
+		return nil
+	})
+}
+
 // listSessions reads the session list. With bind it then shows a session:
 // the one shown before a reconnect, else the workspace's newest, else a new
 // one.

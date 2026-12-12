@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Check, Folder, GitBranch, Plus, Square, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUp, Check, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView, type SlashCommand } from "../mygo";
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { composing } from "../keys";
 import { AnswerCard } from "./AnswerCard";
 import { SlashMenu, matching, slashQuery } from "./SlashMenu";
 import { MentionMenu, mentionQuery } from "./MentionMenu";
@@ -27,11 +28,90 @@ export function Dock({ tall = false }: { tall?: boolean }) {
   return (
     <div className="dock" ref={ref}>
       <div className="dcol">
+        <SideCard />
         <AnswerCard />
         <Queue />
         <Composer tall={tall} />
         <Pickers tall={tall} />
       </div>
+    </div>
+  );
+}
+
+// With the markdown it brings, it is not needed to start.
+const Reply = lazy(() => import("./Reply").then((m) => ({ default: m.Reply })));
+
+/** SideCard is the question asked aside (/btw) and its answer; nothing of it is kept. */
+function SideCard() {
+  const side = useView((s) => s.composer?.side);
+  const card = usePresence(side);
+  if (!card.shown) return null;
+  const { question, answer, err } = card.shown;
+  return (
+    <div className="ask side lg m-card" ref={card.ref} hidden={card.hidden} role="region" aria-label={t.sideAsk()}>
+      <div className="q">
+        <span className="ell">{question}</span>
+        <span className="l2">{t.sideAskBadge()}</span>
+        <span className="grow" />
+        <button className="ib" title={t.close()} onClick={() => act(Versta.dismissSide())}>
+          <X />
+        </button>
+      </div>
+      <div className="said" aria-live="polite">
+        {err ? <p className="bad">{err}</p> : answer ? <Suspense><Reply text={answer} streaming={false} /></Suspense> : <p className="l2">{t.sideThinking()}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** attachImages gives the images pasted or dropped to Go, which checks them. */
+function attachImages(files: File[]) {
+  for (const f of files) {
+    const read = new FileReader();
+    read.onload = () => act(Versta.attachImage(f.name, String(read.result).split(",")[1] ?? ""));
+    read.readAsDataURL(f);
+  }
+}
+
+/**
+ * AddMenu grows from the + of the composer: what can go with a prompt, and
+ * plan mode. It lies beside the composer, not in it: glass within glass
+ * does not blur what is behind.
+ */
+function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: boolean; onClose: () => void; onMention: (paths: string[]) => void }) {
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, onClose);
+  if (!pop.shown) return null;
+  const attach = async () => {
+    onClose();
+    const paths = await Versta.attachFiles().catch(() => []);
+    if (paths?.length) onMention(paths);
+  };
+  return (
+    <div className="pop lg menu addmenu m-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+      <button className="pi" onClick={attach}>
+        <Paperclip />
+        <span>
+          {t.attachFiles()}
+          <span className="d">{t.attachFilesNote()}</span>
+        </span>
+      </button>
+      <button
+        className="pi"
+        role="menuitemcheckbox"
+        aria-checked={plan}
+        onClick={() => {
+          onClose();
+          act(Versta.setPlan(!plan));
+        }}
+      >
+        <ListChecks />
+        <span>
+          {t.planMode()}
+          <span className="d">{t.planModeNote()}</span>
+        </span>
+        {plan && <Check className="on" />}
+      </button>
     </div>
   );
 }
@@ -59,7 +139,8 @@ function Queue() {
 /**
  * Composer holds what the user is writing. Go decides what sending it
  * means (Versta.submit): an answer, a refusal with reasons, a command or a
- * prompt. Enter sends, ⇧↩ breaks the line, ⌘↩ steers a running turn.
+ * prompt. Enter sends, ⇧↩ breaks the line, ⌘↩ sends the other way while a
+ * turn runs: into it, or queued.
  */
 function Composer({ tall }: { tall: boolean }) {
   const composer = useView((s) => s.composer);
@@ -68,24 +149,37 @@ function Composer({ tall }: { tall: boolean }) {
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const loaded = useRef("");
+  const taken = useRef("");
+  const saved = useRef("");
 
-  // Take the session's kept draft when it opens.
+  // Take the session's kept draft when it opens, or when Go replaced it, as
+  // after going back to a prompt.
   useEffect(() => {
-    if (!composer || composer.draftFor === loaded.current) return;
+    if (!composer) return;
+    const now = `${composer.draftFor ?? ""} ${composer.draftRev ?? 0}`;
+    if (now === taken.current) return;
+    // What was typed last in the session left is not in Go yet.
+    if (loaded.current && loaded.current !== composer.draftFor && text !== saved.current) act(Versta.setDraft(loaded.current, text));
+    taken.current = now;
     loaded.current = composer.draftFor ?? "";
-    setText(composer.draft ?? "");
+    saved.current = composer.draft ?? "";
+    setText(saved.current);
     area.current?.focus();
-  }, [composer?.draftFor, composer?.draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [composer?.draftFor, composer?.draftRev, composer?.draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the draft in Go, a moment after typing stops.
   useEffect(() => {
     if (!sessionId || loaded.current !== sessionId) return;
-    const id = setTimeout(() => act(Versta.setDraft(sessionId, text)), 400);
+    const id = setTimeout(() => {
+      saved.current = text;
+      act(Versta.setDraft(sessionId, text));
+    }, 400);
     return () => clearTimeout(id);
   }, [text, sessionId]);
 
   const busy = !!composer?.busy;
-  const ready = text.trim() !== "";
+  const images = composer?.attachments ?? [];
+  const ready = text.trim() !== "" || images.length > 0;
   const canSend = !!composer?.canSend && !!sessionId;
 
   const returnBreaks = useView((s) => s.app.returnKey === "newline");
@@ -99,6 +193,7 @@ function Composer({ tall }: { tall: boolean }) {
     act(steer && busy ? Versta.steer(sessionId, sent) : Versta.submit(sessionId, sent));
   };
 
+  const [adding, setAdding] = useState(false);
   const [cursor, setCursor] = useState(0);
   // The / menu, while the cursor is on a /word token and Esc has not put it away.
   const [sel, setSel] = useState(0);
@@ -168,12 +263,48 @@ function Composer({ tall }: { tall: boolean }) {
     });
   };
 
+  // mention puts the files picked where the cursor is.
+  const mention = (paths: string[]) => {
+    const at = area.current?.selectionStart ?? text.length;
+    const before = text.slice(0, at);
+    const add = (before && !/\s$/.test(before) ? " " : "") + paths.map((p) => "@" + p + " ").join("");
+    const pos = at + add.length;
+    setText(before + add + text.slice(at));
+    setCursor(pos);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(pos, pos);
+    });
+  };
+
   return (
     <div style={{ position: "relative" }}>
+    <AddMenu open={adding} plan={!!composer?.plan} onClose={() => setAdding(false)} onMention={mention} />
     <SlashMenu items={items} sel={sel} onPick={pick} />
     <MentionMenu items={mq ? mFiles : []} sel={mSel} onPick={pickMention} />
-    <div className={`composer lg ${tall ? "tall" : ""} ${canSend ? "" : "dis"}`}>
-      <button className="plus" title="附件、Agent、计划模式" disabled>
+    <div
+      className={`composer lg ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
+      onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault(); // the page would open the file
+        if (canSend) attachImages([...e.dataTransfer.files]);
+      }}
+    >
+      {images.length > 0 && (
+        <div className="atts">
+          {images.map((a) => (
+            <span key={a.id} className="att m-in">
+              <Image />
+              <span className="ell">{a.name}</span>
+              <button title={t.detach(a.name)} aria-label={t.detach(a.name)} onClick={() => act(Versta.detach(a.id))}>
+                <X />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <button className="plus" title={t.addToPrompt()} disabled={!canSend} aria-expanded={adding} onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)}>
         <Plus />
       </button>
       <textarea
@@ -190,11 +321,18 @@ function Composer({ tall }: { tall: boolean }) {
           if (shut) setShut("");
           if (mShut) setMShut("");
         }}
+        onPaste={(e) => {
+          const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+          if (!files.length) return;
+          e.preventDefault();
+          attachImages(files);
+        }}
         onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
         onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
         onCompositionEnd={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
         onKeyDown={(e) => {
-          if (items.length && !e.nativeEvent.isComposing) {
+          if (composing(e.nativeEvent)) return; // the input method's keys
+          if (items.length) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               const d = e.key === "ArrowDown" ? 1 : -1;
@@ -203,12 +341,12 @@ function Composer({ tall }: { tall: boolean }) {
             }
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              pick(items[sel]!);
+              pick(items[sel] ?? items[0]!);
               return;
             }
             if (e.key === "Tab") {
               e.preventDefault();
-              const c = items[sel]!;
+              const c = items[sel] ?? items[0]!;
               const next = sq ? text.slice(0, sq.start) + "/" + c.name + " " + text.slice(sq.end) : "/" + c.name + " ";
               const pos = (sq ? sq.start : 0) + c.name.length + 2;
               setText(next);
@@ -222,7 +360,7 @@ function Composer({ tall }: { tall: boolean }) {
               return;
             }
           }
-          if (mq && mFiles.length && !e.nativeEvent.isComposing) {
+          if (mq && mFiles.length) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               const d = e.key === "ArrowDown" ? 1 : -1;
@@ -231,7 +369,7 @@ function Composer({ tall }: { tall: boolean }) {
             }
             if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
               e.preventDefault();
-              pickMention(mFiles[mSel]!);
+              pickMention(mFiles[mSel] ?? mFiles[0]!);
               return;
             }
             if (e.key === "Escape") {
@@ -241,14 +379,18 @@ function Composer({ tall }: { tall: boolean }) {
             }
           }
           // Return sends, or with "newline" breaks the line and ⌘↩ sends.
+          // While a turn runs, ⌘ (then ⇧⌘) sends the other way: see Versta.steer.
           const sends = returnBreaks ? e.metaKey : !e.shiftKey;
-          if (e.key === "Enter" && sends && !e.nativeEvent.isComposing) {
+          if (e.key === "Enter" && sends) {
             e.preventDefault();
-            send(!returnBreaks && e.metaKey);
-          } else if (e.key === "Tab" && !ready && composer?.suggestion) {
+            send(returnBreaks ? e.shiftKey : e.metaKey);
+          } else if (e.key === "Tab" && !text.trim() && composer?.suggestion) {
             e.preventDefault();
             setText(composer.suggestion);
-          } else if (e.key === "Escape" && busy && !ready && !current?.state.startsWith("requires")) {
+          } else if (e.key === "Escape" && composer?.side && !text.trim()) {
+            e.preventDefault();
+            act(Versta.dismissSide());
+          } else if (e.key === "Escape" && busy && !text.trim() && !current?.state.startsWith("requires")) {
             e.preventDefault();
             act(Versta.cancel(sessionId));
           }
@@ -396,12 +538,20 @@ function Pickers({ tall }: { tall: boolean }) {
       onPick={(id) => act(Versta.setMode(id))}
     />
   );
+  const plan = composer?.plan ? (
+    <button className="popup on" title={t.planModeOff()} onClick={() => act(Versta.setPlan(false))}>
+      <ListChecks />
+      {t.planMode()}
+      <X className="ud" />
+    </button>
+  ) : null;
   if (fresh && composer) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
         {model}
         {mode}
+        {plan}
         <span className="grow" />
         <Picker
           right
@@ -435,6 +585,7 @@ function Pickers({ tall }: { tall: boolean }) {
     <div className="cfoot">
       {model}
       {mode}
+      {plan}
       <span className="grow" />
       <ContextPopover current={current} pct={ctx} />
     </div>

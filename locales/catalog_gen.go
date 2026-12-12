@@ -1270,16 +1270,184 @@ func (msgs Messages) ComposerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholder", nil)
 }
 
-// ComposerQueuePlaceholder says "排队一条消息，⌘⏎ 立即插入"
+// ComposerQueuePlaceholder says "排队一条消息，{key} 立即插入"
 // in the language the app shows.
-func ComposerQueuePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerQueuePlaceholder() })
+func ComposerQueuePlaceholder(key string) string {
+	return i18n.Say(func(l string) string { return In(l).ComposerQueuePlaceholder(key) })
 }
 
-// ComposerQueuePlaceholder says "排队一条消息，⌘⏎ 立即插入"
+// ComposerQueuePlaceholder says "排队一条消息，{key} 立即插入"
 // in the language of msgs.
-func (msgs Messages) ComposerQueuePlaceholder() string {
-	return Catalog.Format(msgs.locale, "composerQueuePlaceholder", nil)
+func (msgs Messages) ComposerQueuePlaceholder(key string) string {
+	return Catalog.Format(msgs.locale, "composerQueuePlaceholder", map[string]any{"key": key})
+}
+
+// ComposerQueueOnlyPlaceholder says "排队一条消息"
+// in the language the app shows.
+func ComposerQueueOnlyPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerQueueOnlyPlaceholder() })
+}
+
+// ComposerQueueOnlyPlaceholder says "排队一条消息"
+// in the language of msgs.
+func (msgs Messages) ComposerQueueOnlyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "composerQueueOnlyPlaceholder", nil)
+}
+
+// ComposerSteerPlaceholder says "立即插入一条消息，{key} 改为排队"
+// in the language the app shows.
+func ComposerSteerPlaceholder(key string) string {
+	return i18n.Say(func(l string) string { return In(l).ComposerSteerPlaceholder(key) })
+}
+
+// ComposerSteerPlaceholder says "立即插入一条消息，{key} 改为排队"
+// in the language of msgs.
+func (msgs Messages) ComposerSteerPlaceholder(key string) string {
+	return Catalog.Format(msgs.locale, "composerSteerPlaceholder", map[string]any{"key": key})
+}
+
+// FollowSkill says "按技能「{name}」的说明来做，说明在 {path}。"
+// in the language the app shows.
+func FollowSkill(name string, path string) string {
+	return i18n.Say(func(l string) string { return In(l).FollowSkill(name, path) })
+}
+
+// FollowSkill says "按技能「{name}」的说明来做，说明在 {path}。"
+// in the language of msgs.
+func (msgs Messages) FollowSkill(name string, path string) string {
+	return Catalog.Format(msgs.locale, "followSkill", map[string]any{"name": name, "path": path})
+}
+
+// NotAnImage says "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）"
+// in the language the app shows.
+func NotAnImage(name string) string {
+	return i18n.Say(func(l string) string { return In(l).NotAnImage(name) })
+}
+
+// NotAnImage says "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）"
+// in the language of msgs.
+func (msgs Messages) NotAnImage(name string) string {
+	return Catalog.Format(msgs.locale, "notAnImage", map[string]any{"name": name})
+}
+
+// AttachedTooMuch says "一次最多附 {mb} MB 图片"
+// in the language the app shows.
+func AttachedTooMuch(mb string) string {
+	return i18n.Say(func(l string) string { return In(l).AttachedTooMuch(mb) })
+}
+
+// AttachedTooMuch says "一次最多附 {mb} MB 图片"
+// in the language of msgs.
+func (msgs Messages) AttachedTooMuch(mb string) string {
+	return Catalog.Format(msgs.locale, "attachedTooMuch", map[string]any{"mb": mb})
+}
+
+// AddToPrompt says "添加内容"
+// in the language the app shows.
+func AddToPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).AddToPrompt() })
+}
+
+// AddToPrompt says "添加内容"
+// in the language of msgs.
+func (msgs Messages) AddToPrompt() string {
+	return Catalog.Format(msgs.locale, "addToPrompt", nil)
+}
+
+// AttachFiles says "图片或文件…"
+// in the language the app shows.
+func AttachFiles() string {
+	return i18n.Say(func(l string) string { return In(l).AttachFiles() })
+}
+
+// AttachFiles says "图片或文件…"
+// in the language of msgs.
+func (msgs Messages) AttachFiles() string {
+	return Catalog.Format(msgs.locale, "attachFiles", nil)
+}
+
+// AttachFilesNote says "图片随下一条消息发送，其他文件以 @ 引用"
+// in the language the app shows.
+func AttachFilesNote() string {
+	return i18n.Say(func(l string) string { return In(l).AttachFilesNote() })
+}
+
+// AttachFilesNote says "图片随下一条消息发送，其他文件以 @ 引用"
+// in the language of msgs.
+func (msgs Messages) AttachFilesNote() string {
+	return Catalog.Format(msgs.locale, "attachFilesNote", nil)
+}
+
+// PlanMode says "计划模式"
+// in the language the app shows.
+func PlanMode() string {
+	return i18n.Say(func(l string) string { return In(l).PlanMode() })
+}
+
+// PlanMode says "计划模式"
+// in the language of msgs.
+func (msgs Messages) PlanMode() string {
+	return Catalog.Format(msgs.locale, "planMode", nil)
+}
+
+// PlanModeNote says "只读，先给出计划，不改文件"
+// in the language the app shows.
+func PlanModeNote() string {
+	return i18n.Say(func(l string) string { return In(l).PlanModeNote() })
+}
+
+// PlanModeNote says "只读，先给出计划，不改文件"
+// in the language of msgs.
+func (msgs Messages) PlanModeNote() string {
+	return Catalog.Format(msgs.locale, "planModeNote", nil)
+}
+
+// PlanChecks says "怎么验证：{how}"
+// in the language the app shows.
+func PlanChecks(how string) string {
+	return i18n.Say(func(l string) string { return In(l).PlanChecks(how) })
+}
+
+// PlanChecks says "怎么验证：{how}"
+// in the language of msgs.
+func (msgs Messages) PlanChecks(how string) string {
+	return Catalog.Format(msgs.locale, "planChecks", map[string]any{"how": how})
+}
+
+// PlanModeOff says "退出计划模式"
+// in the language the app shows.
+func PlanModeOff() string {
+	return i18n.Say(func(l string) string { return In(l).PlanModeOff() })
+}
+
+// PlanModeOff says "退出计划模式"
+// in the language of msgs.
+func (msgs Messages) PlanModeOff() string {
+	return Catalog.Format(msgs.locale, "planModeOff", nil)
+}
+
+// Detach says "去掉 {name}"
+// in the language the app shows.
+func Detach(name string) string {
+	return i18n.Say(func(l string) string { return In(l).Detach(name) })
+}
+
+// Detach says "去掉 {name}"
+// in the language of msgs.
+func (msgs Messages) Detach(name string) string {
+	return Catalog.Format(msgs.locale, "detach", map[string]any{"name": name})
+}
+
+// SideThinking says "正在想…"
+// in the language the app shows.
+func SideThinking() string {
+	return i18n.Say(func(l string) string { return In(l).SideThinking() })
+}
+
+// SideThinking says "正在想…"
+// in the language of msgs.
+func (msgs Messages) SideThinking() string {
+	return Catalog.Format(msgs.locale, "sideThinking", nil)
 }
 
 // ComposerAnswerPlaceholder says "或者用自己的话回答…"

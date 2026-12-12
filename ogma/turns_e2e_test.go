@@ -391,3 +391,26 @@ func TestBrowserSignInWaitsForTheBrowser(t *testing.T) {
 		t.Errorf("providers: %+v", ps)
 	}
 }
+
+// In plan mode nothing changes, whatever the model is told to do.
+func TestPlanMode(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.session(work).ID
+	set := func(agent string) {
+		h.t.Helper()
+		var x proto.Session
+		h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: sid, Agent: &agent}, &x)
+		if x.Agent != agent {
+			h.t.Fatalf("agent %q, want %q", x.Agent, agent)
+		}
+	}
+	set(proto.AgentPlan)
+	h.turn(sid, "write a.txt one")
+	if _, err := os.Stat(filepath.Join(work, "a.txt")); !os.IsNotExist(err) {
+		t.Fatalf("plan mode wrote a file (%v)", err)
+	}
+	set("")
+	h.turn(sid, "write a.txt one")
+	holds(t, filepath.Join(work, "a.txt"), "one\n")
+}

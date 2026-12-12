@@ -40,6 +40,7 @@ var tools = map[string]tool{
 	"browser":     {locales.Browser, KindFetch},
 	"computer":    {locales.ComputerUse, KindOther},
 	"update_plan": {locales.ToolPlan, KindThink},
+	"submit_plan": {locales.ToolPlan, KindThink},
 	"ask_user":    {locales.ToolAsk, KindOther},
 	"task":        {locales.ToolTask, KindOther},
 	"run_tasks":   {locales.ToolTasks, KindOther},
@@ -194,6 +195,15 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	if last >= 0 {
 		work = body[:last]
 	}
+	// A plan is for the user to read: it stays out of the fold.
+	var plans []*client.Entry
+	work = slices.DeleteFunc(slices.Clone(work), func(e *client.Entry) bool {
+		if planText(e) == "" {
+			return false
+		}
+		plans = append(plans, e)
+		return true
+	})
 	turn := t.c.Turns[tn]
 	if t.detail == "" && slices.ContainsFunc(work, func(e *client.Entry) bool { return e.Role == client.Tool }) {
 		id := fmt.Sprintf("work:%d", work[0].Key)
@@ -209,6 +219,9 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 		for i := 0; i < len(work); {
 			i = t.row(work, i, "")
 		}
+	}
+	for _, e := range plans {
+		t.add(t.entry(e, ""))
 	}
 	if last >= 0 {
 		t.add(t.entry(body[last], ""))
@@ -318,6 +331,10 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 			it.Tone = ToneWarn
 		}
 	case client.Tool:
+		if plan := planText(e); plan != "" {
+			it.Kind, it.Text = ItemAgentMessage, plan
+			break
+		}
 		it.Kind = ItemToolCall
 		if e.CallID != "" {
 			it.ID = "t:" + e.CallID
@@ -325,6 +342,31 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 		it.Tool = toolCall(e)
 	}
 	return it
+}
+
+// planText is the plan the model proposed with the call e, as markdown, ""
+// for other calls.
+func planText(e *client.Entry) string {
+	if e.Role != client.Tool || e.Text != "submit_plan" || !e.Done || e.Failed || e.Skipped {
+		return ""
+	}
+	var plan struct {
+		Title, Validation string
+		Steps             []string
+	}
+	if json.Unmarshal(e.Args, &plan) != nil || len(plan.Steps) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "**%s**\n\n", plan.Title)
+	for i, step := range plan.Steps {
+		// Lines after the first belong to the step.
+		fmt.Fprintf(&b, "%d. %s\n", i+1, strings.ReplaceAll(step, "\n", "\n   "))
+	}
+	if plan.Validation != "" {
+		fmt.Fprintf(&b, "\n%s", locales.PlanChecks(plan.Validation))
+	}
+	return b.String()
 }
 
 // toolCall is a tool call's row and what it produced.

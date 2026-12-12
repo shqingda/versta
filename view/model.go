@@ -219,6 +219,15 @@ type ComposerView struct {
 	Busy bool `json:"busy"`
 	// Queued are prompts waiting for the turn to end.
 	Queued []QueuedPrompt `json:"queued"`
+	// DraftRev changes when Draft was replaced for the user, as by going
+	// back to a prompt: the page then takes it though the session is open.
+	DraftRev int `json:"draftRev,omitempty"`
+	// Attachments are the images the next prompt takes along.
+	Attachments []Attachment `json:"attachments,omitempty"`
+	// Plan is the session reading and planning only.
+	Plan bool `json:"plan,omitempty"`
+	// Side is the question asked aside (/btw) and its answer.
+	Side *SideView `json:"side,omitempty"`
 	// Suggestion is a follow-up the composer offers.
 	Suggestion string `json:"suggestion,omitempty"`
 	// Commands are the / commands, best first.
@@ -231,6 +240,20 @@ type ComposerView struct {
 	Branches    []string `json:"branches,omitempty"`
 	Worktree    bool     `json:"worktree,omitempty"`
 	CanWorktree bool     `json:"canWorktree,omitempty"`
+}
+
+// Attachment is an image waiting to be sent.
+type Attachment struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// SideView is a question asked aside; Answer and Err are "" until it is
+// answered.
+type SideView struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer,omitempty"`
+	Err      string `json:"err,omitempty"`
 }
 
 // QueuedPrompt is a prompt waiting for the turn to end.

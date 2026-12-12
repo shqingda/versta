@@ -66,7 +66,7 @@ type Entry struct {
 	Role   Role
 	Text   string
 	Images []proto.Image // a user message's
-	Detail string      // a tool call's arguments, summarized
+	Detail string        // a tool call's arguments, summarized
 	// Steps are the tool calls a running task's sub-agent made, as
 	// "name\tdetail"; only while it runs.
 	Steps []string
@@ -166,7 +166,7 @@ type Client struct {
 	// Answering holds approvals whose answer is in flight.
 	Answering map[string]bool
 	Usage     proto.Usage // of the current session's turns this connection saw end
-	Turns     []Turn    // of the current session, oldest first
+	Turns     []Turn      // of the current session, oldest first
 	// LastInput is the input tokens of the turn's latest request this
 	// connection saw: what of the context the session fills.
 	LastInput int
@@ -175,6 +175,9 @@ type Client struct {
 	Workspace Workspace
 
 	// Ephemeral /btw side question state (read-only, never persisted).
+	// Redrafts counts the times Draft was replaced for the user, who may
+	// be looking at the session it belongs to.
+	Redrafts     int
 	SideSession  string
 	SideQuestion string
 	SideAnswer   string
@@ -184,8 +187,10 @@ type Client struct {
 	Suggestion string
 
 	Accounts []proto.Account
-	SignIn   *SignIn
-	Settings *proto.Settings // of new sessions, once read
+	// Providers are what an account can be added from.
+	Providers []proto.Provider
+	SignIn    *SignIn
+	Settings  *proto.Settings // of new sessions, once read
 	// settingsRev counts saves of Settings, so a late answer is not kept.
 	settingsRev int
 	Models      []proto.Model // of the account last asked about
@@ -214,6 +219,7 @@ type Client struct {
 	want                string // session to show on (re)connect
 	modelsReq           string
 	afterSync           func() []proto.Command
+	redraft             string // the Draft once the session is read again
 	decoded             any
 }
 
@@ -351,7 +357,7 @@ func (c *Client) ready(f proto.Frame) []proto.Command {
 	c.Phase, c.Err, c.Instance = Handshaking, "", f.Instance
 	c.Missing = slices.DeleteFunc(proto.AllCapabilities(), func(x proto.Capability) bool { return slices.Contains(f.Capabilities, x) })
 	return []proto.Command{c.read(proto.MethodInitialize, nil, func(json.RawMessage) []proto.Command {
-		cmds := []proto.Command{c.listAccounts(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
+		cmds := []proto.Command{c.listAccounts(), c.listProviders(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
 		return append(cmds, c.checkUnknown()...)
 	})}
 }
@@ -475,6 +481,10 @@ func (c *Client) bind(id string) proto.Command {
 		c.upsertSession(s.Session)
 		c.Queued = s.Queued
 		c.Draft = s.Draft
+		if c.redraft != "" {
+			c.Draft, c.redraft = c.redraft, ""
+			c.Redrafts++
+		}
 		if s.Revision > tailSize {
 			c.cursor, c.trim = s.Revision-tailSize, true
 		}

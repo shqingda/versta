@@ -79,6 +79,12 @@ export interface AppView {
   accent?: string;
 }
 
+/** Attachment is an image waiting to be sent. */
+export interface Attachment {
+  id: string;
+  name: string;
+}
+
 /** AutomationForm is the sheet that makes or edits a scheduled task. */
 export interface AutomationForm {
   id?: string;
@@ -181,6 +187,17 @@ export interface ComposerView {
   busy: boolean;
   /** Queued are prompts waiting for the turn to end. */
   queued: QueuedPrompt[];
+  /**
+   * DraftRev changes when Draft was replaced for the user, as by going
+   * back to a prompt: the page then takes it though the session is open.
+   */
+  draftRev?: number;
+  /** Attachments are the images the next prompt takes along. */
+  attachments?: Attachment[];
+  /** Plan is the session reading and planning only. */
+  plan?: boolean;
+  /** Side is the question asked aside (/btw) and its answer. */
+  side?: SideView;
   /** Suggestion is a follow-up the composer offers. */
   suggestion?: string;
   /** Commands are the / commands, best first. */
@@ -759,6 +776,16 @@ export interface ShortcutGroup {
 }
 
 /**
+ * SideView is a question asked aside; Answer and Err are "" until it is
+ * answered.
+ */
+export interface SideView {
+  question: string;
+  answer?: string;
+  err?: string;
+}
+
+/**
  * SignInView is a sign-in under way and what the user has to do for it:
  * finish it in the browser at URL, or enter Code at CodeURL.
  */
@@ -979,6 +1006,13 @@ export const Versta = {
   /** Archive archives or unarchives the session id. */
   archive: bind<[string, boolean], void>("Versta.Archive", (id: string, archived: boolean) => [id, archived]),
   /**
+   * AttachFiles asks the user for files. Images wait to go with the next
+   * prompt; of the others it returns the paths, for the prompt to mention.
+   */
+  attachFiles: bind<[], string[]>("Versta.AttachFiles", () => []),
+  /** AttachImage attaches an image pasted or dropped into the page, as base64. */
+  attachImage: bind<[string, string], void>("Versta.AttachImage", (name: string, data: string) => [name, data]),
+  /**
    * AutomationForm is the sheet for the scheduled task id, or for a new one
    * when id is empty.
    */
@@ -1017,11 +1051,15 @@ export const Versta = {
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
+  /** Detach takes an attachment back. */
+  detach: bind<[string], void>("Versta.Detach", (id: string) => [id]),
   /**
    * Discard takes a file of the session's folder (absolute) back to its last
    * commit, deleting it if the commit lacks it; "" takes every file.
    */
   discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
+  /** DismissSide puts the answer to a question asked aside away. */
+  dismissSide: bind<[], void>("Versta.DismissSide", () => []),
   /**
    * DownloadPath is where a download named name goes: the chosen folder,
    * numbered when a file has that name. The app's download listener asks it.
@@ -1192,6 +1230,8 @@ export const Versta = {
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /** SetModel, SetEffort and SetMode change the open session's settings. */
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
+  /** SetPlan has the open session read and plan only, or work again. */
+  setPlan: bind<[boolean], void>("Versta.SetPlan", (on: boolean) => [on]),
   /**
    * SetWorktree makes the open session, before its first message, work in
    * a git worktree of its own, or in its folder.
@@ -1230,8 +1270,9 @@ export const Versta = {
    */
   startWith: bind<[string], void>("Versta.StartWith", (id: string) => [id]),
   /**
-   * Steer sends text into the running turn, after its current tool calls, or
-   * queues it when the kernel cannot.
+   * Steer sends text the other way than Submit does while a turn runs: into
+   * the turn, after its current tool calls, or, when the user has Return do
+   * that, queued for the next.
    */
   steer: bind<[string, string], void>("Versta.Steer", (sessionID: string, text: string) => [sessionID, text]),
   /**

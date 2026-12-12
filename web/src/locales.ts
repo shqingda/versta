@@ -416,9 +416,65 @@ export interface Messages {
    */
   composerPlaceholder(): string;
   /**
-   * `排队一条消息，⌘⏎ 立即插入`
+   * `排队一条消息，{key} 立即插入`
    */
-  composerQueuePlaceholder(): string;
+  composerQueuePlaceholder(key: string): string;
+  /**
+   * `排队一条消息`
+   */
+  composerQueueOnlyPlaceholder(): string;
+  /**
+   * `立即插入一条消息，{key} 改为排队`
+   */
+  composerSteerPlaceholder(key: string): string;
+  /**
+   * `按技能「{name}」的说明来做，说明在 {path}。`
+   */
+  followSkill(name: string, path: string): string;
+  /**
+   * `「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）`
+   */
+  notAnImage(name: string): string;
+  /**
+   * `一次最多附 {mb} MB 图片`
+   */
+  attachedTooMuch(mb: string): string;
+  /**
+   * `添加内容`
+   */
+  addToPrompt(): string;
+  /**
+   * `图片或文件…`
+   */
+  attachFiles(): string;
+  /**
+   * `图片随下一条消息发送，其他文件以 @ 引用`
+   */
+  attachFilesNote(): string;
+  /**
+   * `计划模式`
+   */
+  planMode(): string;
+  /**
+   * `只读，先给出计划，不改文件`
+   */
+  planModeNote(): string;
+  /**
+   * `怎么验证：{how}`
+   */
+  planChecks(how: string): string;
+  /**
+   * `退出计划模式`
+   */
+  planModeOff(): string;
+  /**
+   * `去掉 {name}`
+   */
+  detach(name: string): string;
+  /**
+   * `正在想…`
+   */
+  sideThinking(): string;
   /**
    * `或者用自己的话回答…`
    */
@@ -3792,7 +3848,21 @@ const catalog = createCatalog<Messages>({
     "effortHigh": [],
     "effortXhigh": [],
     "composerPlaceholder": [],
-    "composerQueuePlaceholder": [],
+    "composerQueuePlaceholder": ["key"],
+    "composerQueueOnlyPlaceholder": [],
+    "composerSteerPlaceholder": ["key"],
+    "followSkill": ["name", "path"],
+    "notAnImage": ["name"],
+    "attachedTooMuch": ["mb"],
+    "addToPrompt": [],
+    "attachFiles": [],
+    "attachFilesNote": [],
+    "planMode": [],
+    "planModeNote": [],
+    "planChecks": ["how"],
+    "planModeOff": [],
+    "detach": ["name"],
+    "sideThinking": [],
     "composerAnswerPlaceholder": [],
     "noImageSupport": [],
     "local": [],
@@ -4714,7 +4784,21 @@ const catalog = createCatalog<Messages>({
       "effortHigh": "高",
       "effortXhigh": "极高",
       "composerPlaceholder": "描述任务，@ 引用文件，/ 运行命令",
-      "composerQueuePlaceholder": "排队一条消息，⌘⏎ 立即插入",
+      "composerQueuePlaceholder": "排队一条消息，{key} 立即插入",
+      "composerQueueOnlyPlaceholder": "排队一条消息",
+      "composerSteerPlaceholder": "立即插入一条消息，{key} 改为排队",
+      "followSkill": "按技能「{name}」的说明来做，说明在 {path}。",
+      "notAnImage": "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）",
+      "attachedTooMuch": "一次最多附 {mb} MB 图片",
+      "addToPrompt": "添加内容",
+      "attachFiles": "图片或文件…",
+      "attachFilesNote": "图片随下一条消息发送，其他文件以 @ 引用",
+      "planMode": "计划模式",
+      "planModeNote": "只读，先给出计划，不改文件",
+      "planChecks": "怎么验证：{how}",
+      "planModeOff": "退出计划模式",
+      "detach": "去掉 {name}",
+      "sideThinking": "正在想…",
       "composerAnswerPlaceholder": "或者用自己的话回答…",
       "noImageSupport": "当前模型看不了图片，换一个再发",
       "local": "本机",
@@ -5635,7 +5719,21 @@ const catalog = createCatalog<Messages>({
       "effortHigh": "High",
       "effortXhigh": "Extra High",
       "composerPlaceholder": "Describe a task, @ to mention a file, / to run a command",
-      "composerQueuePlaceholder": "Running: ⏎ queues, ⌘⏎ steers",
+      "composerQueuePlaceholder": "Queue a message; {key} steers",
+      "composerQueueOnlyPlaceholder": "Queue a message",
+      "composerSteerPlaceholder": "Steer the running turn; {key} queues",
+      "followSkill": "Follow the instructions of the skill “{name}”, in {path}.",
+      "notAnImage": "“{name}” is not an image that can be sent (PNG, JPEG, GIF or WebP)",
+      "attachedTooMuch": "At most {mb} MB of images at a time",
+      "addToPrompt": "Add",
+      "attachFiles": "Images or files…",
+      "attachFilesNote": "Images go with the next message; other files are mentioned with @",
+      "planMode": "Plan mode",
+      "planModeNote": "Read only: proposes a plan, changes no files",
+      "planChecks": "How to check: {how}",
+      "planModeOff": "Leave plan mode",
+      "detach": "Remove {name}",
+      "sideThinking": "Thinking…",
       "composerAnswerPlaceholder": "Answer the question above and press Return",
       "noImageSupport": "This model can’t read images. Choose another to send them.",
       "local": "This Mac",

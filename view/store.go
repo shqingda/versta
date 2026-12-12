@@ -16,6 +16,8 @@ import (
 type Host interface {
 	// ChooseFolder asks the user for a folder, "" when they canceled.
 	ChooseFolder(ctx context.Context) (string, error)
+	// ChooseFiles asks the user for files, none when they canceled.
+	ChooseFiles(ctx context.Context) ([]string, error)
 	// OpenSettings shows the settings window, or brings it forward;
 	// closed is called when the user shuts it.
 	OpenSettings(closed func())
@@ -40,14 +42,14 @@ type Store struct {
 	host Host
 	emit func(Patch)
 
-	jobs  chan func()
-	out   chan []proto.Command
+	jobs      chan func()
+	out       chan []proto.Command
 	outClosed chan struct{}
-	diff  *differ
-	view  View
-	dirty bool
-	err   string // of the user's last action
-	now   func() time.Time
+	diff      *differ
+	view      View
+	dirty     bool
+	err       string // of the user's last action
+	now       func() time.Time
 
 	// filter is the project folder the sidebar shows, "" for all;
 	// showArchived lists archived sessions too.
@@ -59,6 +61,9 @@ type Store struct {
 	pal   palette
 	page  string
 	prefs prefs
+	// attached are the images the next prompt takes along, by session.
+	attached    map[string][]attachment
+	attachments int // made so far
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool

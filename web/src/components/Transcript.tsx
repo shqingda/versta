@@ -4,7 +4,7 @@ import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type Item, type ToolCall } from "../mygo";
 import { useView } from "../hooks";
-import { toHTML } from "../markdown";
+import { Reply } from "./Reply";
 import { act } from "../actions";
 
 /** Sessions with more top-level items than this render only the visible window. */
@@ -272,28 +272,6 @@ function UserMessage({ item }: { item: Item }) {
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/** Reply is the model's text; it streams in without motion. */
-function Reply({ text, streaming }: { text: string; streaming: boolean }) {
-  const html = useMemo(() => toHTML(text), [text]);
-  return (
-    <div
-      className="a m-in"
-      onClick={(e) => {
-        const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[href]");
-        if (!link) return;
-        const href = link.getAttribute("href");
-        if (href && /^https?:\/\//i.test(href)) {
-          e.preventDefault();
-          act(Versta.openLink(href));
-        }
-      }}
-    >
-      <div dangerouslySetInnerHTML={{ __html: html }} />
-      {streaming && <span className="caret" />}
     </div>
   );
 }
