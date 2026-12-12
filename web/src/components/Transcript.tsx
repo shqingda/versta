@@ -1,11 +1,57 @@
-import { Code } from "./Code";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Diff } from "./Code";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type FileDiff, type Item, type ToolCall } from "../mygo";
+import { Versta, type Item, type ToolCall } from "../mygo";
 import { useView } from "../hooks";
 import { toHTML } from "../markdown";
 import { act } from "../actions";
+
+/** Sessions with more top-level items than this render only the visible window. */
+export const VIRTUALIZE_THRESHOLD = 80;
+const ESTIMATE_PX = 88;
+const OVERSCAN = 10;
+
+/**
+ * computeWindow returns the [start, end) slice of ids to mount for a viewport
+ * [scrollTop, scrollTop + viewportHeight] along with top and bottom spacer heights.
+ */
+export function computeWindow(
+  ids: string[],
+  heights: Map<string, number>,
+  scrollTop: number,
+  viewportHeight: number,
+): { start: number; end: number; topPad: number; bottomPad: number } {
+  const n = ids.length;
+  if (n <= VIRTUALIZE_THRESHOLD) {
+    return { start: 0, end: n, topPad: 0, bottomPad: 0 };
+  }
+  const vh = viewportHeight > 0 ? viewportHeight : 800;
+  let y = 0;
+  let start = 0;
+  while (start < n) {
+    const h = heights.get(ids[start]!) ?? ESTIMATE_PX;
+    if (y + h >= scrollTop) break;
+    y += h;
+    start++;
+  }
+  const visStart = Math.max(0, start - OVERSCAN);
+  let topPad = 0;
+  for (let i = 0; i < visStart; i++) topPad += heights.get(ids[i]!) ?? ESTIMATE_PX;
+
+  let end = start;
+  let bottomY = y;
+  const limit = scrollTop + vh;
+  while (end < n && bottomY < limit) {
+    bottomY += heights.get(ids[end]!) ?? ESTIMATE_PX;
+    end++;
+  }
+  const visEnd = Math.min(n, end + OVERSCAN);
+  let bottomPad = 0;
+  for (let i = visEnd; i < n; i++) bottomPad += heights.get(ids[i]!) ?? ESTIMATE_PX;
+
+  return { start: visStart, end: visEnd, topPad, bottomPad };
+}
 
 /**
  * Transcript shows the open session's items in the order Go gives them.
@@ -31,13 +77,42 @@ export function Transcript() {
     return { kids, top };
   }, [order, items]);
 
+  const currentId = useView((s) => s.current?.id);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  const heights = useRef(new Map<string, number>());
+  const [viewport, setViewport] = useState({ top: 0, height: 800 });
+
+  useEffect(() => {
+    heights.current.clear();
+    stick.current = true;
+    setViewport((prev) => (prev.top === 0 ? prev : { ...prev, top: 0 }));
+  }, [currentId]);
+
+  const virtualized = tree.top.length > VIRTUALIZE_THRESHOLD;
+  const win = useMemo(() => {
+    if (!virtualized) return { start: 0, end: tree.top.length, topPad: 0, bottomPad: 0 };
+    // When sticking to the bottom before first scroll measurement, anchor at the end.
+    const totalEst = tree.top.reduce((acc, id) => acc + (heights.current.get(id) ?? ESTIMATE_PX), 0);
+    const effectiveTop = stick.current ? Math.max(0, totalEst - viewport.height) : viewport.top;
+    return computeWindow(tree.top, heights.current, effectiveTop, viewport.height);
+  }, [tree.top, virtualized, viewport.top, viewport.height]);
+
+  const measure = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (!el) return;
+    const h = el.offsetHeight;
+    if (h > 0 && heights.current.get(id) !== h) {
+      heights.current.set(id, h);
+    }
+  }, []);
+
   // Keep to the bottom while the user is there, as new text arrives.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   });
+
+  const visible = tree.top.slice(win.start, win.end);
 
   return (
     <div
@@ -46,12 +121,27 @@ export function Transcript() {
       onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        if (virtualized) {
+          setViewport((prev) =>
+            Math.abs(prev.top - el.scrollTop) > 40 || prev.height !== el.clientHeight
+              ? { top: el.scrollTop, height: el.clientHeight || 800 }
+              : prev,
+          );
+        }
       }}
     >
       <div className="col">
-        {tree.top.map((id) => (
-          <Node key={id} id={id} kids={tree.kids} />
-        ))}
+        {win.topPad > 0 && <div style={{ height: win.topPad }} aria-hidden />}
+        {visible.map((id) =>
+          virtualized ? (
+            <div key={id} ref={(el) => measure(id, el)}>
+              <Node id={id} kids={tree.kids} />
+            </div>
+          ) : (
+            <Node key={id} id={id} kids={tree.kids} />
+          ),
+        )}
+        {win.bottomPad > 0 && <div style={{ height: win.bottomPad }} aria-hidden />}
       </div>
     </div>
   );
@@ -65,23 +155,31 @@ function Node({ id, kids }: { id: string; kids: Map<string, string[]> }) {
 }
 
 function Fold({ item, kids }: { item: Item; kids: Map<string, string[]> }) {
-  // A turn's work and a run of browsing steps start folded.
+  // A turn's work and a run of browsing steps start folded; do not mount
+  // closed children until the user opens the fold.
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const toggle = () => {
+    if (!mounted) setMounted(true);
+    setOpen((v) => !v);
+  };
   const children = kids.get(item.id) ?? [];
   return (
     <div className="m-in">
-      <button className={`disc ${open ? "" : "shut"}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`disc ${open ? "" : "shut"}`} onClick={toggle} aria-expanded={open}>
         <ChevronDown />
         {item.text}
         {item.detail && <span> · {item.detail}</span>}
       </button>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
-          <div className="log">
-            {children.map((id) => (
-              <Node key={id} id={id} kids={kids} />
-            ))}
-          </div>
+          {mounted && (
+            <div className="log">
+              {children.map((id) => (
+                <Node key={id} id={id} kids={kids} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -159,9 +257,7 @@ function Thought({ item }: { item: Item }) {
         {item.streaming ? t.thinkingNow() : item.detail ? t.thoughtFor(item.detail) : t.thinking()}
       </button>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
-        <div>
-          <div className="thought">{item.text}</div>
-        </div>
+        <div>{open && <div className="thought">{item.text}</div>}</div>
       </div>
     </div>
   );
@@ -169,12 +265,18 @@ function Thought({ item }: { item: Item }) {
 
 function Tool({ tool }: { tool: ToolCall }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const live = tool.status === "in_progress" || tool.status === "pending";
   const body = tool.content ?? [];
   const tone = tool.resultTone === "ok" ? "ok" : tool.resultTone === "bad" ? "bad" : "";
+  const toggle = () => {
+    if (!body.length) return;
+    if (!mounted) setMounted(true);
+    setOpen((v) => !v);
+  };
   return (
     <div className="m-in">
-      <button className={`lrow ${live ? "live" : ""}`} onClick={() => body.length && setOpen(!open)} aria-expanded={body.length ? open : undefined}>
+      <button className={`lrow ${live ? "live" : ""}`} onClick={toggle} aria-expanded={body.length ? open : undefined}>
         {live && <span className="spin" />}
         <span className="v">{tool.title}</span>
         {tool.target && <span className="o ell">{tool.target}</span>}
@@ -190,15 +292,16 @@ function Tool({ tool }: { tool: ToolCall }) {
       {body.length > 0 && (
         <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
           <div>
-            {body.map((c, i) =>
-              c.type === "diff" && c.diff ? (
-                <Diff key={i} diff={c.diff} />
-              ) : (
-                <div key={i} className="out">
-                  <pre>{c.text}</pre>
-                </div>
-              ),
-            )}
+            {mounted &&
+              body.map((c, i) =>
+                c.type === "diff" && c.diff ? (
+                  <Diff key={i} diff={c.diff} />
+                ) : (
+                  <div key={i} className="out">
+                    <pre>{c.text}</pre>
+                  </div>
+                ),
+              )}
           </div>
         </div>
       )}
@@ -216,30 +319,6 @@ function result(tool: ToolCall) {
     );
   }
   return tool.result ?? "";
-}
-
-/** Diff shows a file's hunks as Go cut them. */
-export function Diff({ diff }: { diff: FileDiff }) {
-  return (
-    <div className="out diff">
-      {diff.note && <div className="hh">{diff.note}</div>}
-      {diff.hunks.map((h, i) => (
-        <div key={i}>
-          <div className="hh">{h.header}</div>
-          {h.lines.map((l, j) => (
-            <div key={j} className={`dl ${l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : ""}`}>
-              <span className="n">{l.kind === "add" ? l.new : l.old}</span>
-              <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>
-                {l.kind === "add" ? "+" : l.kind === "del" ? "-" : " "}
-              </span>
-              <Code text={l.text} toks={l.toks} />
-            </div>
-          ))}
-        </div>
-      ))}
-      {(diff.truncated ?? 0) > 0 && <div className="hh">… {diff.truncated}</div>}
-    </div>
-  );
 }
 
 /** TurnActions sits under the last reply: copy it, retry the turn, and when it ended. */

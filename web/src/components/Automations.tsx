@@ -3,10 +3,9 @@ import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
-import { useView } from "../hooks";
+import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
-import { useDismiss } from "./Inspector";
 import { Select, Toggle } from "./Controls";
 
 /**

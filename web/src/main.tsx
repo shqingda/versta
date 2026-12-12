@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/tokens.gen.css";
 import "./styles/base.css";
@@ -8,17 +8,18 @@ import "./styles/panels.css";
 import "./styles/forms.css";
 import "./styles/motion.css";
 import "./styles/glass.css";
-import { App } from "./App";
-import { Settings } from "./components/Settings";
 import { useWindowPrefs } from "./prefs";
 import { start } from "./store";
+
+const App = lazy(() => import("./App").then((m) => ({ default: m.App })));
+const Settings = lazy(() => import("./components/Settings").then((m) => ({ default: m.Settings })));
 
 // The settings window loads the same page with ?window=settings.
 const settings = new URLSearchParams(location.search).get("window") === "settings";
 
 function Root() {
   useWindowPrefs();
-  return settings ? <Settings /> : <App />;
+  return <Suspense fallback={null}>{settings ? <Settings /> : <App />}</Suspense>;
 }
 
 start();

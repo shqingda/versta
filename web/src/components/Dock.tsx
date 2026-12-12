@@ -2,12 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ArrowUp, Check, Folder, GitBranch, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type SlashCommand } from "../mygo";
-import { useView } from "../hooks";
+import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
 import { AnswerCard } from "./AnswerCard";
 import { SlashMenu, matching, slashQuery } from "./SlashMenu";
-import { useDismiss } from "./Inspector";
 
 /**
  * Dock is what sits at the bottom of every session page: the answer card,

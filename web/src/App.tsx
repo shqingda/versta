@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
@@ -6,13 +6,21 @@ import { Versta } from "./mygo";
 import { useView } from "./hooks";
 import { act } from "./actions";
 import { Sidebar } from "./components/Sidebar";
-import { Transcript } from "./components/Transcript";
 import { Dock } from "./components/Dock";
-import { Inspector } from "./components/Inspector";
-import { Automations } from "./components/Automations";
-import { Palette } from "./components/Palette";
 import { SessionMenu } from "./components/SessionMenu";
 import { getState } from "./store";
+
+const Transcript = lazy(() => import("./components/Transcript").then((m) => ({ default: m.Transcript })));
+const Inspector = lazy(() => import("./components/Inspector").then((m) => ({ default: m.Inspector })));
+const Automations = lazy(() => import("./components/Automations").then((m) => ({ default: m.Automations })));
+const Palette = lazy(() => import("./components/Palette").then((m) => ({ default: m.Palette })));
+
+/** Stays true once flag has been true, so lazy panels keep exit animations. */
+function useEver(flag: boolean | undefined): boolean {
+  const [seen, setSeen] = useState(!!flag);
+  if (flag && !seen) setSeen(true);
+  return seen;
+}
 
 /**
  * App is the window: the sidebar, and the open session (or the page that
@@ -53,16 +61,33 @@ export function App() {
     };
   }, []);
   const inspector = useView((s) => !!s.inspector);
+  const palette = useView((s) => !!s.palette);
   const page = useView((s) => s.app?.page ?? "");
+  const loadInspector = useEver(inspector);
+  const loadPalette = useEver(palette);
 
   return (
     <div className={`win ${sidebar ? "" : "nosb"}`}>
       <Sidebar open={sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
-        {page === "automations" ? <Automations sidebar={sidebar} onToggle={toggle} /> : <Session sidebar={sidebar} onToggle={toggle} />}
+        {page === "automations" ? (
+          <Suspense fallback={null}>
+            <Automations sidebar={sidebar} onToggle={toggle} />
+          </Suspense>
+        ) : (
+          <Session sidebar={sidebar} onToggle={toggle} />
+        )}
       </section>
-      <Inspector />
-      <Palette />
+      {loadInspector && (
+        <Suspense fallback={null}>
+          <Inspector />
+        </Suspense>
+      )}
+      {loadPalette && (
+        <Suspense fallback={null}>
+          <Palette />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -118,7 +143,9 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
   }
   return (
     <>
-      <Transcript />
+      <Suspense fallback={null}>
+        <Transcript />
+      </Suspense>
       <div className="edge" />
       <Toolbar sidebar={sidebar} onToggle={onToggle} title={current.title} />
       <Dock />

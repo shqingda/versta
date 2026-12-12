@@ -5,7 +5,7 @@ import { Versta, type PermissionRequest } from "../mygo";
 import { useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
-import { Diff } from "./Transcript";
+import { Diff } from "./Code";
 
 /** emptyComposer is the user not writing: number keys then answer the card. */
 function freeKeys(e: KeyboardEvent): boolean {

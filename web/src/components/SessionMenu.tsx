@@ -4,8 +4,7 @@ import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
 import { usePresence } from "../motion";
 import { act } from "../actions";
-import { useCan } from "../hooks";
-import { useDismiss } from "./Inspector";
+import { useCan, useDismiss } from "../hooks";
 
 /**
  * SessionMenu is the toolbar's ⋯: what can be done to the open session,

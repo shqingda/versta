@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
-import { useView } from "../hooks";
+import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
 
@@ -333,23 +333,6 @@ function Discard({ open, path, onClose }: { open: boolean; path: string; onClose
 }
 
 /** useDismiss shuts a menu on a press elsewhere or esc. */
-export function useDismiss(open: boolean, close: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        close();
-      }
-    };
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", key, true);
-    return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", key, true);
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-}
 
 /** FilesTab is the session's folder as a tree, and the file picked in it. */
 function FilesTab() {
