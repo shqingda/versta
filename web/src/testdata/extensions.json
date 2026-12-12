@@ -1,0 +1,640 @@
+{
+ "rev": 9,
+ "app": {
+  "connection": "ready",
+  "cwd": "/Users/you/Downloads",
+  "project": "002",
+  "waiting": 0
+ },
+ "current": {
+  "id": "d048269376e794049bc6dca4",
+  "title": "新会话",
+  "project": "002",
+  "cwd": "/Users/you/Downloads",
+  "state": "idle",
+  "subtitle": "002",
+  "model": "script",
+  "mode": "ask",
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "start": {
+   "starts": [
+    {
+     "id": "agents",
+     "title": "写一份项目说明",
+     "detail": "还没有 AGENTS.md，生成一份给以后的会话用"
+    }
+   ]
+  },
+  "context": 0,
+  "editor": "用 VS Code 打开"
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "d048269376e794049bc6dca4",
+  "placeholder": "描述任务，@ 引用文件，/ 运行命令",
+  "canSend": true,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   }
+  ],
+  "fresh": true,
+  "project": "002"
+ },
+ "sessions": [
+  {
+   "id": "d048269376e794049bc6dca4",
+   "title": "新会话",
+   "project": "002",
+   "cwd": "/Users/you/Downloads",
+   "state": "idle",
+   "group": "recent",
+   "selected": true,
+   "ago": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "002",
+   "cwd": "/Users/you/Downloads",
+   "sessions": 1
+  }
+ ],
+ "items": [],
+ "permissions": [],
+ "inspector": null,
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": {
+  "accounts": [],
+  "providers": [
+   {
+    "id": "openai",
+    "name": "OpenAI",
+    "logins": [
+     {
+      "id": "chatgpt",
+      "name": "用 ChatGPT 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://platform.openai.com/api-keys"
+   },
+   {
+    "id": "codex",
+    "name": "ChatGPT (Codex)",
+    "logins": [
+     {
+      "id": "codex",
+      "name": "用 ChatGPT (Codex) 登录"
+     }
+    ],
+    "device": true
+   },
+   {
+    "id": "copilot",
+    "name": "GitHub Copilot",
+    "logins": [
+     {
+      "id": "copilot",
+      "name": "用 GitHub Copilot 登录"
+     }
+    ]
+   },
+   {
+    "id": "xai",
+    "name": "xAI",
+    "logins": [
+     {
+      "id": "xai",
+      "name": "用 SuperGrok or X Premium 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://console.x.ai"
+   },
+   {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "logins": [
+     {
+      "id": "openrouter",
+      "name": "用 OpenRouter 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://openrouter.ai/keys"
+   },
+   {
+    "id": "kimi-coding",
+    "name": "Kimi For Coding",
+    "logins": [
+     {
+      "id": "kimi",
+      "name": "用 Kimi Code 登录"
+     }
+    ],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.anthropic.com/settings/keys"
+   },
+   {
+    "id": "google",
+    "name": "Google Gemini",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://aistudio.google.com/apikey"
+   },
+   {
+    "id": "opencode",
+    "name": "OpenCode Zen",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://opencode.ai/auth"
+   },
+   {
+    "id": "vercel-ai-gateway",
+    "name": "Vercel AI Gateway",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://vercel.com/ai-gateway"
+   },
+   {
+    "id": "fireworks",
+    "name": "Fireworks",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://fireworks.ai/account/api-keys"
+   },
+   {
+    "id": "groq",
+    "name": "Groq",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://console.groq.com/keys"
+   },
+   {
+    "id": "cerebras",
+    "name": "Cerebras",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://cloud.cerebras.ai/"
+   },
+   {
+    "id": "together",
+    "name": "Together",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://api.together.xyz/settings/api-keys"
+   },
+   {
+    "id": "baseten",
+    "name": "Baseten",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://app.baseten.co/settings/api_keys"
+   },
+   {
+    "id": "huggingface",
+    "name": "Hugging Face",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://huggingface.co/settings/tokens"
+   },
+   {
+    "id": "nvidia",
+    "name": "NVIDIA",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://build.nvidia.com/explore/discover"
+   },
+   {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.deepseek.com/api_keys"
+   },
+   {
+    "id": "kimi-coding-global",
+    "name": "Kimi For Coding Global",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://www.kimi.com/code/console"
+   },
+   {
+    "id": "moonshotai",
+    "name": "Moonshot AI (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.ai/console/api-keys"
+   },
+   {
+    "id": "moonshotai-cn",
+    "name": "Moonshot AI CN (Kimi)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.moonshot.cn/console/api-keys"
+   },
+   {
+    "id": "zai",
+    "name": "Z.AI (GLM Coding)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-api",
+    "name": "Z.AI Pay-as-you-go",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://z.ai/manage-apikey/apikey-list"
+   },
+   {
+    "id": "zai-coding-cn",
+    "name": "Z.AI Coding CN (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "zhipuai",
+    "name": "Zhipu AI (GLM)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"
+   },
+   {
+    "id": "qwen",
+    "name": "Qwen (Alibaba Cloud)",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/?tab=playground#/api-key"
+   },
+   {
+    "id": "qwen-token-plan",
+    "name": "Qwen Token Plan",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-cn",
+    "name": "Qwen Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual",
+    "name": "Qwen Token Plan Individual",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://modelstudio.console.alibabacloud.com/"
+   },
+   {
+    "id": "qwen-token-plan-individual-cn",
+    "name": "Qwen Token Plan Individual CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://bailian.console.aliyun.com/"
+   },
+   {
+    "id": "minimax",
+    "name": "MiniMax",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimax.io/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "minimax-cn",
+    "name": "MiniMax CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+   },
+   {
+    "id": "xiaomi",
+    "name": "Xiaomi MiMo",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-cn",
+    "name": "Xiaomi Token Plan CN",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-sgp",
+    "name": "Xiaomi Token Plan SGP",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "xiaomi-token-plan-ams",
+    "name": "Xiaomi Token Plan AMS",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://platform.xiaomimimo.com/"
+   },
+   {
+    "id": "ant-ling",
+    "name": "Ant Ling",
+    "logins": [],
+    "key": true,
+    "keyUrl": "https://ling.tbox.cn/"
+   }
+  ],
+  "account": "",
+  "model": "",
+  "models": [],
+  "effort": "",
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "sub": "",
+  "light": "",
+  "roles": [
+   {
+    "id": "",
+    "name": "与默认模型相同"
+   }
+  ],
+  "fallback": false,
+  "canFallback": false,
+  "fallbackNote": "添加其他账号后才能切换。",
+  "enterSteers": false,
+  "suggestions": true,
+  "notifyWhen": "",
+  "notifyWait": true,
+  "notifyDone": true,
+  "notifyFail": true,
+  "badge": true,
+  "preventSleep": false,
+  "computerUse": false,
+  "theme": "",
+  "textSize": "",
+  "reduceMotion": false,
+  "reduceTransparency": false,
+  "glass": "",
+  "accent": "",
+  "accents": [
+   "",
+   "violet",
+   "rose",
+   "amber",
+   "green",
+   "graphite"
+  ],
+  "mode": "auto",
+  "rules": [],
+  "shortcuts": [
+   {
+    "title": "App",
+    "items": [
+     {
+      "name": "新会话",
+      "keys": "⌘N"
+     },
+     {
+      "name": "搜索",
+      "keys": "⌘K"
+     },
+     {
+      "name": "显示或隐藏边栏",
+      "keys": "⌘B"
+     },
+     {
+      "name": "切换审阅面板",
+      "keys": "⌥⌘I"
+     },
+     {
+      "name": "设置",
+      "keys": "⌘,"
+     }
+    ]
+   },
+   {
+    "title": "输入框",
+    "items": [
+     {
+      "name": "发送；运行中排队",
+      "keys": "↩"
+     },
+     {
+      "name": "换行",
+      "keys": "⇧↩"
+     },
+     {
+      "name": "立即插入正在运行的一轮",
+      "keys": "⌘↩"
+     },
+     {
+      "name": "停止",
+      "keys": "esc"
+     },
+     {
+      "name": "采用输入建议",
+      "keys": "⇥"
+     },
+     {
+      "name": "命令菜单",
+      "keys": "/"
+     }
+    ]
+   },
+   {
+    "title": "允许和回答",
+    "items": [
+     {
+      "name": "选第几项",
+      "keys": "1 – 9"
+     },
+     {
+      "name": "拒绝或跳过",
+      "keys": "esc"
+     }
+    ]
+   }
+  ],
+  "downloads": "/work/calc/Downloads",
+  "tabs": 0,
+  "canClear": false,
+  "agents": [
+   {
+    "name": "build",
+    "description": "Default primary agent with full tool access for building and editing.",
+    "kind": "主代理",
+    "scope": "内置"
+   },
+   {
+    "name": "plan",
+    "description": "Read-only primary agent for architecture analysis and planning.",
+    "kind": "主代理",
+    "scope": "内置"
+   },
+   {
+    "name": "general",
+    "description": "General-purpose subagent for multi-step research and isolated implementation tasks.",
+    "kind": "子代理",
+    "scope": "内置"
+   },
+   {
+    "name": "explore",
+    "description": "Fast read-only subagent for searching codebases and answering questions.",
+    "kind": "子代理",
+    "scope": "内置"
+   }
+  ],
+  "hooks": [],
+  "hookEvents": [
+   {
+    "id": "PreToolUse",
+    "name": "PreToolUse"
+   },
+   {
+    "id": "PostToolUse",
+    "name": "PostToolUse"
+   },
+   {
+    "id": "Stop",
+    "name": "Stop"
+   }
+  ],
+  "plugins": [
+   {
+    "name": "tidy",
+    "version": "1.0.0",
+    "description": "Keeps things tidy",
+    "scope": "项目",
+    "enabled": true
+   }
+  ],
+  "mcp": [
+   {
+    "name": "echo",
+    "scope": "项目",
+    "target": "cat -u",
+    "status": "连接失败：calling \"initialize\": method not found: \"initialize\"",
+    "tone": "bad",
+    "project": true
+   }
+  ],
+  "skills": []
+ }
+}

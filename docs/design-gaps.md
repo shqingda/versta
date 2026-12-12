@@ -106,8 +106,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       sheet gives the sign-in up. Checked with a fake sign-in only, never a
       real account.
 - [ ] Accounts: effort as a 低/中/高 segmented control (a pop-up now).
-- [ ] Extensions: Agents, Hooks and 插件 tabs and the + button; MCP rows have
-      no status dot or 登录 / 重试 yet.
+- [x] Extensions: Agents (read-only), Hooks (add, edit, remove the ones the
+      user wrote) and 插件 (install from a folder or git, turn off, remove)
+      tabs; the + button adds an MCP server, a hook or a plugin. MCP rows
+      show a status dot.
+- [ ] MCP rows have no 登录 / 重试 yet: the kernel has no call that signs in
+      to a server or reconnects one.
 - [x] 快捷键: the keys the app answers, by part (App, composer, approvals),
       read-only for now.
 - [x] 浏览器: where downloads go (the main window's downloads follow it),
@@ -130,7 +134,5 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 Compared: every design screen (session, collapsed, approve, question,
 filter, slash, more, palette, new, empty, auto, auto-new, all five settings
 panes). Fixed: everything marked [x] above. Still to do, in this order:
-Agents, Hooks and 插件
-under Extensions (the client has ReadHooks/SaveHooks and the plugin calls;
-no view yet); the inspector's 文件, 终端 and 浏览器 tabs; then the [ ] items
+the inspector's 文件, 终端 and 浏览器 tabs; then the [ ] items
 above.

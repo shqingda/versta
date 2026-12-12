@@ -582,3 +582,31 @@ func (v *Versta) ClearBrowsing() error {
 	}
 	return v.s.act(func() ([]proto.Command, error) { return v.s.saveBrowsing(nil, true) })
 }
+
+// AddMCP adds an MCP server: target is an http(s) address, or a command
+// and its arguments.
+func (v *Versta) AddMCP(name, target string, project bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.addMCP(name, target, project) })
+}
+
+// SaveHook adds a hook (id "") or changes the one id names; an empty
+// command removes it.
+func (v *Versta) SaveHook(id, event, matcher, command string, project bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.saveHook(id, event, matcher, command, project) })
+}
+
+// InstallPlugin installs a plugin from source: a folder, a git address or
+// a GitHub owner/name.
+func (v *Versta) InstallPlugin(source string, project bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.InstallPlugin(strings.TrimSpace(source), project) })
+}
+
+// TogglePlugin turns a plugin on or off.
+func (v *Versta) TogglePlugin(name string, enabled bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TogglePlugin(name, enabled) })
+}
+
+// RemovePlugin uninstalls a plugin.
+func (v *Versta) RemovePlugin(name string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RemovePlugin(name) })
+}

@@ -14,6 +14,21 @@ export interface AccountRow {
   active?: boolean;
 }
 
+/**
+ * AgentRow is an agent: one that leads a session, or a subagent that takes
+ * tasks and @name in a message.
+ */
+export interface AgentRow {
+  name: string;
+  description?: string;
+  /** Kind is "主代理", "子代理" or both; Scope where it comes from. */
+  kind: string;
+  scope: string;
+  model?: string;
+  /** Source is the file that defines it, "" for a built-in one. */
+  source?: string;
+}
+
 /** AppView is the state of the app as a whole. */
 export interface AppView {
   connection: Connection;
@@ -219,6 +234,20 @@ export interface FileDiff {
   truncated?: number;
 }
 
+/**
+ * HookRow is a command run on an agent's event. ID names it for SaveHook
+ * and RemoveHook; only Editable ones have one.
+ */
+export interface HookRow {
+  id?: string;
+  event: string;
+  matcher?: string;
+  command: string;
+  scope: string;
+  project?: boolean;
+  editable?: boolean;
+}
+
 /** Hunk is a run of changed lines with context. */
 export interface Hunk {
   header: string;
@@ -393,6 +422,16 @@ export interface PermissionRequest {
   answering?: boolean;
 }
 
+/** PluginRow is an installed plugin; Detail is what it bundles. */
+export interface PluginRow {
+  name: string;
+  version?: string;
+  description?: string;
+  detail?: string;
+  scope: string;
+  enabled: boolean;
+}
+
 /** ProjectRow is a project of the sidebar's filter. */
 export interface ProjectRow {
   name: string;
@@ -561,6 +600,16 @@ export interface SettingsView {
   downloads: string;
   tabs: number;
   canClear: boolean;
+  /**
+   * Agents, Hooks and Plugins are the Extensions tabs beside MCP and
+   * Skills; HookEvents are what a hook can run on.
+   */
+  agents: AgentRow[];
+  hooks: HookRow[];
+  hookEvents: Option[];
+  hooksError?: string;
+  plugins: PluginRow[];
+  pluginsError?: string;
   mcp: MCPRow[];
   mcpError?: string;
   skills: SkillRow[];
@@ -751,6 +800,11 @@ export interface View {
  */
 export const Versta = {
   /**
+   * AddMCP adds an MCP server: target is an http(s) address, or a command
+   * and its arguments.
+   */
+  addMCP: bind<[string, string, boolean], void>("Versta.AddMCP", (name: string, target: string, project: boolean) => [name, target, project]),
+  /**
    * AnswerQuestion answers the question requestID with the choice optionID,
    * or with text when optionID is empty; both empty skip the question.
    */
@@ -802,6 +856,11 @@ export const Versta = {
   filterProject: bind<[string], void>("Versta.FilterProject", (cwd: string) => [cwd]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
+  /**
+   * InstallPlugin installs a plugin from source: a folder, a git address or
+   * a GitHub owner/name.
+   */
+  installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
   /** LoadOlder loads the open session's earlier messages. */
   loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
   /**
@@ -848,6 +907,8 @@ export const Versta = {
   push: bind<[], void>("Versta.Push", () => []),
   /** RemoveMCP removes the MCP server name, the project's or the user's. */
   removeMCP: bind<[string, boolean], void>("Versta.RemoveMCP", (name: string, project: boolean) => [name, project]),
+  /** RemovePlugin uninstalls a plugin. */
+  removePlugin: bind<[string], void>("Versta.RemovePlugin", (name: string) => [name]),
   /** Rename gives the session id a title. */
   rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
   /**
@@ -890,6 +951,11 @@ export const Versta = {
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
   /** SaveAutomation makes the scheduled task of the sheet, or changes it. */
   saveAutomation: bind<[AutomationForm], void>("Versta.SaveAutomation", (f: AutomationForm) => [f]),
+  /**
+   * SaveHook adds a hook (id "") or changes the one id names; an empty
+   * command removes it.
+   */
+  saveHook: bind<[string, string, string, string, boolean], void>("Versta.SaveHook", (id: string, event: string, matcher: string, command: string, project: boolean) => [id, event, matcher, command, project]),
   /**
    * SearchPalette shows what matches query in ⌘K: sessions and commands by
    * name, and messages by content.
@@ -948,6 +1014,8 @@ export const Versta = {
    * queued while a turn runs.
    */
   submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  /** TogglePlugin turns a plugin on or off. */
+  togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),
   /** ToggleSkill turns the skill name on or off. */
   toggleSkill: bind<[string, boolean], void>("Versta.ToggleSkill", (name: string, enabled: boolean) => [name, enabled]),
   /** TrustMCP lets the project's MCP server name run, or stops it. */

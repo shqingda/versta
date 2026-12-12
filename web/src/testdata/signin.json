@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "eb425ecd182cbf65c5a3e8e8",
+  "id": "c930fc020c26ac9c195de8ba",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "eb425ecd182cbf65c5a3e8e8",
+  "draftFor": "c930fc020c26ac9c195de8ba",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "eb425ecd182cbf65c5a3e8e8",
+   "id": "c930fc020c26ac9c195de8ba",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -580,6 +580,48 @@
   "downloads": "/Users/you/Downloads",
   "tabs": 0,
   "canClear": false,
+  "agents": [
+   {
+    "name": "build",
+    "description": "Default primary agent with full tool access for building and editing.",
+    "kind": "主代理",
+    "scope": "内置"
+   },
+   {
+    "name": "plan",
+    "description": "Read-only primary agent for architecture analysis and planning.",
+    "kind": "主代理",
+    "scope": "内置"
+   },
+   {
+    "name": "general",
+    "description": "General-purpose subagent for multi-step research and isolated implementation tasks.",
+    "kind": "子代理",
+    "scope": "内置"
+   },
+   {
+    "name": "explore",
+    "description": "Fast read-only subagent for searching codebases and answering questions.",
+    "kind": "子代理",
+    "scope": "内置"
+   }
+  ],
+  "hooks": [],
+  "hookEvents": [
+   {
+    "id": "PreToolUse",
+    "name": "PreToolUse"
+   },
+   {
+    "id": "PostToolUse",
+    "name": "PostToolUse"
+   },
+   {
+    "id": "Stop",
+    "name": "Stop"
+   }
+  ],
+  "plugins": [],
   "mcp": [],
   "skills": [
    {

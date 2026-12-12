@@ -1143,6 +1143,45 @@
       }
     }
   },
+  "agentPrimary": "主代理",
+  "agentSub": "子代理",
+  "scopeBuiltIn": "内置",
+  "scopePlugin": "插件",
+  "pluginSkills": "{count} 个技能",
+  "@pluginSkills": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginHooks": "{count} 个 hook",
+  "@pluginHooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsTab": "Agents",
+  "hooksTab": "Hooks",
+  "pluginsTab": "插件",
+  "noAgents": "没有代理。",
+  "noHooks": "还没有 hook。",
+  "hooksNote": "hook 在代理用工具前后、或一轮结束时运行一条命令。",
+  "noPlugins": "还没有插件。",
+  "pluginsNote": "插件可以带来技能、hook、命令和 MCP 服务器。",
+  "addServer": "添加 MCP 服务器",
+  "editHook": "编辑 Hook",
+  "nameLabel": "名称",
+  "serverTarget": "命令或地址",
+  "serverTargetHint": "npx -y @modelcontextprotocol/server-github，或 https://…",
+  "hookEvent": "时机",
+  "pluginSourceHint": "文件夹、git 地址，或 GitHub 的 owner/name",
+  "forThisProject": "只用于这个项目",
+  "removeIt": "移除",
+  "saveIt": "保存",
+  "installIt": "安装",
   "shortcutsPane": "快捷键",
   "shortcutsApp": "App",
   "shortcutsComposer": "输入框",

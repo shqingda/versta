@@ -9742,6 +9742,306 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// AgentPrimary says "主代理"
+// in the language the app shows.
+func AgentPrimary() string {
+	return i18n.Say(func(l string) string { return In(l).AgentPrimary() })
+}
+
+// AgentPrimary says "主代理"
+// in the language of msgs.
+func (msgs Messages) AgentPrimary() string {
+	return Catalog.Format(msgs.locale, "agentPrimary", nil)
+}
+
+// AgentSub says "子代理"
+// in the language the app shows.
+func AgentSub() string {
+	return i18n.Say(func(l string) string { return In(l).AgentSub() })
+}
+
+// AgentSub says "子代理"
+// in the language of msgs.
+func (msgs Messages) AgentSub() string {
+	return Catalog.Format(msgs.locale, "agentSub", nil)
+}
+
+// ScopeBuiltIn says "内置"
+// in the language the app shows.
+func ScopeBuiltIn() string {
+	return i18n.Say(func(l string) string { return In(l).ScopeBuiltIn() })
+}
+
+// ScopeBuiltIn says "内置"
+// in the language of msgs.
+func (msgs Messages) ScopeBuiltIn() string {
+	return Catalog.Format(msgs.locale, "scopeBuiltIn", nil)
+}
+
+// ScopePlugin says "插件"
+// in the language the app shows.
+func ScopePlugin() string {
+	return i18n.Say(func(l string) string { return In(l).ScopePlugin() })
+}
+
+// ScopePlugin says "插件"
+// in the language of msgs.
+func (msgs Messages) ScopePlugin() string {
+	return Catalog.Format(msgs.locale, "scopePlugin", nil)
+}
+
+// PluginSkills says "{count} 个技能"
+// in the language the app shows.
+func PluginSkills(count int) string {
+	return i18n.Say(func(l string) string { return In(l).PluginSkills(count) })
+}
+
+// PluginSkills says "{count} 个技能"
+// in the language of msgs.
+func (msgs Messages) PluginSkills(count int) string {
+	return Catalog.Format(msgs.locale, "pluginSkills", map[string]any{"count": count})
+}
+
+// PluginHooks says "{count} 个 hook"
+// in the language the app shows.
+func PluginHooks(count int) string {
+	return i18n.Say(func(l string) string { return In(l).PluginHooks(count) })
+}
+
+// PluginHooks says "{count} 个 hook"
+// in the language of msgs.
+func (msgs Messages) PluginHooks(count int) string {
+	return Catalog.Format(msgs.locale, "pluginHooks", map[string]any{"count": count})
+}
+
+// AgentsTab says "Agents"
+// in the language the app shows.
+func AgentsTab() string {
+	return i18n.Say(func(l string) string { return In(l).AgentsTab() })
+}
+
+// AgentsTab says "Agents"
+// in the language of msgs.
+func (msgs Messages) AgentsTab() string {
+	return Catalog.Format(msgs.locale, "agentsTab", nil)
+}
+
+// HooksTab says "Hooks"
+// in the language the app shows.
+func HooksTab() string {
+	return i18n.Say(func(l string) string { return In(l).HooksTab() })
+}
+
+// HooksTab says "Hooks"
+// in the language of msgs.
+func (msgs Messages) HooksTab() string {
+	return Catalog.Format(msgs.locale, "hooksTab", nil)
+}
+
+// PluginsTab says "插件"
+// in the language the app shows.
+func PluginsTab() string {
+	return i18n.Say(func(l string) string { return In(l).PluginsTab() })
+}
+
+// PluginsTab says "插件"
+// in the language of msgs.
+func (msgs Messages) PluginsTab() string {
+	return Catalog.Format(msgs.locale, "pluginsTab", nil)
+}
+
+// NoAgents says "没有代理。"
+// in the language the app shows.
+func NoAgents() string {
+	return i18n.Say(func(l string) string { return In(l).NoAgents() })
+}
+
+// NoAgents says "没有代理。"
+// in the language of msgs.
+func (msgs Messages) NoAgents() string {
+	return Catalog.Format(msgs.locale, "noAgents", nil)
+}
+
+// NoHooks says "还没有 hook。"
+// in the language the app shows.
+func NoHooks() string {
+	return i18n.Say(func(l string) string { return In(l).NoHooks() })
+}
+
+// NoHooks says "还没有 hook。"
+// in the language of msgs.
+func (msgs Messages) NoHooks() string {
+	return Catalog.Format(msgs.locale, "noHooks", nil)
+}
+
+// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。"
+// in the language the app shows.
+func HooksNote() string {
+	return i18n.Say(func(l string) string { return In(l).HooksNote() })
+}
+
+// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。"
+// in the language of msgs.
+func (msgs Messages) HooksNote() string {
+	return Catalog.Format(msgs.locale, "hooksNote", nil)
+}
+
+// NoPlugins says "还没有插件。"
+// in the language the app shows.
+func NoPlugins() string {
+	return i18n.Say(func(l string) string { return In(l).NoPlugins() })
+}
+
+// NoPlugins says "还没有插件。"
+// in the language of msgs.
+func (msgs Messages) NoPlugins() string {
+	return Catalog.Format(msgs.locale, "noPlugins", nil)
+}
+
+// PluginsNote says "插件可以带来技能、hook、命令和 MCP 服务器。"
+// in the language the app shows.
+func PluginsNote() string {
+	return i18n.Say(func(l string) string { return In(l).PluginsNote() })
+}
+
+// PluginsNote says "插件可以带来技能、hook、命令和 MCP 服务器。"
+// in the language of msgs.
+func (msgs Messages) PluginsNote() string {
+	return Catalog.Format(msgs.locale, "pluginsNote", nil)
+}
+
+// AddServer says "添加 MCP 服务器"
+// in the language the app shows.
+func AddServer() string {
+	return i18n.Say(func(l string) string { return In(l).AddServer() })
+}
+
+// AddServer says "添加 MCP 服务器"
+// in the language of msgs.
+func (msgs Messages) AddServer() string {
+	return Catalog.Format(msgs.locale, "addServer", nil)
+}
+
+// EditHook says "编辑 Hook"
+// in the language the app shows.
+func EditHook() string {
+	return i18n.Say(func(l string) string { return In(l).EditHook() })
+}
+
+// EditHook says "编辑 Hook"
+// in the language of msgs.
+func (msgs Messages) EditHook() string {
+	return Catalog.Format(msgs.locale, "editHook", nil)
+}
+
+// NameLabel says "名称"
+// in the language the app shows.
+func NameLabel() string {
+	return i18n.Say(func(l string) string { return In(l).NameLabel() })
+}
+
+// NameLabel says "名称"
+// in the language of msgs.
+func (msgs Messages) NameLabel() string {
+	return Catalog.Format(msgs.locale, "nameLabel", nil)
+}
+
+// ServerTarget says "命令或地址"
+// in the language the app shows.
+func ServerTarget() string {
+	return i18n.Say(func(l string) string { return In(l).ServerTarget() })
+}
+
+// ServerTarget says "命令或地址"
+// in the language of msgs.
+func (msgs Messages) ServerTarget() string {
+	return Catalog.Format(msgs.locale, "serverTarget", nil)
+}
+
+// ServerTargetHint says "npx -y @modelcontextprotocol/server-github，或 https://…"
+// in the language the app shows.
+func ServerTargetHint() string {
+	return i18n.Say(func(l string) string { return In(l).ServerTargetHint() })
+}
+
+// ServerTargetHint says "npx -y @modelcontextprotocol/server-github，或 https://…"
+// in the language of msgs.
+func (msgs Messages) ServerTargetHint() string {
+	return Catalog.Format(msgs.locale, "serverTargetHint", nil)
+}
+
+// HookEvent says "时机"
+// in the language the app shows.
+func HookEvent() string {
+	return i18n.Say(func(l string) string { return In(l).HookEvent() })
+}
+
+// HookEvent says "时机"
+// in the language of msgs.
+func (msgs Messages) HookEvent() string {
+	return Catalog.Format(msgs.locale, "hookEvent", nil)
+}
+
+// PluginSourceHint says "文件夹、git 地址，或 GitHub 的 owner/name"
+// in the language the app shows.
+func PluginSourceHint() string {
+	return i18n.Say(func(l string) string { return In(l).PluginSourceHint() })
+}
+
+// PluginSourceHint says "文件夹、git 地址，或 GitHub 的 owner/name"
+// in the language of msgs.
+func (msgs Messages) PluginSourceHint() string {
+	return Catalog.Format(msgs.locale, "pluginSourceHint", nil)
+}
+
+// ForThisProject says "只用于这个项目"
+// in the language the app shows.
+func ForThisProject() string {
+	return i18n.Say(func(l string) string { return In(l).ForThisProject() })
+}
+
+// ForThisProject says "只用于这个项目"
+// in the language of msgs.
+func (msgs Messages) ForThisProject() string {
+	return Catalog.Format(msgs.locale, "forThisProject", nil)
+}
+
+// RemoveIt says "移除"
+// in the language the app shows.
+func RemoveIt() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveIt() })
+}
+
+// RemoveIt says "移除"
+// in the language of msgs.
+func (msgs Messages) RemoveIt() string {
+	return Catalog.Format(msgs.locale, "removeIt", nil)
+}
+
+// SaveIt says "保存"
+// in the language the app shows.
+func SaveIt() string {
+	return i18n.Say(func(l string) string { return In(l).SaveIt() })
+}
+
+// SaveIt says "保存"
+// in the language of msgs.
+func (msgs Messages) SaveIt() string {
+	return Catalog.Format(msgs.locale, "saveIt", nil)
+}
+
+// InstallIt says "安装"
+// in the language the app shows.
+func InstallIt() string {
+	return i18n.Say(func(l string) string { return In(l).InstallIt() })
+}
+
+// InstallIt says "安装"
+// in the language of msgs.
+func (msgs Messages) InstallIt() string {
+	return Catalog.Format(msgs.locale, "installIt", nil)
+}
+
 // ShortcutsPane says "快捷键"
 // in the language the app shows.
 func ShortcutsPane() string {

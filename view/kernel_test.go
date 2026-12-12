@@ -675,3 +675,77 @@ func TestAddAccount(t *testing.T) {
 		t.Errorf("account %+v", a)
 	}
 }
+
+// The Extensions tabs: agents, hooks, MCP servers and plugins, kept in the
+// project so the test writes nothing of the user's.
+func TestExtensions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	dir := t.TempDir()
+	h := start(t, dir, &llm.Script{}, func(srv *rpc.Server) {
+		srv.Sessions.UseMCP(filepath.Join(t.TempDir(), "mcp.json"))
+	})
+	h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
+	if err := h.v.OpenSettings(); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the agents", func(v View) bool { return v.Settings != nil && len(v.Settings.Agents) > 0 })
+	if v.Settings.Agents[0].Scope != "内置" || len(v.Settings.HookEvents) != 3 {
+		t.Errorf("agents %+v events %+v", v.Settings.Agents, v.Settings.HookEvents)
+	}
+
+	// A hook is added, changed, then removed.
+	if err := h.v.SaveHook("", "Stop", "", "  ", true); err == nil {
+		t.Error("saved a hook with no command")
+	}
+	if err := h.v.SaveHook("", "PreToolUse", "shell", "echo hi", true); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the hook", func(v View) bool { return len(v.Settings.Hooks) == 1 })
+	hk := v.Settings.Hooks[0]
+	if hk.ID != "p0" || !hk.Editable || hk.Matcher != "shell" || hk.Scope != "项目" {
+		t.Fatalf("hook %+v", hk)
+	}
+	if err := h.v.SaveHook(hk.ID, "Stop", "", "echo bye", true); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the changed hook", func(v View) bool {
+		return len(v.Settings.Hooks) == 1 && v.Settings.Hooks[0].Event == "Stop" && v.Settings.Hooks[0].Command == "echo bye"
+	})
+	if err := h.v.SaveHook(hk.ID, "Stop", "", "", true); err != nil {
+		t.Fatal(err)
+	}
+	h.until("no hooks", func(v View) bool { return len(v.Settings.Hooks) == 0 })
+
+	// An MCP server from a command line; the project's waits to be trusted.
+	if err := h.v.AddMCP("echo", "", true); err == nil {
+		t.Error("added a server with no command")
+	}
+	if err := h.v.AddMCP("echo", "cat -u", true); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the server", func(v View) bool { return len(v.Settings.MCP) == 1 })
+	if m := v.Settings.MCP[0]; m.Target != "cat -u" || !m.Project {
+		t.Errorf("server %+v", m)
+	}
+
+	// A plugin from a folder: installed, turned off, removed.
+	src := filepath.Join(t.TempDir(), "tidy")
+	os.MkdirAll(filepath.Join(src, ".versta-plugin"), 0o755)
+	os.WriteFile(filepath.Join(src, ".versta-plugin", "plugin.json"), []byte(`{"name":"tidy","version":"1.0.0","description":"Keeps things tidy"}`), 0o644)
+	if err := h.v.InstallPlugin(src, true); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the plugin", func(v View) bool { return len(v.Settings.Plugins) == 1 })
+	if p := v.Settings.Plugins[0]; p.Name != "tidy" || p.Version != "1.0.0" || !p.Enabled {
+		t.Fatalf("plugin %+v", p)
+	}
+	writeView(t, "extensions", h.v.Snapshot())
+	if err := h.v.TogglePlugin("tidy", false); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the plugin off", func(v View) bool { return len(v.Settings.Plugins) == 1 && !v.Settings.Plugins[0].Enabled })
+	if err := h.v.RemovePlugin("tidy"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("no plugins", func(v View) bool { return len(v.Settings.Plugins) == 0 })
+}

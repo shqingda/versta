@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
+import { Versta, type HookRow, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
@@ -545,33 +545,48 @@ function Perms({ s }: { s: SettingsView }) {
   );
 }
 
+type ExtTab = "mcp" | "skills" | "agents" | "hooks" | "plugins";
+type ExtForm = { kind: "mcp" | "hook" | "plugin"; hook?: HookRow };
+
 function Ext({ s }: { s: SettingsView }) {
-  const [tab, setTab] = useState<"mcp" | "skills">("mcp");
+  const [tab, setTab] = useState<ExtTab>("mcp");
+  const [form, setForm] = useState<ExtForm | null>(null);
+  const tabs: { id: ExtTab; name: string }[] = [
+    { id: "mcp", name: "MCP" },
+    { id: "skills", name: t.skills() },
+    { id: "agents", name: t.agentsTab() },
+    { id: "hooks", name: t.hooksTab() },
+    { id: "plugins", name: t.pluginsTab() },
+  ];
+  const adds: Partial<Record<ExtTab, ExtForm["kind"]>> = { mcp: "mcp", hooks: "hook", plugins: "plugin" };
+  const add = adds[tab];
+  const scoped = (name: string, scope: string) => (
+    <>
+      {name} <span className="l3" style={{ fontSize: 12 }}>{scope}</span>
+    </>
+  );
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "center", margin: "2px 0 18px" }}>
+      <ExtSheet form={form} s={s} onClose={() => setForm(null)} />
+      <div className="exttabs">
         <span className="seg lg" role="tablist">
-          <button role="tab" aria-selected={tab === "mcp"} className={tab === "mcp" ? "on" : ""} onClick={() => setTab("mcp")}>
-            MCP
-          </button>
-          <button role="tab" aria-selected={tab === "skills"} className={tab === "skills" ? "on" : ""} onClick={() => setTab("skills")}>
-            {t.skills()}
-          </button>
+          {tabs.map((x) => (
+            <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? "on" : ""} onClick={() => setTab(x.id)}>
+              {x.name}
+            </button>
+          ))}
         </span>
+        {add && (
+          <button className="ib lg add" title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>
+            <Plus />
+          </button>
+        )}
       </div>
-      {tab === "mcp" ? (
+      {tab === "mcp" && (
         <Group foot={t.mcpNote()}>
           {s.mcp.length === 0 && <Row title={<span className="l2">{t.noServers()}</span>} />}
           {s.mcp.map((m) => (
-            <Row
-              key={m.name + m.scope}
-              title={
-                <>
-                  {m.name} <span className="l3" style={{ fontSize: 12 }}>{m.scope}</span>
-                </>
-              }
-              sub={<span className="mono ell" style={{ fontSize: 11.5, display: "block" }}>{m.target}</span>}
-            >
+            <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
               <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>
               {m.untrusted ? (
                 <button className="cbtn sm" onClick={() => act(Versta.trustMCP(m.name, true))}>
@@ -587,24 +602,167 @@ function Ext({ s }: { s: SettingsView }) {
             </Row>
           ))}
         </Group>
-      ) : (
+      )}
+      {tab === "skills" && (
         <Group>
           {s.skills.length === 0 && <Row title={<span className="l2">{t.noSkills()}</span>} />}
           {s.skills.map((k) => (
-            <Row
-              key={k.name + k.scope}
-              title={
-                <>
-                  {k.name} <span className="l3" style={{ fontSize: 12 }}>{k.scope}</span>
-                </>
-              }
-              sub={k.description}
-            >
+            <Row key={k.name + k.scope} title={scoped(k.name, k.scope)} sub={k.description}>
               <Toggle on={k.enabled} label={k.name} onChange={(on) => act(Versta.toggleSkill(k.name, on))} />
             </Row>
           ))}
         </Group>
       )}
+      {tab === "agents" && (
+        <Group foot={t.agentsNote()}>
+          {s.agents.length === 0 && <Row title={<span className="l2">{t.noAgents()}</span>} />}
+          {s.agents.map((a) => (
+            <Row key={a.name + a.scope} title={scoped(a.name, a.scope)} sub={a.description}>
+              <span className="l2" style={{ fontSize: 12 }}>{a.model ? `${a.kind} · ${a.model}` : a.kind}</span>
+            </Row>
+          ))}
+        </Group>
+      )}
+      {tab === "hooks" && (
+        <Group foot={s.hooksError || t.hooksNote()}>
+          {s.hooks.length === 0 && <Row title={<span className="l2">{t.noHooks()}</span>} />}
+          {s.hooks.map((h, i) => (
+            <Row
+              key={i}
+              title={scoped(h.matcher ? `${h.event} · ${h.matcher}` : h.event, h.scope)}
+              sub={<span className="mono ell" style={{ display: "block" }}>{h.command}</span>}
+            >
+              {h.id && (
+                <span className="hov">
+                  <button className="ib" title={t.editHook()} onClick={() => setForm({ kind: "hook", hook: h })}>
+                    <Ellipsis />
+                  </button>
+                  <button className="rm" title={t.removeIt()} onClick={() => act(Versta.saveHook(h.id!, h.event, h.matcher ?? "", "", !!h.project))}>
+                    <Minus />
+                  </button>
+                </span>
+              )}
+            </Row>
+          ))}
+        </Group>
+      )}
+      {tab === "plugins" && (
+        <Group foot={s.pluginsError || t.pluginsNote()}>
+          {s.plugins.length === 0 && <Row title={<span className="l2">{t.noPlugins()}</span>} />}
+          {s.plugins.map((p) => (
+            <Row
+              key={p.name}
+              title={scoped(p.version ? `${p.name} ${p.version}` : p.name, p.scope)}
+              sub={[p.description, p.detail].filter(Boolean).join(" — ") || undefined}
+            >
+              <span className="hov">
+                <button className="rm" title={t.removeIt()} onClick={() => act(Versta.removePlugin(p.name))}>
+                  <Minus />
+                </button>
+              </span>
+              <Toggle on={p.enabled} label={p.name} onChange={(on) => act(Versta.togglePlugin(p.name, on))} />
+            </Row>
+          ))}
+        </Group>
+      )}
+    </>
+  );
+}
+
+/** ExtSheet adds an MCP server, adds or edits a hook, or installs a plugin. */
+function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView; onClose: () => void }) {
+  const sheet = usePresence<ExtForm, HTMLFormElement>(form);
+  const f = sheet.shown;
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const [event, setEvent] = useState("PreToolUse");
+  const [project, setProject] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!form) return;
+    setA(form.hook?.matcher ?? "");
+    setB(form.hook?.command ?? "");
+    setEvent(form.hook?.event ?? "PreToolUse");
+    setProject(!!form.hook?.project);
+    setErr("");
+    setBusy(false);
+  }, [form]);
+  if (!f) return null;
+  const title = f.kind === "mcp" ? t.addServer() : f.kind === "plugin" ? t.installPlugin() : f.hook ? t.editHook() : t.addHook();
+  const ready = f.kind === "mcp" ? a.trim() && b.trim() : f.kind === "hook" ? b.trim() : a.trim();
+  const submit = () => {
+    if (!ready || busy) return;
+    const call =
+      f.kind === "mcp"
+        ? Versta.addMCP(a, b, project)
+        : f.kind === "plugin"
+          ? Versta.installPlugin(a, project)
+          : Versta.saveHook(f.hook?.id ?? "", event, a, b, project);
+    setBusy(true);
+    call.then(onClose, (e: unknown) => {
+      setBusy(false);
+      setErr(e instanceof Error ? e.message : String(e));
+    });
+  };
+  return (
+    <>
+      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
+      <form
+        className="sheet wide lg m-sheet extform"
+        ref={sheet.ref}
+        hidden={sheet.hidden}
+        role="dialog"
+        aria-label={title}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+      >
+        <h4>{title}</h4>
+        {f.kind === "mcp" && (
+          <>
+            <div className="lbl">{t.nameLabel()}</div>
+            <input className="tf name" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="github" />
+            <div className="lbl">{t.serverTarget()}</div>
+            <input className="tf name mono" value={b} onChange={(e) => setB(e.target.value)} placeholder={t.serverTargetHint()} />
+          </>
+        )}
+        {f.kind === "hook" && (
+          <>
+            <div className="lbl">{t.hookEvent()}</div>
+            <div className="name">
+              <Segmented value={event} options={s.hookEvents} onChange={setEvent} />
+            </div>
+            <div className="lbl">{t.hookMatcher()}</div>
+            <input className="tf name mono" value={a} onChange={(e) => setA(e.target.value)} placeholder="shell" />
+            <div className="lbl">{t.hookCommand()}</div>
+            <input className="tf name mono" autoFocus value={b} onChange={(e) => setB(e.target.value)} />
+          </>
+        )}
+        {f.kind === "plugin" && (
+          <>
+            <div className="lbl">{t.pluginSource()}</div>
+            <input className="tf name mono" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={t.pluginSourceHint()} />
+          </>
+        )}
+        {!f.hook && (
+          <label className="chk">
+            <input type="checkbox" checked={project} onChange={(e) => setProject(e.target.checked)} />
+            {t.forThisProject()}
+          </label>
+        )}
+        <div className="sbtns">
+          {err && <span className="hint bad">{err}</span>}
+          <button type="button" className="cbtn" onClick={onClose}>
+            {t.cancel()}
+          </button>
+          <button type="submit" className="cbtn pri" disabled={!ready || busy}>
+            {f.kind === "plugin" ? t.installIt() : f.kind === "hook" && f.hook ? t.saveIt() : t.addIt()}
+          </button>
+        </div>
+      </form>
     </>
   );
 }

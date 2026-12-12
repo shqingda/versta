@@ -3240,6 +3240,106 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `主代理`
+   */
+  agentPrimary(): string;
+  /**
+   * `子代理`
+   */
+  agentSub(): string;
+  /**
+   * `内置`
+   */
+  scopeBuiltIn(): string;
+  /**
+   * `插件`
+   */
+  scopePlugin(): string;
+  /**
+   * `{count} 个技能`
+   */
+  pluginSkills(count: number): string;
+  /**
+   * `{count} 个 hook`
+   */
+  pluginHooks(count: number): string;
+  /**
+   * `Agents`
+   */
+  agentsTab(): string;
+  /**
+   * `Hooks`
+   */
+  hooksTab(): string;
+  /**
+   * `插件`
+   */
+  pluginsTab(): string;
+  /**
+   * `没有代理。`
+   */
+  noAgents(): string;
+  /**
+   * `还没有 hook。`
+   */
+  noHooks(): string;
+  /**
+   * `hook 在代理用工具前后、或一轮结束时运行一条命令。`
+   */
+  hooksNote(): string;
+  /**
+   * `还没有插件。`
+   */
+  noPlugins(): string;
+  /**
+   * `插件可以带来技能、hook、命令和 MCP 服务器。`
+   */
+  pluginsNote(): string;
+  /**
+   * `添加 MCP 服务器`
+   */
+  addServer(): string;
+  /**
+   * `编辑 Hook`
+   */
+  editHook(): string;
+  /**
+   * `名称`
+   */
+  nameLabel(): string;
+  /**
+   * `命令或地址`
+   */
+  serverTarget(): string;
+  /**
+   * `npx -y @modelcontextprotocol/server-github，或 https://…`
+   */
+  serverTargetHint(): string;
+  /**
+   * `时机`
+   */
+  hookEvent(): string;
+  /**
+   * `文件夹、git 地址，或 GitHub 的 owner/name`
+   */
+  pluginSourceHint(): string;
+  /**
+   * `只用于这个项目`
+   */
+  forThisProject(): string;
+  /**
+   * `移除`
+   */
+  removeIt(): string;
+  /**
+   * `保存`
+   */
+  saveIt(): string;
+  /**
+   * `安装`
+   */
+  installIt(): string;
+  /**
    * `快捷键`
    */
   shortcutsPane(): string;
@@ -4218,6 +4318,31 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "agentPrimary": [],
+    "agentSub": [],
+    "scopeBuiltIn": [],
+    "scopePlugin": [],
+    "pluginSkills": ["count"],
+    "pluginHooks": ["count"],
+    "agentsTab": [],
+    "hooksTab": [],
+    "pluginsTab": [],
+    "noAgents": [],
+    "noHooks": [],
+    "hooksNote": [],
+    "noPlugins": [],
+    "pluginsNote": [],
+    "addServer": [],
+    "editHook": [],
+    "nameLabel": [],
+    "serverTarget": [],
+    "serverTargetHint": [],
+    "hookEvent": [],
+    "pluginSourceHint": [],
+    "forThisProject": [],
+    "removeIt": [],
+    "saveIt": [],
+    "installIt": [],
     "shortcutsPane": [],
     "shortcutsApp": [],
     "shortcutsComposer": [],
@@ -5070,6 +5195,31 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "agentPrimary": "主代理",
+      "agentSub": "子代理",
+      "scopeBuiltIn": "内置",
+      "scopePlugin": "插件",
+      "pluginSkills": "{count} 个技能",
+      "pluginHooks": "{count} 个 hook",
+      "agentsTab": "Agents",
+      "hooksTab": "Hooks",
+      "pluginsTab": "插件",
+      "noAgents": "没有代理。",
+      "noHooks": "还没有 hook。",
+      "hooksNote": "hook 在代理用工具前后、或一轮结束时运行一条命令。",
+      "noPlugins": "还没有插件。",
+      "pluginsNote": "插件可以带来技能、hook、命令和 MCP 服务器。",
+      "addServer": "添加 MCP 服务器",
+      "editHook": "编辑 Hook",
+      "nameLabel": "名称",
+      "serverTarget": "命令或地址",
+      "serverTargetHint": "npx -y @modelcontextprotocol/server-github，或 https://…",
+      "hookEvent": "时机",
+      "pluginSourceHint": "文件夹、git 地址，或 GitHub 的 owner/name",
+      "forThisProject": "只用于这个项目",
+      "removeIt": "移除",
+      "saveIt": "保存",
+      "installIt": "安装",
       "shortcutsPane": "快捷键",
       "shortcutsApp": "App",
       "shortcutsComposer": "输入框",
@@ -5921,6 +6071,31 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "agentPrimary": "Primary",
+      "agentSub": "Subagent",
+      "scopeBuiltIn": "Built-in",
+      "scopePlugin": "Plugin",
+      "pluginSkills": "{count, plural, one {# skill} other {# skills}}",
+      "pluginHooks": "{count, plural, one {# hook} other {# hooks}}",
+      "agentsTab": "Agents",
+      "hooksTab": "Hooks",
+      "pluginsTab": "Plugins",
+      "noAgents": "No agents.",
+      "noHooks": "No hooks yet.",
+      "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends.",
+      "noPlugins": "No plugins yet.",
+      "pluginsNote": "A plugin can bring skills, hooks, commands and MCP servers.",
+      "addServer": "Add MCP Server",
+      "editHook": "Edit Hook",
+      "nameLabel": "Name",
+      "serverTarget": "Command or Address",
+      "serverTargetHint": "npx -y @modelcontextprotocol/server-github, or https://…",
+      "hookEvent": "When",
+      "pluginSourceHint": "A folder, a git address, or a GitHub owner/name",
+      "forThisProject": "Only for This Project",
+      "removeIt": "Remove",
+      "saveIt": "Save",
+      "installIt": "Install",
       "shortcutsPane": "Keyboard Shortcuts",
       "shortcutsApp": "App",
       "shortcutsComposer": "Composer",

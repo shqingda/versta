@@ -70,6 +70,15 @@ type SettingsView struct {
 	Tabs      int    `json:"tabs"`
 	CanClear  bool   `json:"canClear"`
 
+	// Agents, Hooks and Plugins are the Extensions tabs beside MCP and
+	// Skills; HookEvents are what a hook can run on.
+	Agents       []AgentRow  `json:"agents"`
+	Hooks        []HookRow   `json:"hooks"`
+	HookEvents   []Option    `json:"hookEvents"`
+	HooksError   string      `json:"hooksError,omitempty"`
+	Plugins      []PluginRow `json:"plugins"`
+	PluginsError string      `json:"pluginsError,omitempty"`
+
 	MCP      []MCPRow   `json:"mcp"`
 	MCPError string     `json:"mcpError,omitempty"`
 	Skills   []SkillRow `json:"skills"`
@@ -249,6 +258,7 @@ func (s *Store) settingsView() *SettingsView {
 			v.Skills = append(v.Skills, SkillRow{Name: k.Name, Description: k.Description, Scope: scope(k.Project), Project: k.Project, Enabled: !k.Disabled})
 		}
 	}
+	s.extensions(v)
 	return v
 }
 
@@ -323,7 +333,7 @@ func (s *Store) showSettings(open bool) ([]proto.Command, error) {
 		return nil, nil
 	}
 	var out []proto.Command
-	for _, read := range []func() ([]proto.Command, error){s.c.ReadSettings, s.c.ReadMCP} {
+	for _, read := range []func() ([]proto.Command, error){s.c.ReadSettings, s.c.ReadMCP, s.c.ReadHooks, s.c.ReadPlugins} {
 		cmds, err := read()
 		if err != nil {
 			return out, err

@@ -114,3 +114,8 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .swin .lede { font-size: 12.5px; color: var(--label2); margin: 0 4px 14px; }
 .fr kbd { font: 12px var(--font-ui); color: var(--label2); }
 .mono { font-family: var(--font-mono); font-size: 11.5px; }
+.exttabs { display: flex; justify-content: center; align-items: center; margin: 2px 0 18px; position: relative; }
+.exttabs .add { position: absolute; right: 4px; width: 28px; height: 28px; border-radius: 14px; }
+.exttabs .add svg { width: 15px; height: 15px; }
+.extform .name { margin-bottom: 14px; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 4px; }

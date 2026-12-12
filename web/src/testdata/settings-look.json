@@ -12,7 +12,7 @@
   "accent": "violet"
  },
  "current": {
-  "id": "6ac0aae655b6c91a76463473",
+  "id": "e5f11102a6452a25e58a51cd",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -62,7 +62,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "6ac0aae655b6c91a76463473",
+  "draftFor": "e5f11102a6452a25e58a51cd",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -121,7 +121,7 @@
  },
  "sessions": [
   {
-   "id": "6ac0aae655b6c91a76463473",
+   "id": "e5f11102a6452a25e58a51cd",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -580,6 +580,23 @@
   "downloads": "/Users/you/Downloads",
   "tabs": 0,
   "canClear": false,
+  "agents": [],
+  "hooks": [],
+  "hookEvents": [
+   {
+    "id": "PreToolUse",
+    "name": "PreToolUse"
+   },
+   {
+    "id": "PostToolUse",
+    "name": "PostToolUse"
+   },
+   {
+    "id": "Stop",
+    "name": "Stop"
+   }
+  ],
+  "plugins": [],
   "mcp": [],
   "skills": []
  }
