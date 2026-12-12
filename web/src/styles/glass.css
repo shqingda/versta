@@ -3,24 +3,26 @@
    property only in a web view with the system's appearance on (systemGlass
    in cmd/versta); elsewhere the drawn glass stays. Imported last, over the
    fills and shadows of the single parts. The sidebar keeps its tint and
-   sheets their fill, as forms need a calm ground. */
+   sheets their fill, as forms need a calm ground. ⌘K and the / and @ lists
+   draw their own too: the system animates its glass whenever it changes
+   size, which while typing is at every key. */
 
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  .lg:not(.sb, .sheet) {
+  .lg:not(.sb, .sheet, .pal, .slash) {
     -apple-visual-effect: -apple-system-glass-material;
     background: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
   }
-  .lg:not(.sb, .sheet)::before { content: none; }
+  .lg:not(.sb, .sheet, .pal, .slash)::before { content: none; }
 
   /* Tinted glass: a fill over the material. */
-  :root[data-glass="tinted"] .lg:not(.sb, .sheet) { background: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
+  :root[data-glass="tinted"] .lg:not(.sb, .sheet, .pal, .slash) { background: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
 
   /* Reduce Transparency: solid, as drawn. */
-  :root[data-transparency="reduce"] .lg:not(.sb, .sheet) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+  :root[data-transparency="reduce"] .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   @media (prefers-reduced-transparency: reduce) {
-    :root .lg:not(.sb, .sheet) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+    :root .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   }
 }

@@ -117,17 +117,13 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		return nil, nil, err
 	}
 	cmd, extraBin := ogmaCommand()
-	var env []string
-	if extraBin != "" {
-		env = appendPathEnv(os.Environ(), extraBin)
-	}
+	setPath(extraBin)
 	srv := ogma.New(ogma.Options{
 		Store: st,
 		// Not the default, a temporary folder: the system empties it.
 		WorktreeDir: filepath.Join(dir, "worktrees"),
 		Command:     cmd,
 		Home:        filepath.Join(dir, "ogma"),
-		Env:         env,
 		IdleTimeout: 5 * time.Minute,
 	})
 	return srv, func() {
@@ -161,23 +157,6 @@ func ogmaCommand() (cmd []string, extraBin string) {
 		return []string{bun, script}, ""
 	}
 	return []string{"node", "--max-semi-space-size=1", script}, ""
-}
-
-func appendPathEnv(env []string, dir string) []string {
-	out := make([]string, 0, len(env)+1)
-	found := false
-	for _, kv := range env {
-		if strings.HasPrefix(kv, "PATH=") {
-			out = append(out, kv+string(os.PathListSeparator)+dir)
-			found = true
-		} else {
-			out = append(out, kv)
-		}
-	}
-	if !found {
-		out = append(out, "PATH="+dir)
-	}
-	return out
 }
 
 func (host) ChooseFolder(ctx context.Context) (string, error) {

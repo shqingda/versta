@@ -197,7 +197,7 @@ A1–A6 已在 Ogma 的工作区里写完，还没有提交。Versta 的阶段 2
 | B4 | MCP 的连接状态、工具列表和日志；令牌过期 | Versta 自己连一次来显示状态。令牌刷新后用新请求头重新 `session/resume` | **Ogma**：报告每个服务器的状态 |
 | B5 | 重试事件；输入、输出、缓存 token 的明细 | 重试时只显示“运行中”；费用直接用 Ogma 给的数 | **Ogma**：在 `usage_update` 的 `_meta` 里给明细，加重试通知 |
 | B6 | 额度显示 | 额度接口要 OAuth 令牌，而令牌由 Ogma 保管。两边各存一份会在刷新时互相作废 | **Ogma**：`_ogma/accounts/quota`。这与 `versta-gap.md` 的“留在 Versta”不同，需要改那条决定 |
-| B7 | Plan / Build 主 agent | Ogma 运行时有 `setPlanning`，ACP 没有；先隐藏 | **Ogma**：加一个配置项 |
+| B7 | Plan / Build 主 agent | 已补：配置项 `plan`。批准计划并跟踪步骤还没有接口 | **Ogma** |
 | B8 | 自动找语言服务器 | 没配置就没有 `lsp`。Versta 可以把找到的写进 Ogma 的配置 | **Versta**，阶段 4 |
 | B9 | 平时的任务清单（`update_plan`） | 不显示清单 | **Ogma**：加一个不依赖 Plan 模式的清单工具 |
 

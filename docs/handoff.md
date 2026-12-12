@@ -138,24 +138,29 @@ Electron 45 空壳加示例页面是 274–294 MB，再加 Ogma 53 MB，体积 2
 ## 8. 2026-12-12 补充交接（交回 Claude）
 
 ### 当前状态
-- **`versta`**（`main`）：`origin/main` 在 `87a86f4`，本地有 **5 笔未推送提交**：`0506738`、`7031b80`、`0056d50`、`495cfa6`、`530fb27`。工作区仅剩 `design/*.html` 5 个未动过的暂存文件。
+- 动画取舍、两条 P0 和下面列的 P1 都已做完，分三笔提交：`47ef024`（动画）、`a27578f`（Ogma 对接）、`c37ddaf`（输入框和 `view`）。推送前先问用户。
+- **Versta 依赖 Ogma 的新接口**：`_ogma/changes/amend`、`_ogma/session/clear_mode`、`_ogma/session/fork` 的 `cwd`、改动列表里的哈希和时间、配置项 `plan`。Ogma 要先推送，否则 Versta CI 的 `ogma-e2e` 会失败；随 App 带的 Ogma 要重新跑 `scripts/bundle-ogma.sh`。
 - **`legacy-go-kernel`** tag 已打在 `85424b3` 并推送；旧 Go 内核（`kernel/`、`llm/`、`cmd/verstad/`）已删除。
-- **`ogma`**：`main` 在 `f5739ad`（已推送）；**`acp-go`**：`v0.1.0` 在 `148dac5`（已推送）。
-- **验证命令**（`cmd/verstad` 已删）：
+- **验证命令**（环境变量要写在同一行，漏了 E2E 会直接跳过）：
   ```sh
   bun run typecheck && bun run test && bun run build:web
   go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=/Users/shqingda/Projects/ogma/dist/ogma.mjs go test ./...
   ```
 
+### 这一轮定下来的行为
+- **工作树**放在 `~/.versta/worktrees`。对话跟着搬过去，原来的文件夹不动。
+- **“总是允许”** 只对 Ogma 肯放行的操作有效，沙箱外的命令每次都问。
+- **设备码登录没有单独入口**：OpenAI 和 OpenRouter 在 Ogma 里只能走浏览器，xAI 和 Kimi 一律用设备码，没有可选的地方，所以 `q.Device` 不传。
+- **图片**总是等下一轮发：Ogma 的插话只收文字。一次最多 10 MB，因为一条消息要装进一行 JSON（`proto.MaxLine`）。
+- **计划模式**用会话的 `Agent: "plan"` 表示。Ogma 没有这个配置项时直接报错，不会假装只读。退出计划模式不等于“批准计划”，所以 Ogma 的步骤进度（`update_plan_step`）还用不上。
+- **`+` 菜单里没有 Agent**：Ogma 没有可切换的主 Agent，只有子任务角色。
+
 ### 新增交互规范（必看）
 - **动画要因地制宜**：不该加的地方去掉，适合的地方保留克制、自然、有助于理解空间关系或状态反馈的动效。
-  - **去掉动画**：高频点击、需要即时响应的切换操作不要加渐变 / 淡入淡出——例如设置页左侧各个面板按钮点击切换（如 `.pane-in` 淡入）、命令面板（`Palette` / `⌘K` / `⌘⇧P`）里的各个操作。
+  - **去掉动画**：高频点击、需要即时响应的切换操作不要加渐变 / 淡入淡出——例如设置页左侧各个面板按钮点击切换（如 `.pane-in` 淡入）、命令面板（`Palette` / `⌘K` / `⌘⇧P`）里的各个操作。命令面板和 `/`、`@` 列表也不能用系统玻璃：它们边打字边变大小，系统材质每次都会自己渐变。
   - **保留适宜动画**：有明确空间过渡或反馈价值的地方（如侧栏/检查器展开收起、折叠块展开、浮层弹出等）保持合适、不拖沓的动效；排查 `web/src/styles/motion.css` 和 `forms.css` 按场景取舍。
 
-### 优先待办
-1. 先问用户是否推送本地 5 笔提交（`0506738` → `530fb27`）。
-2. 按上面规范移除设置页侧栏切换、命令面板操作及其他多余的淡入淡出动画。
-3. 修复剩余 2 条 P0（详情见全量 Bug 排查报告）：
-   - `ogma/session_ops.go:741-760`：`changes.revert` / `changes.redo` 忽略 `TurnSeq`，只按 `Path` 过滤，会误回滚整场会话改动。
-   - `ogma/server.go:218-235`：`Store.PutReceipt` 从未调用，断线重连后 `receipt.get` 永远返回 `unknown`。
-4. 继续处理报告中的高价值 P1：Ogma 补齐 `Worktree` 开关、`changes.revertHunk`、`changes.diff`、`AddRule` 落盘、`q.Device` 透传；`view/` 补齐 `EnterSteers`、`/btw` 投影、对齐 Ogma 的 34 家提供商；`web/` 补齐 `AnswerCard` `isComposing` 与弹窗穿透保护、输入框 `+` 按钮功能。
+### 还没做
+1. 真实窗口里没有试过这一轮的任何改动，只跑过测试和无头浏览器。要用户跑 `scripts/demo.sh`。
+2. Ogma 还缺：额度、模型的上下文大小和价格（B1）、平时的任务清单（B9）、token 明细和重试通知（B5）、用轻量模型写提交信息（B3）。编号见 [kernel-swap.md](kernel-swap.md) 2.3 节。
+3. 排查报告里其余的 P1 和 P2。
