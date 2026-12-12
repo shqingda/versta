@@ -2,10 +2,13 @@ package view
 
 import (
 	"encoding/json"
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/shqingda/versta/host/terminal"
@@ -13,11 +16,12 @@ import (
 )
 
 type TerminalPane struct {
-	Ready   bool     `json:"ready,omitempty"`
-	Tabs    []Option `json:"tabs"`
-	Active  string   `json:"active"`
-	Confirm string   `json:"confirm,omitempty"`
-	Error   string   `json:"error,omitempty"`
+	History *RunHistory `json:"history,omitempty"`
+	Ready   bool        `json:"ready,omitempty"`
+	Tabs    []Option    `json:"tabs"`
+	Active  string      `json:"active"`
+	Confirm string      `json:"confirm,omitempty"`
+	Error   string      `json:"error,omitempty"`
 }
 
 type TerminalOutput struct {
@@ -101,6 +105,9 @@ func (s *Store) terminalPane() *TerminalPane {
 		return &TerminalPane{Tabs: []Option{}}
 	}
 	snapshot := *p
+	if s.insp.history {
+		snapshot.History = s.runHistory()
+	}
 	_, snapshot.Ready = s.terms.live.Load(p.Active)
 	snapshot.Tabs = slices.Clone(p.Tabs)
 	return &snapshot
@@ -128,6 +135,13 @@ func (s *Store) terminalAction(op, id string) error {
 		t.layouts[dir] = p
 	}
 	i := p.index(id)
+	if op == "history" {
+		s.insp.history = !s.insp.history
+		return nil
+	}
+	if op == "select" || op == "new" {
+		s.insp.history = false
+	}
 	switch op {
 	case "open", "new":
 		if op == "new" || len(p.Tabs) == 0 {
@@ -202,4 +216,56 @@ func (v *Versta) TerminalResize(id string, cols, rows int) error {
 		return value.(*terminal.Shell).Resize(cols, rows)
 	}
 	return errNoRequest
+}
+
+type RunHistory struct {
+	Runs []TerminalRun `json:"runs"`
+	// CanRun is the session taking a command now.
+	CanRun bool `json:"canRun"`
+}
+
+// TerminalRun is one command and what it printed.
+type TerminalRun struct {
+	ID          string  `json:"id"`
+	Command     string  `json:"command"`
+	CommandToks []Tok   `json:"commandToks,omitempty"`
+	Output      string  `json:"output,omitempty"`
+	OutputToks  [][]Tok `json:"outputToks,omitempty"`
+	Running     bool    `json:"running,omitempty"`
+	Failed      bool    `json:"failed,omitempty"`
+	// Mine is a command the user typed, not the agent's.
+	Mine bool `json:"mine,omitempty"`
+}
+
+func (s *Store) runHistory() *RunHistory {
+	c := s.c
+	p := &RunHistory{Runs: []TerminalRun{}, CanRun: c.Phase == client.Ready && !c.Busy}
+	for _, e := range c.Entries {
+		if e.Role != client.Tool || e.Text != "shell" {
+			continue
+		}
+		out := tail(e.Output, 400)
+		r := TerminalRun{
+			ID:          "run" + strconv.Itoa(e.Key),
+			Command:     e.Detail,
+			CommandToks: highlightCommand(e.Detail),
+			Output:      out,
+			OutputToks:  highlightOutput(out),
+			Running:     !e.Done,
+			Failed:      e.Failed,
+			Mine:        e.Typed,
+		}
+		p.Runs = append(p.Runs, r)
+	}
+	return p
+}
+
+// tail keeps the last n lines of s.
+func tail(s string, n int) string {
+	s = strings.TrimRight(s, "\n")
+	lines := strings.Split(s, "\n")
+	if len(lines) <= n {
+		return s
+	}
+	return locales.LinesAbove(len(lines)-n) + "\n" + strings.Join(lines[len(lines)-n:], "\n")
 }

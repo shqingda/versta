@@ -82,6 +82,7 @@ func (f ChangedFile) key() string { return f.ID }
 
 // inspector is the inspector's state in the store.
 type inspector struct {
+	history   bool
 	maximized bool
 	open      bool
 	scope     string

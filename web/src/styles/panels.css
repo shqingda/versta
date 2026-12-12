@@ -162,3 +162,14 @@
 .fh button.mono { text-align: left; }
 .fh button.mono:hover { text-decoration: underline; }
 .files + .pfoot { max-height: 35%; overflow: auto; }
+
+.tout { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 8px; font: 11.5px/1.6 var(--font-mono); user-select: text; -webkit-user-select: text; }
+.trun + .trun { margin-top: 10px; }
+.tcmd { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--label); }
+.tcmd .l3 { font: 11px var(--font-ui); }
+.pr { color: var(--label3); font-weight: 600; }
+.trun pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--label2); font: inherit; }
+.trun.bad .tcmd .pr { color: var(--red); }
+.tin { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 0 10px; height: 32px; border-radius: 10px; background: var(--field); box-shadow: var(--field-ring); }
+.tin:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
+.tin input { flex: 1; border: 0; outline: none; background: none; font-size: 12px; color: var(--label); }

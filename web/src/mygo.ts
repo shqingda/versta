@@ -669,6 +669,12 @@ export interface RuleRow {
   text: string;
 }
 
+export interface RunHistory {
+  runs: TerminalRun[];
+  /** CanRun is the session taking a command now. */
+  canRun: boolean;
+}
+
 /** SessionGroup is a section of the sidebar. */
 export type SessionGroup = "waiting" | "running" | "recent";
 
@@ -932,11 +938,25 @@ export interface TerminalOutput {
 }
 
 export interface TerminalPane {
+  history?: RunHistory;
   ready?: boolean;
   tabs: Option[];
   active: string;
   confirm?: string;
   error?: string;
+}
+
+/** TerminalRun is one command and what it printed. */
+export interface TerminalRun {
+  id: string;
+  command: string;
+  commandToks?: Tok[];
+  output?: string;
+  outputToks?: Tok[][];
+  running?: boolean;
+  failed?: boolean;
+  /** Mine is a command the user typed, not the agent's. */
+  mine?: boolean;
 }
 
 /**

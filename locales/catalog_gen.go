@@ -10594,6 +10594,18 @@ func (msgs Messages) NoFilePicked() string {
 	return Catalog.Format(msgs.locale, "noFilePicked", nil)
 }
 
+// CommandHistory says "会话命令记录"
+// in the language the app shows.
+func CommandHistory() string {
+	return i18n.Say(func(l string) string { return In(l).CommandHistory() })
+}
+
+// CommandHistory says "会话命令记录"
+// in the language of msgs.
+func (msgs Messages) CommandHistory() string {
+	return Catalog.Format(msgs.locale, "commandHistory", nil)
+}
+
 // NoRuns says "这个会话还没运行过命令。"
 // in the language the app shows.
 func NoRuns() string {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Code } from "./Code";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { History, Plus, Search, X } from "lucide-react";
 import { useView } from "../hooks";
 import { act } from "../actions";
 import { Versta } from "../mygo";
@@ -31,9 +32,10 @@ export function TerminalTab() {
         ))}
         <IconButton title={t.newTerminal()} onClick={() => action("new")}><Plus /></IconButton>
         <span className="grow" />
-        <IconButton title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
+        <IconButton title={t.commandHistory()} aria-pressed={!!pane.history} onClick={() => action("history")}><History /></IconButton>
+        <IconButton disabled={!!pane.history} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
       </div>
-      {pane.error ? <p className="fnote bad">{pane.error}</p> : !pane.ready ? <FormBones /> : <Screen key={pane.active} id={pane.active} finding={finding} setFinding={setFinding} />}
+      {pane.history ? <CommandHistory /> : pane.error ? <p className="fnote bad">{pane.error}</p> : !pane.ready ? <FormBones /> : <Screen key={pane.active} id={pane.active} finding={finding} setFinding={setFinding} />}
       {pane.confirm && (
         <>
           <div className="scrim" onClick={() => action("cancel")} />
@@ -124,5 +126,61 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       </div>}
       <div className="terminal-screen" ref={host} />
     </>
+  );
+}
+
+function CommandHistory() {
+  const term = useView((s) => s.inspector?.terminal?.history);
+  const sessionId = useView((s) => s.current?.id) ?? "";
+  const [cmd, setCmd] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const runs = term?.runs.length ?? 0;
+  const last = term?.runs[runs - 1]?.output;
+  useLayoutEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [runs, last]);
+  if (!term) return null;
+  return (
+    <div className="ttab">
+      <div className="tout">
+        {runs === 0 && <div className="sbempty">{t.noRuns()}</div>}
+        {term.runs.map((r) => (
+          <div key={r.id} className={`trun ${r.failed ? "bad" : ""}`}>
+            <div className="tcmd">
+              <span className="pr">{r.mine ? "$" : "›"}</span>
+              <span className="grow">
+                <Code text={r.command} toks={r.commandToks} />
+              </span>
+              {r.running ? <span className="spin" /> : !r.mine && <span className="l3">{t.agentRan()}</span>}
+            </div>
+            {r.output && (
+              <pre>
+                {r.outputToks?.length
+                  ? r.output.split("\n").map((line, i, arr) => (
+                      <span key={i}>
+                        <Code text={line} toks={r.outputToks?.[i]} />
+                        {i + 1 < arr.length ? "\n" : ""}
+                      </span>
+                    ))
+                  : r.output}
+              </pre>
+            )}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form
+        className="tin"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!cmd.trim() || !term.canRun) return;
+          act(Versta.runShell(sessionId, cmd));
+          setCmd("");
+        }}
+      >
+        <span className="pr">$</span>
+        <input className="mono" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder={t.runPlaceholder()} disabled={!term.canRun} aria-label={t.runPlaceholder()} spellCheck={false} />
+      </form>
+    </div>
   );
 }
