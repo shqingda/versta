@@ -31,3 +31,14 @@ func TestKeyboardNavigation(t *testing.T) {
 		t.Fatal(cmds, err)
 	}
 }
+
+func TestShortcutPickers(t *testing.T) {
+	s := NewStore(t.TempDir(), nil, nil)
+	s.c.Phase = client.Ready
+	s.c.Current = &proto.Session{ID: "a", Cwd: "/a"}
+	for key, mode := range map[string]string{"findfile": "findfile", "model": "models", "effort": "effort"} {
+		if _, err := s.shortcut(key); err != nil || !s.pal.open || s.pal.list != mode {
+			t.Fatalf("%s: %+v %v", key, s.pal, err)
+		}
+	}
+}

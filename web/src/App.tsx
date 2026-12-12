@@ -2,7 +2,7 @@ import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button } from "./components/UI";
 import { ToolButton, ToolGroup } from "./components/Tools";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffectEvent, useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
@@ -60,15 +60,16 @@ export function App() {
   useEffect(() => { if (!login) setAdding(false); }, [login]);
 
 
+  const dispatch = useEffectEvent((key: string) => dispatchShortcut(key, toggle));
   useControl("close-window", () => act(Versta.closeWindow()));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const key = shortcutFor(e);
       if (!key) return;
       e.preventDefault();
-      if (!e.repeat || key === "larger" || key === "smaller") dispatchShortcut(key, toggle);
+      if (!e.repeat || key === "larger" || key === "smaller") dispatch(key);
     };
-    const off = isMyGo() ? events.menuAction.on(key => dispatchShortcut(key, toggle)) : undefined;
+    const off = isMyGo() ? events.menuAction.on(key => dispatch(key)) : undefined;
     window.addEventListener("keydown", onKey);
     return () => { off?.(); window.removeEventListener("keydown", onKey); };
   }, []);
@@ -85,7 +86,8 @@ export function App() {
   const sidebar = visible && !(inspector && narrow);
   const toggle = () => {
     if (narrow && inspector) act(Versta.showInspector(false, ""));
-    setSidebar(!sidebar);
+    else if (full) act(Versta.maximizeInspector(false));
+    setSidebar(full ? true : !sidebar);
   };
   const loadInspector = useEver(inspector);
   const loadPalette = useEver(palette);

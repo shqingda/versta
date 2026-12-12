@@ -58,6 +58,7 @@ function Body({ pal }: { pal: PaletteView }) {
 
   // The rows are those of pal.query: ask again when it is not what is typed.
   const stale = query !== pal.query;
+  useEffect(() => { if (pal.mode === "findfile" && !pal.query) act(Versta.searchPalette("")); }, [pal.mode]);
   useEffect(() => {
     setSel(0);
     if (!stale) return;

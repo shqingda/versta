@@ -4,11 +4,13 @@ import { Versta } from "./mygo";
 import { getState } from "./store";
 
 const commands: Record<string, string> = {
+  KeyP: "findfile", KeyO: "folder",
   BracketLeft: "previous", BracketRight: "following", KeyJ: "next", KeyL: "focus",
   KeyF: "find", KeyG: "find-next", KeyW: "close", Equal: "larger", Minus: "smaller",
   Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar",
 };
 const shifted: Record<string, string> = {
+  KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "browser",
   KeyP: "palette", KeyU: "unread", KeyA: "archive", KeyG: "find-previous", Equal: "larger",
 };
 
@@ -35,8 +37,11 @@ export function dispatchShortcut(key: string, toggle: () => void) {
     return;
   }
   if (key === "palette") return act(Versta.showPalette(!state?.palette));
+  if (key === "palette-search") return act(Versta.showPalette(true));
+  if (key === "findfile" && state?.palette) return act(Versta.shortcut(key));
   if (covered()) return;
   switch (key) {
+    case "folder": return act(Versta.chooseFolder());
     case "sidebar": return toggle();
     case "new": return act(Versta.newSession(""));
     case "inspector": return act(Versta.showInspector(!state?.inspector, state?.inspector?.scope ?? ""));

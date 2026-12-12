@@ -11,5 +11,5 @@ export function composing(e: { isComposing: boolean; keyCode: number }): boolean
 
 /** covered is a sheet, the palette or a menu being open over the page. */
 export function covered(): boolean {
-  return !!document.querySelector(".scrim:not([hidden]), .pop:not([hidden])");
+  return !!document.querySelector(".scrim:not([hidden]), .pop:not([hidden]):not([role=status])");
 }

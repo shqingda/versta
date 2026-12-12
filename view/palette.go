@@ -114,6 +114,8 @@ var paletteCommands = append([]paletteCommand{
 // paletteView lists what matches the query: with none, the next session
 // waiting on the user and the latest sessions; then sessions by title and
 // project, messages by content, and commands by name.
+var commandKeys = map[string]string{"findfile": "⌘P", "folder": "⌘O", "model": "⇧⌘M", "files": "⇧⌘E", "changes": "⇧⌘D", "effort": "⇧⌘L", "browser": "⇧⌘B"}
+
 func (s *Store) paletteView() *PaletteView {
 	if !s.pal.open {
 		return nil
@@ -215,6 +217,9 @@ func (s *Store) paletteView() *PaletteView {
 		}
 		if !cmd.name.matches(q, cmd.id+" "+cmd.aliases) || cmd.when != nil && !cmd.when(s) {
 			continue
+		}
+		if k := commandKeys[cmd.id]; k != "" {
+			cmd.shortcut = k
 		}
 		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name.text(), Right: cmd.shortcut})
 	}

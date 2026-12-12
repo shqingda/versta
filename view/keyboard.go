@@ -18,10 +18,10 @@ func (s *Store) visibleSessions() []string {
 			ids = append(ids, r.ID)
 			continue
 		}
-		if _, ok := recent[r.Project]; !ok {
-			projects = append(projects, r.Project)
+		if _, ok := recent[r.Cwd]; !ok {
+			projects = append(projects, r.Cwd)
 		}
-		recent[r.Project] = append(recent[r.Project], r.ID)
+		recent[r.Cwd] = append(recent[r.Cwd], r.ID)
 	}
 	for _, p := range projects {
 		ids = append(ids, recent[p]...)
@@ -110,6 +110,9 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			return s.showInspector(false, s.insp.scope)
 		}
 		return s.showTab(TabTerminal)
+	case "findfile", "model", "effort", "files", "changes", "browser":
+		s.page = PageSession
+		return s.runPalette("c:" + key)
 	case "archive", "unread", "next", "stop":
 		for _, cmd := range paletteCommands {
 			if cmd.id == key && cmd.when(s) {
