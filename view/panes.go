@@ -39,6 +39,7 @@ type FilesPane struct {
 // FileRow is a file or folder of the tree; Path is relative to the
 // session's folder, Depth how far in it is.
 type FileRow struct {
+	Icon  string `json:"icon,omitempty"`
 	Path  string `json:"path"`
 	Name  string `json:"name"`
 	Depth int    `json:"depth"`
@@ -144,6 +145,35 @@ func searchProjectFiles(root, query string, limit int) []string {
 	return out
 }
 
+func fileIcon(name string) string {
+	name = strings.ToLower(name)
+	stem := strings.TrimSuffix(name, filepath.Ext(name))
+	if strings.HasSuffix(stem, "_test") || strings.HasSuffix(stem, ".test") || strings.HasSuffix(stem, ".spec") {
+		return "test"
+	}
+	switch name {
+	case "makefile", "dockerfile", ".gitignore", ".env", "go.mod", "go.sum", "bun.lock":
+		return "config"
+	case "readme", "license":
+		return "doc"
+	}
+	switch filepath.Ext(name) {
+	case ".go", ".rs", ".c", ".h", ".cpp", ".swift", ".java", ".kt", ".py", ".rb", ".js", ".ts", ".tsx", ".jsx", ".vue", ".css", ".html", ".sql":
+		return "code"
+	case ".sh", ".bash", ".zsh", ".fish":
+		return "shell"
+	case ".toml", ".yaml", ".yml", ".ini", ".conf", ".lock":
+		return "config"
+	case ".json", ".jsonc", ".jsonl":
+		return "data"
+	case ".md", ".mdx", ".txt", ".rst", ".pdf":
+		return "doc"
+	case ".svg", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".ico":
+		return "image"
+	}
+	return ""
+}
+
 // filesPane reads the tree under root, the folders the user opened shown.
 func (s *Store) filesPane(root string) *FilesPane {
 	s.fileRoot(root)
@@ -182,6 +212,9 @@ func (s *Store) filesPane(root string) *FilesPane {
 				}
 			}
 			r := FileRow{Path: path, Name: e.Name(), Depth: depth, Dir: dir, Open: dir && s.insp.opened[path], Picked: path == s.insp.picked}
+			if !dir {
+				r.Icon = fileIcon(r.Name)
+			}
 			p.Rows = append(p.Rows, r)
 			if r.Open {
 				walk(path, depth+1)

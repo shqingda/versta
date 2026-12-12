@@ -355,6 +355,7 @@ export interface FilePreview {
  * session's folder, Depth how far in it is.
  */
 export interface FileRow {
+  icon?: string;
   path: string;
   name: string;
   depth: number;

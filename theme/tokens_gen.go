@@ -163,6 +163,7 @@ const (
 	SizeToolPadding  = 12
 	SizeToolbar      = 60
 	SizeTranscript   = 680
+	SizeTreeIndent   = 12
 )
 
 // Blur tokens, in px.
@@ -178,6 +179,7 @@ const (
 const (
 	TextBody   = 15
 	TextClock  = 36
+	TextCode   = 12.5
 	TextHero   = 26
 	TextHeroLg = 30
 	TextLg     = 14

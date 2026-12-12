@@ -96,6 +96,7 @@
   --size-tool-padding: 12px;
   --size-toolbar: 60px;
   --size-transcript: 680px;
+  --size-tree-indent: 12px;
   --blur-composer: 20px;
   --blur-edge: 6px;
   --blur-glass: 14px;
@@ -103,6 +104,7 @@
   --blur-sidebar: 30px;
   --text-body: 15px;
   --text-clock: 36px;
+  --text-code: 12.5px;
   --text-hero: 26px;
   --text-hero-lg: 30px;
   --text-lg: 14px;

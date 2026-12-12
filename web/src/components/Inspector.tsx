@@ -1,7 +1,7 @@
 import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { PanelRight } from "./Icons";
-import { Search } from "lucide-react";
+import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
 import { Code } from "./Code";
 import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
 import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
@@ -413,7 +413,15 @@ function Discard({ open, path, onClose }: { open: boolean; path: string; onClose
   );
 }
 
-/** useDismiss shuts a menu on a press elsewhere or esc. */
+const fileIcons: Record<string, typeof GenericFile> = {
+  code: FileCode2, test: FlaskConical, doc: FileText, config: FileCog,
+  image: FileImage, data: FileJson, shell: FileTerminal,
+};
+
+function TreeIcon({ dir, open, icon }: { dir?: boolean; open?: boolean; icon?: string }) {
+  const Glyph = dir ? (open ? FolderOpen : Folder) : fileIcons[icon ?? ""] ?? GenericFile;
+  return <Glyph aria-hidden className={`file-icon ${dir ? "folder" : icon ?? ""}`} />;
+}
 
 /** FilesTab is the session's folder as a tree, and the file picked in it. */
 function FilesTab() {
@@ -471,10 +479,11 @@ function FilesTab() {
               aria-expanded={r.dir ? !!r.open : undefined}
               aria-selected={!!r.picked}
               className={`trow ${r.picked ? "on" : ""}`}
-              style={{ paddingLeft: 8 + r.depth * 14 }}
+              style={{ paddingLeft: `calc(var(--size-inset) / 2 + ${r.depth} * var(--size-tree-indent))` }}
               onClick={() => act(r.dir ? Versta.openTreeFolder(r.path, !r.open) : Versta.pickFile(r.path))}
             >
               <span className={`tw ${r.open ? "open" : ""}`}>{r.dir && <ChevronRight />}</span>
+              <TreeIcon dir={r.dir} open={r.open} icon={r.icon} />
               <span className={`ell ${r.dir ? "" : "mono"}`}>{r.name}</span>
             </button>
           ))}

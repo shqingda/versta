@@ -215,3 +215,10 @@
 .tin { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 0 10px; height: 32px; border-radius: 10px; background: var(--field); box-shadow: var(--field-ring); }
 .tin:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
 .tin input { flex: 1; border: 0; outline: none; background: none; font-size: 12px; color: var(--label); }
+
+.trow .tw { width: var(--size-tree-indent); }
+.trow .file-icon { flex: none; width: var(--text-lg); height: var(--text-lg); margin-right: 3px; color: var(--label2); }
+.trow .file-icon:is(.folder, .code) { color: var(--tint); }
+.trow .file-icon:is(.test, .shell) { color: var(--green); }
+.trow .file-icon:is(.config, .data) { color: var(--syn-k); }
+.fview .idiff.code { font-size: var(--text-code); tab-size: 4; }

@@ -35,3 +35,11 @@ func TestFileTabs(t *testing.T) {
 		t.Fatal("file selection leaked between projects")
 	}
 }
+
+func TestFileIcons(t *testing.T) {
+	for name, want := range map[string]string{"add.go": "code", "add_test.go": "test", "go.mod": "config", "README.md": "doc", "foo.spec.ts": "test", "file": ""} {
+		if got := fileIcon(name); got != want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
