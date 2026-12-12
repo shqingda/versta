@@ -724,6 +724,9 @@ type Settings struct {
 	ReduceMotion bool `json:"reduceMotion,omitempty"`
 	// ReduceTransparency makes glass solid, for accessibility.
 	ReduceTransparency bool `json:"reduceTransparency,omitempty"`
+	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
+	// the line), "newline" breaks the line (⌘↩ sends).
+	ReturnKey string `json:"returnKey,omitempty"`
 	// Glass is "" for clear glass, "tinted" for glass that reads better.
 	Glass string `json:"glass,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",

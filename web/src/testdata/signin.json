@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "e92e418f9ad851193e25b663",
+  "id": "3faa71d3ace4751c2faf54b4",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "e92e418f9ad851193e25b663",
+  "draftFor": "3faa71d3ace4751c2faf54b4",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "e92e418f9ad851193e25b663",
+   "id": "3faa71d3ace4751c2faf54b4",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -484,6 +484,17 @@
   "textSize": "",
   "reduceMotion": false,
   "reduceTransparency": false,
+  "returnKey": "",
+  "returnKeys": [
+   {
+    "id": "",
+    "name": "发送"
+   },
+   {
+    "id": "newline",
+    "name": "换行"
+   }
+  ],
   "glass": "",
   "accent": "",
   "accents": [

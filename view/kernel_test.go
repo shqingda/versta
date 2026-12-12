@@ -471,26 +471,28 @@ func TestSettings(t *testing.T) {
 	if !v.Settings.NotifyDone || v.Settings.ReduceMotion || len(v.Settings.Efforts) != 3 || v.Settings.Efforts[0].Name != "低" {
 		t.Fatalf("%+v", v.Settings)
 	}
-	off, on, full, size, violet, tinted := false, true, "full", "large", "violet", "tinted"
+	off, on, full, size, violet, tinted, newline := false, true, "full", "large", "violet", "tinted", "newline"
 	if err := h.v.UpdateSettings(SettingsPatch{NotifyDone: &off, ReduceMotion: &on, Mode: &full, TextSize: &size,
-		Accent: &violet, Glass: &tinted, ReduceTransparency: &on}); err != nil {
+		Accent: &violet, Glass: &tinted, ReduceTransparency: &on, ReturnKey: &newline}); err != nil {
 		t.Fatal(err)
 	}
 	v = h.until("saved", func(v View) bool { return v.Settings != nil && !v.Settings.NotifyDone && v.Settings.ReduceMotion })
 	if v.Settings.Mode != "full" || !v.App.ReduceMotion || v.App.TextSize != "large" || !v.Settings.NotifyWait {
 		t.Fatalf("%+v %+v", v.Settings, v.App)
 	}
-	if v.App.Accent != "violet" || v.App.Glass != "tinted" || !v.App.ReduceTransparency || len(v.Settings.Accents) != 6 {
+	if v.App.Accent != "violet" || v.App.Glass != "tinted" || !v.App.ReduceTransparency || len(v.Settings.Accents) != 6 ||
+		v.App.ReturnKey != "newline" || v.Settings.ReturnKey != "newline" || len(v.Settings.ReturnKeys) != 2 {
 		t.Fatalf("look %+v", v.App)
 	}
 	// A color the settings don't offer is left alone.
 	pink := "pink"
-	if err := h.v.UpdateSettings(SettingsPatch{Accent: &pink, NotifyDone: &on}); err != nil {
+	bad := "tab"
+	if err := h.v.UpdateSettings(SettingsPatch{Accent: &pink, NotifyDone: &on, ReturnKey: &bad}); err != nil {
 		t.Fatal(err)
 	}
 	v = h.until("saved again", func(v View) bool { return v.Settings != nil && v.Settings.NotifyDone })
-	if v.Settings.Accent != "violet" {
-		t.Errorf("accent %q", v.Settings.Accent)
+	if v.Settings.Accent != "violet" || v.Settings.ReturnKey != "newline" {
+		t.Errorf("accent %q return %q", v.Settings.Accent, v.Settings.ReturnKey)
 	}
 	writeView(t, "settings-look", h.v.Snapshot())
 

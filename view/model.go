@@ -75,7 +75,10 @@ type AppView struct {
 	// follows, as the settings' are.
 	ReduceTransparency bool   `json:"reduceTransparency,omitempty"`
 	Glass              string `json:"glass,omitempty"`
-	Accent             string `json:"accent,omitempty"`
+	// ReturnKey is what Return does in the composer: "" sends, "newline"
+	// breaks the line and ⌘↩ sends.
+	ReturnKey string `json:"returnKey,omitempty"`
+	Accent    string `json:"accent,omitempty"`
 }
 
 // SessionState is how a session's turn stands, as ACP v2's state_update.

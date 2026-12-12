@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "0e340d62ceb69878e78b3be2",
+  "id": "e758595842fbd43ebfcaeaf4",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "0e340d62ceb69878e78b3be2",
+  "draftFor": "e758595842fbd43ebfcaeaf4",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "0e340d62ceb69878e78b3be2",
+   "id": "e758595842fbd43ebfcaeaf4",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",
@@ -479,6 +479,17 @@
   "textSize": "",
   "reduceMotion": false,
   "reduceTransparency": false,
+  "returnKey": "",
+  "returnKeys": [
+   {
+    "id": "",
+    "name": "发送"
+   },
+   {
+    "id": "newline",
+    "name": "换行"
+   }
+  ],
   "glass": "",
   "accent": "",
   "accents": [

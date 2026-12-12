@@ -292,6 +292,9 @@ function General({ s }: { s: SettingsView }) {
   return (
     <>
       <Group head={t.input()}>
+        <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
+          <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
+        </Row>
         <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
           <Segmented
             value={s.enterSteers ? "steer" : "queue"}

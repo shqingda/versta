@@ -54,8 +54,11 @@ type SettingsView struct {
 	TextSize           string `json:"textSize"`
 	ReduceMotion       bool   `json:"reduceMotion"`
 	ReduceTransparency bool   `json:"reduceTransparency"`
-	Glass              string `json:"glass"`
-	Accent             string `json:"accent"`
+	// ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices.
+	ReturnKey  string   `json:"returnKey"`
+	ReturnKeys []Option `json:"returnKeys"`
+	Glass      string   `json:"glass"`
+	Accent     string   `json:"accent"`
 	// Accents are the accent choices, by id.
 	Accents []string `json:"accents"`
 
@@ -149,6 +152,7 @@ type SettingsPatch struct {
 	TextSize           *string `json:"textSize,omitempty"`
 	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
 	ReduceTransparency *bool   `json:"reduceTransparency,omitempty"`
+	ReturnKey          *string `json:"returnKey,omitempty"`
 	Glass              *string `json:"glass,omitempty"`
 	Accent             *string `json:"accent,omitempty"`
 	Mode               *string `json:"mode,omitempty"`
@@ -189,6 +193,7 @@ func (s *Store) settingsView() *SettingsView {
 		PreventSleep: set.PreventSleep, ComputerUse: set.ComputerUse,
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
+		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
@@ -401,6 +406,9 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	str(&set.TextSize, p.TextSize)
 	flag(&set.ReduceMotion, p.ReduceMotion)
 	flag(&set.ReduceTransparency, p.ReduceTransparency)
+	if p.ReturnKey != nil && (*p.ReturnKey == "" || *p.ReturnKey == "newline") {
+		set.ReturnKey = *p.ReturnKey
+	}
 	if p.Glass != nil && (*p.Glass == "" || *p.Glass == "tinted") {
 		set.Glass = *p.Glass
 	}

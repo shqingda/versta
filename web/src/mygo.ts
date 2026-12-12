@@ -62,6 +62,11 @@ export interface AppView {
    */
   reduceTransparency?: boolean;
   glass?: string;
+  /**
+   * ReturnKey is what Return does in the composer: "" sends, "newline"
+   * breaks the line and ⌘↩ sends.
+   */
+  returnKey?: string;
   accent?: string;
 }
 
@@ -584,6 +589,7 @@ export interface SettingsPatch {
   textSize?: string;
   reduceMotion?: boolean;
   reduceTransparency?: boolean;
+  returnKey?: string;
   glass?: string;
   accent?: string;
   mode?: string;
@@ -645,6 +651,9 @@ export interface SettingsView {
   textSize: string;
   reduceMotion: boolean;
   reduceTransparency: boolean;
+  /** ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices. */
+  returnKey: string;
+  returnKeys: Option[];
   glass: string;
   accent: string;
   /** Accents are the accent choices, by id. */

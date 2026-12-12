@@ -94,9 +94,9 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [x] General: labels now read as the design's ("排队", "输入建议", "何时通知"
       / "只在 Versta 在后台时", "等你允许或回答时", "做完时", "出错时", "Dock 图标显
       示待处理数", "运行中阻止电脑睡眠").
-- [ ] General: the design's "语言" and "回车键" rows are missing. The language
-      needs MyGo to switch locales while running; Return-to-send needs a
-      setting the composer and its steer key share.
+- [x] General: "回车键" (发送, or 换行 with ⌘↩ sending), kept in the settings.
+- [ ] General: the design's "语言" row is missing: it needs MyGo to switch
+      locales while running.
 - [x] Appearance: glass "通透 / 着色", the accent color (six, from tokens
       `accent-*`), "降低透明度" (also on with the system's
       prefers-reduced-transparency), thumbnails drawn as the design's little

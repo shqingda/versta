@@ -88,6 +88,7 @@ function Composer({ tall }: { tall: boolean }) {
   const ready = text.trim() !== "";
   const canSend = !!composer?.canSend && !!sessionId;
 
+  const returnBreaks = useView((s) => s.app.returnKey === "newline");
   const send = (steer = false) => {
     if (!canSend || !ready) return;
     const sent = text;
@@ -154,9 +155,11 @@ function Composer({ tall }: { tall: boolean }) {
               return;
             }
           }
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          // Return sends, or with "newline" breaks the line and ⌘↩ sends.
+          const sends = returnBreaks ? e.metaKey : !e.shiftKey;
+          if (e.key === "Enter" && sends && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            send(e.metaKey);
+            send(!returnBreaks && e.metaKey);
           } else if (e.key === "Tab" && !ready && composer?.suggestion) {
             e.preventDefault();
             setText(composer.suggestion);

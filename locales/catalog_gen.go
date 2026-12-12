@@ -9742,6 +9742,66 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// ReturnKeySetting says "回车键"
+// in the language the app shows.
+func ReturnKeySetting() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnKeySetting() })
+}
+
+// ReturnKeySetting says "回车键"
+// in the language of msgs.
+func (msgs Messages) ReturnKeySetting() string {
+	return Catalog.Format(msgs.locale, "returnKeySetting", nil)
+}
+
+// ReturnSends says "发送"
+// in the language the app shows.
+func ReturnSends() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnSends() })
+}
+
+// ReturnSends says "发送"
+// in the language of msgs.
+func (msgs Messages) ReturnSends() string {
+	return Catalog.Format(msgs.locale, "returnSends", nil)
+}
+
+// ReturnBreaks says "换行"
+// in the language the app shows.
+func ReturnBreaks() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnBreaks() })
+}
+
+// ReturnBreaks says "换行"
+// in the language of msgs.
+func (msgs Messages) ReturnBreaks() string {
+	return Catalog.Format(msgs.locale, "returnBreaks", nil)
+}
+
+// ReturnSendsNote says "按回车发送，Shift-回车换行"
+// in the language the app shows.
+func ReturnSendsNote() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnSendsNote() })
+}
+
+// ReturnSendsNote says "按回车发送，Shift-回车换行"
+// in the language of msgs.
+func (msgs Messages) ReturnSendsNote() string {
+	return Catalog.Format(msgs.locale, "returnSendsNote", nil)
+}
+
+// ReturnBreaksNote says "按回车换行，⌘-回车发送"
+// in the language the app shows.
+func ReturnBreaksNote() string {
+	return i18n.Say(func(l string) string { return In(l).ReturnBreaksNote() })
+}
+
+// ReturnBreaksNote says "按回车换行，⌘-回车发送"
+// in the language of msgs.
+func (msgs Messages) ReturnBreaksNote() string {
+	return Catalog.Format(msgs.locale, "returnBreaksNote", nil)
+}
+
 // PickProjectFirst says "选好项目后，在这里描述任务"
 // in the language the app shows.
 func PickProjectFirst() string {

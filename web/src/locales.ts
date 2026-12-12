@@ -3240,6 +3240,26 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `回车键`
+   */
+  returnKeySetting(): string;
+  /**
+   * `发送`
+   */
+  returnSends(): string;
+  /**
+   * `换行`
+   */
+  returnBreaks(): string;
+  /**
+   * `按回车发送，Shift-回车换行`
+   */
+  returnSendsNote(): string;
+  /**
+   * `按回车换行，⌘-回车发送`
+   */
+  returnBreaksNote(): string;
+  /**
    * `选好项目后，在这里描述任务`
    */
   pickProjectFirst(): string;
@@ -4406,6 +4426,11 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "returnKeySetting": [],
+    "returnSends": [],
+    "returnBreaks": [],
+    "returnSendsNote": [],
+    "returnBreaksNote": [],
     "pickProjectFirst": [],
     "chooseProject": [],
     "dropFolder": [],
@@ -5305,6 +5330,11 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "returnKeySetting": "回车键",
+      "returnSends": "发送",
+      "returnBreaks": "换行",
+      "returnSendsNote": "按回车发送，Shift-回车换行",
+      "returnBreaksNote": "按回车换行，⌘-回车发送",
       "pickProjectFirst": "选好项目后，在这里描述任务",
       "chooseProject": "选择项目",
       "dropFolder": "或者把文件夹拖到这里",
@@ -6203,6 +6233,11 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "returnKeySetting": "Return Key",
+      "returnSends": "Sends",
+      "returnBreaks": "New Line",
+      "returnSendsNote": "Return sends; Shift-Return starts a new line",
+      "returnBreaksNote": "Return starts a new line; ⌘-Return sends",
       "pickProjectFirst": "Describe a task here once you pick a project",
       "chooseProject": "Choose Project",
       "dropFolder": "Or drop a folder here",
