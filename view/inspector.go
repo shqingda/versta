@@ -36,6 +36,9 @@ type InspectorView struct {
 	Files   int    `json:"files"`
 	Added   int    `json:"added"`
 	Removed int    `json:"removed"`
+	Ahead   string `json:"ahead,omitempty"`
+	PRLink  string `json:"prLink,omitempty"`
+	PRLabel string `json:"prLabel,omitempty"`
 	Branch  string `json:"branch,omitempty"`
 	// CanCommit is there being something to commit; Committing and Pushing
 	// are those on their way.
@@ -99,6 +102,22 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	}
 	c := s.c
 	v := &InspectorView{Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	if c.Workspace.Ahead > 0 {
+		v.Ahead = locales.AheadCommits(c.Workspace.Ahead)
+	}
+	if pr := c.Workspace.PR; pr != nil {
+		v.PRLink = pr.URL
+		v.PRLabel = "PR #" + strconv.Itoa(pr.Number)
+		switch pr.Checks {
+		case "pass":
+			v.PRLabel += " · " + locales.ChecksPass()
+		case "pending":
+			v.PRLabel += " · " + locales.ChecksPending()
+		case "fail":
+			v.PRLabel += " · " + locales.ChecksFail()
+		}
+	}
+
 	for _, t := range inspectorTabs {
 		v.Tabs = append(v.Tabs, Option{t, tabName(t)})
 	}

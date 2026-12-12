@@ -67,6 +67,13 @@ function Changes() {
   ];
   return (
     <>
+      {(insp.ahead || insp.prLabel) && (
+        <div className="scope l2">
+          <span className="ell">{insp.branch}</span>
+          <span className="grow ell" title={insp.ahead}>{insp.ahead}</span>
+          {insp.prLabel && <button className="popup" disabled={!insp.prLink} onClick={() => act(Versta.openLink(insp.prLink!))}>{insp.prLabel}</button>}
+        </div>
+      )}
       <div className="scope">
         <button className={`popup ${scopeMenu ? "open" : ""}`} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
           {scopes.find((s) => s.id === insp.scope)?.name}

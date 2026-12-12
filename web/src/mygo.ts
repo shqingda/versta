@@ -408,6 +408,9 @@ export interface InspectorView {
   files: number;
   added: number;
   removed: number;
+  ahead?: string;
+  prLink?: string;
+  prLabel?: string;
   branch?: string;
   /**
    * CanCommit is there being something to commit; Committing and Pushing
