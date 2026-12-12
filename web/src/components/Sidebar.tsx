@@ -122,9 +122,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
       </button>
     </aside>
     {open && (
-      <button className="sb-toggle gcirc lg" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
-        <PanelLeft />
-      </button>
+      <span className="sb-toggle gcap lg">
+        <button title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+          <PanelLeft />
+        </button>
+      </span>
     )}
     </>
   );

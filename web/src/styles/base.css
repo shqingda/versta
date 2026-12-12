@@ -76,6 +76,7 @@ svg.lucide { flex: none; }
   height: var(--size-glass-button);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 0 12px;
   font-size: var(--text-md);
@@ -83,6 +84,7 @@ svg.lucide { flex: none; }
   position: relative;
   border-radius: 18px;
 }
+.gcap > button:only-child { width: var(--size-glass-button); padding: 0; }
 .gcap > * + *::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: .5px; background: var(--sep); }
 .gcap svg { width: 16px; height: 16px; color: var(--label); }
 .gcap .on { background: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.1)); }
