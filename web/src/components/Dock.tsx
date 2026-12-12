@@ -592,105 +592,82 @@ function Pickers({ tall }: { tall: boolean }) {
   );
 }
 
-function fmtTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
-}
-
-/** ContextPopover opens on clicking the context pie to show token and quota usage. */
+/**
+ * ContextPopover says what fills the model's context: the bar's segments
+ * are the rows under it, in the same order and shades, and the empty part
+ * is what is left.
+ */
 function ContextPopover({ current, pct }: { current: CurrentView; pct: number }) {
   const [open, setOpen] = useState(false);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
   const u = current.usage;
-  const limit = u?.limit ?? 0;
-  const used = u?.used ?? 0;
-  const free = limit > 0 ? Math.max(0, limit - used) : 0;
-  const cached = u?.cached ?? 0;
-  const input = u?.input ?? 0;
-  const output = u?.output ?? 0;
-  const cachedPct = limit > 0 ? Math.min(100, (cached / limit) * 100) : 0;
-  const usedPct = limit > 0 ? Math.min(100, (used / limit) * 100) : pct;
-  const en = document.documentElement.lang.startsWith("en");
+  const known = !!u?.limit;
   return (
     <span style={{ position: "relative" }}>
       <button
         type="button"
         className={`ctx popup ${open ? "open" : ""}`}
         title={t.contextUsage()}
+        aria-label={known ? `${t.contextUsage()} ${pct}%` : t.contextUsage()}
         aria-expanded={open}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setOpen((v) => !v)}
       >
         <Pie f={current.context ?? 0} />
-        {pct}%
+        {known && `${pct}%`}
       </button>
-      {pop.shown && (
-        <div
-          className="pop lg ctxpop m-pop r"
-          ref={pop.ref}
-          hidden={pop.hidden}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <div className="ctxh">{t.contextUsage()}</div>
-          <div className="ctxrow strong">
-            <span>{en ? `${pct}% used` : `已用 ${pct}%`}</span>
-            <span className="l2">
-              {limit > 0 ? `${fmtTokens(used)} / ${fmtTokens(limit)} tokens` : `${fmtTokens(used)} tokens`}
-            </span>
+      {pop.shown && u && (
+        <div className="pop lg ctxpop m-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+          <div className="chead">
+            <b>{t.contextUsage()}</b>
+            <span>{u.used ? (known ? `${u.used} / ${u.limit}` : u.used) : t.contextUncounted()}</span>
           </div>
-          <div className="ctxbar">
-            {cachedPct > 0 && <i className="a" style={{ width: `${cachedPct}%` }} />}
-            <i className="b" style={{ width: `${Math.max(0, usedPct - cachedPct)}%` }} />
-          </div>
-          <div className="ctxrow">
-            <span>
-              <em className="dot a" />
-              {en ? "Input" : "输入"}
-            </span>
-            <span>{fmtTokens(input)}</span>
-          </div>
-          {cached > 0 && (
-            <div className="ctxrow">
-              <span>
-                <em className="dot b" />
-                {en ? "Cached" : "缓存读取"}
-              </span>
-              <span>{fmtTokens(cached)}</span>
+          {known && (
+            <div className="cbar">
+              {u.parts.map((p) => (
+                <i key={p.id} className={`seg-${p.id}`} style={{ width: `${p.share * 100}%` }} />
+              ))}
             </div>
           )}
-          <div className="ctxrow">
-            <span>
-              <em className="dot b" />
-              {en ? "Output" : "输出"}
-            </span>
-            <span>{fmtTokens(output)}</span>
-          </div>
-          {limit > 0 && (
-            <div className="ctxrow">
-              <span>
-                <em className="dot c" />
-                {en ? "Free" : "剩余"}
-              </span>
-              <span>{fmtTokens(free)}</span>
+          {u.parts.length > 0 && (
+            <dl className="cparts">
+              {u.parts.map((p) => (
+                <div key={p.id}>
+                  <i className={`seg-${p.id}`} />
+                  <dt>{p.name}</dt>
+                  <dd>{p.tokens}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {(u.note || u.canCompact) && (
+            <div className="cnote">
+              <span>{u.note}</span>
+              {u.canCompact && (
+                <button
+                  className="cbtn sm"
+                  onClick={() => {
+                    setOpen(false);
+                    act(Versta.runCommand(current.id, "compact", ""));
+                  }}
+                >
+                  {t.compactButton()}
+                </button>
+              )}
             </div>
           )}
-          {u && u.quotaPct >= 0 && (
-            <>
-              <hr />
-              <div className="ctxh">{u.account || (en ? "Usage" : "账号额度")}</div>
-              <div className="ctxrow">
-                <span>
-                  {en ? "Quota remaining" : "剩余额度"}
-                  {u.quotaReset && <small className="l2" style={{ display: "block", fontSize: 11 }}>{u.quotaReset}</small>}
-                </span>
-                <span style={{ fontWeight: 600 }}>{u.quotaPct}%</span>
+          {u.quotaPct >= 0 && (
+            <div className="cquota">
+              <div className="chead">
+                <b>{u.account}</b>
+                <span>{`${t.contextLeft()} ${u.quotaPct}%`}</span>
               </div>
-              <div className="ctxbar">
-                <i className="a" style={{ width: `${u.quotaPct}%` }} />
+              <div className="cbar">
+                <i className="seg-messages" style={{ width: `${u.quotaPct}%` }} />
               </div>
-            </>
+              {u.quotaReset && <div className="cnote">{u.quotaReset}</div>}
+            </div>
           )}
         </div>
       )}

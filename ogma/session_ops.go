@@ -574,6 +574,29 @@ func (s *Server) sideAsk(ctx context.Context, p proto.SideAsk) (proto.SideAskRes
 	return proto.SideAskResult{Answer: resp.Answer}, nil
 }
 
+func (s *Server) contextUsage(ctx context.Context, id string) (proto.ContextUsage, error) {
+	x, err := s.host.Session(ctx, id)
+	if err != nil {
+		return proto.ContextUsage{}, err
+	}
+	ag, ls, err := s.ensureLive(ctx, x)
+	if err != nil {
+		return proto.ContextUsage{}, err
+	}
+	var resp struct {
+		Usage struct {
+			ContextWindow                                    int
+			Used, System, Tools, Messages, Images, CompactAt int
+		} `json:"usage"`
+	}
+	if err := ag.CallExtension(ctx, "_ogma/context/usage", map[string]any{"sessionId": string(ls.ogmaID)}, &resp); err != nil {
+		return proto.ContextUsage{}, err
+	}
+	u := resp.Usage
+	return proto.ContextUsage{Window: u.ContextWindow, Used: u.Used, System: u.System, Tools: u.Tools,
+		Messages: u.Messages, Images: u.Images, CompactAt: u.CompactAt}, nil
+}
+
 func (s *Server) fetchSuggestion(verstaID string, ogmaID acp.SessionID) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

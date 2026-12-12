@@ -270,6 +270,13 @@ func TestOgmaStage3SessionFeatures(t *testing.T) {
 		t.Fatalf("expected non-empty side answer")
 	}
 
+	// What fills the context: the parts add up to the whole.
+	var fill proto.ContextUsage
+	h.call(proto.MethodContextUsage, proto.SessionRef{SessionID: sid}, &fill)
+	if sum := fill.System + fill.Tools + fill.Messages + fill.Images; fill.Window <= 0 || fill.Used <= 0 || sum != fill.Used || fill.Messages <= 0 || fill.CompactAt <= 0 {
+		t.Fatalf("context usage %+v", fill)
+	}
+
 	// 4. Retitle.
 	var retitled proto.Session
 	h.call(proto.MethodSessionRetitle, proto.SessionRef{SessionID: sid}, &retitled)

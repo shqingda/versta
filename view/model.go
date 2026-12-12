@@ -184,16 +184,31 @@ type CurrentView struct {
 	Handoff string `json:"handoff,omitempty"`
 }
 
-// ContextUsage is the detail shown when clicking the context pie in the dock.
+// ContextUsage is what fills the model's context, and what is left of the
+// account's quota, shown from the dock's pie.
 type ContextUsage struct {
-	Used       int    `json:"used"`
-	Limit      int    `json:"limit,omitempty"`
-	Input      int    `json:"input,omitempty"`
-	Cached     int    `json:"cached,omitempty"`
-	Output     int    `json:"output,omitempty"`
+	// Used and Limit are token counts as text ("18.2K"); Limit is "" when
+	// the model's is unknown, and Used until it was counted.
+	Used  string `json:"used,omitempty"`
+	Limit string `json:"limit,omitempty"`
+	// Parts add up to Used.
+	Parts []ContextPart `json:"parts"`
+	// Note says when the conversation is summed up by itself.
+	Note string `json:"note,omitempty"`
+	// CanCompact is the conversation being such that it can be summed up now.
+	CanCompact bool   `json:"canCompact,omitempty"`
 	Account    string `json:"account,omitempty"`
 	QuotaPct   int    `json:"quotaPct"`
 	QuotaReset string `json:"quotaReset,omitempty"`
+}
+
+// ContextPart is one kind of what is in the context.
+type ContextPart struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Tokens string `json:"tokens"`
+	// Share is its part of the limit, 0 to 1.
+	Share float64 `json:"share"`
 }
 
 // ChangeSummary is what turns changed, for the change line and inspector.

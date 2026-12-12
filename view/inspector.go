@@ -172,6 +172,9 @@ func (s *Store) follow() []proto.Command {
 	if c.Workspace.BranchStale {
 		add(c.ReadWorkspace())
 	}
+	if c.ContextStale && !c.Busy && len(c.Entries) > 0 {
+		add(c.ReadContext())
+	}
 	if !s.insp.open {
 		return out
 	}

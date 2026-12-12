@@ -50,6 +50,10 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		var u proto.Usage
 		if json.Unmarshal(e.Data, &u) == nil {
 			c.LastInput = u.Input
+			if x := c.Context; x != nil && u.Input > 0 {
+				// Between readings what grows is the conversation.
+				x.Messages, x.Used = max(0, x.Messages+u.Input-x.Used), u.Input
+			}
 		}
 	case proto.EventTextDelta:
 		c.endThinking()
@@ -117,6 +121,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		}
 	case proto.EventCompaction:
 		var cp proto.Compaction
+		c.ContextStale = true
 		if json.Unmarshal(e.Data, &cp) == nil {
 			c.endStream()
 			text := locales.Compacted()
@@ -168,6 +173,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.Busy, c.Approvals = false, nil // the queue says itself what became of it
 		c.thought = nil
 		c.Workspace.BranchStale = true // the turn may have switched it
+		c.ContextStale = true
 		clear(c.Answering)
 		c.Usage = c.Usage.Add(t.Usage)
 		if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {

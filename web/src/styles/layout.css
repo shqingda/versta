@@ -1,5 +1,5 @@
-/* The window: a floating glass sidebar over the window's material, and the
-   session beside it on the window's background. Positions follow the
+/* The window: a floating sidebar and the session beside it, both on the
+   window's background: what is behind the window does not show through. Positions follow the
    design; sizes stretch with the window. */
 
 .win {
@@ -7,11 +7,11 @@
   inset: 0;
   overflow: hidden;
   color: var(--label);
+  background: var(--bg);
   /* The toolbar's height, the same in the window whatever the text size, so
      its middle stays level with the traffic lights (trafficLights in Go). */
   --bar: calc(var(--size-toolbar) / var(--zoom, 1));
 }
-/* The window's own material shows through where the session does not cover it. */
 .main {
   position: absolute;
   inset: 0 0 0 calc(var(--size-sidebar) + 2 * var(--size-inset));

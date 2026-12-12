@@ -217,13 +217,32 @@ export interface ComposerView {
 /** Connection is where the link to the kernel stands. */
 export type Connection = "starting" | "syncing" | "ready" | "disconnected";
 
-/** ContextUsage is the detail shown when clicking the context pie in the dock. */
+/** ContextPart is one kind of what is in the context. */
+export interface ContextPart {
+  id: string;
+  name: string;
+  tokens: string;
+  /** Share is its part of the limit, 0 to 1. */
+  share: number;
+}
+
+/**
+ * ContextUsage is what fills the model's context, and what is left of the
+ * account's quota, shown from the dock's pie.
+ */
 export interface ContextUsage {
-  used: number;
-  limit?: number;
-  input?: number;
-  cached?: number;
-  output?: number;
+  /**
+   * Used and Limit are token counts as text ("18.2K"); Limit is "" when
+   * the model's is unknown, and Used until it was counted.
+   */
+  used?: string;
+  limit?: string;
+  /** Parts add up to Used. */
+  parts: ContextPart[];
+  /** Note says when the conversation is summed up by itself. */
+  note?: string;
+  /** CanCompact is the conversation being such that it can be summed up now. */
+  canCompact?: boolean;
   account?: string;
   quotaPct: number;
   quotaReset?: string;

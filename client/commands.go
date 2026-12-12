@@ -93,6 +93,26 @@ func (c *Client) prompt(steer bool, text string, images []proto.Image) ([]proto.
 	return c.mutation(proto.MethodPrompt, p, nil) // the queue streams what became of it
 }
 
+// ReadContext asks how full the current session's context is.
+func (c *Client) ReadContext() ([]proto.Command, error) {
+	if !c.CanAct() || c.Current == nil {
+		return nil, ErrNotReady
+	}
+	p := &pending{}
+	cmd := c.send(proto.MethodContextUsage, proto.SessionRef{SessionID: c.Current.ID}, p)
+	c.contextReq, c.ContextStale = cmd.ID, false
+	p.done = func(r json.RawMessage) []proto.Command {
+		var u proto.ContextUsage
+		if c.contextReq == cmd.ID && json.Unmarshal(r, &u) == nil {
+			c.Context = &u
+		}
+		return nil
+	}
+	// The count is an extra: without it the app shows none.
+	p.failed = func(*proto.Error) []proto.Command { return nil }
+	return []proto.Command{cmd}, nil
+}
+
 // ClearSide resets the ephemeral /btw side-question state.
 func (c *Client) ClearSide() {
 	c.SideSession, c.SideQuestion, c.SideAnswer, c.SideErr, c.SidePending = "", "", "", "", false

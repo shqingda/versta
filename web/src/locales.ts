@@ -2864,7 +2864,39 @@ export interface Messages {
    */
   reviewChanges(): string;
   /**
-   * `上下文用量`
+   * `对话`
+   */
+  contextMessages(): string;
+  /**
+   * `图片`
+   */
+  contextImages(): string;
+  /**
+   * `工具说明`
+   */
+  contextTools(): string;
+  /**
+   * `系统提示与项目说明`
+   */
+  contextSystem(): string;
+  /**
+   * `用到 {pct}% 时自动压缩较早的对话`
+   */
+  compactsAt(pct: string): string;
+  /**
+   * `立即压缩`
+   */
+  compactButton(): string;
+  /**
+   * `还没有统计`
+   */
+  contextUncounted(): string;
+  /**
+   * `剩余额度`
+   */
+  contextLeft(): string;
+  /**
+   * `上下文`
    */
   contextUsage(): string;
   /**
@@ -4460,6 +4492,14 @@ const catalog = createCatalog<Messages>({
     "addProject": [],
     "noSessions": [],
     "reviewChanges": [],
+    "contextMessages": [],
+    "contextImages": [],
+    "contextTools": [],
+    "contextSystem": [],
+    "compactsAt": ["pct"],
+    "compactButton": [],
+    "contextUncounted": [],
+    "contextLeft": [],
     "contextUsage": [],
     "inspector": [],
     "sessionMenu": [],
@@ -5396,7 +5436,15 @@ const catalog = createCatalog<Messages>({
       "addProject": "添加项目…",
       "noSessions": "还没有会话",
       "reviewChanges": "审查改动 ›",
-      "contextUsage": "上下文用量",
+      "contextMessages": "对话",
+      "contextImages": "图片",
+      "contextTools": "工具说明",
+      "contextSystem": "系统提示与项目说明",
+      "compactsAt": "用到 {pct}% 时自动压缩较早的对话",
+      "compactButton": "立即压缩",
+      "contextUncounted": "还没有统计",
+      "contextLeft": "剩余额度",
+      "contextUsage": "上下文",
       "inspector": "检查器",
       "sessionMenu": "重命名、置顶、归档",
       "runningNow": "正在运行",
@@ -6331,7 +6379,15 @@ const catalog = createCatalog<Messages>({
       "addProject": "Add Project…",
       "noSessions": "No sessions yet",
       "reviewChanges": "Review Changes ›",
-      "contextUsage": "Context used",
+      "contextMessages": "Conversation",
+      "contextImages": "Images",
+      "contextTools": "Tool descriptions",
+      "contextSystem": "System prompt and project notes",
+      "compactsAt": "Earlier messages are summarized at {pct}%",
+      "compactButton": "Compact now",
+      "contextUncounted": "Not counted yet",
+      "contextLeft": "Quota left",
+      "contextUsage": "Context",
       "inspector": "Inspector",
       "sessionMenu": "Rename, pin, archive",
       "runningNow": "Running",

@@ -102,27 +102,12 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 			v.Handoff = locales.HandoffToLocal()
 		}
 	}
-	used := c.LastInput
-	if used == 0 {
-		used = c.Usage.Input + c.Usage.CacheRead
+	if m, ok := s.modelInfo(); ok && m.Name != "" {
+		v.Model = m.Name
 	}
-	u := &ContextUsage{
-		Used:     used,
-		Input:    c.Usage.Input,
-		Cached:   c.Usage.CacheRead,
-		Output:   c.Usage.Output,
-		QuotaPct: -1,
-	}
-	if m, ok := s.modelInfo(); ok {
-		if m.Name != "" {
-			v.Model = m.Name
-		}
-		if m.Context > 0 {
-			u.Limit = m.Context
-			if used > 0 {
-				v.Context = min(float64(used)/float64(m.Context), 1)
-			}
-		}
+	u := s.contextUsage()
+	if x := c.Context; x != nil && x.Window > 0 {
+		v.Context = min(float64(x.Used)/float64(x.Window), 1)
 	}
 	accID := cur.Account
 	if accID == "" {

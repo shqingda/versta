@@ -170,6 +170,11 @@ type Client struct {
 	// LastInput is the input tokens of the turn's latest request this
 	// connection saw: what of the context the session fills.
 	LastInput int
+	// Context is how full the current session's context is, nil until it is
+	// read; the app asks while ContextStale is set.
+	Context      *proto.ContextUsage
+	ContextStale bool
+	contextReq   string
 
 	Changes   Changes
 	Workspace Workspace
@@ -507,6 +512,7 @@ func (c *Client) resetTranscript() {
 	c.Current, c.Entries, c.streaming, c.Turns = nil, nil, nil, nil
 	c.thinking, c.thought, c.LastInput = nil, nil, 0
 	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, proto.Usage{}
+	c.Context, c.ContextStale, c.contextReq = nil, true, ""
 	c.Suggestion = ""
 	clear(c.Answering)
 	c.buffer, c.overflow = nil, false

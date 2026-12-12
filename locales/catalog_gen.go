@@ -8614,13 +8614,109 @@ func (msgs Messages) ReviewChanges() string {
 	return Catalog.Format(msgs.locale, "reviewChanges", nil)
 }
 
-// ContextUsage says "上下文用量"
+// ContextMessages says "对话"
+// in the language the app shows.
+func ContextMessages() string {
+	return i18n.Say(func(l string) string { return In(l).ContextMessages() })
+}
+
+// ContextMessages says "对话"
+// in the language of msgs.
+func (msgs Messages) ContextMessages() string {
+	return Catalog.Format(msgs.locale, "contextMessages", nil)
+}
+
+// ContextImages says "图片"
+// in the language the app shows.
+func ContextImages() string {
+	return i18n.Say(func(l string) string { return In(l).ContextImages() })
+}
+
+// ContextImages says "图片"
+// in the language of msgs.
+func (msgs Messages) ContextImages() string {
+	return Catalog.Format(msgs.locale, "contextImages", nil)
+}
+
+// ContextTools says "工具说明"
+// in the language the app shows.
+func ContextTools() string {
+	return i18n.Say(func(l string) string { return In(l).ContextTools() })
+}
+
+// ContextTools says "工具说明"
+// in the language of msgs.
+func (msgs Messages) ContextTools() string {
+	return Catalog.Format(msgs.locale, "contextTools", nil)
+}
+
+// ContextSystem says "系统提示与项目说明"
+// in the language the app shows.
+func ContextSystem() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSystem() })
+}
+
+// ContextSystem says "系统提示与项目说明"
+// in the language of msgs.
+func (msgs Messages) ContextSystem() string {
+	return Catalog.Format(msgs.locale, "contextSystem", nil)
+}
+
+// CompactsAt says "用到 {pct}% 时自动压缩较早的对话"
+// in the language the app shows.
+func CompactsAt(pct string) string {
+	return i18n.Say(func(l string) string { return In(l).CompactsAt(pct) })
+}
+
+// CompactsAt says "用到 {pct}% 时自动压缩较早的对话"
+// in the language of msgs.
+func (msgs Messages) CompactsAt(pct string) string {
+	return Catalog.Format(msgs.locale, "compactsAt", map[string]any{"pct": pct})
+}
+
+// CompactButton says "立即压缩"
+// in the language the app shows.
+func CompactButton() string {
+	return i18n.Say(func(l string) string { return In(l).CompactButton() })
+}
+
+// CompactButton says "立即压缩"
+// in the language of msgs.
+func (msgs Messages) CompactButton() string {
+	return Catalog.Format(msgs.locale, "compactButton", nil)
+}
+
+// ContextUncounted says "还没有统计"
+// in the language the app shows.
+func ContextUncounted() string {
+	return i18n.Say(func(l string) string { return In(l).ContextUncounted() })
+}
+
+// ContextUncounted says "还没有统计"
+// in the language of msgs.
+func (msgs Messages) ContextUncounted() string {
+	return Catalog.Format(msgs.locale, "contextUncounted", nil)
+}
+
+// ContextLeft says "剩余额度"
+// in the language the app shows.
+func ContextLeft() string {
+	return i18n.Say(func(l string) string { return In(l).ContextLeft() })
+}
+
+// ContextLeft says "剩余额度"
+// in the language of msgs.
+func (msgs Messages) ContextLeft() string {
+	return Catalog.Format(msgs.locale, "contextLeft", nil)
+}
+
+// ContextUsage says "上下文"
 // in the language the app shows.
 func ContextUsage() string {
 	return i18n.Say(func(l string) string { return In(l).ContextUsage() })
 }
 
-// ContextUsage says "上下文用量"
+// ContextUsage says "上下文"
 // in the language of msgs.
 func (msgs Messages) ContextUsage() string {
 	return Catalog.Format(msgs.locale, "contextUsage", nil)

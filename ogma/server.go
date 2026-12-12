@@ -592,6 +592,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.QueueEdit) (any, error) { return nil, s.editQueue(ctx, p) })
 	case proto.MethodSideAsk:
 		return host.Run(cmd, func(p proto.SideAsk) (any, error) { return s.sideAsk(ctx, p) })
+	case proto.MethodContextUsage:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.contextUsage(ctx, p.SessionID) })
 	case proto.MethodRewind:
 		return host.Run(cmd, func(p proto.Rewind) (any, error) { return s.rewindSession(ctx, p) })
 	case proto.MethodChangesList:

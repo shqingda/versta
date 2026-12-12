@@ -105,6 +105,7 @@ const (
 	MethodApprovalRespond  = "approval.respond"  // ApprovalAnswer → {}
 	MethodAccounts         = "accounts.list"     // → []Account
 	MethodProviders        = "providers.list"    // → []Provider
+	MethodContextUsage     = "context.usage"     // SessionRef → ContextUsage
 	MethodModels           = "models.list"       // ModelsQuery → []Model
 	MethodReceipt          = "receipt.get"       // ReceiptRef → Receipt
 	MethodPreviewOpen      = "preview.open"      // PreviewRequest → PreviewSnapshot
@@ -484,6 +485,19 @@ type Provider struct {
 	Name   string `json:"name"`
 	SignIn bool   `json:"signIn,omitempty"`
 	Key    bool   `json:"key,omitempty"`
+}
+
+// ContextUsage is how full the model's context would be with the session's
+// next request, in tokens, and with what. Window is 0 when unknown.
+type ContextUsage struct {
+	Window   int `json:"window"`
+	Used     int `json:"used"`
+	System   int `json:"system"`
+	Tools    int `json:"tools"`
+	Messages int `json:"messages"`
+	Images   int `json:"images"`
+	// CompactAt is the size from which earlier messages are summed up.
+	CompactAt int `json:"compactAt"`
 }
 
 // AccountQuota holds remaining plan quota and reset timing for a subscription account.
