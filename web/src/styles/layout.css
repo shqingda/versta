@@ -164,8 +164,8 @@
   --left-limit: min(var(--size-sidebarMax), 100cqw - var(--size-sessionMin) - var(--size-inspectorMin) - 2 * var(--sb-gap));
 }
 .win.nosb { --left-space: 0px; }
-.win.maximized .insp { width: 100%; }
-.win.maximized .main, .win.maximized .sb { visibility: hidden; opacity: 0; }
+.win.maximized .insp { width: calc(100% - var(--left-space)); }
+.win.maximized .main { visibility: hidden; opacity: 0; }
 .divider {
   position: absolute;
   inset-block: 0;
