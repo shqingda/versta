@@ -39,6 +39,8 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			s.closeFind()
 		case s.page == PageAutomations:
 			s.page = PageSession
+		case s.insp.open && s.insp.tab == TabFiles && s.insp.picked != "":
+			s.closeFile(s.insp.picked)
 		case s.insp.open:
 			s.insp.open, s.insp.maximized = false, false
 		default:

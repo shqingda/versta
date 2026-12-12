@@ -10606,6 +10606,18 @@ func (msgs Messages) CommandHistory() string {
 	return Catalog.Format(msgs.locale, "commandHistory", nil)
 }
 
+// ToggleFileTree says "显示或隐藏文件树"
+// in the language the app shows.
+func ToggleFileTree() string {
+	return i18n.Say(func(l string) string { return In(l).ToggleFileTree() })
+}
+
+// ToggleFileTree says "显示或隐藏文件树"
+// in the language of msgs.
+func (msgs Messages) ToggleFileTree() string {
+	return Catalog.Format(msgs.locale, "toggleFileTree", nil)
+}
+
 // NoRuns says "这个会话还没运行过命令。"
 // in the language the app shows.
 func NoRuns() string {

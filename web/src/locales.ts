@@ -3528,6 +3528,10 @@ export interface Messages {
    */
   commandHistory(): string;
   /**
+   * `显示或隐藏文件树`
+   */
+  toggleFileTree(): string;
+  /**
    * `这个会话还没运行过命令。`
    */
   noRuns(): string;
@@ -4702,6 +4706,7 @@ const catalog = createCatalog<Messages>({
     "treeMore": [],
     "noFilePicked": [],
     "commandHistory": [],
+    "toggleFileTree": [],
     "noRuns": [],
     "runPlaceholder": [],
     "addressPlaceholder": [],
@@ -5657,6 +5662,7 @@ const catalog = createCatalog<Messages>({
       "treeMore": "文件太多，只列出前 2000 个。",
       "noFilePicked": "选一个文件查看内容。",
       "commandHistory": "会话命令记录",
+      "toggleFileTree": "显示或隐藏文件树",
       "noRuns": "这个会话还没运行过命令。",
       "runPlaceholder": "运行命令…",
       "addressPlaceholder": "输入网址，如 localhost:5173",
@@ -6611,6 +6617,7 @@ const catalog = createCatalog<Messages>({
       "treeMore": "Too many files; the first 2,000 are listed.",
       "noFilePicked": "Pick a file to see what’s in it.",
       "commandHistory": "Session command history",
+      "toggleFileTree": "Toggle file tree",
       "noRuns": "No commands have run in this session.",
       "runPlaceholder": "Run a command…",
       "addressPlaceholder": "Enter an address, like localhost:5173",

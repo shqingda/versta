@@ -1229,6 +1229,7 @@
   "treeMore": "文件太多，只列出前 2000 个。",
   "noFilePicked": "选一个文件查看内容。",
   "commandHistory": "会话命令记录",
+  "toggleFileTree": "显示或隐藏文件树",
   "noRuns": "这个会话还没运行过命令。",
   "runPlaceholder": "运行命令…",
   "addressPlaceholder": "输入网址，如 localhost:5173",

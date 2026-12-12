@@ -22,7 +22,7 @@ export function Dock({ tall = false }: { tall?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    const main = el?.closest<HTMLElement>(".main");
+    const main = el?.closest<HTMLElement>(".win");
     if (!el || !main) return;
     const ro = new ResizeObserver(() => main.style.setProperty("--dock-h", `${el.offsetHeight}px`));
     ro.observe(el);

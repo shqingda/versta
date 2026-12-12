@@ -83,8 +83,10 @@ export function App() {
   const inspector = useView((s) => !!s.inspector);
   const palette = useView((s) => !!s.palette);
   const page = useView((s) => s.app?.page ?? "");
-  const sidebar = visible && !(inspector && narrow);
+  const fullFiles = useView(s => s.inspector?.maximized && s.inspector.tab === "files");
+  const sidebar = visible && (fullFiles || !(inspector && narrow));
   const toggle = () => {
+    if (fullFiles) return setSidebar(v => !v);
     if (narrow && inspector) act(Versta.showInspector(false, ""));
     else if (full) act(Versta.maximizeInspector(false));
     setSidebar(full ? true : !sidebar);
@@ -93,7 +95,7 @@ export function App() {
   const loadPalette = useEver(palette);
 
   return (
-    <div className={`win ${sidebar ? "" : "nosb"} ${full ? "maximized" : ""}`}
+    <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""}`}
       style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
       {sidebar && !full && <Divider side="left" />}
       {inspector && !full && <Divider side="right" />}

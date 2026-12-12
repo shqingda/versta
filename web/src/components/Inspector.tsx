@@ -1,5 +1,7 @@
 import { useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
+import { PanelRight } from "./Icons";
+import { Search } from "lucide-react";
 import { Code } from "./Code";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ToolGroup, ToolButton } from "./Tools";
@@ -426,52 +428,67 @@ function FilesTab() {
   if (!tree) return null;
   return (
     <div className="ftab">
-      <div className="tree" role="tree">
-        {tree.rows.map((r) => (
-          <button
-            key={r.path}
-            role="treeitem"
-            aria-expanded={r.dir ? !!r.open : undefined}
-            aria-selected={!!r.picked}
-            className={`trow ${r.picked ? "on" : ""}`}
-            style={{ paddingLeft: 8 + r.depth * 14 }}
-            onClick={() => act(r.dir ? Versta.openTreeFolder(r.path, !r.open) : Versta.pickFile(r.path))}
-          >
-            <span className={`tw ${r.open ? "open" : ""}`}>{r.dir && <ChevronRight />}</span>
-            <span className={`ell ${r.dir ? "" : "mono"}`}>{r.name}</span>
-          </button>
-        ))}
-        {tree.more && <div className="gfoot">{t.treeMore()}</div>}
+      <div className="file-tools">
+        <div className="btabs">
+          {tree.tabs?.map(tab => (
+            <span key={tab.id} className={`bt ${tab.id === tree.file?.path ? "on" : ""}`}>
+              <button className="ell" title={tab.id} aria-pressed={tab.id === tree.file?.path}
+                ref={el => { if (el && tab.id === tree.file?.path) el.scrollIntoView({block:"nearest",inline:"nearest"}); }}
+                onClick={() => act(Versta.pickFile(tab.id))}>{tab.name}</button>
+              <button className="x" title={t.close()} onClick={() => act(Versta.closeFile(tab.id))}><X /></button>
+            </span>
+          ))}
+        </div>
+        <IconButton title={t.searchFileName() + " ⌘P"} onClick={() => act(Versta.shortcut("findfile"))}><Search /></IconButton>
+        <IconButton title={t.toggleFileTree()} disabled={!tree.file} aria-pressed={!tree.treeHidden}
+          onClick={() => act(Versta.toggleFileTree())}><PanelRight /></IconButton>
       </div>
-      <div className="fview">
-        {tree.file ? (
-          <>
-            <div className="fh">
-              <span className="mono grow ell">{tree.file.path}</span>
-              <CopyButton title={t.copyPath()} text={tree.file.path} />
-              <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
-                <SquarePen />
-              </IconButton>
-              <IconButton title={t.cancel()} onClick={() => act(Versta.pickFile(""))}>
-                <X />
-              </IconButton>
-            </div>
-            {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
-            <div className="idiff code">
-              {tree.file.lines.map((l, i) => (
-                <div key={i} className="dl">
-                  <span className="n">{i + 1}</span>
-                  <span>
-                    <Code text={l} toks={tree.file?.toks?.[i]} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="sbempty">{t.noFilePicked()}</div>
-        )}
+      <div className="file-panes">
+        <div className="fview" key={tree.file?.path}>
+          {tree.file ? (
+            <>
+              <div className="fh">
+                <span className="mono grow ell" title={tree.file.path}>{tree.file.path}</span>
+                <CopyButton title={t.copyPath()} text={tree.file.path} />
+                <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
+                  <SquarePen />
+                </IconButton>
+              </div>
+              {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
+              <div className="idiff code">
+                {tree.file.lines.map((l, i) => (
+                  <div key={i} className="dl">
+                    <span className="n">{i + 1}</span>
+                    <span>
+                      <Code text={l} toks={tree.file?.toks?.[i]} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="sbempty">{t.noFilePicked()}</div>
+          )}
+        </div>
+        <div className="tree" role="tree" hidden={tree.treeHidden} aria-label={t.files()}>
+          {tree.rows.map((r) => (
+            <button
+              key={r.path} title={r.path}
+              role="treeitem"
+              aria-expanded={r.dir ? !!r.open : undefined}
+              aria-selected={!!r.picked}
+              className={`trow ${r.picked ? "on" : ""}`}
+              style={{ paddingLeft: 8 + r.depth * 14 }}
+              onClick={() => act(r.dir ? Versta.openTreeFolder(r.path, !r.open) : Versta.pickFile(r.path))}
+            >
+              <span className={`tw ${r.open ? "open" : ""}`}>{r.dir && <ChevronRight />}</span>
+              <span className={`ell ${r.dir ? "" : "mono"}`}>{r.name}</span>
+            </button>
+          ))}
+          {tree.more && <div className="gfoot">{t.treeMore()}</div>}
+        </div>
       </div>
+
     </div>
   );
 }

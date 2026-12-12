@@ -88,9 +88,12 @@ type inspector struct {
 	scope     string
 	asked     map[string]bool // diffs requested
 
-	tab    string
-	opened map[string]bool // folders open in the tree
-	picked string          // the file shown
+	tab        string
+	opened     map[string]bool // folders open in the tree
+	fileRoot   string
+	fileTabs   []string
+	treeHidden bool
+	picked     string // the file shown
 	// files is the tree as last read, for filesFor; it is read again
 	// after actions, and when a turn ends (wasBusy).
 	files    *FilesPane

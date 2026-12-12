@@ -28,7 +28,9 @@ var inspectorTabs = []string{TabChanges, TabFiles, TabTerminal, TabBrowser}
 
 // FilesPane is the session's folder as a tree, and the file picked in it.
 type FilesPane struct {
-	Rows []FileRow `json:"rows"`
+	Tabs       []Option  `json:"tabs,omitempty"`
+	TreeHidden bool      `json:"treeHidden,omitempty"`
+	Rows       []FileRow `json:"rows"`
 	// More is the tree having been cut at maxTreeRows.
 	More bool         `json:"more,omitempty"`
 	File *FilePreview `json:"file,omitempty"`
@@ -144,7 +146,11 @@ func searchProjectFiles(root, query string, limit int) []string {
 
 // filesPane reads the tree under root, the folders the user opened shown.
 func (s *Store) filesPane(root string) *FilesPane {
-	p := &FilesPane{Rows: []FileRow{}}
+	s.fileRoot(root)
+	p := &FilesPane{Rows: []FileRow{}, TreeHidden: s.insp.treeHidden}
+	for _, path := range s.insp.fileTabs {
+		p.Tabs = append(p.Tabs, Option{ID: path, Name: filepath.Base(path)})
+	}
 	var walk func(rel string, depth int)
 	walk = func(rel string, depth int) {
 		ents, err := os.ReadDir(filepath.Join(root, rel))
@@ -262,16 +268,68 @@ func (s *Store) openTreeFolder(rel string, open bool) error {
 	return nil
 }
 
+// File tabs and expanded folders belong to one project.
+func (s *Store) fileRoot(root string) {
+	i := &s.insp
+	if i.fileRoot == root {
+		return
+	}
+	i.fileRoot, i.fileTabs, i.opened, i.picked, i.treeHidden = root, nil, nil, "", false
+	i.files = nil
+}
+
+func (v *Versta) ToggleFileTree() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		i := &v.s.insp
+		i.treeHidden = i.picked != "" && !i.treeHidden
+		i.files = nil
+		return nil, nil
+	})
+}
+
+func (v *Versta) CloseFile(path string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.closeFile(path)
+		return nil, nil
+	})
+}
+
+func (s *Store) closeFile(path string) {
+	i := &s.insp
+	n := slices.Index(i.fileTabs, path)
+	if n < 0 {
+		return
+	}
+	i.files = nil
+	i.fileTabs = slices.Delete(i.fileTabs, n, n+1)
+	if len(i.fileTabs) == 0 {
+		i.treeHidden = false
+		i.picked = ""
+	} else if path == i.picked {
+		i.picked = i.fileTabs[min(n, len(i.fileTabs)-1)]
+	}
+}
+
 // pickFile shows the file rel, or none with "".
 func (s *Store) pickFile(rel string) error {
 	if rel == "" {
-		s.insp.picked = ""
+		s.closeFile(s.insp.picked)
 		return nil
 	}
 	rel, ok := inside(rel)
 	if !ok {
 		return errNoRequest
 	}
+	if s.c.Current != nil {
+		s.fileRoot(s.c.Current.Cwd)
+	}
+	if !slices.Contains(s.insp.fileTabs, rel) {
+		s.insp.fileTabs = append(s.insp.fileTabs, rel)
+	}
+	for dir := filepath.Dir(rel); dir != "."; dir = filepath.Dir(dir) {
+		_ = s.openTreeFolder(dir, true)
+	}
+	s.insp.files = nil
 	s.insp.picked = rel
 	return nil
 }

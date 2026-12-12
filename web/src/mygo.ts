@@ -366,6 +366,8 @@ export interface FileRow {
 
 /** FilesPane is the session's folder as a tree, and the file picked in it. */
 export interface FilesPane {
+  tabs?: Option[];
+  treeHidden?: boolean;
   rows: FileRow[];
   /** More is the tree having been cut at maxTreeRows. */
   more?: boolean;
@@ -1129,6 +1131,7 @@ export const Versta = {
   chooseFolder: bind<[], boolean>("Versta.ChooseFolder", () => []),
   /** ClearBrowsing deletes what sites stored in the browser and closes its tabs. */
   clearBrowsing: bind<[], void>("Versta.ClearBrowsing", () => []),
+  closeFile: bind<[string], void>("Versta.CloseFile", (path: string) => [path]),
   closeWindow: bind<[], void>("Versta.CloseWindow", () => []),
   /**
    * Commit commits everything in the session's folder with message; push
@@ -1398,6 +1401,7 @@ export const Versta = {
    */
   terminalRead: bind<[string, number], TerminalOutput>("Versta.TerminalRead", (id: string, offset: number) => [id, offset]),
   terminalResize: bind<[string, number, number], void>("Versta.TerminalResize", (id: string, cols: number, rows: number) => [id, cols, rows]),
+  toggleFileTree: bind<[], void>("Versta.ToggleFileTree", () => []),
   /** TogglePlugin turns a plugin on or off. */
   togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),
   /** ToggleSkill turns the skill name on or off. */

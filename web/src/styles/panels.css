@@ -114,7 +114,31 @@
 
 /* The inspector's files, terminal and browser tabs. */
 .ftab, .ttab, .btab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tree { flex: 0 1 auto; max-height: 45%; overflow-y: auto; padding: 0 8px 6px; box-shadow: inset 0 -.5px 0 var(--sep); }
+.file-tools, .file-panes { display: flex; }
+.file-tools { align-items: center; padding: 0 var(--size-inset) var(--size-inset) 0; }
+.file-tools .btabs { flex: 1; min-width: 0; padding-bottom: 0; }
+.file-tools .bt { flex: none; }
+.file-tools .bt .x { flex: none; }
+.file-tools .bt.on .x, .file-tools .bt:focus-within .x { opacity: 1; }
+.file-tools .ib[aria-pressed=true] { background: var(--fill); }
+.file-panes { flex: 1; min-height: 0; box-shadow: inset 0 .5px 0 var(--sep); }
+.file-panes .tree {
+  flex: none;
+  width: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar));
+  overflow: auto;
+  padding: var(--size-inset);
+  box-shadow: inset .5px 0 0 var(--sep);
+}
+.file-panes:not(:has(.fh)) .tree { width: 100%; box-shadow: none; }
+.file-panes:not(:has(.fh)) .fview { display: none; }
+.file-panes .fview { min-width: 0; }
+.win.expanded-files .main { right: 0; transition: none; }
+.win.expanded-files .main > :not(.dock) { visibility: hidden; }
+.win.expanded-files .insp {
+  width: calc(100% - var(--left-space));
+  bottom: var(--dock-h, 120px);
+}
+.win.expanded-files .fview { background: var(--bg); }
 .trow { width: 100%; height: 26px; display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--label); text-align: left; padding-right: 8px; }
 .trow:hover { background: var(--fill2); }
 .trow.on { background: var(--fill); font-weight: 500; }
