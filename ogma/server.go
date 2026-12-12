@@ -479,7 +479,7 @@ func (s *Server) maybeStopIdle() {
 	busy := len(s.approvals) > 0
 	if !busy {
 		for _, ls := range s.byVersta {
-			if ls.running || len(ls.queue) > 0 {
+			if ls.running {
 				busy = true
 				break
 			}
@@ -557,7 +557,7 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	ctx := context.Background()
 	for _, ls := range sessions {
 		if len(ls.returned) > 0 {
-			s.emitQueue(ls.verstaID, nil, ls.returned)
+			s.emitQueue(ls.verstaID, ls.returned, nil)
 		}
 		if ls.turn {
 			_ = s.host.Record(ctx, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{
@@ -722,6 +722,13 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 	if ls := s.byVersta[id]; ls != nil {
 		running = ls.running
 		queued = s.queueSnapshotLocked(ls)
+	} else {
+		q, err := s.pausedQueue(ctx, id)
+		if err != nil {
+			s.mu.Unlock()
+			return proto.Snapshot{}, err
+		}
+		queued = s.queueSnapshotLocked(&liveSession{queue: q})
 	}
 	var pending []proto.Approval
 	for _, p := range s.approvals {

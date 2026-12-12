@@ -59,7 +59,12 @@ type rpcHarness struct {
 func startHarness(t *testing.T, work string) *rpcHarness {
 	t.Helper()
 	cmd, ogmaHome := ogmaFixtureEnv(t)
-	st, err := store.Open(filepath.Join(t.TempDir(), "versta.db"))
+	return harnessAt(t, work, cmd, ogmaHome, filepath.Join(t.TempDir(), "versta.db"))
+}
+
+func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string) *rpcHarness {
+	t.Helper()
+	st, err := store.Open(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,4 +397,42 @@ func TestOgmaCrashDuringRunAndApproval(t *testing.T) {
 	waitUntil(t, 5*time.Second, "Ogma process exited", func() bool {
 		return syscall.Kill(pid3, 0) != nil
 	})
+}
+
+func TestQueueAfterRestart(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work, db := t.TempDir(), filepath.Join(t.TempDir(), "versta.db")
+	var sid string
+	if !t.Run("enqueue", func(t *testing.T) {
+		h := harnessAt(t, work, cmd, home, db)
+		sid = h.session(work).ID
+		h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "write a.txt v1"}, nil)
+		waitUntil(t, 15*time.Second, "approval", func() bool { return h.countEvents(sid, proto.EventApprovalRequest) > 0 })
+		for _, text := range []string{"remove", "kept", "later"} {
+			h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: text}, nil)
+		}
+	}) {
+		return
+	}
+	h := harnessAt(t, work, cmd, home, db)
+	h.nextID = 100 // fresh command IDs after restarting
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
+	if snap.Running || len(snap.Queued) != 3 || snap.Queued[0].Text != "remove" || snap.Queued[1].Text != "kept" {
+		t.Fatalf("restored %+v", snap.Queued)
+	}
+	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[0].ID, Action: "remove"}, nil)
+	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[1].ID, Action: "steer"}, nil)
+	waitUntil(t, 15*time.Second, "manual send", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 0 })
+	var after proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &after)
+	pending, err := h.st.PendingPrompts(context.Background(), sid)
+	if err != nil || after.Running || len(after.Queued) != 1 || len(pending) != 1 || pending[0].Text != "later" {
+		t.Fatalf("queue %+v, stored %+v, err %v", after.Queued, pending, err)
+	}
+	var page proto.EventPage
+	h.call(proto.MethodEvents, proto.EventsQuery{SessionID: sid}, &page)
+	if b, _ := json.Marshal(page.Events); !strings.Contains(string(b), "echo: kept") {
+		t.Fatal("selected prompt did not run")
+	}
 }

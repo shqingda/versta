@@ -17,12 +17,22 @@ import (
 )
 
 type queuedPrompt struct {
-	id         string
-	text       string
-	images     []proto.Image
+	store.PendingPrompt
+	paused     bool
 	steer      bool
 	steeringID string
-	cmdID      string
+}
+
+func (s *Server) pausedQueue(ctx context.Context, id string) ([]queuedPrompt, error) {
+	items, err := s.opts.Store.PendingPrompts(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	q := make([]queuedPrompt, len(items))
+	for i, item := range items {
+		q[i] = queuedPrompt{PendingPrompt: item, paused: true}
+	}
+	return q, nil
 }
 
 func (s *Server) queueSnapshotLocked(ls *liveSession) []proto.Queued {
@@ -32,9 +42,9 @@ func (s *Server) queueSnapshotLocked(ls *liveSession) []proto.Queued {
 	out := make([]proto.Queued, 0, len(ls.queue))
 	for _, q := range ls.queue {
 		out = append(out, proto.Queued{
-			ID:     q.id,
-			Text:   q.text,
-			Images: len(q.images),
+			ID:     q.ID,
+			Text:   q.Text,
+			Images: len(q.Images),
 			Steer:  q.steer,
 		})
 	}
@@ -66,27 +76,23 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	if running {
 		qid := host.NewID()
 		item := queuedPrompt{
-			id:     qid,
-			text:   p.Text,
-			images: p.Images,
-			steer:  p.Steer && len(p.Images) == 0, // Ogma steers with text alone; images wait their turn
-			cmdID:  cmdID,
+			PendingPrompt: store.PendingPrompt{ID: qid, Text: p.Text, Images: p.Images, CommandID: cmdID},
+			steer:         p.Steer && len(p.Images) == 0,
 		}
-		if item.steer {
-			ls.queue = append(ls.queue, item)
-			snap := s.queueSnapshotLocked(ls)
-			ogmaID := ls.ogmaID
+		if err := s.opts.Store.Enqueue(ctx, x.ID, item.PendingPrompt); err != nil {
 			s.mu.Unlock()
-			s.emitQueue(x.ID, snap, nil)
-			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
-				s.unsteer(ls, qid)
-			}
-			return proto.PromptResult{Queued: true, ID: qid}, nil
+			return proto.PromptResult{}, err
 		}
 		ls.queue = append(ls.queue, item)
 		snap := s.queueSnapshotLocked(ls)
+		ogmaID := ls.ogmaID
 		s.mu.Unlock()
 		s.emitQueue(x.ID, snap, nil)
+		if item.steer {
+			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
+				s.unsteer(ls, qid)
+			}
+		}
 		return proto.PromptResult{Queued: true, ID: qid}, nil
 	}
 	ls.running = true
@@ -209,7 +215,7 @@ func (s *Server) sendSteer(ctx context.Context, ag *acp.AgentProcess, ls *liveSe
 		return nil
 	}
 	for i := range ls.queue {
-		if ls.queue[i].id == qid {
+		if ls.queue[i].ID == qid {
 			ls.queue[i].steeringID = resp.SteeringID
 			break
 		}
@@ -220,7 +226,7 @@ func (s *Server) sendSteer(ctx context.Context, ag *acp.AgentProcess, ls *liveSe
 
 func (s *Server) popQueuedByIDLocked(ls *liveSession, qid string) (*queuedPrompt, []proto.Queued) {
 	for i := range ls.queue {
-		if ls.queue[i].id == qid {
+		if ls.queue[i].ID == qid {
 			removed := ls.queue[i]
 			ls.queue = append(ls.queue[:i], ls.queue[i+1:]...)
 			return &removed, s.queueSnapshotLocked(ls)
@@ -245,7 +251,7 @@ func (s *Server) popQueuedBySteeringIDLocked(ls *liveSession, steeringID string)
 func (s *Server) unsteer(ls *liveSession, qid string) {
 	s.mu.Lock()
 	for i := range ls.queue {
-		if ls.queue[i].id == qid {
+		if ls.queue[i].ID == qid {
 			ls.queue[i].steer, ls.queue[i].steeringID = false, ""
 		}
 	}
@@ -259,65 +265,92 @@ func (s *Server) unsteer(ls *liveSession, qid string) {
 
 func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPrompt, state string, snap []proto.Queued) {
 	if state == "inserted" {
+		_ = s.opts.Store.Dequeue(context.Background(), verstaID, item.ID)
 		s.emitQueue(verstaID, snap, nil)
-		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Text(proto.User, item.text))
+		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Text(proto.User, item.Text))
 		return
 	}
-	s.emitQueue(verstaID, snap, []proto.Queued{{ID: item.id, Text: item.text, Images: len(item.images), Steer: true}})
+	// A rejected steer is still the user's pending message.
+	s.mu.Lock()
+	if ls := s.byVersta[verstaID]; ls != nil {
+		item.steer, item.steeringID, item.paused = false, "", true
+		ls.queue = append(ls.queue, item)
+		snap = s.queueSnapshotLocked(ls)
+	}
+	s.mu.Unlock()
+	s.emitQueue(verstaID, snap, nil)
 }
 
 func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
-	s.mu.Lock()
-	ls := s.byVersta[p.SessionID]
-	if ls == nil {
-		s.mu.Unlock()
-		return proto.Errorf("not_found", "no active session %s", p.SessionID)
-	}
-	switch p.Action {
-	case "remove":
+	if p.Action == "remove" {
+		// Serialize with resume, without starting an agent just to delete a row.
+		lock := s.openLock(p.SessionID)
+		lock.Lock()
+		defer lock.Unlock()
+		s.mu.Lock()
+		ls := s.byVersta[p.SessionID]
+		if ls == nil {
+			q, err := s.pausedQueue(ctx, p.SessionID)
+			if err != nil {
+				s.mu.Unlock()
+				return err
+			}
+			ls = &liveSession{verstaID: p.SessionID, queue: q}
+		}
+		if err := s.opts.Store.Dequeue(ctx, p.SessionID, p.ID); err != nil {
+			s.mu.Unlock()
+			return err
+		}
 		removed, snap := s.popQueuedByIDLocked(ls, p.ID)
-		verstaID := ls.verstaID
 		s.mu.Unlock()
 		if removed == nil {
 			return proto.Errorf("not_found", "no queued prompt %s", p.ID)
 		}
-		s.emitQueue(verstaID, snap, nil)
+		s.emitQueue(p.SessionID, snap, nil)
 		return nil
-	case "steer":
-		var target *queuedPrompt
-		for i := range ls.queue {
-			if ls.queue[i].id == p.ID {
-				ls.queue[i].steer = true
-				cp := ls.queue[i]
-				target = &cp
-				break
-			}
-		}
-		if target == nil {
-			s.mu.Unlock()
-			return proto.Errorf("not_found", "no queued prompt %s", p.ID)
-		}
-		snap := s.queueSnapshotLocked(ls)
-		ogmaID := ls.ogmaID
-		verstaID := ls.verstaID
-		s.mu.Unlock()
-		s.emitQueue(verstaID, snap, nil)
-		ag, err := s.ensureAgent(ctx)
-		if err != nil {
-			return err
-		}
-		if len(target.images) > 0 {
-			s.unsteer(ls, target.id)
-			return proto.Errorf("bad_request", "a prompt with images waits for the next turn")
-		}
-		if err := s.sendSteer(ctx, ag, ls, ogmaID, target.id, target.text); err != nil {
-			s.unsteer(ls, target.id)
-		}
-		return nil
-	default:
-		s.mu.Unlock()
+	}
+	if p.Action != "steer" {
 		return proto.Errorf("bad_request", "unknown queue action %q", p.Action)
 	}
+	x, err := s.host.Session(ctx, p.SessionID)
+	if err != nil {
+		return err
+	}
+	ag, ls, err := s.ensureLive(ctx, x)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	i := slices.IndexFunc(ls.queue, func(q queuedPrompt) bool { return q.ID == p.ID })
+	if i < 0 {
+		s.mu.Unlock()
+		return proto.Errorf("not_found", "no queued prompt %s", p.ID)
+	}
+	target := ls.queue[i]
+	if target.steer {
+		s.mu.Unlock()
+		return proto.Errorf("bad_request", "prompt already sending")
+	}
+	if !ls.running {
+		_, snap := s.popQueuedByIDLocked(ls, p.ID)
+		s.startQueuedLocked(ls, target, snap)
+		return nil
+	}
+	if len(target.Images) > 0 {
+		s.mu.Unlock()
+		return proto.Errorf("bad_request", "a prompt with images waits for the next turn")
+	}
+	ls.queue[i].steer = true
+	snap := s.queueSnapshotLocked(ls)
+	s.mu.Unlock()
+	s.emitQueue(p.SessionID, snap, nil)
+	if err := s.sendSteer(ctx, ag, ls, ls.ogmaID, target.ID, target.Text); err != nil {
+		s.unsteer(ls, target.ID)
+		if target.paused {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
@@ -327,11 +360,15 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 			s.mu.Unlock()
 			return
 		}
-		returned := s.queueSnapshotLocked(ls)
-		ls.queue = nil
+		for i := range ls.queue {
+			ls.queue[i].paused = true
+			ls.queue[i].steer = false
+			ls.queue[i].steeringID = ""
+		}
+		snap := s.queueSnapshotLocked(ls)
 		verstaID := ls.verstaID
 		s.mu.Unlock()
-		s.emitQueue(verstaID, nil, returned)
+		s.emitQueue(verstaID, snap, nil)
 		return
 	}
 	if ls.running {
@@ -341,7 +378,7 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 	// Find next non-steer queued prompt.
 	idx := -1
 	for i := range ls.queue {
-		if !ls.queue[i].steer {
+		if !ls.queue[i].steer && !ls.queue[i].paused {
 			idx = i
 			break
 		}
@@ -353,6 +390,12 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 	next := ls.queue[idx]
 	ls.queue = append(ls.queue[:idx], ls.queue[idx+1:]...)
 	snap := s.queueSnapshotLocked(ls)
+	s.startQueuedLocked(ls, next, snap)
+}
+
+// startQueuedLocked takes ownership of the lock. The row stays on disk
+// until Ogma accepts the prompt, so an interrupted handoff is recoverable.
+func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []proto.Queued) {
 	ls.running = true
 	ls.seenRun = false
 	ls.textBuf.Reset()
@@ -365,13 +408,18 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 	go func() {
 		ctx := context.Background()
 		ag, err := s.ensureAgent(ctx)
-		if err != nil {
-			s.failTurn(ls, err)
+		if err == nil {
+			err = s.dispatchPrompt(ctx, ag, ls, verstaID, next.Text, next.Images, next.CommandID)
+		}
+		if err == nil {
+			_ = s.opts.Store.Dequeue(ctx, verstaID, next.ID)
 			return
 		}
-		if err := s.dispatchPrompt(ctx, ag, ls, verstaID, next.text, next.images, next.cmdID); err != nil {
-			s.failTurn(ls, err)
-		}
+		s.mu.Lock()
+		next.paused = true
+		ls.queue = append([]queuedPrompt{next}, ls.queue...)
+		s.mu.Unlock()
+		s.failTurn(ls, err)
 	}()
 }
 
@@ -519,7 +567,7 @@ func (s *Server) forkSession(ctx context.Context, id string) (proto.Session, err
 	if err := s.opts.Store.CopyEvents(ctx, x.ID, newID); err != nil {
 		return proto.Session{}, err
 	}
-	s.registerLive(child, newOgma, opts).stale = failed != nil
+	s.registerLive(child, newOgma, opts, nil).stale = failed != nil
 	ps := s.host.SessionProto(ctx, child)
 	_ = s.host.Record(ctx, newID, proto.EventSession, ps)
 	return ps, nil

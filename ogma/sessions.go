@@ -184,11 +184,12 @@ func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSessi
 }
 
 // registerLive has the updates of the Ogma session go to x.
-func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.SessionConfigOption) *liveSession {
+func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.SessionConfigOption, queue []queuedPrompt) *liveSession {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ls := &liveSession{
 		verstaID:      x.ID,
+		queue:         queue,
 		ogmaID:        ogmaID,
 		cwd:           x.Cwd,
 		state:         state.New(ogmaID),
@@ -250,7 +251,11 @@ func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentPro
 		return nil, nil, err
 	}
 	opts, failed := s.configure(ctx, ag, id, opts, &x)
-	ls := s.registerLive(x, id, opts)
+	queue, err := s.pausedQueue(ctx, x.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	ls := s.registerLive(x, id, opts, queue)
 	ls.stale = failed != nil
 	return ag, ls, nil
 }
@@ -323,7 +328,7 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 		undo()
 		return proto.Session{}, err
 	}
-	s.registerLive(x, ogmaID, opts).stale = failed != nil
+	s.registerLive(x, ogmaID, opts, nil).stale = failed != nil
 	ps := s.host.SessionProto(ctx, x)
 	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
 	return ps, nil
