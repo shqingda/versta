@@ -775,6 +775,8 @@ type Settings struct {
 	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
 	// the line), "newline" breaks the line (⌘↩ sends).
 	ReturnKey string `json:"returnKey,omitempty"`
+	// Kernel chooses the agent kernel on next launch: "" (Go) or "ogma".
+	Kernel string `json:"kernel,omitempty"`
 	// CodeTheme colors code in diffs and files: "" the app's colors, which
 	// follow the appearance, "github", or "none" for plain text.
 	CodeTheme string `json:"codeTheme,omitempty"`

@@ -296,6 +296,11 @@ function General({ s }: { s: SettingsView }) {
         <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
           <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
         </Row>
+        {s.kernels && s.kernels.length > 0 && (
+          <Row title="内核" sub="切换后重启应用生效">
+            <Select value={s.kernel ?? ""} options={s.kernels} onChange={(kernel) => save({ kernel })} />
+          </Row>
+        )}
         {can("steer") && (
           <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
             <Segmented

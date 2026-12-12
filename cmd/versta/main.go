@@ -6,9 +6,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -19,8 +23,6 @@ import (
 	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/proto"
 	"github.com/shqingda/versta/view"
-	"os/exec"
-	"strings"
 )
 
 // Changed carries the view's patches to the page: the one event of the app.
@@ -102,9 +104,9 @@ func main() {
 var trafficLights = &mygo.Point{X: 23, Y: 23}
 
 // startBackend chooses between the built-in Go kernel (default) and Ogma
-// (VERSTA_KERNEL=ogma).
+// (VERSTA_KERNEL=ogma or settings.kernel="ogma").
 func startBackend(ctx context.Context, demo string) (view.Kernel, func(), error) {
-	if strings.EqualFold(os.Getenv("VERSTA_KERNEL"), "ogma") {
+	if useOgma(demo) {
 		return startOgma(demo)
 	}
 	k, err := startKernel(ctx, demo)
@@ -112,6 +114,33 @@ func startBackend(ctx context.Context, demo string) (view.Kernel, func(), error)
 		return nil, nil, err
 	}
 	return k.Server, func() { k.Close() }, nil
+}
+
+func useOgma(demo string) bool {
+	if v := strings.TrimSpace(os.Getenv("VERSTA_KERNEL")); v != "" {
+		return strings.EqualFold(v, "ogma")
+	}
+	if demo != "" {
+		return false
+	}
+	db := boot.DBPath()
+	if _, err := os.Stat(db); err != nil {
+		return false
+	}
+	st, err := store.Open(db)
+	if err != nil {
+		return false
+	}
+	defer st.Close()
+	b, err := st.Setting(context.Background(), "defaults")
+	if err != nil || len(b) == 0 {
+		return false
+	}
+	var set proto.Settings
+	if json.Unmarshal(b, &set) != nil {
+		return false
+	}
+	return strings.EqualFold(set.Kernel, "ogma")
 }
 
 func startOgma(demo string) (view.Kernel, func(), error) {
@@ -131,11 +160,17 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	cmd := ogmaCommand()
+	cmd, extraBin := ogmaCommand()
+	var env []string
+	if extraBin != "" {
+		env = appendPathEnv(os.Environ(), extraBin)
+	}
 	srv := ogma.New(ogma.Options{
-		Store:   st,
-		Command: cmd,
-		Home:    filepath.Join(dir, "ogma"),
+		Store:       st,
+		Command:     cmd,
+		Home:        filepath.Join(dir, "ogma"),
+		Env:         env,
+		IdleTimeout: 5 * time.Minute,
 	})
 	return srv, func() {
 		_ = srv.Close()
@@ -143,9 +178,20 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	}, nil
 }
 
-func ogmaCommand() []string {
+func ogmaCommand() (cmd []string, extraBin string) {
 	if raw := strings.TrimSpace(os.Getenv("VERSTA_OGMA_CMD")); raw != "" {
-		return strings.Fields(raw)
+		return strings.Fields(raw), ""
+	}
+	if exe, err := os.Executable(); err == nil {
+		resOgma := filepath.Join(filepath.Dir(exe), "..", "Resources", "ogma")
+		bundled := filepath.Join(resOgma, "ogma")
+		if _, err := os.Stat(bundled); err == nil {
+			binDir := filepath.Join(resOgma, "bin")
+			if _, err := os.Stat(binDir); err != nil {
+				binDir = ""
+			}
+			return []string{bundled}, binDir
+		}
 	}
 	script := os.Getenv("VERSTA_E2E_OGMA")
 	if script == "" {
@@ -154,9 +200,26 @@ func ogmaCommand() []string {
 		}
 	}
 	if bun, err := exec.LookPath("bun"); err == nil {
-		return []string{bun, script}
+		return []string{bun, script}, ""
 	}
-	return []string{"node", "--max-semi-space-size=1", script}
+	return []string{"node", "--max-semi-space-size=1", script}, ""
+}
+
+func appendPathEnv(env []string, dir string) []string {
+	out := make([]string, 0, len(env)+1)
+	found := false
+	for _, kv := range env {
+		if strings.HasPrefix(kv, "PATH=") {
+			out = append(out, kv+string(os.PathListSeparator)+dir)
+			found = true
+		} else {
+			out = append(out, kv)
+		}
+	}
+	if !found {
+		out = append(out, "PATH="+dir)
+	}
+	return out
 }
 
 // startKernel starts the kernel in this process. A demo keeps out of

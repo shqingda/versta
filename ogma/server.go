@@ -43,6 +43,9 @@ type Options struct {
 	Stderr io.Writer
 	// Env optionally overrides the subprocess environment.
 	Env []string
+	// IdleTimeout, when positive, exits the Ogma subprocess after all sessions
+	// have been idle for that long; the next prompt or automation wakes it up.
+	IdleTimeout time.Duration
 }
 
 // Server answers Versta proto commands by driving an Ogma ACP v2 subprocess.
@@ -53,14 +56,16 @@ type Server struct {
 	instance string
 	instOnce sync.Once
 
-	agentMu    sync.Mutex
-	agent      *acp.AgentProcess
-	agentPID   int
-	agentInfo  *acp.InitializeResponse
-	agentErr   error
-	agentReady chan struct{}
-	closed     bool
-	crashes    []time.Time
+	agentMu      sync.Mutex
+	agent        *acp.AgentProcess
+	agentPID     int
+	agentInfo    *acp.InitializeResponse
+	agentErr     error
+	agentReady   chan struct{}
+	closed       bool
+	idleStopping bool
+	lastActive   time.Time
+	crashes      []time.Time
 
 	mu          sync.Mutex
 	byVersta    map[string]*liveSession
@@ -186,6 +191,9 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	go func() {
 		_, _ = s.ensureAgent(ctx)
 	}()
+	if s.opts.IdleTimeout > 0 {
+		go s.idleLoop(ctx)
+	}
 	s.host.StartAutomations(ctx)
 	defer s.host.WaitAutomations()
 
@@ -283,6 +291,8 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 		s.agentPID = pid
 		s.agentInfo = info
 		s.agentErr = nil
+		s.idleStopping = false
+		s.lastActive = time.Now()
 	} else {
 		s.agentErr = err
 		s.agentReady = nil // allow retry on next call
@@ -359,13 +369,91 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	return ag, pid, initResp, nil
 }
 
+// touchActivity resets the idle timer for P6 on-demand shutdown.
+func (s *Server) touchActivity() {
+	s.agentMu.Lock()
+	s.lastActive = time.Now()
+	s.agentMu.Unlock()
+}
+
+func (s *Server) idleLoop(ctx context.Context) {
+	interval := s.opts.IdleTimeout / 2
+	if interval < 50*time.Millisecond {
+		interval = 50 * time.Millisecond
+	}
+	if interval > 30*time.Second {
+		interval = 30 * time.Second
+	}
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.maybeStopIdle()
+		}
+	}
+}
+
+func (s *Server) maybeStopIdle() {
+	s.agentMu.Lock()
+	ag := s.agent
+	if ag == nil || s.closed || s.idleStopping || time.Since(s.lastActive) < s.opts.IdleTimeout {
+		s.agentMu.Unlock()
+		return
+	}
+	s.agentMu.Unlock()
+
+	// Never stop while a login is active or any session is running / waiting.
+	s.loginMu.Lock()
+	loggingIn := s.loginCancel != nil
+	s.loginMu.Unlock()
+	if loggingIn {
+		return
+	}
+	s.mu.Lock()
+	busy := len(s.approvals) > 0
+	if !busy {
+		for _, ls := range s.byVersta {
+			if ls.running || len(ls.queue) > 0 {
+				busy = true
+				break
+			}
+		}
+	}
+	if busy {
+		s.mu.Unlock()
+		return
+	}
+
+	s.agentMu.Lock()
+	if s.agent != ag || s.closed || time.Since(s.lastActive) < s.opts.IdleTimeout {
+		s.agentMu.Unlock()
+		s.mu.Unlock()
+		return
+	}
+	s.idleStopping = true
+	s.agent = nil
+	s.agentPID = 0
+	s.agentReady = nil
+	s.agentMu.Unlock()
+
+	s.byVersta = map[string]*liveSession{}
+	s.byOgma = map[acp.SessionID]*liveSession{}
+	s.childParent = map[acp.SessionID]childLink{}
+	s.mu.Unlock()
+
+	_ = ag.Close()
+}
+
 // watchCrash detects unexpected Ogma subprocess exits, interrupts active turns
 // and pending approvals, resets live mappings, and schedules a backoff restart.
 func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	<-ag.Done()
 
 	s.agentMu.Lock()
-	if s.closed || s.agent != ag {
+	if s.closed || s.idleStopping || s.agent != ag {
 		s.agentMu.Unlock()
 		return
 	}
@@ -430,6 +518,7 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 }
 
 func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
+	s.touchActivity()
 	switch cmd.Method {
 	case proto.MethodInitialize:
 		return proto.Hello{Version: proto.Version, Instance: s.Instance()}, nil
@@ -887,6 +976,7 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 }
 
 func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotification) error {
+	s.touchActivity()
 	s.mu.Lock()
 	ls := s.byOgma[n.SessionID]
 	if ls == nil {

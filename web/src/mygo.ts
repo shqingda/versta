@@ -627,6 +627,7 @@ export interface SettingsPatch {
   reduceMotion?: boolean;
   reduceTransparency?: boolean;
   returnKey?: string;
+  kernel?: string;
   codeTheme?: string;
   glass?: string;
   accent?: string;
@@ -692,6 +693,9 @@ export interface SettingsView {
   /** ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices. */
   returnKey: string;
   returnKeys: Option[];
+  /** Kernel is "" (built-in Go) or "ogma"; Kernels the choices. */
+  kernel?: string;
+  kernels?: Option[];
   /** CodeTheme colors code: "" follows the appearance; CodeThemes the choices. */
   codeTheme: string;
   codeThemes: Option[];
