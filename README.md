@@ -4,6 +4,8 @@ Versta is a desktop app for working with coding agents. The core is Go; the
 window is a [MyGo](https://github.com/egoist/mygo) app whose page is React and
 TypeScript, rendered in the system's web view.
 
+[产品](docs/PRODUCT.md) · [路线图](docs/ROADMAP.md) · [架构](docs/ARCHITECTURE.md) · [验收](docs/ACCEPTANCE.md)
+
 ## Layout
 
 | Path | What it is |
