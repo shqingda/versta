@@ -1,4 +1,4 @@
-package session
+package host
 
 import (
 	"context"
@@ -14,11 +14,17 @@ import (
 
 const automationsKey = "automations:v1"
 
+// Runner is the part of a kernel that starts sessions and their turns.
+type Runner interface {
+	Create(ctx context.Context, p proto.SessionCreate) (proto.Session, error)
+	Prompt(ctx context.Context, p proto.Prompt, receipt string) (proto.PromptResult, error)
+}
+
 // StartAutomations starts the background scheduler loop until ctx is cancelled.
-func (m *Manager) StartAutomations(ctx context.Context) {
-	m.wg.Add(1)
+func (h *Host) StartAutomations(ctx context.Context) {
+	h.wg.Add(1)
 	go func() {
-		defer m.wg.Done()
+		defer h.wg.Done()
 		t := time.NewTicker(30 * time.Second)
 		defer t.Stop()
 		for {
@@ -26,14 +32,17 @@ func (m *Manager) StartAutomations(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case now := <-t.C:
-				m.tickAutomations(ctx, now)
+				h.tickAutomations(ctx, now)
 			}
 		}
 	}()
 }
 
-func (m *Manager) loadAutomations(ctx context.Context) ([]proto.Automation, error) {
-	b, err := m.Store.Setting(ctx, automationsKey)
+// WaitAutomations waits for the scheduler to stop once its context is cancelled.
+func (h *Host) WaitAutomations() { h.wg.Wait() }
+
+func (h *Host) loadAutomations(ctx context.Context) ([]proto.Automation, error) {
+	b, err := h.Store.Setting(ctx, automationsKey)
 	if err != nil || len(b) == 0 {
 		return nil, nil
 	}
@@ -44,17 +53,17 @@ func (m *Manager) loadAutomations(ctx context.Context) ([]proto.Automation, erro
 	return items, nil
 }
 
-func (m *Manager) saveAutomations(ctx context.Context, items []proto.Automation) error {
+func (h *Host) saveAutomations(ctx context.Context, items []proto.Automation) error {
 	b, err := json.Marshal(items)
 	if err != nil {
 		return err
 	}
-	return m.Store.SetSetting(ctx, automationsKey, b)
+	return h.Store.SetSetting(ctx, automationsKey, b)
 }
 
 // ListAutomations returns all configured background/scheduled automations.
-func (m *Manager) ListAutomations(ctx context.Context) (proto.AutomationList, error) {
-	items, err := m.loadAutomations(ctx)
+func (h *Host) ListAutomations(ctx context.Context) (proto.AutomationList, error) {
+	items, err := h.loadAutomations(ctx)
 	if err != nil {
 		return proto.AutomationList{}, err
 	}
@@ -62,7 +71,7 @@ func (m *Manager) ListAutomations(ctx context.Context) (proto.AutomationList, er
 }
 
 // UpsertAutomation creates or updates an automation and computes its next run time.
-func (m *Manager) UpsertAutomation(ctx context.Context, a proto.Automation) (proto.Automation, error) {
+func (h *Host) UpsertAutomation(ctx context.Context, a proto.Automation) (proto.Automation, error) {
 	a.Name = strings.TrimSpace(a.Name)
 	a.Prompt = strings.TrimSpace(a.Prompt)
 	a.Schedule = strings.TrimSpace(a.Schedule)
@@ -93,12 +102,12 @@ func (m *Manager) UpsertAutomation(ctx context.Context, a proto.Automation) (pro
 		a.NextRunAt = time.Time{}
 	}
 
-	items, err := m.loadAutomations(ctx)
+	items, err := h.loadAutomations(ctx)
 	if err != nil {
 		return proto.Automation{}, err
 	}
 	if a.ID == "" {
-		a.ID = newID()
+		a.ID = NewID()
 		items = append(items, a)
 	} else {
 		found := false
@@ -117,15 +126,15 @@ func (m *Manager) UpsertAutomation(ctx context.Context, a proto.Automation) (pro
 			items = append(items, a)
 		}
 	}
-	if err := m.saveAutomations(ctx, items); err != nil {
+	if err := h.saveAutomations(ctx, items); err != nil {
 		return proto.Automation{}, err
 	}
 	return a, nil
 }
 
 // DeleteAutomation removes an automation by ID.
-func (m *Manager) DeleteAutomation(ctx context.Context, id string) error {
-	items, err := m.loadAutomations(ctx)
+func (h *Host) DeleteAutomation(ctx context.Context, id string) error {
+	items, err := h.loadAutomations(ctx)
 	if err != nil {
 		return err
 	}
@@ -135,12 +144,12 @@ func (m *Manager) DeleteAutomation(ctx context.Context, id string) error {
 			out = append(out, it)
 		}
 	}
-	return m.saveAutomations(ctx, out)
+	return h.saveAutomations(ctx, out)
 }
 
 // RunAutomationNow executes an automation immediately in a fresh session.
-func (m *Manager) RunAutomationNow(ctx context.Context, id string) (proto.Automation, error) {
-	items, err := m.loadAutomations(ctx)
+func (h *Host) RunAutomationNow(ctx context.Context, id string) (proto.Automation, error) {
+	items, err := h.loadAutomations(ctx)
 	if err != nil {
 		return proto.Automation{}, err
 	}
@@ -154,11 +163,11 @@ func (m *Manager) RunAutomationNow(ctx context.Context, id string) (proto.Automa
 	if idx < 0 {
 		return proto.Automation{}, proto.Errorf("not_found", "automation %q not found", id)
 	}
-	return m.executeAutomation(ctx, items, idx, time.Now())
+	return h.executeAutomation(ctx, items, idx, time.Now())
 }
 
-func (m *Manager) tickAutomations(ctx context.Context, now time.Time) {
-	items, err := m.loadAutomations(ctx)
+func (h *Host) tickAutomations(ctx context.Context, now time.Time) {
+	items, err := h.loadAutomations(ctx)
 	if err != nil || len(items) == 0 {
 		return
 	}
@@ -167,11 +176,11 @@ func (m *Manager) tickAutomations(ctx context.Context, now time.Time) {
 		if !it.Enabled || it.NextRunAt.IsZero() || now.Before(it.NextRunAt) {
 			continue
 		}
-		_, _ = m.executeAutomation(ctx, items, i, now)
+		_, _ = h.executeAutomation(ctx, items, i, now)
 	}
 }
 
-func (m *Manager) executeAutomation(ctx context.Context, items []proto.Automation, idx int, now time.Time) (proto.Automation, error) {
+func (h *Host) executeAutomation(ctx context.Context, items []proto.Automation, idx int, now time.Time) (proto.Automation, error) {
 	it := items[idx]
 	it.LastRunAt = now
 	if it.Enabled {
@@ -183,7 +192,7 @@ func (m *Manager) executeAutomation(ctx context.Context, items []proto.Automatio
 	if mode == "" {
 		mode = "auto"
 	}
-	s, err := m.Create(ctx, proto.SessionCreate{
+	s, err := h.Runner.Create(ctx, proto.SessionCreate{
 		Title: it.Name,
 		Cwd:   it.Cwd,
 		Mode:  mode,
@@ -192,11 +201,11 @@ func (m *Manager) executeAutomation(ctx context.Context, items []proto.Automatio
 		it.LastStatus = "error"
 		it.LastError = err.Error()
 		items[idx] = it
-		_ = m.saveAutomations(ctx, items)
+		_ = h.saveAutomations(ctx, items)
 		return it, err
 	}
 	it.LastSessionID = s.ID
-	if _, err := m.Prompt(ctx, proto.Prompt{SessionID: s.ID, Text: it.Prompt}, ""); err != nil {
+	if _, err := h.Runner.Prompt(ctx, proto.Prompt{SessionID: s.ID, Text: it.Prompt}, ""); err != nil {
 		it.LastStatus = "error"
 		it.LastError = err.Error()
 	} else {
@@ -204,8 +213,8 @@ func (m *Manager) executeAutomation(ctx context.Context, items []proto.Automatio
 		it.LastError = ""
 	}
 	items[idx] = it
-	_ = m.saveAutomations(ctx, items)
-	m.Broadcast(proto.EventAutomation, it)
+	_ = h.saveAutomations(ctx, items)
+	h.Broadcast(proto.EventAutomation, it)
 	return it, nil
 }
 

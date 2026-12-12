@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/versta/kernel/session"
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -176,7 +176,7 @@ func (s *Store) nextRun(t Trigger) (string, error) {
 		return "", err
 	}
 	now := s.now()
-	next, err := session.NextCronRun(sched, now)
+	next, err := host.NextCronRun(sched, now)
 	if err != nil {
 		return "", errorString(locales.BadSchedule(err.Error()))
 	}
@@ -222,7 +222,7 @@ func (t Trigger) schedule() (string, error) {
 		return "@every " + compactDuration(d), nil
 	case "cron":
 		expr := strings.TrimSpace(t.Cron)
-		if _, err := session.NextCronRun(expr, time.Now()); err != nil {
+		if _, err := host.NextCronRun(expr, time.Now()); err != nil {
 			return "", bad(err.Error())
 		}
 		return expr, nil

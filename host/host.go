@@ -19,12 +19,15 @@ import (
 type Host struct {
 	Store       *store.Store
 	WorktreeDir string // directory holding session git worktrees; TempDir when empty
+	// Runner starts the sessions of automations.
+	Runner Runner
 	// Running tells whether a session has a turn under way.
 	Running func(sessionID string) bool
 
 	subMu sync.Mutex
 	subs  map[int]func(proto.Event)
 	nextS int
+	wg    sync.WaitGroup // the automations' scheduler
 }
 
 // Session reads a session, or says there is none.

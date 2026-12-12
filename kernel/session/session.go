@@ -64,7 +64,7 @@ type Manager struct {
 // New makes a manager with the default tools.
 func New(st *store.Store, open func(string) (llm.Provider, error)) *Manager {
 	m := &Manager{Host: host.Host{Store: st}, changes: changes.New(st), Open: open, Tools: tools.Default(), Sandboxed: sandbox.Available()}
-	m.Running = m.isRunning
+	m.Runner, m.Running = m, m.isRunning
 	m.Skills.Disabled = func(name string) bool { return m.skillDisabled(context.Background(), name) }
 	m.Skills.ExtraSkillDirs = m.pluginSkillDirs
 	return m
@@ -776,6 +776,7 @@ func (m *Manager) Close() {
 		r.cancel()
 	}
 	m.mu.Unlock()
+	m.WaitAutomations()
 	m.wg.Wait()
 	if m.MCP != nil {
 		m.MCP.Close()
