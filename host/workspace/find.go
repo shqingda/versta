@@ -94,7 +94,7 @@ func score(path string, q []rune) (int, bool) {
 		if i == prev+1 {
 			pts += 3 // runs on
 		}
-		if i == 0 || strings.ContainsRune("/._- ", p[i-1]) || unicode.IsUpper(orig[i]) && !unicode.IsUpper(orig[i-1]) {
+		if i == 0 || strings.ContainsRune("/._- ", p[i-1]) || (i < len(orig) && unicode.IsUpper(orig[i]) && !unicode.IsUpper(orig[i-1])) {
 			pts += 4 // starts a word
 		}
 		if i >= base {

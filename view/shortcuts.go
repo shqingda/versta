@@ -76,7 +76,7 @@ func freePath(dir, name string) string {
 	ext := filepath.Ext(name)
 	stem := strings.TrimSuffix(name, ext)
 	for i := 2; ; i++ {
-		if _, err := os.Lstat(p); os.IsNotExist(err) {
+		if _, err := os.Lstat(p); err != nil {
 			return p
 		}
 		p = filepath.Join(dir, fmt.Sprintf("%s %d%s", stem, i, ext))

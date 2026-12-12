@@ -699,16 +699,47 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	if m := formatModelID(p.Account, p.Model); m != "" {
 		_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(m)))
 	} else {
+		// Pick the first configured account's model rather than Ogma's unconfigured default.
+		if p.Account == "" {
+			if accs, err := s.listAccounts(ctx); err == nil && len(accs) > 0 {
+				p.Account = accs[0].ID
+			}
+		}
+		provFilter, _, _ := strings.Cut(p.Account, "/")
 		for _, opt := range resp.ConfigOptions {
-			if sel, ok := opt.Variant.(*acp.SessionConfigSelect); ok && sel.ConfigID == "model" && sel.CurrentValue != "" {
-				p.Model = string(sel.CurrentValue)
-				if p.Account == "" {
-					if prov, _, ok := strings.Cut(p.Model, "/"); ok && prov != "" {
-						p.Account = prov
+			sel, ok := opt.Variant.(*acp.SessionConfigSelect)
+			if !ok || sel.ConfigID != "model" {
+				continue
+			}
+			var picked string
+			if provFilter != "" {
+				for _, o := range sel.Options.Options {
+					if v := string(o.Value); strings.HasPrefix(v, provFilter+"/") || strings.HasPrefix(v, provFilter+"@") {
+						picked = v
+						break
 					}
 				}
-				break
+				if picked == "" {
+					for _, g := range sel.Options.Groups {
+						for _, o := range g.Options {
+							if v := string(o.Value); strings.HasPrefix(v, provFilter+"/") || strings.HasPrefix(v, provFilter+"@") {
+								picked = v
+								break
+							}
+						}
+						if picked != "" {
+							break
+						}
+					}
+				}
 			}
+			if picked != "" {
+				p.Model = picked
+				_, _ = ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(resp.SessionID, "model", acp.SessionConfigValueID(picked)))
+			} else if p.Account == "" && sel.CurrentValue != "" {
+				p.Model = string(sel.CurrentValue)
+			}
+			break
 		}
 	}
 	if p.Effort != "" {

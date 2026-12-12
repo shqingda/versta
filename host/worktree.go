@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -234,7 +235,10 @@ func copySingleFile(src, dst string, mode fs.FileMode) error {
 func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 	diffCmd := exec.CommandContext(ctx, "git", "-C", srcDir, "--no-optional-locks", "diff", "--binary", "HEAD")
 	diffOut, err := diffCmd.Output()
-	if err == nil && len(bytes.TrimSpace(diffOut)) > 0 {
+	if err != nil {
+		return fmt.Errorf("git diff failed during handoff: %w", err)
+	}
+	if len(bytes.TrimSpace(diffOut)) > 0 {
 		apply := exec.CommandContext(ctx, "git", "-C", dstDir, "--no-optional-locks", "apply", "--whitespace=nowarn", "-")
 		apply.Stdin = bytes.NewReader(diffOut)
 		if out, err := apply.CombinedOutput(); err != nil {
@@ -242,7 +246,10 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 		}
 	}
 	untracked, err := exec.CommandContext(ctx, "git", "-C", srcDir, "--no-optional-locks", "ls-files", "--others", "--exclude-standard", "-z").Output()
-	if err == nil && len(untracked) > 0 {
+	if err != nil {
+		return fmt.Errorf("git ls-files failed during handoff: %w", err)
+	}
+	if len(untracked) > 0 {
 		for _, rec := range strings.Split(string(untracked), "\x00") {
 			if rec == "" {
 				continue

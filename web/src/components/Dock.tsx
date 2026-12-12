@@ -108,6 +108,8 @@ function Composer({ tall }: { tall: boolean }) {
       // Commands that open part of the page.
       if (c.name === "changes") act(Versta.showInspector(true, "session"));
       else if (c.name === "search" || c.name === "find") act(Versta.showPalette(true));
+      else if (c.name === "settings" || c.name === "skills") act(Versta.openSettings());
+      else if (c.name === "model") act(Versta.showPalette(true));
       return;
     }
     if (c.args) {
@@ -267,7 +269,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra, danger 
   useDismiss(open, () => setOpen(false));
   return (
     <span style={{ position: "relative" }}>
-      <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         {label}
       </button>

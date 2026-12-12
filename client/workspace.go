@@ -57,6 +57,9 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 
 // Commit commits everything in the current session's folder.
 func (c *Client) Commit(message string) ([]proto.Command, error) {
+	if c.Current == nil {
+		return nil, ErrNotReady
+	}
 	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message}, locales.CommitFailed)
 	if err == nil {
 		c.Workspace.Committing = true
@@ -66,6 +69,9 @@ func (c *Client) Commit(message string) ([]proto.Command, error) {
 
 // Push pushes the current branch to origin.
 func (c *Client) Push() ([]proto.Command, error) {
+	if c.Current == nil {
+		return nil, ErrNotReady
+	}
 	cmds, err := c.workspaceAction(proto.MethodPush, proto.WorkspaceQuery{Cwd: c.Current.Cwd}, locales.PushFailed)
 	if err == nil {
 		c.Workspace.Pushing = true
@@ -75,6 +81,9 @@ func (c *Client) Push() ([]proto.Command, error) {
 
 // CreatePR pushes HEAD and opens a pull request.
 func (c *Client) CreatePR(title, body string) ([]proto.Command, error) {
+	if c.Current == nil {
+		return nil, ErrNotReady
+	}
 	cmds, err := c.workspaceAction(proto.MethodCreatePR, proto.CreatePR{Cwd: c.Current.Cwd, Title: title, Body: body}, locales.PrFailed)
 	if err == nil {
 		c.Workspace.Pushing = true
@@ -85,6 +94,9 @@ func (c *Client) CreatePR(title, body string) ([]proto.Command, error) {
 // Discard takes files of the current folder back to HEAD, by absolute
 // path; none means every file not committed.
 func (c *Client) Discard(paths []string) ([]proto.Command, error) {
+	if c.Current == nil {
+		return nil, ErrNotReady
+	}
 	return c.workspaceAction(proto.MethodDiscard, proto.Discard{Cwd: c.Current.Cwd, Paths: paths}, locales.DiscardFailed)
 }
 
@@ -107,6 +119,9 @@ func (c *Client) DraftCommitMessage() ([]proto.Command, error) {
 
 // Checkout switches the current folder's checked-out branch.
 func (c *Client) Checkout(branch string) ([]proto.Command, error) {
+	if c.Current == nil {
+		return nil, ErrNotReady
+	}
 	return c.workspaceAction(proto.MethodCheckout, proto.Checkout{Cwd: c.Current.Cwd, Branch: branch}, locales.SwitchBranchFailed)
 }
 

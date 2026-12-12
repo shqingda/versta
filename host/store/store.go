@@ -299,6 +299,7 @@ func (s *Store) Sessions(ctx context.Context) ([]Session, error) {
 
 // DeleteSession removes a session and its events.
 func (s *Store) DeleteSession(ctx context.Context, id string) error {
+	_ = s.WaitSearchReady(ctx)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -405,6 +406,7 @@ func (s *Store) Truncate(ctx context.Context, sessionID string, fromSeq int64) e
 	if fromSeq <= 0 {
 		return errors.New("store: truncate needs a positive seq")
 	}
+	_ = s.WaitSearchReady(ctx)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

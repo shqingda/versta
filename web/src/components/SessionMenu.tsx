@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
@@ -13,18 +14,40 @@ import { useCan, useDismiss } from "../hooks";
  */
 export function SessionMenu({ current, onRename }: { current: CurrentView; onRename: () => void }) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<CurrentView | null>(null);
   const can = useCan();
   const menu = usePresence(open ? true : null);
-  const sheet = usePresence(confirm ? current : null);
+  const sheet = usePresence(confirm);
   useDismiss(open, () => setOpen(false));
+  useEffect(() => {
+    setConfirm(null);
+    setOpen(false);
+  }, [current.id]);
+  useEffect(() => {
+    if (!confirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        setConfirm(null);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [confirm]);
   const pick = (f: () => void) => () => {
     setOpen(false);
     f();
   };
   return (
     <>
-      <button className={`gcirc lg ${open ? "on" : ""}`} title={t.sessionMenu()} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        className={`gcirc lg ${open ? "on" : ""}`}
+        title={t.sessionMenu()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
         <Ellipsis />
       </button>
       {menu.shown && (
@@ -84,35 +107,38 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
             <Archive />
             {current.archived ? t.unarchive() : t.archive()}
           </button>
-          <button className="pi danger" onClick={pick(() => setConfirm(true))}>
+          <button className="pi danger" onClick={pick(() => setConfirm(current))}>
             <Trash2 />
             {t.deleteSession()}
           </button>
         </div>
       )}
-      {sheet.shown && (
-        <>
-          <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(false)} />
-          <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
-            <h3>{t.deleteTitle(sheet.shown.title)}</h3>
-            <p>{t.deleteBody()}</p>
-            <div className="sbtns">
-              <button className="cbtn" autoFocus onClick={() => setConfirm(false)}>
-                {t.cancel()}
-              </button>
-              <button
-                className="cbtn danger"
-                onClick={() => {
-                  setConfirm(false);
-                  act(Versta.delete(sheet.shown!.id));
-                }}
-              >
-                {t.delete()}
-              </button>
+      {sheet.shown &&
+        createPortal(
+          <>
+            <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(null)} />
+            <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
+              <h3>{t.deleteTitle(sheet.shown.title)}</h3>
+              <p>{t.deleteBody()}</p>
+              <div className="sbtns">
+                <button className="cbtn" autoFocus onClick={() => setConfirm(null)}>
+                  {t.cancel()}
+                </button>
+                <button
+                  className="cbtn danger"
+                  onClick={() => {
+                    const targetId = sheet.shown!.id;
+                    setConfirm(null);
+                    act(Versta.delete(targetId));
+                  }}
+                >
+                  {t.delete()}
+                </button>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>,
+          document.body,
+        )}
     </>
   );
 }

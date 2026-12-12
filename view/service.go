@@ -587,6 +587,9 @@ func (v *Versta) OpenLink(url string) error { return openLink(url) }
 
 // ChooseDownloads asks for the folder the browser saves files to.
 func (v *Versta) ChooseDownloads(ctx context.Context) error {
+	if v.s.host == nil {
+		return nil
+	}
 	dir, err := v.s.host.ChooseFolder(ctx)
 	if err != nil || dir == "" {
 		return err

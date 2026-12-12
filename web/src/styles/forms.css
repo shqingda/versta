@@ -113,7 +113,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .addacct .signin .t { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .addacct .signin .s { font-size: 12.5px; color: var(--label2); margin: 0 0 12px; }
 .addacct .signin .bad { color: var(--red); }
-.addacct .code { font: 600 22px var(--font-mono); letter-spacing: .12em; margin: 0 0 14px; user-select: all; }
+.addacct .code { font: 600 22px var(--font-mono); letter-spacing: .12em; margin: 0 0 14px; user-select: all; -webkit-user-select: all; }
 .link { color: var(--tint); font-size: 13px; }
 .swin .lede { font-size: 12.5px; color: var(--label2); margin: 0 4px 14px; }
 .fr kbd { font: 12px var(--font-ui); color: var(--label2); }

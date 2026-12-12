@@ -104,11 +104,11 @@ function Alarm({ row, onEdit, onDelete }: { row: AutomationRow; onEdit: () => vo
           )}
         </div>
       </div>
-      <span className="hov" style={{ position: "relative" }}>
+      <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
         <button className="ib" title={t.runNow()} disabled={row.running} onClick={() => act(Versta.runAutomation(row.id))}>
           <Play />
         </button>
-        <button className="ib" title={t.automationMore()} onClick={() => setMenu(!menu)} aria-expanded={menu}>
+        <button className="ib" title={t.automationMore()} onPointerDown={(e) => e.stopPropagation()} onClick={() => setMenu(!menu)} aria-expanded={menu}>
           <Ellipsis />
         </button>
         {pop.shown && (

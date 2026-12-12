@@ -42,6 +42,7 @@ type Store struct {
 
 	jobs  chan func()
 	out   chan []proto.Command
+	outClosed chan struct{}
 	diff  *differ
 	view  View
 	dirty bool
@@ -101,9 +102,11 @@ func (s *Store) Serve(ctx context.Context, srv Kernel) {
 // Run runs the store's loop on a kernel connection: commands are written
 // to w as JSON lines, frames read from r.
 func (s *Store) Run(ctx context.Context, w io.WriteCloser, r io.Reader) {
+	s.outClosed = make(chan struct{})
 	// Commands go out on their own goroutine, so that the loop never waits
 	// on a pipe the kernel is not reading yet.
 	go func() {
+		defer close(s.outClosed)
 		defer w.Close()
 		for {
 			select {
@@ -171,8 +174,16 @@ func (s *Store) call(fn func()) {
 }
 
 func (s *Store) send(cmds []proto.Command) {
-	if len(cmds) > 0 {
+	if len(cmds) == 0 {
+		return
+	}
+	if s.outClosed == nil {
 		s.out <- cmds
+		return
+	}
+	select {
+	case s.out <- cmds:
+	case <-s.outClosed:
 	}
 }
 

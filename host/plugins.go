@@ -353,6 +353,9 @@ func (h *Host) InstallPlugin(ctx context.Context, p proto.PluginInstall) (proto.
 	if man, ok := readPluginManifest(absSrc); ok && man.Name != "" {
 		name = man.Name
 	}
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) || filepath.Clean(name) != name {
+		return proto.PluginList{}, proto.Errorf("bad_request", "invalid plugin name %q", name)
+	}
 	dst := filepath.Join(baseDir, name)
 	_ = os.RemoveAll(dst)
 	if err := copyTree(absSrc, dst); err != nil {

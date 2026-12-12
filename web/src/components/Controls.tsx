@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /** Toggle is a switch: a button with role="switch". */
 export function Toggle({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return <button className="tog" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
+  return <button type="button" className="tog" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
 /** Select is a native pop-up button: the system draws its menu. */
@@ -36,7 +36,7 @@ export function Segmented({ value, options, onChange }: { value: string; options
   return (
     <span className="seg plain" role="radiogroup">
       {options.map((o) => (
-        <button key={o.id} role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} onClick={() => onChange(o.id)}>
           {o.name}
         </button>
       ))}

@@ -164,9 +164,11 @@ function Line({ l }: { l: DiffLine }) {
   const mark = l.kind === "add" ? "+" : l.kind === "del" ? "-" : " ";
   return (
     <div className={`dl ${cls}`}>
-      <span className="n">{l.kind === "add" ? l.new : l.old}</span>
+      <span className="n">{l.kind === "add" ? l.new || "" : l.old || ""}</span>
       <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>{mark}</span>
-      <Code text={l.text} toks={l.toks} />
+      <span>
+        <Code text={l.text} toks={l.toks} />
+      </span>
     </div>
   );
 }
@@ -214,8 +216,10 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
   const cls = l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : "";
   return (
     <div className={`dl ${cls}`}>
-      <span className="n">{side === "old" ? l.old : l.new}</span>
-      <Code text={l.text} toks={l.toks} />
+      <span className="n">{(side === "old" ? l.old : l.new) || ""}</span>
+      <span>
+        <Code text={l.text} toks={l.toks} />
+      </span>
     </div>
   );
 }

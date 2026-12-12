@@ -47,7 +47,13 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 			return nil
 		}
 		c.first = events[0].Seq
-		tmp := &Client{nextKey: c.nextKey}
+		tmp := &Client{
+			nextKey: c.nextKey,
+			Changes: Changes{
+				Reverted:      map[int64]bool{},
+				RevertedFiles: map[string]bool{},
+			},
+		}
 		for _, e := range events {
 			tmp.event(e)
 		}

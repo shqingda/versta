@@ -24,7 +24,9 @@ export function Diff({ diff }: { diff: FileDiff }) {
               <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>
                 {l.kind === "add" ? "+" : l.kind === "del" ? "-" : " "}
               </span>
-              <Code text={l.text} toks={l.toks} />
+              <span>
+                <Code text={l.text} toks={l.toks} />
+              </span>
             </div>
           ))}
         </div>

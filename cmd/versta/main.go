@@ -107,12 +107,7 @@ func verstaDir() string {
 func startOgma(demo string) (view.Kernel, func(), error) {
 	dir := verstaDir()
 	if demo != "" {
-		tmp, err := os.MkdirTemp("", "versta-ogma-demo-")
-		if err != nil {
-			return nil, nil, err
-		}
-		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { os.RemoveAll(tmp) })
-		dir = tmp
+		dir = filepath.Join(demo, ".versta-data")
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, nil, err
