@@ -50,11 +50,16 @@ func TestFileTools(t *testing.T) {
 	if out, _ := call(t, env, ListDir, map[string]any{"path": "."}); out != "src/\n" {
 		t.Errorf("%q", out)
 	}
-	if out, err := call(t, env, Search, map[string]any{"pattern": "func B", "glob": "*.go"}); err != nil || !strings.HasPrefix(out, "src/a.go:3:") {
-		t.Errorf("%q %v", out, err)
-	}
-	if out, _ := call(t, env, Search, map[string]any{"pattern": "zzz"}); out != "No matches." {
-		t.Errorf("%q", out)
+	// Search runs ripgrep; without it the tool says so, which is no failure here.
+	if _, err := exec.LookPath("rg"); err != nil {
+		t.Log("no ripgrep: search not checked")
+	} else {
+		if out, err := call(t, env, Search, map[string]any{"pattern": "func B", "glob": "*.go"}); err != nil || !strings.HasPrefix(out, "src/a.go:3:") {
+			t.Errorf("%q %v", out, err)
+		}
+		if out, _ := call(t, env, Search, map[string]any{"pattern": "zzz"}); out != "No matches." {
+			t.Errorf("%q", out)
+		}
 	}
 	if _, err := call(t, env, ReadFile, map[string]any{}); err == nil {
 		t.Error("read without a path")
