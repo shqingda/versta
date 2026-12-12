@@ -19,7 +19,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/host/store"
 )
 
 type Log struct {

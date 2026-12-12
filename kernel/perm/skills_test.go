@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/host/workspace"
 )
 
 func TestInstalledSkillPermissionIsNarrow(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shqingda/versta/host/preview"
 	"github.com/shqingda/versta/kernel/perm"
-	"github.com/shqingda/versta/kernel/preview"
 )
 
 func TestBrowserUploadAndDragTool(t *testing.T) {

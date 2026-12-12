@@ -3,8 +3,8 @@ package session
 import (
 	"strings"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/agents"
-	"github.com/shqingda/versta/kernel/store"
 	"github.com/shqingda/versta/proto"
 )
 

@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/perm"
 	"github.com/shqingda/versta/kernel/tools"
-	"github.com/shqingda/versta/kernel/workspace"
 )
 
 func TestLoadCustomMarkdownAndJSONAgents(t *testing.T) {

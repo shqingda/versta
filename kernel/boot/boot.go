@@ -5,16 +5,16 @@ package boot
 
 import (
 	"context"
-	"github.com/shqingda/versta/kernel/mcp"
+	"github.com/shqingda/versta/host/mcp"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/rpc"
 	"github.com/shqingda/versta/kernel/session"
-	"github.com/shqingda/versta/kernel/store"
 	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/llm/auth"
 	"github.com/shqingda/versta/proto"

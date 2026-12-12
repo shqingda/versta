@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/changes"
-	"github.com/shqingda/versta/kernel/store"
 	"github.com/shqingda/versta/proto"
 )
 

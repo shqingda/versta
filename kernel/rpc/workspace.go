@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	ws "github.com/shqingda/versta/kernel/workspace"
+	ws "github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/proto"
 )
 

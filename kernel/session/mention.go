@@ -9,9 +9,9 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/shqingda/versta/host/mcp"
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/agents"
-	"github.com/shqingda/versta/kernel/mcp"
-	"github.com/shqingda/versta/kernel/store"
 	"github.com/shqingda/versta/llm"
 )
 

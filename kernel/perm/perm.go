@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/host/workspace"
 )
 
 // Mode is how much a session may do unasked.

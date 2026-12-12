@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/perm"
 	"github.com/shqingda/versta/kernel/skills"
-	"github.com/shqingda/versta/kernel/workspace"
 )
 
 // Skill reads only the installed skill snapshot supplied for this turn.

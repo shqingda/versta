@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/shqingda/versta/host/preview"
 	"github.com/shqingda/versta/kernel/perm"
-	"github.com/shqingda/versta/kernel/preview"
 	"github.com/shqingda/versta/proto"
 )
 

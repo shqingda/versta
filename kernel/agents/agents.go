@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/perm"
 	"github.com/shqingda/versta/kernel/tools"
-	"github.com/shqingda/versta/kernel/workspace"
 )
 
 // Agent is a primary assistant or specialized subagent.

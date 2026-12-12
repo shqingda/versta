@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shqingda/versta/kernel/store"
+	"github.com/shqingda/versta/host/store"
 )
 
 func setup(t *testing.T) (*store.Store, *Log, string, string) {

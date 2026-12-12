@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/perm"
-	"github.com/shqingda/versta/kernel/workspace"
 	"github.com/shqingda/versta/llm"
 )
 

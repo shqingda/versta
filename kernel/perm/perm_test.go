@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shqingda/versta/kernel/workspace"
+	"github.com/shqingda/versta/host/workspace"
 )
 
 func TestResolveAndDecide(t *testing.T) {

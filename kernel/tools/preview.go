@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shqingda/versta/host/preview"
+	"github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/perm"
-	"github.com/shqingda/versta/kernel/preview"
-	"github.com/shqingda/versta/kernel/workspace"
 	"github.com/shqingda/versta/llm"
 )
 

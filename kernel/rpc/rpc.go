@@ -15,10 +15,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/shqingda/versta/kernel/preview"
+	"github.com/shqingda/versta/host/preview"
+	"github.com/shqingda/versta/host/store"
+	ws "github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/session"
-	"github.com/shqingda/versta/kernel/store"
-	ws "github.com/shqingda/versta/kernel/workspace"
 	"github.com/shqingda/versta/proto"
 )
 
