@@ -112,9 +112,31 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	if text != "" {
 		parts = append(parts, llm.Part{Text: text})
 	}
+	s.mu.Lock()
+	shells := ls.pendingShell
+	ls.pendingShell = nil
+	s.mu.Unlock()
+
+	promptText := text
+	if len(shells) > 0 {
+		var sb strings.Builder
+		for _, sh := range shells {
+			sb.WriteString("[User ran: !")
+			sb.WriteString(sh.Command)
+			sb.WriteString("]\n")
+			sb.WriteString(sh.Output)
+			if !strings.HasSuffix(sh.Output, "\n") {
+				sb.WriteByte('\n')
+			}
+			sb.WriteByte('\n')
+		}
+		sb.WriteString(text)
+		promptText = sb.String()
+	}
+
 	blocks := make([]acp.ContentBlock, 0, 1+len(images))
-	if text != "" {
-		blocks = append(blocks, acp.TextBlock(text))
+	if promptText != "" {
+		blocks = append(blocks, acp.TextBlock(promptText))
 	}
 	for i := range images {
 		img := images[i]

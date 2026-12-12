@@ -67,6 +67,10 @@ type Server struct {
 	byOgma      map[acp.SessionID]*liveSession
 	childParent map[acp.SessionID]childLink
 	approvals   map[string]*pendingApproval
+
+	loginMu     sync.Mutex
+	loginCancel context.CancelFunc
+	loginKey    string
 }
 
 type childLink struct {
@@ -90,6 +94,7 @@ type liveSession struct {
 	usage         llm.Usage
 	queue         []queuedPrompt
 	settledSteers map[string]string
+	pendingShell  []proto.Shell
 }
 
 type pendingApproval struct {
@@ -123,6 +128,7 @@ func New(opts Options) *Server {
 		approvals:   map[string]*pendingApproval{},
 	}
 	h.Running = s.isRunning
+	h.Runner = s
 	return s
 }
 
@@ -161,15 +167,7 @@ func (s *Server) Close() error {
 
 // Capabilities reports what this kernel currently supports.
 func (s *Server) Capabilities() []proto.Capability {
-	return []proto.Capability{
-		proto.CanSteer,
-		proto.CanCompact,
-		proto.CanFork,
-		proto.CanRetitle,
-		proto.CanSideAsk,
-		proto.CanRevert,
-		proto.CanSuggest,
-	}
+	return proto.AllCapabilities()
 }
 
 // Serve implements view.Kernel: reads proto.Command JSON lines from r and
@@ -188,6 +186,8 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	go func() {
 		_, _ = s.ensureAgent(ctx)
 	}()
+	s.host.StartAutomations(ctx)
+	defer s.host.WaitAutomations()
 
 	unsub := s.host.Subscribe(func(e proto.Event) {
 		out.send(proto.Frame{Type: proto.FrameEvent, Event: &e})
@@ -468,13 +468,34 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	case proto.MethodApprovalRespond:
 		return host.Run(cmd, func(p proto.ApprovalAnswer) (any, error) { return nil, s.answerApproval(ctx, p) })
 	case proto.MethodAccounts:
-		return []proto.Account{}, nil
+		return s.listAccounts(ctx)
 	case proto.MethodModels:
-		return []proto.Model{}, nil
+		return host.Run(cmd, func(p proto.ModelsQuery) (any, error) { return s.listModels(ctx, p.Account) })
+	case proto.MethodLogin:
+		return host.Run(cmd, func(p proto.Login) (any, error) { return s.login(ctx, p) })
+	case proto.MethodLoginCancel:
+		s.cancelLogin()
+		return struct{}{}, nil
+	case proto.MethodLogout:
+		return host.Run(cmd, func(p proto.AccountRef) (any, error) { return struct{}{}, s.logout(ctx, p.Account) })
+	case proto.MethodSetSettings:
+		return host.Run(cmd, func(p proto.Settings) (any, error) { return s.setSettings(ctx, p) })
+	case proto.MethodShell:
+		return host.Run(cmd, func(p proto.ShellRun) (any, error) { return nil, s.runShell(ctx, p) })
+	case proto.MethodCommitMessage:
+		return host.Run(cmd, func(p proto.CommitMessageQuery) (any, error) { return s.commitMessage(ctx, p) })
 	}
 	result, err := s.host.Handle(ctx, cmd)
 	if errors.Is(err, host.ErrNotHere) {
 		return nil, proto.Errorf("bad_request", "unsupported method %q", cmd.Method)
+	}
+	if err == nil {
+		switch cmd.Method {
+		case proto.MethodSkillSave, proto.MethodSkillToggle, proto.MethodSkillRemove,
+			proto.MethodHooksSave,
+			proto.MethodPluginInstall, proto.MethodPluginToggle, proto.MethodPluginRemove:
+			s.reloadResourcesAsync("")
+		}
 	}
 	return result, err
 }
@@ -838,6 +859,29 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 			_ = s.host.Record(ctx, ls.verstaID, proto.EventFallback, proto.Fallback{To: ev.Model})
 		}
 		return nil, nil
+
+	case "_ogma/accounts/event":
+		var ev struct {
+			Event struct {
+				Type    string `json:"type"`
+				URL     string `json:"url"`
+				Code    string `json:"code"`
+				CodeURL string `json:"codeUrl"`
+			} `json:"event"`
+		}
+		if json.Unmarshal(params, &ev) == nil {
+			lp := proto.LoginProgress{URL: ev.Event.URL, Code: ev.Event.Code, CodeURL: ev.Event.CodeURL}
+			if lp.URL != "" || lp.Code != "" || lp.CodeURL != "" {
+				s.host.Broadcast(proto.EventLogin, lp)
+			}
+		}
+		return nil, nil
+
+	case "_ogma/accounts/prompt":
+		s.loginMu.Lock()
+		key := s.loginKey
+		s.loginMu.Unlock()
+		return map[string]string{"value": key}, nil
 	}
 	return nil, acp.NewMethodNotFound(method)
 }

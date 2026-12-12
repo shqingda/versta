@@ -1,0 +1,123 @@
+package ogma_test
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/shqingda/versta/proto"
+)
+
+func TestOgmaStage4AccountsModelsShellCommitAutomation(t *testing.T) {
+	work := t.TempDir()
+	// Init a git repo in work so workspace.message has a real diff.
+	git := func(args ...string) {
+		t.Helper()
+		c := exec.Command("git", args...)
+		c.Dir = work
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("config", "user.email", "test@example.com")
+	git("config", "user.name", "Test")
+	if err := os.WriteFile(filepath.Join(work, "hello.txt"), []byte("v1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "hello.txt")
+	git("commit", "-q", "-m", "init")
+	if err := os.WriteFile(filepath.Join(work, "hello.txt"), []byte("v2\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	h := startHarness(t, work)
+
+	// 1. accounts.list & models.list
+	var accounts []proto.Account
+	h.call(proto.MethodAccounts, nil, &accounts)
+
+	var models []proto.Model
+	h.call(proto.MethodModels, proto.ModelsQuery{}, &models)
+	foundFixture := false
+	for _, m := range models {
+		if m.ID == "fixture/m" || strings.HasSuffix(m.ID, "/m") {
+			foundFixture = true
+			break
+		}
+	}
+	if !foundFixture {
+		t.Fatalf("expected fixture model in models.list, got %+v", models)
+	}
+
+	// 2. settings.set & settings.get
+	var saved proto.Settings
+	h.call(proto.MethodSetSettings, proto.Settings{
+		Mode:  "ask",
+		Light: &proto.ModelRef{Account: "fixture", Model: "m"},
+	}, &saved)
+	if saved.Light == nil || saved.Light.Model != "m" {
+		t.Fatalf("unexpected saved settings: %+v", saved)
+	}
+
+	// 3. !command (shell.run) + output attached to next prompt
+	var sess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work}, &sess)
+	sid := sess.ID
+
+	h.call(proto.MethodShell, proto.ShellRun{SessionID: sid, Command: "echo shell-magic-42"}, nil)
+	waitUntil(t, 5*time.Second, "shell event recorded", func() bool {
+		return h.countEvents(sid, proto.EventShell) >= 1
+	})
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "saw it?"}, nil)
+	waitUntil(t, 15*time.Second, "prompt after shell finished", func() bool {
+		return h.countEvents(sid, proto.EventTurnEnd) >= 1
+	})
+	var page proto.EventPage
+	h.call(proto.MethodEvents, proto.EventsQuery{SessionID: sid}, &page)
+	allJSON, _ := json.Marshal(page.Events)
+	if !strings.Contains(string(allJSON), "shell-magic-42") {
+		t.Fatalf("expected shell output in conversation, events: %s", allJSON)
+	}
+
+	// 4. workspace.message (commit message drafting)
+	var cm proto.CommitMessage
+	h.call(proto.MethodCommitMessage, proto.CommitMessageQuery{SessionID: sid, Cwd: work}, &cm)
+	if strings.TrimSpace(cm.Message) == "" {
+		t.Fatalf("expected non-empty drafted commit message")
+	}
+
+	// 5. Automations: upsert + run now (uses host.Runner = ogma.Server)
+	var auto proto.Automation
+	h.call(proto.MethodAutomationUpsert, proto.Automation{
+		Name:     "nightly check",
+		Prompt:   "hello automation",
+		Cwd:      work,
+		Schedule: "0 9 * * *",
+		Mode:     "ask",
+		Enabled:  true,
+	}, &auto)
+	if auto.ID == "" {
+		t.Fatalf("expected automation ID")
+	}
+	var ran proto.Automation
+	h.call(proto.MethodAutomationRun, proto.AutomationID{ID: auto.ID}, &ran)
+	if ran.LastSessionID == "" {
+		t.Fatalf("expected automation run to create a session, got %+v", ran)
+	}
+	waitUntil(t, 15*time.Second, "automation session turn ended", func() bool {
+		return h.countEvents(ran.LastSessionID, proto.EventTurnEnd) >= 1
+	})
+
+	// 6. Host extension queries (hooks.list, plugin.list, mcp.list)
+	var hooks proto.HooksList
+	h.call(proto.MethodHooksList, proto.HooksQuery{Cwd: work}, &hooks)
+	var plugins proto.PluginList
+	h.call(proto.MethodPluginList, proto.HooksQuery{Cwd: work}, &plugins)
+	var mcps proto.MCPList
+	h.call(proto.MethodMCPList, proto.MCPQuery{Cwd: work}, &mcps)
+}
