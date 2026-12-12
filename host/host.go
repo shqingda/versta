@@ -1,0 +1,100 @@
+// Package host is what Versta does for a kernel whatever the kernel: it
+// keeps sessions and what happened in them, the settings, the folders' git
+// state and worktrees, and so on. Nothing in it talks to a model.
+package host
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"sync"
+
+	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/proto"
+)
+
+// Host holds what outlives a kernel's turns. A kernel embeds one and fills
+// in the functions.
+type Host struct {
+	Store       *store.Store
+	WorktreeDir string // directory holding session git worktrees; TempDir when empty
+	// Running tells whether a session has a turn under way.
+	Running func(sessionID string) bool
+
+	subMu sync.Mutex
+	subs  map[int]func(proto.Event)
+	nextS int
+}
+
+// Session reads a session, or says there is none.
+func (h *Host) Session(ctx context.Context, id string) (store.Session, error) {
+	x, err := h.Store.GetSession(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return x, proto.Errorf("not_found", "no session %s", id)
+	}
+	return x, err
+}
+
+// SessionProto is a session as clients see it, its worktree included.
+func (h *Host) SessionProto(ctx context.Context, x store.Session) proto.Session {
+	s := proto.Session{ID: x.ID, Title: x.Title, Cwd: x.Cwd, Account: x.Account, Model: x.Model,
+		Effort: x.Effort, Mode: x.Mode, Agent: x.Agent, ParentID: x.ParentID, Created: x.Created, Updated: x.Updated, Pinned: x.Pinned, Archived: x.Archived, Mark: x.Mark}
+	if repo, ok := h.WorktreeRepo(ctx, x.ID); ok {
+		s.Worktree = true
+		s.Repo = repo
+	}
+	return s
+}
+
+// Flag pins, archives or marks a session, as the sidebar shows it.
+func (h *Host) Flag(ctx context.Context, f proto.SessionFlag) (proto.Session, error) {
+	x, err := h.Session(ctx, f.SessionID)
+	if err != nil {
+		return proto.Session{}, err
+	}
+	if f.Pinned != nil {
+		x.Pinned = *f.Pinned
+	}
+	if f.Archived != nil {
+		x.Archived = *f.Archived
+	}
+	if f.Mark != nil {
+		if *f.Mark != "" && *f.Mark != "unread" && *f.Mark != "fail" {
+			return proto.Session{}, proto.Errorf("bad_request", "unknown mark %q", *f.Mark)
+		}
+		x.Mark = *f.Mark
+	}
+	if err := h.Store.SetFlags(ctx, x); err != nil {
+		return proto.Session{}, err
+	}
+	s := h.SessionProto(ctx, x)
+	return s, h.Record(ctx, s.ID, proto.EventSession, s)
+}
+
+// SetDraft keeps what the user is writing to a session.
+func (h *Host) SetDraft(ctx context.Context, d proto.DraftSet) error {
+	if _, err := h.Session(ctx, d.SessionID); err != nil {
+		return err
+	}
+	if d.Text == "" {
+		return h.Store.DeleteSetting(ctx, store.DraftKey(d.SessionID))
+	}
+	return h.Store.SetSetting(ctx, store.DraftKey(d.SessionID), []byte(d.Text))
+}
+
+// Draft is what the user was writing to a session.
+func (h *Host) Draft(ctx context.Context, sessionID string) string {
+	d, err := h.Store.Setting(ctx, store.DraftKey(sessionID))
+	if err != nil {
+		return ""
+	}
+	return string(d)
+}
+
+// NewID makes an ID for a session, an approval or an automation.
+func NewID() string {
+	b := make([]byte, 12)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}

@@ -1,4 +1,4 @@
-package session
+package host
 
 import (
 	"bytes"
@@ -23,15 +23,15 @@ type worktreeMeta struct {
 
 func worktreeKey(sessionID string) string { return "worktree:" + sessionID }
 
-func (m *Manager) worktreeDir() string {
-	if m.WorktreeDir != "" {
-		return m.WorktreeDir
+func (h *Host) worktreeDir() string {
+	if h.WorktreeDir != "" {
+		return h.WorktreeDir
 	}
 	return filepath.Join(os.TempDir(), "versta-worktrees")
 }
 
-func (m *Manager) worktreeMetaOf(ctx context.Context, sessionID string) (worktreeMeta, bool) {
-	b, err := m.Store.Setting(ctx, worktreeKey(sessionID))
+func (h *Host) worktreeMetaOf(ctx context.Context, sessionID string) (worktreeMeta, bool) {
+	b, err := h.Store.Setting(ctx, worktreeKey(sessionID))
 	if err != nil || len(b) == 0 {
 		return worktreeMeta{}, false
 	}
@@ -42,13 +42,11 @@ func (m *Manager) worktreeMetaOf(ctx context.Context, sessionID string) (worktre
 	return meta, true
 }
 
-func (m *Manager) sessionProto(ctx context.Context, x store.Session) proto.Session {
-	s := toSession(x)
-	if meta, ok := m.worktreeMetaOf(ctx, x.ID); ok {
-		s.Worktree = true
-		s.Repo = meta.Repo
-	}
-	return s
+// WorktreeRepo is the repository a session's worktree was made from; ok is
+// false for a session that has none.
+func (h *Host) WorktreeRepo(ctx context.Context, sessionID string) (repo string, ok bool) {
+	meta, ok := h.worktreeMetaOf(ctx, sessionID)
+	return meta.Repo, ok
 }
 
 func gitExec(ctx context.Context, dir string, args ...string) (string, error) {
@@ -56,24 +54,21 @@ func gitExec(ctx context.Context, dir string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-func (m *Manager) hasStarted(ctx context.Context, sessionID string) bool {
-	evs, err := m.Store.Events(ctx, sessionID, 0, 1, proto.EventTurnStart)
+func (h *Host) hasStarted(ctx context.Context, sessionID string) bool {
+	evs, err := h.Store.Events(ctx, sessionID, 0, 1, proto.EventTurnStart)
 	return err == nil && len(evs) > 0
 }
 
-func (m *Manager) isRunning(sessionID string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	_, ok := m.runs[sessionID]
-	return ok
-}
+func (h *Host) isRunning(sessionID string) bool { return h.Running != nil && h.Running(sessionID) }
 
-func (m *Manager) enableWorktree(ctx context.Context, x *store.Session) error {
-	if _, ok := m.worktreeMetaOf(ctx, x.ID); ok {
+// EnableWorktree moves a session into a git worktree of its own, with what
+// is not committed if it has started; it changes x.Cwd, for the caller to keep.
+func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
+	if _, ok := h.worktreeMetaOf(ctx, x.ID); ok {
 		return nil
 	}
-	started := m.hasStarted(ctx, x.ID)
-	if started && m.isRunning(x.ID) {
+	started := h.hasStarted(ctx, x.ID)
+	if started && h.isRunning(x.ID) {
 		return proto.Errorf("bad_request", "cannot hand off to worktree while a turn is running")
 	}
 	repoTop, err := gitExec(ctx, x.Cwd, "rev-parse", "--show-toplevel")
@@ -91,7 +86,7 @@ func (m *Manager) enableWorktree(ctx context.Context, x *store.Session) error {
 	if len(brSuffix) > 8 {
 		brSuffix = brSuffix[:8]
 	}
-	wtBase := filepath.Join(m.worktreeDir(), idPrefix)
+	wtBase := filepath.Join(h.worktreeDir(), idPrefix)
 	wtPath := filepath.Join(wtBase, filepath.Base(repoTop))
 	branch := "versta/" + brSuffix
 	if err := os.MkdirAll(wtBase, 0o755); err != nil {
@@ -112,7 +107,7 @@ func (m *Manager) enableWorktree(ctx context.Context, x *store.Session) error {
 	}
 	meta := worktreeMeta{Repo: repoTop, Path: wtPath, Branch: branch}
 	b, _ := json.Marshal(meta)
-	if err := m.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
+	if err := h.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
 		_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
 		_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
 		_ = os.RemoveAll(wtBase)
@@ -122,13 +117,15 @@ func (m *Manager) enableWorktree(ctx context.Context, x *store.Session) error {
 	return nil
 }
 
-func (m *Manager) disableWorktree(ctx context.Context, x *store.Session, restoreCwd bool) error {
-	meta, ok := m.worktreeMetaOf(ctx, x.ID)
+// DisableWorktree removes a session's worktree. With restoreCwd its work
+// goes back to the repository first, and x.Cwd with it.
+func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd bool) error {
+	meta, ok := h.worktreeMetaOf(ctx, x.ID)
 	if !ok {
 		return nil
 	}
-	if restoreCwd && m.hasStarted(ctx, x.ID) {
-		if m.isRunning(x.ID) {
+	if restoreCwd && h.hasStarted(ctx, x.ID) {
+		if h.isRunning(x.ID) {
 			return proto.Errorf("bad_request", "cannot hand off to local while a turn is running")
 		}
 		if err := handoffWorktreeToLocal(ctx, meta); err != nil {
@@ -142,7 +139,7 @@ func (m *Manager) disableWorktree(ctx context.Context, x *store.Session, restore
 		_, _ = gitExec(ctx, meta.Repo, "branch", "-D", meta.Branch)
 	}
 	_ = os.Remove(filepath.Dir(meta.Path))
-	_ = m.Store.DeleteSetting(ctx, worktreeKey(x.ID))
+	_ = h.Store.DeleteSetting(ctx, worktreeKey(x.ID))
 	if restoreCwd {
 		x.Cwd = meta.Repo
 	}
@@ -174,12 +171,13 @@ func copyWorktreeIncludes(repoTop, wtPath string) {
 			if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				continue
 			}
-			_ = copyIncludePath(src, filepath.Join(wtPath, rel))
+			_ = CopyTree(src, filepath.Join(wtPath, rel))
 		}
 	}
 }
 
-func copyIncludePath(src, dst string) error {
+// CopyTree copies a file or folder, leaving out symbolic links.
+func CopyTree(src, dst string) error {
 	info, err := os.Lstat(src)
 	if err != nil {
 		return err
@@ -251,7 +249,7 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 			}
 			src := filepath.Join(srcDir, rec)
 			dst := filepath.Join(dstDir, rec)
-			if err := copyIncludePath(src, dst); err != nil {
+			if err := CopyTree(src, dst); err != nil {
 				return err
 			}
 		}

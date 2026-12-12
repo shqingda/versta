@@ -5,8 +5,6 @@ package session
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/kernel/agent"
 	"github.com/shqingda/versta/kernel/agents"
@@ -35,7 +34,7 @@ import (
 
 // Manager runs the sessions of one kernel.
 type Manager struct {
-	Store   *store.Store
+	host.Host
 	changes *changes.Log
 	// Open connects to an account's provider.
 	Open func(account string) (llm.Provider, error)
@@ -45,11 +44,10 @@ type Manager struct {
 	// Defaults fills an account and model a new session leaves empty.
 	Defaults func() (account, model string)
 	// Accounts lists the signed-in accounts, for backups.
-	Accounts    func() []string
-	Tools       tools.Set
-	Skills      skills.Loader
-	MCP         *mcp.Hub // nil without MCP
-	WorktreeDir string   // directory holding session git worktrees; TempDir when empty
+	Accounts func() []string
+	Tools    tools.Set
+	Skills   skills.Loader
+	MCP      *mcp.Hub // nil without MCP
 	// Sandboxed tells whether commands run in the sandbox.
 	Sandboxed      bool
 	SuggestInTests bool        // enables post-turn suggestions with *llm.Script in tests
@@ -60,14 +58,13 @@ type Manager struct {
 	// allowed are the rules the user allowed for the rest of a session,
 	// by its ID, until Versta quits.
 	allowed map[string][]proto.Rule
-	subs    map[int]func(proto.Event)
-	nextS   int
 	wg      sync.WaitGroup
 }
 
 // New makes a manager with the default tools.
 func New(st *store.Store, open func(string) (llm.Provider, error)) *Manager {
-	m := &Manager{Store: st, changes: changes.New(st), Open: open, Tools: tools.Default(), Sandboxed: sandbox.Available()}
+	m := &Manager{Host: host.Host{Store: st}, changes: changes.New(st), Open: open, Tools: tools.Default(), Sandboxed: sandbox.Available()}
+	m.Running = m.isRunning
 	m.Skills.Disabled = func(name string) bool { return m.skillDisabled(context.Background(), name) }
 	m.Skills.ExtraSkillDirs = m.pluginSkillDirs
 	return m
@@ -106,63 +103,32 @@ type pending struct {
 	answer   chan proto.ApprovalAnswer
 }
 
-// Subscribe receives every event of every session until the returned
-// function is called. fn must not block.
-func (m *Manager) Subscribe(fn func(proto.Event)) (cancel func()) {
+func (m *Manager) publish(e proto.Event) { m.Publish(e) }
+
+func (m *Manager) record(ctx context.Context, sessionID, typ string, data any) error {
+	return m.Record(ctx, sessionID, typ, data)
+}
+
+func (m *Manager) stream(sessionID, typ string, data any) { m.Stream(sessionID, typ, data) }
+
+func (m *Manager) session(ctx context.Context, id string) (store.Session, error) {
+	return m.Session(ctx, id)
+}
+
+func (m *Manager) sessionProto(ctx context.Context, x store.Session) proto.Session {
+	return m.SessionProto(ctx, x)
+}
+
+func (m *Manager) isRunning(sessionID string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.subs == nil {
-		m.subs = map[int]func(proto.Event){}
-	}
-	id := m.nextS
-	m.nextS++
-	m.subs[id] = fn
-	return func() {
-		m.mu.Lock()
-		delete(m.subs, id)
-		m.mu.Unlock()
-	}
+	_, ok := m.runs[sessionID]
+	return ok
 }
 
-func (m *Manager) publish(e proto.Event) {
-	m.mu.Lock()
-	subs := make([]func(proto.Event), 0, len(m.subs))
-	for _, fn := range m.subs {
-		subs = append(subs, fn)
-	}
-	m.mu.Unlock()
-	for _, fn := range subs {
-		fn(e)
-	}
-}
+func toProto(e store.Event) proto.Event { return host.ToProto(e) }
 
-// record appends a durable event and publishes it.
-func (m *Manager) record(ctx context.Context, sessionID, typ string, data any) error {
-	ev, err := m.Store.Append(context.WithoutCancel(ctx), sessionID, typ, data)
-	if err != nil {
-		return err
-	}
-	m.publish(toProto(ev))
-	return nil
-}
-
-// Broadcast publishes an event of no session, not kept.
-func (m *Manager) Broadcast(typ string, data any) { m.stream("", typ, data) }
-
-// stream publishes an event that is not kept.
-func (m *Manager) stream(sessionID, typ string, data any) {
-	b, _ := json.Marshal(data)
-	m.publish(proto.Event{SessionID: sessionID, Type: typ, Data: b, At: time.Now()})
-}
-
-func toProto(e store.Event) proto.Event {
-	return proto.Event{SessionID: e.SessionID, Seq: e.Seq, Type: e.Type, Data: e.Data, At: e.At}
-}
-
-func toSession(x store.Session) proto.Session {
-	return proto.Session{ID: x.ID, Title: x.Title, Cwd: x.Cwd, Account: x.Account, Model: x.Model,
-		Effort: x.Effort, Mode: x.Mode, Agent: x.Agent, ParentID: x.ParentID, Created: x.Created, Updated: x.Updated, Pinned: x.Pinned, Archived: x.Archived, Mark: x.Mark}
-}
+func newID() string { return host.NewID() }
 
 // Create makes a session.
 func (m *Manager) Create(ctx context.Context, p proto.SessionCreate) (proto.Session, error) {
@@ -190,13 +156,13 @@ func (m *Manager) Create(ctx context.Context, p proto.SessionCreate) (proto.Sess
 	}
 	x := store.Session{ID: newID(), Title: p.Title, Cwd: cwd, Account: account, Model: model, Effort: cmpOr(p.Effort, set.Effort), Mode: mode}
 	if p.Worktree {
-		if err := m.enableWorktree(ctx, &x); err != nil {
+		if err := m.EnableWorktree(ctx, &x); err != nil {
 			return proto.Session{}, err
 		}
 	}
 	if err := m.Store.CreateSession(ctx, x); err != nil {
 		if p.Worktree {
-			_ = m.disableWorktree(ctx, &x, false)
+			_ = m.DisableWorktree(ctx, &x, false)
 		}
 		return proto.Session{}, err
 	}
@@ -206,28 +172,6 @@ func (m *Manager) Create(ctx context.Context, p proto.SessionCreate) (proto.Sess
 	}
 	s := m.sessionProto(ctx, x)
 	return s, m.record(ctx, s.ID, proto.EventSession, s)
-}
-
-// Settings reads what new sessions start with.
-func (m *Manager) Settings(ctx context.Context) (proto.Settings, error) {
-	var s proto.Settings
-	b, err := m.Store.Setting(ctx, "defaults")
-	if err == nil && b != nil {
-		err = json.Unmarshal(b, &s)
-	}
-	return s, err
-}
-
-// SetSettings changes what new sessions start with.
-func (m *Manager) SetSettings(ctx context.Context, s proto.Settings) (proto.Settings, error) {
-	if s.Mode != "" && !perm.Mode(s.Mode).Valid() {
-		return proto.Settings{}, proto.Errorf("bad_request", "unknown permission mode %q", s.Mode)
-	}
-	if s.Account == "" {
-		s.Model = ""
-	}
-	b, _ := json.Marshal(s)
-	return s, m.Store.SetSetting(ctx, "defaults", b)
 }
 
 // List lists sessions, most recent first.
@@ -270,29 +214,8 @@ func (m *Manager) Get(ctx context.Context, id string) (proto.Snapshot, error) {
 		}
 	}
 	m.mu.Unlock()
-	if d, err := m.Store.Setting(ctx, store.DraftKey(id)); err == nil {
-		snap.Draft = string(d)
-	}
+	snap.Draft = m.Draft(ctx, id)
 	return snap, nil
-}
-
-// SetDraft keeps what the user is writing to a session.
-func (m *Manager) SetDraft(ctx context.Context, d proto.DraftSet) error {
-	if _, err := m.session(ctx, d.SessionID); err != nil {
-		return err
-	}
-	if d.Text == "" {
-		return m.Store.DeleteSetting(ctx, store.DraftKey(d.SessionID))
-	}
-	return m.Store.SetSetting(ctx, store.DraftKey(d.SessionID), []byte(d.Text))
-}
-
-func (m *Manager) session(ctx context.Context, id string) (store.Session, error) {
-	x, err := m.Store.GetSession(ctx, id)
-	if errors.Is(err, store.ErrNotFound) {
-		return x, proto.Errorf("not_found", "no session %s", id)
-	}
-	return x, err
 }
 
 // Update changes a session's title or settings. A new mode applies to the
@@ -327,11 +250,11 @@ func (m *Manager) Update(ctx context.Context, u proto.SessionUpdate) (proto.Sess
 	}
 	if u.Worktree != nil {
 		if *u.Worktree {
-			if err := m.enableWorktree(ctx, &x); err != nil {
+			if err := m.EnableWorktree(ctx, &x); err != nil {
 				return proto.Session{}, err
 			}
 		} else {
-			if err := m.disableWorktree(ctx, &x, true); err != nil {
+			if err := m.DisableWorktree(ctx, &x, true); err != nil {
 				return proto.Session{}, err
 			}
 		}
@@ -344,31 +267,6 @@ func (m *Manager) Update(ctx context.Context, u proto.SessionUpdate) (proto.Sess
 	return s, m.record(ctx, s.ID, proto.EventSession, s)
 }
 
-// Flag pins, archives or marks a session, as the sidebar shows it.
-func (m *Manager) Flag(ctx context.Context, f proto.SessionFlag) (proto.Session, error) {
-	x, err := m.session(ctx, f.SessionID)
-	if err != nil {
-		return proto.Session{}, err
-	}
-	if f.Pinned != nil {
-		x.Pinned = *f.Pinned
-	}
-	if f.Archived != nil {
-		x.Archived = *f.Archived
-	}
-	if f.Mark != nil {
-		if *f.Mark != "" && *f.Mark != "unread" && *f.Mark != "fail" {
-			return proto.Session{}, proto.Errorf("bad_request", "unknown mark %q", *f.Mark)
-		}
-		x.Mark = *f.Mark
-	}
-	if err := m.Store.SetFlags(ctx, x); err != nil {
-		return proto.Session{}, err
-	}
-	s := m.sessionProto(ctx, x)
-	return s, m.record(ctx, s.ID, proto.EventSession, s)
-}
-
 // Fork creates a new session branched off an existing session, copying its
 // conversation history and settings.
 func (m *Manager) Fork(ctx context.Context, ref proto.SessionRef) (proto.Session, error) {
@@ -377,8 +275,8 @@ func (m *Manager) Fork(ctx context.Context, ref proto.SessionRef) (proto.Session
 		return proto.Session{}, err
 	}
 	cwd := src.Cwd
-	if meta, ok := m.worktreeMetaOf(ctx, src.ID); ok {
-		cwd = meta.Repo
+	if repo, ok := m.WorktreeRepo(ctx, src.ID); ok {
+		cwd = repo
 	}
 	title := src.Title
 	if title != "" {
@@ -426,7 +324,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 	m.mu.Unlock()
 	if x, err := m.Store.GetSession(ctx, id); err == nil {
-		_ = m.disableWorktree(ctx, &x, false)
+		_ = m.DisableWorktree(ctx, &x, false)
 	}
 	computer.Forget(id)
 	return m.Store.DeleteSession(ctx, id)
@@ -949,12 +847,6 @@ func systemPrompt(x store.Session, sandboxed bool) string {
 		b.WriteString(sandbox.Describe() + "\n")
 	}
 	return b.String()
-}
-
-func newID() string {
-	b := make([]byte, 12)
-	rand.Read(b)
-	return hex.EncodeToString(b)
 }
 
 func cmpOr(a, b string) string {

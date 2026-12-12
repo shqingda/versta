@@ -173,11 +173,7 @@ func (r *runner) ask(ctx context.Context, call llm.ToolCall, req perm.Request) (
 	}
 	switch {
 	case ans.Forever:
-		set, err := r.m.Settings(context.WithoutCancel(ctx))
-		if err == nil && !slices.Contains(set.Rules, rule) {
-			set.Rules = append(set.Rules, rule)
-			r.m.SetSettings(context.WithoutCancel(ctx), set)
-		}
+		r.m.AddRule(context.WithoutCancel(ctx), rule)
 	case ans.Always:
 		r.m.mu.Lock()
 		if r.m.allowed == nil {

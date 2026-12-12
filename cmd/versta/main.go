@@ -78,6 +78,7 @@ func main() {
 
 			TrafficLightPosition: trafficLights,
 		})
+		systemGlass(w)
 		// A folder dropped on the window before there is a project opens it.
 		w.OnFileDrop(func(e *mygo.FileDropEvent) { service.DropFolder(e.Paths) })
 		// The inspector's browser saves files where the settings say.

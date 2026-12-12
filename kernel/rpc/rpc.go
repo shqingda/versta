@@ -16,7 +16,6 @@ import (
 	"sync"
 
 	"github.com/shqingda/versta/host/preview"
-	"github.com/shqingda/versta/host/store"
 	ws "github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/kernel/session"
 	"github.com/shqingda/versta/proto"
@@ -219,26 +218,7 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		// --- 任务4 ---
-		if p.Before != 0 {
-			return s.Sessions.EventsBefore(ctx, p)
-		}
-		limit := p.Limit
-		if limit <= 0 || limit > 2000 {
-			limit = 500
-		}
-		evs, err := m.Store.Events(ctx, p.SessionID, p.After, limit+1)
-		if err != nil {
-			return nil, err
-		}
-		page := proto.EventPage{Events: []proto.Event{}}
-		if len(evs) > limit {
-			evs, page.More = evs[:limit], true
-		}
-		for _, e := range evs {
-			page.Events = append(page.Events, proto.Event{SessionID: e.SessionID, Seq: e.Seq, Type: e.Type, Data: e.Data, At: e.At})
-		}
-		return page, nil
+		return m.Events(ctx, p)
 	case proto.MethodApprovalRespond:
 		p, err := params[proto.ApprovalAnswer](cmd)
 		if err != nil {
@@ -264,14 +244,7 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		r, err := m.Store.GetReceipt(ctx, p.ID)
-		if errors.Is(err, store.ErrNotFound) {
-			return proto.Receipt{ID: p.ID, Status: "unknown"}, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		return proto.Receipt{ID: r.ID, Method: r.Method, Status: r.Status, Error: r.Error}, nil
+		return m.Receipt(ctx, p.ID)
 	}
 	// --- 任务3 ---
 	if result, err, handled := s.handleChanges(ctx, cmd); handled {

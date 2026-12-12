@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/mcp"
 	"github.com/shqingda/versta/kernel/skills"
 	"github.com/shqingda/versta/proto"
@@ -354,7 +355,7 @@ func (m *Manager) InstallPlugin(ctx context.Context, p proto.PluginInstall) (pro
 	}
 	dst := filepath.Join(baseDir, name)
 	_ = os.RemoveAll(dst)
-	if err := copyIncludePath(absSrc, dst); err != nil {
+	if err := host.CopyTree(absSrc, dst); err != nil {
 		return proto.PluginList{}, err
 	}
 	return m.ListPlugins(ctx, p.Cwd)
