@@ -135,13 +135,13 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		})
 	case proto.MethodLoginCancel:
 		s.cancelLogin(nil)
-		return nil, nil
+		return struct{}{}, nil
 	case proto.MethodLogout:
 		return host.Run(cmd, func(p proto.AccountRef) (any, error) {
 			if s.Logout == nil {
 				return nil, proto.Errorf("bad_request", "sign-out is not available")
 			}
-			return nil, s.Logout(ctx, p.Account)
+			return struct{}{}, s.Logout(ctx, p.Account)
 		})
 	case proto.MethodSessionCreate:
 		return host.Run(cmd, func(p proto.SessionCreate) (any, error) { return m.Create(ctx, p) })
