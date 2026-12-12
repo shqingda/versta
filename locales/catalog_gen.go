@@ -9742,6 +9742,42 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// PickProjectFirst says "选好项目后，在这里描述任务"
+// in the language the app shows.
+func PickProjectFirst() string {
+	return i18n.Say(func(l string) string { return In(l).PickProjectFirst() })
+}
+
+// PickProjectFirst says "选好项目后，在这里描述任务"
+// in the language of msgs.
+func (msgs Messages) PickProjectFirst() string {
+	return Catalog.Format(msgs.locale, "pickProjectFirst", nil)
+}
+
+// ChooseProject says "选择项目"
+// in the language the app shows.
+func ChooseProject() string {
+	return i18n.Say(func(l string) string { return In(l).ChooseProject() })
+}
+
+// ChooseProject says "选择项目"
+// in the language of msgs.
+func (msgs Messages) ChooseProject() string {
+	return Catalog.Format(msgs.locale, "chooseProject", nil)
+}
+
+// DropFolder says "或者把文件夹拖到这里"
+// in the language the app shows.
+func DropFolder() string {
+	return i18n.Say(func(l string) string { return In(l).DropFolder() })
+}
+
+// DropFolder says "或者把文件夹拖到这里"
+// in the language of msgs.
+func (msgs Messages) DropFolder() string {
+	return Catalog.Format(msgs.locale, "dropFolder", nil)
+}
+
 // OpenTerminalPanel says "打开终端面板"
 // in the language the app shows.
 func OpenTerminalPanel() string {

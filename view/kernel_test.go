@@ -882,3 +882,27 @@ func TestPaletteModelAndTerminal(t *testing.T) {
 		return v.Palette == nil && v.Inspector != nil && v.Inspector.Tab == TabTerminal
 	})
 }
+
+// With no project, the composer waits for one; a folder dropped on the
+// window starts a session in it, a file does nothing.
+func TestDropFolder(t *testing.T) {
+	h := start(t, "", &llm.Script{})
+	v := h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
+	if v.Current != nil || v.Composer.CanSend || v.Composer.Placeholder != "选好项目后，在这里描述任务" {
+		t.Fatalf("composer %+v", v.Composer)
+	}
+	writeView(t, "empty", v)
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.txt")
+	os.WriteFile(file, nil, 0o644)
+	if ok, err := h.v.DropFolder([]string{file}); ok || err != nil {
+		t.Fatalf("dropped a file: %v %v", ok, err)
+	}
+	if ok, err := h.v.DropFolder([]string{file, dir}); !ok || err != nil {
+		t.Fatalf("drop: %v %v", ok, err)
+	}
+	h.until("the session", func(v View) bool { return v.Current != nil && v.Current.Cwd == dir })
+	if ok, _ := h.v.DropFolder([]string{dir}); ok {
+		t.Error("dropped on a project")
+	}
+}

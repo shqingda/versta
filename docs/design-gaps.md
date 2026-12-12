@@ -75,9 +75,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 
 ## Empty (`#empty`)
 
-- [ ] The drop zone ("或者把文件夹拖到这里"), the footer's "选择项目" picker and
-      the placeholder "选好项目后，在这里描述任务" are missing. Dropping a folder
-      needs the window to hand the page a path, which isn't wired up.
+- [x] The drop zone ("或者把文件夹拖到这里": the window's OnFileDrop hands Go
+      the folder), the footer's "选择项目" and the placeholder "选好项目后，
+      在这里描述任务" with sending off. The app opened from Finder (in /)
+      starts with no project, and the client no longer tries to start a
+      session with no folder, which failed the connection. The drop itself
+      is not tried in a real window.
 - [x] The sidebar says "还没有会话" under 最近 when there are none.
 
 ## Scheduled tasks (`#auto`, `#auto-new`)

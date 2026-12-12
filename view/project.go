@@ -222,6 +222,10 @@ func (s *Store) composer() ComposerView {
 	if c.Current == nil {
 		v.Placeholder = locales.ComposerPlaceholder()
 		v.CanSend = c.Phase == client.Ready
+		if c.Cwd == "" {
+			// Nothing to work in until a folder is picked.
+			v.Placeholder, v.CanSend = locales.PickProjectFirst(), false
+		}
 		return v
 	}
 	v.Draft, v.DraftFor = c.Draft, c.Current.ID

@@ -81,6 +81,7 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
           <button className="cbtn pri" onClick={() => act(Versta.chooseFolder())}>
             {t.chooseFolder()}
           </button>
+          <div className="drop">{t.dropFolder()}</div>
         </div>
         <Dock tall />
       </>

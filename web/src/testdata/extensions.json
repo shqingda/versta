@@ -1,5 +1,5 @@
 {
- "rev": 10,
+ "rev": 9,
  "app": {
   "connection": "ready",
   "cwd": "/Users/you/Downloads",
@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "34780219e0d347ceedf43ff9",
+  "id": "0e340d62ceb69878e78b3be2",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "34780219e0d347ceedf43ff9",
+  "draftFor": "0e340d62ceb69878e78b3be2",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "34780219e0d347ceedf43ff9",
+   "id": "0e340d62ceb69878e78b3be2",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",

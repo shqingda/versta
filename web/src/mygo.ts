@@ -933,6 +933,12 @@ export const Versta = {
    * numbered when a file has that name. The app's download listener asks it.
    */
   downloadPath: bind<[string], string>("Versta.DownloadPath", (name: string) => [name]),
+  /**
+   * DropFolder starts a session in the first folder of paths, which the
+   * window got dropped on it, when there is no project yet; it says whether
+   * it did.
+   */
+  dropFolder: bind<[string[]], boolean>("Versta.DropFolder", (paths: string[]) => [paths]),
   /** DuplicateAutomation makes a copy of the scheduled task id, turned off. */
   duplicateAutomation: bind<[string], void>("Versta.DuplicateAutomation", (id: string) => [id]),
   /** EnableAutomation turns the scheduled task id on or off. */

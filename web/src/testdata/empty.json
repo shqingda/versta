@@ -1,0 +1,33 @@
+{
+ "rev": 2,
+ "app": {
+  "connection": "ready",
+  "cwd": "",
+  "project": "",
+  "waiting": 0
+ },
+ "current": null,
+ "composer": {
+  "draft": "",
+  "placeholder": "选好项目后，在这里描述任务",
+  "canSend": false,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "new",
+    "description": "新会话"
+   }
+  ]
+ },
+ "sessions": [],
+ "projects": [],
+ "items": [],
+ "permissions": [],
+ "inspector": null,
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": null
+}

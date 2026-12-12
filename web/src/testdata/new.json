@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "92b39dfc9738c5595f541642",
+  "id": "5fcfa517a9e0885c05a02ff1",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -68,7 +68,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "92b39dfc9738c5595f541642",
+  "draftFor": "5fcfa517a9e0885c05a02ff1",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -132,7 +132,7 @@
  },
  "sessions": [
   {
-   "id": "92b39dfc9738c5595f541642",
+   "id": "5fcfa517a9e0885c05a02ff1",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

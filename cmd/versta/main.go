@@ -27,6 +27,10 @@ func main() {
 	defer cancel()
 
 	cwd, _ := os.Getwd()
+	if cwd == "/" {
+		// Opened from Finder: no project until the user picks one.
+		cwd = ""
+	}
 	if len(os.Args) > 1 {
 		cwd, _ = filepath.Abs(os.Args[1])
 	}
@@ -72,6 +76,8 @@ func main() {
 			Vibrancy:        mygo.VibrancyGlass,
 			BackgroundColor: "#00000000",
 		})
+		// A folder dropped on the window before there is a project opens it.
+		w.OnFileDrop(func(e *mygo.FileDropEvent) { service.DropFolder(e.Paths) })
 		// The inspector's browser saves files where the settings say.
 		w.Page().OnWillDownload(func(e *mygo.DownloadEvent) {
 			e.Path = service.DownloadPath(e.SuggestedName)

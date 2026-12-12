@@ -173,11 +173,13 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 			return []proto.Command{c.bind(c.want)}
 		}
 		for _, s := range c.Sessions {
-			if s.Cwd == c.Cwd {
+			if s.Cwd == c.Cwd && c.Cwd != "" {
 				return []proto.Command{c.bind(s.ID)}
 			}
 		}
-		if autoCreate {
+		// With no folder there is nothing to start a session in: the user
+		// picks one first.
+		if autoCreate && c.Cwd != "" {
 			return []proto.Command{c.create()}
 		}
 		if len(c.Sessions) > 0 {

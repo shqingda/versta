@@ -168,7 +168,7 @@ export function start() {
 async function preview() {
   const q = new URLSearchParams(location.search);
   // ?view=settings or ?view=automations shows a view a Go test kept.
-  const views = import.meta.glob<{ default: View }>("./testdata/{settings,settings-look,signin,extensions,automations,new,question,inspector,inspector-files,inspector-terminal,inspector-browser,palette}.json");
+  const views = import.meta.glob<{ default: View }>("./testdata/{settings,settings-look,signin,extensions,empty,automations,new,question,inspector,inspector-files,inspector-terminal,inspector-browser,palette}.json");
   const load = views[`./testdata/${q.get("view")}.json`];
   if (load) {
     set(fromView((await load()).default));

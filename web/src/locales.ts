@@ -3240,6 +3240,18 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `选好项目后，在这里描述任务`
+   */
+  pickProjectFirst(): string;
+  /**
+   * `选择项目`
+   */
+  chooseProject(): string;
+  /**
+   * `或者把文件夹拖到这里`
+   */
+  dropFolder(): string;
+  /**
    * `打开终端面板`
    */
   openTerminalPanel(): string;
@@ -4394,6 +4406,9 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "pickProjectFirst": [],
+    "chooseProject": [],
+    "dropFolder": [],
     "openTerminalPanel": [],
     "paletteModels": [],
     "paletteModelsPlaceholder": [],
@@ -5290,6 +5305,9 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "pickProjectFirst": "选好项目后，在这里描述任务",
+      "chooseProject": "选择项目",
+      "dropFolder": "或者把文件夹拖到这里",
       "openTerminalPanel": "打开终端面板",
       "paletteModels": "模型",
       "paletteModelsPlaceholder": "选择模型",
@@ -6185,6 +6203,9 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "pickProjectFirst": "Describe a task here once you pick a project",
+      "chooseProject": "Choose Project",
+      "dropFolder": "Or drop a folder here",
       "openTerminalPanel": "Open Terminal Panel",
       "paletteModels": "Models",
       "paletteModelsPlaceholder": "Choose a model",

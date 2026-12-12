@@ -265,3 +265,5 @@
 .empty h3 { margin: 0; font-size: var(--text-hero); font-weight: 700; letter-spacing: -.02em; font-family: var(--font-display); }
 .empty p { margin: 8px 0 22px; font-size: var(--text-lg); color: var(--label2); max-width: 420px; line-height: 1.55; }
 .empty .cbtn { height: 34px; border-radius: 17px; padding: 0 18px; font-size: 13.5px; }
+.empty .drop { margin-top: 18px; width: min(420px, 100%); padding: 22px 0; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--label3) 45%, transparent); font-size: 12.5px; color: var(--label3); text-align: center; }
+.cfoot .popup svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }

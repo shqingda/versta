@@ -246,7 +246,19 @@ function Pickers({ tall }: { tall: boolean }) {
   const current = useView((s) => s.current);
   const composer = useView((s) => s.composer);
   const projects = useView((s) => s.projects);
-  if (!current) return <div className="cfoot" />;
+  const app = useView((s) => s.app);
+  if (!current) {
+    return (
+      <div className="cfoot">
+        {tall && app && !app.cwd && (
+          <button className="popup v" onClick={() => act(Versta.chooseFolder())}>
+            <Folder />
+            {t.chooseProject()}
+          </button>
+        )}
+      </div>
+    );
+  }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
   const model = (

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"os"
 	"context"
 	"errors"
 	"github.com/shqingda/versta/client"
@@ -676,4 +677,21 @@ func (v *Versta) OpenFileInEditor(path string) error {
 		return errNoRequest
 	}
 	return openFolder(filepath.Join(dir, rel))
+}
+
+// DropFolder starts a session in the first folder of paths, which the
+// window got dropped on it, when there is no project yet; it says whether
+// it did.
+func (v *Versta) DropFolder(paths []string) (bool, error) {
+	var cwd string
+	v.s.call(func() { cwd = v.s.c.Cwd })
+	if cwd != "" {
+		return false, nil
+	}
+	for _, p := range paths {
+		if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+			return true, v.NewSession(p)
+		}
+	}
+	return false, nil
 }
