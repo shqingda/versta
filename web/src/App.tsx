@@ -113,10 +113,9 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
       </>
     );
   }
-  if (!current || empty) {
-    return (
-      <>
-        <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? t.newSession()} />
+  return (
+    <>
+      {!current || empty ? (
         <div className="nhero">
           <h3>{t.askInProject(current?.project ?? app?.project ?? "")}</h3>
           {current?.start?.sub && <div className="sub">{current.start.sub}</div>}
@@ -137,17 +136,15 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
             </div>
           )}
         </div>
-        <Dock tall />
-      </>
-    );
-  }
-  return (
-    <>
-      <Suspense fallback={null}>
-        <Transcript />
-      </Suspense>
-      <div className="edge" />
-      <Toolbar sidebar={sidebar} onToggle={onToggle} title={current.title} />
+      ) : (
+        <>
+          <Suspense fallback={null}>
+            <Transcript />
+          </Suspense>
+          <div className="edge" />
+        </>
+      )}
+      <Toolbar sidebar={sidebar} onToggle={onToggle} title={current?.title ?? t.newSession()} />
       <Dock />
     </>
   );

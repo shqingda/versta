@@ -351,7 +351,6 @@ function Pickers({ tall }: { tall: boolean }) {
   const compactEfforts = current.efforts.filter((e) => e.id === "" || e.id === "low" || e.id === "medium" || e.id === "high");
   const model = current.models.length > 0 || current.model ? (
     <Picker
-      right={fresh}
       width={240}
       label={
         <>
@@ -390,7 +389,6 @@ function Pickers({ tall }: { tall: boolean }) {
   ) : null;
   const mode = (
     <Picker
-      right={fresh}
       width={250}
       danger={current.mode === "full"}
       label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
@@ -398,11 +396,15 @@ function Pickers({ tall }: { tall: boolean }) {
       onPick={(id) => act(Versta.setMode(id))}
     />
   );
-  if (tall && fresh && composer) {
+  if (fresh && composer) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
+        {model}
+        {mode}
+        <span className="grow" />
         <Picker
+          right
           icon={<Folder />}
           label={composer.project}
           items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.cwd })), { id: "", name: t.otherFolder() }]}
@@ -413,6 +415,7 @@ function Pickers({ tall }: { tall: boolean }) {
         />
         {composer.branch && (
           <Picker
+            right
             icon={<GitBranch />}
             label={composer.branch}
             items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}
@@ -425,9 +428,6 @@ function Pickers({ tall }: { tall: boolean }) {
             {t.separateWorktree()}
           </button>
         )}
-        <span className="grow" />
-        {model}
-        {mode}
       </div>
     );
   }
