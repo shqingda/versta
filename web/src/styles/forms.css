@@ -1,7 +1,7 @@
 /* Grouped forms, as System Settings: the scheduled tasks page, its sheet
    and the settings window. From the design. */
 
-.page { position: absolute; inset: var(--size-toolbar) 0 0; overflow-y: auto; padding: 8px 40px 40px; }
+.page { position: absolute; inset: var(--bar) 0 0; overflow-y: auto; padding: 8px 40px 40px; }
 .pcol { max-width: 640px; margin: 0 auto; }
 .gh { font-size: 13px; font-weight: 600; margin: 22px 10px 7px; }
 .gh:first-child { margin-top: 6px; }

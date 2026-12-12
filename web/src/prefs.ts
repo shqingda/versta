@@ -18,7 +18,10 @@ export function useWindowPrefs() {
     else delete document.documentElement.dataset.motion;
   }, [reduce]);
   useEffect(() => {
-    document.documentElement.style.zoom = zoom[size] ?? "";
+    const root = document.documentElement.style;
+    root.zoom = zoom[size] ?? "";
+    // The traffic lights do not zoom: --bar keeps the toolbar level with them.
+    root.setProperty("--zoom", zoom[size] ?? "1");
   }, [size]);
   const accent = useView((s) => s.app?.accent) ?? "";
   const glass = useView((s) => s.app?.glass) ?? "";

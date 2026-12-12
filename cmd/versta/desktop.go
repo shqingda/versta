@@ -79,6 +79,8 @@ func (host) OpenSettings(closed func()) {
 		Transparent:     true,
 		Vibrancy:        mygo.VibrancyGlass,
 		BackgroundColor: "#00000000",
+
+		TrafficLightPosition: trafficLights,
 	})
 	w := settings
 	// OnClosed runs on the main thread, which an OpenSettings may be

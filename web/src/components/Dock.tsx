@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Check, ChevronsUpDown, Folder, GitBranch, Plus, Square, X } from "lucide-react";
+import { ArrowUp, Check, Folder, GitBranch, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type SlashCommand } from "../mygo";
 import { useView } from "../hooks";
@@ -195,13 +195,12 @@ type Item = { id: string; name: string; sub?: string; on?: boolean };
  * Picker is a pop-up button of the composer's footer and its menu, which
  * grows from the button.
  */
-function Picker({ label, icon, items, onPick, right, strong, width = 220, extra }: {
+function Picker({ label, icon, items, onPick, right, width = 220, extra }: {
   label: ReactNode;
   icon?: ReactNode;
   items: Item[];
   onPick: (id: string) => void;
   right?: boolean;
-  strong?: boolean;
   width?: number;
   extra?: ReactNode;
 }) {
@@ -210,10 +209,9 @@ function Picker({ label, icon, items, onPick, right, strong, width = 220, extra 
   useDismiss(open, () => setOpen(false));
   return (
     <span style={{ position: "relative" }}>
-      <button className={`popup ${strong ? "v" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         {label}
-        <ChevronsUpDown className="ud" />
       </button>
       {pop.shown && (
         <div className={`pop lg menu m-pop ${right ? "r" : ""}`} style={{ width }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
@@ -254,7 +252,7 @@ function Pickers({ tall }: { tall: boolean }) {
     return (
       <div className="cfoot">
         {tall && app && !app.cwd && (
-          <button className="popup v" onClick={() => act(Versta.chooseFolder())}>
+          <button className="popup" onClick={() => act(Versta.chooseFolder())}>
             <Folder />
             {t.chooseProject()}
           </button>
@@ -294,7 +292,6 @@ function Pickers({ tall }: { tall: boolean }) {
     return (
       <div className="cfoot">
         <Picker
-          strong
           icon={<Folder />}
           label={composer.project}
           items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.cwd })), { id: "", name: t.otherFolder() }]}
@@ -305,7 +302,6 @@ function Pickers({ tall }: { tall: boolean }) {
         />
         {composer.branch && (
           <Picker
-            strong
             icon={<GitBranch />}
             label={composer.branch}
             items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}

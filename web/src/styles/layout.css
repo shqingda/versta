@@ -2,7 +2,15 @@
    session beside it on the window's background. Positions follow the
    design; sizes stretch with the window. */
 
-.win { position: fixed; inset: 0; overflow: hidden; color: var(--label); }
+.win {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--label);
+  /* The toolbar's height, the same in the window whatever the text size, so
+     its middle stays level with the traffic lights (trafficLights in Go). */
+  --bar: calc(var(--size-toolbar) / var(--zoom, 1));
+}
 /* The window's own material shows through where the session does not cover it. */
 .main {
   position: absolute;
@@ -27,7 +35,7 @@
 }
 .sb.lg { background: var(--side); backdrop-filter: blur(var(--blur-sidebar)) saturate(180%); -webkit-backdrop-filter: blur(var(--blur-sidebar)) saturate(180%); }
 .sb-top {
-  height: 44px;
+  height: calc(var(--bar) - 2 * var(--size-inset));
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -35,7 +43,7 @@
   flex: none;
   --app-region: drag;
 }
-.sb-top .ib { --app-region: no-drag; }
+.sb-top button { --app-region: no-drag; width: var(--size-button); height: var(--size-button); }
 .row {
   height: var(--size-row);
   border-radius: var(--radius-row);
@@ -108,7 +116,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: var(--size-toolbar);
+  height: var(--bar);
   z-index: 3;
   display: flex;
   align-items: center;
@@ -117,7 +125,9 @@
   --app-region: drag;
 }
 .tb button, .tb .gcap { --app-region: no-drag; }
-.win.nosb .tb { padding-left: calc(var(--mygo-titlebar-inset-left, 78px) + 4px); }
+/* Without the sidebar the toolbar starts after the traffic lights. */
+.win.nosb .tb { padding-left: calc(var(--mygo-titlebar-inset-left, 83px) / var(--zoom, 1) + 14px); }
+.win.nosb .tb .tt { margin-left: 8px; }
 .edge {
   position: absolute;
   left: 0;

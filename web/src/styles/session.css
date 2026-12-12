@@ -6,7 +6,7 @@
   inset: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--size-toolbar) 40px calc(var(--dock-h, 120px) + 28px);
+  padding: var(--bar) 40px calc(var(--dock-h, 120px) + 28px);
   display: flex;
   flex-direction: column;
   user-select: text;
@@ -164,14 +164,13 @@
 .send.ready { background: var(--ink); color: var(--onink); }
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
-.cfoot { display: flex; align-items: center; gap: 2px; height: 34px; padding: 2px 4px 0; position: relative; }
-.cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; color: var(--label2); font-weight: 500; padding: 0 7px; }
-.cfoot .popup.v { color: var(--label); }
-.cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 6px; font-variant-numeric: tabular-nums; }
+.cfoot { display: flex; align-items: center; gap: 2px; height: 34px; padding: 2px 10px 0; position: relative; }
+.cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; gap: 6px; padding: 0 7px; }
+.cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 7px; font-variant-numeric: tabular-nums; }
 .cfoot .menu { bottom: 34px; transform-origin: 0 100%; }
 .cfoot .menu.r { left: auto; right: 0; transform-origin: 100% 100%; }
-.cfoot .popup > svg:first-child { width: 14px; height: 14px; }
-.cfoot .ck { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--label2); padding: 0 7px; height: var(--size-row-sm); border-radius: 7px; }
+.cfoot .popup > svg:first-child { margin-right: 0; }
+.cfoot .ck { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; padding: 0 7px; height: var(--size-row-sm); border-radius: 7px; }
 .cfoot .ck:hover { background: var(--hover); }
 .cfoot .ck i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--label3); display: inline-flex; align-items: center; justify-content: center; }
 .cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: #fff; }
@@ -242,7 +241,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: var(--size-toolbar);
+  top: var(--bar);
   bottom: calc(var(--dock-h, 150px) + 12px);
   display: flex;
   flex-direction: column;
@@ -266,4 +265,3 @@
 .empty p { margin: 8px 0 22px; font-size: var(--text-lg); color: var(--label2); max-width: 420px; line-height: 1.55; }
 .empty .cbtn { height: 34px; border-radius: 17px; padding: 0 18px; font-size: 13.5px; }
 .empty .drop { margin-top: 18px; width: min(420px, 100%); padding: 22px 0; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--label3) 45%, transparent); font-size: 12.5px; color: var(--label3); text-align: center; }
-.cfoot .popup svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }

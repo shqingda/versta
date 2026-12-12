@@ -75,6 +75,8 @@ func main() {
 			Transparent:     true,
 			Vibrancy:        mygo.VibrancyGlass,
 			BackgroundColor: "#00000000",
+
+			TrafficLightPosition: trafficLights,
 		})
 		// A folder dropped on the window before there is a project opens it.
 		w.OnFileDrop(func(e *mygo.FileDropEvent) { service.DropFolder(e.Paths) })
@@ -87,6 +89,10 @@ func main() {
 		log.Fatal(err)
 	}
 }
+
+// trafficLights centers the window's 14 pt controls on the line the page's
+// toolbar buttons and titles sit on, 30 pt from the top (--size-toolbar / 2).
+var trafficLights = &mygo.Point{X: 23, Y: 23}
 
 // startKernel starts the kernel in this process. A demo keeps out of
 // ~/.versta and the keychain: a fresh data directory, one scripted account,

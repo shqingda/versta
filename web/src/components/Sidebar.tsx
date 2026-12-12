@@ -55,7 +55,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   return (
     <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
-        <button className="ib" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
+        <button className="gcirc lg" title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
           <PanelLeft />
         </button>
       </div>
