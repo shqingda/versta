@@ -1,0 +1,94 @@
+package proto
+
+import (
+	"encoding/json"
+	"strings"
+)
+
+// Role is who said a message.
+type Role string
+
+const (
+	User      Role = "user"
+	Assistant Role = "assistant"
+)
+
+// Message is one turn. Tool results travel in a user message.
+type Message struct {
+	Role  Role   `json:"role"`
+	Parts []Part `json:"parts"`
+}
+
+// Part is one piece of a message: exactly one of its fields is set.
+type Part struct {
+	Text       string      `json:"text,omitempty"`
+	Thinking   *Thinking   `json:"thinking,omitempty"`
+	Image      *Image      `json:"image,omitempty"`
+	ToolCall   *ToolCall   `json:"toolCall,omitempty"`
+	ToolResult *ToolResult `json:"toolResult,omitempty"`
+}
+
+// Thinking is reasoning the model showed.
+type Thinking struct {
+	Text      string `json:"text,omitempty"`
+	Signature string `json:"signature,omitempty"`
+	Opaque    string `json:"opaque,omitempty"`
+	Provider  string `json:"provider,omitempty"`
+}
+
+// Image is an inline image.
+type Image struct {
+	MediaType string `json:"mediaType"` // image/png, image/jpeg…
+	Data      []byte `json:"data"`
+}
+
+// ToolCall is the model asking to run a tool.
+type ToolCall struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Args      json.RawMessage `json:"args"` // a JSON object
+	Signature string          `json:"signature,omitempty"`
+}
+
+// ToolResult answers a ToolCall.
+type ToolResult struct {
+	CallID  string  `json:"callId"`
+	Name    string  `json:"name"`
+	Content string  `json:"content"`
+	Images  []Image `json:"images,omitempty"`
+	IsError bool    `json:"isError,omitempty"`
+	// Skipped is a call the user declined: it did not run.
+	Skipped bool `json:"skipped,omitempty"`
+}
+
+// Text returns a message of plain text.
+func Text(role Role, s string) Message { return Message{Role: role, Parts: []Part{{Text: s}}} }
+
+// PlainText joins all text parts of a message.
+func (m Message) PlainText() string {
+	var b strings.Builder
+	for _, p := range m.Parts {
+		b.WriteString(p.Text)
+	}
+	return b.String()
+}
+
+// Call builds a ToolCall with JSON-encoded args.
+func Call(id, name string, args any) ToolCall {
+	b, _ := json.Marshal(args)
+	return ToolCall{ID: id, Name: name, Args: b}
+}
+
+// Usage counts tokens of a model call or turn.
+type Usage struct {
+	Input      int `json:"input"`
+	Output     int `json:"output"`
+	CacheRead  int `json:"cacheRead,omitempty"`
+	CacheWrite int `json:"cacheWrite,omitempty"`
+	Reasoning  int `json:"reasoning,omitempty"`
+}
+
+// Add sums usage.
+func (u Usage) Add(v Usage) Usage {
+	return Usage{u.Input + v.Input, u.Output + v.Output, u.CacheRead + v.CacheRead, u.CacheWrite + v.CacheWrite, u.Reasoning + v.Reasoning}
+}

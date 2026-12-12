@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func searchStore(t *testing.T) *Store {
@@ -27,7 +27,7 @@ func searchStore(t *testing.T) *Store {
 	return s
 }
 
-func searchAppend(t *testing.T, s *Store, id, typ string, message llm.Message) Event {
+func searchAppend(t *testing.T, s *Store, id, typ string, message proto.Message) Event {
 	t.Helper()
 	event, err := s.Append(context.Background(), id, typ, message)
 	if err != nil {
@@ -52,9 +52,9 @@ func TestSearchTextAndSyntax(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("SQLite %s supports FTS5 trigram", version)
-	english := searchAppend(t, s, "first", MessageEvent, llm.Text(llm.User, "A distinctive English message about astronomy."))
-	searchAppend(t, s, "second", MessageEvent, llm.Text(llm.Assistant, "This astronomy reply belongs to another session."))
-	searchAppend(t, s, "first", MessageEvent, llm.Text(llm.Assistant, "中文消息可以使用历史分页和全文检索。"))
+	english := searchAppend(t, s, "first", MessageEvent, proto.Text(proto.User, "A distinctive English message about astronomy."))
+	searchAppend(t, s, "second", MessageEvent, proto.Text(proto.Assistant, "This astronomy reply belongs to another session."))
+	searchAppend(t, s, "first", MessageEvent, proto.Text(proto.Assistant, "中文消息可以使用历史分页和全文检索。"))
 	hits := searchHits(t, s, "astronomy", "first", 1)
 	if hits[0].Seq != english.Seq || hits[0].SessionID != "first" || hits[0].Role != "user" || !hits[0].At.Equal(time.UnixMilli(english.At.UnixMilli())) || !strings.Contains(hits[0].Snippet, "[astronomy]") {
 		t.Fatalf("search metadata/snippet: %+v", hits[0])
@@ -69,7 +69,7 @@ func TestSearchTextAndSyntax(t *testing.T) {
 	searchHits(t, s, " \t\n", "", 0)
 	searchHits(t, s, "astronomy", "missing", 0)
 	for _, query := range []string{"hello-world", "c++", "path/to/file.go", "sqlite:token", `quote"inside`, `"unterminated`} {
-		searchAppend(t, s, "second", MessageEvent, llm.Text(llm.User, "Literal query example: "+query+" here."))
+		searchAppend(t, s, "second", MessageEvent, proto.Text(proto.User, "Literal query example: "+query+" here."))
 		searchHits(t, s, query, "second", 1)
 	}
 	for _, query := range []string{"*", "\"", "AND", "NEAR(", "{unknown}:needle", "\x00", "foo\x00bar"} {
@@ -82,15 +82,15 @@ func TestSearchTextAndSyntax(t *testing.T) {
 
 func TestSearchExcludesToolAndNonTextData(t *testing.T) {
 	s := searchStore(t)
-	message := llm.Message{Role: llm.Assistant, Parts: []llm.Part{
+	message := proto.Message{Role: proto.Assistant, Parts: []proto.Part{
 		{Text: "Visible narrative."},
-		{ToolCall: &llm.ToolCall{ID: "call", Name: "toolonlysecret", Args: json.RawMessage(`{"value":"argumentonlysecret"}`)}},
-		{ToolResult: &llm.ToolResult{CallID: "call", Content: "resultonlysecret"}},
-		{Thinking: &llm.Thinking{Text: "reasoningonlysecret"}},
+		{ToolCall: &proto.ToolCall{ID: "call", Name: "toolonlysecret", Args: json.RawMessage(`{"value":"argumentonlysecret"}`)}},
+		{ToolResult: &proto.ToolResult{CallID: "call", Content: "resultonlysecret"}},
+		{Thinking: &proto.Thinking{Text: "reasoningonlysecret"}},
 	}}
 	searchAppend(t, s, "first", MessageEvent, message)
-	searchAppend(t, s, "first", MessageEvent, llm.Message{Role: llm.User, Parts: message.Parts[1:]})
-	searchAppend(t, s, "first", "note", llm.Text(llm.User, "eventonlysecret"))
+	searchAppend(t, s, "first", MessageEvent, proto.Message{Role: proto.User, Parts: message.Parts[1:]})
+	searchAppend(t, s, "first", "note", proto.Text(proto.User, "eventonlysecret"))
 	searchHits(t, s, "narrative", "", 1)
 	for _, query := range []string{"toolonlysecret", "argumentonlysecret", "resultonlysecret", "reasoningonlysecret", "eventonlysecret"} {
 		searchHits(t, s, query, "", 0)
@@ -103,9 +103,9 @@ func TestSearchExcludesToolAndNonTextData(t *testing.T) {
 
 func TestSearchRankAndTime(t *testing.T) {
 	s := searchStore(t)
-	old := searchAppend(t, s, "first", MessageEvent, llm.Text(llm.User, "needle "+strings.Repeat("other ", 40)))
-	newer := searchAppend(t, s, "second", MessageEvent, llm.Text(llm.User, "needle "+strings.Repeat("other ", 40)))
-	best := searchAppend(t, s, "first", MessageEvent, llm.Text(llm.User, "needle needle needle"))
+	old := searchAppend(t, s, "first", MessageEvent, proto.Text(proto.User, "needle "+strings.Repeat("other ", 40)))
+	newer := searchAppend(t, s, "second", MessageEvent, proto.Text(proto.User, "needle "+strings.Repeat("other ", 40)))
+	best := searchAppend(t, s, "first", MessageEvent, proto.Text(proto.User, "needle needle needle"))
 	for i, event := range []Event{best, old, newer} {
 		if _, err := s.db.Exec(`UPDATE events SET at=? WHERE session_id=? AND seq=?`, i+1, event.SessionID, event.Seq); err != nil {
 			t.Fatal(err)
@@ -125,7 +125,7 @@ func TestSearchAppendDeleteTransactions(t *testing.T) {
 	if _, err := s.db.Exec(`CREATE TRIGGER fail_update BEFORE UPDATE ON sessions BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Append(ctx, "first", MessageEvent, llm.Text(llm.User, "rollbackappend")); err == nil {
+	if _, err := s.Append(ctx, "first", MessageEvent, proto.Text(proto.User, "rollbackappend")); err == nil {
 		t.Fatal("injected append failure was ignored")
 	}
 	searchHits(t, s, "rollbackappend", "", 0)
@@ -141,8 +141,8 @@ func TestSearchAppendDeleteTransactions(t *testing.T) {
 	if revision, err := s.Revision(ctx, "first"); err != nil || revision != 0 {
 		t.Fatalf("invalid message left event: %d %v", revision, err)
 	}
-	searchAppend(t, s, "first", MessageEvent, llm.Text(llm.User, "deletionmarker"))
-	searchAppend(t, s, "second", MessageEvent, llm.Text(llm.User, "deletionmarker"))
+	searchAppend(t, s, "first", MessageEvent, proto.Text(proto.User, "deletionmarker"))
+	searchAppend(t, s, "second", MessageEvent, proto.Text(proto.User, "deletionmarker"))
 	if _, err := s.db.Exec(`CREATE TRIGGER fail_delete BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func legacySearchDB(t *testing.T, malformed bool) string {
 	if _, err := db.Exec(schema + `PRAGMA user_version=1; INSERT INTO sessions(id,cwd,created_at,updated_at) VALUES ('legacy','/w',1,1);`); err != nil {
 		t.Fatal(err)
 	}
-	message, err := json.Marshal(llm.Text(llm.User, "migratedmessage 中文历史分页"))
+	message, err := json.Marshal(proto.Text(proto.User, "migratedmessage 中文历史分页"))
 	if err != nil {
 		t.Fatal(err)
 	}

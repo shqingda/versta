@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -48,7 +47,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.thinking.Text = c.thinkBuf.String()
 		c.thinking.Took = e.At.Sub(c.thinking.at)
 	case proto.EventUsage:
-		var u llm.Usage
+		var u proto.Usage
 		if json.Unmarshal(e.Data, &u) == nil {
 			c.LastInput = u.Input
 		}
@@ -61,7 +60,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		appendDeltaText(&c.streamBuf, e.Data)
 		c.streaming.Text = c.streamBuf.String()
 	case proto.EventMessage:
-		var m llm.Message
+		var m proto.Message
 		if json.Unmarshal(e.Data, &m) == nil {
 			c.message(e.Seq, m)
 		}
@@ -201,9 +200,9 @@ func visiblePrompt(text string) string {
 
 // message adds a stored message: the user's prompt, the assistant's text
 // and tool calls, or tool results (which travel as a user message).
-func (c *Client) message(seq int64, m llm.Message) {
+func (c *Client) message(seq int64, m proto.Message) {
 	var text strings.Builder
-	var images []llm.Image
+	var images []proto.Image
 	for _, p := range m.Parts {
 		text.WriteString(p.Text)
 		if p.Image != nil {
@@ -211,13 +210,13 @@ func (c *Client) message(seq int64, m llm.Message) {
 		}
 	}
 	switch m.Role {
-	case llm.User:
+	case proto.User:
 		shown := visiblePrompt(text.String())
 		if shown != "" || len(images) > 0 {
 			c.endStream()
 			c.add(&Entry{Seq: seq, Role: User, Text: shown, Images: images, Done: true})
 		}
-	case llm.Assistant:
+	case proto.Assistant:
 		var thought strings.Builder
 		for _, p := range m.Parts {
 			if p.Thinking != nil {
@@ -253,7 +252,7 @@ func (c *Client) message(seq int64, m llm.Message) {
 }
 
 // tool returns the row of a call, adding it the first time.
-func (c *Client) tool(call llm.ToolCall) *Entry {
+func (c *Client) tool(call proto.ToolCall) *Entry {
 	for i := len(c.Entries) - 1; i >= 0; i-- {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == call.ID {
 			return en
@@ -268,7 +267,7 @@ func (c *Client) tool(call llm.ToolCall) *Entry {
 	return c.add(en)
 }
 
-func (c *Client) toolResult(r llm.ToolResult) {
+func (c *Client) toolResult(r proto.ToolResult) {
 	for i := len(c.Entries) - 1; i >= 0; i-- {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == r.CallID {
 			en.Done, en.Failed, en.Skipped, en.Output = true, r.IsError && !r.Skipped, r.Skipped, r.Content

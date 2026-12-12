@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 func TestStore(t *testing.T) {
@@ -32,8 +32,8 @@ func TestStore(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	s.Append(ctx, "s1", MessageEvent, llm.Text(llm.User, "hi"))
-	s.Append(ctx, "s1", MessageEvent, llm.Message{Role: llm.Assistant, Parts: []llm.Part{{ToolCall: &llm.ToolCall{ID: "c", Name: "f", Args: []byte(`{}`)}}}})
+	s.Append(ctx, "s1", MessageEvent, proto.Text(proto.User, "hi"))
+	s.Append(ctx, "s1", MessageEvent, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{ToolCall: &proto.ToolCall{ID: "c", Name: "f", Args: []byte(`{}`)}}}})
 	if rev, _ := s.Revision(ctx, "s1"); rev != 22 {
 		t.Errorf("revision %d", rev)
 	}

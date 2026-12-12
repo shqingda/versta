@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -28,8 +27,8 @@ func ev(seq int64, typ string, data any) proto.Frame {
 	return proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{SessionID: sid, Seq: seq, Type: typ, Data: b}}
 }
 
-func msg(role llm.Role, text string) llm.Message {
-	return llm.Message{Role: role, Parts: []llm.Part{{Text: text}}}
+func msg(role proto.Role, text string) proto.Message {
+	return proto.Message{Role: role, Parts: []proto.Part{{Text: text}}}
 }
 
 func sess(id, cwd string) proto.Session { return proto.Session{ID: id, Cwd: cwd, Mode: "ask"} }
@@ -124,9 +123,9 @@ func TestNoSessionCreatesOne(t *testing.T) {
 func TestLogThenLive(t *testing.T) {
 	c, _ := connected(t, []proto.Event{
 		event(ev(1, proto.EventTurnStart, proto.TurnStart{Text: "hi"})),
-		event(ev(2, proto.EventMessage, msg(llm.User, "hi"))),
-		event(ev(3, proto.EventMessage, msg(llm.Assistant, "hello"))),
-		event(ev(4, proto.EventTurnEnd, proto.TurnEnd{Usage: llm.Usage{Input: 10}})),
+		event(ev(2, proto.EventMessage, msg(proto.User, "hi"))),
+		event(ev(3, proto.EventMessage, msg(proto.Assistant, "hello"))),
+		event(ev(4, proto.EventTurnEnd, proto.TurnEnd{Usage: proto.Usage{Input: 10}})),
 	})
 	c.Receive(ev(5, proto.EventTurnStart, nil))
 	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "wor"}))
@@ -134,8 +133,8 @@ func TestLogThenLive(t *testing.T) {
 	if !c.Busy || c.Entries[len(c.Entries)-1].Text != "world" {
 		t.Errorf("%v %v", c.Busy, texts(c))
 	}
-	c.Receive(ev(6, proto.EventMessage, msg(llm.Assistant, "world!")))
-	c.Receive(ev(7, proto.EventTurnEnd, proto.TurnEnd{Usage: llm.Usage{Input: 5}}))
+	c.Receive(ev(6, proto.EventMessage, msg(proto.Assistant, "world!")))
+	c.Receive(ev(7, proto.EventTurnEnd, proto.TurnEnd{Usage: proto.Usage{Input: 5}}))
 	want := []string{"user:hi", "assistant:hello", "assistant:world!"}
 	if got := texts(c); len(got) != 3 || got[2] != want[2] || got[0] != want[0] || c.Busy || c.Usage.Input != 15 {
 		t.Errorf("%v busy %v usage %+v", got, c.Busy, c.Usage)
@@ -147,12 +146,12 @@ func TestLogThenLive(t *testing.T) {
 
 func TestUserMentionHidesAttachment(t *testing.T) {
 	text := "what port? @session:abc\n\n<session id=\"abc\" title=\"port notes\">\nuser: the port is 4040\n</session>"
-	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventMessage, msg(llm.User, text)))})
+	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventMessage, msg(proto.User, text)))})
 	if len(c.Entries) != 1 || c.Entries[0].Text != "what port? @session:abc" {
 		t.Fatalf("%q", c.Entries[0].Text)
 	}
 	plain := "leave @file.go alone"
-	c.Receive(ev(2, proto.EventMessage, msg(llm.User, plain)))
+	c.Receive(ev(2, proto.EventMessage, msg(proto.User, plain)))
 	if c.Entries[1].Text != plain {
 		t.Fatalf("%q", c.Entries[1].Text)
 	}
@@ -160,17 +159,17 @@ func TestUserMentionHidesAttachment(t *testing.T) {
 
 func TestEventsDuringSyncAreBuffered(t *testing.T) {
 	c, events := connected(t, nil)
-	c.Receive(ev(2, proto.EventMessage, msg(llm.User, "hi")))       // also in the log
+	c.Receive(ev(2, proto.EventMessage, msg(proto.User, "hi")))       // also in the log
 	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "x"}))  // belongs to seq 3, in the log
-	c.Receive(ev(3, proto.EventMessage, msg(llm.Assistant, "xy")))  // also in the log
+	c.Receive(ev(3, proto.EventMessage, msg(proto.Assistant, "xy")))  // also in the log
 	c.Receive(ev(0, proto.EventTextDelta, proto.Delta{Text: "ne"})) // newer
-	other := ev(1, proto.EventMessage, msg(llm.User, "elsewhere"))
+	other := ev(1, proto.EventMessage, msg(proto.User, "elsewhere"))
 	other.Event.SessionID = "s0"
 	c.Receive(other)
 	c.Receive(resp(events.ID, proto.EventPage{Events: []proto.Event{
 		event(ev(1, proto.EventTurnStart, nil)),
-		event(ev(2, proto.EventMessage, msg(llm.User, "hi"))),
-		event(ev(3, proto.EventMessage, msg(llm.Assistant, "xy"))),
+		event(ev(2, proto.EventMessage, msg(proto.User, "hi"))),
+		event(ev(3, proto.EventMessage, msg(proto.Assistant, "xy"))),
 	}}))
 	if got := texts(c); len(got) != 3 || got[2] != "assistant:ne" || c.Phase != Ready {
 		t.Errorf("%v %s", got, c.Phase)
@@ -179,11 +178,11 @@ func TestEventsDuringSyncAreBuffered(t *testing.T) {
 
 func TestLogIsPaged(t *testing.T) {
 	c, events := connected(t, nil)
-	more := one(t, c.Receive(resp(events.ID, proto.EventPage{More: true, Events: []proto.Event{event(ev(1, proto.EventMessage, msg(llm.User, "a")))}})), proto.MethodEvents)
+	more := one(t, c.Receive(resp(events.ID, proto.EventPage{More: true, Events: []proto.Event{event(ev(1, proto.EventMessage, msg(proto.User, "a")))}})), proto.MethodEvents)
 	if p := params[proto.EventsQuery](t, more); p.After != 1 || c.Phase != Syncing {
 		t.Errorf("%+v %s", p, c.Phase)
 	}
-	c.Receive(resp(more.ID, proto.EventPage{Events: []proto.Event{event(ev(2, proto.EventMessage, msg(llm.User, "b")))}}))
+	c.Receive(resp(more.ID, proto.EventPage{Events: []proto.Event{event(ev(2, proto.EventMessage, msg(proto.User, "b")))}}))
 	if got := texts(c); len(got) != 2 || c.Phase != Ready {
 		t.Errorf("%v %s", got, c.Phase)
 	}
@@ -192,7 +191,7 @@ func TestLogIsPaged(t *testing.T) {
 func TestBufferOverflowRereads(t *testing.T) {
 	c, events := connected(t, nil)
 	for i := range maxBuffered + 1 {
-		c.Receive(ev(int64(i+1), proto.EventMessage, msg(llm.User, "x")))
+		c.Receive(ev(int64(i+1), proto.EventMessage, msg(proto.User, "x")))
 	}
 	again := one(t, c.Receive(resp(events.ID, proto.EventPage{Events: []proto.Event{}})), proto.MethodEvents)
 	if p := params[proto.EventsQuery](t, again); p.After != 0 {
@@ -201,17 +200,17 @@ func TestBufferOverflowRereads(t *testing.T) {
 }
 
 func TestDuplicatesIgnoredGapRereads(t *testing.T) {
-	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventMessage, msg(llm.User, "a")))})
-	if c.Receive(ev(1, proto.EventMessage, msg(llm.User, "a"))) != nil || len(c.Entries) != 1 {
+	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventMessage, msg(proto.User, "a")))})
+	if c.Receive(ev(1, proto.EventMessage, msg(proto.User, "a"))) != nil || len(c.Entries) != 1 {
 		t.Error("a duplicate was applied")
 	}
-	again := one(t, c.Receive(ev(3, proto.EventMessage, msg(llm.User, "c"))), proto.MethodEvents)
+	again := one(t, c.Receive(ev(3, proto.EventMessage, msg(proto.User, "c"))), proto.MethodEvents)
 	if p := params[proto.EventsQuery](t, again); p.After != 1 || c.Phase != Syncing {
 		t.Errorf("%+v %s", p, c.Phase)
 	}
 	c.Receive(resp(again.ID, proto.EventPage{Events: []proto.Event{
-		event(ev(2, proto.EventMessage, msg(llm.User, "b"))),
-		event(ev(3, proto.EventMessage, msg(llm.User, "c"))),
+		event(ev(2, proto.EventMessage, msg(proto.User, "b"))),
+		event(ev(3, proto.EventMessage, msg(proto.User, "c"))),
 	}}))
 	if got := texts(c); len(got) != 3 || got[1] != "user:b" || c.Phase != Ready {
 		t.Errorf("%v", got)
@@ -219,22 +218,22 @@ func TestDuplicatesIgnoredGapRereads(t *testing.T) {
 }
 
 func TestToolsFromLogAndLive(t *testing.T) {
-	call := llm.Call("c1", "read_file", map[string]string{"path": "a.go"})
+	call := proto.Call("c1", "read_file", map[string]string{"path": "a.go"})
 	c, _ := connected(t, []proto.Event{
-		event(ev(1, proto.EventMessage, llm.Message{Role: llm.Assistant, Parts: []llm.Part{{Text: "Reading."}, {ToolCall: &call}}})),
-		event(ev(2, proto.EventMessage, llm.Message{Role: llm.User, Parts: []llm.Part{{ToolResult: &llm.ToolResult{CallID: "c1", Content: "1 package a"}}}})),
+		event(ev(1, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{Text: "Reading."}, {ToolCall: &call}}})),
+		event(ev(2, proto.EventMessage, proto.Message{Role: proto.User, Parts: []proto.Part{{ToolResult: &proto.ToolResult{CallID: "c1", Content: "1 package a"}}}})),
 	})
 	if got := texts(c); len(got) != 2 || got[1] != "tool:read_file" || c.Entries[1].Detail != "a.go" || !c.Entries[1].Done || c.Entries[1].Output != "1 package a" {
 		t.Fatalf("%v %+v", got, c.Entries[1])
 	}
-	shell := llm.Call("c2", "shell", map[string]string{"command": "go test"})
-	c.Receive(ev(3, proto.EventMessage, llm.Message{Role: llm.Assistant, Parts: []llm.Part{{ToolCall: &shell}}}))
+	shell := proto.Call("c2", "shell", map[string]string{"command": "go test"})
+	c.Receive(ev(3, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{ToolCall: &shell}}}))
 	c.Receive(ev(0, proto.EventToolStart, proto.ToolEvent{Call: shell}))
 	if e := c.Entries[2]; e.Done || e.Detail != "go test" || len(c.Entries) != 3 {
 		t.Errorf("%v %+v", texts(c), e)
 	}
-	c.Receive(ev(0, proto.EventToolEnd, proto.ToolEvent{Call: shell, Result: &llm.ToolResult{CallID: "c2", Content: "FAIL", IsError: true}}))
-	c.Receive(ev(4, proto.EventMessage, llm.Message{Role: llm.User, Parts: []llm.Part{{ToolResult: &llm.ToolResult{CallID: "c2", Content: "FAIL", IsError: true}}}}))
+	c.Receive(ev(0, proto.EventToolEnd, proto.ToolEvent{Call: shell, Result: &proto.ToolResult{CallID: "c2", Content: "FAIL", IsError: true}}))
+	c.Receive(ev(4, proto.EventMessage, proto.Message{Role: proto.User, Parts: []proto.Part{{ToolResult: &proto.ToolResult{CallID: "c2", Content: "FAIL", IsError: true}}}}))
 	if e := c.Entries[2]; !e.Done || !e.Failed || len(c.Entries) != 3 {
 		t.Errorf("%v %+v", texts(c), e)
 	}
@@ -420,11 +419,11 @@ func TestTurns(t *testing.T) {
 	}
 	c, _ := connected(t, []proto.Event{
 		at(ev(1, proto.EventTurnStart, nil), 0),
-		at(ev(2, proto.EventMessage, msg(llm.User, "hi")), 0),
-		at(ev(3, proto.EventMessage, msg(llm.Assistant, "hello")), 30),
-		at(ev(4, proto.EventTurnEnd, proto.TurnEnd{Usage: llm.Usage{Input: 10, Output: 2}}), 38),
+		at(ev(2, proto.EventMessage, msg(proto.User, "hi")), 0),
+		at(ev(3, proto.EventMessage, msg(proto.Assistant, "hello")), 30),
+		at(ev(4, proto.EventTurnEnd, proto.TurnEnd{Usage: proto.Usage{Input: 10, Output: 2}}), 38),
 		at(ev(5, proto.EventTurnStart, nil), 40),
-		at(ev(6, proto.EventMessage, msg(llm.User, "again")), 40),
+		at(ev(6, proto.EventMessage, msg(proto.User, "again")), 40),
 	})
 	if len(c.Turns) != 2 {
 		t.Fatalf("%+v", c.Turns)
@@ -447,7 +446,7 @@ func TestThinking(t *testing.T) {
 		f.Event.At = time.Date(2026, 11, 12, 15, 0, s, 0, time.UTC)
 		return f
 	}
-	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventTurnStart, nil)), event(ev(2, proto.EventMessage, msg(llm.User, "hi")))})
+	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventTurnStart, nil)), event(ev(2, proto.EventMessage, msg(proto.User, "hi")))})
 	c.Receive(at(ev(0, proto.EventThinkingDelta, proto.Delta{Text: "先看"}), 0))
 	c.Receive(at(ev(0, proto.EventThinkingDelta, proto.Delta{Text: "代码"}), 6))
 	c.Receive(at(ev(0, proto.EventTextDelta, proto.Delta{Text: "好"}), 7))
@@ -455,11 +454,11 @@ func TestThinking(t *testing.T) {
 	if th.Role != Thinking || th.Text != "先看代码" || !th.Done || th.Took != 6*time.Second {
 		t.Fatalf("%+v", th)
 	}
-	c.Receive(ev(0, proto.EventUsage, llm.Usage{Input: 1200}))
+	c.Receive(ev(0, proto.EventUsage, proto.Usage{Input: 1200}))
 	if c.LastInput != 1200 {
 		t.Errorf("last input %d", c.LastInput)
 	}
-	reply := llm.Message{Role: llm.Assistant, Parts: []llm.Part{{Thinking: &llm.Thinking{Text: "先看代码。"}}, {Text: "好的"}}}
+	reply := proto.Message{Role: proto.Assistant, Parts: []proto.Part{{Thinking: &proto.Thinking{Text: "先看代码。"}}, {Text: "好的"}}}
 	c.Receive(ev(3, proto.EventMessage, reply))
 	if len(c.Entries) != 3 || th.Text != "先看代码。" || c.Entries[2].Text != "好的" {
 		t.Fatalf("%v", texts(c))
@@ -467,7 +466,7 @@ func TestThinking(t *testing.T) {
 
 	c2, _ := connected(t, []proto.Event{
 		event(ev(1, proto.EventTurnStart, nil)),
-		event(ev(2, proto.EventMessage, msg(llm.User, "hi"))),
+		event(ev(2, proto.EventMessage, msg(proto.User, "hi"))),
 		event(ev(3, proto.EventMessage, reply)),
 	})
 	if got := texts(c2); len(got) != 3 || got[1] != "thinking:先看代码。" || c2.Entries[1].Took != 0 {
@@ -561,9 +560,9 @@ func TestCompaction(t *testing.T) {
 }
 
 func TestImagePrompt(t *testing.T) {
-	img := llm.Image{MediaType: "image/png", Data: []byte("png")}
+	img := proto.Image{MediaType: "image/png", Data: []byte("png")}
 	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventTurnStart, nil)),
-		event(ev(2, proto.EventMessage, llm.Message{Role: llm.User, Parts: []llm.Part{{Image: &img}}}))})
+		event(ev(2, proto.EventMessage, proto.Message{Role: proto.User, Parts: []proto.Part{{Image: &img}}}))})
 	if e := c.Entries[0]; e.Role != User || len(e.Images) != 1 || e.Text != "" {
 		t.Fatalf("%+v", e)
 	}
@@ -588,9 +587,9 @@ func TestLoadOlder(t *testing.T) {
 		t.Fatalf("%+v", q)
 	}
 	c.Receive(resp(events.ID, proto.EventPage{Events: []proto.Event{
-		event(ev(601, proto.EventMessage, msg(llm.Assistant, "half a turn"))),
+		event(ev(601, proto.EventMessage, msg(proto.Assistant, "half a turn"))),
 		event(ev(602, proto.EventTurnStart, nil)),
-		event(ev(603, proto.EventMessage, msg(llm.User, "recent"))),
+		event(ev(603, proto.EventMessage, msg(proto.User, "recent"))),
 		event(ev(604, proto.EventTurnEnd, proto.TurnEnd{})),
 	}}))
 	if got := texts(c); len(got) != 1 || got[0] != "user:recent" || !c.Older {
@@ -602,9 +601,9 @@ func TestLoadOlder(t *testing.T) {
 		t.Fatalf("%+v", q)
 	}
 	c.Receive(resp(older.ID, proto.EventPage{More: true, Events: []proto.Event{
-		event(ev(500, proto.EventMessage, msg(llm.Assistant, "cut"))),
+		event(ev(500, proto.EventMessage, msg(proto.Assistant, "cut"))),
 		event(ev(501, proto.EventTurnStart, nil)),
-		event(ev(502, proto.EventMessage, msg(llm.User, "old"))),
+		event(ev(502, proto.EventMessage, msg(proto.User, "old"))),
 		event(ev(503, proto.EventTurnEnd, proto.TurnEnd{})),
 	}}))
 	if got := texts(c); len(got) != 2 || got[0] != "user:old" || got[1] != "user:recent" || len(c.Turns) != 2 || !c.Older || c.Busy {
@@ -630,10 +629,10 @@ func TestSearch(t *testing.T) {
 }
 
 func TestTaskSteps(t *testing.T) {
-	call := llm.Call("t1", "task", map[string]any{"description": "找 Add", "prompt": "where"})
+	call := proto.Call("t1", "task", map[string]any{"description": "找 Add", "prompt": "where"})
 	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventTurnStart, nil)),
-		event(ev(2, proto.EventMessage, llm.Message{Role: llm.Assistant, Parts: []llm.Part{{ToolCall: &call}}}))})
-	c.Receive(ev(0, proto.EventTaskStep, proto.TaskStep{CallID: "t1", Call: llm.Call("s1", "read_file", map[string]any{"path": "add.go"})}))
+		event(ev(2, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{ToolCall: &call}}}))})
+	c.Receive(ev(0, proto.EventTaskStep, proto.TaskStep{CallID: "t1", Call: proto.Call("s1", "read_file", map[string]any{"path": "add.go"})}))
 	e := c.Entries[len(c.Entries)-1]
 	if e.Detail != "找 Add" || len(e.Steps) != 1 || e.Steps[0] != "read_file\tadd.go" {
 		t.Fatalf("%+v", e)
@@ -641,14 +640,14 @@ func TestTaskSteps(t *testing.T) {
 }
 
 func TestTaskGraph(t *testing.T) {
-	call := llm.Call("g", "run_tasks", map[string]any{"tasks": []map[string]any{
+	call := proto.Call("g", "run_tasks", map[string]any{"tasks": []map[string]any{
 		{"id": "find", "description": "找调用方", "prompt": "p"},
 		{"id": "fix", "description": "改调用方", "prompt": "p", "after": []string{"find"}},
 	}})
 	c, _ := connected(t, []proto.Event{event(ev(1, proto.EventTurnStart, nil)),
-		event(ev(2, proto.EventMessage, llm.Message{Role: llm.Assistant, Parts: []llm.Part{{ToolCall: &call}}}))})
+		event(ev(2, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{ToolCall: &call}}}))})
 	c.Receive(ev(0, proto.EventTaskState, proto.TaskState{CallID: "g", Task: "find", State: "run"}))
-	c.Receive(ev(0, proto.EventTaskStep, proto.TaskStep{CallID: "g", Task: "find", Call: llm.Call("s", "search", map[string]any{"pattern": "Add("})}))
+	c.Receive(ev(0, proto.EventTaskStep, proto.TaskStep{CallID: "g", Task: "find", Call: proto.Call("s", "search", map[string]any{"pattern": "Add("})}))
 	e := c.Entries[len(c.Entries)-1]
 	if len(e.Tasks) != 2 || e.Tasks[0].State != "run" || e.Tasks[0].Steps[0] != "search\tAdd(" || e.Tasks[1].After[0] != "find" || e.Tasks[1].State != "" {
 		t.Fatalf("%+v %+v", e.Tasks[0], e.Tasks[1])
@@ -697,7 +696,7 @@ func TestPreDecodeFrameAndLoadOlderPreservesEntries(t *testing.T) {
 
 	f1 := resp(events.ID, proto.EventPage{Events: []proto.Event{
 		event(ev(602, proto.EventTurnStart, nil)),
-		event(ev(603, proto.EventMessage, msg(llm.User, "recent"))),
+		event(ev(603, proto.EventMessage, msg(proto.User, "recent"))),
 		event(ev(604, proto.EventTurnEnd, proto.TurnEnd{})),
 	}})
 	PreDecodeFrame(&f1)
@@ -715,7 +714,7 @@ func TestPreDecodeFrameAndLoadOlderPreservesEntries(t *testing.T) {
 	older := one(t, cmds, proto.MethodEvents)
 	f2 := resp(older.ID, proto.EventPage{More: false, Events: []proto.Event{
 		event(ev(501, proto.EventTurnStart, nil)),
-		event(ev(502, proto.EventMessage, msg(llm.User, "old"))),
+		event(ev(502, proto.EventMessage, msg(proto.User, "old"))),
 		event(ev(503, proto.EventTurnEnd, proto.TurnEnd{})),
 	}})
 	PreDecodeFrame(&f2)

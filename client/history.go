@@ -6,7 +6,6 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -70,7 +69,7 @@ func (c *Client) rebuild(log []proto.Event) {
 	}
 	queued := c.Queued
 	c.Entries, c.streaming, c.Turns, c.thinking, c.thought = nil, nil, nil, nil, nil
-	c.Busy, c.Approvals, c.Usage, c.LastInput = false, nil, llm.Usage{}, 0
+	c.Busy, c.Approvals, c.Usage, c.LastInput = false, nil, proto.Usage{}, 0
 	c.log = nil
 	for _, e := range log {
 		c.event(e)
@@ -134,7 +133,7 @@ type GraphTask struct {
 	Steps []string // its sub-agent's tool calls, as Entry.Steps
 }
 
-func graphTasks(call llm.ToolCall) []*GraphTask {
+func graphTasks(call proto.ToolCall) []*GraphTask {
 	if call.Name != "run_tasks" {
 		return nil
 	}

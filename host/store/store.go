@@ -17,7 +17,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 )
 
 // ErrNotFound means no such session or receipt.
@@ -430,14 +430,14 @@ func (s *Store) Revision(ctx context.Context, sessionID string) (int64, error) {
 const MessageEvent = "message"
 
 // Messages loads a session's conversation.
-func (s *Store) Messages(ctx context.Context, sessionID string) ([]llm.Message, error) {
+func (s *Store) Messages(ctx context.Context, sessionID string) ([]proto.Message, error) {
 	events, err := s.Events(ctx, sessionID, 0, 0, MessageEvent)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]llm.Message, 0, len(events))
+	out := make([]proto.Message, 0, len(events))
 	for _, e := range events {
-		var m llm.Message
+		var m proto.Message
 		if err := json.Unmarshal(e.Data, &m); err != nil {
 			return nil, fmt.Errorf("store: message %d of %s: %w", e.Seq, sessionID, err)
 		}

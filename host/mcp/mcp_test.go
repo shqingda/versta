@@ -9,8 +9,6 @@ import (
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/shqingda/versta/kernel/perm"
-	"github.com/shqingda/versta/kernel/tools"
 )
 
 // TestMain is also the MCP server the tests start: the test binary run
@@ -67,29 +65,36 @@ func TestHub(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	set := h.Tools(ctx, cwd)
-	if len(set) != 1 || set[0].Name != "mcp__echo__echo" {
-		t.Fatalf("tools %v", names(set))
-	}
-	tool := set[0]
-	if req, _ := tool.Access(tools.Env{}, nil); req.Kind != perm.MCP || perm.Decide(perm.Auto, req, true) != perm.AskUser {
-		t.Fatalf("access %+v", req)
-	}
-	out, err := tool.Run(ctx, tools.Env{}, json.RawMessage(`{"text":"hi"}`))
-	if err != nil || out != "echo: hi" {
-		t.Fatalf("%q %v", out, err)
-	}
-	if _, err := tool.Run(ctx, tools.Env{}, json.RawMessage(`{"text":"fail"}`)); err == nil || err.Error() != "it failed" {
-		t.Fatalf("error %v", err)
+	waitStatus := func(wantOK int) []Status {
+		for i := 0; i < 200; i++ {
+			sts, err := h.Status(cwd)
+			if err != nil {
+				t.Fatal(err)
+			}
+			okCount := 0
+			for _, st := range sts {
+				if st.State == "ok" {
+					okCount++
+				}
+			}
+			if okCount >= wantOK {
+				return sts
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		sts, _ := h.Status(cwd)
+		t.Fatalf("timed out waiting for %d ok servers: %+v", wantOK, sts)
+		return nil
 	}
 
-	sts, err := h.Status(cwd)
-	if err != nil || len(sts) != 2 || sts[0].State != "ok" || sts[0].Tools[0] != "echo" || sts[1].Name != "repo" || sts[1].State != "untrusted" {
-		t.Fatalf("%+v %v", sts, err)
+	sts := waitStatus(1)
+	if len(sts) != 2 || sts[0].State != "ok" || sts[0].Tools[0] != "echo" || sts[1].Name != "repo" || sts[1].State != "untrusted" {
+		t.Fatalf("%+v", sts)
 	}
 	trusted = true
-	if set := h.Tools(ctx, cwd); len(set) != 2 {
-		t.Fatalf("trusted tools %v", names(set))
+	sts = waitStatus(2)
+	if len(sts) != 2 || sts[1].State != "ok" {
+		t.Fatalf("trusted %+v", sts)
 	}
 	got := h.Resources(cwd)
 	if len(got) != 2 || got[0].Server != "echo" || got[0].URI != "note://today" || got[0].Name != "today" {
@@ -115,14 +120,6 @@ func TestLoadBadFile(t *testing.T) {
 	if _, err := Load(filepath.Join(home, "mcp.json"), t.TempDir()); err == nil {
 		t.Fatal("no error")
 	}
-}
-
-func names(s tools.Set) []string {
-	var out []string
-	for _, t := range s {
-		out = append(out, t.Name)
-	}
-	return out
 }
 
 // Retry dials a failed server again, and knows only configured ones.

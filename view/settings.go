@@ -57,9 +57,6 @@ type SettingsView struct {
 	// ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices.
 	ReturnKey  string   `json:"returnKey"`
 	ReturnKeys []Option `json:"returnKeys"`
-	// Kernel is "" (built-in Go) or "ogma"; Kernels the choices.
-	Kernel  string   `json:"kernel,omitempty"`
-	Kernels []Option `json:"kernels,omitempty"`
 	// CodeTheme colors code: "" follows the appearance; CodeThemes the choices.
 	CodeTheme  string   `json:"codeTheme"`
 	CodeThemes []Option `json:"codeThemes"`
@@ -165,7 +162,6 @@ type SettingsPatch struct {
 	ReduceMotion       *bool   `json:"reduceMotion,omitempty"`
 	ReduceTransparency *bool   `json:"reduceTransparency,omitempty"`
 	ReturnKey          *string `json:"returnKey,omitempty"`
-	Kernel             *string `json:"kernel,omitempty"`
 	CodeTheme          *string `json:"codeTheme,omitempty"`
 	Glass              *string `json:"glass,omitempty"`
 	Accent             *string `json:"accent,omitempty"`
@@ -208,7 +204,6 @@ func (s *Store) settingsView() *SettingsView {
 		Theme: set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
 		ReduceTransparency: set.ReduceTransparency, Glass: set.Glass, Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
-		Kernel: set.Kernel, Kernels: []Option{{"", "Ogma（默认）"}, {"go", "Go（旧内核）"}},
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
@@ -432,13 +427,6 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	if p.ReturnKey != nil && (*p.ReturnKey == "" || *p.ReturnKey == "newline") {
 		set.ReturnKey = *p.ReturnKey
-	}
-	if p.Kernel != nil && (*p.Kernel == "" || *p.Kernel == "go" || *p.Kernel == "ogma") {
-		if *p.Kernel == "ogma" {
-			set.Kernel = ""
-		} else {
-			set.Kernel = *p.Kernel
-		}
 	}
 	if p.Glass != nil && (*p.Glass == "" || *p.Glass == "tinted") {
 		set.Glass = *p.Glass

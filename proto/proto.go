@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/shqingda/versta/llm"
 )
 
 // Version is the protocol version; initialize reports it.
@@ -279,7 +278,7 @@ type DraftSet struct {
 type Prompt struct {
 	SessionID string      `json:"sessionId"`
 	Text      string      `json:"text"`
-	Images    []llm.Image `json:"images,omitempty"`
+	Images    []Image `json:"images,omitempty"`
 	Steer     bool        `json:"steer,omitempty"`
 	// Compact summarizes the history now and runs no agent.
 	Compact bool `json:"compact,omitempty"`
@@ -362,7 +361,7 @@ const (
 	EventTurnStart        = "turn.start"        // durable; TurnStart
 	EventTurnEnd          = "turn.end"          // durable; TurnEnd
 	EventSuggestion       = "turn.suggestion"   // live; Suggestion
-	EventMessage          = "message"           // durable; llm.Message
+	EventMessage          = "message"           // durable; Message
 	EventApprovalRequest  = "approval.request"  // durable; Approval
 	EventApprovalResolved = "approval.resolved" // durable; ApprovalAnswer
 	EventTextDelta        = "text.delta"        // Delta
@@ -370,7 +369,7 @@ const (
 	EventToolStart        = "tool.start"        // ToolEvent
 	EventToolEnd          = "tool.end"          // ToolEvent
 	EventRetry            = "retry"             // Retry
-	EventUsage            = "usage"             // llm.Usage of one request
+	EventUsage            = "usage"             // Usage of one request
 )
 
 // TurnStart begins a turn.
@@ -385,7 +384,7 @@ type Suggestion struct {
 
 // TurnEnd ends one. Error is empty for a turn that finished.
 type TurnEnd struct {
-	Usage   llm.Usage `json:"usage"`
+	Usage   Usage `json:"usage"`
 	Stopped bool      `json:"stopped,omitempty"` // the user cancelled
 	Limit   bool      `json:"limit,omitempty"`   // it ran out of steps
 	Error   string    `json:"error,omitempty"`
@@ -398,8 +397,8 @@ type Delta struct {
 
 // ToolEvent brackets a tool call.
 type ToolEvent struct {
-	Call   llm.ToolCall    `json:"call"`
-	Result *llm.ToolResult `json:"result,omitempty"`
+	Call   ToolCall    `json:"call"`
+	Result *ToolResult `json:"result,omitempty"`
 	// Diff is an optional unified diff (git patch) reported by the kernel.
 	Diff string `json:"diff,omitempty"`
 }
@@ -775,8 +774,6 @@ type Settings struct {
 	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
 	// the line), "newline" breaks the line (⌘↩ sends).
 	ReturnKey string `json:"returnKey,omitempty"`
-	// Kernel chooses the agent kernel on next launch: "" (Go) or "ogma".
-	Kernel string `json:"kernel,omitempty"`
 	// CodeTheme colors code in diffs and files: "" the app's colors, which
 	// follow the appearance, "github", or "none" for plain text.
 	CodeTheme string `json:"codeTheme,omitempty"`
@@ -867,7 +864,7 @@ const EventTaskStep = "task.step"
 type TaskStep struct {
 	CallID string       `json:"callId"`
 	Task   string       `json:"task,omitempty"` // a run_tasks task's id
-	Call   llm.ToolCall `json:"call"`
+	Call   ToolCall `json:"call"`
 }
 
 // EventTaskState is a run_tasks task changing state, streamed.

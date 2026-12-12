@@ -43,12 +43,3 @@ func TestMissingCapabilities(t *testing.T) {
 		t.Errorf("hidden palette commands: %q", got)
 	}
 }
-
-// The Go kernel can do everything, so the page hides nothing of it.
-func TestGoKernelLacksNothing(t *testing.T) {
-	h := start(t, t.TempDir(), nil)
-	v := h.until("ready", func(v View) bool { return v.App.Connection == ConnReady })
-	if len(v.App.Missing) != 0 {
-		t.Fatalf("missing %q", v.App.Missing)
-	}
-}

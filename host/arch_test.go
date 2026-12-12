@@ -12,11 +12,7 @@ const module = "github.com/shqingda/versta/"
 // the Go kernel is listed here and goes away with it. It knows nothing of
 // the client, the view or windows.
 func TestNeedsNoKernel(t *testing.T) {
-	still := map[string]bool{
-		"host kernel/skills":    true, // reading skills, to move here too
-		"host/mcp kernel/tools": true, // host/mcp/tools.go: tools as the Go kernel takes them
-		"host/mcp kernel/perm":  true,
-	}
+	still := map[string]bool{}
 	out, err := exec.Command("go", "list", "-f", `{{$p := .ImportPath}}{{range .Imports}}{{$p}} {{.}}{{"\n"}}{{end}}`, module+"host/...").Output()
 	if err != nil {
 		t.Fatal(err)

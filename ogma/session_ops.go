@@ -11,14 +11,13 @@ import (
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/proto"
 )
 
 type queuedPrompt struct {
 	id         string
 	text       string
-	images     []llm.Image
+	images     []proto.Image
 	steer      bool
 	steeringID string
 	cmdID      string
@@ -93,7 +92,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	ls.seenRun = false
 	ls.textBuf.Reset()
 	ls.thinkBuf.Reset()
-	ls.usage = llm.Usage{}
+	ls.usage = proto.Usage{}
 	s.mu.Unlock()
 
 	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID); err != nil {
@@ -106,11 +105,11 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	return proto.PromptResult{}, nil
 }
 
-func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []llm.Image, cmdID string) error {
+func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID string) error {
 	_ = s.host.Record(ctx, verstaID, proto.EventTurnStart, proto.TurnStart{Text: text})
-	parts := make([]llm.Part, 0, 1+len(images))
+	parts := make([]proto.Part, 0, 1+len(images))
 	if text != "" {
-		parts = append(parts, llm.Part{Text: text})
+		parts = append(parts, proto.Part{Text: text})
 	}
 	s.mu.Lock()
 	shells := ls.pendingShell
@@ -140,10 +139,10 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	}
 	for i := range images {
 		img := images[i]
-		parts = append(parts, llm.Part{Image: &img})
+		parts = append(parts, proto.Part{Image: &img})
 		blocks = append(blocks, acp.ImageBlock(base64.StdEncoding.EncodeToString(img.Data), acp.MediaType(img.MediaType)))
 	}
-	_ = s.host.Record(ctx, verstaID, proto.EventMessage, llm.Message{Role: llm.User, Parts: parts})
+	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
 
 	req := &acp.PromptRequest{
 		SessionID: ls.ogmaID,
@@ -234,7 +233,7 @@ func (s *Server) removeQueuedItem(ls *liveSession, qid string) {
 func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPrompt, state string, snap []proto.Queued) {
 	if state == "inserted" {
 		s.emitQueue(verstaID, snap, nil)
-		_ = s.host.Record(ctx, verstaID, proto.EventMessage, llm.Text(llm.User, item.text))
+		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Text(proto.User, item.text))
 		return
 	}
 	s.emitQueue(verstaID, snap, []proto.Queued{{ID: item.id, Text: item.text, Images: len(item.images), Steer: true}})
@@ -320,7 +319,7 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 	ls.seenRun = false
 	ls.textBuf.Reset()
 	ls.thinkBuf.Reset()
-	ls.usage = llm.Usage{}
+	ls.usage = proto.Usage{}
 	verstaID := ls.verstaID
 	s.mu.Unlock()
 

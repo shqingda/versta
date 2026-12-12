@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -75,17 +74,17 @@ func (c *Client) Seen(id string) []proto.Command {
 
 // Prompt sends text and images to the current session. While a turn
 // runs, the prompt waits in Queued and starts the next turn.
-func (c *Client) Prompt(text string, images ...llm.Image) ([]proto.Command, error) {
+func (c *Client) Prompt(text string, images ...proto.Image) ([]proto.Command, error) {
 	return c.prompt(false, text, images)
 }
 
 // Steer sends text and images into the running turn, after its current
 // tool calls; with none running it is a prompt.
-func (c *Client) Steer(text string, images ...llm.Image) ([]proto.Command, error) {
+func (c *Client) Steer(text string, images ...proto.Image) ([]proto.Command, error) {
 	return c.prompt(true, text, images)
 }
 
-func (c *Client) prompt(steer bool, text string, images []llm.Image) ([]proto.Command, error) {
+func (c *Client) prompt(steer bool, text string, images []proto.Image) ([]proto.Command, error) {
 	if strings.TrimSpace(text) == "" && len(images) == 0 {
 		return nil, errors.New(locales.NothingToSend())
 	}

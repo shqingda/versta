@@ -20,7 +20,6 @@ import (
 	"github.com/shqingda/acp-go/state"
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -96,7 +95,7 @@ type liveSession struct {
 	thinkBuf      strings.Builder
 	startedTC     map[acp.ToolCallID]bool
 	endedTC       map[acp.ToolCallID]bool
-	usage         llm.Usage
+	usage         proto.Usage
 	queue         []queuedPrompt
 	settledSteers map[string]string
 	pendingShell  []proto.Shell
@@ -1015,7 +1014,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 					s.mu.Unlock()
 					s.host.Stream(parentID, proto.EventTaskStep, proto.TaskStep{
 						CallID: callID,
-						Call:   llm.ToolCall{ID: string(tc.ToolCallID), Name: normName, Args: normArgs},
+						Call:   proto.ToolCall{ID: string(tc.ToolCallID), Name: normName, Args: normArgs},
 					})
 					return nil
 				}
@@ -1073,24 +1072,24 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			name = *tc.Name
 		}
 		normName, normArgs := normalizeTool(name, tc.RawInput)
-		call := llm.ToolCall{ID: string(tc.ID), Name: normName, Args: normArgs}
+		call := proto.ToolCall{ID: string(tc.ID), Name: normName, Args: normArgs}
 
 		startedNow := !ls.startedTC[tc.ID]
-		var preMsg *llm.Message
+		var preMsg *proto.Message
 		if startedNow {
 			ls.startedTC[tc.ID] = true
 			parts := flushAssistantParts(ls)
-			parts = append(parts, llm.Part{ToolCall: &call})
-			preMsg = &llm.Message{Role: llm.Assistant, Parts: parts}
+			parts = append(parts, proto.Part{ToolCall: &call})
+			preMsg = &proto.Message{Role: proto.Assistant, Parts: parts}
 		}
 		endedNow := (tc.Status == acp.ToolCallStatusCompleted || tc.Status == acp.ToolCallStatusFailed) && !ls.endedTC[tc.ID]
-		var endRes *llm.ToolResult
+		var endRes *proto.ToolResult
 		var endDiff string
 		if endedNow {
 			ls.endedTC[tc.ID] = true
 			content, diff := extractToolContent(tc.Content)
 			endDiff = diff
-			endRes = &llm.ToolResult{
+			endRes = &proto.ToolResult{
 				CallID:  string(tc.ID),
 				Name:    normName,
 				Content: content,
@@ -1105,9 +1104,9 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		}
 		if endRes != nil {
 			s.host.Stream(verstaID, proto.EventToolEnd, proto.ToolEvent{Call: call, Result: endRes, Diff: endDiff})
-			_ = s.host.Record(ctx, verstaID, proto.EventMessage, llm.Message{
-				Role:  llm.User,
-				Parts: []llm.Part{{ToolResult: endRes}},
+			_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{
+				Role:  proto.User,
+				Parts: []proto.Part{{ToolResult: endRes}},
 			})
 		}
 		return nil
@@ -1153,7 +1152,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 				return nil
 			}
 			if len(parts) > 0 {
-				_ = s.host.Record(ctx, verstaID, proto.EventMessage, llm.Message{Role: llm.Assistant, Parts: parts})
+				_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: parts})
 			}
 			end := proto.TurnEnd{Usage: usage}
 			if st.StopReason != nil && *st.StopReason == acp.StopReasonCancelled {
@@ -1177,14 +1176,14 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	return nil
 }
 
-func flushAssistantParts(ls *liveSession) []llm.Part {
-	var parts []llm.Part
+func flushAssistantParts(ls *liveSession) []proto.Part {
+	var parts []proto.Part
 	if ls.thinkBuf.Len() > 0 {
-		parts = append(parts, llm.Part{Thinking: &llm.Thinking{Text: ls.thinkBuf.String()}})
+		parts = append(parts, proto.Part{Thinking: &proto.Thinking{Text: ls.thinkBuf.String()}})
 		ls.thinkBuf.Reset()
 	}
 	if ls.textBuf.Len() > 0 {
-		parts = append(parts, llm.Part{Text: ls.textBuf.String()})
+		parts = append(parts, proto.Part{Text: ls.textBuf.String()})
 		ls.textBuf.Reset()
 	}
 	return parts

@@ -3,7 +3,6 @@ package view
 import (
 	"strings"
 
-	"github.com/shqingda/versta/llm/auth"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -33,21 +32,27 @@ type SignInView struct {
 	Err      string `json:"err,omitempty"`
 }
 
+type providerDef struct {
+	id, name, loginLabel, keyURL string
+	oauth, device                bool
+}
+
+var ogmaProviders = []providerDef{
+	{id: "openai", name: "OpenAI", loginLabel: "ChatGPT", keyURL: "https://platform.openai.com/api-keys", oauth: true, device: true},
+	{id: "anthropic", name: "Anthropic", loginLabel: "Claude", keyURL: "https://console.anthropic.com/settings/keys", oauth: true},
+	{id: "google", name: "Google", loginLabel: "Google", keyURL: "https://aistudio.google.com/apikey", oauth: true},
+	{id: "xai", name: "xAI", loginLabel: "SuperGrok / X", keyURL: "https://console.x.ai/", oauth: true, device: true},
+	{id: "openrouter", name: "OpenRouter", keyURL: "https://openrouter.ai/keys"},
+	{id: "deepseek", name: "DeepSeek", keyURL: "https://platform.deepseek.com/api_keys"},
+}
+
 // providers lists what an account can be added from, sign-ins first.
 func providers() []ProviderRow {
 	var signIn, keys []ProviderRow
-	for _, p := range auth.Providers {
-		if p.ID == "custom" || len(p.Logins) == 0 && p.KeyURL == "" {
-			continue
-		}
-		r := ProviderRow{ID: p.ID, Name: p.Name, Logins: []Option{}, Key: p.KeyURL != "", KeyURL: p.KeyURL}
-		for _, id := range p.Logins {
-			if m := auth.Methods[id]; m != nil {
-				r.Logins = append(r.Logins, Option{ID: id, Name: locales.SignInWith(strings.TrimPrefix(m.Label, "Sign in with "))})
-				if _, ok := m.Flow.(*auth.Codex); ok {
-					r.Device = true
-				}
-			}
+	for _, p := range ogmaProviders {
+		r := ProviderRow{ID: p.id, Name: p.name, Logins: []Option{}, Key: p.keyURL != "", KeyURL: p.keyURL, Device: p.device}
+		if p.oauth {
+			r.Logins = append(r.Logins, Option{ID: "oauth", Name: locales.SignInWith(p.loginLabel)})
 		}
 		if len(r.Logins) > 0 {
 			signIn = append(signIn, r)
@@ -65,8 +70,11 @@ func (s *Store) signInView() *SignInView {
 		return nil
 	}
 	v := &SignInView{Provider: in.Provider, Name: in.Provider, URL: in.URL, Code: in.Code, CodeURL: in.CodeURL, Err: in.Err}
-	if p, ok := auth.Lookup(in.Provider); ok {
-		v.Name = p.Name
+	for _, p := range ogmaProviders {
+		if p.id == in.Provider {
+			v.Name = p.name
+			break
+		}
 	}
 	return v
 }

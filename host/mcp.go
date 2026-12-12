@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/host/mcp"
-	"github.com/shqingda/versta/kernel/skills"
+	"github.com/shqingda/versta/host/skills"
 	"github.com/shqingda/versta/proto"
 )
 

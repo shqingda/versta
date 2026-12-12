@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/shqingda/versta/llm"
+	"github.com/shqingda/versta/proto"
 	"modernc.org/sqlite"
 )
 
@@ -91,7 +91,7 @@ func backfillMessages(ctx context.Context, tx *sql.Tx) error {
 }
 
 func indexMessage(ctx context.Context, tx *sql.Tx, sessionID string, seq int64, data []byte) error {
-	var message llm.Message
+	var message proto.Message
 	if err := json.Unmarshal(data, &message); err != nil {
 		return err
 	}

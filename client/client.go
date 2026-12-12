@@ -29,7 +29,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -66,7 +65,7 @@ type Entry struct {
 	Seq    int64 // event of a stored message; 0 for live rows
 	Role   Role
 	Text   string
-	Images []llm.Image // a user message's
+	Images []proto.Image // a user message's
 	Detail string      // a tool call's arguments, summarized
 	// Steps are the tool calls a running task's sub-agent made, as
 	// "name\tdetail"; only while it runs.
@@ -99,7 +98,7 @@ type Turn struct {
 	Seq        int64 // of its turn.start event, as proto.ChangeTurn.TurnSeq
 	Start, End time.Time
 	Done       bool
-	Usage      llm.Usage
+	Usage      proto.Usage
 }
 
 // Unknown is a mutation whose outcome a disconnect left unknown.
@@ -166,7 +165,7 @@ type Client struct {
 	Approvals []proto.Approval // waiting for the user
 	// Answering holds approvals whose answer is in flight.
 	Answering map[string]bool
-	Usage     llm.Usage // of the current session's turns this connection saw end
+	Usage     proto.Usage // of the current session's turns this connection saw end
 	Turns     []Turn    // of the current session, oldest first
 	// LastInput is the input tokens of the turn's latest request this
 	// connection saw: what of the context the session fills.
@@ -497,7 +496,7 @@ func (c *Client) bind(id string) proto.Command {
 func (c *Client) resetTranscript() {
 	c.Current, c.Entries, c.streaming, c.Turns = nil, nil, nil, nil
 	c.thinking, c.thought, c.LastInput = nil, nil, 0
-	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, llm.Usage{}
+	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, proto.Usage{}
 	c.Suggestion = ""
 	clear(c.Answering)
 	c.buffer, c.overflow = nil, false

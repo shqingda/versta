@@ -1,12 +1,11 @@
-// Command versta is the desktop app: the kernel, the view model and the
-// window in one process. The window's page (web/) renders the view that
-// package view keeps, through the methods of view.Versta and the "view"
+// Command versta is the desktop app: the Ogma kernel adapter, the view model
+// and the window in one process. The window's page (web/) renders the view
+// that package view keeps, through the methods of view.Versta and the "view"
 // event.
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"os"
 	"os/exec"
@@ -17,11 +16,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/shqingda/versta/host/store"
-	"github.com/shqingda/versta/kernel/boot"
-	"github.com/shqingda/versta/llm/auth"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/ogma"
-	"github.com/shqingda/versta/proto"
 	"github.com/shqingda/versta/view"
 )
 
@@ -61,7 +57,7 @@ func main() {
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
 	// app is ready.
 	mygo.App.WhenReady(func() {
-		srv, closeKernel, err := startBackend(ctx, demo)
+		srv, closeKernel, err := startOgma(demo)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -103,48 +99,13 @@ func main() {
 // toolbar buttons and titles sit on, 30 pt from the top (--size-toolbar / 2).
 var trafficLights = &mygo.Point{X: 23, Y: 23}
 
-// startBackend chooses between Ogma (default) and the built-in Go kernel
-// fallback (VERSTA_KERNEL=go or settings.kernel="go", or VERSTA_DEMO).
-func startBackend(ctx context.Context, demo string) (view.Kernel, func(), error) {
-	if useOgma(demo) {
-		return startOgma(demo)
-	}
-	k, err := startKernel(ctx, demo)
-	if err != nil {
-		return nil, nil, err
-	}
-	return k.Server, func() { k.Close() }, nil
-}
-
-func useOgma(demo string) bool {
-	if v := strings.TrimSpace(os.Getenv("VERSTA_KERNEL")); v != "" {
-		return strings.EqualFold(v, "ogma")
-	}
-	if demo != "" {
-		return false
-	}
-	db := boot.DBPath()
-	if _, err := os.Stat(db); err != nil {
-		return true
-	}
-	st, err := store.Open(db)
-	if err != nil {
-		return true
-	}
-	defer st.Close()
-	b, err := st.Setting(context.Background(), "defaults")
-	if err != nil || len(b) == 0 {
-		return true
-	}
-	var set proto.Settings
-	if json.Unmarshal(b, &set) != nil {
-		return true
-	}
-	return !strings.EqualFold(set.Kernel, "go")
+func verstaDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".versta")
 }
 
 func startOgma(demo string) (view.Kernel, func(), error) {
-	dir := auth.Dir
+	dir := verstaDir()
 	if demo != "" {
 		tmp, err := os.MkdirTemp("", "versta-ogma-demo-")
 		if err != nil {
@@ -222,33 +183,6 @@ func appendPathEnv(env []string, dir string) []string {
 	return out
 }
 
-// startKernel starts the kernel in this process. A demo keeps out of
-// ~/.versta and the keychain: a fresh data directory, one scripted account,
-// and sessions seeded in scripts/demo.sh's folders.
-func startKernel(ctx context.Context, demo string) (*boot.Kernel, error) {
-	opts := boot.Options{Creds: &auth.Keychain{}, MCPTokens: boot.KeychainTokens{K: &auth.Keychain{Service: "versta-mcp"}}}
-	if demo != "" {
-		dir, err := os.MkdirTemp("", "versta-demo-")
-		if err != nil {
-			return nil, err
-		}
-		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { os.RemoveAll(dir) })
-		auth.Dir, opts.Creds, opts.Demo = dir, &auth.Memory{}, true
-	}
-	if err := os.MkdirAll(auth.Dir, 0o700); err != nil {
-		return nil, err
-	}
-	opts.DB = boot.DBPath()
-	k, err := boot.Start(ctx, opts)
-	if err != nil {
-		return nil, err
-	}
-	if demo != "" {
-		seed(ctx, k, demo)
-	}
-	return k, nil
-}
-
 func (host) ChooseFolder(ctx context.Context) (string, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:    mygo.CallerWindow(ctx),
@@ -282,22 +216,4 @@ func menu(v *view.Versta) *mygo.Menu {
 		{Role: mygo.RoleViewMenu},
 		{Role: mygo.RoleWindowMenu},
 	})
-}
-
-// seed fills a demo's sidebar from scripts/demo.sh's folder: site gets a
-// finished answer and notes a turn waiting for approval, so the sidebar
-// shows more than one project and state.
-func seed(ctx context.Context, k *boot.Kernel, root string) {
-	if _, err := os.Stat(filepath.Join(root, "calc")); err != nil {
-		return
-	}
-	for _, s := range []struct{ dir, title, text string }{
-		{"site", "讲讲这个仓库", "详细解释一下这个仓库"},
-		{"notes", "跑一遍测试", "跑测试"},
-	} {
-		x, err := k.Sessions.Create(ctx, proto.SessionCreate{Cwd: filepath.Join(root, s.dir), Title: s.title})
-		if err == nil {
-			k.Sessions.Prompt(ctx, proto.Prompt{SessionID: x.ID, Text: s.text}, "")
-		}
-	}
 }
