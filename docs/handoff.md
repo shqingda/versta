@@ -13,13 +13,15 @@
 先读 docs/handoff.md 全文，再读 docs/feature-gaps.md 和 README.md。
 读完用几句话告诉我你理解的现状和第一步，然后直接开始，不用等我确认。
 
-先问我工具栏按钮选哪种形式（docs/toolbar-options.png 的 A/B/C/D），等回答时先做下面的。
 按这个顺序做，每完成一项就跑完整检查并在本地提交：
-1. 「额度用尽时换账号」的开关没有接到 Ogma，接上（_ogma/settings/set 的 fallback）。
-2. 命令面板里搜到的消息，选中后要跳到那一条，现在只打开会话。
-3. 命令面板：中英文都能搜到，并补上更多命令。细节在 feature-gaps.md 的「命令面板」。
-4. 没有账号时，主窗口直接给登录入口。
-5. 真正的终端，再往后按 feature-gaps.md 第一批的顺序。
+1. 工具栏按钮改成 D，统一外轮廓尺寸（handoff.md 第 6 节第 1 项）。
+2. 侧边栏做成「悬浮／贴边」两种，设置和命令面板都能切换（第 2 项）。
+3. 把手写的控件整理成一套自己的 UI 组件（第 3 项）。
+4. 「额度用尽时换账号」的开关没有接到 Ogma，接上（_ogma/settings/set 的 fallback）。
+5. 命令面板里搜到的消息，选中后要跳到那一条，现在只打开会话。
+6. 命令面板：中英文都能搜到，并补上更多命令。细节在 feature-gaps.md 的「命令面板」。
+7. 没有账号时，主窗口直接给登录入口。
+8. 真正的终端，再往后按 feature-gaps.md 第一批的顺序。
 
 必须遵守：
 - 用中文回复，写短，说白话。没验证的事直接说没验证，不编造测试结果。
@@ -68,7 +70,7 @@
 - **动画**：高频操作不加（命令面板包括搜索时、设置页切换、会话切换）。有空间关系的可以有（侧栏收起、浮层弹出、折叠展开）。命令面板和 `/`、`@` 列表不能用系统玻璃，它们边打字边变大小，系统材质每次都会自己渐变。
 - 目标设计稿是 `design/redesign-apple.html`。
 
-**工具栏按钮的形式还没定稿**：用户看了统一后的样子，觉得仍然有点问题，要先比较几种形式再选。对比图是 [toolbar-options.png](toolbar-options.png)：A 现在的样子；B 每个按钮各自独立；C 没有底色；D 按用途分组，改动数单独一个胶囊，图标另一个。推荐 D：左右两组图标形状完全一样，数字不和图标混在一起。**用户选定之前不要自己改。**
+工具栏按钮的新形式已经定了（用 D），见第 6 节第 1 项，**代码还没改**。
 
 **还没统一的**（这次只处理了工具栏，没有逐个排查）：内容区里 `.ib`、`.cbtn`、`.popup`、`.seg` 的圆角和高度各有几种变体，例如 `.popup.box`、`.seg.plain`、`.cbtn.sm`。值得整个界面过一遍，把它们归到少数几个尺寸。
 
@@ -98,7 +100,40 @@ go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Proj
 
 看界面：`bun run dev:web` 后在无头浏览器里打开 `?preview=N`，设置窗口加 `?window=settings`。
 
-## 6. 前三项的入口
+## 6. 前六项的做法
+
+前三项是用户 2026-12-12 刚定的，**都还没写代码**。
+
+### 第 1 项：工具栏按钮
+
+用户的要求：不论是按钮组还是单个按钮，**外轮廓的高度和宽度都要对齐、一致**。形式用对比图 [toolbar-options.png](toolbar-options.png) 的 D；用户说 B 也很有感觉，但先做 D。
+
+- 每个图标按钮都是 36×36 的格子：一个是 36 宽的圆，两个是 72 宽的胶囊。现在组里每格是 40（左右内边距 12 加图标 16），所以和单个的对不齐。改 `base.css` 的 `.gcap > button`：宽 36、内边距 0。
+- 改动数（+12 −4）单独一个胶囊，高 36，宽度随文字，左右内边距 12。在 `App.tsx` 的 `Toolbar` 里把它从 `SessionMenu` 的 `children` 移出来，放到前面，自成一个 `gcap lg`。
+- 检查所有出现的地方：侧边栏顶部、主窗口左右两侧、定时任务、设置窗口的前进后退、扩展页的加号、右侧面板的页签。用 `getBoundingClientRect` 量，高度都是 36，中线都在工具栏正中。
+
+### 第 2 项：侧边栏悬浮／贴边
+
+用户觉得之前悬浮的侧边栏更有感觉，要求两种都保留、可以切换。**默认悬浮。**
+
+- 旧的悬浮样式在 `git show 57b7f68^:web/src/styles/layout.css`，`57b7f68` 还改了 `forms.css`、`motion.css` 和 `tokens.json`（`inset` 8、圆角 `sidebar` 14、模糊 `sidebar` 30）。
+- 用户以前对悬浮版外圈的意见：外圈可以有背景，但要和谐自然、不抢戏，边缘要对齐。窗口背景必须不透明。
+- 设置的接法照抄 `Glass`：`proto.Settings` 加 `Sidebar`（`""` 悬浮，`"flush"` 贴边），再改 `view/settings.go` 的视图、参数和校验，`view/model.go` 和 `view/project.go` 的 `AppView`，`web/src/prefs.ts` 写到 `data-sidebar`，`Settings.tsx` 的 `Look` 里加一个 `Segmented`。然后跑 `go tool mygo generate`。
+- CSS 用变量区分两种（离边距离、圆角、内边距），不要写两份样式。主窗口和设置窗口（`.swin`）都要跟着变，收起动画的位移也要算上离边距离。
+- `index.html` 里 React 启动前的静态框架也要是对的样子，否则打开时会跳一下。
+- 命令面板加「侧边栏改为贴边」「侧边栏改为悬浮」，只显示当前用得上的那一条，用 `when` 判断。
+
+### 第 3 项：自己的 UI 组件
+
+用户希望扩展出一套 UI。现状：**没有用任何第三方组件库**，按钮、菜单、开关、弹窗都是手写的 React 加 CSS，只有图标来自 `lucide-react`。共用组件只有 `Controls.tsx` 里的 `Toggle`、`Select`、`Row`、`Segmented`，其余是各处直接写 class（`.ib` 18 处、`.cbtn` 31 处、`.pop` 12 处、`.pi` 27 处），所以容易走样。
+
+- 建议继续自己写，不引入第三方库：要用系统 Liquid Glass，外观又要跟设计稿走。
+- 第一批组件：`ToolGroup`／`ToolButton`（随第 1 项做）、`Button`、`IconButton`、`Menu`／`MenuItem`、`Popover`、`Sheet`、`Field`。
+- 只提供少数几种尺寸，高度和圆角全部来自 `tokens.json`。逐个替换，每替换一种就对比前后截图。
+- 最好有一页把所有组件的各种状态列在一起（浅色和深色），方便检查是否一致。
+- 菜单和弹窗顺便补上键盘操作和焦点管理。
+
+### 第 4–6 项
 
 1. **换账号**：`proto.Settings.Fallback` 只是个开关；Ogma 的 `fallback` 要的是最多 4 个 `provider/model`（指定账号写 `provider@account/model`），说明在 `../ogma/docs/specs/acp-ogma-extensions.md` 第 154 行附近。需要在 `ogma/server.go` 里按用户的账号算出备选，设置改变和账号增减时都重新发送。实际切换后的通知 `_ogma/session/fallback` 已经接好了。
 2. **消息跳转**：`proto.SearchHit` 有 `Seq`，`view/palette.go` 没有用它，行的 ID 只有会话。长会话只渲染看得见的消息，所以要先加载到那一条再滚动。会话内查找（⌘F）也会用到这套跳转，一起设计。
