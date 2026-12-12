@@ -217,7 +217,7 @@ function Composer({ tall }: { tall: boolean }) {
       setText(rest);
       // Commands that open part of the page.
       if (c.name === "changes") act(Versta.showInspector(true, "session"));
-      else if (c.name === "search" || c.name === "find") act(Versta.showPalette(true));
+      else if (c.name === "search") act(Versta.showPalette(true));
       else if (c.name === "settings" || c.name === "skills") act(Versta.openSettings());
       else if (c.name === "model") act(Versta.showPalette(true));
       return;

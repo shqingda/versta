@@ -12,7 +12,7 @@ import (
 
 // The / commands the page carries out itself, by opening part of the UI:
 // RunCommand does nothing for them.
-var pageCommands = map[string]bool{"changes": true, "find": true, "search": true, "settings": true, "skills": true, "model": true}
+var pageCommands = map[string]bool{"changes": true, "search": true, "settings": true, "skills": true, "model": true}
 
 // commandNeeds is what the kernel must be able to do for a / command.
 var commandNeeds = map[string]proto.Capability{"compact": proto.CanCompact, "fork": proto.CanFork, "btw": proto.CanSideAsk,
@@ -103,6 +103,9 @@ func (s *Store) lastChange() (int64, int) {
 func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 	c := s.c
 	switch name {
+	case "find":
+		s.requestControl("find")
+		return s.findMessages(args, false)
 	case "new":
 		return c.NewSession()
 	case "init":

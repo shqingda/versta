@@ -81,6 +81,7 @@ export function Transcript() {
 
   const currentId = useView((s) => s.current?.id);
   const id = useView((s) => s.current?.jumpId);
+  const query = useView((s) => s.current?.find?.query.trim());
   const request = useView((s) => s.current?.jumpRequest);
   const jump = useMemo(() => {
     const ancestors = new Set<string>();
@@ -140,6 +141,34 @@ export function Transcript() {
       setViewport({ top: el.scrollTop, height: el.clientHeight });
     } else if (stick.current) el.scrollTop = el.scrollHeight;
   });
+
+  useLayoutEffect(() => {
+    const target = scroller.current?.querySelector("[data-jump]");
+    if (!target || !query || !CSS.highlights) return;
+    // Rendered Markdown can split a word across several text nodes.
+    const nodes = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    const ranges = new Highlight();
+    const expression = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+    for (const match of (target.textContent ?? "").matchAll(expression)) {
+      const range = new Range();
+      let start = match.index, end = start + match[0].length;
+      nodes.currentNode = target;
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode;
+        const length = node.textContent?.length ?? 0;
+        if (start >= 0 && start < length) range.setStart(node, start);
+        if (end <= length) {
+          range.setEnd(node, end);
+          ranges.add(range);
+          break;
+        }
+        start -= length;
+        end -= length;
+      }
+    }
+    CSS.highlights.set("session-match", ranges);
+    return () => { CSS.highlights.delete("session-match"); };
+  }, [query, request, id, win.start, win.end]);
 
   const visible = tree.top.slice(win.start, win.end);
 
