@@ -329,6 +329,12 @@ export interface InspectorView {
   /** CanRevert is there being changes of turns to take back. */
   canRevert?: boolean;
   /**
+   * Message is a commit message drafted from the changes; CanDiscard is
+   * there being uncommitted files to take back.
+   */
+  message?: string;
+  canDiscard?: boolean;
+  /**
    * Tab is the tab in front, Tabs all of them; the files, terminal and
    * browser tabs are filled when in front.
    */
@@ -936,10 +942,20 @@ export const Versta = {
    * then pushes the branch.
    */
   commit: bind<[string, boolean], void>("Versta.Commit", (message: string, push: boolean) => [message, push]),
+  /**
+   * CommitAndPR commits everything with message and opens a pull request
+   * titled with it.
+   */
+  commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
+  /**
+   * Discard takes a file of the session's folder (absolute) back to its last
+   * commit, deleting it if the commit lacks it; "" takes every file.
+   */
+  discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
   /**
    * DownloadPath is where a download named name goes: the chosen folder,
    * numbered when a file has that name. The app's download listener asks it.
@@ -1110,7 +1126,8 @@ export const Versta = {
   showAutomations: bind<[boolean], void>("Versta.ShowAutomations", (open: boolean) => [open]),
   /**
    * ShowInspector opens the inspector beside the session on scope
-   * ("session" or "uncommitted"), or shuts it.
+   * ("session" or "uncommitted"; "" for uncommitted in a git folder, else
+   * session), or shuts it.
    */
   showInspector: bind<[boolean, string], void>("Versta.ShowInspector", (open: boolean, scope: string) => [open, scope]),
   /**

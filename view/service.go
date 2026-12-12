@@ -280,7 +280,8 @@ func (v *Versta) ShowArchived(show bool) error {
 }
 
 // ShowInspector opens the inspector beside the session on scope
-// ("session" or "uncommitted"), or shuts it.
+// ("session" or "uncommitted"; "" for uncommitted in a git folder, else
+// session), or shuts it.
 func (v *Versta) ShowInspector(open bool, scope string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.showInspector(open, scope) })
 }
@@ -694,4 +695,36 @@ func (v *Versta) DropFolder(paths []string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// Discard takes a file of the session's folder (absolute) back to its last
+// commit, deleting it if the commit lacks it; "" takes every file.
+func (v *Versta) Discard(path string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoRequest
+		}
+		var paths []string
+		if path != "" {
+			paths = []string{path}
+		}
+		return v.s.c.Discard(paths)
+	})
+}
+
+// CommitAndPR commits everything with message and opens a pull request
+// titled with it.
+func (v *Versta) CommitAndPR(message string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		message = strings.TrimSpace(message)
+		if message == "" {
+			return nil, errorString(locales.CommitMessageRequired())
+		}
+		cmds, err := v.s.c.Commit(message)
+		if err != nil {
+			return cmds, err
+		}
+		more, err := v.s.c.CreatePR(message, "")
+		return append(cmds, more...), err
+	})
 }

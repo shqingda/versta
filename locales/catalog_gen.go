@@ -9742,6 +9742,90 @@ func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
 }
 
+// DiscardFailed says "无法撤销改动：{error}"
+// in the language the app shows.
+func DiscardFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).DiscardFailed(error) })
+}
+
+// DiscardFailed says "无法撤销改动：{error}"
+// in the language of msgs.
+func (msgs Messages) DiscardFailed(error string) string {
+	return Catalog.Format(msgs.locale, "discardFailed", map[string]any{"error": error})
+}
+
+// MessageDrafted says "提交说明已根据改动生成，可以直接改"
+// in the language the app shows.
+func MessageDrafted() string {
+	return i18n.Say(func(l string) string { return In(l).MessageDrafted() })
+}
+
+// MessageDrafted says "提交说明已根据改动生成，可以直接改"
+// in the language of msgs.
+func (msgs Messages) MessageDrafted() string {
+	return Catalog.Format(msgs.locale, "messageDrafted", nil)
+}
+
+// CreatePR says "创建 PR"
+// in the language the app shows.
+func CreatePR() string {
+	return i18n.Say(func(l string) string { return In(l).CreatePR() })
+}
+
+// CreatePR says "创建 PR"
+// in the language of msgs.
+func (msgs Messages) CreatePR() string {
+	return Catalog.Format(msgs.locale, "createPR", nil)
+}
+
+// DiscardAllTitle says "撤销所有未提交的改动？"
+// in the language the app shows.
+func DiscardAllTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DiscardAllTitle() })
+}
+
+// DiscardAllTitle says "撤销所有未提交的改动？"
+// in the language of msgs.
+func (msgs Messages) DiscardAllTitle() string {
+	return Catalog.Format(msgs.locale, "discardAllTitle", nil)
+}
+
+// DiscardFileTitle says "撤销 {name} 的改动？"
+// in the language the app shows.
+func DiscardFileTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).DiscardFileTitle(name) })
+}
+
+// DiscardFileTitle says "撤销 {name} 的改动？"
+// in the language of msgs.
+func (msgs Messages) DiscardFileTitle(name string) string {
+	return Catalog.Format(msgs.locale, "discardFileTitle", map[string]any{"name": name})
+}
+
+// DiscardBody says "文件会回到上次提交时的样子，新建的文件会被删除。此操作无法撤销。"
+// in the language the app shows.
+func DiscardBody() string {
+	return i18n.Say(func(l string) string { return In(l).DiscardBody() })
+}
+
+// DiscardBody says "文件会回到上次提交时的样子，新建的文件会被删除。此操作无法撤销。"
+// in the language of msgs.
+func (msgs Messages) DiscardBody() string {
+	return Catalog.Format(msgs.locale, "discardBody", nil)
+}
+
+// DiscardIt says "撤销改动"
+// in the language the app shows.
+func DiscardIt() string {
+	return i18n.Say(func(l string) string { return In(l).DiscardIt() })
+}
+
+// DiscardIt says "撤销改动"
+// in the language of msgs.
+func (msgs Messages) DiscardIt() string {
+	return Catalog.Format(msgs.locale, "discardIt", nil)
+}
+
 // SwitchPermissionModeMenu says "切换权限模式…"
 // in the language the app shows.
 func SwitchPermissionModeMenu() string {

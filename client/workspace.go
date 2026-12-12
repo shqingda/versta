@@ -23,6 +23,10 @@ type Workspace struct {
 	BaseDiffs map[string]proto.ChangeDiff
 	Read      int // readings so far, to tell a new one
 	req       string
+	// Message is a commit message drafted for the files not committed;
+	// MessageRead is the reading it was asked for at.
+	Message     string
+	MessageRead int
 }
 
 // ReadWorkspace reads the current session's folder again; only the
@@ -76,6 +80,29 @@ func (c *Client) CreatePR(title, body string) ([]proto.Command, error) {
 		c.Workspace.Pushing = true
 	}
 	return cmds, err
+}
+
+// Discard takes files of the current folder back to HEAD, by absolute
+// path; none means every file not committed.
+func (c *Client) Discard(paths []string) ([]proto.Command, error) {
+	return c.workspaceAction(proto.MethodDiscard, proto.Discard{Cwd: c.Current.Cwd, Paths: paths}, locales.DiscardFailed)
+}
+
+// DraftCommitMessage asks the model for a commit message for what the
+// folder has not committed, into Workspace.Message.
+func (c *Client) DraftCommitMessage() ([]proto.Command, error) {
+	if !c.CanAct() {
+		return nil, ErrNotReady
+	}
+	session, read := c.Current.ID, c.Workspace.Read
+	c.Workspace.MessageRead = read
+	return []proto.Command{c.read(proto.MethodCommitMessage, proto.CommitMessageQuery{SessionID: session, Cwd: c.Current.Cwd}, func(r json.RawMessage) []proto.Command {
+		var m proto.CommitMessage
+		if json.Unmarshal(r, &m) == nil && c.Current != nil && c.Current.ID == session && c.Workspace.Read == read {
+			c.Workspace.Message = m.Message
+		}
+		return nil
+	})}, nil
 }
 
 // Checkout switches the current folder's checked-out branch.

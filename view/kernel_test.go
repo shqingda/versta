@@ -923,3 +923,58 @@ func TestDropFolder(t *testing.T) {
 		t.Error("dropped on a project")
 	}
 }
+
+// In a git folder the inspector opens on what is not committed, with a
+// drafted commit message; files go back to the commit one by one or all.
+func TestUncommitted(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-q", "-m", "init")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("two\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("new\n"), 0o644)
+
+	h := start(t, dir, &llm.Script{Turns: []llm.Turn{{Text: "Count to two"}}})
+	h.until("the branch", func(v View) bool { return v.Current != nil && strings.Contains(v.Current.Subtitle, "main") })
+	if err := h.v.ShowInspector(true, ""); err != nil {
+		t.Fatal(err)
+	}
+	v := h.until("the files and a message", func(v View) bool {
+		return v.Inspector != nil && len(v.Changes) == 2 && v.Inspector.Message != ""
+	})
+	if i := v.Inspector; i.Scope != ScopeUncommitted || i.Message != "Count to two" || !i.CanDiscard {
+		t.Fatalf("inspector %+v", i)
+	}
+	writeView(t, "inspector-commit", v)
+
+	// The new file goes; then the changed one is as committed.
+	if err := h.v.Discard(filepath.Join(dir, "b.txt")); err != nil {
+		t.Fatal(err)
+	}
+	h.until("one file", func(v View) bool { return len(v.Changes) == 1 })
+	if _, err := os.Stat(filepath.Join(dir, "b.txt")); !os.IsNotExist(err) {
+		t.Errorf("b.txt is still there: %v", err)
+	}
+	if err := h.v.Discard(""); err != nil {
+		t.Fatal(err)
+	}
+	h.until("no files", func(v View) bool { return v.Inspector != nil && len(v.Changes) == 0 && !v.Inspector.Loading })
+	if b, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(b) != "one\n" {
+		t.Errorf("a.txt is %q", b)
+	}
+	if err := h.v.Discard("/etc/hosts"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("refused", func(v View) bool {
+		return slicesHas(v.Items, func(it Item) bool { return strings.Contains(it.Text, "outside the folder") })
+	})
+}

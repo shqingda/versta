@@ -120,6 +120,7 @@ func (f *fallback) Stream(ctx context.Context, req llm.Request) iter.Seq2[llm.Ev
 
 const titlePrompt = "Write a title for a conversation that starts with the message below: at most eight words, in the message's language, no quotes or full stop. Reply with the title only.\n\n"
 const retitlePrompt = "Write a concise title for the conversation below: at most eight words, in the user's language, no quotes or trailing period. Reply with the title only.\n\n"
+const commitPrompt = "Write a git commit message for the changes below: one line, at most 72 characters, imperative mood, in the language of the conversation's user if you can tell, else English; no quotes, no trailing period. Reply with the message only.\n\n"
 const suggestPrompt = "Suggest the next short follow-up prompt the user is most likely to send next in this coding session: at most 12 words, in the user's language, no quotes, no bullet or prefix. Reply with the prompt text only, or NONE if nothing obvious.\n\n"
 
 func (m *Manager) lightOrSession(ctx context.Context, x store.Session, allowScript bool) (llm.Provider, string, string, bool) {
@@ -317,4 +318,35 @@ func conversationSnippet(msgs []llm.Message, head, tail, maxChars int) string {
 		out = string(r[:maxChars])
 	}
 	return out
+}
+
+// CommitMessage drafts a one-line commit message for changes, with the
+// light model or the session's.
+func (m *Manager) CommitMessage(ctx context.Context, sessionID, changes string) (string, error) {
+	x, err := m.Store.GetSession(ctx, sessionID)
+	if err != nil {
+		return "", err
+	}
+	p, model, effort, ok := m.lightOrSession(ctx, x, true)
+	if !ok {
+		return "", errors.New("no model available to write a commit message")
+	}
+	reply, err := llm.Collect(p.Stream(ctx, llm.Request{
+		Model:     model,
+		Effort:    effort,
+		MaxTokens: 96,
+		Messages:  []llm.Message{llm.Text(llm.User, commitPrompt+changes)},
+	}), nil)
+	if err != nil {
+		return "", err
+	}
+	msg := strings.TrimSpace(reply.Message.PlainText())
+	if i := strings.IndexByte(msg, '\n'); i >= 0 {
+		msg = strings.TrimSpace(msg[:i])
+	}
+	msg = strings.TrimSuffix(strings.Trim(msg, "\"'`"), ".")
+	if msg == "" {
+		return "", errors.New("empty commit message returned")
+	}
+	return msg, nil
 }

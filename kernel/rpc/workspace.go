@@ -392,3 +392,78 @@ func checkout(ctx context.Context, p proto.Checkout) (proto.Workspace, error) {
 	}
 	return workspace(ctx, p.Cwd)
 }
+
+// discard takes the files back to HEAD: tracked ones are restored, ones
+// HEAD lacks are deleted. With no paths it takes every file not committed.
+func discard(ctx context.Context, p proto.Discard) (proto.Workspace, error) {
+	if !filepath.IsAbs(p.Cwd) {
+		return proto.Workspace{}, proto.Errorf("bad_request", "cwd must be absolute")
+	}
+	paths := p.Paths
+	if len(paths) == 0 {
+		w, err := workspace(ctx, p.Cwd)
+		if err != nil {
+			return proto.Workspace{}, err
+		}
+		for _, f := range w.Files {
+			paths = append(paths, f.Path)
+		}
+	}
+	run, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	root := p.Cwd
+	if top, err := git(run, p.Cwd, "rev-parse", "--show-toplevel"); err == nil && top != "" {
+		root = top
+	}
+	for _, path := range paths {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(p.Cwd, path)
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			if r, e := filepath.Rel(realPath(root), realPath(path)); e == nil && !strings.HasPrefix(r, "..") {
+				rel = r
+			} else {
+				return proto.Workspace{}, proto.Errorf("bad_request", "%s is outside the folder", path)
+			}
+		}
+		if _, err := git(run, root, "cat-file", "-e", "HEAD:"+filepath.ToSlash(rel)); err == nil {
+			if out, err := git(run, root, "restore", "--source=HEAD", "--staged", "--worktree", "--", rel); err != nil {
+				return proto.Workspace{}, proto.Errorf("internal", "git restore: %s", out)
+			}
+			continue
+		}
+		git(run, root, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel)
+		if err := os.Remove(filepath.Join(root, rel)); err != nil && !os.IsNotExist(err) {
+			return proto.Workspace{}, err
+		}
+	}
+	return workspace(ctx, p.Cwd)
+}
+
+// realPath is path with its links followed, as far as it exists.
+func realPath(path string) string {
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		return r
+	}
+	if r, err := filepath.EvalSymlinks(filepath.Dir(path)); err == nil {
+		return filepath.Join(r, filepath.Base(path))
+	}
+	return path
+}
+
+// uncommitted is what the folder has not committed, for a model to sum up:
+// the stat, the new files, and the diff, cut at limit bytes.
+func uncommitted(ctx context.Context, cwd string, limit int) string {
+	var b strings.Builder
+	b.WriteString(gitOut(ctx, cwd, "diff", "HEAD", "--stat"))
+	if untracked := gitOut(ctx, cwd, "ls-files", "--others", "--exclude-standard"); untracked != "" {
+		b.WriteString("\nNew files:\n" + untracked)
+	}
+	diff := gitOut(ctx, cwd, "diff", "HEAD")
+	if len(diff) > limit {
+		diff = diff[:limit] + "\n…"
+	}
+	b.WriteString("\n" + diff)
+	return b.String()
+}

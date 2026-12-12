@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/shqingda/versta/kernel/preview"
@@ -394,6 +396,31 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 			return nil, err
 		}
 		return createPR(ctx, p)
+	}
+	if cmd.Method == proto.MethodDiscard {
+		p, err := params[proto.Discard](cmd)
+		if err != nil {
+			return nil, err
+		}
+		return discard(ctx, p)
+	}
+	if cmd.Method == proto.MethodCommitMessage {
+		p, err := params[proto.CommitMessageQuery](cmd)
+		if err != nil {
+			return nil, err
+		}
+		if !filepath.IsAbs(p.Cwd) {
+			return nil, proto.Errorf("bad_request", "cwd must be absolute")
+		}
+		changes := uncommitted(ctx, p.Cwd, 8000)
+		if strings.TrimSpace(changes) == "" {
+			return nil, proto.Errorf("bad_request", "nothing to commit")
+		}
+		msg, err := s.Sessions.CommitMessage(ctx, p.SessionID, changes)
+		if err != nil {
+			return nil, err
+		}
+		return proto.CommitMessage{Message: msg}, nil
 	}
 	if cmd.Method == proto.MethodCheckout {
 		p, err := params[proto.Checkout](cmd)

@@ -562,10 +562,34 @@ const (
 	MethodPush      = "workspace.push"     // WorkspaceQuery → Workspace
 	MethodCreatePR  = "workspace.pr"       // CreatePR → Workspace
 	MethodCheckout  = "workspace.checkout" // Checkout → Workspace
+	// MethodDiscard takes the folder's files back to HEAD: Discard →
+	// Workspace. Files HEAD lacks are deleted.
+	MethodDiscard = "workspace.discard"
+	// MethodCommitMessage drafts a commit message for what the folder has
+	// not committed: CommitMessageQuery → CommitMessage.
+	MethodCommitMessage = "workspace.message"
 	// MethodWorkspaceDiff reads a file as HEAD has it and as it is now:
 	// WorkspaceQuery with Path → ChangeDiff.
 	MethodWorkspaceDiff = "workspace.diff"
 )
+
+// Discard names the files to take back to HEAD, by absolute path; none
+// means every file not committed.
+type Discard struct {
+	Cwd   string   `json:"cwd"`
+	Paths []string `json:"paths,omitempty"`
+}
+
+// CommitMessageQuery asks for a commit message for Cwd, written by the
+// session's model (or the light one).
+type CommitMessageQuery struct {
+	SessionID string `json:"sessionId"`
+	Cwd       string `json:"cwd"`
+}
+
+type CommitMessage struct {
+	Message string `json:"message"`
+}
 
 type Checkout struct {
 	Cwd    string `json:"cwd"`

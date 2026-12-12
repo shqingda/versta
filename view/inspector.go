@@ -40,6 +40,10 @@ type InspectorView struct {
 	Pushing    bool `json:"pushing,omitempty"`
 	// CanRevert is there being changes of turns to take back.
 	CanRevert bool `json:"canRevert,omitempty"`
+	// Message is a commit message drafted from the changes; CanDiscard is
+	// there being uncommitted files to take back.
+	Message    string `json:"message,omitempty"`
+	CanDiscard bool   `json:"canDiscard,omitempty"`
 
 	// Tab is the tab in front, Tabs all of them; the files, terminal and
 	// browser tabs are filled when in front.
@@ -117,6 +121,10 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 			files = append(files, cf)
 		}
 		v.CanCommit = len(files) > 0 && !c.Busy
+		v.CanDiscard = v.CanCommit && !c.Workspace.Committing
+		if len(files) > 0 && c.Workspace.MessageRead == c.Workspace.Read {
+			v.Message = c.Workspace.Message
+		}
 		v.CanPush = c.Workspace.Ahead > 0
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing
 	} else {
@@ -178,6 +186,10 @@ func (s *Store) follow() []proto.Command {
 		add(read())
 	}
 	if s.insp.scope == ScopeUncommitted {
+		// A commit message for what is there, once per reading.
+		if len(c.Workspace.Files) > 0 && c.Workspace.MessageRead != c.Workspace.Read && !c.Busy {
+			add(c.DraftCommitMessage())
+		}
 		for _, f := range c.Workspace.Files {
 			if _, ok := c.Workspace.Diffs[f.Path]; !ok && c.Workspace.Diffs != nil {
 				path := f.Path
@@ -205,6 +217,14 @@ func (s *Store) follow() []proto.Command {
 
 // showInspector opens the inspector on scope, or shuts it.
 func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) {
+	if scope == "" {
+		// What the folder has not committed, as the design opens on, when
+		// the folder is in git.
+		scope = ScopeSession
+		if s.c.Workspace.Branch != "" {
+			scope = ScopeUncommitted
+		}
+	}
 	if !slices.Contains([]string{ScopeSession, ScopeUncommitted}, scope) {
 		scope = ScopeSession
 	}
@@ -256,7 +276,7 @@ func (s *Store) showTab(tab string) ([]proto.Command, error) {
 	}
 	s.insp.tab, s.insp.files = tab, nil
 	if !s.insp.open {
-		return s.showInspector(true, or(s.insp.scope, ScopeSession))
+		return s.showInspector(true, s.insp.scope)
 	}
 	return nil, nil
 }

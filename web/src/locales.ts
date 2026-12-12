@@ -3240,6 +3240,34 @@ export interface Messages {
    */
   filesWithChanges(count: number): string;
   /**
+   * `无法撤销改动：{error}`
+   */
+  discardFailed(error: string): string;
+  /**
+   * `提交说明已根据改动生成，可以直接改`
+   */
+  messageDrafted(): string;
+  /**
+   * `创建 PR`
+   */
+  createPR(): string;
+  /**
+   * `撤销所有未提交的改动？`
+   */
+  discardAllTitle(): string;
+  /**
+   * `撤销 {name} 的改动？`
+   */
+  discardFileTitle(name: string): string;
+  /**
+   * `文件会回到上次提交时的样子，新建的文件会被删除。此操作无法撤销。`
+   */
+  discardBody(): string;
+  /**
+   * `撤销改动`
+   */
+  discardIt(): string;
+  /**
    * `切换权限模式…`
    */
   switchPermissionModeMenu(): string;
@@ -4434,6 +4462,13 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "discardFailed": ["error"],
+    "messageDrafted": [],
+    "createPR": [],
+    "discardAllTitle": [],
+    "discardFileTitle": ["name"],
+    "discardBody": [],
+    "discardIt": [],
     "switchPermissionModeMenu": [],
     "palettePickMode": [],
     "returnKeySetting": [],
@@ -5340,6 +5375,13 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "discardFailed": "无法撤销改动：{error}",
+      "messageDrafted": "提交说明已根据改动生成，可以直接改",
+      "createPR": "创建 PR",
+      "discardAllTitle": "撤销所有未提交的改动？",
+      "discardFileTitle": "撤销 {name} 的改动？",
+      "discardBody": "文件会回到上次提交时的样子，新建的文件会被删除。此操作无法撤销。",
+      "discardIt": "撤销改动",
       "switchPermissionModeMenu": "切换权限模式…",
       "palettePickMode": "选择权限模式",
       "returnKeySetting": "回车键",
@@ -6245,6 +6287,13 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "discardFailed": "Couldn’t discard the changes: {error}",
+      "messageDrafted": "Drafted from the changes; edit it as you like",
+      "createPR": "Create Pull Request",
+      "discardAllTitle": "Discard All Uncommitted Changes?",
+      "discardFileTitle": "Discard the Changes to {name}?",
+      "discardBody": "Files go back to how the last commit has them, and new files are deleted. You can’t undo this action.",
+      "discardIt": "Discard",
       "switchPermissionModeMenu": "Change Permission Mode…",
       "palettePickMode": "Choose a permission mode",
       "returnKeySetting": "Return Key",

@@ -13,7 +13,7 @@
   "accent": "violet"
  },
  "current": {
-  "id": "f8e64791e29c90a931b41f9b",
+  "id": "61a06bbb77f33b727ca6d5a7",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -63,7 +63,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "f8e64791e29c90a931b41f9b",
+  "draftFor": "61a06bbb77f33b727ca6d5a7",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -122,7 +122,7 @@
  },
  "sessions": [
   {
-   "id": "f8e64791e29c90a931b41f9b",
+   "id": "61a06bbb77f33b727ca6d5a7",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "8889248219abdbf5639e5980",
+  "id": "5a473f0bc9c16354fea2ec4e",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -48,7 +48,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "8889248219abdbf5639e5980",
+  "draftFor": "5a473f0bc9c16354fea2ec4e",
   "placeholder": "继续追问",
   "canSend": true,
   "busy": false,
@@ -117,7 +117,7 @@
  },
  "sessions": [
   {
-   "id": "8889248219abdbf5639e5980",
+   "id": "5a473f0bc9c16354fea2ec4e",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

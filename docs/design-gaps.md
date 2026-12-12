@@ -139,9 +139,12 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       browser tabs, which 清除 in the Browser pane forgets), the page in an
       iframe. The agent's browser tool still has no driver, and sites that
       forbid framing show nothing.
-- [ ] The design opens on "未提交的改动" with a commit message box above
-      全部撤销; the app opens on the session's changes, and the box shows only
-      when the scope is uncommitted.
+- [x] In a git folder the inspector opens on "未提交的改动" (the turn's
+      "审查改动 ›" still opens the session's). The commit box comes first,
+      filled with a message the light model (or the session's) drafts from
+      the diff ("提交说明已根据改动生成，可以直接改"); 全部撤销 and each
+      file's 撤销 take files back to HEAD after a confirm sheet (the kernel's
+      new workspace.discard; new files are deleted); 提交 ▾ adds 创建 PR.
 
 ## Where this stands (2026-12-12)
 
@@ -156,4 +159,3 @@ window. Still open, with what each needs:
 - MCP 登录 / 重试: a kernel call that signs in to or reconnects a server;
 - the window's back/forward arrows and "已是最新": a history of pages and
   the updater's state in the view;
-- the inspector opening on "未提交的改动" with the commit box first.

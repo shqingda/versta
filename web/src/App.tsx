@@ -41,7 +41,7 @@ export function App() {
       if (e.metaKey && e.altKey && e.code === "KeyI") {
         e.preventDefault();
         const insp = getState()?.inspector;
-        act(Versta.showInspector(!insp, insp?.scope ?? "session"));
+        act(Versta.showInspector(!insp, insp?.scope ?? ""));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -198,7 +198,7 @@ function Toolbar({ sidebar, onToggle, title }: { sidebar: boolean; onToggle: () 
           <button
             className={inspector ? "on" : ""}
             title={t.toggleInspector() + " ⌥⌘I"}
-            onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? "session"))}
+            onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
           >
             <PanelRight />
           </button>

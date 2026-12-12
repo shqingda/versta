@@ -108,8 +108,10 @@ function Changes() {
 
 function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope: string }) {
   const [open, setOpen] = useState(true);
+  const [confirm, setConfirm] = useState(false);
   return (
     <div className={`fileblk ${file.reverted ? "reverted" : ""}`}>
+      <Discard open={confirm} path={file.abs} onClose={() => setConfirm(false)} />
       <div className="fh">
         <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} onClick={() => setOpen(!open)} aria-expanded={open}>
           <ChevronDown />
@@ -119,6 +121,11 @@ function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope
         </span>
         <span className="add">+{file.added}</span>
         <span className="del">−{file.removed}</span>
+        {scope === "uncommitted" && (
+          <button className="ib" title={t.revertFile()} onClick={() => setConfirm(true)}>
+            <RotateCcw />
+          </button>
+        )}
         {scope === "session" && file.turnSeq ? (
           <button
             className="ib"
@@ -215,9 +222,16 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
 function Footer() {
   const insp = useView((s) => s.inspector);
   const [message, setMessage] = useState("");
+  // The drafted message fills the box until the user writes their own.
+  const [own, setOwn] = useState(false);
   const [more, setMore] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const menu = usePresence(more ? true : null);
   useDismiss(more, () => setMore(false));
+  const draft = insp?.message ?? "";
+  useEffect(() => {
+    if (!own) setMessage(draft);
+  }, [draft, own]);
   if (!insp) return null;
   if (insp.scope === "session") {
     return (
@@ -231,14 +245,32 @@ function Footer() {
       </div>
     );
   }
-  const commit = (push: boolean) => {
-    setMore(false);
-    act(Versta.commit(message, push).then(() => setMessage("")));
+  const done = () => {
+    setMessage("");
+    setOwn(false);
   };
+  const commit = (then: "" | "push" | "pr") => {
+    setMore(false);
+    act((then === "pr" ? Versta.commitAndPR(message) : Versta.commit(message, then === "push")).then(done));
+  };
+  const drafted = !own && !!draft && message === draft;
   return (
     <div className="pfoot">
-      <textarea className="msg" placeholder={t.commitMessage()} value={message} onChange={(e) => setMessage(e.target.value)} />
+      <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
+      <textarea
+        className="msg"
+        placeholder={t.commitMessage()}
+        value={message}
+        onChange={(e) => {
+          setMessage(e.target.value);
+          setOwn(true);
+        }}
+      />
+      {drafted && <div className="mnote l3">{t.messageDrafted()}</div>}
       <div className="btns">
+        <button className="cbtn sm" disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
+          {t.undoAll()}
+        </button>
         {insp.branch && <span className="l2 ell" style={{ fontSize: 12 }}>{insp.branch}</span>}
         <span className="grow" />
         {insp.canPush && (
@@ -247,7 +279,7 @@ function Footer() {
           </button>
         )}
         <span className="split">
-          <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit(false)}>
+          <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit("")}>
             {insp.committing ? <span className="spin" /> : t.commit()}
           </button>
           <button disabled={!insp.canCommit || insp.committing} onClick={() => setMore(!more)} aria-expanded={more}>
@@ -256,13 +288,46 @@ function Footer() {
         </span>
         {menu.shown && (
           <div className="pop lg menu m-pop" style={{ right: 12, bottom: 50, transformOrigin: "100% 100%" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
-            <button className="pi" disabled={!message.trim()} onClick={() => commit(true)}>
+            <button className="pi" disabled={!message.trim()} onClick={() => commit("push")}>
               {t.commitAndPush()}
+            </button>
+            <button className="pi" disabled={!message.trim()} onClick={() => commit("pr")}>
+              {t.createPR()}
             </button>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** Discard asks before taking uncommitted changes back: one file, or all with "". */
+function Discard({ open, path, onClose }: { open: boolean; path: string; onClose: () => void }) {
+  const sheet = usePresence(open ? true : null);
+  if (!sheet.shown) return null;
+  const title = path ? t.discardFileTitle(path.split("/").pop() ?? path) : t.discardAllTitle();
+  return (
+    <>
+      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
+      <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={title}>
+        <h3>{title}</h3>
+        <p>{t.discardBody()}</p>
+        <div className="sbtns">
+          <button className="cbtn" autoFocus onClick={onClose}>
+            {t.cancel()}
+          </button>
+          <button
+            className="cbtn danger"
+            onClick={() => {
+              onClose();
+              act(Versta.discard(path));
+            }}
+          >
+            {t.discardIt()}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
