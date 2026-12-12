@@ -86,6 +86,30 @@ Ogma 的压缩、分叉和回退都返回**新的** `sessionId`，Versta 则是�
 
 “归属”一栏：**Ogma** 表示由 Ogma 执行；**Versta** 表示留在 `host/`；**两边** 表示需要配合。
 
+### 2.0 工具
+
+两边内置工具逐个核对的结果。Versta 取自 `kernel/tools/tools.go` 的 `Default()`，加上 `skill`、`computer` 和 MCP；Ogma 取自所有 `registerTool` 和 `runtime.tools.register`。
+
+| Versta | Ogma | 差别 |
+| --- | --- | --- |
+| `read_file`、`write_file`、`git_status`、`git_diff` | 同名 | 参数基本相同 |
+| `edit_file` | `edit_file` | 参数名不同；一次可带多处修改 |
+| `list_dir` | `list_files` | Ogma 按 glob 列文件，不是列一个目录 |
+| `search` | `search` | Ogma 没有忽略大小写的参数，要写进 pattern |
+| `shell` | `shell` | Ogma 另有后台终端 `terminal_start`、`read`、`send`、`stop` |
+| `web_fetch` | 同名 | |
+| `web_search` | 同名 | 原来没有，见 A6 |
+| `diagnostics`、`lsp` | `lsp` | 诊断是 `lsp` 的一个操作。Ogma 只用明确配置过的语言服务器，Versta 会自己找，见 B8 |
+| `task`、`run_tasks` | `subagent`、`task_graph` | 参数名不同 |
+| `ask_user` | 同名 | Ogma 一次可问 1–3 个问题 |
+| `update_plan` | `submit_plan`、`update_plan_step` | Ogma 的只用于 Plan 模式里批准过的计划。平时没有任务清单，见 B9 |
+| `skill` | 没有单独的工具 | Ogma 让模型用 `read_file` 读 `SKILL.md`，功能相同，界面上显示为读文件 |
+| `browser`（App 里的预览窗口） | `browser`（Playwright 的独立浏览器） | 同名但不是同一个东西，见 C 组 |
+| `memory`、`computer` | 没有 | 见 C 组 |
+| `mcp__服务器__工具` | `mcp<序号>_服务器_工具` | 显示时换算 |
+
+只有 Ogma 有的：`codemode`、`index_codebase`、`semantic_search`、`tool_search`、`mcp_connect`、`schedule_task`、`list_jobs`。最后两个和 Versta 的定时任务重复，阶段 4 决定是否关掉。
+
 ### 2.1 命令
 
 | Versta 的调用 | ACP v2 / `_ogma/*` | 归属 | 备注 |
@@ -159,6 +183,9 @@ Ogma 的压缩、分叉和回退都返回**新的** `sessionId`，Versta 则是�
 | A3 | 会话级权限模式 | 实测：改会话 A 的模式，同目录的会话 B 也跟着变；目录里有会话在运行时，修改被拒绝。模式还会写进 `permissions.json` | **Ogma**：模式按会话生效，运行中可以改。Versta 不能靠“全用 ask 再自动回答”模拟，因为 `auto` 和 `full` 还影响沙箱 |
 | A4 | 审批带回的信息 | 拒绝理由和改过的命令传不回去，Ogma 只得到是或否 | **Ogma**：在权限回答的 `_meta` 里接受 `reason` 和 `command` |
 | A5 | 崩溃后会话被锁 | 实测：运行中 `kill -9` 后，新进程能立即 resume 和回放，但发消息一直报 “Session is running elsewhere”，约 31 秒后才成功（租约 30 秒） | **Ogma**：租约记录进程号，原进程已不在就立即接管。没补之前 Versta 显示“正在恢复”并重试 |
+| A6 | 网页搜索（`web_search`） | Go 内核有（`kernel/tools/web.go`），Ogma `87922b7` 没有 | **Ogma** 补，用 DuckDuckGo，每次搜索都请求审批。用户已确认 |
+
+A1–A6 已在 Ogma 的工作区里写完，还没有提交。Versta 的阶段 2 直接对着它的 `dist` 开发。
 
 **B 组：先用替代办法，之后再补**
 
@@ -171,6 +198,8 @@ Ogma 的压缩、分叉和回退都返回**新的** `sessionId`，Versta 则是�
 | B5 | 重试事件；输入、输出、缓存 token 的明细 | 重试时只显示“运行中”；费用直接用 Ogma 给的数 | **Ogma**：在 `usage_update` 的 `_meta` 里给明细，加重试通知 |
 | B6 | 额度显示 | 额度接口要 OAuth 令牌，而令牌由 Ogma 保管。两边各存一份会在刷新时互相作废 | **Ogma**：`_ogma/accounts/quota`。这与 `versta-gap.md` 的“留在 Versta”不同，需要改那条决定 |
 | B7 | Plan / Build 主 agent | Ogma 运行时有 `setPlanning`，ACP 没有；先隐藏 | **Ogma**：加一个配置项 |
+| B8 | 自动找语言服务器 | 没配置就没有 `lsp`。Versta 可以把找到的写进 Ogma 的配置 | **Versta**，阶段 4 |
+| B9 | 平时的任务清单（`update_plan`） | 不显示清单 | **Ogma**：加一个不依赖 Plan 模式的清单工具 |
 
 **C 组：Ogma 没有，需要决定要不要**
 
@@ -178,7 +207,7 @@ Ogma 的压缩、分叉和回退都返回**新的** `sessionId`，Versta 则是�
 | --- | --- |
 | GitHub Copilot 登录 | 见问题 6 |
 | 总结某条提示之前的对话（`summarize_before`） | 去掉入口，用压缩代替 |
-| 电脑操作（computer use）、`preview` 和 `memory` 工具 | 不随第一版提供。以后可由 Versta 作为 MCP 服务器提供 |
+| 电脑操作（`computer`）、预览窗口（Versta 的 `browser`）和 `memory` 工具 | 不随第一版提供。以后可由 Versta 作为 MCP 服务器提供 |
 | 改文件后自动运行格式化 | 用 Ogma 的 `tool.after` hook |
 
 **acp-go 要补的**：只有打 tag。`v0.1.0` 已经写进 CHANGELOG，但还没有 tag。它没有自动重启，这件事放在 Versta 里做更合适。
@@ -303,9 +332,14 @@ Ogma 的压缩、分叉和回退都返回**新的** `sessionId`，Versta 则是�
 
 ## 7. 需要用户决定的问题
 
-| # | 问题 | 建议 |
+- **第 1 题用户已决定**：接受自带 Node，安装包体积不是问题，Playwright 也不用为省体积去掉。
+- **网页搜索用户已决定**：由 Ogma 补（A6）。
+- **第 2–9 题按建议执行，用户未单独确认。**
+- 用户另外要求整个应用降低体积、启动时间和内存。Ogma 进程在窗口显示之后才在后台启动。
+
+| # | 问题 | 建议（第 1 题为用户的决定） |
 | --- | --- | --- |
-| 1 | App 从 32 MB 变成约 266 MB，是否接受自带 Node？ | **接受。** 用户装好就能用。只想小一点的话，去掉 Playwright 能省 19.5 MB，代价是 agent 没有浏览器工具 |
+| 1 | App 从 32 MB 变成约 266 MB，是否接受自带 Node？ | **接受，Playwright 保留。** 用户装好就能用 |
 | 2 | 数据目录和 Ogma TUI 共用 `~/.ogma`，还是用单独的 `~/.versta/ogma`？ | **单独。** 登记技能和改 hooks 不会动到 TUI 的配置，两边也不会抢同一个会话。代价是 TUI 和 Versta 要各登录一次，会话互相看不到 |
 | 3 | 账号是否重新登录？ | **重新登录**，不复制旧凭据（原因见 6.2） |
 | 4 | 旧会话只读加“在新会话里继续”，是否够用？ | **够用**，不做转换 |
