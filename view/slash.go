@@ -35,6 +35,7 @@ func (s *Store) commands() []SlashCommand {
 	}
 	if idle && len(c.Entries) > 0 {
 		out = append(out,
+			SlashCommand{Name: "rewind", Description: locales.Rewind()},
 			SlashCommand{Name: "compact", Description: locales.CompactNow()},
 			SlashCommand{Name: "fork", Description: locales.ForkNote()},
 		)
@@ -103,6 +104,8 @@ func (s *Store) lastChange() (int64, int) {
 func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 	c := s.c
 	switch name {
+	case "rewind":
+		return nil, s.showRewind(0)
 	case "find":
 		s.requestControl("find")
 		return s.findMessages(args, false)

@@ -189,6 +189,10 @@ func (c *Client) Rewind(turn int64, action string) ([]proto.Command, error) {
 // Retry rewinds the current session to turn (restoring code too when action
 // is "both") and immediately re-sends that turn's prompt.
 func (c *Client) Retry(turn int64, action string) ([]proto.Command, error) {
+	return c.RetryEdited(turn, action, "")
+}
+
+func (c *Client) RetryEdited(turn int64, action, edited string) ([]proto.Command, error) {
 	id := sessionID(c.Current)
 	return c.mutation(proto.MethodRewind, proto.Rewind{SessionID: id, TurnSeq: turn, Action: action}, func(r json.RawMessage) []proto.Command {
 		var out proto.RewindResult
@@ -200,6 +204,9 @@ func (c *Client) Retry(turn int64, action string) ([]proto.Command, error) {
 			return nil
 		}
 		cmds := []proto.Command{c.bind(id)}
+		if edited != "" {
+			out.Prompt = edited
+		}
 		if prompt := out.Prompt; strings.TrimSpace(prompt) != "" {
 			c.afterSync = func() []proto.Command {
 				next, _ := c.Prompt(prompt)

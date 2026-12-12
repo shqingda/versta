@@ -149,6 +149,7 @@ function Composer({ tall }: { tall: boolean }) {
   const composer = useView((s) => s.composer);
   const current = useView((s) => s.current);
   const sessionId = current?.id ?? "";
+  const lastEscape = useRef(0);
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const loaded = useRef("");
@@ -341,6 +342,7 @@ function Composer({ tall }: { tall: boolean }) {
         onCompositionEnd={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
         onKeyDown={(e) => {
           if (composing(e.nativeEvent)) return; // the input method's keys
+          if (e.key !== "Escape") lastEscape.current = 0;
           if (items.length) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -402,6 +404,11 @@ function Composer({ tall }: { tall: boolean }) {
           } else if (e.key === "Escape" && busy && !text.trim() && !current?.state.startsWith("requires")) {
             e.preventDefault();
             act(Versta.cancel(sessionId));
+          } else if (e.key === "Escape" && !e.repeat && !busy && !text && current && !current.start) {
+            if (lastEscape.current && e.timeStamp - lastEscape.current < 500) {
+              lastEscape.current = 0;
+              act(Versta.rewindTurn(0));
+            } else lastEscape.current = e.timeStamp;
           }
         }}
       />

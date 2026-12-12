@@ -18,6 +18,7 @@ import { Find } from "./components/Find";
 import { part } from "./part";
 import { Bone, TranscriptBones } from "./components/Bones";
 
+const Rewind = part(() => import("./components/Rewind").then((m) => m.Rewind));
 const AddAccount = part(() => import("./components/AddAccount").then((m) => m.AddAccount));
 const Transcript = part(() => import("./components/Transcript").then((m) => m.Transcript), TranscriptBones);
 const Inspector = part(() => import("./components/Inspector").then((m) => m.Inspector));
@@ -38,6 +39,8 @@ function useEver(flag: boolean | undefined): boolean {
  */
 export function App() {
   const [sidebar, setSidebar] = useState(true);
+  const rewind = useView(s => s.current?.rewind);
+  const sessionId = useView(s => s.current?.id);
   const login = useView((s) => s.app.loginEntry);
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (!login) setAdding(false); }, [login]);
@@ -78,6 +81,7 @@ export function App() {
           <Session onLogin={() => setAdding(true)} sidebar={sidebar} onToggle={toggle} />
         )}
       </section>
+      {rewind && sessionId && <Rewind key={rewind.seq} value={rewind} session={sessionId} />}
       {login && <AddAccount open={adding} s={login} onClose={() => setAdding(false)} />}
       {loadInspector && <Inspector />}
       {loadPalette && <Palette />}

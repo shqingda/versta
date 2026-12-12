@@ -116,3 +116,5 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .exttabs .gcap { position: absolute; right: 0; }
 .extform .name { margin-bottom: 14px; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 4px; }
+.sheet .fr select.popup { max-width: 70%; text-overflow: ellipsis; }
+.sheet p.sel { max-height: 30vh; overflow: auto; }

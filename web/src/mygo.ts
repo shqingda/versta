@@ -254,6 +254,7 @@ export interface ContextUsage {
 
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
+  rewind?: RewindView;
   find?: FindView;
   jumpId?: string;
   jumpRequest?: number;
@@ -634,6 +635,13 @@ export interface ProviderRow {
 export interface QueuedPrompt {
   id: string;
   text: string;
+}
+
+export interface RewindView {
+  seq: number;
+  prompt: string;
+  turns: Option[];
+  actions: Option[];
 }
 
 /** RuleRow is a call allowed unasked in every session. */
@@ -1042,6 +1050,7 @@ export const Versta = {
    * or with text when optionID is empty; both empty skip the question.
    */
   answerQuestion: bind<[string, string, string], void>("Versta.AnswerQuestion", (requestID: string, optionID: string, text: string) => [requestID, optionID, text]),
+  applyRewind: bind<[string, number, string, string], void>("Versta.ApplyRewind", (session: string, seq: number, action: string, text: string) => [session, seq, action, text]),
   /** Archive archives or unarchives the session id. */
   archive: bind<[string, boolean], void>("Versta.Archive", (id: string, archived: boolean) => [id, archived]),
   /**
@@ -1227,10 +1236,7 @@ export const Versta = {
    * it to one file.
    */
   revertTurn: bind<[number, string, boolean], void>("Versta.RevertTurn", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
-  /**
-   * RewindTurn takes the session back to before the turn seq, restoring its
-   * files when it or a later turn changed any, and puts its prompt in the composer.
-   */
+  /** RewindTurn shows the choices for seq, or the latest prompt for zero. */
   rewindTurn: bind<[number], void>("Versta.RewindTurn", (seq: number) => [seq]),
   /** RunAutomation runs the scheduled task id now. */
   runAutomation: bind<[string], void>("Versta.RunAutomation", (id: string) => [id]),
@@ -1350,7 +1356,7 @@ export const Versta = {
 
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
-  /** Changed carries the view's patches to the page: the one event of the app. */
+  /** Changed carries the view's patches to the page. */
   view: event<Patch>("view"),
   /**
    * Send the action to the focused page, which knows about open sheets,

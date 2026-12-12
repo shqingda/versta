@@ -644,23 +644,9 @@ func (v *Versta) OpenInEditor() error {
 	return openFolder(dir)
 }
 
-// RewindTurn takes the session back to before the turn seq, restoring its
-// files when it or a later turn changed any, and puts its prompt in the composer.
+// RewindTurn shows the choices for seq, or the latest prompt for zero.
 func (v *Versta) RewindTurn(seq int64) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		c := v.s.c
-		if c.Busy {
-			return nil, client.ErrNotReady
-		}
-		action := "conversation"
-		for _, t := range c.Changes.Turns {
-			if t.TurnSeq >= seq && len(t.Files) > 0 && !c.Changes.Reverted[t.TurnSeq] {
-				action = "both"
-				break
-			}
-		}
-		return c.Rewind(seq, action)
-	})
+	return v.s.act(func() ([]proto.Command, error) { return nil, v.s.showRewind(seq) })
 }
 
 // RetryTurn takes the session back to before the turn seq, its files too

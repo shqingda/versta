@@ -30,6 +30,7 @@ func (s *Store) project() View {
 	}
 	if cur := c.Current; cur != nil {
 		v.Current = s.current(*cur)
+		v.Current.Rewind = s.rewind
 		if s.find.session == cur.ID {
 			f := s.find.FindView
 			v.Current.Find = &f

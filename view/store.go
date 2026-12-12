@@ -38,11 +38,13 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
-	find  findState
-	terms terminals
-	c     *client.Client
-	host  Host
-	emit  func(Patch)
+	rewind        *RewindView
+	rewindSession string
+	find          findState
+	terms         terminals
+	c             *client.Client
+	host          Host
+	emit          func(Patch)
 
 	jobs      chan func()
 	out       chan []proto.Command
@@ -222,6 +224,9 @@ func (s *Store) flush() {
 	s.dirty = false
 	if s.find.session != "" && s.currentID() != s.find.session {
 		s.closeFind()
+	}
+	if s.rewindSession != s.currentID() || s.c.Busy {
+		s.rewind = nil
 	}
 	s.send(s.followJump())
 	s.send(s.follow())
