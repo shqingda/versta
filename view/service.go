@@ -728,3 +728,8 @@ func (v *Versta) CommitAndPR(message string) error {
 		return append(cmds, more...), err
 	})
 }
+
+// RetryMCP connects to an MCP server that failed again.
+func (v *Versta) RetryMCP(name string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RetryMCP(name) })
+}

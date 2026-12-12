@@ -1,5 +1,5 @@
 {
- "rev": 9,
+ "rev": 10,
  "app": {
   "connection": "ready",
   "cwd": "/Users/you/Downloads",
@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "771d2bcdc4325edeb38ac5f0",
+  "id": "ff6ad6a453c263696fbf5b44",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "771d2bcdc4325edeb38ac5f0",
+  "draftFor": "ff6ad6a453c263696fbf5b44",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "771d2bcdc4325edeb38ac5f0",
+   "id": "ff6ad6a453c263696fbf5b44",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",
@@ -626,12 +626,21 @@
   ],
   "mcp": [
    {
+    "name": "broken",
+    "scope": "全局",
+    "target": "/no/such/server",
+    "status": "连接失败：fork/exec /no/such/server: no such file or directory",
+    "tone": "bad",
+    "failed": true
+   },
+   {
     "name": "echo",
     "scope": "项目",
     "target": "cat -u",
     "status": "连接失败：calling \"initialize\": method not found: \"initialize\"",
     "tone": "bad",
-    "project": true
+    "project": true,
+    "failed": true
    }
   ],
   "skills": []

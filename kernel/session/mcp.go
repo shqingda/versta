@@ -483,3 +483,14 @@ func commands(cwd string, extra ...string) []proto.CommandInfo {
 	}
 	return out
 }
+
+// MCPRetry connects to the server again.
+func (m *Manager) MCPRetry(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
+	if m.MCP == nil {
+		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
+	}
+	if !m.MCP.Retry(r.Cwd, r.Name) {
+		return proto.MCPList{}, proto.Errorf("not_found", "no server %q", r.Name)
+	}
+	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+}

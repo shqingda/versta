@@ -339,6 +339,32 @@ func (h headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
+// Retry forgets the connection of the server name for cwd, so that it
+// dials again; it says whether there was such a server.
+func (h *Hub) Retry(cwd, name string) bool {
+	es, _ := h.entries(cwd)
+	i := slices.IndexFunc(es, func(e Entry) bool { return e.Name == name })
+	if i < 0 {
+		return false
+	}
+	h.mu.Lock()
+	c := h.conns[key(cwd, es[i])]
+	h.mu.Unlock()
+	if c != nil {
+		select {
+		case <-c.ready:
+		default:
+			return true // still connecting
+		}
+		h.drop(cwd, es[i], c)
+	}
+	h.conn(cwd, es[i])
+	if h.Changed != nil {
+		h.Changed()
+	}
+	return true
+}
+
 // Status says how each configured server is for cwd, without waiting:
 // servers not tried yet start connecting.
 func (h *Hub) Status(cwd string) ([]Status, error) {

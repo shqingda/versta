@@ -124,3 +124,39 @@ func names(s tools.Set) []string {
 	}
 	return out
 }
+
+// Retry dials a failed server again, and knows only configured ones.
+func TestRetry(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "mcp.json")
+	os.WriteFile(file, []byte(`{"mcpServers":{"broken":{"command":"/no/such/server"}}}`), 0o644)
+	h := &Hub{UserFile: file}
+	defer h.Close()
+	wait := func() Status {
+		for i := 0; i < 100; i++ {
+			st, _ := h.Status(dir)
+			if st[0].State != "connecting" {
+				return st[0]
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatal("still connecting")
+		return Status{}
+	}
+	if st := wait(); st.State != "fail" {
+		t.Fatalf("status %+v", st)
+	}
+	es, _ := h.entries(dir)
+	current := func() *conn {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return h.conns[key(dir, es[0])]
+	}
+	before := current()
+	if !h.Retry(dir, "broken") || h.Retry(dir, "nope") {
+		t.Fatal("retry")
+	}
+	if st := wait(); st.State != "fail" || current() == before {
+		t.Fatalf("status %+v, same connection %v", st, current() == before)
+	}
+}

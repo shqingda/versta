@@ -733,6 +733,19 @@ func TestExtensions(t *testing.T) {
 		t.Errorf("server %+v", m)
 	}
 
+	// A server that fails to start can be tried again.
+	if err := h.v.AddMCP("broken", "/no/such/server", false); err != nil {
+		t.Fatal(err)
+	}
+	failed := func(v View) bool {
+		return slices.ContainsFunc(v.Settings.MCP, func(m MCPRow) bool { return m.Name == "broken" && m.Failed })
+	}
+	h.until("the broken server", failed)
+	if err := h.v.RetryMCP("broken"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("failing again", failed)
+
 	// A plugin from a folder: installed, turned off, removed.
 	src := filepath.Join(t.TempDir(), "tidy")
 	os.MkdirAll(filepath.Join(src, ".versta-plugin"), 0o755)

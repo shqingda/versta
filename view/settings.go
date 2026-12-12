@@ -119,6 +119,8 @@ type MCPRow struct {
 	Project bool   `json:"project,omitempty"`
 	// Untrusted is a project's server that runs once the user trusts it.
 	Untrusted bool `json:"untrusted,omitempty"`
+	// Failed is a server that did not connect, which may be retried.
+	Failed bool `json:"failed,omitempty"`
 }
 
 // SkillRow is a skill.
@@ -257,7 +259,7 @@ func (s *Store) settingsView() *SettingsView {
 			case "untrusted":
 				r.Status, r.Tone, r.Untrusted = locales.McpUntrusted(), "warn", true
 			case "fail":
-				r.Status, r.Tone = locales.McpConnectFailed(firstLine(m.Error)), "bad"
+				r.Status, r.Tone, r.Failed = locales.McpConnectFailed(firstLine(m.Error)), "bad", true
 			default:
 				r.Status, r.Tone = locales.McpConnecting(), "warn"
 			}

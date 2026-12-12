@@ -61,6 +61,12 @@ func (c *Client) SaveMCP(s proto.MCPSave) ([]proto.Command, error) {
 	return c.mcpMutate(proto.MethodMCPSave, s, s.Cwd)
 }
 
+// RetryMCP connects to an MCP server again.
+func (c *Client) RetryMCP(name string) ([]proto.Command, error) {
+	cwd := c.mcpCwd()
+	return c.mcpMutate(proto.MethodMCPRetry, proto.MCPRef{Cwd: cwd, Name: name}, cwd)
+}
+
 // RemoveMCP removes an MCP server.
 func (c *Client) RemoveMCP(name string, project bool) ([]proto.Command, error) {
 	cwd := c.mcpCwd()

@@ -854,10 +854,12 @@ type TaskState struct {
 // folder; MethodMCPTrust lets a folder's .mcp.json server run, or stops
 // it. EventMCP, sent to every client, says a server connected or failed.
 const (
-	MethodMCPList     = "mcp.list"     // MCPQuery → MCPList
-	MethodMCPTrust    = "mcp.trust"    // MCPTrust → MCPList
-	MethodMCPSave     = "mcp.save"     // MCPSave → MCPList
-	MethodMCPRemove   = "mcp.remove"   // MCPRemove → MCPList
+	MethodMCPList   = "mcp.list"   // MCPQuery → MCPList
+	MethodMCPTrust  = "mcp.trust"  // MCPTrust → MCPList
+	MethodMCPSave   = "mcp.save"   // MCPSave → MCPList
+	MethodMCPRemove = "mcp.remove" // MCPRemove → MCPList
+	// MethodMCPRetry connects to a server again: MCPRef → MCPList.
+	MethodMCPRetry    = "mcp.retry"
 	MethodSkillSave   = "skill.save"   // SkillSave → MCPList
 	MethodSkillToggle = "skill.toggle" // SkillToggle → MCPList
 	MethodSkillRemove = "skill.remove" // SkillRemove → MCPList
@@ -991,6 +993,12 @@ type MCPServer struct {
 	Error   string   `json:"error,omitempty"`
 	Tools   []string `json:"tools,omitempty"`
 	Logs    []string `json:"logs,omitempty"`
+}
+
+// MCPRef names a server of a folder.
+type MCPRef struct {
+	Cwd  string `json:"cwd"`
+	Name string `json:"name"`
 }
 
 // PreviewRequest opens or refreshes a URL in the built-in browser preview.

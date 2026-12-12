@@ -391,6 +391,8 @@ export interface MCPRow {
   project?: boolean;
   /** Untrusted is a project's server that runs once the user trusts it. */
   untrusted?: boolean;
+  /** Failed is a server that did not connect, which may be retried. */
+  failed?: boolean;
 }
 
 /** Op is one change of the view. */
@@ -1056,6 +1058,8 @@ export const Versta = {
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
   /** Retitle asks the model for a new title for the session id. */
   retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
+  /** RetryMCP connects to an MCP server that failed again. */
+  retryMCP: bind<[string], void>("Versta.RetryMCP", (name: string) => [name]),
   /**
    * RetryTurn takes the session back to before the turn seq, its files too
    * when it or a later turn changed any, and sends its prompt again.

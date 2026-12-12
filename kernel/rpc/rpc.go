@@ -333,6 +333,12 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 			return nil, err
 		}
 		return s.Sessions.MCPList(ctx, p)
+	case proto.MethodMCPRetry:
+		p, err := params[proto.MCPRef](cmd)
+		if err != nil {
+			return nil, err
+		}
+		return s.Sessions.MCPRetry(ctx, p)
 	case proto.MethodMCPTrust:
 		p, err := params[proto.MCPTrust](cmd)
 		if err != nil {
