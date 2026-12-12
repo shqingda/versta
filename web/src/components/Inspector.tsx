@@ -24,7 +24,7 @@ export function Inspector() {
   const panel = usePresence(insp);
   if (!panel.shown) return null;
   return (
-    <aside className="insp" ref={panel.ref} hidden={panel.hidden}>
+    <aside className="insp m-side" ref={panel.ref} hidden={panel.hidden}>
       <Body />
     </aside>
   );
