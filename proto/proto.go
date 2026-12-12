@@ -43,6 +43,8 @@ type Frame struct {
 	// ready
 	Version  int    `json:"version,omitempty"`
 	Instance string `json:"instance,omitempty"` // changes when the kernel restarts
+	// Capabilities are what this kernel can do of AllCapabilities.
+	Capabilities []Capability `json:"capabilities,omitempty"`
 	// response
 	ID     string          `json:"id,omitempty"`
 	Result json.RawMessage `json:"result,omitempty"`
@@ -52,6 +54,26 @@ type Frame struct {
 	// Decoded holds an optional pre-decoded payload (e.g. *EventPage)
 	// populated off the UI thread.
 	Decoded any `json:"-"`
+}
+
+// Capability is something a kernel may be unable to do; the client offers
+// the user only what its kernel can.
+type Capability string
+
+const (
+	CanSteer   Capability = "steer"   // send a prompt into the running turn
+	CanCompact Capability = "compact" // sum up the conversation on request
+	CanFork    Capability = "fork"
+	CanRetitle Capability = "retitle"
+	CanSideAsk Capability = "side"    // answer a side question
+	CanShell   Capability = "shell"   // run the user's !command in the session
+	CanRevert  Capability = "revert"  // take back and redo a turn's changes
+	CanSuggest Capability = "suggest" // offer the next prompt after a turn
+)
+
+// AllCapabilities is every capability there is.
+func AllCapabilities() []Capability {
+	return []Capability{CanSteer, CanCompact, CanFork, CanRetitle, CanSideAsk, CanShell, CanRevert, CanSuggest}
 }
 
 // Error is a failed command.

@@ -128,6 +128,8 @@ type Client struct {
 	Phase    Phase
 	Err      string
 	Instance string
+	// Missing are the capabilities the kernel last connected to lacks.
+	Missing []proto.Capability
 
 	Sessions []proto.Session // all of them, newest first
 	Current  *proto.Session
@@ -230,6 +232,10 @@ func newClient(cwd, launch string) *Client {
 	c.resetChanges()
 	return c
 }
+
+// Can reports whether the kernel can do x. Until one connected, it is
+// taken to.
+func (c *Client) Can(x proto.Capability) bool { return !slices.Contains(c.Missing, x) }
 
 // CanAct reports whether commands that change things may be sent now.
 func (c *Client) CanAct() bool { return c.Phase == Ready && c.Current != nil }
@@ -344,6 +350,7 @@ func (c *Client) ready(f proto.Frame) []proto.Command {
 		return nil
 	}
 	c.Phase, c.Err, c.Instance = Handshaking, "", f.Instance
+	c.Missing = slices.DeleteFunc(proto.AllCapabilities(), func(x proto.Capability) bool { return slices.Contains(f.Capabilities, x) })
 	return []proto.Command{c.read(proto.MethodInitialize, nil, func(json.RawMessage) []proto.Command {
 		cmds := []proto.Command{c.listAccounts(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
 		return append(cmds, c.checkUnknown()...)

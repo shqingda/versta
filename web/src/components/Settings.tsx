@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type HookRow, type ProviderRow, type SettingsPatch, type SettingsView } from "../mygo";
-import { useView } from "../hooks";
+import { useCan, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Row, Segmented, Select, Toggle } from "./Controls";
@@ -289,25 +289,30 @@ function AddAccount({ open, s, onClose }: { open: boolean; s: SettingsView; onCl
 }
 
 function General({ s }: { s: SettingsView }) {
+  const can = useCan();
   return (
     <>
       <Group head={t.input()}>
         <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
           <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
         </Row>
-        <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
-          <Segmented
-            value={s.enterSteers ? "steer" : "queue"}
-            options={[
-              { id: "queue", name: t.queueIt() },
-              { id: "steer", name: t.steerIt() },
-            ]}
-            onChange={(v) => save({ enterSteers: v === "steer" })}
-          />
-        </Row>
-        <Row title={t.promptSuggestions()} sub={t.suggestionsNote()}>
-          <Toggle on={s.suggestions} label={t.promptSuggestions()} onChange={(suggestions) => save({ suggestions })} />
-        </Row>
+        {can("steer") && (
+          <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
+            <Segmented
+              value={s.enterSteers ? "steer" : "queue"}
+              options={[
+                { id: "queue", name: t.queueIt() },
+                { id: "steer", name: t.steerIt() },
+              ]}
+              onChange={(v) => save({ enterSteers: v === "steer" })}
+            />
+          </Row>
+        )}
+        {can("suggest") && (
+          <Row title={t.promptSuggestions()} sub={t.suggestionsNote()}>
+            <Toggle on={s.suggestions} label={t.promptSuggestions()} onChange={(suggestions) => save({ suggestions })} />
+          </Row>
+        )}
       </Group>
       <Group head={t.notifications()}>
         <Row title={t.notifyWhen()}>

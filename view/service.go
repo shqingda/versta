@@ -112,11 +112,15 @@ func (v *Versta) Submit(sessionID, text string) error {
 	})
 }
 
-// Steer sends text into the running turn, after its current tool calls.
+// Steer sends text into the running turn, after its current tool calls, or
+// queues it when the kernel cannot.
 func (v *Versta) Steer(sessionID, text string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
+		}
+		if !v.s.c.Can(proto.CanSteer) {
+			return v.s.c.Prompt(text)
 		}
 		return v.s.c.Steer(text)
 	})

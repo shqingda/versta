@@ -25,8 +25,8 @@ type Shortcut struct {
 
 // shortcuts are the keys the app answers, as the page and the menu bind
 // them; the settings list them.
-func shortcuts() []ShortcutGroup {
-	return []ShortcutGroup{
+func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
+	groups := []ShortcutGroup{
 		{locales.ShortcutsApp(), []Shortcut{
 			{locales.NewSession(), "⌘N"},
 			{locales.Search(), "⌘K"},
@@ -47,6 +47,11 @@ func shortcuts() []ShortcutGroup {
 			{locales.KeyDecline(), "esc"},
 		}},
 	}
+	if !can(proto.CanSteer) {
+		composer := &groups[1]
+		composer.Items = slices.DeleteFunc(composer.Items, func(k Shortcut) bool { return k.Keys == "⌘↩" })
+	}
+	return groups
 }
 
 // downloadsDir is where the browser saves files: the chosen folder, or

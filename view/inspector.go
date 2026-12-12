@@ -140,7 +140,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 					cf.Diff = changeDiff(d)
 				}
 				if !cf.Reverted {
-					v.CanRevert = !c.Busy
+					v.CanRevert = !c.Busy && c.Can(proto.CanRevert)
 				}
 				files = append(files, cf)
 			}

@@ -207,7 +207,7 @@ func (s *Store) settingsView() *SettingsView {
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: providers(), SignIn: s.signInView(),
-		Shortcuts: shortcuts(), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
+		Shortcuts: shortcuts(s.c.Can), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
 	}
 	_, v.CanClear = s.host.(Browsing)
 	var others []string

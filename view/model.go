@@ -12,6 +12,8 @@
 // Host for what needs the desktop, and the function that sends patches.
 package view
 
+import "github.com/shqingda/versta/proto"
+
 // View is everything the page shows.
 type View struct {
 	Rev         int64               `json:"rev"`
@@ -59,6 +61,9 @@ type AppView struct {
 	Filter string `json:"filter,omitempty"`
 	// ShowArchived lists archived sessions too.
 	ShowArchived bool `json:"showArchived,omitempty"`
+	// Missing are the kernel's capabilities it lacks, whose entries the
+	// page hides: "steer", "fork", "retitle", "suggest" and others.
+	Missing []proto.Capability `json:"missing,omitempty"`
 	// Waiting counts the sessions waiting on the user.
 	Waiting int `json:"waiting"`
 	// Account names who is signed in, for the sidebar's footer.

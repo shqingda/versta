@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/shqingda/versta/client"
@@ -11,6 +12,10 @@ import (
 // The / commands the page carries out itself, by opening part of the UI:
 // RunCommand does nothing for them.
 var pageCommands = map[string]bool{"changes": true, "find": true, "search": true, "settings": true, "skills": true, "model": true}
+
+// commandNeeds is what the kernel must be able to do for a / command.
+var commandNeeds = map[string]proto.Capability{"compact": proto.CanCompact, "fork": proto.CanFork, "btw": proto.CanSideAsk,
+	"undo": proto.CanRevert, "retitle": proto.CanRetitle}
 
 // commands are the composer's / commands, as they apply to the open
 // session now.
@@ -51,6 +56,10 @@ func (s *Store) commands() []SlashCommand {
 		SlashCommand{Name: "skills", Description: locales.SettingsMcp()},
 		SlashCommand{Name: "model", Description: locales.DefaultModel()},
 	)
+	out = slices.DeleteFunc(out, func(cmd SlashCommand) bool {
+		need, ok := commandNeeds[cmd.Name]
+		return ok && !c.Can(need)
+	})
 	for i := range out {
 		out[i].Page = pageCommands[out[i].Name]
 	}
@@ -124,7 +133,7 @@ func (s *Store) submit(text string) ([]proto.Command, error) {
 			}
 		}
 	}
-	if cmd, ok := strings.CutPrefix(text, "!"); ok {
+	if cmd, ok := strings.CutPrefix(text, "!"); ok && c.Can(proto.CanShell) {
 		if c.Busy {
 			return nil, errorString(locales.ShellWhileBusy())
 		}

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getState, subscribe, type State } from "./store";
+import type { Capability } from "./mygo";
 
 /** useView reads a part of the view; the component renders when it changes. */
 export function useView<T>(select: (s: State) => T): T | undefined {
@@ -7,4 +8,10 @@ export function useView<T>(select: (s: State) => T): T | undefined {
     const s = getState();
     return s ? select(s) : undefined;
   });
+}
+
+/** useCan tells what the kernel can do, by the names in app.missing. */
+export function useCan(): (capability: Capability) => boolean {
+  const missing = useView((s) => s.app.missing);
+  return (capability) => !missing?.includes(capability);
 }

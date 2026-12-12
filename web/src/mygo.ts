@@ -42,6 +42,11 @@ export interface AppView {
   filter?: string;
   /** ShowArchived lists archived sessions too. */
   showArchived?: boolean;
+  /**
+   * Missing are the kernel's capabilities it lacks, whose entries the
+   * page hides: "steer", "fork", "retitle", "suggest" and others.
+   */
+  missing?: Capability[];
   /** Waiting counts the sessions waiting on the user. */
   waiting: number;
   /** Account names who is signed in, for the sidebar's footer. */
@@ -126,6 +131,12 @@ export interface BrowserTabRow {
   url: string;
   title: string;
 }
+
+/**
+ * Capability is something a kernel may be unable to do; the client offers
+ * the user only what its kernel can.
+ */
+export type Capability = "steer" | "compact" | "fork" | "retitle" | "side" | "shell" | "revert" | "suggest";
 
 /** ChangeSummary is what turns changed, for the change line and inspector. */
 export interface ChangeSummary {
@@ -1185,7 +1196,10 @@ export const Versta = {
    * its start id says.
    */
   startWith: bind<[string], void>("Versta.StartWith", (id: string) => [id]),
-  /** Steer sends text into the running turn, after its current tool calls. */
+  /**
+   * Steer sends text into the running turn, after its current tool calls, or
+   * queues it when the kernel cannot.
+   */
   steer: bind<[string, string], void>("Versta.Steer", (sessionID: string, text: string) => [sessionID, text]),
   /**
    * Submit sends what the composer holds to the session sessionID, as what

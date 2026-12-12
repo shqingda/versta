@@ -55,7 +55,7 @@ func (s *Server) Instance() string {
 // does. Every event of every session goes to w.
 func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	out := &writer{enc: json.NewEncoder(w)}
-	out.send(proto.Frame{Type: proto.FrameReady, Version: proto.Version, Instance: s.Instance()})
+	out.send(proto.Frame{Type: proto.FrameReady, Version: proto.Version, Instance: s.Instance(), Capabilities: proto.AllCapabilities()})
 	unsub := s.Sessions.Subscribe(func(e proto.Event) {
 		out.send(proto.Frame{Type: proto.FrameEvent, Event: &e})
 	})

@@ -4,6 +4,7 @@ import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
 import { usePresence } from "../motion";
 import { act } from "../actions";
+import { useCan } from "../hooks";
 import { useDismiss } from "./Inspector";
 
 /**
@@ -14,6 +15,7 @@ import { useDismiss } from "./Inspector";
 export function SessionMenu({ current, onRename }: { current: CurrentView; onRename: () => void }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const can = useCan();
   const menu = usePresence(open ? true : null);
   const sheet = usePresence(confirm ? current : null);
   useDismiss(open, () => setOpen(false));
@@ -38,10 +40,12 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
             <Pencil />
             {t.rename()}
           </button>
-          <button className="pi" onClick={pick(() => act(Versta.retitle(current.id)))}>
-            <Sparkles />
-            {t.regenerateTitle()}
-          </button>
+          {can("retitle") && (
+            <button className="pi" onClick={pick(() => act(Versta.retitle(current.id)))}>
+              <Sparkles />
+              {t.regenerateTitle()}
+            </button>
+          )}
           <button className="pi" onClick={pick(() => act(Versta.pin(current.id, !current.pinned)))}>
             <Pin />
             {current.pinned ? t.unpin() : t.pin()}
@@ -51,10 +55,12 @@ export function SessionMenu({ current, onRename }: { current: CurrentView; onRen
             {t.markUnread()}
           </button>
           <hr />
-          <button className="pi" onClick={pick(() => act(Versta.fork(current.id)))}>
-            <GitFork />
-            {t.forkSession()}
-          </button>
+          {can("fork") && (
+            <button className="pi" onClick={pick(() => act(Versta.fork(current.id)))}>
+              <GitFork />
+              {t.forkSession()}
+            </button>
+          )}
           <button className="pi" onClick={pick(() => Versta.sessionMarkdown().then((md) => navigator.clipboard.writeText(md)))}>
             <Copy />
             {t.exportMarkdown()}

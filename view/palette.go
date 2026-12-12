@@ -58,7 +58,11 @@ type paletteCommand struct {
 
 func hasSession(s *Store) bool { return s.c.Current != nil }
 
-func hasEntries(s *Store) bool { return s.c.Current != nil && len(s.c.Entries) > 0 }
+// withEntries asks for a session with something in it, and a kernel that
+// can do x.
+func withEntries(x proto.Capability) func(*Store) bool {
+	return func(s *Store) bool { return s.c.Current != nil && len(s.c.Entries) > 0 && s.c.Can(x) }
+}
 
 // permissionModes are what "切换权限模式…" lists.
 var permissionModes = []struct {
@@ -84,8 +88,8 @@ var paletteCommands = []paletteCommand{
 		s.pal = palette{open: true, list: "modes"}
 		return nil, nil
 	}},
-	{id: "fork", icon: "fork", name: locales.ForkSession, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
-	{id: "retitle", icon: "sparkles", name: locales.RegenerateTitle, when: hasEntries, run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
+	{id: "fork", icon: "fork", name: locales.ForkSession, when: withEntries(proto.CanFork), run: func(s *Store) ([]proto.Command, error) { return s.c.Fork(s.c.Current.ID) }},
+	{id: "retitle", icon: "sparkles", name: locales.RegenerateTitle, when: withEntries(proto.CanRetitle), run: func(s *Store) ([]proto.Command, error) { return s.c.Retitle("") }},
 	{id: "archived", icon: "archive", name: locales.ShowArchived, run: func(s *Store) ([]proto.Command, error) {
 		s.showArchived = !s.showArchived
 		return nil, nil
