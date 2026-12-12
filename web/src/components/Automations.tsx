@@ -1,3 +1,4 @@
+import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
@@ -51,9 +52,9 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
             <div className="empty" style={{ position: "static", marginTop: 80 }}>
               <h3>{t.automations()}</h3>
               <p>{t.automationsEmpty()}</p>
-              <button className="cbtn pri" onClick={() => edit("")}>
+              <Button primary onClick={() => edit("")}>
                 {t.newAutomation()}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="form">
@@ -65,7 +66,7 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
           <div className="gfoot">{page.foot}</div>
         </div>
       </div>
-      <Sheet form={form} onClose={() => setForm(null)} />
+      <TaskSheet form={form} onClose={() => setForm(null)} />
       <DeleteSheet row={deleting} onClose={() => setDeleting(null)} />
     </>
   );
@@ -107,25 +108,25 @@ function Alarm({ row, onEdit, onDelete }: { row: AutomationRow; onEdit: () => vo
         </div>
       </div>
       <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
-        <button className="ib" title={t.runNow()} disabled={row.running} onClick={() => act(Versta.runAutomation(row.id))}>
+        <IconButton title={t.runNow()} disabled={row.running} onClick={() => act(Versta.runAutomation(row.id))}>
           <Play />
-        </button>
-        <button className="ib" title={t.automationMore()} onPointerDown={(e) => e.stopPropagation()} onClick={() => setMenu(!menu)} aria-expanded={menu}>
+        </IconButton>
+        <IconButton title={t.automationMore()} onPointerDown={(e) => e.stopPropagation()} onClick={() => setMenu(!menu)} aria-expanded={menu}>
           <Ellipsis />
-        </button>
+        </IconButton>
         {pop.shown && (
-          <div className="pop lg m-pop" style={{ position: "absolute", right: 0, top: 30, width: 180, transformOrigin: "100% 0", zIndex: 6 }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
-            <button className="pi" onClick={pick(onEdit)}>
+          <Menu motion style={{ position: "absolute", right: 0, top: 30, width: 180, transformOrigin: "100% 0", zIndex: 6 }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+            <MenuItem onClick={pick(onEdit)}>
               {t.edit()}
-            </button>
-            <button className="pi" onClick={pick(() => act(Versta.duplicateAutomation(row.id)))}>
+            </MenuItem>
+            <MenuItem onClick={pick(() => act(Versta.duplicateAutomation(row.id)))}>
               {t.duplicate()}
-            </button>
+            </MenuItem>
             <hr />
-            <button className="pi danger" onClick={pick(onDelete)}>
+            <MenuItem danger onClick={pick(onDelete)}>
               {t.delete()}
-            </button>
-          </div>
+            </MenuItem>
+          </Menu>
         )}
       </span>
       <Toggle on={row.enabled} label={row.name} onChange={(on) => act(Versta.enableAutomation(row.id, on))} />
@@ -150,8 +151,8 @@ const modes = () => [
 ];
 const intervals = ["15m", "30m", "1h", "2h", "6h", "12h"];
 
-/** Sheet writes a scheduled task: name, instructions, trigger, project, permissions. */
-function Sheet({ form, onClose }: { form: AutomationForm | null; onClose: () => void }) {
+/** TaskSheet writes a scheduled task: name, instructions, trigger, project, permissions. */
+function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: () => void }) {
   const sheet = usePresence(form);
   const [f, setF] = useState<AutomationForm | null>(form);
   const [hint, setHint] = useState({ text: "", bad: false });
@@ -179,8 +180,8 @@ function Sheet({ form, onClose }: { form: AutomationForm | null; onClose: () => 
   return (
     <>
       <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <div
-        className="sheet wide lg m-sheet"
+      <Sheet
+        wide
         ref={sheet.ref}
         hidden={sheet.hidden}
         role="dialog"
@@ -192,7 +193,7 @@ function Sheet({ form, onClose }: { form: AutomationForm | null; onClose: () => 
       >
         <h4>{f.id ? t.editAutomation() : t.newAutomation()}</h4>
         <div className="lbl">{t.automationName()}</div>
-        <input className="tf name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
+        <Field className="name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
         <div className="lbl">{t.automationPrompt()}</div>
         <div className="prompt">
           <textarea value={f.prompt} onChange={(e) => set({ prompt: e.target.value })} />
@@ -203,9 +204,9 @@ function Sheet({ form, onClose }: { form: AutomationForm | null; onClose: () => 
             <span className="trig">
               <Select label={t.trigger()} value={tr.repeat} options={repeats()} onChange={(repeat) => setT({ repeat })} />
               {tr.repeat === "weekly" && <Select value={String(tr.weekday ?? 1)} options={weekdays()} onChange={(d) => setT({ weekday: Number(d) })} />}
-              {["daily", "weekdays", "weekly"].includes(tr.repeat) && <input className="tf sm" type="time" value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
+              {["daily", "weekdays", "weekly"].includes(tr.repeat) && <Field small type="time" value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
               {tr.repeat === "every" && <Select value={tr.every ?? "1h"} options={intervals.map((i) => ({ id: i, name: t.repeatEvery(i) }))} onChange={(every) => setT({ every })} />}
-              {tr.repeat === "cron" && <input className="tf mono" style={{ width: 150, height: 26 }} placeholder="0 9 * * 1-5" aria-label={t.cronExpression()} value={tr.cron ?? ""} onChange={(e) => setT({ cron: e.target.value })} />}
+              {tr.repeat === "cron" && <Field className="mono" style={{ width: 150, height: 26 }} placeholder="0 9 * * 1-5" aria-label={t.cronExpression()} value={tr.cron ?? ""} onChange={(e) => setT({ cron: e.target.value })} />}
             </span>
           </div>
           <div className="fr">
@@ -228,14 +229,14 @@ function Sheet({ form, onClose }: { form: AutomationForm | null; onClose: () => 
         </div>
         <div className="sbtns">
           <span className={`hint ${hint.bad ? "bad" : ""}`}>{hint.text}</span>
-          <button className="cbtn" onClick={onClose}>
+          <Button onClick={onClose}>
             {t.cancel()}
-          </button>
-          <button className="cbtn pri" disabled={!ready} onClick={save}>
+          </Button>
+          <Button primary disabled={!ready} onClick={save}>
             {f.id ? t.save() : t.create()}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Sheet>
     </>
   );
 }
@@ -246,24 +247,24 @@ function DeleteSheet({ row, onClose }: { row: AutomationRow | null; onClose: () 
   return (
     <>
       <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" onKeyDown={(e) => e.key === "Escape" && onClose()}>
         <h3>{t.deleteAutomationTitle(sheet.shown.name)}</h3>
         <p>{t.deleteAutomationBody()}</p>
         <div className="sbtns">
-          <button className="cbtn" autoFocus onClick={onClose}>
+          <Button autoFocus onClick={onClose}>
             {t.cancel()}
-          </button>
-          <button
-            className="cbtn danger"
+          </Button>
+          <Button
+            danger
             onClick={() => {
               onClose();
               act(Versta.deleteAutomation(sheet.shown!.id));
             }}
           >
             {t.delete()}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Sheet>
     </>
   );
 }

@@ -126,6 +126,7 @@ const (
 	RadiusComposer = 24
 	RadiusField    = 8
 	RadiusFieldLg  = 10
+	RadiusFieldSm  = 7
 	RadiusGroup    = 14
 	RadiusKbd      = 5
 	RadiusMenu     = 14
@@ -145,10 +146,13 @@ const (
 	SizeGlassButton  = 36
 	SizeInset        = 8
 	SizeInspector    = 430
+	SizeMenuItem     = 34
 	SizePalette      = 600
 	SizeRow          = 30
 	SizeRowLg        = 44
 	SizeRowSm        = 26
+	SizeSegment      = 28
+	SizeSegmentSm    = 24
 	SizeSettings     = 640
 	SizeSheet        = 560
 	SizeSidebar      = 256

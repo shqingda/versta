@@ -1,3 +1,4 @@
+import { Button, Menu, MenuItem, Sheet } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -57,82 +58,82 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
         </ToolButton>
       </ToolGroup>
       {menu.shown && (
-        <div
-          className="pop lg m-pop"
+        <Menu
+          motion
           style={{ position: "absolute", right: 14, top: 56, width: 230, transformOrigin: "100% 0" }}
           ref={menu.ref}
           hidden={menu.hidden}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <button className="pi" onClick={pick(onRename)}>
+          <MenuItem onClick={pick(onRename)}>
             <Pencil />
             {t.rename()}
-          </button>
+          </MenuItem>
           {can("retitle") && (
-            <button className="pi" onClick={pick(() => act(Versta.retitle(current.id)))}>
+            <MenuItem onClick={pick(() => act(Versta.retitle(current.id)))}>
               <Sparkles />
               {t.regenerateTitle()}
-            </button>
+            </MenuItem>
           )}
-          <button className="pi" onClick={pick(() => act(Versta.pin(current.id, !current.pinned)))}>
+          <MenuItem onClick={pick(() => act(Versta.pin(current.id, !current.pinned)))}>
             <Pin />
             {current.pinned ? t.unpin() : t.pin()}
-          </button>
-          <button className="pi" onClick={pick(() => act(Versta.markUnread(current.id, true)))}>
+          </MenuItem>
+          <MenuItem onClick={pick(() => act(Versta.markUnread(current.id, true)))}>
             <CircleDot />
             {t.markUnread()}
-          </button>
+          </MenuItem>
           <hr />
           {can("fork") && (
-            <button className="pi" onClick={pick(() => act(Versta.fork(current.id)))}>
+            <MenuItem onClick={pick(() => act(Versta.fork(current.id)))}>
               <GitFork />
               {t.forkSession()}
-            </button>
+            </MenuItem>
           )}
-          <button className="pi" onClick={pick(() => Versta.sessionMarkdown().then((md) => navigator.clipboard.writeText(md)))}>
+          <MenuItem onClick={pick(() => Versta.sessionMarkdown().then((md) => navigator.clipboard.writeText(md)))}>
             <Copy />
             {t.exportMarkdown()}
-          </button>
+          </MenuItem>
           {current.editor && (
-            <button className="pi" onClick={pick(() => act(Versta.openInEditor()))}>
+            <MenuItem onClick={pick(() => act(Versta.openInEditor()))}>
               <Code />
               {current.editor}
-            </button>
+            </MenuItem>
           )}
           {current.handoff && (
             <>
               <hr />
-              <button className="pi" onClick={pick(() => act(Versta.setWorktree(current.handoff === t.handoffToWorktree())))}>
+              <MenuItem onClick={pick(() => act(Versta.setWorktree(current.handoff === t.handoffToWorktree())))}>
                 <GitBranch />
                 {current.handoff}
-              </button>
+              </MenuItem>
             </>
           )}
           <hr />
-          <button className="pi" onClick={pick(() => act(Versta.archive(current.id, !current.archived)))}>
+          <MenuItem onClick={pick(() => act(Versta.archive(current.id, !current.archived)))}>
             <Archive />
             {current.archived ? t.unarchive() : t.archive()}
-          </button>
-          <button className="pi danger" onClick={pick(() => setConfirm(current))}>
+          </MenuItem>
+          <MenuItem danger onClick={pick(() => setConfirm(current))}>
             <Trash2 />
             {t.deleteSession()}
-          </button>
-        </div>
+          </MenuItem>
+        </Menu>
       )}
       {sheet.shown &&
         createPortal(
           <>
             <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(null)} />
-            <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
+            <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
               <h3>{t.deleteTitle(sheet.shown.title)}</h3>
               <p>{t.deleteBody()}</p>
               {sheet.shown.worktree && <p className="sel">{t.deleteKeepsWork(sheet.shown.worktree)}</p>}
               <div className="sbtns">
-                <button className="cbtn" autoFocus onClick={() => setConfirm(null)}>
+                <Button autoFocus onClick={() => setConfirm(null)}>
                   {t.cancel()}
-                </button>
-                <button
-                  className="cbtn danger"
+                </Button>
+                <Button
+                  danger
                   onClick={() => {
                     const targetId = sheet.shown!.id;
                     setConfirm(null);
@@ -140,9 +141,9 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
                   }}
                 >
                   {t.delete()}
-                </button>
+                </Button>
               </div>
-            </div>
+            </Sheet>
           </>,
           document.body,
         )}

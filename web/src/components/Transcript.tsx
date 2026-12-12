@@ -1,3 +1,4 @@
+import { Button, IconButton } from "./UI";
 import { Diff } from "./Code";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
@@ -233,9 +234,9 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
     case "older":
       return (
         <div className="older">
-          <button className="cbtn sm" onClick={() => act(Versta.loadOlder())}>
+          <Button small onClick={() => act(Versta.loadOlder())}>
             {t.loadEarlier()}
-          </button>
+          </Button>
         </div>
       );
   }
@@ -263,13 +264,13 @@ function UserMessage({ item }: { item: Item }) {
       </div>
       <div className="uacts">
         {item.detail && <span className="t">{item.detail}</span>}
-        <button type="button" className="ib" title={t.copy()} aria-label={t.copy()} onClick={copy}>
+        <IconButton type="button" title={t.copy()} aria-label={t.copy()} onClick={copy}>
           {copied ? <Check /> : <Copy />}
-        </button>
+        </IconButton>
         {(item.turnSeq ?? 0) > 0 && (
-          <button type="button" className="ib" title={t.rewind()} aria-label={t.rewind()} disabled={busy} onClick={() => act(Versta.rewindTurn(item.turnSeq!))}>
+          <IconButton type="button" title={t.rewind()} aria-label={t.rewind()} disabled={busy} onClick={() => act(Versta.rewindTurn(item.turnSeq!))}>
             <Undo2 />
-          </button>
+          </IconButton>
         )}
       </div>
     </div>
@@ -360,12 +361,12 @@ function TurnActions({ item }: { item: Item }) {
     });
   return (
     <div className="acts m-in">
-      <button className="ib" title={t.copy()} aria-label={t.copy()} onClick={copy}>
+      <IconButton title={t.copy()} aria-label={t.copy()} onClick={copy}>
         {copied ? <Check /> : <Copy />}
-      </button>
-      <button className="ib" title={t.retry()} aria-label={t.retry()} onClick={() => act(Versta.retryTurn(item.turnSeq ?? 0))}>
+      </IconButton>
+      <IconButton title={t.retry()} aria-label={t.retry()} onClick={() => act(Versta.retryTurn(item.turnSeq ?? 0))}>
         <RotateCcw />
-      </button>
+      </IconButton>
       {item.detail && <span className="t">{item.detail}</span>}
     </div>
   );

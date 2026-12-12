@@ -1,3 +1,4 @@
+import { Button } from "./components/UI";
 import { ToolButton, ToolGroup } from "./components/Tools";
 import { useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
@@ -113,9 +114,9 @@ function Session({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void
         <div className="empty">
           <h3>{t.pickProject()}</h3>
           <p>{t.pickProjectBody()}</p>
-          <button className="cbtn pri" onClick={() => act(Versta.chooseFolder())}>
+          <Button primary onClick={() => act(Versta.chooseFolder())}>
             {t.chooseFolder()}
-          </button>
+          </Button>
           <div className="drop">{t.dropFolder()}</div>
         </div>
         <Dock tall />

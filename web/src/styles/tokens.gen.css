@@ -63,6 +63,7 @@
   --radius-composer: 24px;
   --radius-field: 8px;
   --radius-field-lg: 10px;
+  --radius-field-sm: 7px;
   --radius-group: 14px;
   --radius-kbd: 5px;
   --radius-menu: 14px;
@@ -78,10 +79,13 @@
   --size-glass-button: 36px;
   --size-inset: 8px;
   --size-inspector: 430px;
+  --size-menu-item: 34px;
   --size-palette: 600px;
   --size-row: 30px;
   --size-row-lg: 44px;
   --size-row-sm: 26px;
+  --size-segment: 28px;
+  --size-segment-sm: 24px;
   --size-settings: 640px;
   --size-sheet: 560px;
   --size-sidebar: 256px;

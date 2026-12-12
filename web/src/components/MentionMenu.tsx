@@ -1,3 +1,4 @@
+import { MenuItem, Popover } from "./UI";
 import { useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
 import { messages as t } from "../locales";
@@ -35,25 +36,25 @@ export function MentionMenu({ items, sel, onPick }: { items: string[]; sel: numb
   }, [sel]);
   if (!pop.shown) return null;
   return (
-    <div className="pop lg slash m-pop" ref={pop.ref} hidden={pop.hidden} role="listbox">
+    <Popover motion className="slash" ref={pop.ref} hidden={pop.hidden} role="listbox">
       <div className="plist" ref={list}>
         {pop.shown.map((p, i) => {
           const slash = p.lastIndexOf("/");
           const base = slash >= 0 ? p.slice(slash + 1) : p;
           const dir = slash >= 0 ? p.slice(0, slash) : "";
           return (
-            <button
+            <MenuItem
               key={p}
               role="option"
               aria-selected={i === sel}
-              className={`pi ${i === sel ? "hl" : ""}`}
+              className={`${i === sel ? "hl" : ""}`}
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => onPick(p)}
             >
               <FileText style={{ width: 14, height: 14, flex: "none", color: "var(--label2)" }} />
               <span style={{ font: "500 12.5px var(--font-mono)", flex: "none" }}>{base}</span>
               {dir && <span className="d ell">{dir}</span>}
-            </button>
+            </MenuItem>
           );
         })}
       </div>
@@ -62,6 +63,6 @@ export function MentionMenu({ items, sel, onPick }: { items: string[]; sel: numb
         <span>↩ {t.completeIt()}</span>
         <span>esc {t.close()}</span>
       </div>
-    </div>
+    </Popover>
   );
 }

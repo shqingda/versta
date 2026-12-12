@@ -1,3 +1,4 @@
+import { MenuItem, Popover } from "./UI";
 import { useEffect, useRef } from "react";
 import { messages as t } from "../locales";
 import type { SlashCommand } from "../mygo";
@@ -43,20 +44,20 @@ export function SlashMenu({ items, sel, onPick }: { items: SlashCommand[]; sel: 
   }, [sel]);
   if (!pop.shown) return null;
   return (
-    <div className="pop lg slash m-pop" ref={pop.ref} hidden={pop.hidden} role="listbox">
+    <Popover motion className="slash" ref={pop.ref} hidden={pop.hidden} role="listbox">
       <div className="plist" ref={list}>
         {pop.shown.map((c, i) => (
-          <button
+          <MenuItem
             key={c.name}
             role="option"
             aria-selected={i === sel}
-            className={`pi ${i === sel ? "hl" : ""}`}
+            className={`${i === sel ? "hl" : ""}`}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => onPick(c)}
           >
             <span className="cmd">/{c.name}</span>
             <span className="d ell">{c.description}</span>
-          </button>
+          </MenuItem>
         ))}
       </div>
       <div className="phint">
@@ -65,6 +66,6 @@ export function SlashMenu({ items, sel, onPick }: { items: SlashCommand[]; sel: 
         <span>⇥ {t.completeIt()}</span>
         <span>esc {t.close()}</span>
       </div>
-    </div>
+    </Popover>
   );
 }

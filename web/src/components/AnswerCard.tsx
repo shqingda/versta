@@ -1,3 +1,4 @@
+import { Button } from "./UI";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { messages as t } from "../locales";
@@ -147,17 +148,17 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
       ))}
       <div className="foot">
         {req.editable && !editing && (
-          <button className="cbtn" disabled={busy} onClick={() => setEditing(true)}>
+          <Button disabled={busy} onClick={() => setEditing(true)}>
             <Pencil />
             {t.editCommand()}
-          </button>
+          </Button>
         )}
         {editing && <span>{t.editCommandHint()}</span>}
         <span className="grow" />
         {reject && (
-          <button className="cbtn" disabled={busy} onClick={() => respond(reject.optionId)}>
+          <Button disabled={busy} onClick={() => respond(reject.optionId)}>
             {reject.name} <kbd>esc</kbd>
-          </button>
+          </Button>
         )}
       </div>
     </>
@@ -209,9 +210,9 @@ function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
       <div className="foot">
         <span>{t.answerBelow()}</span>
         <span className="grow" />
-        <button className="cbtn" disabled={busy} onClick={() => answer("")}>
+        <Button disabled={busy} onClick={() => answer("")}>
           {t.skip()}
-        </button>
+        </Button>
       </div>
     </>
   );

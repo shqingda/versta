@@ -73,7 +73,7 @@ svg.lucide { flex: none; }
 .ib svg { width: 17px; height: 17px; }
 /* Every button of a toolbar sits in one of these, in all windows: those of
    one side share a capsule, parted by hairlines, and one alone is a circle. */
-.gcap { height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: 18px; display: inline-flex; align-items: center; flex: none; }
+.gcap { height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: var(--radius-pill); display: inline-flex; align-items: center; flex: none; }
 .gcap > button {
   height: calc(var(--size-glass-button) / var(--zoom, 1));
   display: inline-flex;
@@ -85,7 +85,7 @@ svg.lucide { flex: none; }
   font-size: var(--text-md);
   font-weight: 500;
   position: relative;
-  border-radius: 18px;
+  border-radius: var(--radius-pill);
 }
 .gcap > .tool-count { width: auto; padding: 0 var(--size-tool-padding); }
 .tool-count b { font-weight: 600; }
@@ -97,7 +97,7 @@ svg.lucide { flex: none; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
+  height: var(--size-segment);
   padding: 0 8px;
   border-radius: var(--radius-field);
   font-size: var(--text-md);
@@ -113,7 +113,7 @@ svg.lucide { flex: none; }
 .popup .sub { color: var(--label2); font-weight: 400; }
 .cbtn {
   height: var(--size-button);
-  border-radius: 15px;
+  border-radius: var(--radius-pill);
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -127,7 +127,7 @@ svg.lucide { flex: none; }
 }
 .cbtn svg { width: 14px; height: 14px; }
 .cbtn.pri { background: var(--ink); color: var(--onink); font-weight: 600; }
-.cbtn.sm { height: var(--size-row-sm); border-radius: 13px; padding: 0 11px; font-size: 12.5px; }
+.cbtn.sm { height: var(--size-row-sm); border-radius: var(--radius-pill); padding: 0 11px; font-size: 12.5px; }
 .cbtn:disabled { opacity: .5; }
 .spin {
   width: 12px;
@@ -161,7 +161,7 @@ svg.lucide { flex: none; }
 .pop.menu { position: absolute; width: 210px; max-height: min(320px, 50vh); overflow-y: auto; border-radius: var(--radius-menu); padding: 5px; font-size: var(--text-md); }
 .pop.menu.r { right: 0; left: auto; transform-origin: 100% 0; }
 .pi {
-  height: 34px;
+  height: var(--size-menu-item);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -172,7 +172,7 @@ svg.lucide { flex: none; }
   text-align: left;
 }
 .menu .pi { height: var(--size-row-sm); gap: 6px; padding: 0 10px 0 6px; border-radius: var(--radius-field); }
-.pi:hover, .pi.hl { background: var(--fill); }
+.pi:hover, .pi:focus-visible, .pi.hl { background: var(--fill); }
 .pi > svg { width: 15px; height: 15px; color: var(--label2); }
 .pi .ck { width: 14px; display: inline-flex; justify-content: center; }
 .pi .ck svg { width: 12px; height: 12px; }

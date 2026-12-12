@@ -1,3 +1,4 @@
+import { Button, IconButton, Menu, MenuItem, Popover } from "./UI";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
@@ -54,9 +55,9 @@ function SideCard() {
         <span className="ell">{question}</span>
         <span className="l2">{t.sideAskBadge()}</span>
         <span className="grow" />
-        <button className="ib" title={t.close()} onClick={() => act(Versta.dismissSide())}>
+        <IconButton title={t.close()} onClick={() => act(Versta.dismissSide())}>
           <X />
-        </button>
+        </IconButton>
       </div>
       <div className="said" aria-live="polite">
         {err ? <p className="bad">{err}</p> : answer ? <Reply text={answer} streaming={false} /> : <p className="l2">{t.sideThinking()}</p>}
@@ -89,16 +90,16 @@ function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: bool
     if (paths?.length) onMention(paths);
   };
   return (
-    <div className="pop lg menu addmenu m-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
-      <button className="pi" onClick={attach}>
+    <Menu motion className="menu addmenu" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+      <MenuItem onClick={attach}>
         <Paperclip />
         <span>
           {t.attachFiles()}
           <span className="d">{t.attachFilesNote()}</span>
         </span>
-      </button>
-      <button
-        className="pi"
+      </MenuItem>
+      <MenuItem
+
         role="menuitemcheckbox"
         aria-checked={plan}
         onClick={() => {
@@ -112,8 +113,8 @@ function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: bool
           <span className="d">{t.planModeNote()}</span>
         </span>
         {plan && <Check className="on" />}
-      </button>
-    </div>
+      </MenuItem>
+    </Menu>
   );
 }
 
@@ -125,12 +126,12 @@ function Queue() {
       {queued.map((q) => (
         <div key={q.id} className="qi m-in">
           <span className="grow ell">{q.text}</span>
-          <button className="ib" title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
+          <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
             <ArrowUp />
-          </button>
-          <button className="ib" title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
+          </IconButton>
+          <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
             <X />
-          </button>
+          </IconButton>
         </div>
       ))}
     </div>
@@ -443,11 +444,11 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra, danger 
         {label}
       </button>
       {pop.shown && (
-        <div className={`pop lg menu m-pop ${right ? "r" : ""}`} style={{ width }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+        <Menu motion className={right ? "menu r" : "menu"} style={{ width }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
           {items.map((it) => (
-            <button
+            <MenuItem
               key={it.id}
-              className={`pi ${it.danger ? "danger" : ""}`}
+              className={`${it.danger ? "danger" : ""}`}
               style={it.sub ? { height: 40 } : undefined}
               onClick={() => {
                 setOpen(false);
@@ -463,10 +464,10 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra, danger 
                   </span>
                 )}
               </span>
-            </button>
+            </MenuItem>
           ))}
           {extra}
-        </div>
+        </Menu>
       )}
     </span>
   );
@@ -619,7 +620,7 @@ function ContextPopover({ current, pct }: { current: CurrentView; pct: number })
         {known && `${pct}%`}
       </button>
       {pop.shown && u && (
-        <div className="pop lg ctxpop m-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+        <Popover motion className="ctxpop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
           <div className="chead">
             <b>{t.contextUsage()}</b>
             <span>{u.used ? (known ? `${u.used} / ${u.limit}` : u.used) : t.contextUncounted()}</span>
@@ -646,15 +647,15 @@ function ContextPopover({ current, pct }: { current: CurrentView; pct: number })
             <div className="cnote">
               <span>{u.note}</span>
               {u.canCompact && (
-                <button
-                  className="cbtn sm"
+                <Button
+                  small
                   onClick={() => {
                     setOpen(false);
                     act(Versta.runCommand(current.id, "compact", ""));
                   }}
                 >
                   {t.compactButton()}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -670,7 +671,7 @@ function ContextPopover({ current, pct }: { current: CurrentView; pct: number })
               {u.quotaReset && <div className="cnote">{u.quotaReset}</div>}
             </div>
           )}
-        </div>
+        </Popover>
       )}
     </span>
   );

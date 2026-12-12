@@ -1,3 +1,4 @@
+import { Menu, MenuItem } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
@@ -188,25 +189,25 @@ function ProjectFilter() {
         <ChevronsUpDown className="ud" />
       </button>
       {menu.shown && (
-        <div className="pop lg menu m-pop" ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
-          <button className="pi" onClick={() => pick("")}>
+        <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
+          <MenuItem onClick={() => pick("")}>
             <span className="ck">{!app?.filter && <Check />}</span>
             {t.allProjects()}
-          </button>
+          </MenuItem>
           <hr />
           {projects?.order.map((cwd) => {
             const p = projects.byId[cwd]!;
             return (
-              <button key={cwd} className="pi" onClick={() => pick(cwd)} title={cwd}>
+              <MenuItem key={cwd} onClick={() => pick(cwd)} title={cwd}>
                 <span className="ck">{p.selected && <Check />}</span>
                 <span className="ell">{p.name}</span>
                 <span className="n">{p.sessions}</span>
-              </button>
+              </MenuItem>
             );
           })}
           <hr />
-          <button
-            className="pi"
+          <MenuItem
+
             onClick={() => {
               setOpen(false);
               act(Versta.showArchived(!app?.showArchived));
@@ -214,9 +215,9 @@ function ProjectFilter() {
           >
             <span className="ck">{app?.showArchived && <Check />}</span>
             {t.showArchived()}
-          </button>
-          <button
-            className="pi"
+          </MenuItem>
+          <MenuItem
+
             onClick={() => {
               setOpen(false);
               act(Versta.chooseFolder());
@@ -224,8 +225,8 @@ function ProjectFilter() {
           >
             <span className="ck" />
             {t.addProject()}
-          </button>
-        </div>
+          </MenuItem>
+        </Menu>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
@@ -65,11 +66,11 @@ function Changes() {
           <ChevronsUpDown className="ud" />
         </button>
         {menu.shown && (
-          <div className="pop lg menu m-pop" style={{ top: 34, left: 10, transformOrigin: "0 0" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
+          <Menu motion className="menu" style={{ top: 34, left: 10, transformOrigin: "0 0" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
             {scopes.map((s) => (
-              <button
+              <MenuItem
                 key={s.id}
-                className="pi"
+
                 onClick={() => {
                   setScopeMenu(false);
                   act(Versta.showInspector(true, s.id));
@@ -77,9 +78,9 @@ function Changes() {
               >
                 <span className="ck">{s.id === insp.scope && <Check />}</span>
                 {s.name}
-              </button>
+              </MenuItem>
             ))}
-          </div>
+          </Menu>
         )}
         <span className="l2" style={{ fontSize: 12 }}>
           {insp.loading ? <span className="spin" /> : t.filesCount(insp.files)}
@@ -125,18 +126,18 @@ function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope
         <span className="add">+{file.added}</span>
         <span className="del">−{file.removed}</span>
         {scope === "uncommitted" && (
-          <button className="ib" title={t.revertFile()} onClick={() => setConfirm(true)}>
+          <IconButton title={t.revertFile()} onClick={() => setConfirm(true)}>
             <RotateCcw />
-          </button>
+          </IconButton>
         )}
         {scope === "session" && file.turnSeq ? (
-          <button
-            className="ib"
+          <IconButton
+
             title={file.reverted ? t.redoFile() : t.revertFile()}
             onClick={() => act(Versta.revertFile(file.turnSeq!, file.abs, !!file.reverted))}
           >
             {file.reverted ? <RotateCw /> : <RotateCcw />}
-          </button>
+          </IconButton>
         ) : null}
       </div>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
@@ -244,9 +245,9 @@ function Footer() {
     return (
       <div className="pfoot">
         <div className="btns">
-          <button className="cbtn sm" disabled={!insp.canRevert} onClick={() => act(Versta.revertAll())}>
+          <Button small disabled={!insp.canRevert} onClick={() => act(Versta.revertAll())}>
             {t.undoAll()}
-          </button>
+          </Button>
           <span className="grow" />
         </div>
       </div>
@@ -276,15 +277,15 @@ function Footer() {
         {drafted && <span className="l3">{t.messageDrafted()}</span>}
       </label>
       <div className="btns">
-        <button className="cbtn sm" disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
+        <Button small disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
           {t.undoAll()}
-        </button>
+        </Button>
         {insp.branch && <span className="l2 ell" style={{ fontSize: 12 }}>{insp.branch}</span>}
         <span className="grow" />
         {insp.canPush && (
-          <button className="cbtn sm" disabled={insp.pushing} onClick={() => act(Versta.push())}>
+          <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
             {insp.pushing ? <span className="spin" /> : t.push()}
-          </button>
+          </Button>
         )}
         <span className="split">
           <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit("")}>
@@ -295,14 +296,14 @@ function Footer() {
           </button>
         </span>
         {menu.shown && (
-          <div className="pop lg menu m-pop" style={{ right: 12, bottom: 50, transformOrigin: "100% 100%" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
-            <button className="pi" disabled={!message.trim()} onClick={() => commit("push")}>
+          <Menu motion className="menu" style={{ right: 12, bottom: 50, transformOrigin: "100% 100%" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
+            <MenuItem disabled={!message.trim()} onClick={() => commit("push")}>
               {t.commitAndPush()}
-            </button>
-            <button className="pi" disabled={!message.trim()} onClick={() => commit("pr")}>
+            </MenuItem>
+            <MenuItem disabled={!message.trim()} onClick={() => commit("pr")}>
               {t.createPR()}
-            </button>
-          </div>
+            </MenuItem>
+          </Menu>
         )}
       </div>
     </div>
@@ -317,24 +318,24 @@ function Discard({ open, path, onClose }: { open: boolean; path: string; onClose
   return (
     <>
       <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={title}>
+      <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={title}>
         <h3>{title}</h3>
         <p>{t.discardBody()}</p>
         <div className="sbtns">
-          <button className="cbtn" autoFocus onClick={onClose}>
+          <Button autoFocus onClick={onClose}>
             {t.cancel()}
-          </button>
-          <button
-            className="cbtn danger"
+          </Button>
+          <Button
+            danger
             onClick={() => {
               onClose();
               act(Versta.discard(path));
             }}
           >
             {t.discardIt()}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Sheet>
     </>
   );
 }
@@ -369,12 +370,12 @@ function FilesTab() {
           <>
             <div className="fh">
               <span className="mono grow ell">{tree.file.path}</span>
-              <button className="ib" title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
+              <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
                 <SquarePen />
-              </button>
-              <button className="ib" title={t.cancel()} onClick={() => act(Versta.pickFile(""))}>
+              </IconButton>
+              <IconButton title={t.cancel()} onClick={() => act(Versta.pickFile(""))}>
                 <X />
-              </button>
+              </IconButton>
             </div>
             {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
             <div className="idiff code">
@@ -480,9 +481,9 @@ function BrowserTab() {
             </button>
           </span>
         ))}
-        <button className="ib" title={t.newTab()} onClick={() => act(Versta.browse("new", 0, ""))}>
+        <IconButton title={t.newTab()} onClick={() => act(Versta.browse("new", 0, ""))}>
           <Plus />
-        </button>
+        </IconButton>
       </div>
       <form
         className="baddr"
@@ -491,13 +492,13 @@ function BrowserTab() {
           if (addr.trim()) act(Versta.browse("go", 0, addr));
         }}
       >
-        <button type="button" className="ib" title={t.reload()} disabled={!url || url === "about:blank"} onClick={() => setReloads(reloads + 1)}>
+        <IconButton type="button" title={t.reload()} disabled={!url || url === "about:blank"} onClick={() => setReloads(reloads + 1)}>
           <RotateCw />
-        </button>
-        <input className="tf mono" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.addressPlaceholder()} aria-label={t.addressPlaceholder()} spellCheck={false} />
-        <button type="button" className="ib" title={t.openOutside()} disabled={!url || url === "about:blank"} onClick={() => act(Versta.openLink(url))}>
+        </IconButton>
+        <Field className="mono" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.addressPlaceholder()} aria-label={t.addressPlaceholder()} spellCheck={false} />
+        <IconButton type="button" title={t.openOutside()} disabled={!url || url === "about:blank"} onClick={() => act(Versta.openLink(url))}>
           <ExternalLink />
-        </button>
+        </IconButton>
       </form>
       {url && url !== "about:blank" ? (
         <iframe key={`${b.tab}:${url}:${reloads}`} className="bframe" src={url} title={url} allow="local-network; loopback-network; clipboard-write" />

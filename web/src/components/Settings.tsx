@@ -1,3 +1,4 @@
+import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
@@ -196,9 +197,9 @@ function AccountMenu({ id, name }: { id: string; name: string }) {
   useDismiss(open, () => setOpen(false));
   return (
     <span style={{ position: "relative", flex: "none" }}>
-      <button
+      <IconButton
         type="button"
-        className={`ib ${open ? "on" : ""}`}
+        className={`${open ? "on" : ""}`}
         title={t.accountOptions(name)}
         aria-label={t.accountOptions(name)}
         aria-expanded={open}
@@ -206,26 +207,26 @@ function AccountMenu({ id, name }: { id: string; name: string }) {
         onClick={() => setOpen((v) => !v)}
       >
         <Ellipsis />
-      </button>
+      </IconButton>
       {pop.shown && (
-        <div
-          className="pop lg menu m-pop r"
+        <Menu
+          motion className="menu r"
           style={{ width: 140, right: 0, left: "auto", top: "calc(100% + 4px)", bottom: "auto", zIndex: 30 }}
           ref={pop.ref}
           hidden={pop.hidden}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <button
+          <MenuItem
             type="button"
-            className="pi danger"
+            danger
             onClick={() => {
               setOpen(false);
               act(Versta.signOut(id));
             }}
           >
             {t.signOut()}
-          </button>
-        </div>
+          </MenuItem>
+        </Menu>
       )}
     </span>
   );
@@ -283,9 +284,9 @@ function AddAccount({ open, s, onClose }: { open: boolean; s: SettingsView; onCl
       )}
       {s.signIn.err && <p className="s bad">{t.signInFailed(s.signIn.err)}</p>}
       {(s.signIn.url || s.signIn.codeUrl) && (
-        <button className="cbtn sm" onClick={() => act(Versta.openLink(s.signIn?.codeUrl || s.signIn?.url || ""))}>
+        <Button small onClick={() => act(Versta.openLink(s.signIn?.codeUrl || s.signIn?.url || ""))}>
           {t.openAgain()}
-        </button>
+        </Button>
       )}
     </div>
   ) : pick ? (
@@ -316,10 +317,10 @@ function AddAccount({ open, s, onClose }: { open: boolean; s: SettingsView; onCl
             if (key.trim()) act(Versta.login(pick.id, "", key, false));
           }}
         >
-          <input className="tf" type="password" autoComplete="off" placeholder={t.pasteKey()} value={key} onChange={(e) => setKey(e.target.value)} />
-          <button className="cbtn pri" disabled={!key.trim()}>
+          <Field type="password" autoComplete="off" placeholder={t.pasteKey()} value={key} onChange={(e) => setKey(e.target.value)} />
+          <Button primary disabled={!key.trim()}>
             {t.addIt()}
-          </button>
+          </Button>
           {pick.keyUrl && (
             <button type="button" className="link" onClick={() => act(Versta.openLink(pick.keyUrl ?? ""))}>
               {t.getKey()}
@@ -338,15 +339,15 @@ function AddAccount({ open, s, onClose }: { open: boolean; s: SettingsView; onCl
   return (
     <>
       <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={close} />
-      <div className="sheet wide lg m-sheet addacct" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.addAccountTitle()}>
+      <Sheet wide className="addacct" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.addAccountTitle()}>
         <h4>{t.addAccountTitle()}</h4>
         <div className="addbody">{body}</div>
         <div className="sbtns">
-          <button className="cbtn" onClick={close}>
+          <Button onClick={close}>
             {t.cancel()}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Sheet>
     </>
   );
 }
@@ -554,39 +555,39 @@ function Browser({ s }: { s: SettingsView }) {
       <p className="lede">{t.browserLede()}</p>
       <Group head={t.downloadsHead()}>
         <Row title={t.downloadsTo()} sub={<span className="mono ell">{s.downloads}</span>}>
-          <button className="cbtn sm" onClick={() => act(Versta.chooseDownloads())}>
+          <Button small onClick={() => act(Versta.chooseDownloads())}>
             {t.changeFolder()}
-          </button>
+          </Button>
         </Row>
       </Group>
       <Group head={t.historyHead()} foot={cleared ? t.clearedNote() : s.tabs > 0 ? t.openTabs(s.tabs) : undefined}>
         <Row title={t.clearBrowserData()}>
-          <button className="cbtn sm" disabled={!s.canClear} onClick={() => setConfirm(true)}>
+          <Button small disabled={!s.canClear} onClick={() => setConfirm(true)}>
             {t.clearIt()}
-          </button>
+          </Button>
         </Row>
       </Group>
       {sheet.shown && (
         <>
           <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(false)} />
-          <div className="sheet lg m-sheet" ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.clearBrowserData()}>
+          <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.clearBrowserData()}>
             <h3>{t.clearBrowserData()}</h3>
             <p>{t.clearWebBody()}</p>
             <div className="sbtns">
-              <button className="cbtn" autoFocus onClick={() => setConfirm(false)}>
+              <Button autoFocus onClick={() => setConfirm(false)}>
                 {t.cancel()}
-              </button>
-              <button
-                className="cbtn danger"
+              </Button>
+              <Button
+                danger
                 onClick={() => {
                   setConfirm(false);
                   act(Versta.clearBrowsing().then(() => setCleared(true)));
                 }}
               >
                 {t.clearWebOK()}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Sheet>
         </>
       )}
     </>
@@ -679,24 +680,24 @@ function Ext({ s }: { s: SettingsView }) {
             <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
               <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>
               {m.login && (
-                <button className="cbtn sm" onClick={() => act(Versta.loginMCP(m.name))}>
+                <Button small onClick={() => act(Versta.loginMCP(m.name))}>
                   {t.mcpSignIn()}
-                </button>
+                </Button>
               )}
               {m.loginUrl && (
-                <button className="cbtn sm" onClick={() => act(Versta.openLink(m.loginUrl ?? ""))}>
+                <Button small onClick={() => act(Versta.openLink(m.loginUrl ?? ""))}>
                   {t.openSignInPage()}
-                </button>
+                </Button>
               )}
               {m.failed && (
-                <button className="cbtn sm" onClick={() => act(Versta.retryMCP(m.name))}>
+                <Button small onClick={() => act(Versta.retryMCP(m.name))}>
                   {t.retry()}
-                </button>
+                </Button>
               )}
               {m.untrusted ? (
-                <button className="cbtn sm" onClick={() => act(Versta.trustMCP(m.name, true))}>
+                <Button small onClick={() => act(Versta.trustMCP(m.name, true))}>
                   {t.trustServer()}
-                </button>
+                </Button>
               ) : (
                 <span className="hov">
                   <button className="rm" title={t.removeServer()} onClick={() => act(Versta.removeMCP(m.name, !!m.project))}>
@@ -739,9 +740,9 @@ function Ext({ s }: { s: SettingsView }) {
             >
               {h.id && (
                 <span className="hov">
-                  <button className="ib" title={t.editHook()} onClick={() => setForm({ kind: "hook", hook: h })}>
+                  <IconButton title={t.editHook()} onClick={() => setForm({ kind: "hook", hook: h })}>
                     <Ellipsis />
-                  </button>
+                  </IconButton>
                   <button className="rm" title={t.removeIt()} onClick={() => act(Versta.saveHook(h.id!, h.event, h.matcher ?? "", "", !!h.project))}>
                     <Minus />
                   </button>
@@ -813,8 +814,8 @@ function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView;
   return (
     <>
       <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <form
-        className="sheet wide lg m-sheet extform"
+      <SheetForm
+        wide className="extform"
         ref={sheet.ref}
         hidden={sheet.hidden}
         role="dialog"
@@ -829,9 +830,9 @@ function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView;
         {f.kind === "mcp" && (
           <>
             <div className="lbl">{t.nameLabel()}</div>
-            <input className="tf name" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="github" />
+            <Field className="name" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="github" />
             <div className="lbl">{t.serverTarget()}</div>
-            <input className="tf name mono" value={b} onChange={(e) => setB(e.target.value)} placeholder={t.serverTargetHint()} />
+            <Field className="name mono" value={b} onChange={(e) => setB(e.target.value)} placeholder={t.serverTargetHint()} />
           </>
         )}
         {f.kind === "hook" && (
@@ -841,15 +842,15 @@ function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView;
               <Segmented value={event} options={s.hookEvents} onChange={setEvent} />
             </div>
             <div className="lbl">{t.hookMatcher()}</div>
-            <input className="tf name mono" value={a} onChange={(e) => setA(e.target.value)} placeholder="shell" />
+            <Field className="name mono" value={a} onChange={(e) => setA(e.target.value)} placeholder="shell" />
             <div className="lbl">{t.hookCommand()}</div>
-            <input className="tf name mono" autoFocus value={b} onChange={(e) => setB(e.target.value)} />
+            <Field className="name mono" autoFocus value={b} onChange={(e) => setB(e.target.value)} />
           </>
         )}
         {f.kind === "plugin" && (
           <>
             <div className="lbl">{t.pluginSource()}</div>
-            <input className="tf name mono" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={t.pluginSourceHint()} />
+            <Field className="name mono" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={t.pluginSourceHint()} />
           </>
         )}
         {!f.hook && (
@@ -860,14 +861,14 @@ function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView;
         )}
         <div className="sbtns">
           {err && <span className="hint bad">{err}</span>}
-          <button type="button" className="cbtn" onClick={onClose}>
+          <Button type="button" onClick={onClose}>
             {t.cancel()}
-          </button>
-          <button type="submit" className="cbtn pri" disabled={!ready || busy}>
+          </Button>
+          <Button type="submit" primary disabled={!ready || busy}>
             {f.kind === "plugin" ? t.installIt() : f.kind === "hook" && f.hook ? t.saveIt() : t.addIt()}
-          </button>
+          </Button>
         </div>
-      </form>
+      </SheetForm>
     </>
   );
 }

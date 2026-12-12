@@ -1,3 +1,4 @@
+import { MenuItem, Popover } from "./UI";
 import { useEffect, useRef, useState } from "react";
 import { Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
@@ -32,8 +33,8 @@ export function Palette() {
   return (
     <>
       <div className="scrim faint" onPointerDown={() => act(Versta.showPalette(false))} />
-      <div
-        className="pop lg pal"
+      <Popover
+        className="pal"
         role="dialog"
         aria-label={t.search()}
         // The input keeps the focus, and with it the keys.
@@ -42,7 +43,7 @@ export function Palette() {
         }}
       >
         <Body key={pal.mode ?? ""} pal={pal} />
-      </div>
+      </Popover>
     </>
   );
 }
@@ -122,12 +123,12 @@ function Body({ pal }: { pal: PaletteView }) {
           return (
             <div key={r.id + i}>
               {(i === 0 || rows[i - 1]!.section !== r.section) && <div className="ph2">{r.section}</div>}
-              <button className={`pi ${i === sel ? "hl" : ""}`} onPointerEnter={() => setSel(i)} onClick={() => run(r)}>
+              <MenuItem role="button" className={`${i === sel ? "hl" : ""}`} onPointerEnter={() => setSel(i)} onClick={() => run(r)}>
                 <Icon />
                 <span className="ell">{r.title}</span>
                 {r.detail && <span className="s ell">{r.detail}</span>}
                 {r.right && <span className="r">{r.right}</span>}
-              </button>
+              </MenuItem>
             </div>
           );
         })}
