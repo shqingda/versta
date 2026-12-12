@@ -1,8 +1,8 @@
 import { useControl } from "../hooks";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { Code } from "./Code";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
 import { useDismiss, useView } from "../hooks";
@@ -52,6 +52,7 @@ function Body() {
 function Changes() {
   const insp = useView((s) => s.inspector);
   const changes = useView((s) => s.changes);
+  const [fold, setFold] = useState({ all: false, rev: 0 });
   const [split, setSplit] = useState(false);
   const [scopeMenu, setScopeMenu] = useState(false);
   const menu = usePresence(scopeMenu ? true : null);
@@ -59,8 +60,10 @@ function Changes() {
   if (!insp) return null;
   const files = changes ? changes.order.map((id) => changes.byId[id]!).filter(Boolean) : [];
   const scopes = [
+    { id: "turn", name: t.thisTurn() },
     { id: "session", name: t.scopeSession() },
     { id: "uncommitted", name: t.scopeUncommitted() },
+    { id: "base", name: insp.base ? t.againstBase(insp.base) : t.againstBranch() },
   ];
   return (
     <>
@@ -90,6 +93,9 @@ function Changes() {
           {insp.loading ? <span className="spin" /> : t.filesCount(insp.files)}
         </span>
         <span className="grow" />
+        <IconButton title={fold.all ? t.expandAll() : t.collapseAll()} onClick={() => setFold({ all: !fold.all, rev: fold.rev + 1 })}>
+          {fold.all ? <Expand /> : <ChevronsDownUp />}
+        </IconButton>
         <span className="seg plain">
           <button className={split ? "" : "on"} onClick={() => setSplit(false)}>
             {t.diffUnified()}
@@ -106,16 +112,48 @@ function Changes() {
           <div className="sbempty">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
         )}
         {files.map((f) => (
-          <File key={f.id} file={f} split={split} scope={insp.scope} />
+          <File key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} />
         ))}
       </div>
-      <Footer />
+      {!!insp.remarks?.length && (
+        <div className="pfoot">
+          {insp.remarks.map(r => (
+            <div key={r.file + r.side + r.line} className="fh">
+              <span className="ell grow" title={r.text}>{r.path}:{r.line} · {r.text}</span>
+              <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
+            </div>
+          ))}
+          <div className="btns">
+            <Button small onClick={() => act(Versta.finishReview(false))}>{t.clearRemarks()}</Button>
+            <Button small primary onClick={() => act(Versta.finishReview(true))}>{t.sendRemarks()}</Button>
+          </div>
+        </div>
+      )}
+      {insp.scope !== "base" && <Footer />}
     </>
   );
 }
 
-function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope: string }) {
-  const [open, setOpen] = useState(true);
+const Review = createContext<{ file: ChangedFile; comment: (side: string, line: number) => void } | null>(null);
+
+function HunkBar({ header }: { header: string }) {
+  const review = useContext(Review);
+  const can = useView(s => s.inspector?.canRevert);
+  if (!review?.file.turnSeq || review.file.reverted || review.file.diff?.truncated || !can) return null;
+  return <div className="fh">
+    <span className="grow l3">{header}</span>
+    <IconButton title={t.undoHunk()} onClick={() => act(Versta.undoChange(review.file.id, header))}><RotateCcw /></IconButton>
+  </div>;
+}
+
+function NumberButton({ side, line }: { side: string; line?: number }) {
+  const review = useContext(Review);
+  return <button className="n" title={t.addRemark()} onClick={() => line && review?.comment(side, line)}>{line || ""}</button>;
+}
+
+function File({ file, split, scope, collapsed }: { collapsed: boolean; file: ChangedFile; split: boolean; scope: string }) {
+  const [open, setOpen] = useState(!collapsed);
+  const [line, setLine] = useState<{ side: string; n: number }>();
   const [confirm, setConfirm] = useState(false);
   return (
     <div className={`fileblk ${file.reverted ? "reverted" : ""}`}>
@@ -124,9 +162,9 @@ function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope
         <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} onClick={() => setOpen(!open)} aria-expanded={open}>
           <ChevronDown />
         </button>
-        <span className="mono grow ell" title={file.abs}>
+        <button className="mono grow ell" title={file.abs} onClick={() => act(Versta.openFileInEditor(file.path))}>
           {file.path}
-        </span>
+        </button>
         <span className="add">+{file.added}</span>
         <span className="del">−{file.removed}</span>
         {scope === "uncommitted" && (
@@ -134,7 +172,7 @@ function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope
             <RotateCcw />
           </IconButton>
         )}
-        {scope === "session" && file.turnSeq ? (
+        {file.turnSeq ? (
           <IconButton
 
             title={file.reverted ? t.redoFile() : t.revertFile()}
@@ -145,7 +183,19 @@ function File({ file, split, scope }: { file: ChangedFile; split: boolean; scope
         ) : null}
       </div>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
-        <div>{file.diff ? split ? <SplitDiff diff={file.diff} /> : <Unified diff={file.diff} /> : <div className="dl l3"><span className="spin" /></div>}</div>
+        <div>
+          {line && <Field key={line.side + line.n} autoFocus placeholder={line.n + " · " + t.remarkPlaceholder()}
+            onKeyDown={e => {
+              if (e.key === "Escape") setLine(undefined);
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) {
+                act(Versta.reviewLine(file.id, line.side, line.n, e.currentTarget.value));
+                setLine(undefined);
+              }
+            }} />}
+          <Review.Provider value={{ file, comment: (side, n) => setLine({ side, n }) }}>
+          {file.diff ? split ? <SplitDiff diff={file.diff} /> : <Unified diff={file.diff} /> : <div className="dl l3"><span className="spin" /></div>}
+          </Review.Provider>
+        </div>
       </div>
     </div>
   );
@@ -157,6 +207,7 @@ function Unified({ diff }: { diff: FileDiff }) {
       {diff.hunks.map((h, i) => (
         <div key={i}>
           {i > 0 && <div className="gap" />}
+          <HunkBar header={h.header} />
           {h.lines.map((l, j) => (
             <Line key={j} l={l} />
           ))}
@@ -171,7 +222,7 @@ function Line({ l }: { l: DiffLine }) {
   const mark = l.kind === "add" ? "+" : l.kind === "del" ? "-" : " ";
   return (
     <div className={`dl ${cls}`}>
-      <span className="n">{l.kind === "add" ? l.new || "" : l.old || ""}</span>
+      <NumberButton side={l.kind === "del" ? "old" : "new"} line={l.new || l.old} />
       <span className={l.kind === "add" ? "add" : l.kind === "del" ? "del" : "l3"}>{mark}</span>
       <span>
         <Code text={l.text} toks={l.toks} />
@@ -205,6 +256,7 @@ function SplitDiff({ diff }: { diff: FileDiff }) {
         return (
           <div key={i}>
             {i > 0 && <div className="gap" />}
+          <HunkBar header={h.header} />
             {rows.map(([a, b], j) => (
               <div key={j} className="srow">
                 <Half l={a} side="old" />
@@ -223,7 +275,7 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
   const cls = l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : "";
   return (
     <div className={`dl ${cls}`}>
-      <span className="n">{(side === "old" ? l.old : l.new) || ""}</span>
+      <NumberButton side={side} line={side === "old" ? l.old : l.new} />
       <span>
         <Code text={l.text} toks={l.toks} />
       </span>
@@ -248,7 +300,7 @@ function Footer() {
     if (!own) setMessage(draft);
   }, [draft, own]);
   if (!insp) return null;
-  if (insp.scope === "session") {
+  if (insp.scope === "session" || insp.scope === "turn") {
     return (
       <div className="pfoot">
         <div className="btns">

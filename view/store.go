@@ -38,6 +38,7 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
+	remarks       map[string][]Remark
 	rewind        *RewindView
 	rewindSession string
 	find          findState

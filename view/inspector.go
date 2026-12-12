@@ -14,6 +14,8 @@ import (
 // The inspector's scopes: what the session's turns changed, or what the
 // folder has not committed.
 const (
+	ScopeTurn        = "turn"
+	ScopeBase        = "base"
 	ScopeSession     = "session"
 	ScopeUncommitted = "uncommitted"
 )
@@ -24,6 +26,9 @@ const maxInspectorDiffs = 40
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
 type InspectorView struct {
+	Remarks []Remark `json:"remarks,omitempty"`
+	Base    string   `json:"base,omitempty"`
+
 	Scope   string `json:"scope"`
 	Loading bool   `json:"loading,omitempty"`
 	Error   string `json:"error,omitempty"`
@@ -92,7 +97,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		return nil, files
 	}
 	c := s.c
-	v := &InspectorView{Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	v := &InspectorView{Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
 	for _, t := range inspectorTabs {
 		v.Tabs = append(v.Tabs, Option{t, tabName(t)})
 	}
@@ -110,7 +115,20 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	}
 	s.insp.wasBusy = c.Busy
 	rel := relTo(c.Current.Cwd)
-	if s.insp.scope == ScopeUncommitted {
+	if s.insp.scope == ScopeBase {
+		v.Loading = c.Workspace.Read == 0
+		if !v.Loading && v.Base == "" {
+			v.Error = locales.NoBranchBase()
+		}
+		for _, f := range c.Workspace.BaseFiles {
+			cf := ChangedFile{ID: "b:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
+			if d, ok := c.Workspace.BaseDiffs[f.Path]; ok {
+				d.Path = cf.Path
+				cf.Diff = changeDiff(d)
+			}
+			files = append(files, cf)
+		}
+	} else if s.insp.scope == ScopeUncommitted {
 		v.Loading = c.Workspace.Read == 0
 		for _, f := range c.Workspace.Files {
 			cf := ChangedFile{ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
@@ -132,6 +150,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		turns := c.Changes.Turns
 		for i := len(turns) - 1; i >= 0; i-- {
 			t := turns[i]
+			if s.insp.scope == ScopeTurn && t.TurnSeq != s.lastTurn() {
+				continue
+			}
 			for _, f := range t.Files {
 				key := client.DiffKey(t.TurnSeq, f.Path)
 				cf := ChangedFile{ID: "t:" + key, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed, TurnSeq: t.TurnSeq, Reverted: c.Changes.FileReverted(t.TurnSeq, f.Path)}
@@ -188,6 +209,14 @@ func (s *Store) follow() []proto.Command {
 		s.insp.asked[key] = true
 		add(read())
 	}
+	if s.insp.scope == ScopeBase {
+		for _, f := range c.Workspace.BaseFiles {
+			if _, ok := c.Workspace.BaseDiffs[f.Path]; !ok && c.Workspace.BaseDiffs != nil {
+				ask("b"+strconv.Itoa(c.Workspace.Read)+":"+f.Path, func() ([]proto.Command, error) { return c.DiffBase(f.Path) })
+			}
+		}
+		return out
+	}
 	if s.insp.scope == ScopeUncommitted {
 		// A commit message for what is there, once per reading.
 		if len(c.Workspace.Files) > 0 && c.Workspace.MessageRead != c.Workspace.Read && !c.Busy {
@@ -207,6 +236,9 @@ func (s *Store) follow() []proto.Command {
 		return out
 	}
 	for _, t := range c.Changes.Turns {
+		if s.insp.scope == ScopeTurn && t.TurnSeq != s.lastTurn() {
+			continue
+		}
 		for _, f := range t.Files {
 			key := client.DiffKey(t.TurnSeq, f.Path)
 			if _, ok := c.Changes.Diffs[key]; !ok {
@@ -228,7 +260,7 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 			scope = ScopeUncommitted
 		}
 	}
-	if !slices.Contains([]string{ScopeSession, ScopeUncommitted}, scope) {
+	if !slices.Contains([]string{ScopeSession, ScopeUncommitted, ScopeTurn, ScopeBase}, scope) {
 		scope = ScopeSession
 	}
 	reopen := open && (!s.insp.open || s.insp.scope != scope)
@@ -237,7 +269,7 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 		return nil, nil
 	}
 	s.insp.asked = map[string]bool{}
-	if scope == ScopeUncommitted {
+	if scope == ScopeUncommitted || scope == ScopeBase {
 		return s.c.ReadWorkspace()
 	}
 	return s.c.ListChanges()

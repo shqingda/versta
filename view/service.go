@@ -380,6 +380,9 @@ func (v *Versta) RevertAll() error {
 		var out []proto.Command
 		for i := len(c.Changes.Turns) - 1; i >= 0; i-- {
 			t := c.Changes.Turns[i]
+			if v.s.insp.scope == ScopeTurn && t.TurnSeq != v.s.lastTurn() {
+				continue
+			}
 			if len(t.Files) == 0 || c.Changes.Reverted[t.TurnSeq] {
 				continue
 			}

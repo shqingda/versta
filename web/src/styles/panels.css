@@ -157,3 +157,8 @@
 .terminal-screen .xterm .xterm-viewport { background-color: var(--bg2); }
 .tb .find { padding: 0; min-width: 0; flex: 1; --app-region: no-drag; }
 .tb .find .tf { min-width: 0; }
+.idiff button.n:hover { color: var(--tint); background: var(--tintbg); }
+.fileblk .tf { width: 100%; }
+.fh button.mono { text-align: left; }
+.fh button.mono:hover { text-decoration: underline; }
+.files + .pfoot { max-height: 35%; overflow: auto; }

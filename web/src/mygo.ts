@@ -398,6 +398,8 @@ export interface Hunk {
  * Its files are the collection "changes".
  */
 export interface InspectorView {
+  remarks?: Remark[];
+  base?: string;
   scope: string;
   loading?: boolean;
   error?: string;
@@ -634,6 +636,14 @@ export interface ProviderRow {
 /** QueuedPrompt is a prompt waiting for the turn to end. */
 export interface QueuedPrompt {
   id: string;
+  text: string;
+}
+
+export interface Remark {
+  file: string;
+  path: string;
+  side: string;
+  line: number;
   text: string;
 }
 
@@ -1131,6 +1141,7 @@ export const Versta = {
    */
   filterProject: bind<[string], void>("Versta.FilterProject", (cwd: string) => [cwd]),
   find: bind<[string, boolean], void>("Versta.Find", (query: string, closeBar: boolean) => [query, closeBar]),
+  finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /**
@@ -1236,6 +1247,7 @@ export const Versta = {
    * it to one file.
    */
   revertTurn: bind<[number, string, boolean], void>("Versta.RevertTurn", (seq: number, path: string, redo: boolean) => [seq, path, redo]),
+  reviewLine: bind<[string, string, number, string], void>("Versta.ReviewLine", (file: string, side: string, line: number, text: string) => [file, side, line, text]),
   /** RewindTurn shows the choices for seq, or the latest prompt for zero. */
   rewindTurn: bind<[number], void>("Versta.RewindTurn", (seq: number) => [seq]),
   /** RunAutomation runs the scheduled task id now. */
@@ -1346,6 +1358,8 @@ export const Versta = {
   toggleSkill: bind<[string, boolean], void>("Versta.ToggleSkill", (name: string, enabled: boolean) => [name, enabled]),
   /** TrustMCP lets the project's MCP server name run, or stops it. */
   trustMCP: bind<[string, boolean], void>("Versta.TrustMCP", (name: string, trust: boolean) => [name, trust]),
+  /** Resolve the header against the current diff instead of trusting client ranges. */
+  undoChange: bind<[string, string], void>("Versta.UndoChange", (file: string, header: string) => [file, header]),
   /** Unqueue takes back a prompt waiting for the turn to end. */
   unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
   /** UpdateSettings changes the settings of new sessions. */
