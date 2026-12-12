@@ -79,6 +79,17 @@ func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
 	if err != nil {
 		return nil, err
 	}
+	accounts := got.accounts()
+	if len(accounts) > 1 {
+		models, err := s.listModels(ctx, "")
+		if err == nil {
+			fillAccountModels(accounts, models, proto.Settings{})
+		}
+	}
+	return accounts, nil
+}
+
+func (got ogmaProviders) accounts() []proto.Account {
 	out := []proto.Account{}
 	for _, p := range got.Providers {
 		if p.Configured {
@@ -96,7 +107,7 @@ func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // signIn is a sign-in under way; a new one takes its place.
@@ -142,6 +153,9 @@ func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error
 		}
 		return proto.Account{}, err
 	}
+	if err := s.syncSettings(ctx, ag); err != nil {
+		return proto.Account{}, err
+	}
 	id := or(resp.ProviderID, q.Provider)
 	if resp.Account != "" {
 		id += "/" + resp.Account
@@ -183,7 +197,10 @@ func (s *Server) logout(ctx context.Context, account string) error {
 	if label != "" {
 		params["account"] = label
 	}
-	return ag.CallExtension(ctx, "_ogma/accounts/logout", params, nil)
+	if err := ag.CallExtension(ctx, "_ogma/accounts/logout", params, nil); err != nil {
+		return err
+	}
+	return s.syncSettings(ctx, ag)
 }
 
 func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model, error) {
@@ -191,6 +208,10 @@ func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model,
 	if err != nil {
 		return nil, err
 	}
+	return s.agentModels(ctx, ag, account)
+}
+
+func (s *Server) agentModels(ctx context.Context, ag *acp.AgentProcess, account string) ([]proto.Model, error) {
 	// Ogma lists models with a session; one made for it is deleted again.
 	id, opts, err := s.newOgma(ctx, ag, s.startDir())
 	if err != nil {
@@ -236,22 +257,79 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 	if err != nil {
 		return proto.Settings{}, err
 	}
-	// Sync model-role settings to Ogma when available.
-	if ag, err := s.ensureAgent(ctx); err == nil {
-		patch := map[string]any{}
-		if p.Sub != nil && p.Sub.Model != "" {
-			patch["subagentModel"] = formatModelRef(*p.Sub)
-		} else {
-			patch["subagentModel"] = nil
-		}
-		if p.Light != nil && p.Light.Model != "" {
-			patch["lightModel"] = formatModelRef(*p.Light)
-		} else {
-			patch["lightModel"] = nil
-		}
-		_ = ag.CallExtension(ctx, "_ogma/settings/set", patch, nil)
+	ag, err := s.ensureAgent(ctx)
+	if err != nil {
+		return saved, nil
+	} // Local preferences remain usable offline.
+	return saved, s.syncSettings(ctx, ag)
+}
+
+// Serialize read + send so a concurrent login cannot restore a stale list.
+func (s *Server) syncSettings(ctx context.Context, ag *acp.AgentProcess) error {
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	p, err := s.host.Settings(ctx)
+	if err != nil {
+		return err
 	}
-	return saved, nil
+	var got ogmaProviders
+	if p.Fallback {
+		if err := ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &got); err != nil {
+			return err
+		}
+	}
+	patch := map[string]any{}
+	if p.Sub != nil && p.Sub.Model != "" {
+		patch["subagentModel"] = formatModelRef(*p.Sub)
+	} else {
+		patch["subagentModel"] = nil
+	}
+	if p.Light != nil && p.Light.Model != "" {
+		patch["lightModel"] = formatModelRef(*p.Light)
+	} else {
+		patch["lightModel"] = nil
+	}
+	accounts := got.accounts()
+	if len(accounts) > 1 {
+		models, err := s.agentModels(ctx, ag, "")
+		if err != nil {
+			return err
+		}
+		fillAccountModels(accounts, models, p)
+	}
+	patch["fallback"] = fallbackModels(p, accounts)
+	return ag.CallExtension(ctx, "_ogma/settings/set", patch, nil)
+}
+
+// ACP v2 lists the available models in session config options. The
+// account catalog need not include a default model.
+func fillAccountModels(accounts []proto.Account, models []proto.Model, p proto.Settings) {
+	primary, _ := splitAccount(p.Account)
+	preferred := formatModelID(primary, p.Model)
+	for i := range accounts {
+		a := &accounts[i]
+		for _, m := range models {
+			if !strings.HasPrefix(m.ID, a.Provider+"/") {
+				continue
+			}
+			if a.Model == "" || m.Default || m.ID == preferred {
+				a.Model = m.ID
+			}
+			if m.ID == preferred {
+				break
+			}
+		}
+	}
+}
+
+func fallbackModels(p proto.Settings, accounts []proto.Account) []string {
+	out := []string{}
+	if p.Fallback {
+		for _, a := range proto.BackupAccounts(p.Account, accounts) {
+			out = append(out, formatModelRef(proto.ModelRef{Account: a.ID, Model: a.Model}))
+		}
+	}
+	return out
 }
 
 // formatModelRef names a model as Ogma's settings do: provider/model, or

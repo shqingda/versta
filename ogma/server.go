@@ -82,9 +82,10 @@ type Server struct {
 	rules       map[string][]proto.Rule  // what the user allowed for the rest of a session, by session
 	opening     map[string]*sync.Mutex   // held while a session is opened in Ogma, by session
 
-	loginMu  sync.Mutex
-	signIn   *signIn
-	loginKey string
+	settingsMu sync.Mutex
+	loginMu    sync.Mutex
+	signIn     *signIn
+	loginKey   string
 }
 
 type childLink struct {
@@ -330,6 +331,12 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 	s.agentMu.Unlock()
 
 	ag, pid, info, err := s.startAgent(ctx)
+	if err == nil {
+		// Reconcile pre-existing preferences before the first turn after an upgrade.
+		if pref, e := s.host.Settings(ctx); e == nil && pref.Fallback {
+			_ = s.syncSettings(ctx, ag)
+		}
+	}
 
 	s.agentMu.Lock()
 	if err == nil && s.closed {

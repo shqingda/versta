@@ -237,9 +237,9 @@ func (s *Store) settingsView() *SettingsView {
 		}
 		r.Detail = joinNonEmpty(" · ", a.Email, r.Detail)
 		v.Accounts = append(v.Accounts, r)
-		if !r.Active {
-			others = append(others, a.Name)
-		}
+	}
+	for _, a := range proto.BackupAccounts(v.Account, c.Accounts) {
+		others = append(others, a.Name)
 	}
 	switch {
 	case c.AccountsErr != "":
