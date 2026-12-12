@@ -11,12 +11,13 @@
   inset: 0;
   overflow: hidden;
   color: var(--label);
-  background: var(--bg);
+  background: linear-gradient(var(--fill2), var(--fill2)), var(--bg);
   /* The toolbar's height, the same in the window whatever the text size, so
      its middle stays level with the traffic lights (trafficLights in Go). */
   --bar: calc(var(--size-toolbar) / var(--zoom, 1));
 }
 [data-sidebar="flush"] .win {
+  background: var(--bg);
   --sb-gap: 0px;
   --sb-pad: var(--size-flush-padding);
   --sb-radius: 0px;
