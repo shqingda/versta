@@ -150,6 +150,7 @@ type Client struct {
 	FilesFor string
 	// Older is the log having events before the ones shown.
 	Older, LoadingOlder bool
+	olderRequest        string
 	// MCP is how the MCP servers are for the folder MCPFor, nil until
 	// read.
 	MCP              *proto.MCPList
@@ -519,6 +520,7 @@ func (c *Client) resetTranscript() {
 	clear(c.Answering)
 	c.buffer, c.overflow = nil, false
 	c.cursor = 0
+	c.olderRequest = ""
 	c.log, c.first, c.Older, c.LoadingOlder, c.trim = nil, 0, false, false, false
 	c.resetChanges()
 	c.Workspace = Workspace{BranchStale: true}
@@ -604,6 +606,7 @@ func (c *Client) fail(msg string) {
 func (c *Client) Disconnected(err error) {
 	c.endStream()
 	c.quotaReq, c.QuotaReading = "", ""
+	c.olderRequest = ""
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {
 		if p.mutation {

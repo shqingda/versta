@@ -30,8 +30,21 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 	c.LoadingOlder = true
 	session := c.Current.ID
 	q := proto.EventsQuery{SessionID: session, Before: c.first, Limit: tailSize}
-	return []proto.Command{c.read(proto.MethodEvents, q, func(r json.RawMessage) []proto.Command {
-		c.LoadingOlder = false
+	p := &pending{}
+	cmd := c.send(proto.MethodEvents, q, p)
+	c.olderRequest = cmd.ID
+	p.failed = func(e *proto.Error) []proto.Command {
+		if c.olderRequest == cmd.ID {
+			c.LoadingOlder, c.olderRequest = false, ""
+			c.failed(proto.MethodEvents, e)
+		}
+		return nil
+	}
+	p.done = func(r json.RawMessage) []proto.Command {
+		if c.olderRequest != cmd.ID {
+			return nil
+		}
+		c.LoadingOlder, c.olderRequest = false, ""
 		if c.Current == nil || c.Current.ID != session {
 			return nil
 		}
@@ -71,7 +84,8 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 		c.Usage = c.Usage.Add(tmp.Usage)
 		c.log = append(events, c.log...)
 		return nil
-	})}, nil
+	}
+	return []proto.Command{cmd}, nil
 }
 
 // rebuild makes the transcript again from log, as from the start. The
