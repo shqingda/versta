@@ -12,11 +12,13 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
-	Pane       string       `json:"pane,omitempty"`
-	Navigation int          `json:"navigation,omitempty"`
-	Version    string       `json:"version,omitempty"`
-	UpdateNote string       `json:"updateNote,omitempty"`
-	Accounts   []AccountRow `json:"accounts"`
+	Terminal      proto.TerminalStyle `json:"terminal"`
+	TerminalFonts []Option            `json:"terminalFonts"`
+	Pane          string              `json:"pane,omitempty"`
+	Navigation    int                 `json:"navigation,omitempty"`
+	Version       string              `json:"version,omitempty"`
+	UpdateNote    string              `json:"updateNote,omitempty"`
+	Accounts      []AccountRow        `json:"accounts"`
 	// AccountsNote stands in for no accounts: that there are none, or why
 	// they could not be read; "" while they are on their way. ModelsLoading
 	// is the same of Models.
@@ -153,33 +155,34 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
-	Account            *string  `json:"account,omitempty"`
-	Model              *string  `json:"model,omitempty"`
-	Effort             *string  `json:"effort,omitempty"`
-	Sub                *string  `json:"sub,omitempty"`
-	Light              *string  `json:"light,omitempty"`
-	Fallback           *bool    `json:"fallback,omitempty"`
-	EnterSteers        *bool    `json:"enterSteers,omitempty"`
-	Suggestions        *bool    `json:"suggestions,omitempty"`
-	NotifyWhen         *string  `json:"notifyWhen,omitempty"`
-	NotifyWait         *bool    `json:"notifyWait,omitempty"`
-	NotifyDone         *bool    `json:"notifyDone,omitempty"`
-	NotifyFail         *bool    `json:"notifyFail,omitempty"`
-	Badge              *bool    `json:"badge,omitempty"`
-	PreventSleep       *bool    `json:"preventSleep,omitempty"`
-	Theme              *string  `json:"theme,omitempty"`
-	TextSize           *string  `json:"textSize,omitempty"`
-	ReduceMotion       *bool    `json:"reduceMotion,omitempty"`
-	ReduceTransparency *bool    `json:"reduceTransparency,omitempty"`
-	ReturnKey          *string  `json:"returnKey,omitempty"`
-	CodeTheme          *string  `json:"codeTheme,omitempty"`
-	Language           *string  `json:"language,omitempty"`
-	Glass              *string  `json:"glass,omitempty"`
-	SidebarWidth       *float32 `json:"sidebarWidth,omitempty"`
-	InspectorWidth     *float32 `json:"inspectorWidth,omitempty"`
-	Sidebar            *string  `json:"sidebar,omitempty"`
-	Accent             *string  `json:"accent,omitempty"`
-	Mode               *string  `json:"mode,omitempty"`
+	Terminal           *proto.TerminalStyle `json:"terminal,omitempty"`
+	Account            *string              `json:"account,omitempty"`
+	Model              *string              `json:"model,omitempty"`
+	Effort             *string              `json:"effort,omitempty"`
+	Sub                *string              `json:"sub,omitempty"`
+	Light              *string              `json:"light,omitempty"`
+	Fallback           *bool                `json:"fallback,omitempty"`
+	EnterSteers        *bool                `json:"enterSteers,omitempty"`
+	Suggestions        *bool                `json:"suggestions,omitempty"`
+	NotifyWhen         *string              `json:"notifyWhen,omitempty"`
+	NotifyWait         *bool                `json:"notifyWait,omitempty"`
+	NotifyDone         *bool                `json:"notifyDone,omitempty"`
+	NotifyFail         *bool                `json:"notifyFail,omitempty"`
+	Badge              *bool                `json:"badge,omitempty"`
+	PreventSleep       *bool                `json:"preventSleep,omitempty"`
+	Theme              *string              `json:"theme,omitempty"`
+	TextSize           *string              `json:"textSize,omitempty"`
+	ReduceMotion       *bool                `json:"reduceMotion,omitempty"`
+	ReduceTransparency *bool                `json:"reduceTransparency,omitempty"`
+	ReturnKey          *string              `json:"returnKey,omitempty"`
+	CodeTheme          *string              `json:"codeTheme,omitempty"`
+	Language           *string              `json:"language,omitempty"`
+	Glass              *string              `json:"glass,omitempty"`
+	SidebarWidth       *float32             `json:"sidebarWidth,omitempty"`
+	InspectorWidth     *float32             `json:"inspectorWidth,omitempty"`
+	Sidebar            *string              `json:"sidebar,omitempty"`
+	Accent             *string              `json:"accent,omitempty"`
+	Mode               *string              `json:"mode,omitempty"`
 	// RemoveRule takes the rule of that index away.
 	RemoveRule *int `json:"removeRule,omitempty"`
 }
@@ -214,7 +217,7 @@ func (s *Store) settingsView() *SettingsView {
 	if s.version != "" {
 		updateNote = locales.UpToDate()
 	}
-	v := &SettingsView{Pane: s.prefs.pane, Navigation: s.prefs.navigation,
+	v := &SettingsView{Terminal: terminalStyle(&set), TerminalFonts: terminalFonts, Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
@@ -460,6 +463,10 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	quiet("badge", p.Badge)
 	flag(&set.PreventSleep, p.PreventSleep)
 	str(&set.Theme, p.Theme)
+	if p.Terminal != nil {
+		set.Terminal = *p.Terminal
+		set.Terminal = terminalStyle(&set)
+	}
 	str(&set.TextSize, p.TextSize)
 	flag(&set.ReduceMotion, p.ReduceMotion)
 	flag(&set.ReduceTransparency, p.ReduceTransparency)

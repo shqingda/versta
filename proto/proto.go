@@ -749,13 +749,22 @@ const (
 	MethodLogout      = "auth.logout"  // AccountRef → {}
 )
 
+type TerminalStyle struct {
+	Theme  string `json:"theme"`
+	Cursor string `json:"cursor"`
+	Blink  bool   `json:"blink"`
+	Font   string `json:"font"`
+	Size   int    `json:"size"`
+}
+
 // Settings are what a new session starts with; empty fields take the
 // kernel's defaults.
 type Settings struct {
-	Account string `json:"account,omitempty"`
-	Model   string `json:"model,omitempty"`
-	Effort  string `json:"effort,omitempty"`
-	Mode    string `json:"mode,omitempty"`
+	Terminal TerminalStyle `json:"terminal,omitzero"`
+	Account  string        `json:"account,omitempty"`
+	Model    string        `json:"model,omitempty"`
+	Effort   string        `json:"effort,omitempty"`
+	Mode     string        `json:"mode,omitempty"`
 	// Sub runs sub-agents, Light writes titles and summaries; nil means
 	// the session's own model (and, for titles, its first words).
 	Sub   *ModelRef `json:"sub,omitempty"`

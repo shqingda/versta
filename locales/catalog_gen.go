@@ -10606,6 +10606,138 @@ func (msgs Messages) CommandHistory() string {
 	return Catalog.Format(msgs.locale, "commandHistory", nil)
 }
 
+// TerminalTheme says "颜色主题"
+// in the language the app shows.
+func TerminalTheme() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalTheme() })
+}
+
+// TerminalTheme says "颜色主题"
+// in the language of msgs.
+func (msgs Messages) TerminalTheme() string {
+	return Catalog.Format(msgs.locale, "terminalTheme", nil)
+}
+
+// TerminalFont says "字体"
+// in the language the app shows.
+func TerminalFont() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalFont() })
+}
+
+// TerminalFont says "字体"
+// in the language of msgs.
+func (msgs Messages) TerminalFont() string {
+	return Catalog.Format(msgs.locale, "terminalFont", nil)
+}
+
+// TerminalSize says "字号"
+// in the language the app shows.
+func TerminalSize() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalSize() })
+}
+
+// TerminalSize says "字号"
+// in the language of msgs.
+func (msgs Messages) TerminalSize() string {
+	return Catalog.Format(msgs.locale, "terminalSize", nil)
+}
+
+// TerminalCursor says "光标样式"
+// in the language the app shows.
+func TerminalCursor() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCursor() })
+}
+
+// TerminalCursor says "光标样式"
+// in the language of msgs.
+func (msgs Messages) TerminalCursor() string {
+	return Catalog.Format(msgs.locale, "terminalCursor", nil)
+}
+
+// TerminalBlink says "光标闪烁"
+// in the language the app shows.
+func TerminalBlink() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalBlink() })
+}
+
+// TerminalBlink says "光标闪烁"
+// in the language of msgs.
+func (msgs Messages) TerminalBlink() string {
+	return Catalog.Format(msgs.locale, "terminalBlink", nil)
+}
+
+// CursorBlock says "方块"
+// in the language the app shows.
+func CursorBlock() string {
+	return i18n.Say(func(l string) string { return In(l).CursorBlock() })
+}
+
+// CursorBlock says "方块"
+// in the language of msgs.
+func (msgs Messages) CursorBlock() string {
+	return Catalog.Format(msgs.locale, "cursorBlock", nil)
+}
+
+// CursorBar says "竖线"
+// in the language the app shows.
+func CursorBar() string {
+	return i18n.Say(func(l string) string { return In(l).CursorBar() })
+}
+
+// CursorBar says "竖线"
+// in the language of msgs.
+func (msgs Messages) CursorBar() string {
+	return Catalog.Format(msgs.locale, "cursorBar", nil)
+}
+
+// CursorUnderline says "下划线"
+// in the language the app shows.
+func CursorUnderline() string {
+	return i18n.Say(func(l string) string { return In(l).CursorUnderline() })
+}
+
+// CursorUnderline says "下划线"
+// in the language of msgs.
+func (msgs Messages) CursorUnderline() string {
+	return Catalog.Format(msgs.locale, "cursorUnderline", nil)
+}
+
+// TerminalContrast says "高对比度"
+// in the language the app shows.
+func TerminalContrast() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalContrast() })
+}
+
+// TerminalContrast says "高对比度"
+// in the language of msgs.
+func (msgs Messages) TerminalContrast() string {
+	return Catalog.Format(msgs.locale, "terminalContrast", nil)
+}
+
+// TerminalSystem says "跟随窗口"
+// in the language the app shows.
+func TerminalSystem() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalSystem() })
+}
+
+// TerminalSystem says "跟随窗口"
+// in the language of msgs.
+func (msgs Messages) TerminalSystem() string {
+	return Catalog.Format(msgs.locale, "terminalSystem", nil)
+}
+
+// TerminalSettings says "终端设置"
+// in the language the app shows.
+func TerminalSettings() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalSettings() })
+}
+
+// TerminalSettings says "终端设置"
+// in the language of msgs.
+func (msgs Messages) TerminalSettings() string {
+	return Catalog.Format(msgs.locale, "terminalSettings", nil)
+}
+
 // ToggleFileTree says "显示或隐藏文件树"
 // in the language the app shows.
 func ToggleFileTree() string {

@@ -147,7 +147,7 @@ func extraCommands() []paletteCommand {
 		id   string
 		name label
 	}{
-		{"accounts", locales.Messages.AccountsAndModels}, {"general", locales.Messages.General}, {"look", locales.Messages.Appearance}, {"keys", locales.Messages.ShortcutsPane}, {"perms", locales.Messages.PermissionsPane}, {"browser", locales.Messages.SettingsBrowser}, {"ext", locales.Messages.Extensions},
+		{"accounts", locales.Messages.AccountsAndModels}, {"general", locales.Messages.General}, {"look", locales.Messages.Appearance}, {"terminal", locales.Messages.Terminal}, {"keys", locales.Messages.ShortcutsPane}, {"perms", locales.Messages.PermissionsPane}, {"browser", locales.Messages.SettingsBrowser}, {"ext", locales.Messages.Extensions},
 	} {
 		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id, func(m locales.Messages) string { return m.Settings() + " · " + pane.name(m) }, nil)
 	}

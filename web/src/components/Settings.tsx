@@ -3,7 +3,7 @@ import { AddAccount } from "./AddAccount";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, Shield, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, SquareTerminal, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { events, Versta, type HookRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useCan, useDismiss, useView } from "../hooks";
@@ -12,13 +12,14 @@ import { usePresence } from "../motion";
 import { Bone, FormBones } from "./Bones";
 import { Row, Segmented, Select, Toggle } from "./Controls";
 
-type Pane = "accounts" | "general" | "look" | "keys" | "perms" | "browser" | "ext";
+type Pane = "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
   [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }],
   [
     { id: "general", icon: Settings2, name: t.general },
     { id: "look", icon: PaletteIcon, name: t.appearance },
+    { id: "terminal", icon: SquareTerminal, name: t.terminal },
     { id: "keys", icon: Keyboard, name: t.shortcutsPane },
   ],
   [
@@ -115,6 +116,7 @@ export function Settings() {
               {pane === "accounts" && <Accounts s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}
+              {pane === "terminal" && <TerminalSettings s={set} />}
               {pane === "keys" && <Keys s={set} />}
               {pane === "perms" && <Perms s={set} />}
               {pane === "browser" && <Browser s={set} />}
@@ -313,6 +315,42 @@ function General({ s }: { s: SettingsView }) {
       </Group>
     </>
   );
+}
+
+function TerminalSettings({ s }: { s: SettingsView }) {
+  const style = s.terminal;
+  if (!style) return null;
+  const change = (patch: Partial<typeof style>) => save({ terminal: { ...style, ...patch } });
+  return <>
+    <div className="terminal-preview" data-terminal={style.theme}
+      style={{ fontFamily: '"' + style.font + '", var(--font-mono)', fontSize: style.size }}>
+      <span>~/project</span> <b>main</b><br />❯ echo hello<br />hello<br />❯ <i className={style.cursor} />
+    </div>
+    <Group>
+      <Row title={t.terminalTheme()}>
+        <Select label={t.terminalTheme()} value={style.theme} onChange={theme => change({ theme })} options={[
+          { id: "versta", name: "Versta" }, { id: "system", name: t.terminalSystem() }, { id: "contrast", name: t.terminalContrast() },
+        ]} />
+      </Row>
+      <Row title={t.terminalFont()}>
+        <Select label={t.terminalFont()} value={style.font} options={s.terminalFonts} onChange={font => change({font})} />
+      </Row>
+      <Row title={t.terminalSize()}>
+        <Select label={t.terminalSize()} value={String(style.size)} options={Array.from({ length: 15 }, (_, i) =>
+          ({ id: String(i + 10), name: String(i + 10) }))} onChange={size => change({size: Number(size)})} />
+      </Row>
+    </Group>
+    <Group>
+      <Row title={t.terminalCursor()}>
+        <Select label={t.terminalCursor()} value={style.cursor} onChange={cursor => change({ cursor })} options={[
+          { id: "block", name: t.cursorBlock() }, { id: "bar", name: t.cursorBar() }, { id: "underline", name: t.cursorUnderline() },
+        ]} />
+      </Row>
+      <Row title={t.terminalBlink()}>
+        <Toggle on={style.blink} label={t.terminalBlink()} onChange={blink => change({blink})} />
+      </Row>
+    </Group>
+  </>;
 }
 
 function Look({ s }: { s: SettingsView }) {

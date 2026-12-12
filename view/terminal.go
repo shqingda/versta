@@ -15,13 +15,37 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+var terminalFonts = []Option{{"Menlo", "Menlo"}, {"SF Mono", "SF Mono"}, {"Monaco", "Monaco"}, {"Courier New", "Courier New"}}
+
+func terminalStyle(set *proto.Settings) proto.TerminalStyle {
+	var style proto.TerminalStyle
+	if set != nil {
+		style = set.Terminal
+	}
+	if style.Size == 0 {
+		style.Size = 13
+	}
+	style.Size = max(10, min(24, style.Size))
+	if !slices.ContainsFunc(terminalFonts, func(f Option) bool { return f.ID == style.Font }) {
+		style.Font = "Menlo"
+	}
+	if style.Cursor != "bar" && style.Cursor != "underline" {
+		style.Cursor = "block"
+	}
+	if style.Theme != "system" && style.Theme != "contrast" {
+		style.Theme = "versta"
+	}
+	return style
+}
+
 type TerminalPane struct {
-	History *RunHistory `json:"history,omitempty"`
-	Ready   bool        `json:"ready,omitempty"`
-	Tabs    []Option    `json:"tabs"`
-	Active  string      `json:"active"`
-	Confirm string      `json:"confirm,omitempty"`
-	Error   string      `json:"error,omitempty"`
+	Style   proto.TerminalStyle `json:"style"`
+	History *RunHistory         `json:"history,omitempty"`
+	Ready   bool                `json:"ready,omitempty"`
+	Tabs    []Option            `json:"tabs"`
+	Active  string              `json:"active"`
+	Confirm string              `json:"confirm,omitempty"`
+	Error   string              `json:"error,omitempty"`
 }
 
 type TerminalOutput struct {
@@ -105,6 +129,7 @@ func (s *Store) terminalPane() *TerminalPane {
 		return &TerminalPane{Tabs: []Option{}}
 	}
 	snapshot := *p
+	snapshot.Style = terminalStyle(s.c.Settings)
 	if s.insp.history {
 		snapshot.History = s.runHistory()
 	}

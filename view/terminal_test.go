@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -64,5 +65,29 @@ func TestTerminalTabs(t *testing.T) {
 	}
 	if data, err := os.ReadFile(path); err != nil || strings.Contains(string(data), "private-output") {
 		t.Fatal("unexpected layout", err)
+	}
+}
+
+func TestTerminalStyle(t *testing.T) {
+	d := terminalStyle(nil)
+	if d.Size != 13 || d.Theme != "versta" || d.Cursor != "block" || d.Font != "Menlo" {
+		t.Fatal(d)
+	}
+	s := NewStore(t.TempDir(), nil, nil)
+	s.c.Current = &proto.Session{ID: "a", Cwd: "/test"}
+	s.c.Settings = &proto.Settings{}
+	s.c.Phase = client.Ready
+	s.terms.layouts = map[string]*TerminalPane{"/test": {Active: "one"}}
+	style := proto.TerminalStyle{Theme: "contrast", Font: "Monaco", Cursor: "bar", Blink: true, Size: 16}
+	if cmds, err := s.updateSettings(SettingsPatch{Terminal: &style}); err != nil || len(cmds) != 1 {
+		t.Fatal(err, cmds)
+	}
+	if got := s.terminalPane(); got.Style != style || got.Active != "one" {
+		t.Fatal(got)
+	}
+	style.Size = 999
+	style.Font = "unknown"
+	if got := terminalStyle(&proto.Settings{Terminal: style}); got.Size != 24 || got.Font != "Menlo" {
+		t.Fatal(got)
 	}
 }

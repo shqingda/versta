@@ -1,6 +1,6 @@
 import { Code } from "./Code";
 import { useContext, useLayoutEffect, useEffect, useRef, useState } from "react";
-import { History, Plus, Search, X } from "lucide-react";
+import { History, Settings2, Plus, Search, X } from "lucide-react";
 import { PanelContent, useView } from "../hooks";
 import { act } from "../actions";
 import { Versta } from "../mygo";
@@ -32,6 +32,7 @@ export function TerminalTab() {
         ))}
         <IconButton title={t.newTerminal()} onClick={() => action("new")}><Plus /></IconButton>
         <span className="grow" />
+        <IconButton title={t.terminalSettings()} onClick={() => act(Versta.runPalette("c:settings/terminal"))}><Settings2 /></IconButton>
         <IconButton title={t.commandHistory()} aria-pressed={!!pane.history} onClick={() => action("history")}><History /></IconButton>
         <IconButton disabled={!!pane.history} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
       </div>
@@ -54,11 +55,13 @@ export function TerminalTab() {
 }
 
 function Screen({ id, finding, setFinding }: { id: string; finding: boolean; setFinding: (open: boolean) => void }) {
+  const style = useContext(PanelContent)?.inspector?.terminal?.style;
+  const apply = useRef<() => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
   const search = useRef<SearchAddon | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = host.current!;
-    const term = new Terminal({ cursorBlink: false, fontSize: 12, fontFamily: "Menlo, monospace", scrollback: 5000 });
+    const term = new Terminal({ scrollback: 5000, lineHeight: 1.15, minimumContrastRatio: 4.5 });
     const fit = new FitAddon();
     term.loadAddon(fit);
     const addon = new SearchAddon();
@@ -67,10 +70,28 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     term.open(root);
     const refresh = () => {
       const css = getComputedStyle(root);
-      term.options.theme = { background: css.backgroundColor, foreground: css.color, cursor: css.color, selectionBackground: css.getPropertyValue("--tint").trim() + "55" };
+      const color = (name: string) => css.getPropertyValue("--term-" + name).trim();
+      const cursor = root.dataset.cursor;
+      term.options = {
+        cursorBlink: root.dataset.blink === "true",
+        cursorStyle: cursor === "bar" || cursor === "underline" ? cursor : "block",
+        fontSize: parseFloat(css.fontSize), fontFamily: css.fontFamily,
+        theme: {
+          background: css.backgroundColor, foreground: css.color,
+          cursor: color("cursor"), cursorAccent: css.backgroundColor,
+          selectionBackground: color("blue") + "55",
+          black: color("black"), red: color("red"), green: color("green"), yellow: color("yellow"),
+          blue: color("blue"), magenta: color("magenta"), cyan: color("cyan"), white: color("white"),
+          brightBlack: color("black"), brightRed: color("red"), brightGreen: color("green"), brightYellow: color("yellow"),
+          brightBlue: color("blue"), brightMagenta: color("magenta"), brightCyan: color("cyan"), brightWhite: color("white"),
+        },
+      };
       if (root.clientWidth && root.clientHeight) fit.fit();
     };
-    const observer = new ResizeObserver(refresh);
+    apply.current = refresh;
+    const observer = new ResizeObserver(() => fit.fit());
+    const theme = new MutationObserver(refresh);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     observer.observe(root);
     const media = matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", refresh);
@@ -110,9 +131,11 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       closed = true;
       media.removeEventListener("change", refresh);
       observer.disconnect();
+      theme.disconnect();
       term.dispose();
     };
   }, [id]);
+  useLayoutEffect(() => apply.current(), [style]);
   return (
     <>
       {finding && <div className="btabs">
@@ -124,7 +147,9 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
           }
         }} />
       </div>}
-      <div className="terminal-screen" ref={host} />
+      <div className="terminal-screen" ref={host} data-terminal={style?.theme ?? "versta"}
+        data-cursor={style?.cursor} data-blink={style?.blink}
+        style={{ fontFamily: '"' + (style?.font ?? "Menlo") + '", var(--font-mono)', fontSize: style?.size ?? 13 }} />
     </>
   );
 }

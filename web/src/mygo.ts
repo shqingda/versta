@@ -715,6 +715,7 @@ export type SessionState = "idle" | "running" | "requires_action";
  * changed.
  */
 export interface SettingsPatch {
+  terminal?: TerminalStyle;
   account?: string;
   model?: string;
   effort?: string;
@@ -751,6 +752,8 @@ export interface SettingsPatch {
  * the settings are being read.
  */
 export interface SettingsView {
+  terminal: TerminalStyle;
+  terminalFonts: Option[];
   pane?: string;
   navigation?: number;
   version?: string;
@@ -941,6 +944,7 @@ export interface TerminalOutput {
 }
 
 export interface TerminalPane {
+  style: TerminalStyle;
   history?: RunHistory;
   ready?: boolean;
   tabs: Option[];
@@ -960,6 +964,14 @@ export interface TerminalRun {
   failed?: boolean;
   /** Mine is a command the user typed, not the agent's. */
   mine?: boolean;
+}
+
+export interface TerminalStyle {
+  theme: string;
+  cursor: string;
+  blink: boolean;
+  font: string;
+  size: number;
 }
 
 /**

@@ -3528,6 +3528,50 @@ export interface Messages {
    */
   commandHistory(): string;
   /**
+   * `颜色主题`
+   */
+  terminalTheme(): string;
+  /**
+   * `字体`
+   */
+  terminalFont(): string;
+  /**
+   * `字号`
+   */
+  terminalSize(): string;
+  /**
+   * `光标样式`
+   */
+  terminalCursor(): string;
+  /**
+   * `光标闪烁`
+   */
+  terminalBlink(): string;
+  /**
+   * `方块`
+   */
+  cursorBlock(): string;
+  /**
+   * `竖线`
+   */
+  cursorBar(): string;
+  /**
+   * `下划线`
+   */
+  cursorUnderline(): string;
+  /**
+   * `高对比度`
+   */
+  terminalContrast(): string;
+  /**
+   * `跟随窗口`
+   */
+  terminalSystem(): string;
+  /**
+   * `终端设置`
+   */
+  terminalSettings(): string;
+  /**
    * `显示或隐藏文件树`
    */
   toggleFileTree(): string;
@@ -4706,6 +4750,17 @@ const catalog = createCatalog<Messages>({
     "treeMore": [],
     "noFilePicked": [],
     "commandHistory": [],
+    "terminalTheme": [],
+    "terminalFont": [],
+    "terminalSize": [],
+    "terminalCursor": [],
+    "terminalBlink": [],
+    "cursorBlock": [],
+    "cursorBar": [],
+    "cursorUnderline": [],
+    "terminalContrast": [],
+    "terminalSystem": [],
+    "terminalSettings": [],
     "toggleFileTree": [],
     "noRuns": [],
     "runPlaceholder": [],
@@ -5662,6 +5717,17 @@ const catalog = createCatalog<Messages>({
       "treeMore": "文件太多，只列出前 2000 个。",
       "noFilePicked": "选一个文件查看内容。",
       "commandHistory": "会话命令记录",
+      "terminalTheme": "颜色主题",
+      "terminalFont": "字体",
+      "terminalSize": "字号",
+      "terminalCursor": "光标样式",
+      "terminalBlink": "光标闪烁",
+      "cursorBlock": "方块",
+      "cursorBar": "竖线",
+      "cursorUnderline": "下划线",
+      "terminalContrast": "高对比度",
+      "terminalSystem": "跟随窗口",
+      "terminalSettings": "终端设置",
       "toggleFileTree": "显示或隐藏文件树",
       "noRuns": "这个会话还没运行过命令。",
       "runPlaceholder": "运行命令…",
@@ -6617,6 +6683,17 @@ const catalog = createCatalog<Messages>({
       "treeMore": "Too many files; the first 2,000 are listed.",
       "noFilePicked": "Pick a file to see what’s in it.",
       "commandHistory": "Session command history",
+      "terminalTheme": "Color theme",
+      "terminalFont": "Font",
+      "terminalSize": "Font size",
+      "terminalCursor": "Cursor style",
+      "terminalBlink": "Blink cursor",
+      "cursorBlock": "Block",
+      "cursorBar": "Bar",
+      "cursorUnderline": "Underline",
+      "terminalContrast": "High contrast",
+      "terminalSystem": "Match window",
+      "terminalSettings": "Terminal settings",
       "toggleFileTree": "Toggle file tree",
       "noRuns": "No commands have run in this session.",
       "runPlaceholder": "Run a command…",
