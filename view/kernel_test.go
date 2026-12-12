@@ -202,7 +202,10 @@ func itemByID(v View, id string) *Item {
 }
 
 func TestSessionThroughTheView(t *testing.T) {
-	dir := t.TempDir()
+	// Named as the demo's folder, so the recording needs only its path
+	// replaced.
+	dir := filepath.Join(t.TempDir(), "calc")
+	os.Mkdir(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("todo: ship\n"), 0o644)
 	reply := "Marked it done: the note now says it shipped, and nothing else changed."
 	script := &llm.Script{Delay: 15 * time.Millisecond, Turns: []llm.Turn{
@@ -300,7 +303,6 @@ func TestSessionThroughTheView(t *testing.T) {
 		b, _ := json.MarshalIndent(map[string]any{"patches": h.m.patches, "view": v}, "", " ")
 		h.m.mu.Unlock()
 		b = bytes.ReplaceAll(b, []byte(dir), []byte("/work/calc"))
-		b = bytes.ReplaceAll(b, []byte(filepath.Base(dir)), []byte("calc"))
 		if err := os.WriteFile("../web/src/testdata/session.json", append(b, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -748,4 +750,106 @@ func TestExtensions(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.until("no plugins", func(v View) bool { return len(v.Settings.Plugins) == 0 })
+}
+
+// The inspector's files, terminal and browser tabs.
+func TestInspectorTabs(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "src"), 0o755)
+	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
+	os.WriteFile(filepath.Join(dir, "src", "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "README.md"), []byte("# Calc\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "logo.png"), []byte("\x89PNG\x00\x00"), 0o644)
+	h := start(t, dir, &llm.Script{})
+	v := h.until("a session", func(v View) bool { return v.App.Connection == ConnReady && v.Current != nil })
+	id := v.Current.ID
+
+	// Files: folders first, .git left out; a folder opens, a file shows.
+	if err := h.v.ShowInspectorTab(TabFiles); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the tree", func(v View) bool { return v.Inspector != nil && v.Inspector.Tree != nil })
+	if names := rowNames(v.Inspector.Tree.Rows); names != "src/ logo.png README.md" || len(v.Inspector.Tabs) != 4 {
+		t.Fatalf("tree %q tabs %+v", names, v.Inspector.Tabs)
+	}
+	if err := h.v.OpenTreeFolder("src", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.v.PickFile("src/main.go"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the file", func(v View) bool { return v.Inspector.Tree.File != nil })
+	if names := rowNames(v.Inspector.Tree.Rows); names != "src/ main.go logo.png README.md" {
+		t.Errorf("tree %q", names)
+	}
+	if f := v.Inspector.Tree.File; len(f.Lines) != 3 || f.Lines[2] != "func main() {}" || f.Note != "" {
+		t.Errorf("file %+v", f)
+	}
+	writeView(t, "inspector-files", v)
+	if err := h.v.PickFile("logo.png"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("a binary file", func(v View) bool {
+		f := v.Inspector.Tree.File
+		return f.Path == "logo.png" && len(f.Lines) == 0 && f.Note != ""
+	})
+	for _, bad := range []string{"../x", "/etc/passwd", ".."} {
+		if h.v.PickFile(bad) == nil || h.v.OpenTreeFolder(bad, true) == nil {
+			t.Errorf("reached %q", bad)
+		}
+	}
+
+	// Terminal: the user's command and what it printed.
+	if err := h.v.ShowInspectorTab(TabTerminal); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the terminal", func(v View) bool { return v.Inspector.Terminal != nil && v.Inspector.Terminal.CanRun })
+	if err := h.v.RunShell(id, "echo hello"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("the run", func(v View) bool {
+		r := v.Inspector.Terminal.Runs
+		return len(r) == 1 && !r[0].Running && strings.Contains(r[0].Output, "hello")
+	})
+	if r := v.Inspector.Terminal.Runs[0]; !r.Mine || r.Command != "echo hello" {
+		t.Errorf("run %+v", r)
+	}
+	writeView(t, "inspector-terminal", v)
+
+	// Browser: an address gets its scheme; tabs open, switch and close.
+	if err := h.v.ShowInspectorTab(TabBrowser); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the browser", func(v View) bool { return v.Inspector.Browser != nil })
+	if err := h.v.Browse("go", 0, "localhost:5173/app"); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the page", func(v View) bool { return v.Inspector.Browser.URL == "http://localhost:5173/app" })
+	if err := h.v.Browse("new", 0, "example.com"); err != nil {
+		t.Fatal(err)
+	}
+	v = h.until("two tabs", func(v View) bool { return len(v.Inspector.Browser.Tabs) == 2 })
+	if b := v.Inspector.Browser; b.Tab != 1 || b.URL != "https://example.com" || b.Tabs[0].Title != "localhost:5173/app" {
+		t.Errorf("browser %+v", b)
+	}
+	writeView(t, "inspector-browser", v)
+	if err := h.v.Browse("close", 1, ""); err != nil {
+		t.Fatal(err)
+	}
+	h.until("one tab", func(v View) bool { b := v.Inspector.Browser; return len(b.Tabs) == 1 && b.Tab == 0 })
+	if h.v.Browse("go", 0, "javascript:alert(1)") == nil || h.v.Browse("select", 5, "") == nil {
+		t.Error("took a bad address or tab")
+	}
+}
+
+func rowNames(rows []FileRow) string {
+	var out []string
+	for _, r := range rows {
+		n := r.Name
+		if r.Dir {
+			n += "/"
+		}
+		out = append(out, n)
+	}
+	return strings.Join(out, " ")
 }

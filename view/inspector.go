@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -39,6 +40,14 @@ type InspectorView struct {
 	Pushing    bool `json:"pushing,omitempty"`
 	// CanRevert is there being changes of turns to take back.
 	CanRevert bool `json:"canRevert,omitempty"`
+
+	// Tab is the tab in front, Tabs all of them; the files, terminal and
+	// browser tabs are filled when in front.
+	Tab      string        `json:"tab"`
+	Tabs     []Option      `json:"tabs"`
+	Tree     *FilesPane    `json:"tree,omitempty"`
+	Terminal *TerminalPane `json:"terminal,omitempty"`
+	Browser  *BrowserPane  `json:"browser,omitempty"`
 }
 
 // ChangedFile is a file of the inspector.
@@ -62,6 +71,15 @@ type inspector struct {
 	open  bool
 	scope string
 	asked map[string]bool // diffs requested
+
+	tab    string
+	opened map[string]bool // folders open in the tree
+	picked string          // the file shown
+	// files is the tree as last read, for filesFor; it is read again
+	// after actions, and when a turn ends (wasBusy).
+	files    *FilesPane
+	filesFor string
+	wasBusy  bool
 }
 
 func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
@@ -70,7 +88,23 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		return nil, files
 	}
 	c := s.c
-	v := &InspectorView{Scope: s.insp.scope, Branch: c.Workspace.Branch}
+	v := &InspectorView{Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	for _, t := range inspectorTabs {
+		v.Tabs = append(v.Tabs, Option{t, tabName(t)})
+	}
+	switch v.Tab {
+	case TabFiles:
+		cwd := c.Current.Cwd
+		if s.insp.files == nil || s.insp.filesFor != cwd || (s.insp.wasBusy && !c.Busy) {
+			s.insp.files, s.insp.filesFor = s.filesPane(cwd), cwd
+		}
+		v.Tree = s.insp.files
+	case TabTerminal:
+		v.Terminal = s.terminalPane()
+	case TabBrowser:
+		v.Browser = s.browserPane()
+	}
+	s.insp.wasBusy = c.Busy
 	rel := relTo(c.Current.Cwd)
 	if s.insp.scope == ScopeUncommitted {
 		v.Loading = c.Workspace.Read == 0
@@ -201,4 +235,28 @@ func relTo(cwd string) func(string) string {
 		}
 		return p
 	}
+}
+
+func tabName(tab string) string {
+	switch tab {
+	case TabFiles:
+		return locales.TabFiles()
+	case TabTerminal:
+		return locales.TabTerminal()
+	case TabBrowser:
+		return locales.TabBrowser()
+	}
+	return locales.Changes()
+}
+
+// showTab puts tab in front, opening the inspector.
+func (s *Store) showTab(tab string) ([]proto.Command, error) {
+	if !slices.Contains(inspectorTabs, tab) {
+		return nil, errNoRequest
+	}
+	s.insp.tab, s.insp.files = tab, nil
+	if !s.insp.open {
+		return s.showInspector(true, or(s.insp.scope, ScopeSession))
+	}
+	return nil, nil
 }

@@ -124,7 +124,16 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 
 ## Inspector (`#session` with the panel)
 
-- [ ] Only 变更: 文件, 终端 and 浏览器 are missing.
+- [x] 文件: the session's folder as a tree (folders open in place; .git
+      and node_modules left out), the picked file with line numbers, and
+      打开 in the editor. Not highlighted yet (see 代码主题).
+- [x] 终端: the commands the session ran, the user's and the agent's, with
+      what they printed, and a line that runs one as `!command` does. Not a
+      live terminal: there is no PTY behind it.
+- [x] 浏览器: tabs and an address bar that Go keeps (in the settings'
+      browser tabs, which 清除 in the Browser pane forgets), the page in an
+      iframe. The agent's browser tool still has no driver, and sites that
+      forbid framing show nothing.
 - [ ] The design opens on "未提交的改动" with a commit message box above
       全部撤销; the app opens on the session's changes, and the box shows only
       when the scope is uncommitted.
@@ -134,5 +143,5 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 Compared: every design screen (session, collapsed, approve, question,
 filter, slash, more, palette, new, empty, auto, auto-new, all five settings
 panes). Fixed: everything marked [x] above. Still to do, in this order:
-the inspector's 文件, 终端 and 浏览器 tabs; then the [ ] items
+the [ ] items
 above.

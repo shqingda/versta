@@ -104,6 +104,22 @@ export interface AutomationsView {
   foot: string;
 }
 
+/**
+ * BrowserPane is the inspector's browser: its tabs, the one in front, and
+ * the address it shows.
+ */
+export interface BrowserPane {
+  tabs: BrowserTabRow[];
+  tab: number;
+  url: string;
+}
+
+/** BrowserTabRow is a tab; Title is its address without the scheme. */
+export interface BrowserTabRow {
+  url: string;
+  title: string;
+}
+
 /** ChangeSummary is what turns changed, for the change line and inspector. */
 export interface ChangeSummary {
   files: number;
@@ -234,6 +250,36 @@ export interface FileDiff {
   truncated?: number;
 }
 
+/** FilePreview is the text of a file, or why it is not shown. */
+export interface FilePreview {
+  path: string;
+  lines: string[];
+  /** Note says the file is binary, too big or unreadable, or cut. */
+  note?: string;
+}
+
+/**
+ * FileRow is a file or folder of the tree; Path is relative to the
+ * session's folder, Depth how far in it is.
+ */
+export interface FileRow {
+  path: string;
+  name: string;
+  depth: number;
+  dir?: boolean;
+  open?: boolean;
+  /** Picked is the file shown. */
+  picked?: boolean;
+}
+
+/** FilesPane is the session's folder as a tree, and the file picked in it. */
+export interface FilesPane {
+  rows: FileRow[];
+  /** More is the tree having been cut at maxTreeRows. */
+  more?: boolean;
+  file?: FilePreview;
+}
+
 /**
  * HookRow is a command run on an agent's event. ID names it for SaveHook
  * and RemoveHook; only Editable ones have one.
@@ -277,6 +323,15 @@ export interface InspectorView {
   pushing?: boolean;
   /** CanRevert is there being changes of turns to take back. */
   canRevert?: boolean;
+  /**
+   * Tab is the tab in front, Tabs all of them; the files, terminal and
+   * browser tabs are filled when in front.
+   */
+  tab: string;
+  tabs: Option[];
+  tree?: FilesPane;
+  terminal?: TerminalPane;
+  browser?: BrowserPane;
 }
 
 /**
@@ -690,6 +745,27 @@ export interface Subject {
   text?: string;
 }
 
+/**
+ * TerminalPane is the commands the session ran, the user's and the
+ * agent's, oldest first.
+ */
+export interface TerminalPane {
+  runs: TerminalRun[];
+  /** CanRun is the session taking a command now. */
+  canRun: boolean;
+}
+
+/** TerminalRun is one command and what it printed. */
+export interface TerminalRun {
+  id: string;
+  command: string;
+  output?: string;
+  running?: boolean;
+  failed?: boolean;
+  /** Mine is a command the user typed, not the agent's. */
+  mine?: boolean;
+}
+
 /** Tone is how a line reads: good, bad or a warning. */
 export type Tone = "" | "ok" | "bad" | "warn";
 
@@ -816,6 +892,11 @@ export const Versta = {
    * when id is empty.
    */
   automationForm: bind<[string], AutomationForm>("Versta.AutomationForm", (id: string) => [id]),
+  /**
+   * Browse changes the inspector's browser: "go" loads address in the tab
+   * in front, "new" opens a tab, "close" and "select" act on tab i.
+   */
+  browse: bind<[string, number, string], void>("Versta.Browse", (op: string, i: number, address: string) => [op, i, address]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
   /** CancelLogin gives up the sign-in under way. */
@@ -883,6 +964,11 @@ export const Versta = {
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
   /** NextRun tells when the trigger would next run, or why it cannot. */
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
+  /**
+   * OpenFileInEditor opens a file of the session's folder (relative to it)
+   * in the editor the toolbar offers.
+   */
+  openFileInEditor: bind<[string], void>("Versta.OpenFileInEditor", (path: string) => [path]),
   /** OpenInEditor opens the open session's folder in the preferred editor. */
   openInEditor: bind<[], void>("Versta.OpenInEditor", () => []),
   /**
@@ -894,6 +980,13 @@ export const Versta = {
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings window and reads what it shows. */
   openSettings: bind<[], void>("Versta.OpenSettings", () => []),
+  /**
+   * OpenTreeFolder opens or shuts a folder of the files tab (relative to the
+   * session's folder).
+   */
+  openTreeFolder: bind<[string, boolean], void>("Versta.OpenTreeFolder", (path: string, open: boolean) => [path, open]),
+  /** PickFile shows a file of the files tab; "" shows none. */
+  pickFile: bind<[string], void>("Versta.PickFile", (path: string) => [path]),
   /** PickFolder asks the user for a folder and returns it, "" when canceled. */
   pickFolder: bind<[], string>("Versta.PickFolder", () => []),
   /** Pin pins or unpins the session id. */
@@ -905,6 +998,8 @@ export const Versta = {
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
+  /** ReloadFiles reads the files tab again. */
+  reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),
   /** RemoveMCP removes the MCP server name, the project's or the user's. */
   removeMCP: bind<[string, boolean], void>("Versta.RemoveMCP", (name: string, project: boolean) => [name, project]),
   /** RemovePlugin uninstalls a plugin. */
@@ -949,6 +1044,8 @@ export const Versta = {
   runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
   /** RunPalette carries out the row id of ⌘K and shuts it. */
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
+  /** RunShell runs a command in the open session's folder, as !command does. */
+  runShell: bind<[string, string], void>("Versta.RunShell", (sessionID: string, command: string) => [sessionID, command]),
   /** SaveAutomation makes the scheduled task of the sheet, or changes it. */
   saveAutomation: bind<[AutomationForm], void>("Versta.SaveAutomation", (f: AutomationForm) => [f]),
   /**
@@ -991,6 +1088,11 @@ export const Versta = {
    * ("session" or "uncommitted"), or shuts it.
    */
   showInspector: bind<[boolean, string], void>("Versta.ShowInspector", (open: boolean, scope: string) => [open, scope]),
+  /**
+   * ShowInspectorTab puts the inspector's tab ("changes", "files",
+   * "terminal" or "browser") in front, opening the inspector.
+   */
+  showInspectorTab: bind<[string], void>("Versta.ShowInspectorTab", (tab: string) => [tab]),
   /** ShowPalette opens ⌘K, or shuts it. */
   showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
   /** SignOut signs the account id out. */

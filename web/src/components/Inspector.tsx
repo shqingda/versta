@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, ChevronsUpDown, Check, RotateCcw, RotateCw } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, SquarePen, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
 import { useView } from "../hooks";
@@ -25,6 +25,25 @@ export function Inspector() {
 
 function Body() {
   const insp = useView((s) => s.inspector);
+  if (!insp) return null;
+  return (
+    <>
+      <div className="itb">
+        <span className="seg lg" role="tablist">
+          {insp.tabs.map((x) => (
+            <button key={x.id} role="tab" aria-selected={insp.tab === x.id} className={insp.tab === x.id ? "on" : ""} onClick={() => act(Versta.showInspectorTab(x.id))}>
+              {x.name}
+            </button>
+          ))}
+        </span>
+      </div>
+      {insp.tab === "files" ? <FilesTab /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
+    </>
+  );
+}
+
+function Changes() {
+  const insp = useView((s) => s.inspector);
   const changes = useView((s) => s.changes);
   const [split, setSplit] = useState(false);
   const [scopeMenu, setScopeMenu] = useState(false);
@@ -38,11 +57,6 @@ function Body() {
   ];
   return (
     <>
-      <div className="itb">
-        <span className="seg lg">
-          <span className="on">{t.changes()}</span>
-        </span>
-      </div>
       <div className="scope">
         <button className={`popup ${scopeMenu ? "open" : ""}`} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
           {scopes.find((s) => s.id === insp.scope)?.name}
@@ -269,4 +283,156 @@ export function useDismiss(open: boolean, close: () => void) {
       window.removeEventListener("keydown", key, true);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** FilesTab is the session's folder as a tree, and the file picked in it. */
+function FilesTab() {
+  const tree = useView((s) => s.inspector?.tree);
+  if (!tree) return null;
+  return (
+    <div className="ftab">
+      <div className="tree" role="tree">
+        {tree.rows.map((r) => (
+          <button
+            key={r.path}
+            role="treeitem"
+            aria-expanded={r.dir ? !!r.open : undefined}
+            aria-selected={!!r.picked}
+            className={`trow ${r.picked ? "on" : ""}`}
+            style={{ paddingLeft: 8 + r.depth * 14 }}
+            onClick={() => act(r.dir ? Versta.openTreeFolder(r.path, !r.open) : Versta.pickFile(r.path))}
+          >
+            <span className={`tw ${r.open ? "open" : ""}`}>{r.dir && <ChevronRight />}</span>
+            <span className={`ell ${r.dir ? "" : "mono"}`}>{r.name}</span>
+          </button>
+        ))}
+        {tree.more && <div className="gfoot">{t.treeMore()}</div>}
+      </div>
+      <div className="fview">
+        {tree.file ? (
+          <>
+            <div className="fh">
+              <span className="mono grow ell">{tree.file.path}</span>
+              <button className="ib" title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(tree.file!.path))}>
+                <SquarePen />
+              </button>
+              <button className="ib" title={t.cancel()} onClick={() => act(Versta.pickFile(""))}>
+                <X />
+              </button>
+            </div>
+            {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
+            <div className="idiff code">
+              {tree.file.lines.map((l, i) => (
+                <div key={i} className="dl">
+                  <span className="n">{i + 1}</span>
+                  <span>{l}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="sbempty">{t.noFilePicked()}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** TerminalTab is the commands the session ran, and a line to run one. */
+function TerminalTab() {
+  const term = useView((s) => s.inspector?.terminal);
+  const sessionId = useView((s) => s.current?.id) ?? "";
+  const [cmd, setCmd] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const runs = term?.runs.length ?? 0;
+  const last = term?.runs[runs - 1]?.output;
+  useLayoutEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [runs, last]);
+  if (!term) return null;
+  return (
+    <div className="ttab">
+      <div className="tout">
+        {runs === 0 && <div className="sbempty">{t.noRuns()}</div>}
+        {term.runs.map((r) => (
+          <div key={r.id} className={`trun ${r.failed ? "bad" : ""}`}>
+            <div className="tcmd">
+              <span className="pr">{r.mine ? "$" : "›"}</span>
+              <span className="grow">{r.command}</span>
+              {r.running ? <span className="spin" /> : !r.mine && <span className="l3">{t.agentRan()}</span>}
+            </div>
+            {r.output && <pre>{r.output}</pre>}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form
+        className="tin"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!cmd.trim() || !term.canRun) return;
+          act(Versta.runShell(sessionId, cmd));
+          setCmd("");
+        }}
+      >
+        <span className="pr">$</span>
+        <input className="mono" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder={t.runPlaceholder()} disabled={!term.canRun} aria-label={t.runPlaceholder()} spellCheck={false} />
+      </form>
+    </div>
+  );
+}
+
+/**
+ * BrowserTab shows a page beside the session, as the user's app on
+ * localhost. Go keeps the tabs; the page is an iframe, which the app's
+ * WebKit keeps apart from the app's own page.
+ */
+function BrowserTab() {
+  const b = useView((s) => s.inspector?.browser);
+  const [addr, setAddr] = useState("");
+  const [reloads, setReloads] = useState(0);
+  const url = b?.url ?? "";
+  useEffect(() => {
+    setAddr(url === "about:blank" ? "" : url);
+  }, [url]);
+  if (!b) return null;
+  return (
+    <div className="btab">
+      <div className="btabs">
+        {b.tabs.map((x, i) => (
+          <span key={i} className={`bt ${i === b.tab ? "on" : ""}`}>
+            <button className="ell" onClick={() => act(Versta.browse("select", i, ""))}>
+              {x.title}
+            </button>
+            <button className="x" title={t.closeTab()} onClick={() => act(Versta.browse("close", i, ""))}>
+              <X />
+            </button>
+          </span>
+        ))}
+        <button className="ib" title={t.newTab()} onClick={() => act(Versta.browse("new", 0, ""))}>
+          <Plus />
+        </button>
+      </div>
+      <form
+        className="baddr"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (addr.trim()) act(Versta.browse("go", 0, addr));
+        }}
+      >
+        <button type="button" className="ib" title={t.reload()} disabled={!url || url === "about:blank"} onClick={() => setReloads(reloads + 1)}>
+          <RotateCw />
+        </button>
+        <input className="tf mono" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.addressPlaceholder()} aria-label={t.addressPlaceholder()} spellCheck={false} />
+        <button type="button" className="ib" title={t.openOutside()} disabled={!url || url === "about:blank"} onClick={() => act(Versta.openLink(url))}>
+          <ExternalLink />
+        </button>
+      </form>
+      {url && url !== "about:blank" ? (
+        <iframe key={`${b.tab}:${url}:${reloads}`} className="bframe" src={url} title={url} allow="local-network; loopback-network; clipboard-write" />
+      ) : (
+        <div className="sbempty">{t.browserEmpty()}</div>
+      )}
+    </div>
+  );
 }

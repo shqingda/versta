@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "0b3c51426af1709de4fd1c31",
+  "id": "30bc011d951b617fd68ec1cb",
   "title": "mark it done",
   "project": "calc",
   "cwd": "/work/calc",
@@ -53,7 +53,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "0b3c51426af1709de4fd1c31",
+  "draftFor": "30bc011d951b617fd68ec1cb",
   "placeholder": "继续追问",
   "canSend": true,
   "busy": false,
@@ -126,7 +126,7 @@
  },
  "sessions": [
   {
-   "id": "0b3c51426af1709de4fd1c31",
+   "id": "30bc011d951b617fd68ec1cb",
    "title": "mark it done",
    "project": "calc",
    "cwd": "/work/calc",
@@ -209,7 +209,7 @@
    "id": "acts:3",
    "kind": "turn_actions",
    "text": "Done.",
-   "detail": "09:23",
+   "detail": "09:28",
    "turnSeq": 3
   },
   {

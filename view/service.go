@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/shqingda/versta/client"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -609,4 +610,70 @@ func (v *Versta) TogglePlugin(name string, enabled bool) error {
 // RemovePlugin uninstalls a plugin.
 func (v *Versta) RemovePlugin(name string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RemovePlugin(name) })
+}
+
+// ShowInspectorTab puts the inspector's tab ("changes", "files",
+// "terminal" or "browser") in front, opening the inspector.
+func (v *Versta) ShowInspectorTab(tab string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.showTab(tab) })
+}
+
+// OpenTreeFolder opens or shuts a folder of the files tab (relative to the
+// session's folder).
+func (v *Versta) OpenTreeFolder(path string, open bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.files = nil
+		return nil, v.s.openTreeFolder(path, open)
+	})
+}
+
+// PickFile shows a file of the files tab; "" shows none.
+func (v *Versta) PickFile(path string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.files = nil
+		return nil, v.s.pickFile(path)
+	})
+}
+
+// ReloadFiles reads the files tab again.
+func (v *Versta) ReloadFiles() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.files = nil
+		return nil, nil
+	})
+}
+
+// RunShell runs a command in the open session's folder, as !command does.
+func (v *Versta) RunShell(sessionID, command string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.c.Shell(strings.TrimSpace(command))
+	})
+}
+
+// Browse changes the inspector's browser: "go" loads address in the tab
+// in front, "new" opens a tab, "close" and "select" act on tab i.
+func (v *Versta) Browse(op string, i int, address string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.browse(op, i, address) })
+}
+
+// OpenFileInEditor opens a file of the session's folder (relative to it)
+// in the editor the toolbar offers.
+func (v *Versta) OpenFileInEditor(path string) error {
+	rel, ok := inside(path)
+	if !ok {
+		return errNoRequest
+	}
+	var dir string
+	v.s.call(func() {
+		if c := v.s.c.Current; c != nil {
+			dir = c.Cwd
+		}
+	})
+	if dir == "" {
+		return errNoRequest
+	}
+	return openFolder(filepath.Join(dir, rel))
 }

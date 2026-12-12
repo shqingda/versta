@@ -9,7 +9,7 @@
   "reduceMotion": true
  },
  "current": {
-  "id": "e5f11102a6452a25e58a51cd",
+  "id": "f0decc08986ed36ebc6a1e42",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -59,7 +59,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "e5f11102a6452a25e58a51cd",
+  "draftFor": "f0decc08986ed36ebc6a1e42",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -118,7 +118,7 @@
  },
  "sessions": [
   {
-   "id": "e5f11102a6452a25e58a51cd",
+   "id": "f0decc08986ed36ebc6a1e42",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",

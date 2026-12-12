@@ -6574,13 +6574,13 @@ func (msgs Messages) BrowserAddress() string {
 	return Catalog.Format(msgs.locale, "browserAddress", nil)
 }
 
-// BrowserEmpty says "输入网址，或让代理打开你的本地应用。"
+// BrowserEmpty says "输入网址，在这里预览你的应用。"
 // in the language the app shows.
 func BrowserEmpty() string {
 	return i18n.Say(func(l string) string { return In(l).BrowserEmpty() })
 }
 
-// BrowserEmpty says "输入网址，或让代理打开你的本地应用。"
+// BrowserEmpty says "输入网址，在这里预览你的应用。"
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
@@ -9740,6 +9740,186 @@ func FilesWithChanges(count int) string {
 // in the language of msgs.
 func (msgs Messages) FilesWithChanges(count int) string {
 	return Catalog.Format(msgs.locale, "filesWithChanges", map[string]any{"count": count})
+}
+
+// TabFiles says "文件"
+// in the language the app shows.
+func TabFiles() string {
+	return i18n.Say(func(l string) string { return In(l).TabFiles() })
+}
+
+// TabFiles says "文件"
+// in the language of msgs.
+func (msgs Messages) TabFiles() string {
+	return Catalog.Format(msgs.locale, "tabFiles", nil)
+}
+
+// TabTerminal says "终端"
+// in the language the app shows.
+func TabTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).TabTerminal() })
+}
+
+// TabTerminal says "终端"
+// in the language of msgs.
+func (msgs Messages) TabTerminal() string {
+	return Catalog.Format(msgs.locale, "tabTerminal", nil)
+}
+
+// TabBrowser says "浏览器"
+// in the language the app shows.
+func TabBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).TabBrowser() })
+}
+
+// TabBrowser says "浏览器"
+// in the language of msgs.
+func (msgs Messages) TabBrowser() string {
+	return Catalog.Format(msgs.locale, "tabBrowser", nil)
+}
+
+// FileUnreadable says "无法读取这个文件。"
+// in the language the app shows.
+func FileUnreadable() string {
+	return i18n.Say(func(l string) string { return In(l).FileUnreadable() })
+}
+
+// FileUnreadable says "无法读取这个文件。"
+// in the language of msgs.
+func (msgs Messages) FileUnreadable() string {
+	return Catalog.Format(msgs.locale, "fileUnreadable", nil)
+}
+
+// FileBinary says "二进制文件，不显示内容。"
+// in the language the app shows.
+func FileBinary() string {
+	return i18n.Say(func(l string) string { return In(l).FileBinary() })
+}
+
+// FileBinary says "二进制文件，不显示内容。"
+// in the language of msgs.
+func (msgs Messages) FileBinary() string {
+	return Catalog.Format(msgs.locale, "fileBinary", nil)
+}
+
+// FileCut says "文件太大，只显示前 256 KB。"
+// in the language the app shows.
+func FileCut() string {
+	return i18n.Say(func(l string) string { return In(l).FileCut() })
+}
+
+// FileCut says "文件太大，只显示前 256 KB。"
+// in the language of msgs.
+func (msgs Messages) FileCut() string {
+	return Catalog.Format(msgs.locale, "fileCut", nil)
+}
+
+// LinesAbove says "…上面还有 {count} 行"
+// in the language the app shows.
+func LinesAbove(count int) string {
+	return i18n.Say(func(l string) string { return In(l).LinesAbove(count) })
+}
+
+// LinesAbove says "…上面还有 {count} 行"
+// in the language of msgs.
+func (msgs Messages) LinesAbove(count int) string {
+	return Catalog.Format(msgs.locale, "linesAbove", map[string]any{"count": count})
+}
+
+// TreeMore says "文件太多，只列出前 2000 个。"
+// in the language the app shows.
+func TreeMore() string {
+	return i18n.Say(func(l string) string { return In(l).TreeMore() })
+}
+
+// TreeMore says "文件太多，只列出前 2000 个。"
+// in the language of msgs.
+func (msgs Messages) TreeMore() string {
+	return Catalog.Format(msgs.locale, "treeMore", nil)
+}
+
+// NoFilePicked says "选一个文件查看内容。"
+// in the language the app shows.
+func NoFilePicked() string {
+	return i18n.Say(func(l string) string { return In(l).NoFilePicked() })
+}
+
+// NoFilePicked says "选一个文件查看内容。"
+// in the language of msgs.
+func (msgs Messages) NoFilePicked() string {
+	return Catalog.Format(msgs.locale, "noFilePicked", nil)
+}
+
+// NoRuns says "这个会话还没运行过命令。"
+// in the language the app shows.
+func NoRuns() string {
+	return i18n.Say(func(l string) string { return In(l).NoRuns() })
+}
+
+// NoRuns says "这个会话还没运行过命令。"
+// in the language of msgs.
+func (msgs Messages) NoRuns() string {
+	return Catalog.Format(msgs.locale, "noRuns", nil)
+}
+
+// RunPlaceholder says "运行命令…"
+// in the language the app shows.
+func RunPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).RunPlaceholder() })
+}
+
+// RunPlaceholder says "运行命令…"
+// in the language of msgs.
+func (msgs Messages) RunPlaceholder() string {
+	return Catalog.Format(msgs.locale, "runPlaceholder", nil)
+}
+
+// AddressPlaceholder says "输入网址，如 localhost:5173"
+// in the language the app shows.
+func AddressPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).AddressPlaceholder() })
+}
+
+// AddressPlaceholder says "输入网址，如 localhost:5173"
+// in the language of msgs.
+func (msgs Messages) AddressPlaceholder() string {
+	return Catalog.Format(msgs.locale, "addressPlaceholder", nil)
+}
+
+// OpenOutside says "在浏览器中打开"
+// in the language the app shows.
+func OpenOutside() string {
+	return i18n.Say(func(l string) string { return In(l).OpenOutside() })
+}
+
+// OpenOutside says "在浏览器中打开"
+// in the language of msgs.
+func (msgs Messages) OpenOutside() string {
+	return Catalog.Format(msgs.locale, "openOutside", nil)
+}
+
+// RevealInEditor says "在编辑器中打开"
+// in the language the app shows.
+func RevealInEditor() string {
+	return i18n.Say(func(l string) string { return In(l).RevealInEditor() })
+}
+
+// RevealInEditor says "在编辑器中打开"
+// in the language of msgs.
+func (msgs Messages) RevealInEditor() string {
+	return Catalog.Format(msgs.locale, "revealInEditor", nil)
+}
+
+// AgentRan says "代理"
+// in the language the app shows.
+func AgentRan() string {
+	return i18n.Say(func(l string) string { return In(l).AgentRan() })
+}
+
+// AgentRan says "代理"
+// in the language of msgs.
+func (msgs Messages) AgentRan() string {
+	return Catalog.Format(msgs.locale, "agentRan", nil)
 }
 
 // AgentPrimary says "主代理"

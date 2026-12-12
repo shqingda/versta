@@ -1,0 +1,199 @@
+{
+ "rev": 8,
+ "app": {
+  "connection": "ready",
+  "cwd": "/work/calc",
+  "project": "calc",
+  "waiting": 0
+ },
+ "current": {
+  "id": "c617d943bc11ce792d078960",
+  "title": "新会话",
+  "project": "calc",
+  "cwd": "/work/calc",
+  "state": "idle",
+  "subtitle": "calc",
+  "model": "script",
+  "mode": "ask",
+  "modelId": "script",
+  "models": [],
+  "efforts": [
+   {
+    "id": "",
+    "name": "默认"
+   },
+   {
+    "id": "minimal",
+    "name": "最低"
+   },
+   {
+    "id": "low",
+    "name": "低"
+   },
+   {
+    "id": "medium",
+    "name": "中"
+   },
+   {
+    "id": "high",
+    "name": "高"
+   },
+   {
+    "id": "xhigh",
+    "name": "极高"
+   }
+  ],
+  "context": 0,
+  "editor": "用 VS Code 打开"
+ },
+ "composer": {
+  "draft": "",
+  "draftFor": "c617d943bc11ce792d078960",
+  "placeholder": "继续追问",
+  "canSend": true,
+  "busy": false,
+  "queued": [],
+  "commands": [
+   {
+    "name": "review",
+    "description": "审查当前未提交改动"
+   },
+   {
+    "name": "init",
+    "description": "生成或更新项目的 AGENTS.md 指引"
+   },
+   {
+    "name": "compact",
+    "description": "压缩上下文：把之前的对话总结成摘要"
+   },
+   {
+    "name": "fork",
+    "description": "从当前对话复制出一个新会话继续"
+   },
+   {
+    "name": "btw",
+    "description": "问一句，不打断当前对话，只读不存盘",
+    "args": "…"
+   },
+   {
+    "name": "retitle",
+    "description": "根据对话内容重新生成会话标题"
+   },
+   {
+    "name": "new",
+    "description": "新会话"
+   },
+   {
+    "name": "changes",
+    "description": "显示变更",
+    "page": true
+   },
+   {
+    "name": "find",
+    "description": "在会话中查找",
+    "page": true
+   },
+   {
+    "name": "search",
+    "description": "搜索",
+    "page": true
+   },
+   {
+    "name": "settings",
+    "description": "设置",
+    "page": true
+   },
+   {
+    "name": "skills",
+    "description": "技能与 MCP",
+    "page": true
+   },
+   {
+    "name": "model",
+    "description": "默认模型",
+    "page": true
+   }
+  ]
+ },
+ "sessions": [
+  {
+   "id": "c617d943bc11ce792d078960",
+   "title": "新会话",
+   "project": "calc",
+   "cwd": "/work/calc",
+   "state": "idle",
+   "group": "recent",
+   "selected": true,
+   "ago": "刚刚"
+  }
+ ],
+ "projects": [
+  {
+   "name": "calc",
+   "cwd": "/work/calc",
+   "sessions": 1
+  }
+ ],
+ "items": [
+  {
+   "id": "e1",
+   "kind": "tool_call",
+   "tool": {
+    "toolCallId": "",
+    "name": "shell",
+    "kind": "execute",
+    "status": "completed",
+    "title": "运行",
+    "target": "echo hello",
+    "content": [
+     {
+      "type": "terminal",
+      "text": "hello\n"
+     }
+    ]
+   }
+  }
+ ],
+ "permissions": [],
+ "inspector": {
+  "scope": "session",
+  "files": 0,
+  "added": 0,
+  "removed": 0,
+  "tab": "terminal",
+  "tabs": [
+   {
+    "id": "changes",
+    "name": "变更"
+   },
+   {
+    "id": "files",
+    "name": "文件"
+   },
+   {
+    "id": "terminal",
+    "name": "终端"
+   },
+   {
+    "id": "browser",
+    "name": "浏览器"
+   }
+  ],
+  "terminal": {
+   "runs": [
+    {
+     "id": "run1",
+     "command": "echo hello",
+     "output": "hello",
+     "mine": true
+    }
+   ],
+   "canRun": true
+  }
+ },
+ "changes": [],
+ "palette": null,
+ "autoPage": null,
+ "automations": [],
+ "settings": null
+}

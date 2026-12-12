@@ -823,7 +823,7 @@
   "escStops": "代理使用电脑时，按 esc 可以随时停止",
   "agentUsingComputer": "Versta 正在使用你的电脑",
   "browserAddress": "搜索或输入网站名称",
-  "browserEmpty": "输入网址，或让代理打开你的本地应用。",
+  "browserEmpty": "输入网址，在这里预览你的应用。",
   "back": "后退",
   "forward": "前进",
   "reload": "重新载入此页面",
@@ -1143,6 +1143,28 @@
       }
     }
   },
+  "tabFiles": "文件",
+  "tabTerminal": "终端",
+  "tabBrowser": "浏览器",
+  "fileUnreadable": "无法读取这个文件。",
+  "fileBinary": "二进制文件，不显示内容。",
+  "fileCut": "文件太大，只显示前 256 KB。",
+  "linesAbove": "…上面还有 {count} 行",
+  "@linesAbove": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "treeMore": "文件太多，只列出前 2000 个。",
+  "noFilePicked": "选一个文件查看内容。",
+  "noRuns": "这个会话还没运行过命令。",
+  "runPlaceholder": "运行命令…",
+  "addressPlaceholder": "输入网址，如 localhost:5173",
+  "openOutside": "在浏览器中打开",
+  "revealInEditor": "在编辑器中打开",
+  "agentRan": "代理",
   "agentPrimary": "主代理",
   "agentSub": "子代理",
   "scopeBuiltIn": "内置",

@@ -2184,7 +2184,7 @@ export interface Messages {
    */
   browserAddress(): string;
   /**
-   * `输入网址，或让代理打开你的本地应用。`
+   * `输入网址，在这里预览你的应用。`
    */
   browserEmpty(): string;
   /**
@@ -3239,6 +3239,66 @@ export interface Messages {
    * `{count} 个文件有改动`
    */
   filesWithChanges(count: number): string;
+  /**
+   * `文件`
+   */
+  tabFiles(): string;
+  /**
+   * `终端`
+   */
+  tabTerminal(): string;
+  /**
+   * `浏览器`
+   */
+  tabBrowser(): string;
+  /**
+   * `无法读取这个文件。`
+   */
+  fileUnreadable(): string;
+  /**
+   * `二进制文件，不显示内容。`
+   */
+  fileBinary(): string;
+  /**
+   * `文件太大，只显示前 256 KB。`
+   */
+  fileCut(): string;
+  /**
+   * `…上面还有 {count} 行`
+   */
+  linesAbove(count: number): string;
+  /**
+   * `文件太多，只列出前 2000 个。`
+   */
+  treeMore(): string;
+  /**
+   * `选一个文件查看内容。`
+   */
+  noFilePicked(): string;
+  /**
+   * `这个会话还没运行过命令。`
+   */
+  noRuns(): string;
+  /**
+   * `运行命令…`
+   */
+  runPlaceholder(): string;
+  /**
+   * `输入网址，如 localhost:5173`
+   */
+  addressPlaceholder(): string;
+  /**
+   * `在浏览器中打开`
+   */
+  openOutside(): string;
+  /**
+   * `在编辑器中打开`
+   */
+  revealInEditor(): string;
+  /**
+   * `代理`
+   */
+  agentRan(): string;
   /**
    * `主代理`
    */
@@ -4318,6 +4378,21 @@ const catalog = createCatalog<Messages>({
     "startAgentsDetail": [],
     "separateWorktree": [],
     "filesWithChanges": ["count"],
+    "tabFiles": [],
+    "tabTerminal": [],
+    "tabBrowser": [],
+    "fileUnreadable": [],
+    "fileBinary": [],
+    "fileCut": [],
+    "linesAbove": ["count"],
+    "treeMore": [],
+    "noFilePicked": [],
+    "noRuns": [],
+    "runPlaceholder": [],
+    "addressPlaceholder": [],
+    "openOutside": [],
+    "revealInEditor": [],
+    "agentRan": [],
     "agentPrimary": [],
     "agentSub": [],
     "scopeBuiltIn": [],
@@ -4931,7 +5006,7 @@ const catalog = createCatalog<Messages>({
       "escStops": "代理使用电脑时，按 esc 可以随时停止",
       "agentUsingComputer": "Versta 正在使用你的电脑",
       "browserAddress": "搜索或输入网站名称",
-      "browserEmpty": "输入网址，或让代理打开你的本地应用。",
+      "browserEmpty": "输入网址，在这里预览你的应用。",
       "back": "后退",
       "forward": "前进",
       "reload": "重新载入此页面",
@@ -5195,6 +5270,21 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "还没有 AGENTS.md，生成一份给以后的会话用",
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
+      "tabFiles": "文件",
+      "tabTerminal": "终端",
+      "tabBrowser": "浏览器",
+      "fileUnreadable": "无法读取这个文件。",
+      "fileBinary": "二进制文件，不显示内容。",
+      "fileCut": "文件太大，只显示前 256 KB。",
+      "linesAbove": "…上面还有 {count} 行",
+      "treeMore": "文件太多，只列出前 2000 个。",
+      "noFilePicked": "选一个文件查看内容。",
+      "noRuns": "这个会话还没运行过命令。",
+      "runPlaceholder": "运行命令…",
+      "addressPlaceholder": "输入网址，如 localhost:5173",
+      "openOutside": "在浏览器中打开",
+      "revealInEditor": "在编辑器中打开",
+      "agentRan": "代理",
       "agentPrimary": "主代理",
       "agentSub": "子代理",
       "scopeBuiltIn": "内置",
@@ -5807,7 +5897,7 @@ const catalog = createCatalog<Messages>({
       "escStops": "While the agent uses the computer, press esc to stop it",
       "agentUsingComputer": "Versta Is Using Your Computer",
       "browserAddress": "Search or enter website name",
-      "browserEmpty": "Enter a website, or ask the agent to open your app.",
+      "browserEmpty": "Enter an address to preview your app here.",
       "back": "Back",
       "forward": "Forward",
       "reload": "Reload This Page",
@@ -6071,6 +6161,21 @@ const catalog = createCatalog<Messages>({
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
+      "tabFiles": "Files",
+      "tabTerminal": "Terminal",
+      "tabBrowser": "Browser",
+      "fileUnreadable": "This file can’t be read.",
+      "fileBinary": "A binary file; its contents aren’t shown.",
+      "fileCut": "The file is large; only the first 256 KB is shown.",
+      "linesAbove": "{count, plural, one {…# more line above} other {…# more lines above}}",
+      "treeMore": "Too many files; the first 2,000 are listed.",
+      "noFilePicked": "Pick a file to see what’s in it.",
+      "noRuns": "No commands have run in this session.",
+      "runPlaceholder": "Run a command…",
+      "addressPlaceholder": "Enter an address, like localhost:5173",
+      "openOutside": "Open in Browser",
+      "revealInEditor": "Open in Editor",
+      "agentRan": "Agent",
       "agentPrimary": "Primary",
       "agentSub": "Subagent",
       "scopeBuiltIn": "Built-in",
