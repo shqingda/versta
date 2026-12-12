@@ -12,7 +12,7 @@
   "accent": "violet"
  },
  "current": {
-  "id": "f0decc08986ed36ebc6a1e42",
+  "id": "1ce0107e8a5a2db075e4236e",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -62,7 +62,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "f0decc08986ed36ebc6a1e42",
+  "draftFor": "1ce0107e8a5a2db075e4236e",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -121,7 +121,7 @@
  },
  "sessions": [
   {
-   "id": "f0decc08986ed36ebc6a1e42",
+   "id": "1ce0107e8a5a2db075e4236e",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -448,14 +448,6 @@
   "effort": "",
   "efforts": [
    {
-    "id": "",
-    "name": "默认"
-   },
-   {
-    "id": "minimal",
-    "name": "最低"
-   },
-   {
     "id": "low",
     "name": "低"
    },
@@ -466,10 +458,6 @@
    {
     "id": "high",
     "name": "高"
-   },
-   {
-    "id": "xhigh",
-    "name": "极高"
    }
   ],
   "sub": "",

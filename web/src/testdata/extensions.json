@@ -1,5 +1,5 @@
 {
- "rev": 9,
+ "rev": 10,
  "app": {
   "connection": "ready",
   "cwd": "/Users/you/Downloads",
@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "25f7eb185ac3433e41485704",
+  "id": "34780219e0d347ceedf43ff9",
   "title": "新会话",
   "project": "002",
   "cwd": "/Users/you/Downloads",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "25f7eb185ac3433e41485704",
+  "draftFor": "34780219e0d347ceedf43ff9",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "25f7eb185ac3433e41485704",
+   "id": "34780219e0d347ceedf43ff9",
    "title": "新会话",
    "project": "002",
    "cwd": "/Users/you/Downloads",
@@ -443,14 +443,6 @@
   "effort": "",
   "efforts": [
    {
-    "id": "",
-    "name": "默认"
-   },
-   {
-    "id": "minimal",
-    "name": "最低"
-   },
-   {
     "id": "low",
     "name": "低"
    },
@@ -461,10 +453,6 @@
    {
     "id": "high",
     "name": "高"
-   },
-   {
-    "id": "xhigh",
-    "name": "极高"
    }
   ],
   "sub": "",

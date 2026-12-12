@@ -148,7 +148,7 @@ function Accounts({ s }: { s: SettingsView }) {
           <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />
         </Row>
         <Row title={t.reasoningEffort()}>
-          <Select value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
+          <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
         </Row>
       </Group>
       <Group head={t.backgroundTasks()}>

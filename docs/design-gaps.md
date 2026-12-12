@@ -78,7 +78,7 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
 - [ ] The drop zone ("或者把文件夹拖到这里"), the footer's "选择项目" picker and
       the placeholder "选好项目后，在这里描述任务" are missing. Dropping a folder
       needs the window to hand the page a path, which isn't wired up.
-- [ ] The sidebar's "还没有会话" under 最近 is missing.
+- [x] The sidebar says "还没有会话" under 最近 when there are none.
 
 ## Scheduled tasks (`#auto`, `#auto-new`)
 
@@ -106,7 +106,8 @@ dev server's `?view=new` (recorded by `TestFreshSession -record`).
       browser (or the device code) until the account arrives; closing the
       sheet gives the sign-in up. Checked with a fake sign-in only, never a
       real account.
-- [ ] Accounts: effort as a 低/中/高 segmented control (a pop-up now).
+- [x] Accounts: effort is a 低/中/高 segmented control; the composer's
+      menu keeps every level.
 - [x] Extensions: Agents (read-only), Hooks (add, edit, remove the ones the
       user wrote) and 插件 (install from a folder or git, turn off, remove)
       tabs; the + button adds an MCP server, a hook or a plugin. MCP rows

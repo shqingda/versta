@@ -233,8 +233,12 @@ func (s *Store) settingsView() *SettingsView {
 	if v.Model != "" && !slices.ContainsFunc(v.Models, func(o Option) bool { return o.ID == v.Model }) {
 		v.Models = append(v.Models, Option{v.Model, v.Model})
 	}
+	// The design's three, as a segmented control; the composer's menu
+	// keeps all of them.
 	for _, e := range efforts {
-		v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+		if e.id == "low" || e.id == "medium" || e.id == "high" {
+			v.Efforts = append(v.Efforts, Option{e.id, e.name()})
+		}
 	}
 	for i, r := range set.Rules {
 		v.Rules = append(v.Rules, RuleRow{i, ruleText(r)})

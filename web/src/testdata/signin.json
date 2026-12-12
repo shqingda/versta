@@ -7,7 +7,7 @@
   "waiting": 0
  },
  "current": {
-  "id": "71763760bfca5abf82cc6040",
+  "id": "f98ee72724bf05d350a4c89c",
   "title": "新会话",
   "project": "calc",
   "cwd": "/work/calc",
@@ -57,7 +57,7 @@
  },
  "composer": {
   "draft": "",
-  "draftFor": "71763760bfca5abf82cc6040",
+  "draftFor": "f98ee72724bf05d350a4c89c",
   "placeholder": "描述任务，@ 引用文件，/ 运行命令",
   "canSend": true,
   "busy": false,
@@ -116,7 +116,7 @@
  },
  "sessions": [
   {
-   "id": "71763760bfca5abf82cc6040",
+   "id": "f98ee72724bf05d350a4c89c",
    "title": "新会话",
    "project": "calc",
    "cwd": "/work/calc",
@@ -448,14 +448,6 @@
   "effort": "",
   "efforts": [
    {
-    "id": "",
-    "name": "默认"
-   },
-   {
-    "id": "minimal",
-    "name": "最低"
-   },
-   {
     "id": "low",
     "name": "低"
    },
@@ -466,10 +458,6 @@
    {
     "id": "high",
     "name": "高"
-   },
-   {
-    "id": "xhigh",
-    "name": "极高"
    }
   ],
   "sub": "",

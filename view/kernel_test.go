@@ -468,7 +468,7 @@ func TestSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := h.until("the settings", func(v View) bool { return v.Settings != nil })
-	if !v.Settings.NotifyDone || v.Settings.ReduceMotion || len(v.Settings.Efforts) == 0 {
+	if !v.Settings.NotifyDone || v.Settings.ReduceMotion || len(v.Settings.Efforts) != 3 || v.Settings.Efforts[0].Name != "低" {
 		t.Fatalf("%+v", v.Settings)
 	}
 	off, on, full, size, violet, tinted := false, true, "full", "large", "violet", "tinted"
