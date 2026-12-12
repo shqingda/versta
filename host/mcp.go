@@ -1,4 +1,4 @@
-package session
+package host
 
 import (
 	"context"
@@ -22,49 +22,56 @@ const (
 	disabledSkillsKey = "skills.disabled"
 )
 
-func (m *Manager) disabledSkills(ctx context.Context) []string {
+func (h *Host) disabledSkills(ctx context.Context) []string {
 	var names []string
-	if b, err := m.Store.Setting(ctx, disabledSkillsKey); err == nil && b != nil {
+	if b, err := h.Store.Setting(ctx, disabledSkillsKey); err == nil && b != nil {
 		_ = json.Unmarshal(b, &names)
 	}
 	return names
 }
 
-func (m *Manager) skillDisabled(ctx context.Context, name string) bool {
-	return slices.Contains(m.disabledSkills(ctx), name)
+func (h *Host) skillDisabled(ctx context.Context, name string) bool {
+	return slices.Contains(h.disabledSkills(ctx), name)
 }
 
 func trustID(cwd string, e mcp.Entry) string {
 	return cwd + "\x00" + e.Name + "\x00" + e.Fingerprint
 }
 
-func (m *Manager) trusted(ctx context.Context) []string {
+func (h *Host) trusted(ctx context.Context) []string {
 	var ids []string
-	if b, err := m.Store.Setting(ctx, trustKey); err == nil && b != nil {
+	if b, err := h.Store.Setting(ctx, trustKey); err == nil && b != nil {
 		json.Unmarshal(b, &ids)
 	}
 	return ids
 }
 
+// UseSkills makes the loader leave out the skills turned off and add those
+// of plugins.
+func (h *Host) UseSkills() {
+	h.Skills.Disabled = func(name string) bool { return h.skillDisabled(context.Background(), name) }
+	h.Skills.ExtraSkillDirs = h.pluginSkillDirs
+}
+
 // UseMCP serves the tools of the servers in userFile and in each folder's
 // .mcp.json, the latter once the user trusts them.
-func (m *Manager) UseMCP(userFile string) {
-	m.MCP = &mcp.Hub{
+func (h *Host) UseMCP(userFile string) {
+	h.MCP = &mcp.Hub{
 		UserFile: userFile,
 		Trusted: func(cwd string, e mcp.Entry) bool {
-			return slices.Contains(m.trusted(context.Background()), trustID(cwd, e))
+			return slices.Contains(h.trusted(context.Background()), trustID(cwd, e))
 		},
-		ExtraEntries: m.pluginMCPEntries,
-		Changed:      func() { m.Broadcast(proto.EventMCP, struct{}{}) },
+		ExtraEntries: h.PluginMCPEntries,
+		Changed:      func() { h.Broadcast(proto.EventMCP, struct{}{}) },
 	}
 }
 
 // MCPList says how each server and skill is for a folder.
-func (m *Manager) MCPList(ctx context.Context, q proto.MCPQuery) (proto.MCPList, error) {
+func (h *Host) MCPList(ctx context.Context, q proto.MCPQuery) (proto.MCPList, error) {
 	out := proto.MCPList{Servers: []proto.MCPServer{}}
 	if q.Cwd != "" {
-		disabled := m.disabledSkills(ctx)
-		for _, sk := range m.Skills.LoadAll(q.Cwd).Skills {
+		disabled := h.disabledSkills(ctx)
+		for _, sk := range h.Skills.LoadAll(q.Cwd).Skills {
 			out.Skills = append(out.Skills, proto.SkillInfo{
 				Name:        sk.Name,
 				Description: sk.Description,
@@ -75,18 +82,14 @@ func (m *Manager) MCPList(ctx context.Context, q proto.MCPQuery) (proto.MCPList,
 			})
 		}
 	}
-	out.Commands = commands(q.Cwd, m.pluginDirs(q.Cwd, "commands")...)
-	if q.Cwd != "" {
-		out.Formatters = formatters(q.Cwd)
+	out.Commands = commands(q.Cwd, h.PluginDirs(q.Cwd, "commands")...)
+	if h.FillTools != nil {
+		h.FillTools(q.Cwd, &out)
 	}
-	for _, a := range m.agents(q.Cwd) {
-		out.Agents = append(out.Agents, proto.AgentInfo{Name: a.Name, Description: a.Description, Mode: a.Mode,
-			Model: a.Model, Hidden: a.Hidden, BuiltIn: a.BuiltIn, Source: a.Source})
-	}
-	if m.MCP == nil {
+	if h.MCP == nil {
 		return out, nil
 	}
-	sts, err := m.MCP.Status(q.Cwd)
+	sts, err := h.MCP.Status(q.Cwd)
 	if err != nil {
 		out.Error = err.Error()
 	}
@@ -97,49 +100,49 @@ func (m *Manager) MCPList(ctx context.Context, q proto.MCPQuery) (proto.MCPList,
 		}
 		out.Servers = append(out.Servers, proto.MCPServer{Name: st.Name, Project: st.Project, Target: target, State: st.State, Error: st.Error, LoginURL: st.LoginURL, Tools: st.Tools, Logs: st.Logs})
 	}
-	out.Resources = m.MCP.Resources(q.Cwd)
-	out.Prompts = m.MCP.Prompts(q.Cwd)
+	out.Resources = h.MCP.Resources(q.Cwd)
+	out.Prompts = h.MCP.Prompts(q.Cwd)
 	return out, nil
 }
 
 // MCPTrust lets a folder's server run, or stops trusting it.
-func (m *Manager) MCPTrust(ctx context.Context, t proto.MCPTrust) (proto.MCPList, error) {
-	if m.MCP == nil {
+func (h *Host) MCPTrust(ctx context.Context, t proto.MCPTrust) (proto.MCPList, error) {
+	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
-	es, _ := mcp.Load(m.MCP.UserFile, t.Cwd)
+	es, _ := mcp.Load(h.MCP.UserFile, t.Cwd)
 	i := slices.IndexFunc(es, func(e mcp.Entry) bool { return e.Name == t.Name && e.Project })
 	if i < 0 {
 		return proto.MCPList{}, proto.Errorf("not_found", "no server %q in %s/.mcp.json", t.Name, t.Cwd)
 	}
 	id := trustID(t.Cwd, es[i])
-	ids := slices.DeleteFunc(m.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, t.Cwd+"\x00"+t.Name+"\x00") })
+	ids := slices.DeleteFunc(h.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, t.Cwd+"\x00"+t.Name+"\x00") })
 	if t.Trust {
 		ids = append(ids, id)
 	}
 	b, _ := json.Marshal(ids)
-	if err := m.Store.SetSetting(ctx, trustKey, b); err != nil {
+	if err := h.Store.SetSetting(ctx, trustKey, b); err != nil {
 		return proto.MCPList{}, err
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: t.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: t.Cwd})
 }
 
-func (m *Manager) mcpConfigPath(cwd string, project bool) (string, error) {
+func (h *Host) mcpConfigPath(cwd string, project bool) (string, error) {
 	if project {
 		if strings.TrimSpace(cwd) == "" {
 			return "", proto.Errorf("bad_request", "cwd is required for a project MCP server")
 		}
 		return filepath.Join(cwd, ".mcp.json"), nil
 	}
-	if m.MCP == nil || m.MCP.UserFile == "" {
+	if h.MCP == nil || h.MCP.UserFile == "" {
 		return "", proto.Errorf("bad_request", "user MCP config path is not set")
 	}
-	return m.MCP.UserFile, nil
+	return h.MCP.UserFile, nil
 }
 
 // MCPSave adds or updates an MCP server in ~/.versta/mcp.json or <cwd>/.mcp.json.
-func (m *Manager) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, error) {
-	if m.MCP == nil {
+func (h *Host) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, error) {
+	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
 	name := strings.TrimSpace(s.Name)
@@ -148,7 +151,7 @@ func (m *Manager) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, 
 	if name == "" || (cmd == "" && url == "") {
 		return proto.MCPList{}, proto.Errorf("bad_request", "server name and command or URL are required")
 	}
-	path, err := m.mcpConfigPath(s.Cwd, s.Project)
+	path, err := h.mcpConfigPath(s.Cwd, s.Project)
 	if err != nil {
 		return proto.MCPList{}, err
 	}
@@ -187,25 +190,25 @@ func (m *Manager) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, 
 		return proto.MCPList{}, err
 	}
 	if s.Project {
-		es, _ := mcp.Load(m.MCP.UserFile, s.Cwd)
+		es, _ := mcp.Load(h.MCP.UserFile, s.Cwd)
 		if i := slices.IndexFunc(es, func(e mcp.Entry) bool { return e.Name == name && e.Project }); i >= 0 {
-			ids := slices.DeleteFunc(m.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, s.Cwd+"\x00"+name+"\x00") })
+			ids := slices.DeleteFunc(h.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, s.Cwd+"\x00"+name+"\x00") })
 			ids = append(ids, trustID(s.Cwd, es[i]))
 			tb, _ := json.Marshal(ids)
-			_ = m.Store.SetSetting(ctx, trustKey, tb)
+			_ = h.Store.SetSetting(ctx, trustKey, tb)
 		}
 	}
-	m.MCP.Reset()
-	m.Broadcast(proto.EventMCP, struct{}{})
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
+	h.MCP.Reset()
+	h.Broadcast(proto.EventMCP, struct{}{})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
 }
 
 // MCPRemove deletes an MCP server from ~/.versta/mcp.json or <cwd>/.mcp.json.
-func (m *Manager) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList, error) {
-	if m.MCP == nil {
+func (h *Host) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList, error) {
+	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
-	path, err := m.mcpConfigPath(r.Cwd, r.Project)
+	path, err := h.mcpConfigPath(r.Cwd, r.Project)
 	if err != nil {
 		return proto.MCPList{}, err
 	}
@@ -234,13 +237,13 @@ func (m *Manager) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPLi
 		}
 	}
 	if r.Project {
-		ids := slices.DeleteFunc(m.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, r.Cwd+"\x00"+r.Name+"\x00") })
+		ids := slices.DeleteFunc(h.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, r.Cwd+"\x00"+r.Name+"\x00") })
 		tb, _ := json.Marshal(ids)
-		_ = m.Store.SetSetting(ctx, trustKey, tb)
+		_ = h.Store.SetSetting(ctx, trustKey, tb)
 	}
-	m.MCP.Reset()
-	m.Broadcast(proto.EventMCP, struct{}{})
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+	h.MCP.Reset()
+	h.Broadcast(proto.EventMCP, struct{}{})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }
 
 func fileExists(path string) bool {
@@ -249,30 +252,30 @@ func fileExists(path string) bool {
 }
 
 // SkillToggle enables or disables a skill by name.
-func (m *Manager) SkillToggle(ctx context.Context, t proto.SkillToggle) (proto.MCPList, error) {
+func (h *Host) SkillToggle(ctx context.Context, t proto.SkillToggle) (proto.MCPList, error) {
 	name := strings.TrimSpace(t.Name)
 	if name == "" {
 		return proto.MCPList{}, proto.Errorf("bad_request", "skill name is required")
 	}
-	disabled := slices.DeleteFunc(m.disabledSkills(ctx), func(n string) bool { return n == name })
+	disabled := slices.DeleteFunc(h.disabledSkills(ctx), func(n string) bool { return n == name })
 	if !t.Enabled {
 		disabled = append(disabled, name)
 	}
 	b, _ := json.Marshal(disabled)
-	if err := m.Store.SetSetting(ctx, disabledSkillsKey, b); err != nil {
+	if err := h.Store.SetSetting(ctx, disabledSkillsKey, b); err != nil {
 		return proto.MCPList{}, err
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: t.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: t.Cwd})
 }
 
-func (m *Manager) skillsRoot(cwd string, project bool) (string, error) {
+func (h *Host) skillsRoot(cwd string, project bool) (string, error) {
 	if project {
 		if strings.TrimSpace(cwd) == "" {
 			return "", proto.Errorf("bad_request", "cwd is required for a project skill")
 		}
 		return filepath.Join(skills.ProjectDir(cwd), "skills"), nil
 	}
-	global := m.Skills.GlobalRoot()
+	global := h.Skills.GlobalRoot()
 	if global == "" {
 		return "", proto.Errorf("bad_request", "global skills folder is unavailable")
 	}
@@ -284,8 +287,8 @@ func validSkillName(name string) bool {
 }
 
 // SkillSave creates a skill or installs skills from a local folder or git URL.
-func (m *Manager) SkillSave(ctx context.Context, s proto.SkillSave) (proto.MCPList, error) {
-	root, err := m.skillsRoot(s.Cwd, s.Project)
+func (h *Host) SkillSave(ctx context.Context, s proto.SkillSave) (proto.MCPList, error) {
+	root, err := h.skillsRoot(s.Cwd, s.Project)
 	if err != nil {
 		return proto.MCPList{}, err
 	}
@@ -293,7 +296,7 @@ func (m *Manager) SkillSave(ctx context.Context, s proto.SkillSave) (proto.MCPLi
 		if err := installSkillsFromSource(ctx, src, root); err != nil {
 			return proto.MCPList{}, err
 		}
-		return m.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
+		return h.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
 	}
 	name := strings.TrimSpace(s.Name)
 	desc := strings.TrimSpace(s.Description)
@@ -307,23 +310,23 @@ func (m *Manager) SkillSave(ctx context.Context, s proto.SkillSave) (proto.MCPLi
 	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(formatSkillDoc(name, desc, s.Body)), 0o644); err != nil {
 		return proto.MCPList{}, err
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
 }
 
 // SkillRemove deletes an installed skill directory.
-func (m *Manager) SkillRemove(ctx context.Context, r proto.SkillRemove) (proto.MCPList, error) {
+func (h *Host) SkillRemove(ctx context.Context, r proto.SkillRemove) (proto.MCPList, error) {
 	name := strings.TrimSpace(r.Name)
 	if !validSkillName(name) {
 		return proto.MCPList{}, proto.Errorf("bad_request", "invalid skill name")
 	}
-	root, err := m.skillsRoot(r.Cwd, r.Project)
+	root, err := h.skillsRoot(r.Cwd, r.Project)
 	if err != nil {
 		return proto.MCPList{}, err
 	}
 	if err := os.RemoveAll(filepath.Join(root, name)); err != nil {
 		return proto.MCPList{}, err
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }
 
 func formatSkillDoc(name, desc, body string) string {
@@ -485,27 +488,27 @@ func commands(cwd string, extra ...string) []proto.CommandInfo {
 }
 
 // MCPRetry connects to the server again.
-func (m *Manager) MCPRetry(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
-	if m.MCP == nil {
+func (h *Host) MCPRetry(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
+	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
-	if !m.MCP.Retry(r.Cwd, r.Name) {
+	if !h.MCP.Retry(r.Cwd, r.Name) {
 		return proto.MCPList{}, proto.Errorf("not_found", "no server %q", r.Name)
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }
 
 // MCPLogin signs in to a remote server in the browser, then connects.
-func (m *Manager) MCPLogin(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
-	if m.MCP == nil {
+func (h *Host) MCPLogin(ctx context.Context, r proto.MCPRef) (proto.MCPList, error) {
+	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
-	ok, err := m.MCP.Login(r.Cwd, r.Name)
+	ok, err := h.MCP.Login(r.Cwd, r.Name)
 	if !ok {
 		return proto.MCPList{}, proto.Errorf("not_found", "no server %q", r.Name)
 	}
 	if err != nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "%s", err.Error())
 	}
-	return m.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
+	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }

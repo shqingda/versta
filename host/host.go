@@ -10,7 +10,9 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/shqingda/versta/host/mcp"
 	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/kernel/skills"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -19,6 +21,11 @@ import (
 type Host struct {
 	Store       *store.Store
 	WorktreeDir string // directory holding session git worktrees; TempDir when empty
+	Skills      skills.Loader
+	MCP         *mcp.Hub // nil without MCP
+	// FillTools adds to the tools of a folder what only the kernel knows:
+	// its agents and formatters.
+	FillTools func(cwd string, out *proto.MCPList)
 	// Runner starts the sessions of automations.
 	Runner Runner
 	// Running tells whether a session has a turn under way.

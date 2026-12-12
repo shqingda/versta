@@ -11,7 +11,18 @@ import (
 // agents lists the agents for a folder: built in, from enabled plugins,
 // the user's and the folder's own, later ones replacing earlier of a name.
 func (m *Manager) agents(cwd string) []agents.Agent {
-	return agents.Load(m.Skills.GlobalRoot(), cwd, m.pluginDirs(cwd, "agents")...)
+	return agents.Load(m.Skills.GlobalRoot(), cwd, m.PluginDirs(cwd, "agents")...)
+}
+
+// fillTools adds the agents and formatters of cwd to what the host lists.
+func (m *Manager) fillTools(cwd string, out *proto.MCPList) {
+	if cwd != "" {
+		out.Formatters = formatters(cwd)
+	}
+	for _, a := range m.agents(cwd) {
+		out.Agents = append(out.Agents, proto.AgentInfo{Name: a.Name, Description: a.Description, Mode: a.Mode,
+			Model: a.Model, Hidden: a.Hidden, BuiltIn: a.BuiltIn, Source: a.Source})
+	}
 }
 
 // primary is the agent that leads x's turns: its own, or build when that

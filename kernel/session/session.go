@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/shqingda/versta/host/mcp"
 	"os"
 	"path/filepath"
 	"slices"
@@ -26,7 +25,6 @@ import (
 	"github.com/shqingda/versta/kernel/lsp"
 	"github.com/shqingda/versta/kernel/perm"
 	"github.com/shqingda/versta/kernel/sandbox"
-	"github.com/shqingda/versta/kernel/skills"
 	"github.com/shqingda/versta/kernel/tools"
 	"github.com/shqingda/versta/llm"
 	"github.com/shqingda/versta/proto"
@@ -46,8 +44,6 @@ type Manager struct {
 	// Accounts lists the signed-in accounts, for backups.
 	Accounts func() []string
 	Tools    tools.Set
-	Skills   skills.Loader
-	MCP      *mcp.Hub // nil without MCP
 	// Sandboxed tells whether commands run in the sandbox.
 	Sandboxed      bool
 	SuggestInTests bool        // enables post-turn suggestions with *llm.Script in tests
@@ -65,8 +61,8 @@ type Manager struct {
 func New(st *store.Store, open func(string) (llm.Provider, error)) *Manager {
 	m := &Manager{Host: host.Host{Store: st}, changes: changes.New(st), Open: open, Tools: tools.Default(), Sandboxed: sandbox.Available()}
 	m.Runner, m.Running = m, m.isRunning
-	m.Skills.Disabled = func(name string) bool { return m.skillDisabled(context.Background(), name) }
-	m.Skills.ExtraSkillDirs = m.pluginSkillDirs
+	m.FillTools = m.fillTools
+	m.UseSkills()
 	return m
 }
 

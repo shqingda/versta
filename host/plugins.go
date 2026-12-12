@@ -1,4 +1,4 @@
-package session
+package host
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/mcp"
 	"github.com/shqingda/versta/kernel/skills"
 	"github.com/shqingda/versta/proto"
@@ -47,12 +46,12 @@ func (p *paths) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// pluginDirs are the folders of enabled plugins that hold kind (commands
+// PluginDirs are the folders of enabled plugins that hold kind (commands
 // or agents): the manifest's, or the folder named kind.
-func (m *Manager) pluginDirs(cwd, kind string) []string {
-	disabled := m.disabledPlugins(context.Background())
+func (h *Host) PluginDirs(cwd, kind string) []string {
+	disabled := h.disabledPlugins(context.Background())
 	var out []string
-	for _, p := range m.scanPluginDirs(cwd) {
+	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok || disabled[man.Name] {
 			continue
@@ -71,20 +70,20 @@ func (m *Manager) pluginDirs(cwd, kind string) []string {
 	return out
 }
 
-func (m *Manager) globalPluginsDir() string {
-	global := m.Skills.GlobalRoot()
+func (h *Host) globalPluginsDir() string {
+	global := h.Skills.GlobalRoot()
 	if global == "" {
 		return ""
 	}
 	return filepath.Join(global, "plugins")
 }
 
-func (m *Manager) disabledPlugins(ctx context.Context) map[string]bool {
+func (h *Host) disabledPlugins(ctx context.Context) map[string]bool {
 	out := make(map[string]bool)
-	if m.Store == nil {
+	if h.Store == nil {
 		return out
 	}
-	b, err := m.Store.Setting(ctx, disabledPluginsKey)
+	b, err := h.Store.Setting(ctx, disabledPluginsKey)
 	if err != nil || len(b) == 0 {
 		return out
 	}
@@ -97,8 +96,8 @@ func (m *Manager) disabledPlugins(ctx context.Context) map[string]bool {
 	return out
 }
 
-func (m *Manager) setPluginDisabled(ctx context.Context, name string, disabled bool) error {
-	cur := m.disabledPlugins(ctx)
+func (h *Host) setPluginDisabled(ctx context.Context, name string, disabled bool) error {
+	cur := h.disabledPlugins(ctx)
 	if disabled {
 		cur[name] = true
 	} else {
@@ -110,7 +109,7 @@ func (m *Manager) setPluginDisabled(ctx context.Context, name string, disabled b
 	}
 	sort.Strings(names)
 	b, _ := json.Marshal(names)
-	return m.Store.SetSetting(ctx, disabledPluginsKey, b)
+	return h.Store.SetSetting(ctx, disabledPluginsKey, b)
 }
 
 func readPluginManifest(dir string) (pluginManifest, bool) {
@@ -135,7 +134,7 @@ func readPluginManifest(dir string) (pluginManifest, bool) {
 	return pluginManifest{}, false
 }
 
-func (m *Manager) scanPluginDirs(cwd string) []struct {
+func (h *Host) scanPluginDirs(cwd string) []struct {
 	dir     string
 	project bool
 } {
@@ -149,7 +148,7 @@ func (m *Manager) scanPluginDirs(cwd string) []struct {
 			project bool
 		}{filepath.Join(skills.ProjectDir(cwd), "plugins"), true})
 	}
-	if gd := m.globalPluginsDir(); gd != "" {
+	if gd := h.globalPluginsDir(); gd != "" {
 		roots = append(roots, struct {
 			dir     string
 			project bool
@@ -177,10 +176,10 @@ func (m *Manager) scanPluginDirs(cwd string) []struct {
 	return out
 }
 
-func (m *Manager) pluginHookFiles(cwd string) []string {
-	disabled := m.disabledPlugins(context.Background())
+func (h *Host) pluginHookFiles(cwd string) []string {
+	disabled := h.disabledPlugins(context.Background())
 	var files []string
-	for _, p := range m.scanPluginDirs(cwd) {
+	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok || disabled[man.Name] {
 			continue
@@ -197,10 +196,10 @@ func (m *Manager) pluginHookFiles(cwd string) []string {
 	return files
 }
 
-func (m *Manager) pluginSkillDirs(cwd string) []skills.SkillDir {
-	disabled := m.disabledPlugins(context.Background())
+func (h *Host) pluginSkillDirs(cwd string) []skills.SkillDir {
+	disabled := h.disabledPlugins(context.Background())
 	var out []skills.SkillDir
-	for _, p := range m.scanPluginDirs(cwd) {
+	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok || disabled[man.Name] {
 			continue
@@ -219,10 +218,11 @@ func (m *Manager) pluginSkillDirs(cwd string) []skills.SkillDir {
 	return out
 }
 
-func (m *Manager) pluginMCPEntries(cwd string) []mcp.Entry {
-	disabled := m.disabledPlugins(context.Background())
+// PluginMCPEntries are the MCP servers of enabled plugins.
+func (h *Host) PluginMCPEntries(cwd string) []mcp.Entry {
+	disabled := h.disabledPlugins(context.Background())
 	var out []mcp.Entry
-	for _, p := range m.scanPluginDirs(cwd) {
+	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok || disabled[man.Name] || len(man.MCPServers) == 0 {
 			continue
@@ -233,10 +233,10 @@ func (m *Manager) pluginMCPEntries(cwd string) []mcp.Entry {
 }
 
 // ListPlugins lists installed global and project plugins.
-func (m *Manager) ListPlugins(ctx context.Context, cwd string) (proto.PluginList, error) {
-	disabled := m.disabledPlugins(ctx)
+func (h *Host) ListPlugins(ctx context.Context, cwd string) (proto.PluginList, error) {
+	disabled := h.disabledPlugins(ctx)
 	var out proto.PluginList
-	for _, p := range m.scanPluginDirs(cwd) {
+	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok {
 			man = pluginManifest{Name: filepath.Base(p.dir)}
@@ -305,7 +305,7 @@ func countPluginHooks(dir, hookRel string) int {
 }
 
 // InstallPlugin installs a plugin package from a local directory or git URL.
-func (m *Manager) InstallPlugin(ctx context.Context, p proto.PluginInstall) (proto.PluginList, error) {
+func (h *Host) InstallPlugin(ctx context.Context, p proto.PluginInstall) (proto.PluginList, error) {
 	src := strings.TrimSpace(p.Source)
 	if src == "" {
 		return proto.PluginList{}, proto.Errorf("bad_request", "plugin source is required")
@@ -317,7 +317,7 @@ func (m *Manager) InstallPlugin(ctx context.Context, p proto.PluginInstall) (pro
 		}
 		baseDir = filepath.Join(skills.ProjectDir(p.Cwd), "plugins")
 	} else {
-		baseDir = m.globalPluginsDir()
+		baseDir = h.globalPluginsDir()
 	}
 	if baseDir == "" {
 		return proto.PluginList{}, proto.Errorf("internal", "cannot determine plugins directory")
@@ -338,7 +338,7 @@ func (m *Manager) InstallPlugin(ctx context.Context, p proto.PluginInstall) (pro
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return proto.PluginList{}, proto.Errorf("internal", "git clone plugin: %s", strings.TrimSpace(string(out)))
 		}
-		return m.ListPlugins(ctx, p.Cwd)
+		return h.ListPlugins(ctx, p.Cwd)
 	}
 
 	absSrc, err := filepath.Abs(src)
@@ -355,26 +355,26 @@ func (m *Manager) InstallPlugin(ctx context.Context, p proto.PluginInstall) (pro
 	}
 	dst := filepath.Join(baseDir, name)
 	_ = os.RemoveAll(dst)
-	if err := host.CopyTree(absSrc, dst); err != nil {
+	if err := copyTree(absSrc, dst); err != nil {
 		return proto.PluginList{}, err
 	}
-	return m.ListPlugins(ctx, p.Cwd)
+	return h.ListPlugins(ctx, p.Cwd)
 }
 
 // TogglePlugin enables or disables an installed plugin.
-func (m *Manager) TogglePlugin(ctx context.Context, p proto.PluginToggle) (proto.PluginList, error) {
+func (h *Host) TogglePlugin(ctx context.Context, p proto.PluginToggle) (proto.PluginList, error) {
 	if strings.TrimSpace(p.Name) == "" {
 		return proto.PluginList{}, proto.Errorf("bad_request", "plugin name is required")
 	}
-	if err := m.setPluginDisabled(ctx, p.Name, !p.Enabled); err != nil {
+	if err := h.setPluginDisabled(ctx, p.Name, !p.Enabled); err != nil {
 		return proto.PluginList{}, err
 	}
-	return m.ListPlugins(ctx, p.Cwd)
+	return h.ListPlugins(ctx, p.Cwd)
 }
 
 // RemovePlugin uninstalls a plugin by name.
-func (m *Manager) RemovePlugin(ctx context.Context, p proto.PluginRemove) (proto.PluginList, error) {
-	for _, pl := range m.scanPluginDirs(p.Cwd) {
+func (h *Host) RemovePlugin(ctx context.Context, p proto.PluginRemove) (proto.PluginList, error) {
+	for _, pl := range h.scanPluginDirs(p.Cwd) {
 		man, ok := readPluginManifest(pl.dir)
 		name := filepath.Base(pl.dir)
 		if ok && man.Name != "" {
@@ -386,5 +386,5 @@ func (m *Manager) RemovePlugin(ctx context.Context, p proto.PluginRemove) (proto
 			}
 		}
 	}
-	return m.ListPlugins(ctx, p.Cwd)
+	return h.ListPlugins(ctx, p.Cwd)
 }

@@ -171,13 +171,13 @@ func copyWorktreeIncludes(repoTop, wtPath string) {
 			if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				continue
 			}
-			_ = CopyTree(src, filepath.Join(wtPath, rel))
+			_ = copyTree(src, filepath.Join(wtPath, rel))
 		}
 	}
 }
 
-// CopyTree copies a file or folder, leaving out symbolic links.
-func CopyTree(src, dst string) error {
+// copyTree copies a file or folder, leaving out symbolic links.
+func copyTree(src, dst string) error {
 	info, err := os.Lstat(src)
 	if err != nil {
 		return err
@@ -249,7 +249,7 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 			}
 			src := filepath.Join(srcDir, rec)
 			dst := filepath.Join(dstDir, rec)
-			if err := CopyTree(src, dst); err != nil {
+			if err := copyTree(src, dst); err != nil {
 				return err
 			}
 		}
