@@ -11,6 +11,7 @@ TypeScript, rendered in the system's web view.
 | `cmd/versta` | the app: starts the kernel, binds the view to the page, opens the window |
 | `cmd/verstad` | the kernel as a headless process (`verstad rpc` speaks the JSON-lines protocol on stdio) |
 | `kernel/`, `llm/`, `proto/` | the agent kernel, model adapters and the protocol between kernel and UI |
+| `host/` | what needs no model, whichever kernel runs: session records, settings, git, MCP, skills, plugins, scheduled tasks |
 | `client/` | the UI's state machine over the protocol (no I/O) |
 | `view/` | the view model: everything the window shows, and every decision about it |
 | `web/` | the page (Vite, React, TypeScript): renders the view, sends what the user did |
