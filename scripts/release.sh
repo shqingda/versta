@@ -11,4 +11,6 @@
 # section of CHANGELOG.md.
 set -e
 cd "$(dirname "$0")/.."
+# Never ship an old ignored bundle left by a previous local build.
+./scripts/bundle-ogma.sh
 exec go tool mygo build -platform darwin/arm64 "$@"
