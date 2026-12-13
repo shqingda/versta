@@ -15,6 +15,7 @@ import (
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/acp-go/state"
 	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/mcp"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
@@ -41,8 +42,16 @@ type Options struct {
 	Stderr io.Writer
 	// Env optionally overrides the subprocess environment.
 	Env []string
-	// Ready, when set, is waited for before Ogma starts.
+	// Ready, when set, is waited for before Ogma or an MCP server starts.
 	Ready <-chan struct{}
+	// MCPFile holds the user's MCP servers; none when empty. MCPTokens keeps
+	// their sign-ins, and OpenURL shows a sign-in page.
+	MCPFile   string
+	MCPTokens mcp.TokenStore
+	OpenURL   func(url string) error
+	// UserDir takes the place of the user's home for skills, plugins and
+	// hooks, so that a demo keeps out of it.
+	UserDir string
 	// IdleTimeout, when positive, exits the Ogma subprocess after all sessions
 	// have been idle for that long; the next prompt or automation wakes it up.
 	IdleTimeout time.Duration
@@ -69,8 +78,9 @@ type Server struct {
 	approvals   map[string]*pendingApproval
 	lineCounts  map[string][2]int        // lines added and removed, by edits; see countLines
 	shells      map[string][]proto.Shell // run by the user since the last prompt, by session
-	rules       map[string][]proto.Rule  // what the user allowed for the rest of a session, by session
-	opening     map[string]*sync.Mutex   // held while a session is opened in Ogma, by session
+	skills      sentSkills
+	rules       map[string][]proto.Rule // what the user allowed for the rest of a session, by session
+	opening     map[string]*sync.Mutex  // held while a session is opened in Ogma, by session
 
 	settingsMu sync.Mutex
 
@@ -122,6 +132,10 @@ type liveSession struct {
 	usage         proto.Usage
 	queue         []queuedPrompt
 	settledSteers map[string]string
+
+	// 已经交给 Ogma 的 MCP 服务器，见 resources.go。
+	mcp     sentMCP
+	resumed chan struct{} // 不为空时，下一条状态通知来自 resume，不属于回合
 }
 
 var (
@@ -149,6 +163,9 @@ func New(opts Options) *Server {
 		rules:       map[string][]proto.Rule{},
 		opening:     map[string]*sync.Mutex{},
 	}
+	h.UseSkills(opts.UserDir)
+	h.UseMCP(opts.MCPFile)
+	h.MCP.Tokens, h.MCP.OpenURL, h.MCP.Ready = opts.MCPTokens, opts.OpenURL, opts.Ready
 	h.Running = s.inTurn
 	h.Runner = s
 	return s
@@ -181,6 +198,7 @@ func (s *Server) Close() error {
 	}
 	s.mu.Unlock()
 	s.cancelAllApprovals(false)
+	s.host.MCP.Close()
 	if ag != nil {
 		return ag.Close()
 	}

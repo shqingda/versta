@@ -125,15 +125,7 @@ func (h *Hub) fetch(l *login, name string) auth.AuthorizationCodeFetcher {
 // asks for a sign-in fails with ErrNeedsLogin.
 func (h *Hub) oauth(e Entry, l *login) (auth.OAuthHandler, error) {
 	key := tokenKey(e)
-	var initial oauth2.TokenSource
-	if h.Tokens != nil {
-		if b, err := h.Tokens.Get(key); err == nil && len(b) > 0 {
-			var s savedAuth
-			if json.Unmarshal(b, &s) == nil && s.Token != nil {
-				initial = h.keep(key, s, s.config().TokenSource(context.Background(), s.Token))
-			}
-		}
-	}
+	initial := h.source(key)
 	if initial == nil && l == nil {
 		return nil, nil
 	}
@@ -158,7 +150,7 @@ func (h *Hub) oauth(e Entry, l *login) (auth.OAuthHandler, error) {
 			s := savedAuth{ClientID: c.ClientID, ClientSecret: c.ClientSecret, AuthURL: c.Endpoint.AuthURL,
 				TokenURL: c.Endpoint.TokenURL, AuthStyle: c.Endpoint.AuthStyle, Scopes: c.Scopes, Token: t}
 			h.save(key, s)
-			return h.keep(key, s, c.TokenSource(context.Background(), t)), nil
+			return h.keep(key, s, c.TokenSource(tokenContext(), t)), nil
 		},
 	})
 }
@@ -172,9 +164,43 @@ func (h *Hub) save(key string, s savedAuth) {
 	}
 }
 
-// keep is src saving each new token it refreshes to.
+// keep is src saving each new token it refreshes to; it becomes the
+// source of that sign-in.
 func (h *Hub) keep(key string, s savedAuth, src oauth2.TokenSource) oauth2.TokenSource {
-	return &keptSource{h: h, key: key, saved: s, src: src}
+	kept := &keptSource{h: h, key: key, saved: s, src: src}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.sources == nil {
+		h.sources = map[string]oauth2.TokenSource{}
+	}
+	h.sources[key] = kept
+	return kept
+}
+
+// source is the sign-in under key, from the store the first time; nil when
+// the user has not signed in.
+func (h *Hub) source(key string) oauth2.TokenSource {
+	h.mu.Lock()
+	src := h.sources[key]
+	h.mu.Unlock()
+	if src != nil || h.Tokens == nil {
+		return src
+	}
+	var s savedAuth
+	if b, err := h.Tokens.Get(key); err != nil || json.Unmarshal(b, &s) != nil || s.Token == nil {
+		return nil
+	}
+	return h.keep(key, s, s.config().TokenSource(tokenContext(), s.Token))
+}
+
+// forget drops a sign-in, so that the next one starts over.
+func (h *Hub) forget(key string) {
+	h.mu.Lock()
+	delete(h.sources, key)
+	h.mu.Unlock()
+	if h.Tokens != nil {
+		h.Tokens.Delete(key)
+	}
 }
 
 type keptSource struct {

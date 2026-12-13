@@ -153,7 +153,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		defer close(ready)
 		setPath(extraBin)
 	}()
-	srv := ogma.New(ogma.Options{
+	opts := ogma.Options{
 		Store: st,
 		// Not the default, a temporary folder: the system empties it.
 		WorktreeDir: filepath.Join(dir, "worktrees"),
@@ -162,7 +162,15 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		ExtraArgs:   extraArgs,
 		Ready:       ready,
 		IdleTimeout: 5 * time.Minute,
-	})
+		MCPFile:     filepath.Join(dir, "mcp.json"),
+		OpenURL:     mygo.Shell.OpenExternal,
+	}
+	if demo != "" {
+		opts.UserDir = dir // 演示不读用户自己的技能和插件，也不碰钥匙串
+	} else {
+		opts.MCPTokens = keychainTokens{}
+	}
+	srv := ogma.New(opts)
 	return srv, func() {
 		_ = srv.Close()
 		_ = st.Close()

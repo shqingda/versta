@@ -137,3 +137,18 @@ func TestElicitationRoundTrip(t *testing.T) {
 		t.Fatalf("expected decline, got %q", declined.Action)
 	}
 }
+
+// 编号会变，规则里要用固定的名字；服务器名有包含关系时取最长的。
+func TestMCPToolName(t *testing.T) {
+	servers := []string{"git", "git hub"}
+	for name, want := range map[string]string{
+		"mcp1_git_log":       "mcp__git__log",
+		"mcp12_git_hub_list": "mcp__git_hub__list",
+		"mcp1_other_list":    "mcp1_other_list",
+		"read_file":          "read_file",
+	} {
+		if got := mcpToolName(name, servers); got != want {
+			t.Errorf("%s = %s, want %s", name, got, want)
+		}
+	}
+}

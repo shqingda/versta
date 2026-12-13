@@ -91,7 +91,14 @@ func TestHub(t *testing.T) {
 	if len(sts) != 2 || sts[0].State != "ok" || sts[0].Tools[0] != "echo" || sts[1].Name != "repo" || sts[1].State != "untrusted" {
 		t.Fatalf("%+v", sts)
 	}
+	// The agent is given only what may run, as an absolute command.
+	if es := h.Endpoints(cwd); len(es) != 1 || es[0].Name != "echo" || !filepath.IsAbs(es[0].Command) {
+		t.Fatalf("endpoints before trust: %+v", es)
+	}
 	trusted = true
+	if es := h.Endpoints(cwd); len(es) != 2 {
+		t.Fatalf("endpoints after trust: %+v", es)
+	}
 	sts = waitStatus(2)
 	if len(sts) != 2 || sts[1].State != "ok" {
 		t.Fatalf("trusted %+v", sts)

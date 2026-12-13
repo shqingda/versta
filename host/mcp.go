@@ -47,8 +47,10 @@ func (h *Host) trusted(ctx context.Context) []string {
 }
 
 // UseSkills makes the loader leave out the skills turned off and add those
-// of plugins.
-func (h *Host) UseSkills() {
+// of plugins. dir takes the place of ~/.versta, and of the rest of the home
+// folder, when it is not empty.
+func (h *Host) UseSkills(dir string) {
+	h.Skills.GlobalDir = dir
 	h.Skills.Disabled = func(name string) bool { return h.skillDisabled(context.Background(), name) }
 	h.Skills.ExtraSkillDirs = h.pluginSkillDirs
 }
@@ -64,6 +66,25 @@ func (h *Host) UseMCP(userFile string) {
 		ExtraEntries: h.PluginMCPEntries,
 		Changed:      func() { h.Broadcast(proto.EventMCP, struct{}{}) },
 	}
+}
+
+// SkillDirs are the folders of the skills turned on in cwd, and the names
+// of those turned off: their own and their folders', for an agent that
+// finds skills by folder.
+func (h *Host) SkillDirs(cwd string) (on, off []string) {
+	disabled := h.disabledSkills(context.Background())
+	on, off = []string{}, []string{}
+	for _, sk := range h.Skills.LoadAll(cwd).Skills {
+		if !slices.Contains(disabled, sk.Name) {
+			on = append(on, sk.Dir)
+			continue
+		}
+		off = append(off, sk.Name)
+		if base := filepath.Base(sk.Dir); base != sk.Name {
+			off = append(off, base)
+		}
+	}
+	return on, off
 }
 
 // MCPList says how each server and skill is for a folder.

@@ -141,6 +141,9 @@ func TestLogin(t *testing.T) {
 		return Status{}
 	}
 	wait("auth")
+	if es := h.Endpoints(dir); len(es) != 1 || es[0].Headers["Authorization"] != "" {
+		t.Fatalf("endpoints before the sign-in: %+v", es)
+	}
 	select {
 	case <-opened:
 		t.Fatal("opened the browser before the user asked")
@@ -170,4 +173,7 @@ func TestLogin(t *testing.T) {
 	defer h2.Close()
 	h = h2
 	wait("ok")
+	if es := h.Endpoints(dir); len(es) != 1 || es[0].Headers["Authorization"] != "Bearer secret-token" {
+		t.Fatal("the agent does not get the sign-in")
+	}
 }

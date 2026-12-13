@@ -137,6 +137,9 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 		return s.beginExternal(ctx, ls, promptText, images)
 	}
 	err := s.settle(ctx, ag, ls)
+	if err == nil {
+		err = s.syncResources(ctx, ag, ls)
+	}
 	req := &acp.PromptRequest{
 		SessionID: ls.ogmaID,
 		Prompt:    blocks,

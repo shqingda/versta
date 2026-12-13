@@ -23,6 +23,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/shqingda/versta/proto"
+	"golang.org/x/oauth2"
 )
 
 // Server is a server's configuration, as .mcp.json files write it: a
@@ -131,6 +132,8 @@ type Hub struct {
 	ExtraEntries func(cwd string) []Entry
 	// Changed is told when a server connects or fails.
 	Changed func()
+	// Ready, when set, is waited for before a server starts.
+	Ready <-chan struct{}
 	// Tokens keeps what signing in to remote servers gave; OpenURL shows
 	// a sign-in page.
 	Tokens  TokenStore
@@ -138,6 +141,9 @@ type Hub struct {
 
 	mu    sync.Mutex
 	conns map[string]*conn
+	// sources are the sign-ins in use, by tokenKey. Refreshing may replace
+	// the refresh token, so all that use a sign-in share its source.
+	sources map[string]oauth2.TokenSource
 }
 
 type conn struct {
@@ -239,6 +245,9 @@ func (h *Hub) connect(cwd string, e Entry, l *login) *conn {
 	c := &conn{ready: make(chan struct{}), logs: &logRing{}, login: l}
 	h.conns[k] = c
 	go func() {
+		if h.Ready != nil {
+			<-h.Ready
+		}
 		timeout := connectTimeout
 		if l != nil {
 			timeout += loginTimeout
@@ -389,9 +398,7 @@ func (h *Hub) Login(cwd, name string) (bool, error) {
 		}
 		h.drop(cwd, e, c)
 	}
-	if h.Tokens != nil {
-		h.Tokens.Delete(tokenKey(e))
-	}
+	h.forget(tokenKey(e))
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return true, err
@@ -462,12 +469,6 @@ func (h *Hub) Status(cwd string) ([]Status, error) {
 		out = append(out, st)
 	}
 	return out, err
-}
-
-// HasServer reports whether cwd may use a server of that name.
-func (h *Hub) HasServer(cwd, name string) bool {
-	es, _ := h.entries(cwd)
-	return slices.ContainsFunc(es, func(e Entry) bool { return e.Name == name && !strings.ContainsAny(e.Name, " \t:") })
 }
 
 // Resources are the resources of servers cwd may use that have already
@@ -646,16 +647,25 @@ func promptText(res *sdk.GetPromptResult) string {
 // Reset drops every cached connection so the next status or turn reconnects.
 func (h *Hub) Reset() { h.Close() }
 
-// Close stops every server.
+// Close stops every server. One still connecting, or waiting for a sign-in,
+// is stopped once it is done, without holding up the caller.
 func (h *Hub) Close() {
 	h.mu.Lock()
 	conns := h.conns
 	h.conns = nil
 	h.mu.Unlock()
 	for _, c := range conns {
-		<-c.ready
-		if c.session != nil {
-			c.session.Close()
+		stop := func() {
+			<-c.ready
+			if c.session != nil {
+				c.session.Close()
+			}
+		}
+		select {
+		case <-c.ready:
+			stop()
+		default:
+			go stop()
 		}
 	}
 }

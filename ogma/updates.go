@@ -116,7 +116,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			if tc, ok := n.Update.Variant.(*acp.ToolCallUpdate); ok {
 				if name, ok := tc.Name.Get(); ok && name != "" {
 					raw, _ := tc.RawInput.Get()
-					normName, normArgs := normalizeTool(name, raw)
+					normName, normArgs := normalizeTool(mcpToolName(name, link.parent.mcp.names), raw)
 					parentID := link.parent.verstaID
 					callID := link.callID
 					s.mu.Unlock()
@@ -208,6 +208,12 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		return nil
 
 	case *acp.StateUpdate:
+		if ls.resumed != nil {
+			close(ls.resumed) // told by syncMCP's resume, not by a turn
+			ls.resumed = nil
+			s.mu.Unlock()
+			return nil
+		}
 		switch st := u.Variant.(type) {
 		case *acp.RunningStateUpdate:
 			if ls.held {
@@ -242,7 +248,7 @@ func (s *Server) toolCallLocked(ctx context.Context, ls *liveSession, u *acp.Too
 	if tc.Name != nil {
 		name = *tc.Name
 	}
-	normName, normArgs := normalizeTool(name, tc.RawInput)
+	normName, normArgs := normalizeTool(mcpToolName(name, ls.mcp.names), tc.RawInput)
 	call := proto.ToolCall{ID: string(tc.ID), Name: normName, Args: normArgs}
 
 	startedNow := !ls.startedTC[tc.ID]

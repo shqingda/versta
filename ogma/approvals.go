@@ -113,6 +113,7 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 	}
 	id := host.NewID()
 	approval := approvalFromPermission(id, req, tc)
+	approval.Tool = mcpToolName(approval.Tool, ls.mcp.names)
 	// Ogma offers to allow for good only what it does not have to ask about
 	// each time, as it must outside the sandbox; rules cover nothing else.
 	if findOption(req.Options, acp.PermissionOptionKindAllowAlways) != "" {

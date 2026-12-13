@@ -6,6 +6,8 @@
 //   "read PATH"           read_file
 //   "run CMD"             shell; "run! CMD" outside the sandbox
 //   "ask"                 ask_user: one question with options, one without
+//   "call TOOL JSON"      that tool, an MCP server's say
+//   "knows TEXT"          yes or no: whether its instructions have the text
 //   "slow"                say "working" and wait to be stopped
 //   "fail"                the model call fails
 //   "delegate"            a subagent echoes "child task"
@@ -63,6 +65,13 @@ export default {
                   { id: "name", question: "Your name?" },
                 ],
               });
+            case "call":
+              return yield call(rest[0], JSON.parse(rest.slice(1).join(" ")));
+            case "knows": {
+              const text = system.includes(tail) ? "yes" : "no";
+              yield { type: "text", text };
+              return yield done(text);
+            }
             case "delegate":
               return yield call("subagent", { task: "child task" });
             case "fail":

@@ -30,8 +30,12 @@ func (s *Server) newOgma(ctx context.Context, ag *acp.AgentProcess, cwd string) 
 }
 
 // resume opens an Ogma session that was stored.
-func (s *Server) resume(ctx context.Context, ag *acp.AgentProcess, id acp.SessionID, cwd string) ([]acp.SessionConfigOption, error) {
-	resp, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: acp.AbsolutePath(cwd), MCPServers: []acp.MCPServer{}})
+// Without servers it has no MCP tools; syncMCP gives it those before a turn.
+func (s *Server) resume(ctx context.Context, ag *acp.AgentProcess, id acp.SessionID, cwd string, servers ...acp.MCPServer) ([]acp.SessionConfigOption, error) {
+	if servers == nil {
+		servers = []acp.MCPServer{}
+	}
+	resp, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: acp.AbsolutePath(cwd), MCPServers: servers})
 	if err != nil {
 		return nil, fmt.Errorf("ogma: session/resume: %w", err)
 	}
