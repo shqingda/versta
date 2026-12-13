@@ -64,6 +64,14 @@ export interface Messages {
    */
   copyReply(): string;
   /**
+   * `备份当前会话…`
+   */
+  backupSession(): string;
+  /**
+   * `从备份恢复到新会话…`
+   */
+  restoreSession(): string;
+  /**
    * `复制为 Markdown`
    */
   copyMarkdown(): string;
@@ -3932,6 +3940,8 @@ const catalog = createCatalog<Messages>({
     "findNext": [],
     "closeFind": [],
     "copyReply": [],
+    "backupSession": [],
+    "restoreSession": [],
     "copyMarkdown": [],
     "stop": [],
     "stopEsc": [],
@@ -4911,6 +4921,8 @@ const catalog = createCatalog<Messages>({
       "findNext": "下一个",
       "closeFind": "关闭查找",
       "copyReply": "复制",
+      "backupSession": "备份当前会话…",
+      "restoreSession": "从备份恢复到新会话…",
       "copyMarkdown": "复制为 Markdown",
       "stop": "停止",
       "stopEsc": "停止（esc）",
@@ -5889,6 +5901,8 @@ const catalog = createCatalog<Messages>({
       "findNext": "Next",
       "closeFind": "Close find",
       "copyReply": "Copy",
+      "backupSession": "Back Up Current Session…",
+      "restoreSession": "Restore Backup as New Session…",
       "copyMarkdown": "Copy as Markdown",
       "stop": "Stop",
       "stopEsc": "Stop (esc)",

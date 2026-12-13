@@ -214,6 +214,30 @@ func (msgs Messages) CopyReply() string {
 	return Catalog.Format(msgs.locale, "copyReply", nil)
 }
 
+// BackupSession says "备份当前会话…"
+// in the language the app shows.
+func BackupSession() string {
+	return i18n.Say(func(l string) string { return In(l).BackupSession() })
+}
+
+// BackupSession says "备份当前会话…"
+// in the language of msgs.
+func (msgs Messages) BackupSession() string {
+	return Catalog.Format(msgs.locale, "backupSession", nil)
+}
+
+// RestoreSession says "从备份恢复到新会话…"
+// in the language the app shows.
+func RestoreSession() string {
+	return i18n.Say(func(l string) string { return In(l).RestoreSession() })
+}
+
+// RestoreSession says "从备份恢复到新会话…"
+// in the language of msgs.
+func (msgs Messages) RestoreSession() string {
+	return Catalog.Format(msgs.locale, "restoreSession", nil)
+}
+
 // CopyMarkdown says "复制为 Markdown"
 // in the language the app shows.
 func CopyMarkdown() string {

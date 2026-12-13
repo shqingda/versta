@@ -218,3 +218,14 @@ func menu(v *view.Versta) *mygo.Menu {
 		{Role: mygo.RoleWindowMenu},
 	})
 }
+
+func (host) BackupPath(ctx context.Context, save bool) (string, error) {
+	if save {
+		return mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: mygo.CallerWindow(ctx), DefaultPath: "Versta.json", Title: locales.BackupSession()})
+	}
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: locales.RestoreSession()})
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
+	return paths[0], nil
+}

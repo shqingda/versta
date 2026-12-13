@@ -482,7 +482,36 @@ func (v *Versta) SearchPalette(query string) error {
 }
 
 // RunPalette carries out the row id of ⌘K and shuts it.
-func (v *Versta) RunPalette(id string) error {
+func (v *Versta) RunPalette(ctx context.Context, id string) error {
+	if id == "c:backup" || id == "c:restore" {
+		h, ok := v.s.host.(interface {
+			BackupPath(context.Context, bool) (string, error)
+		})
+		if !ok {
+			return errNoRequest
+		}
+		save := id == "c:backup"
+		var p proto.BackupFile
+		if err := v.s.act(func() ([]proto.Command, error) {
+			if v.s.c.Current == nil {
+				return nil, errNoSession
+			}
+			p.Cwd = v.s.c.Current.Cwd
+			if save {
+				p.SessionID = v.s.currentID()
+			}
+			v.s.pal = palette{}
+			return nil, nil
+		}); err != nil {
+			return err
+		}
+		path, err := h.BackupPath(ctx, save)
+		if err != nil || path == "" {
+			return err
+		}
+		p.Path = path
+		return v.s.act(func() ([]proto.Command, error) { return v.s.c.BackupFile(p), nil })
+	}
 	if pane, ok := strings.CutPrefix(id, "c:settings/"); ok {
 		return v.openSettingsPane(pane)
 	}

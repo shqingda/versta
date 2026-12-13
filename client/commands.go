@@ -436,3 +436,17 @@ func queuedLabel(text string, images int) string {
 	}
 	return text
 }
+
+func (c *Client) BackupFile(p proto.BackupFile) []proto.Command {
+	if p.SessionID != "" {
+		return []proto.Command{c.mutate(proto.MethodBackup, p, nil)}
+	}
+	return []proto.Command{c.mutate(proto.MethodRestore, p, func(raw json.RawMessage) []proto.Command {
+		var x proto.Session
+		if json.Unmarshal(raw, &x) != nil || x.ID == "" {
+			return nil
+		}
+		c.upsertSession(x)
+		return []proto.Command{c.bind(x.ID)}
+	})}
+}

@@ -1207,3 +1207,12 @@ type PluginRemove struct {
 	Cwd  string `json:"cwd"`
 	Name string `json:"name"`
 }
+
+const MethodBackup = "session.backup"
+const MethodRestore = "session.restore"
+
+type BackupFile struct {
+	Path      string `json:"path"`
+	SessionID string `json:"sessionId,omitempty"`
+	Cwd       string `json:"cwd,omitempty"`
+}

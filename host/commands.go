@@ -28,6 +28,10 @@ func Run[T any](cmd proto.Command, fn func(T) (any, error)) (any, error) {
 // kernel, and others with ErrNotHere.
 func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 	switch cmd.Method {
+	case proto.MethodBackup:
+		return Run(cmd, func(p proto.BackupFile) (any, error) { return nil, h.backup(ctx, p) })
+	case proto.MethodRestore:
+		return Run(cmd, func(p proto.BackupFile) (any, error) { return h.restore(ctx, p) })
 	case proto.MethodSettings:
 		return h.Settings(ctx)
 	case proto.MethodAutomationList:

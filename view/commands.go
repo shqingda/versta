@@ -125,6 +125,8 @@ func extraCommands() []paletteCommand {
 	add("unarchive", "archive", "restore 恢复", locales.Messages.Unarchive, func(s *Store) bool { return history(s) && s.c.Current.Archived })
 	add("delete", "trash", "remove 移除", locales.Messages.DeleteSession, func(s *Store) bool { return idle(s) && history(s) })
 	add("unread", "message", "未读", locales.Messages.MarkUnread, history)
+	add("backup", "archive", "backup 导出 json", locales.Messages.BackupSession, idle)
+	add("restore", "folder", "restore 导入 json", locales.Messages.RestoreSession, hasSession)
 	add("export", "copy", "导出 export markdown", locales.Messages.CopyMarkdown, history)
 	add("compact", "sparkles", "压缩上下文 summarize", locales.Messages.CompactNow, func(s *Store) bool { return idle(s) && withEntries(proto.CanCompact)(s) })
 	add("btw", "message", "btw 旁问", locales.Messages.SideAsk, func(s *Store) bool { return hasSession(s) && s.c.Can(proto.CanSideAsk) && len(s.c.Approvals) == 0 })

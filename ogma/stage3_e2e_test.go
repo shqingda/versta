@@ -481,3 +481,28 @@ func TestQueueAcrossSessions(t *testing.T) {
 	h.call(proto.MethodCancel, proto.SessionRef{SessionID: a}, nil)
 	waitUntil(t, 10*time.Second, "second session", func() bool { return h.countEvents(b, proto.EventTurnEnd) == 1 })
 }
+
+func TestRestoreSessionBackup(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	original := h.session(work)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: original.ID, Text: "history"}, nil)
+	waitUntil(t, 10*time.Second, "completed turn", func() bool { return h.countEvents(original.ID, proto.EventTurnEnd) == 1 })
+	h.call(proto.MethodDraftSet, proto.DraftSet{SessionID: original.ID, Text: "draft"}, nil)
+	file := proto.BackupFile{Path: filepath.Join(t.TempDir(), "session.json"), SessionID: original.ID}
+	h.call(proto.MethodBackup, file, nil)
+	var copy proto.Session
+	h.call(proto.MethodRestore, proto.BackupFile{Path: file.Path, Cwd: work}, &copy)
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: copy.ID}, &snap)
+	if copy.ID == original.ID || snap.Draft != "draft" || snap.Running || snap.Session.Mode != "ask" {
+		t.Fatalf("bad restore: %+v", snap)
+	}
+	for _, id := range []string{original.ID, copy.ID} {
+		var page proto.EventPage
+		h.call(proto.MethodEvents, proto.EventsQuery{SessionID: id}, &page)
+		if b, _ := json.Marshal(page.Events); !strings.Contains(string(b), "echo: history") {
+			t.Fatal("missing history", id)
+		}
+	}
+}
