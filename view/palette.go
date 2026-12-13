@@ -197,12 +197,17 @@ func (s *Store) paletteView() *PaletteView {
 		}
 	}
 	titles := make(map[string]string, len(c.Sessions))
+	names := projectNames(c.Sessions)
 	for _, x := range c.Sessions {
 		titles[x.ID] = sessionTitle(x)
-		if n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), projectName(x.Cwd)) {
+		if n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), names[projectDir(x)]) {
 			continue
 		}
-		v.Rows = append(v.Rows, PaletteRow{ID: "s:" + x.ID, Section: locales.PaletteSessions(), Icon: "session", Title: sessionTitle(x), Detail: projectName(x.Cwd), Right: ago(now, x.Updated)})
+		detail, icon := names[projectDir(x)], "session"
+		if x.Archived {
+			detail, icon = locales.Archived()+" · "+detail, "archive"
+		}
+		v.Rows = append(v.Rows, PaletteRow{ID: "s:" + x.ID, Section: locales.PaletteSessions(), Icon: icon, Title: sessionTitle(x), Detail: detail, Right: ago(now, x.Updated)})
 		n++
 	}
 	if q != "" && c.HitsFor == strings.TrimSpace(s.pal.query) {

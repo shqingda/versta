@@ -98,18 +98,19 @@ func (s *Store) appView() AppView {
 func (s *Store) current(cur proto.Session) *CurrentView {
 	c := s.c
 	v := &CurrentView{
-		ID:       cur.ID,
-		Title:    sessionTitle(cur),
-		Project:  projectName(cur.Cwd),
-		Cwd:      cur.Cwd,
-		State:    s.currentState(),
-		Model:    cur.Model,
-		Mode:     cur.Mode,
-		Effort:   cur.Effort,
-		Older:    c.Older,
-		Pinned:   cur.Pinned,
-		Archived: cur.Archived,
-		Changes:  changeTotals(c.Changes.Turns),
+		ID:         cur.ID,
+		Title:      sessionTitle(cur),
+		Project:    projectName(cur.Cwd),
+		Cwd:        cur.Cwd,
+		ProjectDir: projectDir(cur),
+		State:      s.currentState(),
+		Model:      cur.Model,
+		Mode:       cur.Mode,
+		Effort:     cur.Effort,
+		Older:      c.Older,
+		Pinned:     cur.Pinned,
+		Archived:   cur.Archived,
+		Changes:    changeTotals(c.Changes.Turns),
 	}
 	if w := c.Worktrees; w != nil && w.SessionID == cur.ID {
 		v.Worktrees = w
@@ -193,27 +194,32 @@ func (s *Store) mark(x proto.Session) string {
 
 // sessionRows are the sidebar's sessions in the order shown: those waiting
 // on the user, those running, then the rest, pinned first, newest first.
-// Archived sessions show only when asked for, and the project filter
+// Archived sessions show only when asked for, last, and the project filter
 // keeps one project's.
 func (s *Store) sessionRows() []SessionRow {
 	c := s.c
 	now := s.now()
 	rows := make([]SessionRow, 0, len(c.Sessions))
+	names := projectNames(c.Sessions)
 	for _, x := range c.Sessions {
-		if x.Archived && !s.showArchived || s.filter != "" && x.Cwd != s.filter {
+		dir := projectDir(x)
+		if x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
 			continue
 		}
 		r := SessionRow{
 			ID:       x.ID,
 			Title:    sessionTitle(x),
-			Project:  projectName(x.Cwd),
-			Cwd:      x.Cwd,
+			Project:  names[dir],
+			Cwd:      dir,
 			State:    StateIdle,
 			Group:    GroupRecent,
 			Pinned:   x.Pinned,
 			Archived: x.Archived,
 			Selected: c.Current != nil && c.Current.ID == x.ID,
 			Ago:      s.rowAgo(now, x),
+		}
+		if x.Archived {
+			r.Group = GroupArchived
 		}
 		if x.Worktree {
 			r.Worktree = tildePath(x.Cwd)
@@ -232,7 +238,7 @@ func (s *Store) sessionRows() []SessionRow {
 		case "fail":
 			r.Failed = true
 		}
-		if r.Group == GroupRecent && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, x.Cwd) {
+		if (r.Group == GroupRecent || r.Group == GroupArchived) && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, dir) {
 			continue
 		}
 		rows = append(rows, r)
@@ -243,6 +249,8 @@ func (s *Store) sessionRows() []SessionRow {
 			return 0
 		case r.Group == GroupRunning:
 			return 1
+		case r.Group == GroupArchived:
+			return 4
 		case r.Pinned:
 			return 2
 		}
@@ -257,15 +265,17 @@ func (s *Store) sessionRows() []SessionRow {
 func (s *Store) projectRows() []ProjectRow {
 	var rows []ProjectRow
 	at := map[string]int{}
+	names := projectNames(s.c.Sessions)
 	for _, x := range s.c.Sessions {
-		if x.Cwd == "" || x.Archived && !s.showArchived {
+		dir := projectDir(x)
+		if dir == "" || x.Archived && !s.showArchived {
 			continue
 		}
-		i, ok := at[x.Cwd]
+		i, ok := at[dir]
 		if !ok {
 			i = len(rows)
-			at[x.Cwd] = i
-			rows = append(rows, ProjectRow{Name: projectName(x.Cwd), Cwd: x.Cwd, Selected: x.Cwd == s.filter})
+			at[dir] = i
+			rows = append(rows, ProjectRow{Name: names[dir], Cwd: dir, Selected: dir == s.filter})
 		}
 		rows[i].Sessions++
 	}
@@ -381,6 +391,33 @@ func sessionTitle(x proto.Session) string {
 		return x.Title
 	}
 	return locales.NewSession()
+}
+
+// projectDir is the folder of a session's project: what its worktree was
+// made from, if it has one.
+func projectDir(x proto.Session) string {
+	return or(x.Repo, x.Cwd)
+}
+
+// projectNames are the names of the sessions' projects by folder. Those
+// that share one also say where they are.
+func projectNames(all []proto.Session) map[string]string {
+	names, dirs := map[string]string{}, map[string]string{}
+	shared := map[string]bool{}
+	for _, x := range all {
+		dir := projectDir(x)
+		name := projectName(dir)
+		if other, ok := dirs[name]; ok && other != dir {
+			shared[name] = true
+		}
+		dirs[name], names[dir] = dir, name
+	}
+	for dir, name := range names {
+		if shared[name] {
+			names[dir] = name + " — " + projectName(filepath.Dir(dir))
+		}
+	}
+	return names
 }
 
 func projectName(cwd string) string {

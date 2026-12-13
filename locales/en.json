@@ -796,7 +796,7 @@
   "turnFileEdited": "edited {name}",
   "contextUsage": "Context",
   "inspector": "Inspector",
-  "sessionMenu": "Rename, pin, archive",
+  "sessionMenu": "Rename, pin, archive, delete",
   "runningNow": "Running",
   "loadEarlier": "Load earlier messages",
   "pickProject": "Choose a project folder first",

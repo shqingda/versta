@@ -614,10 +614,10 @@ function Pickers({ tall }: { tall: boolean }) {
           right
           icon={<Folder />}
           label={composer.project}
-          items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.cwd })), { id: "", name: t.otherFolder() }]}
+          items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir })), { id: "", name: t.otherFolder() }]}
           onPick={async (cwd) => {
             const dir = cwd || (await Versta.pickFolder());
-            if (dir && dir !== current.cwd) act(Versta.moveNewSession(dir));
+            if (dir && dir !== current.projectDir) act(Versta.moveNewSession(dir));
           }}
         />
         {composer.branch && (

@@ -3,7 +3,7 @@ import { Field, IconButton, Menu, MenuItem, Popover, UndoNote } from "./UI";
 import { DeleteSession } from "./DeleteSession";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronUp, ExternalLink, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
@@ -48,6 +48,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const waiting = rows.filter((r) => r.group === "waiting");
   const running = rows.filter((r) => r.group === "running");
   const recent = rows.filter((r) => r.group === "recent");
+  const archived = rows.filter((r) => r.group === "archived");
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
@@ -56,10 +57,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const projects = useView(s => s.projects);
   function context(e: React.MouseEvent | React.KeyboardEvent, cwd: string, row?: SessionRow) {
     e.preventDefault();
+    if (e.type === "click" && menu?.row && menu.row.id === row?.id) return setMenu(undefined);
     const root = e.currentTarget.closest(".win")! as HTMLElement;
     const scale = root.offsetWidth / root.getBoundingClientRect().width;
     const rect = e.currentTarget.getBoundingClientRect();
-    const [x, y] = "clientX" in e ? [e.clientX, e.clientY] : [rect.left, rect.bottom];
+    const [x, y] = "clientX" in e && e.type !== "click" ? [e.clientX, e.clientY] : [rect.left, rect.bottom];
     setMenu({x: x * scale, y: y * scale, cwd, row});
   }
   const renderSession = (r: SessionRow) => editing === r.id ?
@@ -73,8 +75,9 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         if (e.key === "Escape") e.currentTarget.value = r.title;
         if (e.key === "Escape" || e.key === "Enter") { e.stopPropagation(); e.currentTarget.blur(); }
       }} /> :
-    <Session key={r.id} row={r} context={e => context(e, r.cwd, r)} />;
-  const filtered = !!app?.filter;
+    <Session key={r.id} row={r} menu={row?.id === r.id} context={e => context(e, r.cwd, r)} />;
+  // With one project to show, its name is the list's title.
+  const single = !!app?.filter || projects?.order.length === 1;
   const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
   // Recent sessions are listed under their project unless one is picked.
@@ -115,14 +118,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <AlarmClock />
         {t.automations()}
       </button>
-      {projects?.order.length || rows.length > 0 || filtered || app?.showArchived || app?.connection === "ready" ? <ProjectFilter /> : <div style={{ height: 14 }} />}
+      {projects?.order.length || rows.length > 0 || app?.filter || app?.showArchived || app?.connection === "ready" ? <ProjectFilter /> : <div style={{ height: 14 }} />}
       <div className="list">
         {rows.length === 0 && loading && <RowBones />}
         {rows.length === 0 && !loading && (
-          <>
-            <div className="sec">{t.groupRecent()}</div>
-            <div className="sbempty">{t.noSessions()}</div>
-          </>
+          <div className="sbempty">{t.noSessions()}</div>
         )}
         {waiting.length > 0 && (
           <>
@@ -139,13 +139,17 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
             {running.map(renderSession)}
           </>
         )}
-        {recent.length > 0 && <div className="sec">{t.groupRecent()}</div>}
         {byProject.map((g) => (
           <div key={g.cwd}>
-            {!filtered && <div className="grp" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>{g.project}</div>}
+            {!single ? <div className="sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
+              <span className="ell">{g.project}</span>
+              <IconButton title={t.newSession()} onClick={() => act(Versta.newSession(g.cwd))}><Plus /></IconButton>
+            </div> : (waiting.length > 0 || running.length > 0) && <div className="sec">{t.groupRecent()}</div>}
             {g.rows.map(renderSession)}
           </div>
         ))}
+        {archived.length > 0 && <div className="sec">{t.archived()}</div>}
+        {archived.map(renderSession)}
       </div>
       <AccountFooter />
     </aside>
@@ -179,37 +183,32 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
 }
 
 
-function Session({ row, context }: { row: SessionRow; context: (e: React.MouseEvent | React.KeyboardEvent) => void }) {
-  const style = { viewTransitionName: vtName("ses", row.id) } as React.CSSProperties;
-  const open = () => act(Versta.openSession(row.id));
-  const keys = {
-    "aria-current": row.selected,
-    "aria-haspopup": "menu" as const,
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) context(e);
-    },
-  };
-  if (row.group === "waiting") {
-    return (
-      <button className={`ses two mrow ${row.selected ? "on" : ""}`} style={style} {...keys} onContextMenu={context} onClick={open}>
-        <span className="wd" />
-        <div className="tx">
-          <div className="ell">{row.title}</div>
-          <div className="s ell">
-            {row.project} · <b>{row.waiting}</b>
-          </div>
-        </div>
-      </button>
-    );
-  }
+/** Session is a row of the list. What can be done to it is behind the button that takes the place of its time under the pointer, and a right click. */
+function Session({ row, menu, context }: { row: SessionRow; menu: boolean; context: (e: React.MouseEvent | React.KeyboardEvent) => void }) {
+  const two = row.group === "waiting";
   return (
-    <button className={`ses mrow ${row.selected ? "on" : ""}`} style={style} {...keys} onContextMenu={context} onClick={open} title={row.title}>
-      {row.unread && <span className="ud" aria-label={t.unread()} />}
-      <span className="ell">{row.title}</span>
-      <span className="tr">
-        {row.group === "running" ? <span className="spin" /> : row.failed ? <CircleAlert /> : row.ago}
-      </span>
-    </button>
+    <div className={`ses mrow ${two ? "two" : ""} ${row.selected ? "on" : ""} ${row.archived ? "away" : ""} ${menu ? "menued" : ""}`}
+      style={{ viewTransitionName: vtName("ses", row.id) } as React.CSSProperties} onContextMenu={context}>
+      <button className="open" aria-current={row.selected} aria-haspopup="menu" title={row.archived ? `${row.title} · ${row.project}` : row.title}
+        onClick={() => act(Versta.openSession(row.id))}
+        onKeyDown={(e) => { if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) context(e); }}>
+        {two ? (
+          <span className="tx">
+            <span className="ell">{row.title}</span>
+            <span className="s ell">{row.project} · <b>{row.waiting}</b></span>
+          </span>
+        ) : <>
+          <span className="ell">{row.title}</span>
+          <span className="tr">
+            {row.unread && <span className="ud" aria-label={t.unread()} />}
+            {row.group === "running" ? <span className="spin" /> : row.failed ? <CircleAlert /> : row.ago}
+          </span>
+        </>}
+      </button>
+      <IconButton className="more" tabIndex={-1} title={t.sessionMenu()} aria-haspopup="menu" aria-expanded={menu} onPointerDown={(e) => e.stopPropagation()} onClick={context}>
+        <Ellipsis />
+      </IconButton>
+    </div>
   );
 }
 
@@ -218,7 +217,7 @@ function ProjectFilter() {
   const projects = useView((s) => s.projects);
   const [open, setOpen] = useState(false);
   const menu = usePresence(open ? true : null);
-  const current = app?.filter ? projects?.byId[app.filter] : undefined;
+  const current = projects?.byId[app?.filter || (projects.order.length === 1 ? projects.order[0]! : "")];
   const pick = (cwd: string) => {
     setOpen(false);
     act(Versta.filterProject(cwd));
@@ -236,8 +235,8 @@ function ProjectFilter() {
   }, [open]);
   return (
     <div className="pfilter">
-      <button className={`popup ${app?.filter ? "on" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
-        {current?.name ?? t.allProjects()}
+      <button className={`popup ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="ell">{current?.name ?? t.allProjects()}</span>
         <ChevronsUpDown className="ud" />
       </button>
       {menu.shown && (

@@ -6658,25 +6658,25 @@ func (msgs Messages) JustNow() string {
 	return Catalog.Format(msgs.locale, "justNow", nil)
 }
 
-// AgoMinutes says "{n} 分"
+// AgoMinutes says "{n} 分钟"
 // in the language the app shows.
 func AgoMinutes(n int) string {
 	return i18n.Say(func(l string) string { return In(l).AgoMinutes(n) })
 }
 
-// AgoMinutes says "{n} 分"
+// AgoMinutes says "{n} 分钟"
 // in the language of msgs.
 func (msgs Messages) AgoMinutes(n int) string {
 	return Catalog.Format(msgs.locale, "agoMinutes", map[string]any{"n": n})
 }
 
-// AgoHours says "{n} 时"
+// AgoHours says "{n} 小时"
 // in the language the app shows.
 func AgoHours(n int) string {
 	return i18n.Say(func(l string) string { return In(l).AgoHours(n) })
 }
 
-// AgoHours says "{n} 时"
+// AgoHours says "{n} 小时"
 // in the language of msgs.
 func (msgs Messages) AgoHours(n int) string {
 	return Catalog.Format(msgs.locale, "agoHours", map[string]any{"n": n})
@@ -9586,13 +9586,13 @@ func (msgs Messages) Inspector() string {
 	return Catalog.Format(msgs.locale, "inspector", nil)
 }
 
-// SessionMenu says "重命名、置顶、归档"
+// SessionMenu says "重命名、置顶、归档、删除"
 // in the language the app shows.
 func SessionMenu() string {
 	return i18n.Say(func(l string) string { return In(l).SessionMenu() })
 }
 
-// SessionMenu says "重命名、置顶、归档"
+// SessionMenu says "重命名、置顶、归档、删除"
 // in the language of msgs.
 func (msgs Messages) SessionMenu() string {
 	return Catalog.Format(msgs.locale, "sessionMenu", nil)

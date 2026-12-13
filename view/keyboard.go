@@ -9,11 +9,15 @@ import (
 )
 
 // visibleSessions follows the sidebar, including the grouping of recent
-// sessions by project after waiting and running sessions.
+// sessions by project after waiting and running sessions. Archived ones are last.
 func (s *Store) visibleSessions() []string {
-	var ids, projects []string
+	var ids, projects, archived []string
 	recent := map[string][]string{}
 	for _, r := range s.sessionRows() {
+		if r.Group == GroupArchived {
+			archived = append(archived, r.ID)
+			continue
+		}
 		if r.Group != GroupRecent {
 			ids = append(ids, r.ID)
 			continue
@@ -26,7 +30,7 @@ func (s *Store) visibleSessions() []string {
 	for _, p := range projects {
 		ids = append(ids, recent[p]...)
 	}
-	return ids
+	return append(ids, archived...)
 }
 
 func (s *Store) shortcut(key string) ([]proto.Command, error) {

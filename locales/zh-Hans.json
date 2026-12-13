@@ -753,7 +753,7 @@
   "notSignedIn": "未登录",
   "addAccountInSettings": "在设置里添加账号",
   "justNow": "刚刚",
-  "agoMinutes": "{n} 分",
+  "agoMinutes": "{n} 分钟",
   "@agoMinutes": {
     "placeholders": {
       "n": {
@@ -761,7 +761,7 @@
       }
     }
   },
-  "agoHours": "{n} 时",
+  "agoHours": "{n} 小时",
   "@agoHours": {
     "placeholders": {
       "n": {
@@ -1112,7 +1112,7 @@
   "turnFileEdited": "编辑 {name}",
   "contextUsage": "上下文",
   "inspector": "检查器",
-  "sessionMenu": "重命名、置顶、归档",
+  "sessionMenu": "重命名、置顶、归档、删除",
   "runningNow": "正在运行",
   "loadEarlier": "加载更早的消息",
   "pickProject": "先选一个项目文件夹",

@@ -23,7 +23,7 @@
 .opt.press { background: var(--fill); }
 /* The rest darkens under the pointer at once, and eases back; a row does not
    when it is a button in it that is pressed. */
-:is(.row:not(.search), .ses, .acct-info, .pi, .opt, .st, .ck, .trow, .lrow, .wt:not(.on), .addacct .plist .fr):active:not(:has(button:active:not(.ell, [role=tab]))),
+:is(.row:not(.search), .ses, .acct-info, .pi, .opt, .st, .ck, .trow, .lrow, .wt:not(.on), .addacct .plist .fr):active:not(:has(button:active:not(.ell, .open, [role=tab]))),
 .ib:not(:disabled):active, .popup:not(:disabled):active {
   background-color: var(--press);
   transition-duration: 0s;

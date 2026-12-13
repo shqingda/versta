@@ -119,16 +119,19 @@ const (
 type SessionGroup string
 
 const (
-	GroupWaiting SessionGroup = "waiting" // 等你处理
-	GroupRunning SessionGroup = "running" // 运行中
-	GroupRecent  SessionGroup = "recent"  // 最近
+	GroupWaiting  SessionGroup = "waiting"  // 等你处理
+	GroupRunning  SessionGroup = "running"  // 运行中
+	GroupRecent   SessionGroup = "recent"   // 最近
+	GroupArchived SessionGroup = "archived" // 已归档
 )
 
 // SessionRow is a session in the sidebar, in the order shown: waiting,
 // then running, then recent by project.
 type SessionRow struct {
-	ID      string       `json:"id"`
-	Title   string       `json:"title"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// Project and Cwd are the name and folder of its project, also when it
+	// works in a worktree of it.
 	Project string       `json:"project"`
 	Cwd     string       `json:"cwd"`
 	State   SessionState `json:"state"`
@@ -172,7 +175,9 @@ type CurrentView struct {
 	Title       string                `json:"title"`
 	Project     string                `json:"project"`
 	Cwd         string                `json:"cwd"`
-	State       SessionState          `json:"state"`
+	// ProjectDir is the folder of its project: not Cwd in a worktree.
+	ProjectDir string       `json:"projectDir"`
+	State      SessionState `json:"state"`
 	// Subtitle is the line under the title: "calc · main", or "正在运行".
 	Subtitle string `json:"subtitle"`
 	// Model, Mode and Effort are the session's settings, as the pickers

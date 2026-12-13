@@ -86,35 +86,41 @@
 .row.on { background: var(--sidesel); box-shadow: var(--sidesel-shadow); font-weight: 500; }
 .row > svg { width: 16px; height: 16px; color: var(--label2); }
 .row .k { margin-left: auto; font-size: 11.5px; color: var(--label3); }
-.pfilter { display: flex; align-items: center; margin: 14px 0 2px; flex: none; position: relative; }
-.pfilter .popup { height: var(--size-row-sm); padding: 0 6px; font-size: var(--text-sm); font-weight: 600; color: var(--label2); }
-.pfilter .popup.on { color: var(--label); background: var(--sidesel); }
+/* The list's title, then one kind of heading: what waits, what runs, each
+   project, what is archived. All text starts where the rows' does. */
+.pfilter { display: flex; align-items: center; margin: 16px 0 0; flex: none; position: relative; }
+.pfilter .popup { max-width: 100%; height: var(--size-row-sm); padding: 0 8px; font-weight: 600; }
+.pfilter .popup.open { background: var(--hover); }
 .pfilter .menu { left: 0; top: 30px; transform-origin: 0 0; }
-.list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-.sec { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; margin-top: 10px; font-size: var(--text-xs); font-weight: 600; color: var(--label2); }
-.sec:first-child { margin-top: 2px; }
-.sec .c { font-weight: 500; color: var(--label2); }
-.grp { height: 22px; display: flex; align-items: center; padding: 0 8px; margin-top: 4px; font-size: var(--text-xs); color: var(--label2); }
+.list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-block: 4px 16px; mask-image: linear-gradient(transparent, black 4px calc(100% - 16px), transparent); }
+.sec { position: relative; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; margin-top: 12px; font-size: var(--text-xs); font-weight: 600; color: var(--label2); }
+.list > :first-child.sec, .list > :first-child > .sec:first-child { margin-top: 0; }
+.sec .c { font-weight: 500; }
 .ses {
+  position: relative;
   min-height: var(--size-row);
   border-radius: var(--radius-row);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
   font-size: var(--text-md);
-  width: 100%;
-  text-align: left;
 }
-.ses:hover { background: var(--hover); }
+.ses > .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: inherit; text-align: left; }
+.ses:is(:hover, .menued) { background: var(--hover); }
 .ses.on { background: var(--sidesel); box-shadow: var(--sidesel-shadow); font-weight: 500; }
-.ses .tr { margin-left: auto; flex: none; font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
+.ses.away { color: var(--label2); }
+.ses .tr { margin-left: auto; flex: none; min-width: 20px; justify-content: flex-end; gap: 6px; font-size: var(--text-xs); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
 .ses .tr svg { width: 14px; height: 14px; color: var(--red-dot); }
-.ses.two { min-height: var(--size-row-lg); padding: 5px 8px; align-items: flex-start; }
+/* A row's button takes the place of its time, a heading's is at its end. */
+.ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; visibility: hidden; }
+.ses > .more svg, .sec > .ib svg { width: 15px; height: 15px; }
+.ses:is(:hover, .menued) > .more, .sec:hover > .ib, .sec > .ib:focus-visible { visibility: visible; }
+.ses:is(:hover, .menued) .tr { visibility: hidden; }
+.ses:is(:hover, .menued).two > .open { padding-right: 32px; }
+.ses.two { min-height: var(--size-row-lg); }
+.ses.two > .open { padding-block: 5px; align-items: flex-start; }
 .ses .tx { min-width: 0; flex: 1; }
+.ses .tx > span { display: block; }
 .ses .s { font-size: 11.5px; color: var(--label2); font-weight: 400; }
 .ses .s b { color: var(--tint); font-weight: 600; }
-.ses .wd { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); margin-top: 6px; flex: none; }
 .ses .ud { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); flex: none; }
 .sbempty { padding: 6px 8px; font-size: 12.5px; color: var(--label2); }
 .acct {
@@ -132,7 +138,7 @@
   min-width: 0;
   align-items: center;
   text-align: left;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: var(--radius-row);
   gap: 4px;
 }

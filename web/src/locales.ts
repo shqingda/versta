@@ -2212,11 +2212,11 @@ export interface Messages {
    */
   justNow(): string;
   /**
-   * `{n} 分`
+   * `{n} 分钟`
    */
   agoMinutes(n: number): string;
   /**
-   * `{n} 时`
+   * `{n} 小时`
    */
   agoHours(n: number): string;
   /**
@@ -3188,7 +3188,7 @@ export interface Messages {
    */
   inspector(): string;
   /**
-   * `重命名、置顶、归档`
+   * `重命名、置顶、归档、删除`
    */
   sessionMenu(): string;
   /**
@@ -5833,8 +5833,8 @@ const catalog = createCatalog<Messages>({
       "notSignedIn": "未登录",
       "addAccountInSettings": "在设置里添加账号",
       "justNow": "刚刚",
-      "agoMinutes": "{n} 分",
-      "agoHours": "{n} 时",
+      "agoMinutes": "{n} 分钟",
+      "agoHours": "{n} 小时",
       "msgAgoMinutes": "{n} 分钟前",
       "msgAgoHours": "{n} 小时前",
       "yesterday": "昨天",
@@ -6077,7 +6077,7 @@ const catalog = createCatalog<Messages>({
       "turnFileEdited": "编辑 {name}",
       "contextUsage": "上下文",
       "inspector": "检查器",
-      "sessionMenu": "重命名、置顶、归档",
+      "sessionMenu": "重命名、置顶、归档、删除",
       "runningNow": "正在运行",
       "loadEarlier": "加载更早的消息",
       "pickProject": "先选一个项目文件夹",
@@ -7132,7 +7132,7 @@ const catalog = createCatalog<Messages>({
       "turnFileEdited": "edited {name}",
       "contextUsage": "Context",
       "inspector": "Inspector",
-      "sessionMenu": "Rename, pin, archive",
+      "sessionMenu": "Rename, pin, archive, delete",
       "runningNow": "Running",
       "loadEarlier": "Load earlier messages",
       "pickProject": "Choose a project folder first",

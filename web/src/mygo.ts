@@ -290,6 +290,8 @@ export interface CurrentView {
   title: string;
   project: string;
   cwd: string;
+  /** ProjectDir is the folder of its project: not Cwd in a worktree. */
+  projectDir: string;
   state: SessionState;
   /** Subtitle is the line under the title: "calc · main", or "正在运行". */
   subtitle: string;
@@ -772,7 +774,7 @@ export interface RunHistory {
 }
 
 /** SessionGroup is a section of the sidebar. */
-export type SessionGroup = "waiting" | "running" | "recent";
+export type SessionGroup = "waiting" | "running" | "recent" | "archived";
 
 /**
  * SessionRow is a session in the sidebar, in the order shown: waiting,
@@ -781,6 +783,10 @@ export type SessionGroup = "waiting" | "running" | "recent";
 export interface SessionRow {
   id: string;
   title: string;
+  /**
+   * Project and Cwd are the name and folder of its project, also when it
+   * works in a worktree of it.
+   */
   project: string;
   cwd: string;
   state: SessionState;
