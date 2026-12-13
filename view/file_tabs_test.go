@@ -38,6 +38,22 @@ func TestFileTabs(t *testing.T) {
 	}
 }
 
+func TestFileTabsOfOneName(t *testing.T) {
+	dir := t.TempDir()
+	s := NewStore(dir, nil, nil)
+	s.c.Current = &proto.Session{ID: "session", Cwd: dir}
+	for _, path := range []string{"main.go", "cmd/app/main.go", "cmd/app/run.go"} {
+		if err := s.pickFile(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, want := range []string{"main.go", "app/main.go", "run.go"} {
+		if got := s.filesPane(dir).Tabs[i].Name; got != want {
+			t.Errorf("tab %d is %q, want %q", i, got, want)
+		}
+	}
+}
+
 func TestFileIcons(t *testing.T) {
 	for name, want := range map[string]string{"add.go": "code", "add_test.go": "test", "go.mod": "config", "README.md": "doc", "foo.spec.ts": "test", "file": ""} {
 		if got := fileIcon(name); got != want {

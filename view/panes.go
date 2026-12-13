@@ -183,8 +183,16 @@ func fileIcon(name string) string {
 func (s *Store) filesPane(root string) *FilesPane {
 	s.fileRoot(root)
 	p := &FilesPane{Rows: []FileRow{}, TreeHidden: s.insp.treeHidden}
+	named := map[string]int{}
 	for _, path := range s.insp.fileTabs {
-		p.Tabs = append(p.Tabs, Option{ID: path, Name: filepath.Base(path)})
+		named[filepath.Base(path)]++
+	}
+	for _, path := range s.insp.fileTabs {
+		name := filepath.Base(path)
+		if dir := filepath.Dir(path); named[name] > 1 && dir != "." {
+			name = filepath.Join(filepath.Base(dir), name) // tells two main.go apart
+		}
+		p.Tabs = append(p.Tabs, Option{ID: path, Name: name})
 	}
 	var walk func(rel string, depth int)
 	walk = func(rel string, depth int) {

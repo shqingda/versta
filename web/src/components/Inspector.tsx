@@ -457,27 +457,20 @@ function FilesTab() {
   const editor = useRef<HTMLTextAreaElement>(null);
   if (!tree) return null;
   const file = tree.file;
-  const slash = file ? file.path.lastIndexOf("/") : -1;
   const edit = (action: string) => act(Versta.editDocument(tree.file!.path, tree.file!.editId ?? "", action, editor.current?.value ?? ""));
   return (
     <div className="ftab">
-      {!!tree.tabs?.length && (
-        <div className="btabs file-tabs">
-          {tree.tabs.map(tab => (
-            <span key={tab.id} className={`bt ${tab.id === file?.path ? "on" : ""}`}>
+      <div className="file-tools">
+        <div className="btabs">
+          {tree.tabs?.map(tab => (
+            <span key={tab.id} className={`bt ${tab.id === file?.path ? "on" : ""}`}
+              ref={el => { if (el && tab.id === file?.path) el.scrollIntoView({block:"nearest",inline:"nearest"}); }}>
               <button className="ell" title={tab.id} aria-pressed={tab.id === file?.path}
-                ref={el => { if (el && tab.id === file?.path) el.scrollIntoView({block:"nearest",inline:"nearest"}); }}
                 onClick={() => act(Versta.pickFile(tab.id))}>{tab.name}</button>
               <button className="x" title={t.close()} onClick={() => act(Versta.closeFile(tab.id))}><X /></button>
             </span>
           ))}
         </div>
-      )}
-      <div className="file-tools">
-        <span className="path" title={file?.path}>
-          {slash > 0 && <span className="l2 ell">{file!.path.slice(0, slash)}</span>}
-          {file && <span className="name ell">{file.path.slice(Math.max(slash, 0))}</span>}
-        </span>
         {file && (
           <>
             {file.markdown && !file.editId && (
