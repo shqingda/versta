@@ -3760,10 +3760,6 @@ export interface Messages {
    */
   treeMore(): string;
   /**
-   * `选一个文件查看内容。`
-   */
-  noFilePicked(): string;
-  /**
    * `会话命令记录`
    */
   commandHistory(): string;
@@ -5056,7 +5052,6 @@ const catalog = createCatalog<Messages>({
     "fileCut": [],
     "linesAbove": ["count"],
     "treeMore": [],
-    "noFilePicked": [],
     "commandHistory": [],
     "terminalTheme": [],
     "terminalFont": [],
@@ -6085,7 +6080,6 @@ const catalog = createCatalog<Messages>({
       "fileCut": "文件太大，只显示前 256 KB。",
       "linesAbove": "…上面还有 {count} 行",
       "treeMore": "文件太多，只列出前 2000 个。",
-      "noFilePicked": "选一个文件查看内容。",
       "commandHistory": "会话命令记录",
       "terminalTheme": "颜色主题",
       "terminalFont": "字体",
@@ -7113,7 +7107,6 @@ const catalog = createCatalog<Messages>({
       "fileCut": "The file is large; only the first 256 KB is shown.",
       "linesAbove": "{count, plural, one {…# more line above} other {…# more lines above}}",
       "treeMore": "Too many files; the first 2,000 are listed.",
-      "noFilePicked": "Pick a file to see what’s in it.",
       "commandHistory": "Session command history",
       "terminalTheme": "Color theme",
       "terminalFont": "Font",

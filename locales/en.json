@@ -939,7 +939,6 @@
   "fileCut": "The file is large; only the first 256 KB is shown.",
   "linesAbove": "{count, plural, one {…# more line above} other {…# more lines above}}",
   "treeMore": "Too many files; the first 2,000 are listed.",
-  "noFilePicked": "Pick a file to see what’s in it.",
   "commandHistory": "Session command history",
   "terminalTheme": "Color theme",
   "terminalFont": "Font",

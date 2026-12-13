@@ -1297,7 +1297,6 @@
     }
   },
   "treeMore": "文件太多，只列出前 2000 个。",
-  "noFilePicked": "选一个文件查看内容。",
   "commandHistory": "会话命令记录",
   "terminalTheme": "颜色主题",
   "terminalFont": "字体",

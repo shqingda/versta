@@ -135,11 +135,16 @@
 /* The inspector's files, terminal and browser tabs. */
 .ftab, .ttab, .btab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .file-tools, .file-panes { display: flex; }
-.file-tools { align-items: center; padding: 0 var(--size-inset) var(--size-inset) 0; }
-.file-tools .btabs { flex: 1; min-width: 0; padding-bottom: 0; }
-.file-tools .bt { flex: none; }
-.file-tools .bt .x { flex: none; }
-.file-tools .bt.on .x, .file-tools .bt:focus-within .x { opacity: 1; }
+/* One row for the file: its path, then all that can be done, over the text
+   and the tree alike. */
+.file-tools { align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset) 12px; }
+.file-tools .path { flex: 1; min-width: 0; display: flex; margin-right: 6px; font: 500 12.5px var(--font-mono); }
+.file-tools .path .l2 { font-weight: 400; flex: 0 1000 auto; min-width: 0; }
+.file-tools .path .name { flex: 0 1 auto; min-width: 0; }
+.file-tools .cbtn { margin-right: 4px; }
+.file-tabs .bt { flex: none; }
+.file-tabs .bt .x { flex: none; }
+.file-tabs .bt.on .x, .file-tabs .bt:focus-within .x { opacity: 1; }
 .file-tools .ib[aria-pressed=true] { background: var(--fill); }
 .file-panes { flex: 1; min-height: 0; box-shadow: inset 0 .5px 0 var(--sep); }
 .file-panes .tree {
@@ -149,8 +154,7 @@
   padding: var(--size-inset);
   box-shadow: inset .5px 0 0 var(--sep);
 }
-.file-panes:not(:has(.fh)) .tree { width: 100%; box-shadow: none; }
-.file-panes:not(:has(.fh)) .fview { display: none; }
+.file-panes:not(:has(.fview)) .tree { width: 100%; box-shadow: none; }
 .file-panes .fview { min-width: 0; }
 .win.expanded-files .main { right: 0; }
 .win.expanded-files .main > :not(.dock) { visibility: hidden; opacity: 0; }
@@ -166,8 +170,7 @@
 .trow .tw { width: 16px; flex: none; display: inline-flex; color: var(--label3); }
 .trow .tw svg { width: 12px; height: 12px; transition: rotate var(--dur-quick) var(--ease-standard); }
 .trow .tw.open svg { rotate: 90deg; }
-.fview { flex: 1; min-height: 0; overflow: auto; padding: 0 4px 12px 0; user-select: text; -webkit-user-select: text; }
-.fview .fh { position: sticky; top: 0; background: var(--bg2); padding: 0 8px 0 12px; z-index: 1; }
+.fview { flex: 1; min-height: 0; overflow: auto; padding: 6px 4px 12px 0; user-select: text; -webkit-user-select: text; }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
 .idiff.code .dl { display: flex; gap: 12px; padding-right: 12px; }
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }

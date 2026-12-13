@@ -11302,18 +11302,6 @@ func (msgs Messages) TreeMore() string {
 	return Catalog.Format(msgs.locale, "treeMore", nil)
 }
 
-// NoFilePicked says "选一个文件查看内容。"
-// in the language the app shows.
-func NoFilePicked() string {
-	return i18n.Say(func(l string) string { return In(l).NoFilePicked() })
-}
-
-// NoFilePicked says "选一个文件查看内容。"
-// in the language of msgs.
-func (msgs Messages) NoFilePicked() string {
-	return Catalog.Format(msgs.locale, "noFilePicked", nil)
-}
-
 // CommandHistory says "会话命令记录"
 // in the language the app shows.
 func CommandHistory() string {
