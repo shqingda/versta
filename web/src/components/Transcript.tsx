@@ -199,7 +199,7 @@ export function Transcript() {
   return (
     <>
     <div
-      className="scroll"
+      className="scroll" tabIndex={0} role="region" aria-label={t.conversation()}
       ref={scroller}
       onScroll={(e) => {
         const el = e.currentTarget;

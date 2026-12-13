@@ -44,6 +44,7 @@
   "rewindEmpty": "No message to rewind to",
   "rewindConflict": "These files no longer match the record, so the conversation stays: {paths}",
   "rename": "Rename",
+  "unread": "Unread",
   "markUnread": "Mark as Unread",
   "markRead": "Mark as Read",
   "pin": "Pin",

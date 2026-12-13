@@ -22,7 +22,7 @@ export function Popover({ motion, className = "", ...props }: Layer) {
 }
 
 // Keep the presence ref on the actual element so its exit transition still works.
-function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
+export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
   const node = useRef<T>(null);
   useImperativeHandle(ref, () => node.current!);
   const opener = useRef(document.activeElement);
@@ -31,7 +31,7 @@ function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolea
     if (!root || hidden) return;
     const controls = () => Array.from(root.querySelectorAll<HTMLElement>(
       'button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]'
-    )).filter(x => x.getClientRects().length);
+    )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
     if (!root.contains(document.activeElement)) (controls()[0] ?? root).focus({ preventScroll: true });
     const keys = (e: KeyboardEvent) => {
       const items = controls();

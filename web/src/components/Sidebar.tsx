@@ -52,11 +52,13 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
   const projects = useView(s => s.projects);
-  function context(e: React.MouseEvent, cwd: string, row?: SessionRow) {
+  function context(e: React.MouseEvent | React.KeyboardEvent, cwd: string, row?: SessionRow) {
     e.preventDefault();
     const root = e.currentTarget.closest(".win")! as HTMLElement;
     const scale = root.offsetWidth / root.getBoundingClientRect().width;
-    setMenu({x: e.clientX * scale, y: e.clientY * scale, cwd, row});
+    const rect = e.currentTarget.getBoundingClientRect();
+    const [x, y] = "clientX" in e ? [e.clientX, e.clientY] : [rect.left, rect.bottom];
+    setMenu({x: x * scale, y: y * scale, cwd, row});
   }
   const renderSession = (r: SessionRow) => editing === r.id ?
     <Field key={r.id} small autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
@@ -175,12 +177,19 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
 }
 
 
-function Session({ row, context }: { row: SessionRow; context: React.MouseEventHandler }) {
+function Session({ row, context }: { row: SessionRow; context: (e: React.MouseEvent | React.KeyboardEvent) => void }) {
   const style = { viewTransitionName: vtName("ses", row.id) } as React.CSSProperties;
   const open = () => act(Versta.openSession(row.id));
+  const keys = {
+    "aria-current": row.selected,
+    "aria-haspopup": "menu" as const,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) context(e);
+    },
+  };
   if (row.group === "waiting") {
     return (
-      <button className={`ses two mrow ${row.selected ? "on" : ""}`} style={style} onContextMenu={context} onClick={open}>
+      <button className={`ses two mrow ${row.selected ? "on" : ""}`} style={style} {...keys} onContextMenu={context} onClick={open}>
         <span className="wd" />
         <div className="tx">
           <div className="ell">{row.title}</div>
@@ -192,8 +201,8 @@ function Session({ row, context }: { row: SessionRow; context: React.MouseEventH
     );
   }
   return (
-    <button className={`ses mrow ${row.selected ? "on" : ""}`} style={style} onContextMenu={context} onClick={open} title={row.title}>
-      {row.unread && <span className="ud" aria-label="unread" />}
+    <button className={`ses mrow ${row.selected ? "on" : ""}`} style={style} {...keys} onContextMenu={context} onClick={open} title={row.title}>
+      {row.unread && <span className="ud" aria-label={t.unread()} />}
       <span className="ell">{row.title}</span>
       <span className="tr">
         {row.group === "running" ? <span className="spin" /> : row.failed ? <CircleAlert /> : row.ago}

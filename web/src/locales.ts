@@ -180,6 +180,10 @@ export interface Messages {
    */
   rename(): string;
   /**
+   * `未读`
+   */
+  unread(): string;
+  /**
    * `标为未读`
    */
   markUnread(): string;
@@ -4157,6 +4161,7 @@ const catalog = createCatalog<Messages>({
     "rewindEmpty": [],
     "rewindConflict": ["paths"],
     "rename": [],
+    "unread": [],
     "markUnread": [],
     "markRead": [],
     "pin": [],
@@ -5185,6 +5190,7 @@ const catalog = createCatalog<Messages>({
       "rewindEmpty": "还没有可以回退的消息",
       "rewindConflict": "这些文件和记录对不上，对话留在原地：{paths}",
       "rename": "改名",
+      "unread": "未读",
       "markUnread": "标为未读",
       "markRead": "标为已读",
       "pin": "置顶",
@@ -6212,6 +6218,7 @@ const catalog = createCatalog<Messages>({
       "rewindEmpty": "No message to rewind to",
       "rewindConflict": "These files no longer match the record, so the conversation stays: {paths}",
       "rename": "Rename",
+      "unread": "Unread",
       "markUnread": "Mark as Unread",
       "markRead": "Mark as Read",
       "pin": "Pin",

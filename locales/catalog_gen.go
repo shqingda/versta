@@ -562,6 +562,18 @@ func (msgs Messages) Rename() string {
 	return Catalog.Format(msgs.locale, "rename", nil)
 }
 
+// Unread says "未读"
+// in the language the app shows.
+func Unread() string {
+	return i18n.Say(func(l string) string { return In(l).Unread() })
+}
+
+// Unread says "未读"
+// in the language of msgs.
+func (msgs Messages) Unread() string {
+	return Catalog.Format(msgs.locale, "unread", nil)
+}
+
 // MarkUnread says "标为未读"
 // in the language the app shows.
 func MarkUnread() string {

@@ -359,6 +359,7 @@ function Composer({ tall }: { tall: boolean }) {
         ref={area}
         rows={1}
         value={text}
+        aria-label={composer?.placeholder || t.composerPlaceholder()}
         placeholder={composer?.placeholder}
         disabled={!canSend}
         onChange={(e) => {

@@ -1,4 +1,4 @@
-import { MenuItem, Popover } from "./UI";
+import { MenuItem, Popover, useLayer } from "./UI";
 import { useEffect, useRef, useState } from "react";
 import { Clock, File, Pencil, Pin, Settings, Square, Trash2, Copy, Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
@@ -31,11 +31,16 @@ const icons = {
 export function Palette() {
   const pal = useView((s) => s.palette);
   if (!pal) return null;
+  return <SearchDialog pal={pal} />;
+}
+
+function SearchDialog({pal}: {pal: PaletteView}) {
+  const ref = useLayer<HTMLDivElement>(undefined, false);
   return (
     <>
       <div className="scrim faint" onPointerDown={() => act(Versta.showPalette(false))} />
       <Popover
-        className="pal"
+        className="pal" ref={ref} aria-modal="true"
         role="dialog"
         aria-label={t.search()}
         // The input keeps the focus, and with it the keys.
@@ -96,7 +101,9 @@ function Body({ pal }: { pal: PaletteView }) {
       <div className="in">
         <Search />
         <input
-          autoFocus
+          autoFocus role="combobox" aria-autocomplete="list" aria-controls="palette-list" aria-expanded="true"
+          aria-label={pal.mode === "findfile" ? t.searchFileName() : t.search()}
+          aria-activedescendant={!stale && rows[sel] ? "palette-row-" + sel : undefined}
           value={query}
           placeholder={pal.mode === "findfile" ? t.searchFileName() : pal.mode === "effort" ? t.reasoningEffort() : pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
           onChange={(e) => {
@@ -124,13 +131,13 @@ function Body({ pal }: { pal: PaletteView }) {
           }}
         />
       </div>
-      <div className="plist" ref={list}>
+      <div className="plist" id="palette-list" role="listbox" aria-label={t.search()} aria-busy={stale} ref={list}>
         {rows.map((r, i) => {
           const Icon = icons[r.icon as keyof typeof icons] ?? SquareTerminal;
           return (
             <div key={r.id + i}>
               {(i === 0 || rows[i - 1]!.section !== r.section) && <div className="ph2">{r.section}</div>}
-              <MenuItem role="button" className={`${i === sel ? "hl" : ""}`} onPointerEnter={() => setSel(i)} onClick={() => run(r)}>
+              <MenuItem role="option" tabIndex={-1} id={"palette-row-" + i} aria-selected={i === sel && !stale} className={`${i === sel ? "hl" : ""}`} onPointerEnter={() => setSel(i)} onClick={() => run(r)}>
                 <Icon />
                 <span className="ell">{r.title}</span>
                 {r.detail && <span className="s ell">{r.detail}</span>}
