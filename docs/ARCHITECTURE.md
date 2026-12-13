@@ -58,6 +58,12 @@ ogma/       调度会话：开始、排队、审批、取消，连接三种智�
 
 [Git 命令](../host/git.go)按输出格式选择入口。读分支名或返回错误用 `gitExec`。解析状态行用 `gitOut`，例如 ` M file` 的首个空格表示索引未改动。传递二进制补丁时直接用 `gitCommand` 接管输入输出和错误处理。
 
+## MCP 和技能
+
+设置、信任和登录归 `host/`，连接服务器和读取技能归 Ogma。[syncResources](../ogma/resources.go) 在每轮开始前比较一次，有变化才把启用的内容交过去。所以改设置、刷新令牌和 Ogma 重启走的是同一条路，回合进行中的改动从下一轮开始生效。
+
+设置页显示的状态来自 Versta 自己的连接，模型调用工具走 Ogma 的连接，同一个服务器会启动两份。外部智能体使用它们自己的配置，不受这里影响。
+
 ## 清理复核
 
 R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` 的 `FindFiles`、`SaveSkill`、`RemoveSkill`、`OpenPreview`、`ReadPreview`，以及旧内核留下的几个辅助函数。对应的协议方法仍由 Host 处理。下面这些继续保留。
@@ -69,6 +75,6 @@ R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` �
 | `Versta.ReloadFiles / RevertTurn` | [MyGo 绑定](../web/src/mygo.ts)仍导出两者。前者清空文件树缓存，后者和 `RevertFile` 都转交 `Client.Revert`。未发现对应的手写前端调用。 |
 | `workspace.Resolve` | [测试](../host/workspace/workspace_test.go)覆盖符号链接和不存在的路径。单纯拼接路径无法判断解析后的目标是否在工作区内。 |
 | `Store.RecordFileChange` 等三个方法 | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
-| `Host.UseMCP / UseSkills` | 没有生产代码调用，但不是多余的代码。旧内核移除后漏接了它们，见 [R6 交接](plans/CLAUDE-HANDOFF-R6-2026-12-14.md)。 |
+| `Host.HookCommands` | 读出设置里的 hooks，但没有代码把它们交给 Ogma，所以 hooks 能保存、不会执行。 |
 
 另外，`view.Versta.Prompt` 有离线端到端用例调用，`theme/` 是生成和一致性检查入口。两者都在使用。
