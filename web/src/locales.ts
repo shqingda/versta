@@ -1296,6 +1296,10 @@ export interface Messages {
    */
   addMcpServer(): string;
   /**
+   * `磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。`
+   */
+  diskConflict(): string;
+  /**
    * `编辑`
    */
   edit(): string;
@@ -4420,6 +4424,7 @@ const catalog = createCatalog<Messages>({
     "mcpConnectFailed": ["error"],
     "toolCount": ["count"],
     "addMcpServer": [],
+    "diskConflict": [],
     "edit": [],
     "remove": [],
     "serverName": [],
@@ -5444,6 +5449,7 @@ const catalog = createCatalog<Messages>({
       "mcpConnectFailed": "连接失败：{error}",
       "toolCount": "{count} 个工具",
       "addMcpServer": "添加服务器",
+      "diskConflict": "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。",
       "edit": "编辑",
       "remove": "移除",
       "serverName": "名称",
@@ -6467,6 +6473,7 @@ const catalog = createCatalog<Messages>({
       "mcpConnectFailed": "Couldn’t connect: {error}",
       "toolCount": "{count, plural, one {# tool} other {# tools}}",
       "addMcpServer": "Add Server",
+      "diskConflict": "File changed on disk. Your draft is intact. Cancel editing to see the disk version.",
       "edit": "Edit",
       "remove": "Remove",
       "serverName": "Name",

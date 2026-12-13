@@ -323,6 +323,7 @@
   "mcpConnectFailed": "Couldn’t connect: {error}",
   "toolCount": "{count, plural, one {# tool} other {# tools}}",
   "addMcpServer": "Add Server",
+  "diskConflict": "File changed on disk. Your draft is intact. Cancel editing to see the disk version.",
   "edit": "Edit",
   "remove": "Remove",
   "serverName": "Name",

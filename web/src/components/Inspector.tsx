@@ -427,7 +427,9 @@ function TreeIcon({ dir, open, icon }: { dir?: boolean; open?: boolean; icon?: s
 /** FilesTab is the session's folder as a tree, and the file picked in it. */
 function FilesTab() {
   const tree = useContext(PanelContent)?.inspector?.tree;
+  const editor = useRef<HTMLTextAreaElement>(null);
   if (!tree) return null;
+  const edit = (action: string) => act(Versta.editDocument(tree.file!.path, tree.file!.editId ?? "", action, editor.current?.value ?? ""));
   return (
     <div className="ftab">
       <div className="file-tools">
@@ -451,6 +453,10 @@ function FilesTab() {
             <>
               <div className="fh">
                 <span className="mono grow ell" title={tree.file.path}>{tree.file.path}</span>
+                {tree.file.editId ? <>
+                  <Button small onClick={() => edit("discard")}>{t.cancel()}</Button>
+                  <Button small primary onClick={() => edit("save")}>{t.save()}</Button>
+                </> : !tree.file.note && <Button small onClick={() => edit("begin")}>{t.edit()}</Button>}
                 {tree.file.markdown && (
                   <button className="popup" onClick={() => act(Versta.showMarkdownSource(tree.file!.path, !tree.file!.source))}>
                     {tree.file.source ? t.markdownPreview() : t.markdownSource()}
@@ -462,7 +468,14 @@ function FilesTab() {
                 </IconButton>
               </div>
               {tree.file.note && <div className="fnote l2">{tree.file.note}</div>}
-              {tree.file.markdown && !tree.file.source ? (
+              {tree.file.conflict && <div className="fnote" role="alert">{t.diskConflict()}</div>}
+              {tree.file.editId ? (
+                <textarea className="mono source-edit" key={tree.file.editId} ref={editor} defaultValue={tree.file.draft ?? ""}
+                  aria-label={tree.file.path} autoFocus spellCheck={false} autoCorrect="off" autoCapitalize="off"
+                  onChange={() => edit("input")} onKeyDown={e => {
+                    if (e.metaKey && e.key === "s") { e.preventDefault(); edit("save"); }
+                  }} />
+              ) : tree.file.markdown && !tree.file.source ? (
                 <article className="markdown-file">
                   <Reply text={tree.file.lines.join("\n")} streaming={false} />
                 </article>

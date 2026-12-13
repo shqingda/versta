@@ -427,6 +427,7 @@
     }
   },
   "addMcpServer": "添加服务器",
+  "diskConflict": "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。",
   "edit": "编辑",
   "remove": "移除",
   "serverName": "名称",

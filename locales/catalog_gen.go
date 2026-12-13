@@ -3910,6 +3910,18 @@ func (msgs Messages) AddMcpServer() string {
 	return Catalog.Format(msgs.locale, "addMcpServer", nil)
 }
 
+// DiskConflict says "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。"
+// in the language the app shows.
+func DiskConflict() string {
+	return i18n.Say(func(l string) string { return In(l).DiskConflict() })
+}
+
+// DiskConflict says "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。"
+// in the language of msgs.
+func (msgs Messages) DiskConflict() string {
+	return Catalog.Format(msgs.locale, "diskConflict", nil)
+}
+
 // Edit says "编辑"
 // in the language the app shows.
 func Edit() string {

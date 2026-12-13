@@ -245,3 +245,5 @@
 .markdown-file .a table { display: block; overflow: auto; }
 .markdown-file .a :is(th, td) { padding: var(--size-inset); }
 .markdown-file .a th { font-weight: 600; }
+.fview:has(.source-edit) { display: flex; flex-direction: column; }
+.source-edit { flex: 1; resize: none; background: transparent; color: inherit; padding: 8px 12px; font-size: var(--text-code); line-height: 1.55; tab-size: 4; white-space: pre; border: 0; outline: none; }

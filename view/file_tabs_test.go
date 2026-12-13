@@ -69,3 +69,35 @@ func TestMarkdownPreview(t *testing.T) {
 		t.Fatal("source override survived closing file")
 	}
 }
+
+func TestEditorKeepsConflict(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "code")
+	s := NewStore(dir, nil, nil)
+	s.fileRoot(dir)
+	s.insp.picked = "code"
+	write := func(text string) {
+		if err := os.WriteFile(path, []byte(text), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("one\r\n")
+	if err := s.editDocument("code", "", "begin", ""); err != nil {
+		t.Fatal(err)
+	}
+	id := s.filesPane(dir).File.EditID
+	write("other")
+	if err := s.editDocument("code", id, "save", "two\n"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "other" || !s.filesPane(dir).File.Conflict || s.filesPane(dir).File.Draft != "two\n" {
+		t.Fatal("lost changes")
+	}
+	write("one\r\n")
+	if err := s.editDocument("code", id, "save", "two\n"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "two\r\n" {
+		t.Fatal(string(b))
+	}
+}
