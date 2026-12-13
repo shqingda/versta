@@ -3780,7 +3780,15 @@ export interface Messages {
    */
   fileUnreadable(): string;
   /**
-   * `二进制文件，不显示内容。`
+   * `无法预览二进制文件。`
+   */
+  diffBinary(): string;
+  /**
+   * `文件超过 2 MB，不显示改动。`
+   */
+  diffLarge(): string;
+  /**
+   * `无法预览二进制文件。`
    */
   fileBinary(): string;
   /**
@@ -5169,6 +5177,8 @@ const catalog = createCatalog<Messages>({
     "tabTerminal": [],
     "tabBrowser": [],
     "fileUnreadable": [],
+    "diffBinary": [],
+    "diffLarge": [],
     "fileBinary": [],
     "fileCut": [],
     "linesAbove": ["count"],
@@ -6225,7 +6235,9 @@ const catalog = createCatalog<Messages>({
       "tabTerminal": "终端",
       "tabBrowser": "浏览器",
       "fileUnreadable": "无法读取这个文件。",
-      "fileBinary": "二进制文件，不显示内容。",
+      "diffBinary": "无法预览二进制文件。",
+      "diffLarge": "文件超过 2 MB，不显示改动。",
+      "fileBinary": "无法预览二进制文件。",
       "fileCut": "文件太大，只显示前 256 KB。",
       "linesAbove": "…上面还有 {count} 行",
       "treeMore": "文件太多，只列出前 2000 个。",
@@ -7280,7 +7292,9 @@ const catalog = createCatalog<Messages>({
       "tabTerminal": "Terminal",
       "tabBrowser": "Browser",
       "fileUnreadable": "This file can’t be read.",
-      "fileBinary": "A binary file; its contents aren’t shown.",
+      "diffBinary": "Binary files can’t be previewed.",
+      "diffLarge": "The file is over 2 MB; its changes aren’t shown.",
+      "fileBinary": "Binary files can’t be previewed.",
       "fileCut": "The file is large; only the first 256 KB is shown.",
       "linesAbove": "{count, plural, one {…# more line above} other {…# more lines above}}",
       "treeMore": "Too many files; the first 2,000 are listed.",

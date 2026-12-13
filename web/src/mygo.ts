@@ -192,7 +192,9 @@ export interface ChangedFile {
   removed: number;
   turnSeq?: number;
   reverted?: boolean;
-  /** Diff is nil while it is read. */
+  /** Binary files have no lines to count. */
+  binary?: boolean;
+  /** Diff is nil until the page asks for it, and while it is read. */
   diff?: FileDiff;
 }
 
@@ -514,6 +516,8 @@ export interface InspectorView {
    */
   message?: string;
   canDiscard?: boolean;
+  /** Read counts the readings of the files: each asks for its diffs anew. */
+  read: number;
   /**
    * Tab is the tab in front, Tabs all of them; the files, terminal and
    * browser tabs are filled when in front.
@@ -1440,6 +1444,8 @@ export const Versta = {
   publishChecked: bind<[string], void>("Versta.PublishChecked", (head: string) => [head]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
+  /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */
+  readDiff: bind<[string], void>("Versta.ReadDiff", (id: string) => [id]),
   /**
    * Reconnect starts a fresh pipe and handshake. Retire the old queue with
    * its writer; the client checks receipts for pending mutations on ready.

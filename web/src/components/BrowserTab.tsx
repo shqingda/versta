@@ -1,12 +1,15 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
-import { PanelContent } from "../hooks";
+import { PanelContent, useDismiss } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
+import { usePresence } from "../motion";
 import { Versta, type BrowserPane } from "../mygo";
+import { ClearBrowsing } from "./ClearBrowsing";
 import { TabTrack } from "./TabTrack";
-import { Field, IconButton } from "./UI";
+import { Field, IconButton, Menu, MenuItem } from "./UI";
 
 const blank = "about:blank";
 
@@ -30,12 +33,34 @@ export function BrowserTab() {
         <Tabs b={b} onReload={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)} />
         <IconButton title={t.newTab() + " ⌘T"} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
         <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>
+        <More native={!!b.native} />
       </div>
       {empty ? <div className="sbempty">{t.browserEmpty()}</div>
         : b.err ? <div className="sbempty" role="alert">{t.pageFailed()}<br />{b.err}</div>
         : b.native ? <Room />
         : <iframe key={`${b.tab}:${b.url}:${reloads}`} className="bframe" src={b.url} title={b.url} allow="local-network; loopback-network; clipboard-write" />}
     </div>
+  );
+}
+
+/** More is what is done to the browser rather than to a page. */
+function More({ native }: { native: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [clear, setClear] = useState(false);
+  const menu = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
+  const pick = (f: () => void) => () => { setOpen(false); f(); };
+  return (
+    <span className="more-menu" onPointerDown={(e) => e.stopPropagation()}>
+      <IconButton title={t.moreBrowser()} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Ellipsis /></IconButton>
+      {menu.shown && (
+        <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden}>
+          <MenuItem onClick={pick(() => act(Versta.runPalette("c:settings/browser")))}>{t.browserSettings()}…</MenuItem>
+          {native && <MenuItem danger onClick={pick(() => setClear(true))}>{t.clearBrowserData()}…</MenuItem>}
+        </Menu>
+      )}
+      {createPortal(<ClearBrowsing open={clear} onClose={() => setClear(false)} />, document.body)}
+    </span>
   );
 }
 

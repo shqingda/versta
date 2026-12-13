@@ -25,6 +25,8 @@ type Changes struct {
 	Stale   bool
 	Loading bool
 	Err     string
+	// Read counts the lists read.
+	Read int
 
 	listReq string
 }
@@ -103,6 +105,7 @@ func (c *Client) ListChanges() ([]proto.Command, error) {
 			return nil
 		}
 		c.Changes.Loading, c.Changes.Err, c.Changes.Turns = false, "", nil
+		c.Changes.Read++
 		_ = json.Unmarshal(r, &c.Changes.Turns)
 		return nil
 	})

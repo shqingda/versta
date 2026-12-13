@@ -197,7 +197,7 @@ func (s *Store) paletteView() *PaletteView {
 		}
 	}
 	titles := make(map[string]string, len(c.Sessions))
-	names := projectNames(c.Sessions)
+	names := s.projectNames()
 	for _, x := range c.Sessions {
 		titles[x.ID] = sessionTitle(x)
 		if n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), names[projectDir(x)]) {

@@ -3,6 +3,7 @@ package view
 import (
 	"strings"
 
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -11,6 +12,9 @@ const contextLines = 3
 
 // maxDiffLines bounds the lines a diff in the transcript shows.
 const maxDiffLines = 400
+
+// maxLineChars bounds the text shown of a line, as of minified code.
+const maxLineChars = 2000
 
 // splitLines cuts text into lines without their line endings.
 func splitLines(text string) []string {
@@ -37,6 +41,12 @@ func textDiff(path, before, after string, first int) *FileDiff {
 		d.Operation = "delete"
 	}
 	off := first - 1
+	line := func(kind string, old, new int, text string, hl [][]Tok, i int) DiffLine {
+		if len(text) > maxLineChars {
+			return DiffLine{Kind: kind, Old: old, New: new, Text: string(trimRune([]byte(text[:maxLineChars]))) + "…"}
+		}
+		return DiffLine{Kind: kind, Old: old, New: new, Text: text, Toks: colored(hl, i, text)}
+	}
 	shown := 0
 	ha, hb := highlight(path, before), highlight(path, after)
 	for _, h := range hunks(edits, contextLines) {
@@ -52,11 +62,11 @@ func textDiff(path, before, after string, first int) *FileDiff {
 			shown++
 			switch e.op {
 			case '+':
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "add", New: e.b + 1 + off, Text: b[e.b], Toks: colored(hb, e.b, b[e.b])})
+				hk.Lines = append(hk.Lines, line("add", 0, e.b+1+off, b[e.b], hb, e.b))
 			case '-':
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "del", Old: e.a + 1 + off, Text: a[e.a], Toks: colored(ha, e.a, a[e.a])})
+				hk.Lines = append(hk.Lines, line("del", e.a+1+off, 0, a[e.a], ha, e.a))
 			default:
-				hk.Lines = append(hk.Lines, DiffLine{Kind: "ctx", Old: e.a + 1 + off, New: e.b + 1 + off, Text: b[e.b], Toks: colored(hb, e.b, b[e.b])})
+				hk.Lines = append(hk.Lines, line("ctx", e.a+1+off, e.b+1+off, b[e.b], hb, e.b))
 			}
 		}
 		if len(hk.Lines) > 0 {
@@ -85,6 +95,12 @@ func changeDiff(c proto.ChangeDiff) *FileDiff {
 		after = *c.After
 	}
 	d := textDiff(c.Path, before, after, 1)
+	switch {
+	case c.Binary:
+		d.Note = locales.DiffBinary()
+	case c.Large:
+		d.Note = locales.DiffLarge()
+	}
 	switch {
 	case c.Before == nil:
 		d.Operation = "add"

@@ -54,6 +54,10 @@ func TestProjects(t *testing.T) {
 	if rows := s.projectRows(); rows[0].Name != "calc — one" || rows[1].Name != "site" || rows[2].Name != "calc — two" {
 		t.Error("names that do not tell projects apart:", rows)
 	}
+	s.c.Sessions[3].Archived = true
+	if rows := s.projectRows(); rows[0].Name != "calc" {
+		t.Error("told apart from one that is not listed:", rows)
+	}
 }
 
 func TestSidebarPreference(t *testing.T) {

@@ -71,6 +71,7 @@ type collState struct {
 	order []string
 	enc   map[string][]byte
 	text  map[string]string // the streamed text of members that have one
+	big   map[string]any    // the big part of members that split
 }
 
 func newDiffer() *differ {
@@ -95,11 +96,15 @@ type texter interface {
 	withoutText() any
 }
 
+// splitter is a member with a big part that is the same when its pointer
+// is, so that telling whether the member changed does not encode it.
+type splitter interface{ split() (rest, big any) }
+
 // coll adds the ops that turn what was sent for coll into items.
 func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 	st := d.colls[coll]
 	if st == nil {
-		st = &collState{enc: map[string][]byte{}, text: map[string]string{}}
+		st = &collState{enc: map[string][]byte{}, text: map[string]string{}, big: map[string]any{}}
 		d.colls[coll] = st
 	}
 	order := make([]string, len(items))
@@ -126,17 +131,22 @@ func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 			ops = append(ops, Op{Op: OpUpsert, Coll: coll, ID: id, Value: it})
 			continue
 		}
-		b, _ := json.Marshal(it)
-		if old, had := st.enc[id]; had && bytes.Equal(old, b) {
+		rest, big := any(it), any(nil)
+		if t, ok := any(it).(splitter); ok {
+			rest, big = t.split()
+		}
+		b, _ := json.Marshal(rest)
+		if old, had := st.enc[id]; had && bytes.Equal(old, b) && st.big[id] == big {
 			continue
 		}
-		st.enc[id] = b
+		st.enc[id], st.big[id] = b, big
 		ops = append(ops, Op{Op: OpUpsert, Coll: coll, ID: id, Value: it})
 	}
 	for _, id := range st.order {
 		if !seen[id] {
 			delete(st.enc, id)
 			delete(st.text, id)
+			delete(st.big, id)
 			ops = append(ops, Op{Op: OpRemove, Coll: coll, ID: id})
 		}
 	}

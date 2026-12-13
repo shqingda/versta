@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	ws "github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/proto"
@@ -61,7 +63,7 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 		return w, nil
 	}
 	counts := numstat(ctx, cwd, "HEAD")
-	var untracked []string
+	fresh := map[string]lines{} // those not tracked
 	status := gitOut(ctx, cwd, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all")
 	for _, rec := range strings.Split(status, "\x00") {
 		if len(rec) < 4 {
@@ -70,10 +72,11 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 		rel := rec[3:]
 		f := proto.ChangeFile{Path: filepath.Join(top, rel), Staged: rec[0] != ' ' && rec[0] != '?'}
 		if rec[:2] == "??" {
-			f.Added = lineCount(f.Path)
-			untracked = append(untracked, rel)
+			fresh[rel] = countLines(f.Path)
+			f.Added, f.Binary = fresh[rel].added, fresh[rel].binary
 		} else {
-			f.Added, f.Removed = counts[rel][0], counts[rel][1]
+			n := counts[rel]
+			f.Added, f.Removed, f.Binary = n.added, n.removed, n.binary
 		}
 		w.Files = append(w.Files, f)
 		w.Added += f.Added
@@ -84,11 +87,10 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	if commit, name := branchBase(ctx, cwd); commit != "" {
 		w.Base = name
 		for rel, n := range numstat(ctx, cwd, commit) {
-			w.BaseFiles = append(w.BaseFiles, proto.ChangeFile{Path: filepath.Join(top, rel), Added: n[0], Removed: n[1]})
+			w.BaseFiles = append(w.BaseFiles, proto.ChangeFile{Path: filepath.Join(top, rel), Added: n.added, Removed: n.removed, Binary: n.binary})
 		}
-		for _, rel := range untracked {
-			p := filepath.Join(top, rel)
-			w.BaseFiles = append(w.BaseFiles, proto.ChangeFile{Path: p, Added: lineCount(p)})
+		for rel, n := range fresh {
+			w.BaseFiles = append(w.BaseFiles, proto.ChangeFile{Path: filepath.Join(top, rel), Added: n.added, Binary: n.binary})
 		}
 		sort.Slice(w.BaseFiles, func(i, j int) bool { return w.BaseFiles[i].Path < w.BaseFiles[j].Path })
 	}
@@ -231,33 +233,88 @@ func readPR(ctx context.Context, cwd, branch, base string) *proto.PullRequest {
 	}
 }
 
+// lines is how many a file gained and lost; a binary file has none.
+type lines struct {
+	added, removed int
+	binary         bool
+}
+
 // numstat counts the lines each tracked file gained and lost since a
 // commit, on disk, by its path in the repository.
-func numstat(ctx context.Context, cwd, since string) map[string][2]int {
-	counts := map[string][2]int{}
+func numstat(ctx context.Context, cwd, since string) map[string]lines {
+	counts := map[string]lines{}
 	stat := gitOut(ctx, cwd, "diff", since, "--numstat", "--no-renames", "-z")
 	for _, rec := range strings.Split(stat, "\x00") {
 		f := strings.SplitN(rec, "\t", 3)
 		if len(f) < 3 {
 			continue
 		}
-		add, _ := strconv.Atoi(f[0]) // "-" for a binary file
+		add, err := strconv.Atoi(f[0]) // "-" for a binary file
 		del, _ := strconv.Atoi(f[1])
-		counts[f[2]] = [2]int{add, del}
+		counts[f[2]] = lines{add, del, err != nil}
 	}
 	return counts
 }
 
-func lineCount(path string) int {
-	b, err := os.ReadFile(path)
-	if err != nil || len(b) == 0 {
-		return 0
+// countLines counts a file's lines without keeping it in memory, and only
+// looks at the start of one that is binary.
+func countLines(path string) lines {
+	f, err := os.Open(path)
+	if err != nil {
+		return lines{}
 	}
-	n := bytes.Count(b, []byte("\n"))
-	if b[len(b)-1] != '\n' {
-		n++
+	defer f.Close()
+	var n lines
+	last := byte('\n')
+	buf := make([]byte, 32<<10)
+	for first := true; ; first = false {
+		k, err := f.Read(buf)
+		if first && bytes.IndexByte(buf[:min(k, binaryHead)], 0) >= 0 {
+			return lines{binary: true}
+		}
+		if k > 0 {
+			n.added += bytes.Count(buf[:k], []byte("\n"))
+			last = buf[k-1]
+		}
+		if err != nil {
+			break
+		}
+	}
+	if last != '\n' {
+		n.added++
 	}
 	return n
+}
+
+const (
+	// binaryHead is how much of a file is searched for a zero byte, as git
+	// does, to tell whether it is binary.
+	binaryHead = 8000
+	// maxDiffBytes bounds a file whose change is shown.
+	maxDiffBytes = 2 << 20
+)
+
+// TextDiff is a file's change for showing: without its texts when they are
+// not text, or too long. A side that has no such file is nil.
+func TextDiff(path string, before, after *string) proto.ChangeDiff {
+	d := proto.ChangeDiff{Path: path, Before: before, After: after}
+	for _, s := range []*string{before, after} {
+		if s == nil {
+			continue
+		}
+		d.Large = d.Large || len(*s) > maxDiffBytes
+		d.Binary = d.Binary || strings.IndexByte((*s)[:min(len(*s), binaryHead)], 0) >= 0 || len(*s) <= maxDiffBytes && !utf8.ValidString(*s)
+	}
+	if d.Binary || d.Large {
+		none := ""
+		if before != nil {
+			d.Before = &none
+		}
+		if after != nil {
+			d.After = &none
+		}
+	}
+	return d
 }
 
 // branchBase is where the branch left the repository's main line, and
@@ -310,7 +367,7 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
 		return proto.ChangeDiff{}, proto.Errorf("bad_request", "%s is outside the repository", q.Path)
 	}
-	d := proto.ChangeDiff{Path: q.Path}
+	var before, after *string
 	from := "HEAD"
 	if q.Base {
 		if from, _ = branchBase(ctx, q.Cwd); from == "" {
@@ -319,13 +376,18 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 	}
 	if b, err := exec.CommandContext(ctx, "git", "-C", top, "--no-optional-locks", "show", from+":./"+filepath.ToSlash(rel)).Output(); err == nil {
 		s := string(b)
-		d.Before = &s
+		before = &s
 	}
-	if b, err := os.ReadFile(q.Path); err == nil {
-		s := string(b)
-		d.After = &s
+	// One byte more than is shown tells that it is too long.
+	if f, err := os.Open(q.Path); err == nil {
+		b, err := io.ReadAll(io.LimitReader(f, maxDiffBytes+1))
+		f.Close()
+		if err == nil {
+			s := string(b)
+			after = &s
+		}
 	}
-	return d, nil
+	return TextDiff(q.Path, before, after), nil
 }
 
 // commit preserves the legacy whole-folder action for callers without a selection.

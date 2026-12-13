@@ -64,6 +64,8 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
     const [x, y] = "clientX" in e && e.type !== "click" ? [e.clientX, e.clientY] : [rect.left, rect.bottom];
     setMenu({x: x * scale, y: y * scale, cwd, row});
   }
+  // With one project to show, its name is the list's title.
+  const single = !!app?.filter || projects?.order.length === 1;
   const renderSession = (r: SessionRow) => editing === r.id ?
     <Field key={r.id} small autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
       onBlur={e => {
@@ -75,9 +77,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         if (e.key === "Escape") e.currentTarget.value = r.title;
         if (e.key === "Escape" || e.key === "Enter") { e.stopPropagation(); e.currentTarget.blur(); }
       }} /> :
-    <Session key={r.id} row={r} menu={row?.id === r.id} context={e => context(e, r.cwd, r)} />;
-  // With one project to show, its name is the list's title.
-  const single = !!app?.filter || projects?.order.length === 1;
+    <Session key={r.id} row={r} single={single} menu={row?.id === r.id} context={e => context(e, r.cwd, r)} />;
   const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
   // Recent sessions are listed under their project unless one is picked.
@@ -184,7 +184,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
 
 
 /** Session is a row of the list. What can be done to it is behind the button that takes the place of its time under the pointer, and a right click. */
-function Session({ row, menu, context }: { row: SessionRow; menu: boolean; context: (e: React.MouseEvent | React.KeyboardEvent) => void }) {
+function Session({ row, single, menu, context }: { row: SessionRow; single: boolean; menu: boolean; context: (e: React.MouseEvent | React.KeyboardEvent) => void }) {
   const two = row.group === "waiting";
   return (
     <div className={`ses mrow ${two ? "two" : ""} ${row.selected ? "on" : ""} ${row.archived ? "away" : ""} ${menu ? "menued" : ""}`}
@@ -195,7 +195,7 @@ function Session({ row, menu, context }: { row: SessionRow; menu: boolean; conte
         {two ? (
           <span className="tx">
             <span className="ell">{row.title}</span>
-            <span className="s ell">{row.project} · <b>{row.waiting}</b></span>
+            <span className="s ell">{!single && `${row.project} · `}<b>{row.waiting}</b></span>
           </span>
         ) : <>
           <span className="ell">{row.title}</span>

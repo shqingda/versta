@@ -781,6 +781,11 @@ func (v *Versta) DownloadPath(name string) string {
 	return freePath(downloadsDir(dir), name)
 }
 
+// ReadDiff reads the change of the inspector's file id, as it comes into sight.
+func (v *Versta) ReadDiff(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.readDiff(id) })
+}
+
 // ClearBrowsing deletes what sites stored in the browser and closes its tabs.
 func (v *Versta) ClearBrowsing() error {
 	b, ok := v.s.host.(Browsing)

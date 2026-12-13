@@ -575,6 +575,8 @@ type ChangeFile struct {
 	Path    string `json:"path,omitempty"`
 	Added   int    `json:"added,omitempty"`
 	Removed int    `json:"removed,omitempty"`
+	// Binary is a file that is not text: it has no lines to count.
+	Binary bool `json:"binary,omitempty"`
 }
 
 type ChangeTurn struct {
@@ -587,6 +589,9 @@ type ChangeDiff struct {
 	Path   string  `json:"path,omitempty"`
 	Before *string `json:"before,omitempty"`
 	After  *string `json:"after,omitempty"`
+	// Binary and Large say why the texts are left out, as empty ones.
+	Binary bool `json:"binary,omitempty"`
+	Large  bool `json:"large,omitempty"`
 }
 
 // ChangeResult is a restore: of the whole turn, or of Path alone.

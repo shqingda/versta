@@ -6,7 +6,7 @@ import { TabTrack } from "./TabTrack";
 import { PanelRight } from "./Icons";
 import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
 import { Code } from "./Code";
-import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
+import { createContext, memo, useCallback, useContext, useMemo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
 import { Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, RotateCcw, RotateCw, X } from "lucide-react";
 import { messages as t } from "../locales";
@@ -53,11 +53,35 @@ function Body() {
   );
 }
 
+/** batch is how many files more are drawn as the list's end comes near. */
+const batch = 60;
+
+/** useNear tells whether an element is in sight or about to be. */
+function useNear(el: RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver((all) => setNear(all.at(-1)!.isIntersecting), { root: el.current!.closest(".files"), rootMargin: "800px 0px" });
+    watch.observe(el.current!);
+    return () => watch.disconnect();
+  }, [el]);
+  return near;
+}
+
+function More({ onNear }: { onNear: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  const near = useNear(end);
+  useEffect(() => { if (near) onNear(); }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div ref={end} style={{ height: 1 }} />;
+}
+
 function Changes() {
   const insp = useContext(PanelContent)?.inspector;
   const changes = useContext(PanelContent)?.changes;
   const [fold, setFold] = useState({ all: false, rev: 0 });
   const [split, setSplit] = useState(false);
+  const [discard, setDiscard] = useState({ path: "", open: false });
+  const ask = useCallback((path: string) => setDiscard({ path, open: true }), []);
+  const [drawn, setDrawn] = useState(batch);
   const [scopeMenu, setScopeMenu] = useState(false);
   const menu = usePresence(scopeMenu ? true : null);
   useDismiss(scopeMenu, () => setScopeMenu(false));
@@ -71,6 +95,7 @@ function Changes() {
   ];
   return (
     <>
+      <Discard open={discard.open} path={discard.path} onClose={() => setDiscard({ ...discard, open: false })} />
       {(insp.ahead || insp.prLabel) && (
         <div className="scope l2">
           <span className="ell">{insp.branch}</span>
@@ -139,9 +164,10 @@ function Changes() {
         {!insp.loading && files.length === 0 && (
           <div className="sbempty">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
         )}
-        {files.map((f) => (
-          <File key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} />
+        {files.slice(0, drawn).map((f) => (
+          <File key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} />
         ))}
+        {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
       </div>
       {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
       {!!insp.remarks?.length && (
@@ -187,13 +213,38 @@ function NumberButton({ side, line }: { side: string; line?: number }) {
   return <button className="n" disabled={!line} title={t.addRemark()} aria-label={line ? t.addRemark() + " " + line : undefined} onClick={() => line && review?.comment(side, line)}>{line || ""}</button>;
 }
 
-function File({ file, split, scope, collapsed }: { collapsed: boolean; file: ChangedFile; split: boolean; scope: string }) {
+/**
+ * File is one changed file. Its diff is asked for and drawn only near what is
+ * in sight; farther away a room as high is left for it, so that thousands of
+ * files scroll as a few do.
+ */
+const File = memo(function File({ file, split, scope, collapsed, read, onDiscard }: {
+  collapsed: boolean; file: ChangedFile; split: boolean; scope: string; read: number; onDiscard: (path: string) => void;
+}) {
   const [open, setOpen] = useState(!collapsed);
   const [line, setLine] = useState<{ side: string; n: number }>();
-  const [confirm, setConfirm] = useState(false);
+  const block = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const near = useNear(block);
+  const height = useRef(0);
+  // The last diff stays until the next one is read.
+  const last = useRef(file.diff);
+  if (file.diff) last.current = file.diff;
+  const diff = last.current;
+  const missing = open && near && !file.diff;
+  useEffect(() => {
+    if (!missing) return;
+    // Not for files that only rush by.
+    const ask = setTimeout(() => act(Versta.readDiff(file.id)), 80);
+    return () => clearTimeout(ask);
+  }, [missing, read, file.id]);
+  // Once opened, a file keeps its diff as it folds shut.
+  const opened = useRef(open);
+  opened.current ||= open;
+  const draw = opened.current && (near || !!line);
+  useLayoutEffect(() => { if (draw && open && body.current) return () => { height.current = body.current?.offsetHeight || height.current; }; });
   return (
-    <div className={`fileblk ${file.reverted ? "reverted" : ""}`}>
-      <Discard open={confirm} path={file.abs} onClose={() => setConfirm(false)} />
+    <div className={`fileblk ${file.reverted ? "reverted" : ""}`} ref={block}>
       <div className="fh">
         {scope === "uncommitted" && (
           file.staged ? <span className="l2">{t.stagedKept()}</span> :
@@ -208,10 +259,12 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
           {file.path}
         </button>
         <CopyButton title={t.copyPath()} text={file.path} />
-        <span className="add">+{file.added}</span>
-        <span className="del">−{file.removed}</span>
+        {!file.binary && <>
+          <span className="add">+{file.added}</span>
+          <span className="del">−{file.removed}</span>
+        </>}
         {scope === "uncommitted" && (
-          <IconButton title={t.revertFile()} onClick={() => setConfirm(true)}>
+          <IconButton title={t.revertFile()} onClick={() => onDiscard(file.abs)}>
             <RotateCcw />
           </IconButton>
         )}
@@ -227,22 +280,27 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
       </div>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
-          {line && <Field key={line.side + line.n} autoFocus placeholder={line.n + " · " + t.remarkPlaceholder()}
-            onKeyDown={e => {
-              if (e.key === "Escape") setLine(undefined);
-              if (e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) {
-                act(Versta.reviewLine(file.id, line.side, line.n, e.currentTarget.value));
-                setLine(undefined);
-              }
-            }} />}
-          <Review.Provider value={{ file, comment: (side, n) => setLine({ side, n }) }}>
-          {file.diff ? split ? <SplitDiff diff={file.diff} /> : <Unified diff={file.diff} /> : <div className="dl l3"><span className="spin" /></div>}
-          </Review.Provider>
+          {draw ? <div ref={body}>
+            {line && <Field key={line.side + line.n} autoFocus placeholder={line.n + " · " + t.remarkPlaceholder()}
+              onKeyDown={e => {
+                if (e.key === "Escape") setLine(undefined);
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) {
+                  act(Versta.reviewLine(file.id, line.side, line.n, e.currentTarget.value));
+                  setLine(undefined);
+                }
+              }} />}
+            <Review.Provider value={{ file, comment: (side, n) => setLine({ side, n }) }}>
+              {!diff ? <div className="dl l3"><span className="spin" /></div>
+                : diff.note ? <div className="dnote">{diff.note}</div>
+                : split ? <SplitDiff diff={diff} /> : <Unified diff={diff} />}
+              {!!diff?.truncated && <div className="dnote">{t.moreLines(diff.truncated)}</div>}
+            </Review.Provider>
+          </div> : open && <div style={{ height: height.current || 26 }} />}
         </div>
       </div>
     </div>
   );
-}
+});
 
 function Unified({ diff }: { diff: FileDiff }) {
   return (

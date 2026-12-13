@@ -20,8 +20,49 @@ const (
 	ScopeUncommitted = "uncommitted"
 )
 
-// maxInspectorDiffs bounds the diffs read for the inspector at once.
-const maxInspectorDiffs = 40
+// madeDiff is a diff and what it was made from.
+type madeDiff struct {
+	from proto.ChangeDiff
+	diff *FileDiff
+}
+
+// makeDiff is the diff of d for the file id, made once: the view is made anew
+// for every change of the state, with all its files.
+func (s *Store) makeDiff(made map[string]madeDiff, id string, d proto.ChangeDiff) *FileDiff {
+	m, ok := s.insp.made[id]
+	if !ok || m.from != d {
+		m = madeDiff{d, changeDiff(d)}
+	}
+	made[id] = m
+	return m.diff
+}
+
+// binaryDiff is shown for a file known not to be text, which is not read.
+func (s *Store) binaryDiff(made map[string]madeDiff, id, path string) *FileDiff {
+	return s.makeDiff(made, id, proto.ChangeDiff{Path: path, Binary: true})
+}
+
+// readDiff reads the change of the inspector's file id.
+func (s *Store) readDiff(id string) ([]proto.Command, error) {
+	c := s.c
+	kind, path, _ := strings.Cut(id, ":")
+	has := func(files []proto.ChangeFile) bool {
+		return slices.ContainsFunc(files, func(f proto.ChangeFile) bool { return f.Path == path })
+	}
+	switch {
+	case !c.CanAct():
+	case kind == "w" && has(c.Workspace.Files):
+		return c.DiffUncommitted(path)
+	case kind == "b" && has(c.Workspace.BaseFiles):
+		return c.DiffBase(path)
+	case kind == "t":
+		turn, path, _ := strings.Cut(path, ":")
+		if seq, err := strconv.ParseInt(turn, 10, 64); err == nil {
+			return c.DiffChange(seq, path)
+		}
+	}
+	return nil, nil
+}
 
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
@@ -61,6 +102,9 @@ type InspectorView struct {
 	Message    string `json:"message,omitempty"`
 	CanDiscard bool   `json:"canDiscard,omitempty"`
 
+	// Read counts the readings of the files: each asks for its diffs anew.
+	Read int `json:"read"`
+
 	// Tab is the tab in front, Tabs all of them; the files, terminal and
 	// browser tabs are filled when in front.
 	Tab      string        `json:"tab"`
@@ -84,11 +128,20 @@ type ChangedFile struct {
 	Removed  int    `json:"removed"`
 	TurnSeq  int64  `json:"turnSeq,omitempty"`
 	Reverted bool   `json:"reverted,omitempty"`
-	// Diff is nil while it is read.
+	// Binary files have no lines to count.
+	Binary bool `json:"binary,omitempty"`
+	// Diff is nil until the page asks for it, and while it is read.
 	Diff *FileDiff `json:"diff,omitempty"`
 }
 
 func (f ChangedFile) key() string { return f.ID }
+
+// split sets the diff apart, which is the same when its pointer is.
+func (f ChangedFile) split() (rest, big any) {
+	d := f.Diff
+	f.Diff = nil
+	return f, d
+}
 
 // inspector is the inspector's state in the store.
 type inspector struct {
@@ -97,7 +150,7 @@ type inspector struct {
 	maximized   bool
 	open        bool
 	scope       string
-	asked       map[string]bool // diffs requested
+	made        map[string]madeDiff // the diffs shown, by ChangedFile.ID
 
 	tab        string
 	opened     map[string]bool // folders open in the tree
@@ -118,6 +171,8 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		return nil, files
 	}
 	c := s.c
+	made := map[string]madeDiff{}
+	defer func() { s.insp.made = made }()
 	v := &InspectorView{Maximized: s.insp.maximized, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
 	if c.Workspace.Ahead > 0 {
 		v.Ahead = locales.AheadCommits(c.Workspace.Ahead)
@@ -152,28 +207,33 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	}
 	s.insp.wasBusy = c.Busy
 	rel := relTo(c.Current.Cwd)
+	v.Read = c.Workspace.Read
 	if s.insp.scope == ScopeBase {
 		v.Loading = c.Workspace.Read == 0
 		if !v.Loading && v.Base == "" {
 			v.Error = locales.NoBranchBase()
 		}
 		for _, f := range c.Workspace.BaseFiles {
-			cf := ChangedFile{ID: "b:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
+			cf := ChangedFile{ID: "b:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed, Binary: f.Binary}
 			if d, ok := c.Workspace.BaseDiffs[f.Path]; ok {
 				d.Path = cf.Path
-				cf.Diff = changeDiff(d)
+				cf.Diff = s.makeDiff(made, cf.ID, d)
+			} else if f.Binary {
+				cf.Diff = s.binaryDiff(made, cf.ID, cf.Path)
 			}
 			files = append(files, cf)
 		}
 	} else if s.insp.scope == ScopeUncommitted {
 		v.Loading = c.Workspace.Read == 0
 		for _, f := range c.Workspace.Files {
-			cf := ChangedFile{Staged: f.Staged, Excluded: f.Staged || c.Workspace.Excluded[f.Path], ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed}
+			cf := ChangedFile{Staged: f.Staged, Excluded: f.Staged || c.Workspace.Excluded[f.Path], ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed, Binary: f.Binary}
 			if d, ok := c.Workspace.Diffs[f.Path]; ok {
 				d.Path = cf.Path
-				cf.Diff = changeDiff(d)
+				cf.Diff = s.makeDiff(made, cf.ID, d)
 				cf.SelectHunks = !f.Staged && d.Before != nil && d.After != nil && len(cf.Diff.Hunks) > 1 && cf.Diff.Truncated == 0
 				cf.Skipped = c.Workspace.Partial[f.Path].Skip
+			} else if f.Binary {
+				cf.Diff = s.binaryDiff(made, cf.ID, cf.Path)
 			}
 			files = append(files, cf)
 		}
@@ -198,7 +258,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		v.CanPush = c.Workspace.Ahead > 0
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing
 	} else {
-		v.Loading, v.Error = c.Changes.Loading, c.Changes.Err
+		v.Loading, v.Error, v.Read = c.Changes.Loading, c.Changes.Err, c.Changes.Read
 		turns := c.Changes.Turns
 		for i := len(turns) - 1; i >= 0; i-- {
 			t := turns[i]
@@ -210,7 +270,8 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 				cf := ChangedFile{ID: "t:" + key, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed, TurnSeq: t.TurnSeq, Reverted: c.Changes.FileReverted(t.TurnSeq, f.Path)}
 				if d, ok := c.Changes.Diffs[key]; ok {
 					d.Path = cf.Path
-					cf.Diff = changeDiff(d)
+					cf.Diff = s.makeDiff(made, cf.ID, d)
+					cf.Binary = d.Binary
 				}
 				if !cf.Reverted {
 					v.CanRevert = !c.Busy && c.Can(proto.CanRevert)
@@ -233,7 +294,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 }
 
 // follow asks the kernel for what the view lacks: the workspace when it is
-// stale, and the inspector's lists and diffs.
+// stale, and the inspector's lists. The page asks for the diffs in sight.
 func (s *Store) follow() []proto.Command {
 	c := s.c
 	if c.Phase != client.Ready || c.Current == nil {
@@ -254,53 +315,15 @@ func (s *Store) follow() []proto.Command {
 	if !s.insp.open {
 		return out
 	}
-	if s.insp.asked == nil {
-		s.insp.asked = map[string]bool{}
-	}
-	ask := func(key string, read func() ([]proto.Command, error)) {
-		if s.insp.asked[key] || len(s.insp.asked) >= maxInspectorDiffs {
-			return
-		}
-		s.insp.asked[key] = true
-		add(read())
-	}
-	if s.insp.scope == ScopeBase {
-		for _, f := range c.Workspace.BaseFiles {
-			if _, ok := c.Workspace.BaseDiffs[f.Path]; !ok && c.Workspace.BaseDiffs != nil {
-				ask("b"+strconv.Itoa(c.Workspace.Read)+":"+f.Path, func() ([]proto.Command, error) { return c.DiffBase(f.Path) })
-			}
-		}
-		return out
-	}
-	if s.insp.scope == ScopeUncommitted {
+	switch {
+	case s.insp.scope == ScopeBase:
+	case s.insp.scope == ScopeUncommitted:
 		// A commit message for what is there, once per reading.
 		if len(c.Workspace.Files) > 0 && c.Workspace.MessageRead != c.Workspace.Read && !c.Busy {
 			add(c.DraftCommitMessage())
 		}
-		for _, f := range c.Workspace.Files {
-			if _, ok := c.Workspace.Diffs[f.Path]; !ok && c.Workspace.Diffs != nil {
-				path := f.Path
-				ask("w"+strconv.Itoa(c.Workspace.Read)+":"+path, func() ([]proto.Command, error) { return c.DiffUncommitted(path) })
-			}
-		}
-		return out
-	}
-	if c.Changes.Stale && !c.Changes.Loading {
+	case c.Changes.Stale && !c.Changes.Loading:
 		add(c.ListChanges())
-		clear(s.insp.asked)
-		return out
-	}
-	for _, t := range c.Changes.Turns {
-		if s.insp.scope == ScopeTurn && t.TurnSeq != s.lastTurn() {
-			continue
-		}
-		for _, f := range t.Files {
-			key := client.DiffKey(t.TurnSeq, f.Path)
-			if _, ok := c.Changes.Diffs[key]; !ok {
-				seq, path := t.TurnSeq, f.Path
-				ask(key, func() ([]proto.Command, error) { return c.DiffChange(seq, path) })
-			}
-		}
 	}
 	return out
 }
@@ -326,7 +349,6 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 	if !reopen {
 		return nil, nil
 	}
-	s.insp.asked = map[string]bool{}
 	if scope == ScopeUncommitted || scope == ScopeBase {
 		return s.c.ReadWorkspace()
 	}

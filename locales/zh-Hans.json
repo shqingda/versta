@@ -1295,7 +1295,9 @@
   "tabTerminal": "终端",
   "tabBrowser": "浏览器",
   "fileUnreadable": "无法读取这个文件。",
-  "fileBinary": "二进制文件，不显示内容。",
+  "diffBinary": "无法预览二进制文件。",
+  "diffLarge": "文件超过 2 MB，不显示改动。",
+  "fileBinary": "无法预览二进制文件。",
   "fileCut": "文件太大，只显示前 256 KB。",
   "linesAbove": "…上面还有 {count} 行",
   "@linesAbove": {

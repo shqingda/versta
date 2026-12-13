@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
@@ -335,7 +336,7 @@ func (s *Server) changesDiff(ctx context.Context, q proto.ChangeQuery) (proto.Ch
 		return proto.ChangeDiff{}, proto.Errorf("not_found", "turn %d did not change %s", q.TurnSeq, q.Path)
 	}
 	before, after, err := set.texts(ctx, chain)
-	return proto.ChangeDiff{Path: q.Path, Before: before, After: after}, err
+	return host.TextDiff(q.Path, before, after), err
 }
 
 // changesApply takes back what a turn did to its files, or puts it back:

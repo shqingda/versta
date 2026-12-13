@@ -11362,13 +11362,37 @@ func (msgs Messages) FileUnreadable() string {
 	return Catalog.Format(msgs.locale, "fileUnreadable", nil)
 }
 
-// FileBinary says "二进制文件，不显示内容。"
+// DiffBinary says "无法预览二进制文件。"
+// in the language the app shows.
+func DiffBinary() string {
+	return i18n.Say(func(l string) string { return In(l).DiffBinary() })
+}
+
+// DiffBinary says "无法预览二进制文件。"
+// in the language of msgs.
+func (msgs Messages) DiffBinary() string {
+	return Catalog.Format(msgs.locale, "diffBinary", nil)
+}
+
+// DiffLarge says "文件超过 2 MB，不显示改动。"
+// in the language the app shows.
+func DiffLarge() string {
+	return i18n.Say(func(l string) string { return In(l).DiffLarge() })
+}
+
+// DiffLarge says "文件超过 2 MB，不显示改动。"
+// in the language of msgs.
+func (msgs Messages) DiffLarge() string {
+	return Catalog.Format(msgs.locale, "diffLarge", nil)
+}
+
+// FileBinary says "无法预览二进制文件。"
 // in the language the app shows.
 func FileBinary() string {
 	return i18n.Say(func(l string) string { return In(l).FileBinary() })
 }
 
-// FileBinary says "二进制文件，不显示内容。"
+// FileBinary says "无法预览二进制文件。"
 // in the language of msgs.
 func (msgs Messages) FileBinary() string {
 	return Catalog.Format(msgs.locale, "fileBinary", nil)

@@ -1,6 +1,6 @@
 import { isMyGo } from "mygo-runtime";
 import { AddAccount } from "./AddAccount";
-import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
+import { Button, Field, IconButton, Menu, MenuItem, SheetForm } from "./UI";
 import { GlassTabs, ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { Cable, RefreshCw, ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, SquareTerminal, Shield, UserRound } from "lucide-react";
@@ -10,6 +10,7 @@ import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Bone, FormBones } from "./Bones";
+import { ClearBrowsing } from "./ClearBrowsing";
 import { FontPicker } from "./FontPicker";
 import { terminalFont } from "../fonts";
 import { Choices, Row, Segmented, Select, Toggle } from "./Controls";
@@ -532,7 +533,6 @@ function Keys({ s }: { s: SettingsView }) {
 function Browser({ s }: { s: SettingsView }) {
   const [confirm, setConfirm] = useState(false);
   const [cleared, setCleared] = useState(false);
-  const sheet = usePresence(confirm ? true : null);
   return (
     <>
       <p className="lede">{t.browserLede()}</p>
@@ -550,29 +550,7 @@ function Browser({ s }: { s: SettingsView }) {
           </Button>
         </Row>
       </Group>
-      {sheet.shown && (
-        <>
-          <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(false)} />
-          <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.clearBrowserData()}>
-            <h3>{t.clearBrowserData()}</h3>
-            <p>{t.clearWebBody()}</p>
-            <div className="sbtns">
-              <Button autoFocus onClick={() => setConfirm(false)}>
-                {t.cancel()}
-              </Button>
-              <Button
-                danger
-                onClick={() => {
-                  setConfirm(false);
-                  act(Versta.clearBrowsing().then(() => setCleared(true)));
-                }}
-              >
-                {t.clearWebOK()}
-              </Button>
-            </div>
-          </Sheet>
-        </>
-      )}
+      <ClearBrowsing open={confirm} onClose={() => setConfirm(false)} onDone={() => setCleared(true)} />
     </>
   );
 }

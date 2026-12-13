@@ -200,7 +200,7 @@ func (s *Store) sessionRows() []SessionRow {
 	c := s.c
 	now := s.now()
 	rows := make([]SessionRow, 0, len(c.Sessions))
-	names := projectNames(c.Sessions)
+	names := s.projectNames()
 	for _, x := range c.Sessions {
 		dir := projectDir(x)
 		if x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
@@ -265,7 +265,7 @@ func (s *Store) sessionRows() []SessionRow {
 func (s *Store) projectRows() []ProjectRow {
 	var rows []ProjectRow
 	at := map[string]int{}
-	names := projectNames(s.c.Sessions)
+	names := s.projectNames()
 	for _, x := range s.c.Sessions {
 		dir := projectDir(x)
 		if dir == "" || x.Archived && !s.showArchived {
@@ -399,12 +399,15 @@ func projectDir(x proto.Session) string {
 	return or(x.Repo, x.Cwd)
 }
 
-// projectNames are the names of the sessions' projects by folder. Those
-// that share one also say where they are.
-func projectNames(all []proto.Session) map[string]string {
+// projectNames are the names of the listed sessions' projects by folder.
+// Those that share one also say where they are.
+func (s *Store) projectNames() map[string]string {
 	names, dirs := map[string]string{}, map[string]string{}
 	shared := map[string]bool{}
-	for _, x := range all {
+	for _, x := range s.c.Sessions {
+		if x.Archived && !s.showArchived {
+			continue
+		}
 		dir := projectDir(x)
 		name := projectName(dir)
 		if other, ok := dirs[name]; ok && other != dir {

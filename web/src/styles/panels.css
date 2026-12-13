@@ -48,6 +48,7 @@
 .fh .mono { font-size: 12.5px; font-weight: 500; }
 .fh .ib { width: 24px; height: 24px; }
 .fh .ib svg { width: 14px; height: 14px; }
+.dnote { padding: 4px 12px 10px; font-size: var(--text-sm); color: var(--label2); }
 .idiff { font: 11.5px/1.8 var(--font-mono); padding-bottom: 6px; overflow-x: auto; }
 .idiff .dl { white-space: pre; }
 .idiff.split .srow { display: grid; grid-template-columns: 1fr 1fr; }
@@ -208,6 +209,8 @@
 .tab-tools .ib svg { width: 14px; height: 14px; }
 .tab-tools .ib[aria-pressed=true] { background: var(--fill); }
 .tab-tools .cbtn { margin: 0 4px; }
+.more-menu { position: relative; flex: none; display: flex; }
+.more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }
 .wtabs { --min: 84px; position: relative; flex: 0 1 auto; width: calc(var(--n) * 210px); min-width: 0; height: var(--size-segment); margin: 0 auto; border-radius: var(--radius-pill); background: var(--fill); }
 .wtabs .strip { position: relative; height: 100%; display: flex; border-radius: inherit; overflow: auto hidden; scrollbar-width: none; }
 .wtabs .pill { position: absolute; inset-block: 2px; left: calc(var(--i) * max(100% / var(--n), var(--min)) + 2px); width: calc(max(100% / var(--n), var(--min)) - 4px); border-radius: inherit; background: light-dark(#fff, rgba(255,255,255,.16)); box-shadow: light-dark(0 1px 3px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.2)); }
