@@ -2,7 +2,6 @@ package ogma_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/internal/demo"
 	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/view"
 )
@@ -37,20 +37,7 @@ func ogmaFixtureEnv(t *testing.T) (cmd []string, home string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fixtureDst := filepath.Join(home, "fixture.mjs")
-	b, err := os.ReadFile(fixtureSrc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(fixtureDst, b, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	cfg, _ := json.Marshal(map[string]any{
-		"plugins": []map[string]any{
-			{"path": fixtureDst, "trusted": true},
-		},
-	})
-	if err := os.WriteFile(filepath.Join(home, "config.json"), cfg, 0o600); err != nil {
+	if err := demo.Configure(home, fixtureSrc); err != nil {
 		t.Fatal(err)
 	}
 	return cmd, home

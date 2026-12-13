@@ -1,35 +1,6 @@
 #!/bin/sh
-# Runs Versta in the demo environment: a fast direct build (by default) or a
-# MyGo dev build with live reload (--dev), one scripted account (llm.Play) and
-# a data directory of its own, so no real account, ~/.versta or the keychain
-# is touched.
-#
-#   scripts/demo.sh [--dev] [--adhoc] [--fast] [--fresh] [folder]
-#
-# Options:
-#   --dev     Run via go tool mygo dev (.app bundle with live reload and signing).
-#   --adhoc   Run via go tool mygo dev -sign - (ad-hoc sign, keeps live reload).
-#   --fast    Default: build web/ and run directly with CGO_ENABLED=0 go run
-#             ./cmd/versta (skips .app bundling and codesign) and reuse
-#             ${TMPDIR:-/tmp}/versta-demo unless [folder] or --fresh is given.
-#   --fresh   Create a new temporary folder via mktemp -d -t versta-demo
-#             even in fast mode.
-#   -h,--help Show this usage message and exit.
-#
-# The folder (default: reused under fast mode, or a new temporary one with
-# --dev/--adhoc/--fresh) gets three repositories: calc, whose test fails because
-# Add subtracts, and site and notes, copies of it that fill the sidebar; the
-# scripted answers are about this code, so they hold in any of the three. What a
-# message to the demo account does depends on its words:
-#
-#   修 / fix          read, test, edit, test again (the default)
-#   跑测试 / test      run the tests and report the failure
-#   问 / ask          ask a question with options
-#   依赖 / deps        a command outside the sandbox, which asks first
-#   子任务 / task      two sub-agents at once
-#   计划 / plan        keep a plan
-#   长 / long         a long answer with code and a table
-#   出错 / error      fail mid-turn
+# 三种启动方式都使用仓库自带的 Ogma 离线模型，数据保存在演示目录。
+# calc 的 Add 故意写错，site 和 notes 是副本。输入示例见 --help。
 set -e
 
 usage() {
@@ -43,6 +14,13 @@ Options:
                bundle and codesign); defaults folder to ${TMPDIR:-/tmp}/versta-demo.
   --fresh      Force a new mktemp -d -t versta-demo folder even in fast mode.
   -h, --help   Show this help message and exit.
+
+离线模型输入示例（工具会实际操作演示项目）
+  hello               分段回复 echo: hello
+  write note.txt hi   请求写入文件，默认权限下可测试审批
+  slow                等待取消
+  ask                 提问
+  plan demo           在计划模式下提案，批准后可停止并继续
 EOF
 }
 
@@ -160,22 +138,23 @@ func Sub(a, b int) int {
 	return a - b
 }
 EOF
-	git add -A && git -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
+	git add go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
 fi
 for name in site notes; do
 	if repo $name; then
 		cp -R "$root/calc/go.mod" "$root/calc/add.go" "$root/calc/add_test.go" "$root/calc/docs" "$root/calc/internal" .
-		git add -A && git -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
+		git add go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
 	fi
 done
 
 echo "demo folder: $root"
 cd "$project"
+export VERSTA_DEMO="$root" VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"
 if [ "$fast" = 1 ]; then
 	bun run build:web >/dev/null
-	VERSTA_DEMO="$root" VERSTA_FRONTEND="$project/web/dist" CGO_ENABLED=0 exec go run ./cmd/versta
+	VERSTA_FRONTEND="$project/web/dist" CGO_ENABLED=0 exec go run ./cmd/versta
 elif [ "$adhoc" = 1 ]; then
-	VERSTA_DEMO="$root" exec go tool mygo dev -sign -
+	exec go tool mygo dev -sign -
 else
-	VERSTA_DEMO="$root" exec go tool mygo dev
+	exec go tool mygo dev
 fi

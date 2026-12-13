@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/shqingda/versta/host/store"
+	offline "github.com/shqingda/versta/internal/demo"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/view"
@@ -133,6 +134,14 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, nil, err
 	}
+	home := filepath.Join(dir, "ogma")
+	var extraArgs []string
+	if demo != "" {
+		if err := offline.Configure(home, os.Getenv("VERSTA_DEMO_FIXTURE")); err != nil {
+			return nil, nil, err
+		}
+		extraArgs = []string{"--provider", "fixture", "--model", "m"}
+	}
 	st, err := store.Open(filepath.Join(dir, "versta.db"))
 	if err != nil {
 		return nil, nil, err
@@ -149,7 +158,8 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		// Not the default, a temporary folder: the system empties it.
 		WorktreeDir: filepath.Join(dir, "worktrees"),
 		Command:     cmd,
-		Home:        filepath.Join(dir, "ogma"),
+		Home:        home,
+		ExtraArgs:   extraArgs,
 		Ready:       ready,
 		IdleTimeout: 5 * time.Minute,
 	})
