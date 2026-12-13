@@ -61,8 +61,20 @@
   --term-dim: #4C566A;
 }
 
-.terminal-screen { flex: 1; min-height: 0; padding: var(--size-inset) var(--size-tool-padding); }
-.terminal-screen .xterm { height: 100%; }
+.terminal-screen { flex: 1; min-height: 0; overflow: hidden; }
+/* Its margins are its own: it takes them off when it counts the rows that
+   fit, but not those of what it is in. The scroll bar is right of the text,
+   at the edge, and thin as the system's. */
+.terminal-screen .xterm { height: 100%; padding: var(--size-inset) 0 var(--size-inset) var(--size-tool-padding); }
+.terminal-screen .xterm .xterm-viewport { background: none; } /* black, under the margins too */
+.xterm .xterm-scrollable-element > .scrollbar > .slider {
+  border: solid transparent;
+  border-width: 2px 4px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--term-fg) 30%, transparent) content-box !important;
+  transition: border-width var(--dur-quick) var(--ease-out);
+}
+.xterm .xterm-scrollable-element > .scrollbar > .slider:is(:hover, .active) { border-width: 2px 3px; background-color: color-mix(in srgb, var(--term-fg) 45%, transparent) !important; }
 /* An example of the settings' choices; its colours are those of ls and git. */
 .terminal-preview {
   margin-bottom: var(--size-tool-padding);
