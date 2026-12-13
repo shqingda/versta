@@ -195,8 +195,23 @@ svg.lucide { flex: none; }
 
 /* Reduce Transparency: glass becomes solid, and nothing blurs what is behind. */
 :root[data-transparency="reduce"] { --glass: var(--glass-solid); --side: var(--glass-solid); --window: var(--bg); }
+.pop.lg:is(:root[data-transparency="reduce"] *) { background: var(--glass-solid); }
 :root[data-transparency="reduce"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root { --glass: var(--glass-solid); --side: var(--glass-solid); --window: var(--bg); }
+  :root .pop.lg { background: var(--glass-solid); }
   * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* Increase Contrast: solid as above, darker text and lines, and an edge
+   around what can be pressed. */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --label: light-dark(#000, #fff);
+    --label2: light-dark(rgba(0,0,0,.78), rgba(255,255,255,.82));
+    --label3: light-dark(rgba(0,0,0,.62), rgba(255,255,255,.66));
+    --sep: light-dark(rgba(0,0,0,.4), rgba(255,255,255,.45));
+    --hover: light-dark(rgba(0,0,0,.09), rgba(255,255,255,.13));
+  }
+  :where(.lg, .cbtn, .popup.box, .tog, .form, .wtabs, .wtabs .pill, .row.on, .ses.on) { outline: 1px solid var(--sep); outline-offset: -1px; }
 }

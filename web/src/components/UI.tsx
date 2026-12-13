@@ -15,6 +15,16 @@ export function Field({ small, className = "", ...props }: ComponentProps<"input
   return <input className={`tf ${small ? "sm" : ""} ${className}`} {...props} />;
 }
 
+/** UndoNote offers for a moment to take back what was just done. */
+export function UndoNote({ label, action, onClick }: { label: string; action: string; onClick: () => void }) {
+  return (
+    <div className="pop lg undo-note" role="status">
+      <span className="ell">{label}</span>
+      <button className="popup" onClick={onClick}>{action}</button>
+    </div>
+  );
+}
+
 type Layer = ComponentProps<"div"> & { motion?: boolean };
 
 export function Popover({ motion, className = "", ...props }: Layer) {

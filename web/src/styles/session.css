@@ -30,7 +30,7 @@
 .u:hover .uacts, .u:focus-within .uacts { opacity: 1; }
 .u .uacts .ib { width: 24px; height: 24px; border-radius: 6px; color: var(--label3); }
 .u .uacts .ib svg { width: 13px; height: 13px; }
-.u .uacts .t { font-size: var(--text-xs); color: var(--label3); margin-right: 4px; }
+.u .uacts .t { font-size: var(--text-xs); color: var(--label2); margin-right: 4px; }
 .u .img { display: block; font-size: var(--text-sm); color: var(--label2); margin-top: 2px; }
 .a { font-size: var(--text-body); line-height: 1.65; margin: 0 0 14px; letter-spacing: -.005em; overflow-wrap: anywhere; }
 .a > :first-child { margin-top: 0; }
@@ -112,7 +112,7 @@
 .acts { display: flex; align-items: center; margin: -6px 0 18px -6px; }
 .acts .ib { width: 26px; height: 26px; border-radius: 6px; color: var(--label3); }
 .acts .ib svg { width: 14px; height: 14px; }
-.acts .t { font-size: var(--text-xs); color: var(--label3); margin-left: 6px; }
+.acts .t { font-size: var(--text-xs); color: var(--label2); margin-left: 6px; }
 
 /* Dock: the answer card, the composer and the pickers under it. Same place on every page. */
 .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 40px 12px; z-index: 3; }

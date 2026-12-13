@@ -14,19 +14,26 @@ import (
 // in a web preview, the page shows sites in a frame, which many refuse.
 // Its methods return at once and take effect in order.
 type WebPane interface {
-	// Load opens an address, or empties the pane with ""; fresh leaves the
-	// pages before behind, as for another tab.
-	Load(address string, fresh bool)
-	// Step goes "back" or "forward", does "reload" or "stop".
+	// Show brings tab in front, each with a page of its own that stays as
+	// it is behind the others. address is what a tab not seen before opens,
+	// with nothing for one that is still empty.
+	Show(tab int, address string)
+	// Load opens an address in tab.
+	Load(tab int, address string)
+	// Close lets go of tab's page.
+	Close(tab int)
+	// Step goes "back" or "forward" in the tab in front, does "reload" or
+	// "stop".
 	Step(how string)
 	// Place puts the pane somewhere in the window, in fractions of its size
 	// from its top left; no width hides it.
 	Place(x, y, w, h float64)
 }
 
-// WebState is what a WebPane shows.
+// WebState is what a tab of a WebPane shows.
 type WebState struct {
-	// Asked is the address last given to Load, by which what an earlier
+	Tab int
+	// Asked is the address last loaded in the tab, by which what an earlier
 	// page still reports is told apart.
 	Asked         string
 	URL, Title    string
@@ -37,10 +44,17 @@ type WebState struct {
 
 type webPane struct {
 	pane   WebPane
-	asked  string // the last Load
-	url    string // where the pane is, which its links change
-	state  WebState
+	ids    []int // of the settings' BrowserTabs, as the pane knows them
+	last   int   // the last ID given
+	front  int
+	tabs   map[int]*webTab // the ones whose page the pane has
 	titles map[string]string
+}
+
+type webTab struct {
+	asked string // the last address loaded
+	url   string // where its links led since
+	state WebState
 }
 
 // UseWebPane gives the browser its native page. Call it before Serve.
@@ -66,7 +80,7 @@ func (v *Versta) PlaceBrowser(x, y, w, h float64) {
 			return
 		}
 		if w > 0 {
-			s.loadWeb(s.browserPane().URL, false)
+			s.showWeb()
 		}
 		s.web.pane.Place(x, y, w, h)
 	})
@@ -84,28 +98,64 @@ func (v *Versta) StepBrowser(how string) error {
 	})
 }
 
-// loadWeb has the pane show address, again only when asked to.
-func (s *Store) loadWeb(address string, again bool) {
-	if address == "about:blank" {
-		address = ""
+// sync gives each of n tabs an ID.
+func (w *webPane) sync(n int) {
+	for len(w.ids) < n {
+		w.last++
+		w.ids = append(w.ids, w.last)
 	}
+	for _, id := range w.ids[n:] {
+		w.close(id)
+	}
+	w.ids = w.ids[:n]
+}
+
+func (w *webPane) close(id int) {
+	if w.tabs[id] != nil {
+		delete(w.tabs, id)
+		w.pane.Close(id)
+	}
+}
+
+func (w *webPane) load(id int, address string) {
+	if w.tabs == nil {
+		w.tabs = map[int]*webTab{}
+	}
+	w.tabs[id] = &webTab{asked: address, url: address, state: WebState{URL: address, Loading: true}}
+}
+
+// showWeb has the pane show the tab in front, as it was left.
+func (s *Store) showWeb() {
 	w := &s.web
-	if w.pane == nil || address == w.url && !again {
+	if w.pane == nil || s.c.Settings == nil {
 		return
 	}
-	w.asked, w.url = address, address
-	w.state = WebState{Asked: address, URL: address, Loading: address != ""}
-	w.pane.Load(address, !again)
+	tabs := s.c.Settings.BrowserTabs
+	w.sync(len(tabs))
+	id, address := 0, ""
+	if len(tabs) > 0 {
+		i := min(max(s.c.Settings.BrowserTab, 0), len(tabs)-1)
+		id = w.ids[i]
+		if w.tabs[id] == nil && tabs[i] != "about:blank" {
+			address = tabs[i]
+			w.load(id, address)
+		}
+	}
+	if id != w.front || address != "" {
+		w.front = id
+		w.pane.Show(id, address)
+	}
 }
 
 // webChanged keeps what the pane says, and the address its links led to as
 // the tab's.
 func (s *Store) webChanged(st WebState) ([]proto.Command, error) {
 	w := &s.web
-	if st.Asked != w.asked || w.asked == "" {
+	t, i := w.tabs[st.Tab], slices.Index(w.ids, st.Tab)
+	if t == nil || i < 0 || st.Asked != t.asked {
 		return nil, nil
 	}
-	w.state = st
+	t.state = st
 	u, err := url.Parse(st.URL)
 	if st.Loading || st.Err != "" || err != nil || u.Scheme != "http" && u.Scheme != "https" {
 		return nil, nil
@@ -116,17 +166,13 @@ func (s *Store) webChanged(st WebState) ([]proto.Command, error) {
 		}
 		w.titles[st.URL] = st.Title
 	}
-	if st.URL == w.url || s.c.Settings == nil {
+	if st.URL == t.url || s.c.Settings == nil || i >= len(s.c.Settings.BrowserTabs) {
 		return nil, nil
 	}
-	w.url = st.URL
+	t.url = st.URL
 	set := *s.c.Settings
 	set.Quiet, set.Rules = slices.Clone(set.Quiet), slices.Clone(set.Rules)
 	set.BrowserTabs = slices.Clone(set.BrowserTabs)
-	i := min(max(set.BrowserTab, 0), len(set.BrowserTabs)-1)
-	if i < 0 || set.BrowserTabs[i] == st.URL {
-		return nil, nil
-	}
 	set.BrowserTabs[i] = st.URL
 	return s.c.SaveSettings(set)
 }

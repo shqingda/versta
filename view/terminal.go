@@ -184,7 +184,11 @@ func (s *Store) terminalPane() *TerminalPane {
 		snapshot.History = s.runHistory()
 	}
 	_, snapshot.Ready = s.terms.live.Load(p.Active)
+	// Numbered as they stand, so that the only one left is the first.
 	snapshot.Tabs = slices.Clone(p.Tabs)
+	for i := range snapshot.Tabs {
+		snapshot.Tabs[i].Name = filepath.Base(s.terms.shell) + " " + strconv.Itoa(i+1)
+	}
 	return &snapshot
 }
 
@@ -222,7 +226,7 @@ func (s *Store) terminalAction(op, id string) error {
 		if op == "new" || len(p.Tabs) == 0 {
 			t.next++
 			p.Active = strconv.Itoa(t.next)
-			p.Tabs = append(p.Tabs, Option{ID: p.Active, Name: filepath.Base(t.shell) + " " + p.Active})
+			p.Tabs = append(p.Tabs, Option{ID: p.Active})
 		}
 	case "select":
 		if i < 0 {

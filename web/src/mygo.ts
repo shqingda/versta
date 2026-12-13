@@ -154,8 +154,13 @@ export interface BrowserPane {
   err?: string;
 }
 
-/** BrowserTabRow is a tab; Title is its address without the scheme. */
+/**
+ * BrowserTabRow is a tab. ID stays while others come and go; Title is the
+ * page's, or its address without the scheme; Site is the address's host.
+ */
 export interface BrowserTabRow {
+  id: number;
+  site?: string;
   url: string;
   title: string;
 }
@@ -482,6 +487,8 @@ export interface InspectorView {
   pushing?: boolean;
   /** CanRevert is there being changes of turns to take back. */
   canRevert?: boolean;
+  /** HunkUndone is the file a hunk was just taken out of, to put it back. */
+  hunkUndone?: string;
   /**
    * Message is a commit message drafted from the changes; CanDiscard is
    * there being uncommitted files to take back.
@@ -1192,10 +1199,11 @@ export interface View {
   settings: SettingsView | null;
 }
 
-/** WebState is what a WebPane shows. */
+/** WebState is what a tab of a WebPane shows. */
 export interface WebState {
+  Tab: number;
   /**
-   * Asked is the address last given to Load, by which what an earlier
+   * Asked is the address last loaded in the tab, by which what an earlier
    * page still reports is told apart.
    */
   Asked: string;
@@ -1403,6 +1411,8 @@ export const Versta = {
    * its writer; the client checks receipts for pending mutations on ready.
    */
   reconnect: bind<[], void>("Versta.Reconnect", () => []),
+  /** RedoChange puts back the hunk UndoChange last took out. */
+  redoChange: bind<[], void>("Versta.RedoChange", () => []),
   refreshEngines: bind<[], void>("Versta.RefreshEngines", () => []),
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */

@@ -898,7 +898,10 @@ const (
 	// MethodChangesRevertHunk puts back the old lines of one hunk of what
 	// a turn did to a file: HunkQuery → ChangeResult.
 	MethodChangesRevertHunk = "changes.revertHunk"
-	EventChangesPatched     = "changes.patched" // durable; ChangeResult
+	// MethodChangesRedoHunk puts back the last hunk taken out of what a
+	// turn did to a file: ChangeQuery → ChangeResult.
+	MethodChangesRedoHunk = "changes.redoHunk"
+	EventChangesPatched   = "changes.patched" // durable; ChangeResult
 )
 
 // HunkQuery names a hunk as "@@ -OldStart,OldLen +NewStart,NewLen @@" of

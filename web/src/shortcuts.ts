@@ -7,7 +7,7 @@ const commands: Record<string, string> = {
   KeyP: "findfile", KeyO: "folder",
   BracketLeft: "previous", BracketRight: "following", KeyJ: "next", KeyL: "focus",
   KeyF: "find", KeyG: "find-next", KeyW: "close", Equal: "larger", Minus: "smaller",
-  Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar",
+  Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar", KeyT: "new-tab",
 };
 const shifted: Record<string, string> = {
   KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "browser",
@@ -46,7 +46,7 @@ export function shortcutFor(e: KeyboardEvent) {
 export function dispatchShortcut(key: string, toggle: () => void) {
   const state = getState();
   if (key === "find" && document.activeElement?.closest(".ttab")) {
-    document.querySelector<HTMLButtonElement>(".ttab .btabs .ib:last-child")?.click();
+    document.querySelector<HTMLButtonElement>(".ttab .tab-tools > .ib:last-child")?.click();
     return;
   }
   const full = state?.inspector?.maximized;

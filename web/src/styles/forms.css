@@ -1,7 +1,7 @@
 /* Grouped forms, as System Settings: the scheduled tasks page, its sheet
    and the settings window. From the design. */
 
-.page { position: absolute; inset: var(--bar) 0 0; overflow-y: auto; padding: 8px 40px 40px; }
+.page { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--bar) + 8px) 40px 40px; scroll-padding-top: var(--bar); }
 .pcol { max-width: 640px; margin: 0 auto; }
 .gh { font-size: 13px; font-weight: 600; margin: 22px 10px 7px; }
 .gh:first-child { margin-top: 6px; }
@@ -19,7 +19,7 @@
 
 /* A switch: a button with role="switch". */
 .tog { width: 38px; height: 22px; border-radius: 11px; background: var(--tint); position: relative; flex: none; transition: background-color var(--dur-quick) var(--ease-standard); }
-.tog::after { content: ""; position: absolute; left: 18px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: translate var(--dur-short) var(--ease-spring); }
+.tog::after { content: ""; position: absolute; left: 18px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: translate var(--dur-short) var(--ease-spring), width var(--dur-quick) var(--ease-out), margin var(--dur-quick) var(--ease-out); }
 .tog[aria-checked="false"] { background: var(--fill); }
 .tog[aria-checked="false"]::after { translate: -16px 0; }
 .tog:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
@@ -39,7 +39,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .alarm .nm { font-size: 13px; margin-top: 3px; }
 .alarm .s { font-size: 12px; color: var(--label2); margin-top: 1px; }
 .alarm .s button { color: var(--tint); font-size: 12px; }
-.alarm.off .tm, .alarm.off .nm { color: var(--label3); }
+.alarm.off .tm, .alarm.off .nm { color: var(--label2); }
 .alarm .bad { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
 .alarm .bad svg { width: 13px; height: 13px; }
 .alarm .ib svg { width: 16px; height: 16px; }

@@ -21,6 +21,15 @@
 }
 .cbtn:active, .send:active, .composer .plus:active, .gcap > button:active { scale: var(--m-press); }
 .opt.press { background: var(--fill); }
+/* The rest darkens under the pointer at once, and eases back; a row does not
+   when it is a button in it that is pressed. */
+:is(.row:not(.search), .ses, .acct-info, .pi, .opt, .st, .ck, .trow, .lrow, .wt:not(.on), .addacct .plist .fr):active:not(:has(button:active:not(.ell, [role=tab]))),
+.ib:not(:disabled):active, .popup:not(:disabled):active {
+  background-color: var(--press);
+  transition-duration: 0s;
+}
+.tog:not(:disabled):active::after { width: 21px; }
+.tog:not(:disabled, [aria-checked="false"]):active::after { margin-left: -3px; }
 
 /* Floating glass that grows from its trigger: menus, the / and @ lists.
    transform-origin is set where each one touches its trigger. */
@@ -102,11 +111,18 @@
 .win-tools { transition: opacity var(--panel-motion), visibility var(--panel-motion); }
 .win-tools[inert] { transition-duration: var(--dur-quick); }
 .glass-tabs .lens { transition: translate var(--dur-medium) var(--ease-spring); }
+/* A tab grows out of the track's end and shrinks away where it was; as the
+   track takes the same time, the others keep their width. */
+@property --n { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --i { syntax: "<number>"; inherits: true; initial-value: 0; }
+.wtabs { transition: --n var(--panel-motion), --i var(--panel-motion); }
+.wt { transition: flex-grow var(--panel-motion), min-width var(--panel-motion), opacity var(--dur-quick) var(--ease-out); }
+@starting-style { .wt { flex-grow: 0; min-width: 0; } }
 .insp > :is(.ftab, .ttab, .btab, .files) { transition: opacity var(--dur-quick) var(--ease-out); }
 @starting-style { .insp > :is(.ftab, .ttab, .btab, .files) { opacity: 0; } }
-:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 }
 
 /* New lines in the transcript; .m-rise for the user's own message, which

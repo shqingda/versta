@@ -5470,6 +5470,18 @@ func (msgs Messages) MoreHunks(count int) string {
 	return Catalog.Format(msgs.locale, "moreHunks", map[string]any{"count": count})
 }
 
+// HunkUndone says "已撤销 {file} 的一处修改"
+// in the language the app shows.
+func HunkUndone(file string) string {
+	return i18n.Say(func(l string) string { return In(l).HunkUndone(file) })
+}
+
+// HunkUndone says "已撤销 {file} 的一处修改"
+// in the language of msgs.
+func (msgs Messages) HunkUndone(file string) string {
+	return Catalog.Format(msgs.locale, "hunkUndone", map[string]any{"file": file})
+}
+
 // UndoHunk says "撤销此块"
 // in the language the app shows.
 func UndoHunk() string {
@@ -7592,6 +7604,18 @@ func StopLoading() string {
 // in the language of msgs.
 func (msgs Messages) StopLoading() string {
 	return Catalog.Format(msgs.locale, "stopLoading", nil)
+}
+
+// NewBrowserTab says "新建浏览器标签页"
+// in the language the app shows.
+func NewBrowserTab() string {
+	return i18n.Say(func(l string) string { return In(l).NewBrowserTab() })
+}
+
+// NewBrowserTab says "新建浏览器标签页"
+// in the language of msgs.
+func (msgs Messages) NewBrowserTab() string {
+	return Catalog.Format(msgs.locale, "newBrowserTab", nil)
 }
 
 // NewTab says "新建标签页"

@@ -93,11 +93,28 @@ func (v *Versta) UndoChange(file, header string) error {
 				}
 				var a, b, c, d int
 				if n, _ := fmt.Sscanf(header, "@@ -%d,%d +%d,%d @@", &a, &b, &c, &d); n == 4 {
-					return s.c.RevertHunk(f.TurnSeq, f.Abs, a, b, c, d)
+					return s.c.RevertHunk(f.TurnSeq, f.Abs, a, b, c, d, func(q proto.ChangeQuery) {
+						s.undoHunk, s.hunkUntil = &q, s.now().Add(undoFor)
+					})
 				}
 			}
 		}
 		return nil, errNoRequest
+	})
+}
+
+// RedoChange puts back the hunk UndoChange last took out.
+func (v *Versta) RedoChange() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		q := v.s.undoHunk
+		if q == nil || v.s.c.Current == nil || q.SessionID != v.s.c.Current.ID {
+			return nil, errNoRequest
+		}
+		cmds, err := v.s.c.RedoHunk(*q)
+		if err == nil {
+			v.s.undoHunk = nil
+		}
+		return cmds, err
 	})
 }
 

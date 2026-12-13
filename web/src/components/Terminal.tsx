@@ -1,12 +1,13 @@
 import { Code } from "./Code";
 import { useContext, useLayoutEffect, useEffect, useRef, useState } from "react";
-import { History, Settings2, Plus, Search, X } from "lucide-react";
+import { History, Settings2, Plus, Search } from "lucide-react";
 import { PanelContent, useView } from "../hooks";
 import { act } from "../actions";
 import { Versta } from "../mygo";
 import { messages as t } from "../locales";
 import { Button, Field, IconButton, Sheet } from "./UI";
 import { FormBones } from "./Bones";
+import { TabTrack } from "./TabTrack";
 import { isMyGo } from "mygo-runtime";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -23,15 +24,11 @@ export function TerminalTab() {
   if (!pane?.active) return <FormBones />;
   return (
     <div className="ttab">
-      <div className="btabs">
-        {pane.tabs.map(tab => (
-          <span key={tab.id} className={`bt ${tab.id === pane.active ? "on" : ""}`}>
-            <button className="ell" onClick={() => action("select", tab.id)}>{tab.name}</button>
-            <button className="x" title={t.closeTerminal()} onClick={() => action("close", tab.id)}><X /></button>
-          </span>
-        ))}
+      <div className="tab-tools">
+        <TabTrack tabs={pane.tabs} active={pane.active} closeTitle={t.closeTerminal()}
+          onSelect={id => action("select", id)} onClose={id => action("close", id)}
+          onCurrent={() => { if (pane.history) action("select", pane.active); }} />
         <IconButton title={t.newTerminal()} onClick={() => action("new")}><Plus /></IconButton>
-        <span className="grow" />
         <IconButton title={t.terminalSettings()} onClick={() => act(Versta.runPalette("c:settings/terminal"))}><Settings2 /></IconButton>
         <IconButton title={t.commandHistory()} aria-pressed={!!pane.history} onClick={() => action("history")}><History /></IconButton>
         <IconButton disabled={!!pane.history} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
@@ -176,7 +173,7 @@ function CommandHistory() {
               <span className="grow">
                 <Code text={r.command} toks={r.commandToks} />
               </span>
-              {r.running ? <span className="spin" /> : !r.mine && <span className="l3">{t.agentRan()}</span>}
+              {r.running ? <span className="spin" /> : !r.mine && <span className="l2">{t.agentRan()}</span>}
             </div>
             {r.output && (
               <pre>

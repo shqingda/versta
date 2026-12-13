@@ -21,38 +21,45 @@ type (
 	}
 )
 
-// webPane is a WKWebView of its own over the window's page: unlike a frame
-// in it, it shows the sites that refuse frames, and nothing in it reaches
-// the app. It is made when first needed. What is asked of it runs on the
-// main thread, in order, with nobody waiting: the main thread may itself
-// be waiting for the one who asks.
+// webPane lays a WKWebView for each tab over the window's page: unlike a
+// frame in it, they show the sites that refuse frames, and nothing in them
+// reaches the app. One is made when its tab is first shown, and stays. What
+// is asked of the pane runs on the main thread, in order, with nobody
+// waiting: the main thread may itself be waiting for the one who asks.
 type webPane struct {
 	w        *mygo.Window
 	ops      chan func()
 	download func(name string) string
 
 	// Main thread only.
-	main, web objc.ID
-	ears      objc.ID // the web view's delegate
-	frame     cgRect
-	shown     bool
-	asked     string
+	main  objc.ID
+	ears  objc.ID // the web views' delegate
+	tabs  map[int]*webTab
+	front int
+	frame cgRect
+	shown bool
+
+	mu     sync.Mutex
+	latest map[int]view.WebState
+	news   chan struct{}
+}
+
+type webTab struct {
+	id    int
+	web   objc.ID
+	asked string
 	// starting is a page having been asked for that has not answered: the
 	// web view still has the address of the one before. err is why the last
 	// did not come, failed its address.
 	starting    bool
 	err, failed string
-
-	mu     sync.Mutex
-	latest view.WebState
-	news   chan struct{}
 }
 
 // thePane is whom the delegate, of which there is one, tells.
 var thePane *webPane
 
 func newWebPane(w *mygo.Window, changed func(view.WebState), download func(string) string) view.WebPane {
-	p := &webPane{w: w, download: download, ops: make(chan func(), 256), news: make(chan struct{}, 1)}
+	p := &webPane{w: w, download: download, ops: make(chan func(), 256), tabs: map[int]*webTab{}, latest: map[int]view.WebState{}, news: make(chan struct{}, 1)}
 	thePane = p
 	go func() {
 		for op := range p.ops {
@@ -62,52 +69,69 @@ func newWebPane(w *mygo.Window, changed func(view.WebState), download func(strin
 	go func() {
 		for range p.news {
 			p.mu.Lock()
-			st := p.latest
+			latest := p.latest
+			p.latest = map[int]view.WebState{}
 			p.mu.Unlock()
-			changed(st)
+			for _, st := range latest {
+				changed(st)
+			}
 		}
 	}()
 	return p
 }
 
-func (p *webPane) Load(address string, fresh bool) {
+func (p *webPane) Show(tab int, address string) {
 	p.ops <- func() {
-		if fresh {
-			p.drop()
+		p.front = tab
+		if address != "" {
+			p.load(tab, address)
 		}
-		if address == "" && p.web == 0 || !p.make() {
+		p.lay()
+	}
+}
+
+func (p *webPane) Load(tab int, address string) {
+	p.ops <- func() { p.load(tab, address) }
+}
+
+func (p *webPane) load(tab int, address string) {
+	t := p.tabs[tab]
+	if t == nil {
+		if t = p.make(tab); t == nil {
 			return
 		}
-		p.asked, p.err, p.starting = address, "", false
-		p.web.Send(sel("stopLoading"))
-		if address == "" {
-			address = "about:blank"
-		}
-		p.web.Send(sel("loadRequest:"), class("NSURLRequest").Send(sel("requestWithURL:"), nsURL(address)))
 	}
+	t.asked, t.err, t.starting = address, "", false
+	t.web.Send(sel("stopLoading"))
+	t.request(address)
+}
+
+func (t *webTab) request(address string) {
+	t.web.Send(sel("loadRequest:"), class("NSURLRequest").Send(sel("requestWithURL:"), nsURL(address)))
 }
 
 func (p *webPane) Step(how string) {
 	p.ops <- func() {
-		if p.web == 0 {
+		t := p.tabs[p.front]
+		if t == nil {
 			return
 		}
 		switch how {
 		case "back":
-			p.web.Send(sel("goBack"))
+			t.web.Send(sel("goBack"))
 		case "forward":
-			p.web.Send(sel("goForward"))
+			t.web.Send(sel("goForward"))
 		case "reload":
-			if p.err != "" { // nothing has loaded to load again
-				p.err = ""
-				p.web.Send(sel("loadRequest:"), class("NSURLRequest").Send(sel("requestWithURL:"), nsURL(p.failed)))
+			if t.err != "" { // nothing has loaded to load again
+				t.err = ""
+				t.request(t.failed)
 				return
 			}
-			p.web.Send(sel("reload"))
+			t.web.Send(sel("reload"))
 		case "stop":
-			p.web.Send(sel("stopLoading"))
-			p.starting = false
-			p.tell()
+			t.web.Send(sel("stopLoading"))
+			t.starting = false
+			p.tell(t)
 		}
 	}
 }
@@ -126,28 +150,49 @@ func (p *webPane) Place(x, y, w, h float64) {
 			}
 			p.frame = objc.Send[cgRect](p.main.Send(sel("superview")), sel("convertRect:fromView:"), r, p.main)
 		}
-		if p.web != 0 {
-			p.web.Send(sel("setFrame:"), p.frame)
-			p.web.Send(sel("setHidden:"), !p.shown)
-		}
+		p.lay()
 	}
 }
 
-// drop closes the web view, and its way back with it.
-func (p *webPane) drop() {
-	if p.web == 0 {
-		return
+// lay shows the tab in front where the pane is, and hides the others.
+func (p *webPane) lay() {
+	for _, t := range p.tabs {
+		if t.id == p.front && p.shown {
+			t.web.Send(sel("setFrame:"), p.frame)
+			t.web.Send(sel("setHidden:"), false)
+			continue
+		}
+		// The keys go back to the window's page with it.
+		if win := t.web.Send(sel("window")); win != 0 {
+			r := win.Send(sel("firstResponder"))
+			if r != 0 && objc.Send[bool](r, sel("isKindOfClass:"), class("NSView")) && objc.Send[bool](r, sel("isDescendantOf:"), t.web) {
+				win.Send(sel("makeFirstResponder:"), p.main)
+			}
+		}
+		t.web.Send(sel("setHidden:"), true)
 	}
-	web := p.web
-	p.web = 0
-	web.Send(sel("stopLoading"))
-	for _, key := range watched {
-		web.Send(sel("removeObserver:forKeyPath:"), p.ears, nsString(key))
+}
+
+func (p *webPane) Close(tab int) {
+	p.ops <- func() {
+		t := p.tabs[tab]
+		if t == nil {
+			return
+		}
+		if p.front == tab {
+			p.front = 0
+			p.lay()
+		}
+		delete(p.tabs, tab)
+		t.web.Send(sel("stopLoading"))
+		for _, key := range watched {
+			t.web.Send(sel("removeObserver:forKeyPath:"), p.ears, nsString(key))
+		}
+		t.web.Send(sel("setNavigationDelegate:"), uintptr(0))
+		t.web.Send(sel("setUIDelegate:"), uintptr(0))
+		t.web.Send(sel("removeFromSuperview"))
+		t.web.Send(sel("release"))
 	}
-	web.Send(sel("setNavigationDelegate:"), uintptr(0))
-	web.Send(sel("setUIDelegate:"), uintptr(0))
-	web.Send(sel("removeFromSuperview"))
-	web.Send(sel("release"))
 }
 
 // watched are the properties of the web view that make a WebState.
@@ -170,13 +215,10 @@ func (p *webPane) find() bool {
 	return p.main != 0
 }
 
-// make creates the web view over the window's page, where it was last placed.
-func (p *webPane) make() bool {
-	if p.web != 0 {
-		return true
-	}
+// make creates tab's web view over the window's page, hidden until laid.
+func (p *webPane) make(tab int) *webTab {
 	if !p.find() {
-		return false
+		return nil
 	}
 	conf := class("WKWebViewConfiguration").Send(sel("new"))
 	// As Safari says it: some sites give a web view that does not a lesser page.
@@ -184,7 +226,7 @@ func (p *webPane) make() bool {
 	web := class("WKWebView").Send(sel("alloc")).Send(sel("initWithFrame:configuration:"), p.frame, conf)
 	conf.Send(sel("release"))
 	if web == 0 {
-		return false
+		return nil
 	}
 	if p.ears == 0 {
 		p.ears = webDelegate().Send(sel("new"))
@@ -192,32 +234,44 @@ func (p *webPane) make() bool {
 	web.Send(sel("setNavigationDelegate:"), p.ears)
 	web.Send(sel("setUIDelegate:"), p.ears)
 	web.Send(sel("setAllowsBackForwardNavigationGestures:"), true)
-	web.Send(sel("setHidden:"), !p.shown)
+	web.Send(sel("setHidden:"), true)
 	for _, key := range watched {
 		web.Send(sel("addObserver:forKeyPath:options:context:"), p.ears, nsString(key), uint(0), uintptr(0))
 	}
 	const above = 1 // NSWindowAbove
 	p.main.Send(sel("superview")).Send(sel("addSubview:positioned:relativeTo:"), web, above, p.main)
-	p.web = web
-	return true
+	t := &webTab{id: tab, web: web}
+	p.tabs[tab] = t
+	return t
 }
 
-// tell passes on what the web view shows now, the latest if it changes
-// faster than it is heard.
-func (p *webPane) tell() {
-	st := view.WebState{
-		Asked:   p.asked,
-		Title:   goString(p.web.Send(sel("title"))),
-		Back:    objc.Send[bool](p.web, sel("canGoBack")),
-		Forward: objc.Send[bool](p.web, sel("canGoForward")),
-		Loading: p.starting || objc.Send[bool](p.web, sel("isLoading")),
-		Err:     p.err,
+// heard calls fn for the tab whose web view the delegate hears.
+func heard(web objc.ID, fn func(*webTab)) {
+	for _, t := range thePane.tabs {
+		if t.web == web {
+			fn(t)
+			return
+		}
 	}
-	if u := p.web.Send(sel("URL")); u != 0 {
+}
+
+// tell passes on what a tab shows now, the latest if it changes
+// faster than it is heard.
+func (p *webPane) tell(t *webTab) {
+	st := view.WebState{
+		Tab:     t.id,
+		Asked:   t.asked,
+		Title:   goString(t.web.Send(sel("title"))),
+		Back:    objc.Send[bool](t.web, sel("canGoBack")),
+		Forward: objc.Send[bool](t.web, sel("canGoForward")),
+		Loading: t.starting || objc.Send[bool](t.web, sel("isLoading")),
+		Err:     t.err,
+	}
+	if u := t.web.Send(sel("URL")); u != 0 {
 		st.URL = goString(u.Send(sel("absoluteString")))
 	}
 	p.mu.Lock()
-	p.latest = st
+	p.latest[t.id] = st
 	p.mu.Unlock()
 	select {
 	case p.news <- struct{}{}:
@@ -225,37 +279,39 @@ func (p *webPane) tell() {
 	}
 }
 
-func (p *webPane) fail(err objc.ID) {
+func (p *webPane) fail(t *webTab, err objc.ID) {
 	const cancelled, becameDownload = -999, 102
 	code := objc.Send[int](err, sel("code"))
 	if code == cancelled {
 		return // by the next one, or by stop, which tells
 	}
-	p.starting = false
+	t.starting = false
 	if code != becameDownload {
-		p.err, p.failed = goString(err.Send(sel("localizedDescription"))), p.asked
+		t.err, t.failed = goString(err.Send(sel("localizedDescription"))), t.asked
 		if u := err.Send(sel("userInfo")).Send(sel("objectForKey:"), nsString("NSErrorFailingURLKey")); u != 0 {
-			p.failed = goString(u.Send(sel("absoluteString")))
+			t.failed = goString(u.Send(sel("absoluteString")))
 		}
 	}
-	p.tell()
+	p.tell(t)
 }
 
 // webDelegate is the class that hears the web view.
 var webDelegate = sync.OnceValue(func() objc.ID {
 	const allow, toDownload = 1, 2 // WKNavigationResponsePolicy
 	c, err := objc.RegisterClass("VerstaWebDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
-		{Cmd: sel("observeValueForKeyPath:ofObject:change:context:"), Fn: func(_ objc.ID, _ objc.SEL, _, _, _ objc.ID, _ uintptr) {
-			if thePane.web != 0 {
-				thePane.tell()
-			}
+		{Cmd: sel("observeValueForKeyPath:ofObject:change:context:"), Fn: func(_ objc.ID, _ objc.SEL, _, web, _ objc.ID, _ uintptr) { heard(web, thePane.tell) }},
+		{Cmd: sel("webView:didStartProvisionalNavigation:"), Fn: func(_ objc.ID, _ objc.SEL, web, _ objc.ID) {
+			heard(web, func(t *webTab) { t.starting, t.err = true, "" })
 		}},
-		{Cmd: sel("webView:didStartProvisionalNavigation:"), Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) { thePane.starting, thePane.err = true, "" }},
-		{Cmd: sel("webView:didCommitNavigation:"), Fn: func(_ objc.ID, _ objc.SEL, _, _ objc.ID) {
-			thePane.starting = false
-			thePane.tell()
+		{Cmd: sel("webView:didCommitNavigation:"), Fn: func(_ objc.ID, _ objc.SEL, web, _ objc.ID) {
+			heard(web, func(t *webTab) {
+				t.starting = false
+				thePane.tell(t)
+			})
 		}},
-		{Cmd: sel("webView:didFailProvisionalNavigation:withError:"), Fn: func(_ objc.ID, _ objc.SEL, _, _, err objc.ID) { thePane.fail(err) }},
+		{Cmd: sel("webView:didFailProvisionalNavigation:withError:"), Fn: func(_ objc.ID, _ objc.SEL, web, _, err objc.ID) {
+			heard(web, func(t *webTab) { thePane.fail(t, err) })
+		}},
 		// A link to a new window opens here.
 		{Cmd: sel("webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:"), Fn: func(_ objc.ID, _ objc.SEL, web, _, action, _ objc.ID) objc.ID {
 			web.Send(sel("loadRequest:"), action.Send(sel("request")))

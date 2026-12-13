@@ -41,6 +41,8 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			s.page = PageSession
 		case s.insp.open && s.insp.tab == TabFiles && s.insp.picked != "":
 			s.closeFile(s.insp.picked)
+		case s.insp.open && s.insp.tab == TabBrowser && c.Settings != nil && len(c.Settings.BrowserTabs) > 0:
+			return s.browse("close", s.browserPane().Tab, "")
 		case s.insp.open:
 			s.insp.open, s.insp.maximized = false, false
 		default:
@@ -112,6 +114,14 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			return s.showInspector(false, s.insp.scope)
 		}
 		return s.showTab(TabTerminal)
+	case "new-tab":
+		s.page = PageSession
+		shown, err := s.showTab(TabBrowser)
+		if err != nil {
+			return shown, err
+		}
+		cmds, err := s.browse("new", 0, "")
+		return append(shown, cmds...), err
 	case "findfile", "model", "effort", "files", "changes", "browser":
 		s.page = PageSession
 		return s.runPalette("c:" + key)

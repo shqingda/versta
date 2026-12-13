@@ -164,21 +164,33 @@ func (c *Client) Revert(turn int64, path string, redo bool) ([]proto.Command, er
 }
 
 // RevertHunk puts back the old lines of one hunk of a turn's change to
-// path (absolute). The session's log brings the outcome.
-func (c *Client) RevertHunk(turn int64, path string, oldStart, oldLen, newStart, newLen int) ([]proto.Command, error) {
-	q := proto.HunkQuery{ChangeQuery: proto.ChangeQuery{SessionID: sessionID(c.Current), TurnSeq: turn, Path: path},
-		OldStart: oldStart, OldLen: oldLen, NewStart: newStart, NewLen: newLen}
-	cmds, err := c.mutation(proto.MethodChangesRevertHunk, q, func(r json.RawMessage) []proto.Command {
+// path (absolute); done hears that it did, by what RedoHunk takes to put the
+// hunk back. The session's log brings the outcome.
+func (c *Client) RevertHunk(turn int64, path string, oldStart, oldLen, newStart, newLen int, done func(proto.ChangeQuery)) ([]proto.Command, error) {
+	q := proto.ChangeQuery{SessionID: sessionID(c.Current), TurnSeq: turn, Path: path}
+	return c.amend(proto.MethodChangesRevertHunk, proto.HunkQuery{ChangeQuery: q, OldStart: oldStart, OldLen: oldLen, NewStart: newStart, NewLen: newLen},
+		locales.UndoHunkFailed, func() { done(q) })
+}
+
+// RedoHunk puts back the hunk RevertHunk last took out of q's file.
+func (c *Client) RedoHunk(q proto.ChangeQuery) ([]proto.Command, error) {
+	return c.amend(proto.MethodChangesRedoHunk, q, locales.RestoreFailed, func() {})
+}
+
+func (c *Client) amend(method string, q any, failed func(string) string, done func()) ([]proto.Command, error) {
+	cmds, err := c.mutation(method, q, func(r json.RawMessage) []proto.Command {
 		c.Workspace.BranchStale = true
 		var res proto.ChangeResult
 		if json.Unmarshal(r, &res) == nil && len(res.Conflicts) > 0 {
 			c.notice("", "%s", locales.FileChangedSince())
+		} else {
+			done()
 		}
 		return nil
 	})
 	if err == nil {
 		c.pending[cmds[0].ID].failed = func(e *proto.Error) []proto.Command {
-			c.notice("fail", "%s", locales.UndoHunkFailed(e.Message))
+			c.notice("fail", "%s", failed(e.Message))
 			return nil
 		}
 	}

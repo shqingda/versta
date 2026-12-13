@@ -7,12 +7,15 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+// undoFor is how long what was just done offers to be undone.
+const undoFor = 6 * time.Second
+
 func (s *Store) archive(id string, archived bool) ([]proto.Command, error) {
 	cmds, err := s.c.Flag(proto.SessionFlag{SessionID: id, Archived: &archived})
 	if err == nil {
 		if archived {
 			s.undoArchive = id
-			s.undoUntil = s.now().Add(6 * time.Second)
+			s.undoUntil = s.now().Add(undoFor)
 		} else if s.undoArchive == id {
 			s.undoArchive = ""
 		}

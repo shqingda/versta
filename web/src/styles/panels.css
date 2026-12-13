@@ -229,19 +229,35 @@
 .baddr { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px 8px; }
 .baddr .tf { flex: 1; height: 28px; font-size: 12px; }
 .baddr .ib svg { width: 14px; height: 14px; }
-/* One row: the tab in front is the address field, the others beside it. */
-.web-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset) 10px; }
-.web-tools .btabs { flex: 0 1 auto; min-width: 0; padding: 4px; margin: -4px 0; scrollbar-width: none; }
-.web-tools .bt { flex: 0 1 auto; min-width: 64px; }
-.web-tools .bt button:first-child { flex: 1; min-width: 0; text-align: left; }
-.web-tools .ib svg { width: 14px; height: 14px; }
-.web-tools > .ib:last-child { margin-left: auto; }
-.web-tools .here { position: relative; flex: 0 1 auto; width: 260px; min-width: 150px; display: flex; align-items: center; }
-.web-tools .here .tf { width: 100%; height: 28px; padding-right: 46px; font-size: 12px; text-overflow: ellipsis; }
-.web-tools .here .x { position: absolute; right: 24px; width: 20px; height: 20px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); }
-.web-tools .here .x:last-child { right: 4px; }
-.web-tools .here .x:hover { background: var(--fill); }
-.web-tools .here .x svg { width: 12px; height: 12px; }
+/* Tabs that open and close, after Safari's: one track in equal parts, a
+   pill under the tab in front, which in the browser is also the address. */
+.tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); }
+.tab-tools .ib svg { width: 14px; height: 14px; }
+.wtabs { --min: 84px; position: relative; flex: 0 1 auto; width: calc(var(--n) * 210px); min-width: 0; height: var(--size-segment); margin: 0 auto; border-radius: var(--radius-pill); background: var(--fill); }
+.wtabs .strip { position: relative; height: 100%; display: flex; border-radius: inherit; overflow: auto hidden; scrollbar-width: none; }
+.wtabs .pill { position: absolute; inset-block: 2px; left: calc(var(--i) * max(100% / var(--n), var(--min)) + 2px); width: calc(max(100% / var(--n), var(--min)) - 4px); border-radius: inherit; background: light-dark(#fff, rgba(255,255,255,.16)); box-shadow: light-dark(0 1px 3px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.2)); }
+.wt { position: relative; flex: 1 1 0; min-width: var(--min); overflow: hidden; display: flex; border-radius: inherit; font-size: var(--text-sm); color: var(--label2); }
+.wt[data-leaving] { flex-grow: 0; min-width: 0; opacity: 0; }
+.wt > [role=tab] { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 11px; border-radius: inherit; }
+.wt.on > [role=tab] { padding: 0 24px; }
+/* Its name gives way to the button that closes it. */
+.wt:hover > [role=tab] { mask-image: linear-gradient(to right, transparent 22px, #000 30px); }
+.wt.on { color: var(--label); }
+.wt:not(.on):hover { background: var(--hover); }
+.wt + .wt:not(.on)::before { content: ""; position: absolute; left: 0; inset-block: 8px; width: .5px; background: var(--sep); }
+.wt.on + .wt::before { content: none; }
+.wt > :is(.x, .re) { position: absolute; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.wt > .x { left: 7px; opacity: 0; color: var(--bg); background: var(--label2); }
+.wt:hover > .x, .wt > .x:focus-visible { opacity: 1; }
+.wt > .x:hover { background: var(--label); }
+.wt > .x svg { width: 10px; height: 10px; stroke-width: 3; }
+.wt > .re { right: 7px; color: var(--label2); }
+.wt > .re:hover { color: var(--label); }
+.wt > .re svg { width: 12px; height: 12px; }
+/* As wide as the tab, or wide enough to type in. */
+.wtabs .where { --w: max(100% / var(--n), min(100%, 210px)); position: absolute; inset-block: 0; left: min(var(--i) * 100% / var(--n), 100% - var(--w)); width: var(--w); }
+.wtabs .where svg { position: absolute; left: 9px; top: calc(50% - 6px); width: 12px; height: 12px; color: var(--label2); pointer-events: none; }
+.wtabs .where .tf { width: 100%; height: 100%; padding: 0 10px 0 27px; border-radius: var(--radius-pill); font-size: var(--text-sm); text-overflow: ellipsis; background: light-dark(#fff, var(--bg2)); }
 .bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
 .bframe.room { background: none; }
 

@@ -282,7 +282,7 @@ var mutations = map[string]bool{
 	proto.MethodSessionFork: true, proto.MethodSessionRetitle: true, proto.MethodPrompt: true,
 	proto.MethodQueueEdit: true, proto.MethodSideAsk: true, proto.MethodRewind: true, proto.MethodShell: true,
 	proto.MethodCancel: true, proto.MethodApprovalRespond: true,
-	proto.MethodChangesRevert: true, proto.MethodChangesRedo: true, proto.MethodChangesRevertHunk: true,
+	proto.MethodChangesRevert: true, proto.MethodChangesRedo: true, proto.MethodChangesRevertHunk: true, proto.MethodChangesRedoHunk: true,
 }
 
 // keepReceipt records that a mutation was received; the function returned
@@ -666,6 +666,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesApply(ctx, p, true) })
 	case proto.MethodChangesRevertHunk:
 		return host.Run(cmd, func(p proto.HunkQuery) (any, error) { return s.changesRevertHunk(ctx, p) })
+	case proto.MethodChangesRedoHunk:
+		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesRedoHunk(ctx, p) })
 	case proto.MethodCancel:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, s.cancel(ctx, p.SessionID) })
 	case proto.MethodApprovalRespond:

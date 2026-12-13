@@ -32,7 +32,7 @@ func TestTerminalTabs(t *testing.T) {
 		}
 	}
 	p := s.terminalPane()
-	if len(p.Tabs) != 2 || !p.Ready {
+	if len(p.Tabs) != 2 || !p.Ready || p.Tabs[1].Name != "sh 2" {
 		t.Fatal(p)
 	}
 	sub := filepath.Join(dir, "project files")
@@ -90,8 +90,17 @@ func TestTerminalTabs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(s.terminalPane().Tabs) != 1 {
-		t.Fatal("wrong tab count")
+	// The one left is the first, whichever was closed.
+	if err := s.terminalAction("new", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"close", "confirm"} {
+		if err := s.terminalAction(op, s.terminalPane().Tabs[0].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if tabs := s.terminalPane().Tabs; len(tabs) != 1 || tabs[0].Name != "sh 1" {
+		t.Fatal(tabs)
 	}
 	if data, err := os.ReadFile(path); err != nil || strings.Contains(string(data), "private-output") {
 		t.Fatal("unexpected layout", err)

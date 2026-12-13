@@ -1,18 +1,20 @@
-import { useContext, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Plus, RotateCw, X } from "lucide-react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
 import { PanelContent } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
-import { Versta } from "../mygo";
+import { Versta, type BrowserPane } from "../mygo";
+import { TabTrack } from "./TabTrack";
 import { Field, IconButton } from "./UI";
 
 const blank = "about:blank";
 
 /**
- * BrowserTab shows sites beside the session. Go keeps the tabs; the tab in
- * front is the address field. The app lays a page of its own over the room
- * left here. Without one (a web preview) it is a frame.
+ * BrowserTab shows sites beside the session, with a tab bar after Safari's:
+ * the tab in front is also the address. Go keeps the tabs. The app lays a
+ * page of its own over the room left here; without one (a web preview) it
+ * is a frame.
  */
 export function BrowserTab() {
   const b = useContext(PanelContent)?.inspector?.browser;
@@ -22,31 +24,11 @@ export function BrowserTab() {
   const step = (how: string) => act(Versta.stepBrowser(how));
   return (
     <div className="btab">
-      <div className="web-tools">
-        {(b.back || b.forward) && (
-          <>
-            <IconButton title={t.back()} disabled={!b.back} onClick={() => step("back")}><ChevronLeft /></IconButton>
-            <IconButton title={t.forward()} disabled={!b.forward} onClick={() => step("forward")}><ChevronRight /></IconButton>
-          </>
-        )}
-        <div className="btabs">
-          {b.tabs.map((x, i) => i === b.tab ? null : (
-            <span key={i} className="bt" style={{ order: i }}>
-              <button className="ell" title={x.url === blank ? x.title : x.url} onClick={() => act(Versta.browse("select", i, ""))}>{x.title}</button>
-              <button className="x" title={t.closeTab()} onClick={() => act(Versta.browse("close", i, ""))}><X /></button>
-            </span>
-          ))}
-          <span className="here" style={{ order: b.tab }}>
-            <Address key={`${b.tab}:${b.tabs.length}`} url={empty ? "" : b.url} title={b.tabs[b.tab]?.title ?? ""} />
-            {!empty && (
-              <button className="x" title={b.loading ? t.stop() : t.reload()} onClick={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)}>
-                {b.loading ? <span className="spin" /> : <RotateCw />}
-              </button>
-            )}
-            {!!b.tabs.length && <button className="x" title={t.closeTab()} onClick={() => act(Versta.browse("close", b.tab, ""))}><X /></button>}
-          </span>
-        </div>
-        <IconButton title={t.newTab()} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
+      <div className="tab-tools">
+        <IconButton title={t.back()} disabled={!b.back} onClick={() => step("back")}><ChevronLeft /></IconButton>
+        {b.forward && <IconButton title={t.forward()} onClick={() => step("forward")}><ChevronRight /></IconButton>}
+        <Tabs b={b} onReload={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)} />
+        <IconButton title={t.newTab() + " ⌘T"} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
         <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>
       </div>
       {empty ? <div className="sbempty">{t.browserEmpty()}</div>
@@ -57,35 +39,64 @@ export function BrowserTab() {
   );
 }
 
-/** Address shows the tab's title, and its address to change while it has the keyboard. */
-function Address({ url, title }: { url: string; title: string }) {
-  const [typed, setTyped] = useState<string | null>(null);
+/** Tabs are the open sites: the one in front shows whose it is, and takes an address when clicked. */
+function Tabs({ b, onReload }: { b: BrowserPane; onReload: () => void }) {
+  const front = b.tabs[b.tab];
+  const id = front?.id ?? 0;
+  const unset = !front || front.url === blank;
+  // The tab whose address is being typed; an empty one asks for it at once.
+  const [editing, setEditing] = useState<number | null>(null);
+  useEffect(() => setEditing(unset ? id : null), [id, unset]);
+  const at = (id: number) => b.tabs.findIndex((x) => x.id === id);
   return (
-    <Field
-      value={typed ?? (url && title)}
-      title={url}
-      autoFocus={!url}
-      placeholder={t.addressPlaceholder()}
-      aria-label={t.addressPlaceholder()}
-      spellCheck={false}
-      autoCorrect="off"
-      autoCapitalize="off"
-      onChange={(e) => setTyped(e.target.value)}
-      onFocus={(e) => {
-        const el = e.currentTarget;
-        setTyped(url);
-        requestAnimationFrame(() => el.select());
-      }}
-      onBlur={() => setTyped(null)}
-      onKeyDown={(e) => {
-        if (composing(e.nativeEvent)) return;
-        if (e.key === "Escape") e.currentTarget.blur();
-        if (e.key !== "Enter" || !typed?.trim()) return;
-        e.preventDefault();
-        act(Versta.browse("go", 0, typed));
-        e.currentTarget.blur();
-      }}
-    />
+    <TabTrack
+      tabs={b.tabs.map((x) => ({
+        id: x.id,
+        name: x.id === id ? x.site || t.addressPlaceholder() : x.title,
+        tip: x.url === blank ? x.title : `${x.title}\n${x.url}`,
+      }))}
+      active={id}
+      onSelect={(id) => act(Versta.browse("select", at(id), ""))}
+      onClose={(id) => act(Versta.browse("close", at(id), ""))}
+      onCurrent={() => setEditing(id)}
+      closeTitle={t.closeTab()}
+      end={!unset && (
+        <button className="re" title={b.loading ? t.stop() : t.reload()} onClick={onReload}>
+          {b.loading ? <span className="spin" /> : <RotateCw />}
+        </button>
+      )}
+    >
+      {editing === id && <Address key={id} url={unset ? "" : front.url} onDone={() => setEditing(null)} />}
+    </TabTrack>
+  );
+}
+
+/** Address takes an address or a search for the tab in front, over it. */
+function Address({ url, onDone }: { url: string; onDone: () => void }) {
+  const field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => { field.current?.focus(); field.current?.select(); }, []);
+  return (
+    <label className="where">
+      <Search aria-hidden />
+      <Field
+        ref={field}
+        defaultValue={url}
+        placeholder={t.addressPlaceholder()}
+        aria-label={t.addressPlaceholder()}
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="off"
+        onBlur={onDone}
+        onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return;
+          if (e.key === "Escape") e.currentTarget.blur();
+          if (e.key !== "Enter" || !e.currentTarget.value.trim()) return;
+          e.preventDefault();
+          act(Versta.browse("go", 0, e.currentTarget.value));
+          e.currentTarget.blur();
+        }}
+      />
+    </label>
   );
 }
 

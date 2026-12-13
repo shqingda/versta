@@ -1816,6 +1816,10 @@ export interface Messages {
    */
   moreHunks(count: number): string;
   /**
+   * `已撤销 {file} 的一处修改`
+   */
+  hunkUndone(file: string): string;
+  /**
    * `撤销此块`
    */
   undoHunk(): string;
@@ -2523,6 +2527,10 @@ export interface Messages {
    * `停止载入此页面`
    */
   stopLoading(): string;
+  /**
+   * `新建浏览器标签页`
+   */
+  newBrowserTab(): string;
   /**
    * `新建标签页`
    */
@@ -4586,6 +4594,7 @@ const catalog = createCatalog<Messages>({
     "tooManyChanges": [],
     "tooManyChangesWhole": [],
     "moreHunks": ["count"],
+    "hunkUndone": ["file"],
     "undoHunk": [],
     "undone": ["note"],
     "undoTurn": [],
@@ -4763,6 +4772,7 @@ const catalog = createCatalog<Messages>({
     "upToDate": [],
     "reload": [],
     "stopLoading": [],
+    "newBrowserTab": [],
     "newTab": [],
     "closeTab": [],
     "agentBrowsing": [],
@@ -5619,6 +5629,7 @@ const catalog = createCatalog<Messages>({
       "tooManyChanges": "改动太多，没有显示",
       "tooManyChangesWhole": "改动太多，按整体替换显示",
       "moreHunks": "还有 {count} 处改动未显示",
+      "hunkUndone": "已撤销 {file} 的一处修改",
       "undoHunk": "撤销此块",
       "undone": "已撤销：{note}",
       "undoTurn": "撤销本轮",
@@ -5796,6 +5807,7 @@ const catalog = createCatalog<Messages>({
       "upToDate": "已是最新",
       "reload": "重新载入此页面",
       "stopLoading": "停止载入此页面",
+      "newBrowserTab": "新建浏览器标签页",
       "newTab": "新建标签页",
       "closeTab": "关闭标签页",
       "agentBrowsing": "代理正在使用",
@@ -6651,6 +6663,7 @@ const catalog = createCatalog<Messages>({
       "tooManyChanges": "Too many changes to show",
       "tooManyChangesWhole": "Too many changes; shown as a whole replacement",
       "moreHunks": "{count, plural, one {# more change not shown} other {# more changes not shown}}",
+      "hunkUndone": "Undid a change in {file}",
       "undoHunk": "Undo This Change",
       "undone": "Undone: {note}",
       "undoTurn": "Undo Turn",
@@ -6828,6 +6841,7 @@ const catalog = createCatalog<Messages>({
       "upToDate": "Up to date",
       "reload": "Reload This Page",
       "stopLoading": "Stop Loading This Page",
+      "newBrowserTab": "New Browser Tab",
       "newTab": "New Tab",
       "closeTab": "Close Tab",
       "agentBrowsing": "Agent browsing",

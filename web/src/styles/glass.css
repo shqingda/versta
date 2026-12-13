@@ -22,7 +22,7 @@
 
   /* Reduce Transparency: solid, as drawn. */
   :root[data-transparency="reduce"] .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
-  @media (prefers-reduced-transparency: reduce) {
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   }
 }

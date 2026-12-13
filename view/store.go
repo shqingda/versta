@@ -67,6 +67,8 @@ type Store struct {
 	showArchived bool
 	undoArchive  string
 	undoUntil    time.Time
+	undoHunk     *proto.ChangeQuery // last taken out; can go back until hunkUntil
+	hunkUntil    time.Time
 
 	desk       desk
 	insp       inspector
@@ -228,6 +230,10 @@ func (s *Store) loop(ctx context.Context) {
 		case <-tick.C:
 			if s.undoArchive != "" && !s.now().Before(s.undoUntil) {
 				s.undoArchive = ""
+				s.dirty = true
+			}
+			if s.undoHunk != nil && !s.now().Before(s.hunkUntil) {
+				s.undoHunk = nil
 				s.dirty = true
 			}
 			if s.dirty {

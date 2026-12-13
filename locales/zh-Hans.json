@@ -564,6 +564,7 @@
       }
     }
   },
+  "hunkUndone": "已撤销 {file} 的一处修改",
   "undoHunk": "撤销此块",
   "undone": "已撤销：{note}",
   "undoTurn": "撤销本轮",
@@ -918,6 +919,7 @@
   "upToDate": "已是最新",
   "reload": "重新载入此页面",
   "stopLoading": "停止载入此页面",
+  "newBrowserTab": "新建浏览器标签页",
   "newTab": "新建标签页",
   "closeTab": "关闭标签页",
   "agentBrowsing": "代理正在使用",

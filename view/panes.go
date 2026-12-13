@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -76,8 +77,11 @@ type BrowserPane struct {
 	Err     string `json:"err,omitempty"`
 }
 
-// BrowserTabRow is a tab; Title is its address without the scheme.
+// BrowserTabRow is a tab. ID stays while others come and go; Title is the
+// page's, or its address without the scheme; Site is the address's host.
 type BrowserTabRow struct {
+	ID    int    `json:"id"`
+	Site  string `json:"site,omitempty"`
 	URL   string `json:"url"`
 	Title string `json:"title"`
 }
@@ -415,18 +419,31 @@ func (s *Store) browserPane() *BrowserPane {
 	if set == nil {
 		return p
 	}
-	for _, u := range set.BrowserTabs {
-		p.Tabs = append(p.Tabs, BrowserTabRow{URL: u, Title: or(s.web.titles[u], tabTitle(u))})
+	s.web.sync(len(set.BrowserTabs))
+	for i, u := range set.BrowserTabs {
+		p.Tabs = append(p.Tabs, BrowserTabRow{ID: s.web.ids[i], URL: u, Title: or(s.web.titles[u], tabTitle(u)), Site: site(u)})
 	}
 	if n := len(p.Tabs); n > 0 {
 		p.Tab = min(max(set.BrowserTab, 0), n-1)
 		p.URL = p.Tabs[p.Tab].URL
 	}
 	if p.Native = s.web.pane != nil; p.Native {
-		st := s.web.state
-		p.Back, p.Forward, p.Loading, p.Err = st.Back, st.Forward, st.Loading, st.Err
+		if len(p.Tabs) > 0 {
+			if t := s.web.tabs[s.web.ids[p.Tab]]; t != nil {
+				p.Back, p.Forward, p.Loading, p.Err = t.state.Back, t.state.Forward, t.state.Loading, t.state.Err
+			}
+		}
 	}
 	return p
+}
+
+// site is what tells whose page an address is: "example.com".
+func site(u string) string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(p.Host, "www.")
 }
 
 func tabTitle(u string) string {
@@ -450,6 +467,10 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 	set.Quiet, set.Rules = slices.Clone(set.Quiet), slices.Clone(set.Rules)
 	tabs := slices.Clone(set.BrowserTabs)
 	cur := min(max(set.BrowserTab, 0), max(len(tabs)-1, 0))
+	w := &s.web
+	if w.sync(len(tabs)); s.c.Phase != client.Ready {
+		return nil, client.ErrNotReady
+	}
 	switch op {
 	case "go":
 		u, err := webAddress(address)
@@ -460,6 +481,10 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 			tabs, cur = []string{u}, 0
 		} else {
 			tabs[cur] = u
+		}
+		if w.sync(len(tabs)); w.pane != nil {
+			w.load(w.ids[cur], u)
+			w.pane.Load(w.ids[cur], u)
 		}
 	case "new":
 		u := "about:blank"
@@ -476,6 +501,8 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 			return nil, errNoRequest
 		}
 		tabs = slices.Delete(tabs, i, i+1)
+		w.close(w.ids[i])
+		w.ids = slices.Delete(w.ids, i, i+1)
 		if cur >= i && cur > 0 {
 			cur--
 		}
@@ -488,10 +515,7 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 		return nil, errNoRequest
 	}
 	set.BrowserTabs, set.BrowserTab = tabs, cur
-	shown := ""
-	if len(tabs) > 0 {
-		shown = tabs[cur]
-	}
-	s.loadWeb(shown, op == "go")
-	return s.c.SaveSettings(set)
+	cmds, err := s.c.SaveSettings(set)
+	s.showWeb()
+	return cmds, err
 }

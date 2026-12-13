@@ -410,6 +410,51 @@ func (s *Server) changesApply(ctx context.Context, q proto.ChangeQuery, redo boo
 // changesRevertHunk puts back the old lines of one hunk of what a turn did
 // to a file, as a further edit of the turn, which still reverts whole.
 func (s *Server) changesRevertHunk(ctx context.Context, q proto.HunkQuery) (proto.ChangeResult, error) {
+	return s.changesAmend(ctx, q.ChangeQuery, func(set *changeSet, chain []ogmaChange, reverted bool) (*string, error) {
+		if reverted || !connected(chain) {
+			return nil, errChangedSince
+		}
+		before, after, err := set.texts(ctx, chain)
+		if err != nil {
+			return nil, err
+		}
+		old := ""
+		if before != nil {
+			old = *before
+		}
+		next, ok := withoutHunk(old, *after, q)
+		if !ok {
+			return nil, proto.Errorf("bad_request", "the hunk is not within the turn's change")
+		}
+		if next == "" && before == nil {
+			return nil, nil // All of a new file: the file goes.
+		}
+		return &next, nil
+	})
+}
+
+// changesRedoHunk undoes the last changesRevertHunk of a file: that was the
+// turn's last edit of it, so the text it started from is the one wanted.
+func (s *Server) changesRedoHunk(ctx context.Context, q proto.ChangeQuery) (proto.ChangeResult, error) {
+	return s.changesAmend(ctx, q, func(set *changeSet, chain []ogmaChange, reverted bool) (*string, error) {
+		if reverted {
+			return nil, nil
+		}
+		last := chain[len(chain)-1:]
+		if len(chain) < 2 || !connected(chain) {
+			return nil, errChangedSince
+		}
+		before, _, err := set.texts(ctx, last)
+		if err == nil && before == nil {
+			err = errChangedSince
+		}
+		return before, err
+	})
+}
+
+// changesAmend has a file hold what text makes of a turn's edits of it, or
+// without any takes them all back, or puts them back when they were.
+func (s *Server) changesAmend(ctx context.Context, q proto.ChangeQuery, text func(set *changeSet, chain []ogmaChange, reverted bool) (*string, error)) (proto.ChangeResult, error) {
 	res := proto.ChangeResult{TurnSeq: q.TurnSeq, Path: q.Path}
 	if q.TurnSeq <= 0 || q.Path == "" {
 		return res, proto.Errorf("bad_request", "turnSeq and path are required")
@@ -430,30 +475,18 @@ func (s *Server) changesRevertHunk(ctx context.Context, q proto.HunkQuery) (prot
 	if len(chain) == 0 {
 		return res, proto.Errorf("not_found", "turn %d did not change %s", q.TurnSeq, q.Path)
 	}
-	if reverted || !connected(chain) {
+	next, err := text(set, chain, reverted)
+	if err == nil && next == nil {
+		return s.changesApply(ctx, q, reverted)
+	}
+	if err == nil {
+		err = set.restore(ctx, "amend", chain[len(chain)-1], next)
+	}
+	if errors.Is(err, errChangedSince) {
 		res.Conflicts = []string{q.Path}
 		return res, nil
 	}
-	before, after, err := set.texts(ctx, chain)
 	if err != nil {
-		return res, err
-	}
-	old := ""
-	if before != nil {
-		old = *before
-	}
-	next, ok := withoutHunk(old, *after, q)
-	if !ok {
-		return res, proto.Errorf("bad_request", "the hunk is not within the turn's change")
-	}
-	if next == "" && before == nil {
-		// All of a new file: the file goes.
-		return s.changesApply(ctx, q.ChangeQuery, false)
-	}
-	if err := set.restore(ctx, "amend", chain[len(chain)-1], &next); errors.Is(err, errChangedSince) {
-		res.Conflicts = []string{q.Path}
-		return res, nil
-	} else if err != nil {
 		return res, err
 	}
 	res.Paths = []string{q.Path}

@@ -61,6 +61,7 @@ func displayMenu() *mygo.MenuItem {
 		actionItem("palette-search", locales.Search(), "CmdOrCtrl+Shift+F"),
 		actionItem("effort", locales.SwitchEffort(), "CmdOrCtrl+Shift+L"),
 		actionItem("browser", locales.TabBrowser(), "CmdOrCtrl+Shift+B"),
+		actionItem("new-tab", locales.NewBrowserTab(), "CmdOrCtrl+T"),
 		mygo.Separator(),
 		actionItem("larger", locales.ZoomIn(), "CmdOrCtrl+="),
 		actionItem("smaller", locales.ZoomOut(), "CmdOrCtrl+-"),

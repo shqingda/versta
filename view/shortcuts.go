@@ -38,6 +38,7 @@ func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
 			{locales.Search(), "⇧⌘F"},
 			{locales.SwitchEffort(), "⇧⌘L"},
 			{locales.TabBrowser(), "⇧⌘B"},
+			{locales.NewBrowserTab(), "⌘T"},
 			{locales.ToggleSidebar(), "⌘B"},
 			{locales.ToggleInspector(), "⌥⌘I"},
 			{locales.Settings(), "⌘,"},
@@ -122,9 +123,12 @@ func (s *Store) saveBrowsing(dir *string, clear bool) ([]proto.Command, error) {
 	if clear {
 		set.BrowserTabs, set.BrowserTab = nil, 0
 		s.web.titles = nil
-		s.loadWeb("", false)
 	}
-	return s.c.SaveSettings(set)
+	cmds, err := s.c.SaveSettings(set)
+	if clear && err == nil {
+		s.showWeb()
+	}
+	return cmds, err
 }
 
 // tildePath is path with the home folder as ~.

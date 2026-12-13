@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/shqingda/versta/client"
@@ -40,40 +41,60 @@ func TestWebAddress(t *testing.T) {
 
 type fakePane struct{ did []string }
 
-func (p *fakePane) Load(a string, fresh bool) {
-	p.did = append(p.did, fmt.Sprint("load ", a, " ", fresh))
-}
-func (p *fakePane) Step(how string)          { p.did = append(p.did, how) }
-func (p *fakePane) Place(_, _, w, _ float64) { p.did = append(p.did, fmt.Sprint("place ", w)) }
+func (p *fakePane) say(a ...any)             { p.did = append(p.did, strings.TrimSpace(fmt.Sprintln(a...))) }
+func (p *fakePane) Show(tab int, a string)   { p.say("show", tab, a) }
+func (p *fakePane) Load(tab int, a string)   { p.say("load", tab, a) }
+func (p *fakePane) Close(tab int)            { p.say("close", tab) }
+func (p *fakePane) Step(how string)          { p.say(how) }
+func (p *fakePane) Place(_, _, w, _ float64) { p.say("place", w) }
 
 func TestWebPane(t *testing.T) {
 	s := NewStore(t.TempDir(), nil, nil)
 	p := &fakePane{}
 	s.UseWebPane(p)
 	s.c.Phase = client.Ready
-	set := proto.Settings{BrowserTabs: []string{"https://a.test/", "https://b.test/"}}
-	s.c.Settings = &set
-	s.loadWeb(s.browserPane().URL, false)
-	s.loadWeb(s.browserPane().URL, false) // shown already
-	// A link leads on: the tab follows without loading again.
-	if _, err := s.webChanged(WebState{Asked: "https://a.test/", URL: "https://a.test/next", Title: "Next", Back: true}); err != nil {
-		t.Fatal(err)
+	s.c.Settings = &proto.Settings{BrowserTabs: []string{"https://a.test/", "https://b.test/"}}
+	browse := func(op string, i int, address string) {
+		t.Helper()
+		if _, err := s.browse(op, i, address); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if v := s.browserPane(); !v.Native || !v.Back || s.web.url != "https://a.test/next" || s.web.titles["https://a.test/next"] != "Next" {
+	told := func(st WebState) *BrowserPane {
+		t.Helper()
+		if _, err := s.webChanged(st); err != nil {
+			t.Fatal(err)
+		}
+		return s.browserPane()
+	}
+	s.showWeb()
+	s.showWeb() // shown already
+	// A link leads on: the tab follows without loading again.
+	if v := told(WebState{Tab: 1, Asked: "https://a.test/", URL: "https://a.test/next", Title: "Next", Back: true}); !v.Native || !v.Back || v.URL != "https://a.test/next" || v.Tabs[0].Title != "Next" || v.Tabs[0].Site != "a.test" {
 		t.Fatalf("%+v", v)
 	}
 	// One that does not come leaves the tab its address.
-	if cmds, err := s.webChanged(WebState{Asked: "https://a.test/", URL: "https://a.test/", Err: "no"}); err != nil || cmds != nil || s.browserPane().Err != "no" {
-		t.Fatal(cmds, err)
+	if v := told(WebState{Tab: 1, Asked: "https://a.test/", URL: "https://a.test/", Err: "no"}); v.Err != "no" || v.URL != "https://a.test/next" {
+		t.Fatalf("%+v", v)
 	}
-	if _, err := s.browse("select", 1, ""); err != nil {
-		t.Fatal(err)
+	// The tabs keep their pages: only one not seen before loads, and what
+	// the one behind says is its own.
+	browse("select", 1, "")
+	if v := told(WebState{Tab: 1, Asked: "https://a.test/", URL: "https://a.test/late", Back: true}); v.URL != "https://b.test/" || v.Back || v.Tabs[0].URL != "https://a.test/late" {
+		t.Fatalf("%+v", v)
 	}
-	// What the page before still says is not the new tab's.
-	if _, err := s.webChanged(WebState{Asked: "https://a.test/", URL: "https://a.test/late"}); err != nil || s.web.url != "https://b.test/" {
-		t.Fatal(s.web.url, err)
+	browse("select", 0, "")
+	browse("new", 0, "")
+	browse("go", 0, "c.test")
+	browse("close", 0, "")
+	// What a page before the last one asked for says is late.
+	if v := told(WebState{Tab: 3, Asked: "https://old.test/", URL: "https://old.test/"}); v.URL != "http://c.test" {
+		t.Fatalf("%+v", v)
 	}
-	if want := []string{"load https://a.test/ true", "load https://b.test/ true"}; !reflect.DeepEqual(p.did, want) {
+	if want := []string{"show 1 https://a.test/", "show 2 https://b.test/", "show 1", "show 3", "load 3 http://c.test", "close 1"}; !reflect.DeepEqual(p.did, want) {
 		t.Errorf("%q, want %q", p.did, want)
+	}
+	if _, err := s.shortcut("close"); err != nil || len(s.c.Settings.BrowserTabs) != 2 {
+		t.Error("⌘W outside the browser closed one of its tabs")
 	}
 }

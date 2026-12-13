@@ -1,5 +1,5 @@
 import { composing } from "../keys";
-import { Field, IconButton, Menu, MenuItem, Popover } from "./UI";
+import { Field, IconButton, Menu, MenuItem, Popover, UndoNote } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronUp, ExternalLink, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
@@ -168,10 +168,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <MenuItem onClick={() => act(Versta.removeProject(menu.cwd))}>{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
-    {app?.undoArchive && <div className="pop lg archive-undo" role="status">
-      <span className="ell">{app.undoLabel}</span>
-      <button className="popup" onClick={() => act(Versta.archive(app.undoArchive!, false))}>{t.undo()}</button>
-    </div>}
+    {app?.undoArchive && <UndoNote label={app.undoLabel ?? ""} action={t.undo()} onClick={() => act(Versta.archive(app.undoArchive!, false))} />}
     </>
   );
 }

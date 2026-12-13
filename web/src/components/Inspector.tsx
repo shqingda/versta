@@ -1,7 +1,7 @@
 import { BrowserTab } from "./BrowserTab";
 import { FileView } from "./FileView";
 import { PanelContent, useControl } from "../hooks";
-import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
+import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet, UndoNote } from "./UI";
 import { PanelRight } from "./Icons";
 import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
 import { Code } from "./Code";
@@ -142,6 +142,7 @@ function Changes() {
           <File key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} />
         ))}
       </div>
+      {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
       {!!insp.remarks?.length && (
         <div className="pfoot">
           {insp.remarks.map(r => (
@@ -194,7 +195,7 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
       <Discard open={confirm} path={file.abs} onClose={() => setConfirm(false)} />
       <div className="fh">
         {scope === "uncommitted" && (
-          file.staged ? <span className="l3">{t.stagedKept()}</span> :
+          file.staged ? <span className="l2">{t.stagedKept()}</span> :
           <input type="checkbox" aria-label={t.commit() + " " + file.path} checked={!file.excluded && !file.skipped?.length}
             ref={el => { if (el) el.indeterminate = !!file.skipped?.length; }}
             onChange={(e) => act(Versta.selectCommitFile(file.abs, e.currentTarget.checked))} />
@@ -376,7 +377,7 @@ function Footer() {
             setOwn(true);
           }}
         />
-        {drafted && <span className="l3">{t.messageDrafted()}</span>}
+        {drafted && <span className="l2">{t.messageDrafted()}</span>}
       </label>
       <div className="btns">
         <Button small disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>

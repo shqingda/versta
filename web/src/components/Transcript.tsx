@@ -472,5 +472,5 @@ function Seconds({ since }: { since: number }) {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  return <span className="r tnum l3">{t.stepSeconds(Math.max(0, Math.floor((now - since) / 1000)))}</span>;
+  return <span className="r tnum l2">{t.stepSeconds(Math.max(0, Math.floor((now - since) / 1000)))}</span>;
 }

@@ -54,6 +54,8 @@ type InspectorView struct {
 	Pushing    bool `json:"pushing,omitempty"`
 	// CanRevert is there being changes of turns to take back.
 	CanRevert bool `json:"canRevert,omitempty"`
+	// HunkUndone is the file a hunk was just taken out of, to put it back.
+	HunkUndone string `json:"hunkUndone,omitempty"`
 	// Message is a commit message drafted from the changes; CanDiscard is
 	// there being uncommitted files to take back.
 	Message    string `json:"message,omitempty"`
@@ -216,6 +218,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 				files = append(files, cf)
 			}
 		}
+	}
+	if q := s.undoHunk; q != nil && q.SessionID == c.Current.ID && !c.Busy {
+		v.HunkUndone = filepath.Base(q.Path)
 	}
 	for _, f := range files {
 		if !f.Reverted {

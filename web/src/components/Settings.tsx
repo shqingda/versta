@@ -90,26 +90,13 @@ export function Settings() {
         ))}
         <span className="grow" />
         {set?.version && (
-          <div style={{ fontSize: 11, color: "var(--label3)", padding: "0 8px 14px" }}>
+          <div style={{ fontSize: 11, color: "var(--label2)", padding: "0 8px 14px" }}>
             Versta {set.version}
             {set.updateNote ? ` · ${set.updateNote}` : ""}
           </div>
         )}
       </aside>
       <section className="main">
-        <div className="tb">
-          <ToolGroup>
-            <ToolButton title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
-              <ChevronLeft />
-            </ToolButton>
-            <ToolButton title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
-              <ChevronRight />
-            </ToolButton>
-          </ToolGroup>
-          <div className="tt">
-            <b>{current.name()}</b>
-          </div>
-        </div>
         <div className="page">
           {set ? (
             <div className="pcol" key={pane}>
@@ -130,6 +117,20 @@ export function Settings() {
               <FormBones rows={2} />
             </div>
           )}
+        </div>
+        <div className="edge" />
+        <div className="tb">
+          <ToolGroup>
+            <ToolButton title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
+              <ChevronLeft />
+            </ToolButton>
+            <ToolButton title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
+              <ChevronRight />
+            </ToolButton>
+          </ToolGroup>
+          <div className="tt">
+            <b>{current.name()}</b>
+          </div>
         </div>
       </section>
     </div>
@@ -612,7 +613,7 @@ function Ext({ s }: { s: SettingsView }) {
   const add = adds[tab];
   const scoped = (name: string, scope: string) => (
     <>
-      {name} <span className="l3" style={{ fontSize: 12 }}>{scope}</span>
+      {name} <span className="l2" style={{ fontSize: 12 }}>{scope}</span>
     </>
   );
   return (

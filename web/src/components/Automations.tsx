@@ -26,19 +26,6 @@ export function Automations() {
   const list = rows ? rows.order.map((id) => rows.byId[id]!).filter(Boolean) : [];
   return (
     <>
-      <div className="tb">
-        <div className="tt">
-          <b>{t.automations()}</b>
-          <span>{page.subtitle}</span>
-        </div>
-        <div className="tb-end">
-          <ToolGroup>
-            <ToolButton title={t.newAutomation()} onClick={() => edit("")}>
-              <Plus />
-            </ToolButton>
-          </ToolGroup>
-        </div>
-      </div>
       <div className="page">
         <div className="pcol">
           {page.loading ? (
@@ -59,6 +46,20 @@ export function Automations() {
             </div>
           )}
           <div className="gfoot">{page.foot}</div>
+        </div>
+      </div>
+      <div className="edge" />
+      <div className="tb">
+        <div className="tt">
+          <b>{t.automations()}</b>
+          <span>{page.subtitle}</span>
+        </div>
+        <div className="tb-end">
+          <ToolGroup>
+            <ToolButton title={t.newAutomation()} onClick={() => edit("")}>
+              <Plus />
+            </ToolButton>
+          </ToolGroup>
         </div>
       </div>
       <TaskSheet form={form} onClose={() => setForm(null)} />

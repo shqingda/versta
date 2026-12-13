@@ -126,6 +126,12 @@ func TestChangesOfOneTurn(t *testing.T) {
 	if h.countEvents(sid, proto.EventChangesPatched) != 1 {
 		t.Error("the log has no word of the hunk")
 	}
+	// It comes back, and goes again.
+	hunk := proto.ChangeQuery{SessionID: sid, TurnSeq: fourth, Path: at}
+	h.call(proto.MethodChangesRedoHunk, hunk, &res)
+	holds(t, b, "1\ntwo\n3\n")
+	h.call(proto.MethodChangesRevertHunk, proto.HunkQuery{ChangeQuery: hunk, OldStart: 2, OldLen: 1, NewStart: 2, NewLen: 1}, &res)
+	holds(t, b, "1\n2\n3\n")
 
 	// Compacting keeps what earlier turns did in reach.
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Compact: true}, nil)
