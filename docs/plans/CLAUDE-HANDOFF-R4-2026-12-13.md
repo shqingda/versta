@@ -4,7 +4,7 @@ Claude Opus 5.5 · 2026-12-13 · 停在 R5 之前
 
 ## 进度
 
-R3.1 已结束，`@versta/ui` 保持自研，见 [复评](CLAUDE-R3.1-BASE-UI-REVIEW.md)。R4 已完成，全部只在本地，没有推送。Ogma 和 acp-go 没有改动。
+R3.1 已结束，`@versta/ui` 保持自研，见 [复评](CLAUDE-R3.1-BASE-UI-REVIEW.md)。R4 已完成，用户验收后已推送，CI 通过。Ogma 和 acp-go 没有改动。
 
 | 提交 | 内容 |
 |---|---|
@@ -42,13 +42,11 @@ R3.1 已结束，`@versta/ui` 保持自研，见 [复评](CLAUDE-R3.1-BASE-UI-RE
 
 ## 没有验证
 
-- 真实 WebView、真实输入法、VoiceOver。弹窗和 R4 都需要用户运行 `scripts/demo.sh` 验收。
+- 真实 WebView、真实输入法、VoiceOver。用户已确认验收通过，没有逐项记录。
 - 真实账号，以及真实的 Codex 和外部 ACP。
 
-## 待办
+## 后续
 
-1. 用户验收。
-2. 推送前要先问用户。
-3. R5 需要用户同意再开始。
+R5 见 [R5 交接](CLAUDE-HANDOFF-R5-2026-12-14.md)。
 
 不要动 `design/` 下的 5 个 HTML，也不要动其他 Agent 的计划文档，它们都还没提交。
