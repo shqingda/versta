@@ -14,10 +14,16 @@ const shifted: Record<string, string> = {
   KeyP: "palette", KeyU: "unread", KeyA: "archive", KeyG: "find-previous", Equal: "larger",
 };
 
+// Elsewhere ⇧⇥ goes back to the control before, as ⇥ goes to the next.
+function inComposer() {
+  const el = document.activeElement;
+  return !el || el === document.body || !!el.closest(".composer textarea");
+}
+
 export function shortcutFor(e: KeyboardEvent) {
   if (e.defaultPrevented || composing(e)) return;
   if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return "terminal";
-  if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && !document.activeElement?.closest(".ttab")) return "permissions";
+  if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && inComposer()) return "permissions";
   if (!e.metaKey || e.ctrlKey) return;
   if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyC" ? "copy" : undefined;
   if (e.shiftKey) return shifted[e.code];

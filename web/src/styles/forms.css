@@ -90,6 +90,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .tog:disabled { opacity: .45; }
 .row.search { cursor: text; height: 30px; border-radius: 15px; margin: 4px 0 10px; padding: 0 10px; gap: 6px; background: light-dark(rgba(255,255,255,.45), rgba(255,255,255,.08)); box-shadow: inset 0 0 0 .5px light-dark(rgba(0,0,0,.05), rgba(255,255,255,.08)); }
 .row.search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--label); }
+.row.search:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
 .row.search input::placeholder { color: var(--label2); }
 
 /* Adding an account: providers as a list, then a provider's ways in. */

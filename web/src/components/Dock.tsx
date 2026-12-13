@@ -1,4 +1,5 @@
 import { useControl } from "../hooks";
+import { Choices } from "./Controls";
 import { Button, IconButton, Menu, MenuItem, Popover } from "./UI";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Check, ChevronDown, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
@@ -564,7 +565,7 @@ function Pickers({ tall }: { tall: boolean }) {
             <hr />
             <div className="ph2">{t.reasoningEffort()}</div>
             <div style={{ padding: "2px 6px 6px" }}>
-              <span className="seg plain" role="radiogroup" style={{ width: "100%", display: "flex" }}>
+              <Choices className="seg plain" aria-label={t.reasoningEffort()} style={{ width: "100%", display: "flex" }}>
                 {compactEfforts.map((e) => (
                   <button
                     key={e.id}
@@ -578,7 +579,7 @@ function Pickers({ tall }: { tall: boolean }) {
                     {e.name}
                   </button>
                 ))}
-              </span>
+              </Choices>
             </div>
           </>
         ) : undefined

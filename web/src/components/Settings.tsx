@@ -10,7 +10,7 @@ import { useCan, useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { usePresence } from "../motion";
 import { Bone, FormBones } from "./Bones";
-import { Row, Segmented, Select, Toggle } from "./Controls";
+import { Choices, Row, Segmented, Select, Toggle } from "./Controls";
 
 type Pane = "engines" | "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
 
@@ -395,7 +395,7 @@ function Look({ s }: { s: SettingsView }) {
   return (
     <>
       <Group>
-        <div className="thumbs" role="radiogroup" aria-label={t.appearance()}>
+        <Choices className="thumbs" aria-label={t.appearance()}>
           {themes.map((th) => (
             <button key={th.id} className="th" role="radio" aria-checked={s.theme === th.id} onClick={() => save({ theme: th.id })}>
               <div className="pv">
@@ -406,7 +406,7 @@ function Look({ s }: { s: SettingsView }) {
               {th.name}
             </button>
           ))}
-        </div>
+        </Choices>
         <Row title={t.sidebarStyle()}>
           <Segmented
             value={s.sidebar ?? ""}
@@ -430,7 +430,7 @@ function Look({ s }: { s: SettingsView }) {
       </Group>
       <Group head={t.colorsHead()}>
         <Row title={t.accentColor()}>
-          <div className="accents" role="radiogroup" aria-label={t.accentColor()}>
+          <Choices className="accents" aria-label={t.accentColor()}>
             {s.accents.map((a) => (
               <button
                 key={a}
@@ -442,7 +442,7 @@ function Look({ s }: { s: SettingsView }) {
                 onClick={() => save({ accent: a })}
               />
             ))}
-          </div>
+          </Choices>
         </Row>
       </Group>
       <Group>
@@ -564,7 +564,7 @@ function Perms({ s }: { s: SettingsView }) {
   return (
     <>
       <Group head={t.newSessionPermissions()} foot={t.modeFoot()}>
-        <div role="radiogroup" aria-label={t.newSessionPermissions()}>
+        <Choices aria-label={t.newSessionPermissions()}>
           {modes.map((m) => (
             <button key={m.id} className="fr" style={{ width: "100%", textAlign: "left" }} role="radio" aria-checked={s.mode === m.id} onClick={() => save({ mode: m.id })}>
               <span className="radio" aria-checked={s.mode === m.id} />
@@ -574,7 +574,7 @@ function Perms({ s }: { s: SettingsView }) {
               </div>
             </button>
           ))}
-        </div>
+        </Choices>
       </Group>
       <Group head={t.alwaysAllowed()} foot={t.alwaysAllowedFoot()}>
         {s.rules.length === 0 ? (
@@ -619,13 +619,13 @@ function Ext({ s }: { s: SettingsView }) {
     <>
       <ExtSheet form={form} s={s} onClose={() => setForm(null)} />
       <div className="exttabs">
-        <span className="seg lg" role="tablist">
+        <Choices className="seg lg" role="tablist">
           {tabs.map((x) => (
             <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? "on" : ""} onClick={() => setTab(x.id)}>
               {x.name}
             </button>
           ))}
-        </span>
+        </Choices>
         {add && (
           <ToolGroup>
             <ToolButton title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>

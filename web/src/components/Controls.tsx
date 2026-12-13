@@ -1,4 +1,30 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+
+/**
+ * Choices holds radios or tabs: Tab stops at the chosen one, and the arrow
+ * keys choose the next, as in the system's own groups.
+ */
+export function Choices({ role = "radiogroup", ...props }: ComponentProps<"div">) {
+  const root = useRef<HTMLDivElement>(null);
+  const items = () => [...root.current!.querySelectorAll<HTMLButtonElement>("[role=radio], [role=tab]")];
+  const chosen = (el: Element) => el.getAttribute("aria-checked") === "true" || el.getAttribute("aria-selected") === "true";
+  useLayoutEffect(() => {
+    const all = items();
+    const stop = all.find(chosen) ?? all[0];
+    for (const el of all) el.tabIndex = el === stop ? 0 : -1;
+  });
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    const all = items().filter((el) => !el.disabled);
+    const i = all.indexOf(e.target as HTMLButtonElement);
+    if (!step || i < 0 || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    const next = all[(i + step + all.length) % all.length]!;
+    next.focus();
+    next.click();
+  };
+  return <div ref={root} role={role} onKeyDown={onKeyDown} {...props} />;
+}
 
 /** Toggle is a switch: a button with role="switch". */
 export function Toggle({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
@@ -21,7 +47,7 @@ export function Select({ value, options, onChange, label }: { value: string; opt
 /** Row is a line of a grouped form: what it is, what it does, its control. */
 export function Row({ title, sub, warn, children }: { title: ReactNode; sub?: ReactNode; warn?: boolean; children?: ReactNode }) {
   return (
-    <div className="fr">
+    <div className="fr" role="group" aria-label={typeof title === "string" ? title : undefined}>
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="t">{title}</div>
         {sub && <div className={`s ${warn ? "warnline" : ""}`}>{sub}</div>}
@@ -34,12 +60,12 @@ export function Row({ title, sub, warn, children }: { title: ReactNode; sub?: Re
 /** Segmented is a small segmented control. */
 export function Segmented({ value, options, onChange }: { value: string; options: { id: string; name: string }[]; onChange: (v: string) => void }) {
   return (
-    <span className="seg plain" role="radiogroup">
+    <Choices className="seg plain">
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} onClick={() => onChange(o.id)}>
           {o.name}
         </button>
       ))}
-    </span>
+    </Choices>
   );
 }

@@ -181,7 +181,7 @@ function HunkBar({ header }: { header: string }) {
 
 function NumberButton({ side, line }: { side: string; line?: number }) {
   const review = useContext(Review);
-  return <button className="n" title={t.addRemark()} onClick={() => line && review?.comment(side, line)}>{line || ""}</button>;
+  return <button className="n" disabled={!line} title={t.addRemark()} aria-label={line ? t.addRemark() + " " + line : undefined} onClick={() => line && review?.comment(side, line)}>{line || ""}</button>;
 }
 
 function File({ file, split, scope, collapsed }: { collapsed: boolean; file: ChangedFile; split: boolean; scope: string }) {
@@ -198,7 +198,7 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
             ref={el => { if (el) el.indeterminate = !!file.skipped?.length; }}
             onChange={(e) => act(Versta.selectCommitFile(file.abs, e.currentTarget.checked))} />
         )}
-        <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} aria-label={file.path} onClick={() => setOpen(!open)} aria-expanded={open}>
           <ChevronDown />
         </button>
         <button className="mono grow ell" title={file.abs} onClick={() => act(Versta.openFileInEditor(file.path))}>
@@ -368,6 +368,7 @@ function Footer() {
         <textarea
           ref={messageBox}
           placeholder={t.commitMessage()}
+          aria-label={t.commitMessage()}
           value={message}
           onChange={(e) => {
             setMessage(e.target.value);
@@ -391,7 +392,7 @@ function Footer() {
           <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit("")}>
             {insp.committing ? <span className="spin" /> : t.commit()}
           </button>
-          <button disabled={!insp.canCommit || insp.committing} onClick={() => setMore(!more)} aria-expanded={more}>
+          <button disabled={!insp.canCommit || insp.committing} title={t.moreOptions()} aria-label={t.moreOptions()} aria-haspopup="menu" onClick={() => setMore(!more)} aria-expanded={more}>
             <ChevronDown />
           </button>
         </span>
