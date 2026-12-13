@@ -11,7 +11,7 @@ import { useView } from "./hooks";
 import { act } from "./actions";
 import { composing } from "./keys";
 import { Sidebar } from "./components/Sidebar";
-import { Dock } from "./components/Dock";
+import { Dock } from "./components/dock/Dock";
 import { SessionMenu } from "./components/SessionMenu";
 import { shortcutFor, dispatchShortcut } from "./shortcuts";
 import { Find } from "./components/Find";
@@ -20,8 +20,8 @@ import { Bone, TranscriptBones } from "./components/Bones";
 
 const Rewind = part(() => import("./components/Rewind").then((m) => m.Rewind));
 const AddAccount = part(() => import("./components/AddAccount").then((m) => m.AddAccount));
-const Transcript = part(() => import("./components/Transcript").then((m) => m.Transcript), TranscriptBones);
-const Inspector = part(() => import("./components/Inspector").then((m) => m.Inspector));
+const Transcript = part(() => import("./components/transcript/Transcript").then((m) => m.Transcript), TranscriptBones);
+const Inspector = part(() => import("./components/inspector/Inspector").then((m) => m.Inspector));
 const Automations = part(() => import("./components/Automations").then((m) => m.Automations));
 const Palette = part(() => import("./components/Palette").then((m) => m.Palette));
 

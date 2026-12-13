@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/Transcript";
+import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/transcript/window";
 import { mentionQuery } from "./components/MentionMenu";
 import { slashQuery } from "./components/SlashMenu";
 

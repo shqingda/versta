@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+import { useView } from "../../hooks";
+import { messages as t } from "../../locales";
+import { type ToolCall, Versta } from "../../mygo";
+import { Diff } from "../Code";
+import { CopyButton } from "../UI";
+
+export function ToolEntry({ tool }: { tool: ToolCall }) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const live = tool.status === "in_progress" || tool.status === "pending";
+  const session = useView(s => s.current?.id);
+  const body = tool.content ?? [];
+  const tone = tool.resultTone === "ok" ? "ok" : tool.resultTone === "bad" ? "bad" : "";
+  const toggle = () => {
+    if (!body.length) return;
+    if (!mounted) setMounted(true);
+    setOpen((v) => !v);
+  };
+  return (
+    <div className="m-in">
+      <div className="tool-line">
+      <button className={`lrow ${live ? "live" : ""}`} onClick={toggle} aria-expanded={body.length ? open : undefined}>
+        {live && <span className="spin" />}
+        <span className="v">{tool.title}</span>
+        {tool.target && <span className="o ell">{tool.target}</span>}
+        {live && tool.since ? <Seconds since={tool.since} /> : null}
+        {/* 转圈结束后原位换成结果。 */}
+        {!live && (
+          <span key={tool.status} className={`r m-swap ${tone}`}>
+            {result(tool)}
+          </span>
+        )}
+      </button>
+      {tool.command && <CopyButton title={t.copyCommand()} text={tool.command} />}
+      {tool.path && <CopyButton title={t.copyPath()} text={tool.path} />}
+      </div>
+      {live && tool.steps && tool.steps.length > 0 && <div className="steps">{tool.steps[tool.steps.length - 1]}</div>}
+      {body.length > 0 && (
+        <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
+          <div>
+            {mounted &&
+              body.map((c, i) =>
+                c.type === "diff" && c.diff ? (
+                  <Diff key={i} diff={c.diff} />
+                ) : (
+                  <div key={i} className="out">
+                    <CopyButton title={t.copyOutput()} text={tool.outputKey != null && session
+                      ? () => Versta.toolOutput(session, tool.outputKey!) : c.text ?? ""} />
+                    <pre>{c.text}</pre>
+                  </div>
+                ),
+              )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function result(tool: ToolCall) {
+  const diff = tool.content?.find((c) => c.diff)?.diff;
+  if (diff) {
+    return (
+      <>
+        <span className="add">+{diff.added}</span> <span className="del">−{diff.removed}</span>
+      </>
+    );
+  }
+  return tool.result ?? "";
+}
+
+/** Seconds counts how long a running step has taken: " · 12 秒". */
+function Seconds({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="r tnum l2">{t.stepSeconds(Math.max(0, Math.floor((now - since) / 1000)))}</span>;
+}

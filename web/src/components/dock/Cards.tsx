@@ -1,0 +1,93 @@
+import { ArrowUp, ChevronDown, ListChecks, X } from "lucide-react";
+import { useState } from "react";
+import { act } from "../../actions";
+import { useView } from "../../hooks";
+import { messages as t } from "../../locales";
+import { usePresence } from "../../motion";
+import { type TaskView, Versta } from "../../mygo";
+import { part } from "../../part";
+import { Button, IconButton } from "../UI";
+
+// 回复会带上 Markdown 解析，启动时用不到，等用到再加载。
+const Reply = part(() => import("../Reply").then((m) => m.Reply));
+
+/** 顺便问一句（/btw）的问题和回答，关掉就没了，不进会话记录。 */
+export function SideCard() {
+  const side = useView((s) => s.composer?.side);
+  const card = usePresence(side);
+  if (!card.shown) return null;
+  const { question, answer, err } = card.shown;
+  return (
+    <div className="ask side lg m-card" ref={card.ref} hidden={card.hidden} role="region" aria-label={t.sideAsk()}>
+      <div className="q">
+        <span className="ell">{question}</span>
+        <span className="l2">{t.sideAskBadge()}</span>
+        <span className="grow" />
+        <IconButton title={t.close()} onClick={() => act(Versta.dismissSide())}>
+          <X />
+        </IconButton>
+      </div>
+      <div className="said" aria-live="polite">
+        {err ? <p className="bad">{err}</p> : answer ? <Reply text={answer} streaming={false} /> : <p className="l2">{t.sideThinking()}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** 计划的步骤、检查结果和批准按钮。等待批准时默认展开。 */
+export function TaskCard({ task }: { task: TaskView }) {
+  const [open, setOpen] = useState(task.action === "approve");
+  const run = (action: string) => act(Versta.actOnPlan(task.id, action));
+  return (
+    <section className="ask side lg task-card" aria-label={t.plan()}>
+      <button className="q" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ListChecks />
+        <span className="ell grow" title={task.title}>{task.title}</span>
+        <span className="l2">{task.status}</span>
+        <ChevronDown className="l2" />
+      </button>
+      {open && <>
+        <div className="said">
+          {task.rows.map((r, i) => (
+            <div className="task-row" key={i}>
+              <div className="task-step">
+                <span className="grow">{r.text}</span>
+                <span className={"l2 " + r.state}>{r.status}</span>
+              </div>
+              {r.note && <p className="l2">{r.note}</p>}
+              {r.evidence?.map((line, j) => <p className="l2" key={j}>{line}</p>)}
+            </div>
+          ))}
+          <div className="task-checks">{task.checks}</div>
+          {task.note && <p className="l2">{task.note}</p>}
+        </div>
+        {task.action && <div className="foot">
+          <span className="grow">{task.action !== "approve" && t.taskVerify()}</span>
+          <Button primary={task.action === "approve"} disabled={task.pending} onClick={() => run(task.action!)}>{task.label}</Button>
+          {task.accept && <Button primary disabled={task.pending} onClick={() => run("accept")}>{t.taskAccept()}</Button>}
+        </div>}
+      </>}
+    </section>
+  );
+}
+
+/** 排队等待发送的提问。 */
+export function Queue() {
+  const queued = useView((s) => s.composer?.queued);
+  if (!queued?.length) return null;
+  return (
+    <div className="queue">
+      {queued.map((q) => (
+        <div key={q.id} className="qi m-in">
+          <span className="grow ell">{q.text}</span>
+          <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
+            <ArrowUp />
+          </IconButton>
+          <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
+            <X />
+          </IconButton>
+        </div>
+      ))}
+    </div>
+  );
+}
