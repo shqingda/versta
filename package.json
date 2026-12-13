@@ -2,7 +2,9 @@
   "name": "versta",
   "private": true,
   "type": "module",
+  "workspaces": ["packages/ui"],
   "scripts": {
+    "dev:ui": "vite packages/ui --port 5174",
     "dev": "go tool mygo dev",
     "build": "go tool mygo build",
     "generate": "go tool mygo generate",
@@ -12,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@versta/ui": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",

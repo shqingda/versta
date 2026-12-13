@@ -1,0 +1,14 @@
+{
+  "name": "@versta/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/*.css": "./styles/*.css"
+  },
+  "peerDependencies": {
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

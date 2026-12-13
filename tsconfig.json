@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["web/src", "vite.config.ts", "mygo.config.ts"]
+  "include": ["web/src", "packages/ui/src", "vite.config.ts", "mygo.config.ts"]
 }

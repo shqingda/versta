@@ -11,5 +11,5 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ["**/.mygo/**", "**/build/**"] },
   },
-  test: { include: ["src/**/*.test.ts"] },
+  test: { include: ["src/**/*.test.{ts,tsx}", "../packages/ui/src/**/*.test.{ts,tsx}"] },
 });
