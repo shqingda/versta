@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 	"sync"
@@ -55,6 +56,7 @@ type Server struct {
 	queueOrder uint64
 	instance   string
 	instOnce   sync.Once
+	recovered  sync.Once // 见 endInterruptedTurns
 
 	process
 
@@ -193,6 +195,12 @@ func (s *Server) Capabilities() []proto.Capability {
 // Serve implements view.Kernel: reads proto.Command JSON lines from r and
 // writes proto.Frame JSON lines to w until r ends or ctx is cancelled.
 func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
+	// 要赶在客户端读会话之前补完。失败不妨碍使用，只留下提示。
+	s.recovered.Do(func() {
+		if err := s.endInterruptedTurns(ctx); err != nil && s.opts.Stderr != nil {
+			fmt.Fprintf(s.opts.Stderr, "versta: end interrupted turns: %v\n", err)
+		}
+	})
 	out := &frameWriter{enc: json.NewEncoder(w)}
 	out.send(proto.Frame{
 		Type:         proto.FrameReady,
