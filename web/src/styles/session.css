@@ -117,6 +117,10 @@
 /* Dock: the answer card, the composer and the pickers under it. Same place on every page. */
 .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 40px 12px; z-index: 3; }
 .dcol { max-width: var(--size-transcript); margin: 0 auto; position: relative; }
+/* The transcript scrolls behind the dock: hide it under the pickers (34px and
+   the dock's 12px) and beside the composer's lower corners. Only as wide as
+   the text, so the scrollbar stays visible. */
+.dcol::before { content: ""; position: absolute; z-index: -1; inset: auto -12px -12px; height: calc(46px + var(--radius-composer)); background: var(--bg); }
 .composer { border-radius: var(--radius-composer); padding: 8px 8px 8px 10px; display: flex; align-items: flex-end; gap: 6px; }
 .composer.lg {
   background: light-dark(color-mix(in srgb, var(--bg) 62%, transparent), rgba(50,50,54,.6));
