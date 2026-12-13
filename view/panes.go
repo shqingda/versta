@@ -2,7 +2,6 @@ package view
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"net/url"
 	"os"
@@ -68,6 +67,13 @@ type BrowserPane struct {
 	Tabs []BrowserTabRow `json:"tabs"`
 	Tab  int             `json:"tab"`
 	URL  string          `json:"url"`
+	// Native is the app showing the page over the panel, which then can go
+	// Back and Forward; Err is why it shows none.
+	Native  bool   `json:"native,omitempty"`
+	Back    bool   `json:"back,omitempty"`
+	Forward bool   `json:"forward,omitempty"`
+	Loading bool   `json:"loading,omitempty"`
+	Err     string `json:"err,omitempty"`
 }
 
 // BrowserTabRow is a tab; Title is its address without the scheme.
@@ -410,11 +416,15 @@ func (s *Store) browserPane() *BrowserPane {
 		return p
 	}
 	for _, u := range set.BrowserTabs {
-		p.Tabs = append(p.Tabs, BrowserTabRow{URL: u, Title: tabTitle(u)})
+		p.Tabs = append(p.Tabs, BrowserTabRow{URL: u, Title: or(s.web.titles[u], tabTitle(u))})
 	}
 	if n := len(p.Tabs); n > 0 {
 		p.Tab = min(max(set.BrowserTab, 0), n-1)
 		p.URL = p.Tabs[p.Tab].URL
+	}
+	if p.Native = s.web.pane != nil; p.Native {
+		st := s.web.state
+		p.Back, p.Forward, p.Loading, p.Err = st.Back, st.Forward, st.Loading, st.Err
 	}
 	return p
 }
@@ -427,35 +437,6 @@ func tabTitle(u string) string {
 		return strings.TrimSuffix(p.Host+p.EscapedPath(), "/")
 	}
 	return u
-}
-
-// webAddress is what the user typed as an address: a scheme added, http
-// for this machine and https for the rest.
-func webAddress(s string) (string, error) {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return "", errors.New("no address")
-	}
-	if !strings.Contains(s, "://") {
-		host := s
-		if i := strings.IndexAny(host, "/?#"); i >= 0 {
-			host = host[:i]
-		}
-		h := host
-		if i := strings.LastIndex(h, ":"); i >= 0 {
-			h = h[:i]
-		}
-		if h == "localhost" || h == "127.0.0.1" || h == "[::1]" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".test") {
-			s = "http://" + s
-		} else {
-			s = "https://" + s
-		}
-	}
-	u, err := url.Parse(s)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return "", errors.New("not a web address: " + s)
-	}
-	return u.String(), nil
 }
 
 // browse changes the browser's tabs: go loads an address in the tab in
@@ -507,5 +488,10 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 		return nil, errNoRequest
 	}
 	set.BrowserTabs, set.BrowserTab = tabs, cur
+	shown := ""
+	if len(tabs) > 0 {
+		shown = tabs[cur]
+	}
+	s.loadWeb(shown, op == "go")
 	return s.c.SaveSettings(set)
 }

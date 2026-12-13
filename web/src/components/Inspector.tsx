@@ -1,3 +1,4 @@
+import { BrowserTab } from "./BrowserTab";
 import { FileView } from "./FileView";
 import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
@@ -6,7 +7,7 @@ import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, F
 import { Code } from "./Code";
 import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
 import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
-import { Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, Plus, RotateCcw, RotateCw, X } from "lucide-react";
+import { Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown as Expand, ChevronDown, ChevronRight, ChevronsUpDown, Check, ExternalLink, RotateCcw, RotateCw, X } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type ChangedFile, type FileDiff, type DiffLine } from "../mygo";
 import { useDismiss, useView } from "../hooks";
@@ -506,61 +507,6 @@ function FilesTab() {
         </div>
       </div>
 
-    </div>
-  );
-}
-
-/**
- * BrowserTab shows a page beside the session, as the user's app on
- * localhost. Go keeps the tabs; the page is an iframe, which the app's
- * WebKit keeps apart from the app's own page.
- */
-function BrowserTab() {
-  const b = useContext(PanelContent)?.inspector?.browser;
-  const [addr, setAddr] = useState("");
-  const [reloads, setReloads] = useState(0);
-  const url = b?.url ?? "";
-  useEffect(() => {
-    setAddr(url === "about:blank" ? "" : url);
-  }, [url]);
-  if (!b) return null;
-  return (
-    <div className="btab">
-      <div className="btabs">
-        {b.tabs.map((x, i) => (
-          <span key={i} className={`bt ${i === b.tab ? "on" : ""}`}>
-            <button className="ell" onClick={() => act(Versta.browse("select", i, ""))}>
-              {x.title}
-            </button>
-            <button className="x" title={t.closeTab()} onClick={() => act(Versta.browse("close", i, ""))}>
-              <X />
-            </button>
-          </span>
-        ))}
-        <IconButton title={t.newTab()} onClick={() => act(Versta.browse("new", 0, ""))}>
-          <Plus />
-        </IconButton>
-      </div>
-      <form
-        className="baddr"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (addr.trim()) act(Versta.browse("go", 0, addr));
-        }}
-      >
-        <IconButton type="button" title={t.reload()} disabled={!url || url === "about:blank"} onClick={() => setReloads(reloads + 1)}>
-          <RotateCw />
-        </IconButton>
-        <Field className="mono" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.addressPlaceholder()} aria-label={t.addressPlaceholder()} spellCheck={false} />
-        <IconButton type="button" title={t.openOutside()} disabled={!url || url === "about:blank"} onClick={() => act(Versta.openLink(url))}>
-          <ExternalLink />
-        </IconButton>
-      </form>
-      {url && url !== "about:blank" ? (
-        <iframe key={`${b.tab}:${url}:${reloads}`} className="bframe" src={url} title={url} allow="local-network; loopback-network; clipboard-write" />
-      ) : (
-        <div className="sbempty">{t.browserEmpty()}</div>
-      )}
     </div>
   );
 }

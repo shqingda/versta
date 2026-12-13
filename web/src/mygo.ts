@@ -143,6 +143,15 @@ export interface BrowserPane {
   tabs: BrowserTabRow[];
   tab: number;
   url: string;
+  /**
+   * Native is the app showing the page over the panel, which then can go
+   * Back and Forward; Err is why it shows none.
+   */
+  native?: boolean;
+  back?: boolean;
+  forward?: boolean;
+  loading?: boolean;
+  err?: string;
 }
 
 /** BrowserTabRow is a tab; Title is its address without the scheme. */
@@ -1183,6 +1192,21 @@ export interface View {
   settings: SettingsView | null;
 }
 
+/** WebState is what a WebPane shows. */
+export interface WebState {
+  /**
+   * Asked is the address last given to Load, by which what an earlier
+   * page still reports is told apart.
+   */
+  Asked: string;
+  URL: string;
+  Title: string;
+  Back: boolean;
+  Forward: boolean;
+  Loading: boolean;
+  Err: string;
+}
+
 export interface WorktreeReview {
   sessionId: string;
   branch?: string;
@@ -1362,6 +1386,11 @@ export const Versta = {
   /** Pin pins or unpins the session id. */
   pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
+   * PlaceBrowser says where the page leaves room for the browser's, in
+   * fractions of the window; no width hides it.
+   */
+  placeBrowser: bind<[number, number, number, number], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number) => [x, y, w, h]),
+  /**
    * Prompt sends text to the open session. It returns once the kernel has
    * it: the turn runs on, and its progress arrives as patches.
    */
@@ -1515,6 +1544,11 @@ export const Versta = {
    */
   steer: bind<[string, string], void>("Versta.Steer", (sessionID: string, text: string) => [sessionID, text]),
   /**
+   * StepBrowser goes "back" or "forward" in the tab in front, does "reload"
+   * or "stop".
+   */
+  stepBrowser: bind<[string], void>("Versta.StepBrowser", (how: string) => [how]),
+  /**
    * Submit sends what the composer holds to the session sessionID, as what
    * it means now: the answer to the model's question, words declining the
    * step waiting for approval, a / command, a ! shell command, or a prompt,
@@ -1545,6 +1579,8 @@ export const Versta = {
   unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
   /** UpdateSettings changes the settings of new sessions. */
   updateSettings: bind<[SettingsPatch], void>("Versta.UpdateSettings", (p: SettingsPatch) => [p]),
+  /** WebChanged tells what the WebPane shows now. */
+  webChanged: bind<[WebState], void>("Versta.WebChanged", (st: WebState) => [st]),
   worktreeAction: bind<[string, string], void>("Versta.WorktreeAction", (action: string, target: string) => [action, target]),
 } as const;
 

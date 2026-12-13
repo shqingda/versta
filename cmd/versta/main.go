@@ -101,6 +101,9 @@ func main() {
 		w.Page().OnWillDownload(func(e *mygo.DownloadEvent) {
 			e.Path = service.DownloadPath(e.SuggestedName)
 		})
+		if pane := newWebPane(w, service.WebChanged, service.DownloadPath); pane != nil {
+			store.UseWebPane(pane)
+		}
 		// Start serving after the window is created so Ogma startup never
 		// blocks the first screen.
 		go store.Serve(ctx, srv)

@@ -121,6 +121,8 @@ func (s *Store) saveBrowsing(dir *string, clear bool) ([]proto.Command, error) {
 	}
 	if clear {
 		set.BrowserTabs, set.BrowserTab = nil, 0
+		s.web.titles = nil
+		s.loadWeb("", false)
 	}
 	return s.c.SaveSettings(set)
 }

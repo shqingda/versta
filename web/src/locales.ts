@@ -2496,7 +2496,11 @@ export interface Messages {
    */
   browserAddress(): string;
   /**
-   * `输入网址，在这里预览你的应用。`
+   * `网页打不开。`
+   */
+  pageFailed(): string;
+  /**
+   * `输入网址或要搜的内容，在这里看网页或预览你的应用。`
    */
   browserEmpty(): string;
   /**
@@ -3844,7 +3848,7 @@ export interface Messages {
    */
   runPlaceholder(): string;
   /**
-   * `输入网址，如 localhost:5173`
+   * `搜索或输入网址`
    */
   addressPlaceholder(): string;
   /**
@@ -4752,6 +4756,7 @@ const catalog = createCatalog<Messages>({
     "escStops": [],
     "agentUsingComputer": [],
     "browserAddress": [],
+    "pageFailed": [],
     "browserEmpty": [],
     "back": [],
     "forward": [],
@@ -5784,7 +5789,8 @@ const catalog = createCatalog<Messages>({
       "escStops": "代理使用电脑时，按 esc 可以随时停止",
       "agentUsingComputer": "Versta 正在使用你的电脑",
       "browserAddress": "搜索或输入网站名称",
-      "browserEmpty": "输入网址，在这里预览你的应用。",
+      "pageFailed": "网页打不开。",
+      "browserEmpty": "输入网址或要搜的内容，在这里看网页或预览你的应用。",
       "back": "后退",
       "forward": "前进",
       "upToDate": "已是最新",
@@ -6121,7 +6127,7 @@ const catalog = createCatalog<Messages>({
       "toggleFileTree": "显示或隐藏文件树",
       "noRuns": "这个会话还没运行过命令。",
       "runPlaceholder": "运行命令…",
-      "addressPlaceholder": "输入网址，如 localhost:5173",
+      "addressPlaceholder": "搜索或输入网址",
       "openOutside": "在浏览器中打开",
       "revealInEditor": "在编辑器中打开",
       "agentRan": "代理",
@@ -6815,7 +6821,8 @@ const catalog = createCatalog<Messages>({
       "escStops": "While the agent uses the computer, press esc to stop it",
       "agentUsingComputer": "Versta Is Using Your Computer",
       "browserAddress": "Search or enter website name",
-      "browserEmpty": "Enter an address to preview your app here.",
+      "pageFailed": "The page did not load.",
+      "browserEmpty": "Enter an address or a search to see a site here, or preview your app.",
       "back": "Back",
       "forward": "Forward",
       "upToDate": "Up to date",
@@ -7152,7 +7159,7 @@ const catalog = createCatalog<Messages>({
       "toggleFileTree": "Toggle file tree",
       "noRuns": "No commands have run in this session.",
       "runPlaceholder": "Run a command…",
-      "addressPlaceholder": "Enter an address, like localhost:5173",
+      "addressPlaceholder": "Search or enter address",
       "openOutside": "Open in Browser",
       "revealInEditor": "Open in Editor",
       "agentRan": "Agent",

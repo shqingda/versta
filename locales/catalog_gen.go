@@ -7510,13 +7510,25 @@ func (msgs Messages) BrowserAddress() string {
 	return Catalog.Format(msgs.locale, "browserAddress", nil)
 }
 
-// BrowserEmpty says "输入网址，在这里预览你的应用。"
+// PageFailed says "网页打不开。"
+// in the language the app shows.
+func PageFailed() string {
+	return i18n.Say(func(l string) string { return In(l).PageFailed() })
+}
+
+// PageFailed says "网页打不开。"
+// in the language of msgs.
+func (msgs Messages) PageFailed() string {
+	return Catalog.Format(msgs.locale, "pageFailed", nil)
+}
+
+// BrowserEmpty says "输入网址或要搜的内容，在这里看网页或预览你的应用。"
 // in the language the app shows.
 func BrowserEmpty() string {
 	return i18n.Say(func(l string) string { return In(l).BrowserEmpty() })
 }
 
-// BrowserEmpty says "输入网址，在这里预览你的应用。"
+// BrowserEmpty says "输入网址或要搜的内容，在这里看网页或预览你的应用。"
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
@@ -11554,13 +11566,13 @@ func (msgs Messages) RunPlaceholder() string {
 	return Catalog.Format(msgs.locale, "runPlaceholder", nil)
 }
 
-// AddressPlaceholder says "输入网址，如 localhost:5173"
+// AddressPlaceholder says "搜索或输入网址"
 // in the language the app shows.
 func AddressPlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).AddressPlaceholder() })
 }
 
-// AddressPlaceholder says "输入网址，如 localhost:5173"
+// AddressPlaceholder says "搜索或输入网址"
 // in the language of msgs.
 func (msgs Messages) AddressPlaceholder() string {
 	return Catalog.Format(msgs.locale, "addressPlaceholder", nil)
