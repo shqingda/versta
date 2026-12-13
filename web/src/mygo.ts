@@ -1303,6 +1303,11 @@ export const Versta = {
    * in front, "new" opens a tab, "close" and "select" act on tab i.
    */
   browse: bind<[string, number, string], void>("Versta.Browse", (op: string, i: number, address: string) => [op, i, address]),
+  /**
+   * BrowserMenu shows the browser's menu at a place in the window, in fractions
+   * of its size, and does what is picked.
+   */
+  browserMenu: bind<[number, number], void>("Versta.BrowserMenu", (x: number, y: number) => [x, y]),
   /** Cancel stops the open session's turn. */
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
   /** CancelLogin gives up the sign-in under way. */

@@ -798,6 +798,24 @@ func (v *Versta) ClearBrowsing() error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.saveBrowsing(nil, true) })
 }
 
+// BrowserMenu shows the browser's menu at a place in the window, in fractions
+// of its size, and does what is picked.
+func (v *Versta) BrowserMenu(ctx context.Context, x, y float64) error {
+	b, ok := v.s.host.(Browsing)
+	if !ok {
+		return errNoRequest
+	}
+	switch pick, err := b.BrowserMenu(ctx, x, y); {
+	case err != nil:
+		return err
+	case pick == "settings":
+		return v.openSettingsPane("browser")
+	case pick == "clear":
+		return v.ClearBrowsing()
+	}
+	return nil
+}
+
 // AddMCP adds an MCP server: target is an http(s) address, or a command
 // and its arguments.
 func (v *Versta) AddMCP(name, target string, project bool) error {

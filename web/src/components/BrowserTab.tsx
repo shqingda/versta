@@ -1,5 +1,4 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
 import { PanelContent, useDismiss } from "../hooks";
@@ -7,7 +6,6 @@ import { composing } from "../keys";
 import { messages as t } from "../locales";
 import { usePresence } from "../motion";
 import { Versta, type BrowserPane } from "../mygo";
-import { ClearBrowsing } from "./ClearBrowsing";
 import { TabTrack } from "./TabTrack";
 import { Field, IconButton, Menu, MenuItem } from "./UI";
 
@@ -43,23 +41,28 @@ export function BrowserTab() {
   );
 }
 
-/** More is what is done to the browser rather than to a page. */
+/**
+ * More is what is done to the browser rather than to a page. Over the app's
+ * own page the menu is the system's, as one drawn here would be under it.
+ */
 function More({ native }: { native: boolean }) {
   const [open, setOpen] = useState(false);
-  const [clear, setClear] = useState(false);
   const menu = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
   const pick = (f: () => void) => () => { setOpen(false); f(); };
   return (
     <span className="more-menu" onPointerDown={(e) => e.stopPropagation()}>
-      <IconButton title={t.moreBrowser()} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Ellipsis /></IconButton>
+      <IconButton title={t.moreBrowser()} aria-haspopup="menu" aria-expanded={open} onClick={(e) => {
+        if (!native) return setOpen(!open);
+        const r = e.currentTarget.getBoundingClientRect();
+        const w = e.currentTarget.closest(".win")!.getBoundingClientRect();
+        act(Versta.browserMenu((r.left - w.left) / w.width, (r.bottom + 6 - w.top) / w.height));
+      }}><Ellipsis /></IconButton>
       {menu.shown && (
         <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden}>
           <MenuItem onClick={pick(() => act(Versta.runPalette("c:settings/browser")))}>{t.browserSettings()}…</MenuItem>
-          {native && <MenuItem danger onClick={pick(() => setClear(true))}>{t.clearBrowserData()}…</MenuItem>}
         </Menu>
       )}
-      {createPortal(<ClearBrowsing open={clear} onClose={() => setClear(false)} />, document.body)}
     </span>
   );
 }

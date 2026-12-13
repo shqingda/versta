@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -112,4 +114,37 @@ func (host) Version() string { return mygo.App.Version() }
 // nothing there.
 func (host) ClearBrowsingData() error {
 	return mygo.DefaultSession().ClearData(mygo.SiteDataAll)
+}
+
+func (host) BrowserMenu(ctx context.Context, x, y float64) (string, error) {
+	win := mygo.CallerWindow(ctx)
+	if win == nil {
+		return "", nil
+	}
+	w, h := win.ContentSize()
+	picked := make(chan string, 1)
+	item := func(id, title string) *mygo.MenuItem {
+		return &mygo.MenuItem{Label: title + "…", Click: func(*mygo.MenuItem, *mygo.Window) { picked <- id }}
+	}
+	mygo.NewMenu([]*mygo.MenuItem{
+		item("settings", locales.BrowserSettings()),
+		item("clear", locales.ClearBrowserData()),
+	}).PopupAt(win, int(x*float64(w)), int(y*float64(h)))
+	// PopupAt returns as the menu closes; what was clicked may run just after.
+	select {
+	case id := <-picked:
+		if id != "clear" {
+			return id, nil
+		}
+	case <-time.After(300 * time.Millisecond):
+		return "", nil
+	}
+	r, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent: win, Message: locales.ClearBrowserData(), Detail: locales.ClearWebBody(),
+		Buttons: []string{locales.ClearWebOK(), locales.Cancel()}, DefaultButton: 1, CancelButton: 1, DestructiveButtons: []int{0},
+	})
+	if err != nil || r.Button != 0 {
+		return "", err
+	}
+	return "clear", nil
 }

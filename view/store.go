@@ -29,6 +29,11 @@ type Host interface {
 type Browsing interface {
 	// ClearBrowsingData deletes the cookies and other data sites stored.
 	ClearBrowsingData() error
+	// BrowserMenu shows the browser's menu at a place in the window, in
+	// fractions of its size, and returns what was picked, "settings" or "clear", once that is
+	// confirmed; nothing when it was dismissed. It is the system's own: one
+	// drawn by the page would be under the browser's.
+	BrowserMenu(ctx context.Context, x, y float64) (string, error)
 }
 
 // frameInterval is how often patches go out at most: streamed text that
