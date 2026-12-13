@@ -1,0 +1,21 @@
+/* 顺序沿用桌面端原有级联。业务样式穿插在控件之间，系统玻璃最后覆盖。 */
+@import "@versta/ui/styles/tokens.gen.css";
+@import "@versta/ui/styles/base.css";
+@import "./layout.css";
+@import "@versta/ui/styles/undo.css";
+@import "./session.css";
+@import "./inspector.css";
+@import "@versta/ui/styles/tabs.css";
+@import "./panels.css";
+@import "@versta/ui/styles/layers.css";
+@import "./files.css";
+@import "@versta/ui/styles/track.css";
+@import "./content.css";
+@import "./terminal.css";
+@import "@versta/ui/styles/forms.css";
+@import "./forms.css";
+@import "@versta/ui/styles/motion.css";
+@import "./panel-motion.css";
+@import "@versta/ui/styles/tab-motion.css";
+@import "./motion.css";
+@import "@versta/ui/styles/glass.css";

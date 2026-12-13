@@ -1,0 +1,79 @@
+.tb .rename { font: 700 var(--text-body) var(--font-ui); color: var(--label); background: var(--field); border: 0; outline: 2px solid var(--tint); border-radius: 6px; padding: 1px 6px; width: min(420px, 50vw); }
+
+/* The inspector's files, terminal and browser tabs. */
+.ftab, .ttab, .btab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.file-panes { display: flex; }
+.file-panes { flex: 1; min-height: 0; box-shadow: inset 0 .5px 0 var(--sep); }
+.file-panes .tree {
+  flex: none;
+  width: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar));
+  overflow: auto;
+  padding: var(--size-inset);
+  box-shadow: inset .5px 0 0 var(--sep);
+}
+.file-panes:not(:has(.fview)) .tree { width: 100%; box-shadow: none; }
+.fcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Beside a wide text in one line; in a narrow panel the steps go below. */
+.file-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; box-shadow: inset 0 -.5px 0 var(--sep); }
+.file-find .query { position: relative; display: flex; align-items: center; flex: 1 1 200px; max-width: 420px; }
+.file-find .tf { width: 100%; height: 28px; font-size: 12px; }
+.file-find .query:has(.ib) .tf { padding-right: 80px; }
+.file-find .tf[aria-invalid] { box-shadow: 0 0 0 1px var(--red); }
+.file-find .ib svg { width: 14px; height: 14px; }
+.file-find .query .ib { position: absolute; right: 52px; width: 22px; height: 22px; }
+.file-find .query .ib + .ib { right: 28px; }
+.file-find .query .ib + .ib + .ib { right: 4px; }
+.file-find .ib[aria-pressed=true] { background: var(--fill); }
+.file-find .ib[aria-pressed=true] svg { color: var(--label); }
+.file-find .steps { display: flex; align-items: center; margin-left: auto; font-size: var(--text-sm); }
+.file-find .steps .tnum { margin-right: 6px; white-space: nowrap; }
+/* A panel over the session leaves its title and the buttons left of it in
+   place, above the panel's own bar, up to the tabs in the middle. */
+.win:is(.maximized, .expanded-files) .main { right: 0; }
+.win.maximized .main > :not(.tb),
+.win.expanded-files .main > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
+.win:is(.maximized, .expanded-files) .main > .tb { pointer-events: none; }
+.win:is(.maximized, .expanded-files) .main > .tb > :is(.tt, .find) {
+  z-index: 6;
+  pointer-events: auto;
+  /* To the left edge of the tabs, which are in the middle. */
+  max-width: calc(50% - 5 * var(--size-glass-button) / var(--zoom, 1) - var(--tb-left, 18px) / 2 - var(--size-inset));
+}
+/* The buttons keep their place while the panel comes over them. */
+.win:is(.maximized, .expanded-files) .main > .tb > .tb-end { margin-right: var(--right-width); visibility: hidden; }
+.win.expanded-files .insp {
+  width: calc(100% - var(--left-space));
+  bottom: var(--dock-h, 120px);
+}
+.win.expanded-files .fcol { background: var(--bg); }
+.trow { width: 100%; height: 26px; display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--label); text-align: left; padding-right: 8px; }
+.trow:hover { background: var(--fill2); }
+.trow.on { background: var(--fill); font-weight: 500; }
+.trow .mono { font-size: 12px; }
+.trow .tw { width: 16px; flex: none; display: inline-flex; color: var(--label3); }
+.trow .tw svg { width: 12px; height: 12px; transition: rotate var(--dur-quick) var(--ease-standard); }
+.trow .tw.open svg { rotate: 90deg; }
+.fview { flex: 1; min-height: 0; overflow: auto; padding: 6px 4px 12px 0; user-select: text; -webkit-user-select: text; }
+.fview:focus-visible { outline: 2px solid color-mix(in srgb, var(--tint) 45%, transparent); outline-offset: -2px; }
+.fview mark { color: inherit; border-radius: 2px; background: color-mix(in srgb, var(--orange-dot) 35%, transparent); }
+.fview mark.now { background: var(--orange-dot); color: black; }
+.fnote { font-size: 12px; padding: 4px 12px 8px; }
+/* As wide as its longest line, so that the line clicked lights up all along;
+   what is right of a line's text belongs to it. */
+.idiff.code { position: relative; width: max-content; min-width: 100%; overflow: visible; cursor: text; }
+.idiff.code .dl { display: flex; gap: 12px; padding-right: 12px; }
+.idiff.code .dl > :last-child { flex: 1 0 auto; }
+.idiff.code .dl.on { background: var(--hover); }
+.idiff.code .dl.on .n { color: var(--label); }
+.fcaret { position: absolute; width: 1.5px; margin-left: -.75px; background: var(--label); pointer-events: none; visibility: hidden; animation: caret 1.06s step-end infinite; }
+.fview:focus .fcaret { visibility: visible; }
+@keyframes caret { 50% { opacity: 0; } }
+.idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
+/* Tabs that open and close, after Safari's: one track in equal parts, a
+   pill under the tab in front, which in the browser is also the address. */
+.tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); }
+.tab-tools .ib svg { width: 14px; height: 14px; }
+.tab-tools .ib[aria-pressed=true] { background: var(--fill); }
+.tab-tools .cbtn { margin: 0 4px; }
+.more-menu { position: relative; flex: none; display: flex; }
+.more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }

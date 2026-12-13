@@ -25,7 +25,7 @@ jobs:
       - name: Tokens are generated from tokens.json
         run: |
           go generate ./theme
-          git diff --exit-code -- theme web/src/styles/tokens.gen.css
+          git diff --exit-code -- theme packages/ui/styles/tokens.gen.css
 
   web:
     runs-on: macos-latest

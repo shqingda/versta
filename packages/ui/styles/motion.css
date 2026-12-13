@@ -1,0 +1,83 @@
+/* Motion, after the design's motion spec (#motion-spec). Every motion reads
+   the tokens, so reduced motion (data-motion="reduce", or
+   prefers-reduced-motion unless data-motion="full") only swaps their values
+   in tokens.gen.css. Entering uses @starting-style; leaving sets [hidden],
+   and the component is removed once the transition ends (usePresence).
+   Not animated, as they are done often and must answer at once: ⌘K, the
+   settings' panes, going to another session, and the highlight of rows in
+   lists and menus. Nor are streamed text, timers, cost, context use and
+   theme changes. */
+
+/* Only named elements take part in view transitions; the page never cross-fades. */
+:root { view-transition-name: none; }
+
+/* Hover and press: colors stay in reduced motion; only the press scale goes.
+   Rows (.row, .ses, .pi, .opt) light up at once, as in macOS lists. */
+.ib, .popup, .lrow, .disc {
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+}
+.cbtn, .send, .composer .plus, .gcap > button {
+  transition: scale var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+}
+.cbtn:active, .send:active, .composer .plus:active, .gcap > button:active { scale: var(--m-press); }
+.opt.press { background: var(--fill); }
+/* The rest darkens under the pointer at once, and eases back; a row does not
+   when it is a button in it that is pressed. */
+:is(.row:not(.search), .ses, .acct-info, .pi, .opt, .st, .ck, .trow, .lrow, .wt:not(.on), .addacct .plist .fr):active:not(:has(button:active:not(.ell, .open, [role=tab]))),
+.ib:not(:disabled):active, .popup:not(:disabled):active {
+  background-color: var(--press);
+  transition-duration: 0s;
+}
+.tog:not(:disabled):active::after { width: 21px; }
+.tog:not(:disabled, [aria-checked="false"]):active::after { margin-left: -3px; }
+
+/* Floating glass that grows from its trigger: menus, the / and @ lists.
+   transform-origin is set where each one touches its trigger. */
+.m-pop {
+  transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-pop { opacity: 0; scale: var(--m-pop); } }
+.m-pop[hidden] {
+  display: none;
+  opacity: 0;
+  scale: var(--m-shrink);
+  transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-in);
+}
+
+/* Answer cards rise from the composer and sink back into it. */
+.m-card {
+  transform-origin: 50% 100%;
+  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-card { opacity: 0; translate: 0 var(--m-rise); scale: var(--m-shrink); } }
+.m-card[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 calc(var(--m-rise) * .66);
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-in);
+}
+
+/* Sheets drop from under the toolbar. */
+.m-sheet {
+  transform-origin: 50% 0;
+  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-sheet { opacity: 0; translate: 0 calc(var(--m-rise) * -1); scale: var(--m-shrink); } }
+.m-sheet[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 calc(var(--m-rise) * -.66);
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-in);
+}
+.m-scrim {
+  transition: opacity var(--dur-short) var(--ease-standard), display var(--dur-short);
+  transition-behavior: allow-discrete;
+}
+@starting-style { .m-scrim { opacity: 0; } }
+.m-scrim[hidden] { display: none; opacity: 0; }

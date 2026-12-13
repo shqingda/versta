@@ -226,14 +226,3 @@
 
 .sidebar-menu { position: absolute; min-width: var(--size-sidebarMin); }
 .sb .list .tf { width: 100%; }
-.undo-note {
-  position: absolute;
-  bottom: var(--size-inset);
-  left: var(--size-inset);
-  max-width: var(--size-inspector);
-  display: flex;
-  align-items: center;
-  padding-left: var(--size-inset);
-}
-.undo-spot { flex: none; position: relative; height: 0; z-index: 4; }
-.undo-note button { color: var(--tint); flex: none; }

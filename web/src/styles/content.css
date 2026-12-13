@@ -1,0 +1,57 @@
+/* As wide as the tab, or wide enough to type in. */
+.wtabs .where { --w: max(100% / var(--n), min(100%, 210px)); position: absolute; inset-block: 0; left: min(var(--i) * 100% / var(--n), 100% - var(--w)); width: var(--w); }
+.wtabs .where svg { position: absolute; left: 9px; top: calc(50% - 6px); width: 12px; height: 12px; color: var(--label2); pointer-events: none; }
+.wtabs .where .tf { width: 100%; height: 100%; padding: 0 10px 0 27px; border-radius: var(--radius-pill); font-size: var(--text-sm); text-overflow: ellipsis; background: light-dark(#fff, var(--bg2)); }
+.bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
+.bframe.room { background: none; }
+
+/* Code colors: the default theme's, GitHub's, or none (data-code). */
+.tk-k { color: var(--syn-k); }
+.tk-s { color: var(--syn-s); }
+.tk-n { color: var(--syn-n); }
+.tk-c { color: var(--syn-c); font-style: italic; }
+.tk-f { color: var(--syn-f); }
+.tk-t { color: var(--syn-t); }
+.tk-a { color: var(--syn-a); }
+[data-code="github"] {
+  --syn-k: var(--syn-gh-k); --syn-s: var(--syn-gh-s); --syn-n: var(--syn-gh-n); --syn-c: var(--syn-gh-c);
+  --syn-f: var(--syn-gh-f); --syn-t: var(--syn-gh-t); --syn-a: var(--syn-gh-a);
+}
+[data-code="none"] [class^="tk-"] { color: inherit; font-style: inherit; }
+
+.tb .find { padding: 0; min-width: 0; flex: 1; --app-region: no-drag; }
+.tb .find .tf { min-width: 0; }
+.idiff button.n:hover { color: var(--tint); background: var(--tintbg); }
+.fileblk .tf { width: 100%; }
+.fh button.mono { text-align: left; }
+.fh button.mono:hover { text-decoration: underline; }
+.files + .pfoot { max-height: 35%; overflow: auto; }
+
+.tout { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 8px; font: 11.5px/1.6 var(--font-mono); user-select: text; -webkit-user-select: text; }
+.trun + .trun { margin-top: 10px; }
+.tcmd { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--label); }
+.tcmd .l3 { font: 11px var(--font-ui); }
+.pr { color: var(--label3); font-weight: 600; }
+.trun pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--label2); font: inherit; }
+.trun.bad .tcmd .pr { color: var(--red); }
+.tin { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 0 10px; height: 32px; border-radius: 10px; background: var(--field); box-shadow: var(--field-ring); }
+.tin:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
+.tin input { flex: 1; border: 0; outline: none; background: none; font-size: 12px; color: var(--label); }
+
+.trow .tw { width: var(--size-tree-indent); }
+.trow .file-icon { flex: none; width: var(--text-lg); height: var(--text-lg); margin-right: 3px; color: var(--label2); }
+.trow .file-icon:is(.folder, .code) { color: var(--tint); }
+.trow .file-icon:is(.test, .shell) { color: var(--green); }
+.trow .file-icon:is(.config, .data) { color: var(--syn-k); }
+.fview .idiff.code { font-size: var(--text-code); tab-size: 4; }
+
+.markdown-file { max-width: var(--size-transcript); margin: 0 auto; padding: 0 var(--size-tool-padding); }
+.markdown-file .a { font-size: var(--text-lg); }
+.markdown-file .a h1 { font-size: var(--text-title); }
+.markdown-file .a table { display: block; overflow: auto; }
+.markdown-file .a :is(th, td) { padding: var(--size-inset); }
+.markdown-file .a th { font-weight: 600; }
+.revision-check { padding: 10px 12px; font-size: var(--text-md); box-shadow: inset 0 -.5px var(--sep); }
+.revision-check summary { cursor: pointer; color: var(--label2); }
+.revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.revision-check pre { overflow: auto; max-height: 22vh; font-size: 12px; line-height: 1.5; }

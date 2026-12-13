@@ -1,14 +1,6 @@
 import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles/tokens.gen.css";
-import "./styles/base.css";
-import "./styles/layout.css";
-import "./styles/session.css";
-import "./styles/panels.css";
-import "./styles/terminal.css";
-import "./styles/forms.css";
-import "./styles/motion.css";
-import "./styles/glass.css";
+import "./styles/index.css";
 import { useWindowPrefs } from "./prefs";
 import { start } from "./store";
 

@@ -1,0 +1,28 @@
+/* Both edges and the session move together. The panel remains mounted on exit. */
+.win { --panel-motion: var(--dur-medium) var(--ease-out); }
+.sb {
+  transition: translate var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion);
+}
+.m-side[data-leaving] { translate: 100% 0; opacity: 0; }
+@starting-style { .m-side { translate: 100% 0; opacity: 0; } }
+.sb.m-off { translate: calc(-100% - var(--sb-gap)) 0; opacity: 0; pointer-events: none; }
+/* Keep the underlying session visible until the growing panel covers it. */
+.main {
+  transition: left var(--panel-motion), right var(--panel-motion),
+    opacity var(--panel-motion), visibility var(--panel-motion);
+}
+.m-side {
+  transition: translate var(--panel-motion), opacity var(--panel-motion),
+    width var(--panel-motion), bottom var(--panel-motion);
+}
+.main > .nhero {
+  transition: opacity var(--panel-motion), visibility var(--panel-motion);
+}
+/* What the bar holds goes from place to place with the edges beside it:
+   nothing in it may jump ahead of them. */
+.main > .tb { transition: padding var(--panel-motion); }
+.main > .tb > :is(.tt, .find) { max-width: 100%; transition: max-width var(--panel-motion), z-index 0s var(--dur-medium); }
+.win:is(.maximized, .expanded-files) .main > .tb > :is(.tt, .find) { transition-delay: 0s; }
+.main > .tb > .tb-end { transition: margin var(--panel-motion), visibility var(--panel-motion); }
+.win-tools { transition: opacity var(--panel-motion), visibility var(--panel-motion); }
+.win-tools[inert] { transition-duration: var(--dur-quick); }

@@ -8,7 +8,7 @@ import (
 )
 
 // systemGlass lets w's page use the system's Liquid Glass: WebKit parses
-// -apple-visual-effect (web/src/styles/glass.css) only in a web view with
+// -apple-visual-effect (packages/ui/styles/glass.css) only in a web view with
 // _useSystemAppearance on. That switch is private API: where a macOS has
 // none, the page draws its own glass. Call it right after NewWindow, before
 // the page's styles are read.

@@ -1,6 +1,6 @@
 // Command tokengen writes the CSS and Go forms of tokens/tokens.json.
 //
-//	go run ./internal/tokens/tokengen -in tokens/tokens.json -css web/src/styles/tokens.gen.css -go theme/tokens_gen.go
+//	go run ./internal/tokens/tokengen -in tokens/tokens.json -css packages/ui/styles/tokens.gen.css -go theme/tokens_gen.go
 package main
 
 import (

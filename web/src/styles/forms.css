@@ -1,37 +1,3 @@
-/* Grouped forms, as System Settings: the scheduled tasks page, its sheet
-   and the settings window. From the design. */
-
-.page { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--bar) + 8px) 40px 40px; scroll-padding-top: var(--bar); }
-.pcol { max-width: 640px; margin: 0 auto; }
-.gh { font-size: 13px; font-weight: 600; margin: 22px 10px 7px; }
-.gh:first-child { margin-top: 6px; }
-.gfoot { font-size: 11.5px; color: var(--label2); margin: 7px 10px 0; }
-.form { border-radius: 14px; background: var(--group); box-shadow: inset 0 0 0 .5px var(--sep); }
-.fr { min-height: 44px; display: flex; align-items: center; gap: 16px; padding: 9px 12px 9px 14px; position: relative; }
-.fr + .fr::before, .alarm + .alarm::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: var(--sep); }
-.fr .t { font-size: 13px; }
-.fr .s { font-size: 11.5px; color: var(--label2); margin-top: 2px; line-height: 1.4; }
-.fr .s.warnline { color: var(--orange); }
-.fr .t.danger, .fr .s.danger { color: var(--red); }
-.fr .hov, .alarm .hov { display: none; gap: 2px; }
-.fr:hover .hov, .alarm:hover .hov, .fr:focus-within .hov, .alarm:focus-within .hov { display: flex; }
-.fr.link { color: var(--tint); font-size: 13px; cursor: default; }
-
-/* A switch: a button with role="switch". */
-.tog { width: 38px; height: 22px; border-radius: 11px; background: var(--tint); position: relative; flex: none; transition: background-color var(--dur-quick) var(--ease-standard); }
-.tog::after { content: ""; position: absolute; left: 18px; top: 2px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: translate var(--dur-short) var(--ease-spring), width var(--dur-quick) var(--ease-out), margin var(--dur-quick) var(--ease-out); }
-.tog[aria-checked="false"] { background: var(--fill); }
-.tog[aria-checked="false"]::after { translate: -16px 0; }
-.tog:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-
-/* Native pop-up buttons: the system draws their menus. */
-select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; color: var(--label); padding: 0 24px 0 9px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12' viewBox='0 0 10 12' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5 5 1.5l3 3M2 7.5l3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
-.popup.box { background-color: var(--fill2); height: var(--size-row-sm); border-radius: var(--radius-field-sm); }
-.tf { height: var(--size-button); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: var(--field-ring); padding: 0 10px; font: 13px var(--font-ui); color: var(--label); }
-.tf:focus, .prompt:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
-.tf.sm { height: var(--size-row-sm); width: 72px; font-variant-numeric: tabular-nums; }
-.tf.mono { font-family: var(--font-mono); font-size: 12px; }
-
 /* Scheduled tasks, as the Clock app's alarms. */
 .alarm { min-height: 86px; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; position: relative; }
 .alarm + .alarm::before { left: 18px; }

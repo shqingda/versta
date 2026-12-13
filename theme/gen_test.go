@@ -24,8 +24,8 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, want := range map[string][]byte{
-		"tokens_gen.go":                    goSrc,
-		"../web/src/styles/tokens.gen.css": tk.CSS(),
+		"tokens_gen.go":                        goSrc,
+		"../packages/ui/styles/tokens.gen.css": tk.CSS(),
 	} {
 		got, err := os.ReadFile(path)
 		if err != nil {

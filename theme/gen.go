@@ -3,4 +3,4 @@
 // draws or describes the UI (a native view, window colors).
 package theme
 
-//go:generate go run ../internal/tokens/tokengen -in ../tokens/tokens.json -css ../web/src/styles/tokens.gen.css -go tokens_gen.go
+//go:generate go run ../internal/tokens/tokengen -in ../tokens/tokens.json -css ../packages/ui/styles/tokens.gen.css -go tokens_gen.go
