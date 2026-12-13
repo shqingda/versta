@@ -299,9 +299,9 @@ function AccountFooter() {
       {open && q && (
         <Popover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()}
           onPointerDown={e => e.stopPropagation()}>
-          <div className="chead">
-            <b className="ell">{app?.account}</b>
-            <span className="ell">{app?.plan}</span>
+          <div className="acct-text">
+            <b className="nm ell">{app?.account}</b>
+            {app?.plan && <span className="pl ell">· {app.plan}</span>}
           </div>
           {q.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
           {q.summary && <div className="cquota">
