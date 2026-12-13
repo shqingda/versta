@@ -67,6 +67,7 @@ type Store struct {
 	showArchived bool
 	undoArchive  string
 	undoUntil    time.Time
+	fonts        func() []FontRow   // nil where the system does not list them
 	undoHunk     *proto.ChangeQuery // last taken out; can go back until hunkUntil
 	hunkUntil    time.Time
 

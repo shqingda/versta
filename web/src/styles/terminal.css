@@ -1,0 +1,86 @@
+/* The terminal's colour themes, by their names in view/terminal.go. Those
+   with two values follow the app's light or dark. "dim" is bright black, in
+   which shells write what is less important; the other bright colours are
+   the plain ones. Versta's own colours are in the tokens. */
+[data-terminal] { --term-dim: var(--term-black); background: var(--term-bg); color: var(--term-fg); }
+[data-terminal="system"] { --term-bg: var(--bg2); --term-fg: var(--label); }
+[data-terminal="contrast"] { --term-bg: light-dark(white, black); --term-fg: light-dark(black, white); }
+[data-terminal="catppuccin"] {
+  --term-bg: light-dark(#EFF1F5, #1E1E2E); --term-fg: light-dark(#4C4F69, #CDD6F4); --term-cursor: light-dark(#DC8A78, #F5E0DC);
+  --term-black: light-dark(#5C5F77, #45475A); --term-red: light-dark(#D20F39, #F38BA8); --term-green: light-dark(#40A02B, #A6E3A1); --term-yellow: light-dark(#DF8E1D, #F9E2AF); --term-blue: light-dark(#1E66F5, #89B4FA); --term-magenta: light-dark(#EA76CB, #F5C2E7); --term-cyan: light-dark(#179299, #94E2D5); --term-white: light-dark(#ACB0BE, #BAC2DE);
+  --term-dim: light-dark(#6C6F85, #585B70);
+}
+[data-terminal="everforest"] {
+  --term-bg: light-dark(#FDF6E3, #2D353B); --term-fg: light-dark(#5C6A72, #D3C6AA); --term-cursor: light-dark(#5C6A72, #D3C6AA);
+  --term-black: light-dark(#5C6A72, #475258); --term-red: light-dark(#F85552, #E67E80); --term-green: light-dark(#8DA101, #A7C080); --term-yellow: light-dark(#DFA000, #DBBC7F); --term-blue: light-dark(#3A94C5, #7FBBB3); --term-magenta: light-dark(#DF69BA, #D699B6); --term-cyan: light-dark(#35A77C, #83C092); --term-white: light-dark(#939F91, #D3C6AA);
+  --term-dim: light-dark(#939F91, #859289);
+}
+[data-terminal="github"] {
+  --term-bg: light-dark(#FFFFFF, #0D1117); --term-fg: light-dark(#1F2328, #E6EDF3); --term-cursor: light-dark(#0969DA, #2F81F7);
+  --term-black: light-dark(#24292F, #484F58); --term-red: light-dark(#CF222E, #FF7B72); --term-green: light-dark(#116329, #3FB950); --term-yellow: light-dark(#4D2D00, #D29922); --term-blue: light-dark(#0969DA, #58A6FF); --term-magenta: light-dark(#8250DF, #BC8CFF); --term-cyan: light-dark(#1B7C83, #39C5CF); --term-white: light-dark(#6E7781, #B1BAC4);
+  --term-dim: light-dark(#57606A, #6E7681);
+}
+[data-terminal="gruvbox"] {
+  --term-bg: light-dark(#FBF1C7, #282828); --term-fg: light-dark(#3C3836, #EBDBB2); --term-cursor: light-dark(#3C3836, #EBDBB2);
+  --term-black: light-dark(#3C3836, #504945); --term-red: light-dark(#9D0006, #FB4934); --term-green: light-dark(#79740E, #B8BB26); --term-yellow: light-dark(#B57614, #FABD2F); --term-blue: light-dark(#076678, #83A598); --term-magenta: light-dark(#8F3F71, #D3869B); --term-cyan: light-dark(#427B58, #8EC07C); --term-white: light-dark(#7C6F64, #A89984);
+  --term-dim: light-dark(#928374, #928374);
+}
+[data-terminal="one"] {
+  --term-bg: light-dark(#FAFAFA, #282C34); --term-fg: light-dark(#383A42, #ABB2BF); --term-cursor: light-dark(#526FFF, #528BFF);
+  --term-black: light-dark(#383A42, #3F4451); --term-red: light-dark(#E45649, #E06C75); --term-green: light-dark(#50A14F, #98C379); --term-yellow: light-dark(#C18401, #E5C07B); --term-blue: light-dark(#4078F2, #61AFEF); --term-magenta: light-dark(#A626A4, #C678DD); --term-cyan: light-dark(#0184BC, #56B6C2); --term-white: light-dark(#A0A1A7, #D7DAE0);
+  --term-dim: light-dark(#696C77, #5C6370);
+}
+[data-terminal="rosepine"] {
+  --term-bg: light-dark(#FAF4ED, #191724); --term-fg: light-dark(#575279, #E0DEF4); --term-cursor: light-dark(#575279, #E0DEF4);
+  --term-black: light-dark(#F2E9E1, #26233A); --term-red: light-dark(#B4637A, #EB6F92); --term-green: light-dark(#286983, #31748F); --term-yellow: light-dark(#EA9D34, #F6C177); --term-blue: light-dark(#56949F, #9CCFD8); --term-magenta: light-dark(#907AA9, #C4A7E7); --term-cyan: light-dark(#D7827E, #EBBCBA); --term-white: light-dark(#575279, #E0DEF4);
+  --term-dim: light-dark(#9893A5, #6E6A86);
+}
+[data-terminal="solarized"] {
+  --term-bg: light-dark(#FDF6E3, #002B36); --term-fg: light-dark(#657B83, #839496); --term-cursor: light-dark(#586E75, #93A1A1);
+  --term-black: light-dark(#073642, #073642); --term-red: light-dark(#DC322F, #DC322F); --term-green: light-dark(#859900, #859900); --term-yellow: light-dark(#B58900, #B58900); --term-blue: light-dark(#268BD2, #268BD2); --term-magenta: light-dark(#D33682, #D33682); --term-cyan: light-dark(#2AA198, #2AA198); --term-white: light-dark(#EEE8D5, #EEE8D5);
+  --term-dim: light-dark(#93A1A1, #586E75);
+}
+[data-terminal="tokyonight"] {
+  --term-bg: light-dark(#E1E2E7, #1A1B26); --term-fg: light-dark(#3760BF, #C0CAF5); --term-cursor: light-dark(#3760BF, #C0CAF5);
+  --term-black: light-dark(#A1A6C5, #15161E); --term-red: light-dark(#F52A65, #F7768E); --term-green: light-dark(#587539, #9ECE6A); --term-yellow: light-dark(#8C6C3E, #E0AF68); --term-blue: light-dark(#2E7DE9, #7AA2F7); --term-magenta: light-dark(#9854F1, #BB9AF7); --term-cyan: light-dark(#007197, #7DCFFF); --term-white: light-dark(#6172B0, #A9B1D6);
+  --term-dim: light-dark(#848CB5, #414868);
+}
+[data-terminal="dracula"] {
+  --term-bg: #282A36; --term-fg: #F8F8F2; --term-cursor: #F8F8F2;
+  --term-black: #21222C; --term-red: #FF5555; --term-green: #50FA7B; --term-yellow: #F1FA8C; --term-blue: #BD93F9; --term-magenta: #FF79C6; --term-cyan: #8BE9FD; --term-white: #F8F8F2;
+  --term-dim: #6272A4;
+}
+[data-terminal="monokai"] {
+  --term-bg: #272822; --term-fg: #F8F8F2; --term-cursor: #F8F8F2;
+  --term-black: #272822; --term-red: #F92672; --term-green: #A6E22E; --term-yellow: #F4BF75; --term-blue: #66D9EF; --term-magenta: #AE81FF; --term-cyan: #A1EFE4; --term-white: #F8F8F2;
+  --term-dim: #75715E;
+}
+[data-terminal="nord"] {
+  --term-bg: #2E3440; --term-fg: #D8DEE9; --term-cursor: #D8DEE9;
+  --term-black: #3B4252; --term-red: #BF616A; --term-green: #A3BE8C; --term-yellow: #EBCB8B; --term-blue: #81A1C1; --term-magenta: #B48EAD; --term-cyan: #88C0D0; --term-white: #E5E9F0;
+  --term-dim: #4C566A;
+}
+
+.terminal-screen { flex: 1; min-height: 0; padding: var(--size-inset) var(--size-tool-padding); }
+.terminal-screen .xterm { height: 100%; }
+/* An example of the settings' choices; its colours are those of ls and git. */
+.terminal-preview {
+  margin-bottom: var(--size-tool-padding);
+  padding: var(--size-tool-padding);
+  border-radius: var(--radius-field-lg);
+  box-shadow: inset 0 0 0 .5px var(--sep);
+  overflow: hidden;
+  white-space: pre;
+}
+.terminal-preview > i { display: inline-block; width: 1ch; height: 1em; vertical-align: text-bottom; background: var(--term-cursor); }
+.terminal-preview > i.bar { width: 2px; }
+.terminal-preview > i.underline { height: 2px; }
+/* The fonts: a list to search, under the button it opens from. */
+.fontpick { position: relative; flex: none; }
+.fontpick .popup { font-weight: 400; }
+.fontpick .popup > .ell { max-width: 180px; }
+.fontpick .pop { position: absolute; right: 0; top: calc(100% + 4px); width: 260px; transform-origin: 100% 0; }
+.fontpick .tf { width: 100%; margin-bottom: 4px; }
+.fontpick .plist { max-height: 264px; overflow-y: auto; scroll-padding: 26px 0 4px; }
+.fontpick .pi { height: var(--size-row-sm); padding: 0 8px; }
+.fontpick .pi .ck { margin-left: auto; }

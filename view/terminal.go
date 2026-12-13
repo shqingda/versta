@@ -17,7 +17,37 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-var terminalFonts = []Option{{"Menlo", "Menlo"}, {"SF Mono", "SF Mono"}, {"Monaco", "Monaco"}, {"Courier New", "Courier New"}}
+// terminalThemes are named in terminal.css. Those of both lists but the
+// last three follow the app's light or dark; these are dark in either.
+func terminalThemes() []GroupedOption {
+	follow, dark := locales.ThemesFollow(), locales.ThemesDark()
+	return []GroupedOption{
+		{"versta", "Versta", follow}, {"system", locales.TerminalSystem(), follow}, {"contrast", locales.TerminalContrast(), follow},
+		{"catppuccin", "Catppuccin", follow}, {"everforest", "Everforest", follow}, {"github", "GitHub", follow}, {"gruvbox", "Gruvbox", follow},
+		{"one", "One", follow}, {"rosepine", "Rosé Pine", follow}, {"solarized", "Solarized", follow}, {"tokyonight", "Tokyo Night", follow},
+		{"dracula", "Dracula", dark}, {"monokai", "Monokai", dark}, {"nord", "Nord", dark},
+	}
+}
+
+// FontRow is a font family of the system. Name is what the user's language
+// calls it; Fixed tells that its letters are all as wide.
+type FontRow struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Fixed bool   `json:"fixed,omitempty"`
+}
+
+// UseFonts tells how to read the system's fonts. Call it before Serve.
+func (s *Store) UseFonts(read func() []FontRow) { s.fonts = sync.OnceValue(read) }
+
+// SystemFonts lists the fonts, the fixed-width ones first. They are read
+// when first asked for.
+func (v *Versta) SystemFonts() []FontRow {
+	if v.s.fonts == nil {
+		return []FontRow{{"Menlo", "Menlo", true}, {"Monaco", "Monaco", true}, {"Courier New", "Courier New", true}}
+	}
+	return v.s.fonts()
+}
 
 func terminalStyle(set *proto.Settings) proto.TerminalStyle {
 	var style proto.TerminalStyle
@@ -28,13 +58,23 @@ func terminalStyle(set *proto.Settings) proto.TerminalStyle {
 		style.Size = 13
 	}
 	style.Size = max(10, min(24, style.Size))
-	if !slices.ContainsFunc(terminalFonts, func(f Option) bool { return f.ID == style.Font }) {
+	// Any font: one that is not there falls back when drawn. The page
+	// quotes it in a style.
+	if style.Font == "" || len(style.Font) > 100 || strings.ContainsAny(style.Font, "\"\\\n;") {
 		style.Font = "Menlo"
 	}
+	if style.LineHeight == 0 {
+		style.LineHeight = 115
+	}
+	style.LineHeight = max(100, min(200, style.LineHeight))
+	if style.Scrollback == 0 {
+		style.Scrollback = 5000
+	}
+	style.Scrollback = max(1000, min(100000, style.Scrollback))
 	if style.Cursor != "bar" && style.Cursor != "underline" {
 		style.Cursor = "block"
 	}
-	if style.Theme != "system" && style.Theme != "contrast" {
+	if !slices.ContainsFunc(terminalThemes(), func(o GroupedOption) bool { return o.ID == style.Theme }) {
 		style.Theme = "versta"
 	}
 	return style
@@ -237,8 +277,12 @@ func (s *Store) terminalAction(op, id string) error {
 		if i < 0 {
 			return errNoRequest
 		}
-		p.Confirm = id
-		return nil
+		// A shell waiting at its prompt has nothing to lose.
+		if value, ok := t.live.Load(id); ok && value.(*terminal.Shell).Busy() {
+			p.Confirm = id
+			return nil
+		}
+		return s.closeTerminal(dir, p, i)
 	case "cancel":
 		p.Confirm = ""
 		return nil
@@ -246,22 +290,36 @@ func (s *Store) terminalAction(op, id string) error {
 		if i < 0 || p.Confirm != id {
 			return errNoRequest
 		}
-		if value, ok := t.live.LoadAndDelete(id); ok {
-			value.(*terminal.Shell).Close()
-		}
-		p.Tabs = slices.Delete(p.Tabs, i, i+1)
-		p.Confirm = ""
-		if len(p.Tabs) == 0 {
-			delete(t.layouts, dir)
-			s.insp.open = false
-			return t.save()
-		}
-		if p.Active == id {
-			p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
-		}
+		return s.closeTerminal(dir, p, i)
 	default:
 		return errNoRequest
 	}
+	return s.startTerminal(dir, p)
+}
+
+// closeTerminal ends the i-th shell and shows the one beside it, or closes
+// the panel after the last.
+func (s *Store) closeTerminal(dir string, p *TerminalPane, i int) error {
+	t, id := &s.terms, p.Tabs[i].ID
+	if value, ok := t.live.LoadAndDelete(id); ok {
+		value.(*terminal.Shell).Close()
+	}
+	p.Tabs = slices.Delete(p.Tabs, i, i+1)
+	p.Confirm = ""
+	if len(p.Tabs) == 0 {
+		delete(t.layouts, dir)
+		s.insp.open = false
+		return t.save()
+	}
+	if p.Active == id {
+		p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
+	}
+	return s.startTerminal(dir, p)
+}
+
+// startTerminal gives the tab shown its shell, where it was last.
+func (s *Store) startTerminal(dir string, p *TerminalPane) error {
+	t := &s.terms
 	p.Error = ""
 	if _, ok := t.live.Load(p.Active); !ok {
 		t.mu.Lock()

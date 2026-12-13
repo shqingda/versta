@@ -779,6 +779,13 @@ type TerminalStyle struct {
 	Blink  bool   `json:"blink"`
 	Font   string `json:"font"`
 	Size   int    `json:"size"`
+	// LineHeight is in hundredths of the font's, Scrollback in lines.
+	LineHeight int `json:"lineHeight"`
+	Scrollback int `json:"scrollback"`
+	// CopyOnSelect puts what is selected on the clipboard; OptionMeta has
+	// the Option key be Meta, as readline and Emacs want, not type symbols.
+	CopyOnSelect bool `json:"copyOnSelect"`
+	OptionMeta   bool `json:"optionMeta"`
 }
 
 // Settings are what a new session starts with; empty fields take the

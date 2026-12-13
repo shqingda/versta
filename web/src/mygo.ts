@@ -434,6 +434,23 @@ export interface FindView {
 }
 
 /**
+ * FontRow is a font family of the system. Name is what the user's language
+ * calls it; Fixed tells that its letters are all as wide.
+ */
+export interface FontRow {
+  id: string;
+  name: string;
+  fixed?: boolean;
+}
+
+/** GroupedOption is an Option under a heading. */
+export interface GroupedOption {
+  id: string;
+  name: string;
+  group?: string;
+}
+
+/**
  * HookRow is a command run on an agent's event. ID names it for SaveHook
  * and RemoveHook; only Editable ones have one.
  */
@@ -833,7 +850,7 @@ export interface SettingsView {
   defaultEngine: string;
   engineOptions: Option[];
   terminal: TerminalStyle;
-  terminalFonts: Option[];
+  terminalThemes: GroupedOption[];
   pane?: string;
   navigation?: number;
   version?: string;
@@ -1073,6 +1090,15 @@ export interface TerminalStyle {
   blink: boolean;
   font: string;
   size: number;
+  /** LineHeight is in hundredths of the font's, Scrollback in lines. */
+  lineHeight: number;
+  scrollback: number;
+  /**
+   * CopyOnSelect puts what is selected on the clipboard; OptionMeta has
+   * the Option key be Meta, as readline and Emacs want, not type symbols.
+   */
+  copyOnSelect: boolean;
+  optionMeta: boolean;
 }
 
 export interface TestResult {
@@ -1565,6 +1591,11 @@ export const Versta = {
    * queued while a turn runs.
    */
   submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  /**
+   * SystemFonts lists the fonts, the fixed-width ones first. They are read
+   * when first asked for.
+   */
+  systemFonts: bind<[], FontRow[]>("Versta.SystemFonts", () => []),
   terminalAction: bind<[string, string], void>("Versta.TerminalAction", (op: string, id: string) => [op, id]),
   terminalInput: bind<[string, string], void>("Versta.TerminalInput", (id: string, text: string) => [id, text]),
   /**

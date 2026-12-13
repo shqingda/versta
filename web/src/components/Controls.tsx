@@ -31,15 +31,17 @@ export function Toggle({ on, label, onChange, disabled }: { on: boolean; label: 
   return <button type="button" className="tog" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
-/** Select is a native pop-up button: the system draws its menu. */
-export function Select({ value, options, onChange, label }: { value: string; options: { id: string; name: string }[]; onChange: (v: string) => void; label?: string }) {
+/** Select is a native pop-up button: the system draws its menu. Options that follow each other with the same group go under its name. */
+export function Select({ value, options, onChange, label }: { value: string; options: { id: string; name: string; group?: string }[]; onChange: (v: string) => void; label?: string }) {
+  const groups: { name?: string; options: typeof options }[] = [];
+  for (const o of options) {
+    if (groups.at(-1)?.name !== o.group || !groups.length) groups.push({ name: o.group, options: [] });
+    groups.at(-1)!.options.push(o);
+  }
+  const rows = (list: typeof options) => list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>);
   return (
     <select className="popup box" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
+      {groups.map((g, i) => g.name ? <optgroup key={i} label={g.name}>{rows(g.options)}</optgroup> : rows(g.options))}
     </select>
   );
 }

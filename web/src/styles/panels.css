@@ -134,17 +134,7 @@
 
 /* The inspector's files, terminal and browser tabs. */
 .ftab, .ttab, .btab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.file-tools, .file-panes { display: flex; }
-/* One row for the open files and all that can be done with the one shown,
-   over the text and the tree alike. */
-.file-tools { align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset) 0; }
-.file-tools .btabs { flex: 1; min-width: 0; padding-bottom: 0; margin-right: 4px; scroll-padding: 0 10px; scrollbar-width: none; }
-.file-tools .cbtn { margin-right: 4px; }
-.file-tools .ib[aria-pressed=true] { background: var(--fill); }
-.file-tools .bt { flex: none; }
-.file-tools .bt.on { font-weight: 600; }
-.file-tools .bt .x { flex: none; }
-.file-tools .bt.on .x, .file-tools .bt:focus-within .x { opacity: 1; }
+.file-panes { display: flex; }
 .file-panes { flex: 1; min-height: 0; box-shadow: inset 0 .5px 0 var(--sep); }
 .file-panes .tree {
   flex: none;
@@ -211,38 +201,12 @@
 .fview:focus .fcaret { visibility: visible; }
 @keyframes caret { 50% { opacity: 0; } }
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
-[data-terminal] { background: var(--term-bg); color: var(--term-fg); }
-[data-terminal="system"] { background: var(--bg2); color: var(--label); }
-[data-terminal="contrast"] { background: light-dark(white, black); color: light-dark(black, white); }
-.terminal-screen { flex: 1; min-height: 0; padding: var(--size-inset) var(--size-tool-padding); }
-.terminal-preview {
-  margin-bottom: var(--size-tool-padding);
-  padding: var(--size-tool-padding);
-  border-radius: var(--radius-field-lg);
-  box-shadow: inset 0 0 0 .5px var(--sep);
-  line-height: 1.45;
-}
-.terminal-preview + .form { margin-bottom: var(--size-tool-padding); }
-.terminal-preview span { color: var(--term-cyan); }
-.terminal-preview b { color: var(--term-magenta); }
-.terminal-preview i { display: inline-block; width: 1ch; height: 1em; vertical-align: text-bottom; background: var(--term-cursor); }
-.terminal-preview i.bar { width: 2px; }
-.terminal-preview i.underline { height: 2px; }
-.terminal-screen .xterm { height: 100%; }
-.btabs { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px 6px; overflow-x: auto; }
-.bt { display: inline-flex; align-items: center; max-width: 160px; height: 26px; border-radius: 8px; padding: 0 2px 0 10px; font-size: 12px; color: var(--label2); }
-.bt.on { background: var(--fill); color: var(--label); }
-.bt .x { width: 18px; height: 18px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; opacity: 0; }
-.bt:hover .x, .bt.on .x { opacity: 1; }
-.bt .x svg { width: 11px; height: 11px; }
-.btabs .ib svg { width: 14px; height: 14px; }
-.baddr { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px 8px; }
-.baddr .tf { flex: 1; height: 28px; font-size: 12px; }
-.baddr .ib svg { width: 14px; height: 14px; }
 /* Tabs that open and close, after Safari's: one track in equal parts, a
    pill under the tab in front, which in the browser is also the address. */
 .tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); }
 .tab-tools .ib svg { width: 14px; height: 14px; }
+.tab-tools .ib[aria-pressed=true] { background: var(--fill); }
+.tab-tools .cbtn { margin: 0 4px; }
 .wtabs { --min: 84px; position: relative; flex: 0 1 auto; width: calc(var(--n) * 210px); min-width: 0; height: var(--size-segment); margin: 0 auto; border-radius: var(--radius-pill); background: var(--fill); }
 .wtabs .strip { position: relative; height: 100%; display: flex; border-radius: inherit; overflow: auto hidden; scrollbar-width: none; }
 .wtabs .pill { position: absolute; inset-block: 2px; left: calc(var(--i) * max(100% / var(--n), var(--min)) + 2px); width: calc(max(100% / var(--n), var(--min)) - 4px); border-radius: inherit; background: light-dark(#fff, rgba(255,255,255,.16)); box-shadow: light-dark(0 1px 3px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.2)); }

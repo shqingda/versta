@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
+	"golang.org/x/sys/unix"
 )
 
 const history = 1 << 20
@@ -35,7 +36,16 @@ type Shell struct {
 func Start(dir, path string) (*Shell, error) {
 	cmd := exec.Command(path, "-i")
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	cmd.Env = append(cmd.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Versta", "TERM_PROGRAM_VERSION=")
+	// An app opened from the Dock or Finder has no locale, without which a
+	// shell takes anything beyond ASCII apart.
+	if os.Getenv("LC_ALL") == "" && os.Getenv("LC_CTYPE") == "" && os.Getenv("LANG") == "" {
+		ctype := "C.UTF-8"
+		if runtime.GOOS == "darwin" {
+			ctype = "UTF-8"
+		}
+		cmd.Env = append(cmd.Env, "LC_CTYPE="+ctype)
+	}
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: 80})
 	if err != nil {
 		return nil, err
@@ -100,6 +110,39 @@ func (s *Shell) Write(text string) error {
 
 func (s *Shell) Resize(cols, rows int) error {
 	return pty.Setsize(s.file, &pty.Winsize{Cols: uint16(min(1000, max(2, cols))), Rows: uint16(min(1000, max(1, rows)))})
+}
+
+// Busy tells whether something besides the shell would end with it: a
+// program in front, or jobs in the background or stopped.
+func (s *Shell) Busy() bool {
+	select {
+	case <-s.done:
+		return false
+	default:
+	}
+	pid := s.cmd.Process.Pid
+	front := pid
+	if c, err := s.file.SyscallConn(); err == nil {
+		_ = c.Control(func(fd uintptr) {
+			if pgrp, err := unix.IoctlGetInt(int(fd), unix.TIOCGPGRP); err == nil {
+				front = pgrp
+			}
+		})
+	}
+	if front != pid {
+		return true
+	}
+	// Jobs are the shell's children in process groups of their own.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, "ps", "-A", "-o", "ppid=,pgid=,stat=").Output()
+	for line := range strings.Lines(string(out)) {
+		f := strings.Fields(line)
+		if len(f) == 3 && f[0] == strconv.Itoa(pid) && f[1] != f[0] && !strings.HasPrefix(f[2], "Z") {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Shell) Close() {

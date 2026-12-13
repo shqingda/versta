@@ -2,6 +2,7 @@ import { BrowserTab } from "./BrowserTab";
 import { FileView } from "./FileView";
 import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet, UndoNote } from "./UI";
+import { TabTrack } from "./TabTrack";
 import { PanelRight } from "./Icons";
 import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
 import { Code } from "./Code";
@@ -460,17 +461,11 @@ function FilesTab() {
   const file = tree.file;
   return (
     <div className="ftab">
-      <div className="file-tools">
-        <div className="btabs">
-          {tree.tabs?.map(tab => (
-            <span key={tab.id} className={`bt ${tab.id === file?.path ? "on" : ""}`}
-              ref={el => { if (el && tab.id === file?.path) el.scrollIntoView({block:"nearest",inline:"nearest"}); }}>
-              <button className="ell" title={tab.id} aria-pressed={tab.id === file?.path}
-                onClick={() => act(Versta.pickFile(tab.id))}>{tab.name}</button>
-              <button className="x" title={t.close()} onClick={() => act(Versta.closeFile(tab.id))}><X /></button>
-            </span>
-          ))}
-        </div>
+      <div className="tab-tools">
+        {tree.tabs?.length ? (
+          <TabTrack tabs={tree.tabs.map((x) => ({ ...x, tip: x.id }))} active={file?.path} closeTitle={t.closeTab()}
+            onSelect={(path) => act(Versta.pickFile(path))} onClose={(path) => act(Versta.closeFile(path))} />
+        ) : <span className="grow" />}
         {file && (
           <>
             {file.markdown && (

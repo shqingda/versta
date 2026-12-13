@@ -59,6 +59,9 @@ func main() {
 		}
 		Changed.Broadcast(p)
 	})
+	if read := systemFonts; read != nil {
+		store.UseFonts(read)
+	}
 	service = view.NewService(store)
 	mygo.Bind(service)
 	openFromNotifications(service)

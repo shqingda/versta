@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/host/terminal"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -57,6 +58,13 @@ func TestTerminalTabs(t *testing.T) {
 	if s.terminalAction("confirm", p.Active) == nil {
 		t.Fatal("closed without confirmation")
 	}
+	if err := NewService(s).TerminalInput(p.Active, "sleep 30\n"); err != nil {
+		t.Fatal(err)
+	}
+	sh, _ := s.terms.live.Load(p.Active)
+	for until := time.Now().Add(3 * time.Second); !sh.(*terminal.Shell).Busy() && time.Now().Before(until); {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if err := s.terminalAction("close", p.Active); err != nil {
 		t.Fatal(err)
 	}
@@ -85,20 +93,23 @@ func TestTerminalTabs(t *testing.T) {
 	if got := waitFile("count"); got != "private-output\n" {
 		t.Fatal("command replayed", got)
 	}
-	for _, op := range []string{"close", "confirm"} {
-		if err := s.terminalAction(op, p.Active); err != nil {
-			t.Fatal(err)
+	// With nothing running there is nothing to ask.
+	idle := func(id string) {
+		t.Helper()
+		sh, ok := s.terms.live.Load(id)
+		for until := time.Now().Add(3 * time.Second); ok && sh.(*terminal.Shell).Busy() && time.Now().Before(until); {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if err := s.terminalAction("close", id); err != nil || s.terminalPane().Confirm != "" {
+			t.Fatal(err, "asked before closing an idle shell")
 		}
 	}
+	idle(p.Active)
 	// The one left is the first, whichever was closed.
 	if err := s.terminalAction("new", ""); err != nil {
 		t.Fatal(err)
 	}
-	for _, op := range []string{"close", "confirm"} {
-		if err := s.terminalAction(op, s.terminalPane().Tabs[0].ID); err != nil {
-			t.Fatal(err)
-		}
-	}
+	idle(s.terminalPane().Tabs[0].ID)
 	if tabs := s.terminalPane().Tabs; len(tabs) != 1 || tabs[0].Name != "sh 1" {
 		t.Fatal(tabs)
 	}
@@ -117,7 +128,7 @@ func TestTerminalStyle(t *testing.T) {
 	s.c.Settings = &proto.Settings{}
 	s.c.Phase = client.Ready
 	s.terms.layouts = map[string]*TerminalPane{"/test": {Active: "one"}}
-	style := proto.TerminalStyle{Theme: "contrast", Font: "Monaco", Cursor: "bar", Blink: true, Size: 16}
+	style := proto.TerminalStyle{Theme: "contrast", Font: "PingFang SC", Cursor: "bar", Blink: true, Size: 16, LineHeight: 135, Scrollback: 20000, OptionMeta: true}
 	if cmds, err := s.updateSettings(SettingsPatch{Terminal: &style}); err != nil || len(cmds) != 1 {
 		t.Fatal(err, cmds)
 	}
@@ -125,8 +136,9 @@ func TestTerminalStyle(t *testing.T) {
 		t.Fatal(got)
 	}
 	style.Size = 999
-	style.Font = "unknown"
-	if got := terminalStyle(&proto.Settings{Terminal: style}); got.Size != 24 || got.Font != "Menlo" {
+	style.Font = `x", y`
+	style.Theme = "unknown"
+	if got := terminalStyle(&proto.Settings{Terminal: style}); got.Size != 24 || got.Font != "Menlo" || got.Theme != "versta" {
 		t.Fatal(got)
 	}
 }

@@ -9,6 +9,7 @@ import { messages as t } from "../locales";
 import { Button, Field, IconButton, Sheet } from "./UI";
 import { FormBones } from "./Bones";
 import { TabTrack } from "./TabTrack";
+import { terminalFont } from "../fonts";
 import { isMyGo } from "mygo-runtime";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -54,13 +55,15 @@ export function TerminalTab() {
 
 function Screen({ id, finding, setFinding }: { id: string; finding: boolean; setFinding: (open: boolean) => void }) {
   const style = useContext(PanelContent)?.inspector?.terminal?.style;
+  const look = useRef(style);
+  look.current = style;
   const apply = useRef<() => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
   const search = useRef<SearchAddon | null>(null);
   const field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const root = host.current!;
-    const term = new Terminal({ scrollback: 5000, lineHeight: 1.15, minimumContrastRatio: 4.5 });
+    const term = new Terminal({ scrollback: look.current?.scrollback ?? 5000, minimumContrastRatio: 4.5 });
     const fit = new FitAddon();
     term.loadAddon(fit);
     const addon = new SearchAddon();
@@ -69,7 +72,13 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     term.open(root);
     const refresh = () => {
       const css = getComputedStyle(root);
-      const color = (name: string) => css.getPropertyValue("--term-" + name).trim();
+      // A variable may hold a pair for light and dark, which only using it settles.
+      const probe = root.appendChild(document.createElement("i"));
+      const color = (name: string, alpha?: number) => {
+        probe.style.color = `var(--term-${name})`;
+        const c = getComputedStyle(probe).color;
+        return alpha ? c.replace("rgb(", "rgba(").replace(")", `, ${alpha})`) : c;
+      };
       const cursor = root.dataset.cursor;
       term.options = {
         cursorBlink: root.dataset.blink === "true",
@@ -78,13 +87,16 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         theme: {
           background: css.backgroundColor, foreground: css.color,
           cursor: color("cursor"), cursorAccent: css.backgroundColor,
-          selectionBackground: color("blue") + "55",
+          selectionBackground: color("blue", .33),
           black: color("black"), red: color("red"), green: color("green"), yellow: color("yellow"),
           blue: color("blue"), magenta: color("magenta"), cyan: color("cyan"), white: color("white"),
-          brightBlack: color("black"), brightRed: color("red"), brightGreen: color("green"), brightYellow: color("yellow"),
+          brightBlack: color("dim"), brightRed: color("red"), brightGreen: color("green"), brightYellow: color("yellow"),
           brightBlue: color("blue"), brightMagenta: color("magenta"), brightCyan: color("cyan"), brightWhite: color("white"),
         },
+        lineHeight: (look.current?.lineHeight ?? 115) / 100,
+        macOptionIsMeta: !!look.current?.optionMeta,
       };
+      probe.remove();
       if (root.clientWidth && root.clientHeight) fit.fit();
     };
     apply.current = refresh;
@@ -100,6 +112,12 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     let closed = false;
     let offset = 0;
     let writes = Promise.resolve();
+    // Copying needs the press that selected.
+    const copy = () => {
+      const text = look.current?.copyOnSelect && term.getSelection();
+      if (text) void navigator.clipboard.writeText(text).catch(() => {});
+    };
+    root.addEventListener("mouseup", copy);
     term.onData(text => {
       writes = writes.then(() => Versta.terminalInput(id,text)).catch(() => {});
     });
@@ -128,6 +146,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     else void read().catch(() => { if (!closed) term.writeln(t.terminalFailed()); });
     return () => {
       closed = true;
+      root.removeEventListener("mouseup", copy);
       media.removeEventListener("change", refresh);
       observer.disconnect();
       theme.disconnect();
@@ -162,7 +181,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       )}
       <div className="terminal-screen" ref={host} data-terminal={style?.theme ?? "versta"}
         data-cursor={style?.cursor} data-blink={style?.blink}
-        style={{ fontFamily: '"' + (style?.font ?? "Menlo") + '", var(--font-mono)', fontSize: style?.size ?? 13 }} />
+        style={{ fontFamily: terminalFont(style?.font ?? "Menlo"), fontSize: style?.size ?? 13 }} />
     </>
   );
 }

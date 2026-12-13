@@ -40,13 +40,13 @@ export function TabTrack<T extends ID>({ tabs, active, onSelect, onClose, onCurr
   return (
     <div className="wtabs" style={style}>
       <div className="strip" role="tablist" ref={strip}>
-        <span className="pill" aria-hidden />
+        {tabs.some((x) => x.id === active) && <span className="pill" aria-hidden />}
         {rows.map(({ row, leaving }) => {
           const on = row.id === active;
           return (
             <span key={row.id} className={`wt ${on ? "on" : ""}`} data-leaving={leaving || undefined} inert={leaving}
               onAuxClick={(e) => { if (e.button === 1) onClose(row.id); }}>
-              <button role="tab" aria-selected={on} tabIndex={on ? 0 : -1} title={row.tip ?? row.name}
+              <button role="tab" aria-selected={on} tabIndex={on || active === undefined ? 0 : -1} title={row.tip ?? row.name}
                 onClick={() => on ? onCurrent?.() : onSelect(row.id)}
                 onKeyDown={(e) => {
                   const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];

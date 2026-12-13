@@ -11398,6 +11398,234 @@ func (msgs Messages) CommandHistory() string {
 	return Catalog.Format(msgs.locale, "commandHistory", nil)
 }
 
+// ThemesFollow says "随外观变深浅"
+// in the language the app shows.
+func ThemesFollow() string {
+	return i18n.Say(func(l string) string { return In(l).ThemesFollow() })
+}
+
+// ThemesFollow says "随外观变深浅"
+// in the language of msgs.
+func (msgs Messages) ThemesFollow() string {
+	return Catalog.Format(msgs.locale, "themesFollow", nil)
+}
+
+// ThemesDark says "始终深色"
+// in the language the app shows.
+func ThemesDark() string {
+	return i18n.Say(func(l string) string { return In(l).ThemesDark() })
+}
+
+// ThemesDark says "始终深色"
+// in the language of msgs.
+func (msgs Messages) ThemesDark() string {
+	return Catalog.Format(msgs.locale, "themesDark", nil)
+}
+
+// FontSearch says "搜索字体"
+// in the language the app shows.
+func FontSearch() string {
+	return i18n.Say(func(l string) string { return In(l).FontSearch() })
+}
+
+// FontSearch says "搜索字体"
+// in the language of msgs.
+func (msgs Messages) FontSearch() string {
+	return Catalog.Format(msgs.locale, "fontSearch", nil)
+}
+
+// FontsFixed says "等宽"
+// in the language the app shows.
+func FontsFixed() string {
+	return i18n.Say(func(l string) string { return In(l).FontsFixed() })
+}
+
+// FontsFixed says "等宽"
+// in the language of msgs.
+func (msgs Messages) FontsFixed() string {
+	return Catalog.Format(msgs.locale, "fontsFixed", nil)
+}
+
+// FontsOther says "其他"
+// in the language the app shows.
+func FontsOther() string {
+	return i18n.Say(func(l string) string { return In(l).FontsOther() })
+}
+
+// FontsOther says "其他"
+// in the language of msgs.
+func (msgs Messages) FontsOther() string {
+	return Catalog.Format(msgs.locale, "fontsOther", nil)
+}
+
+// NoFonts says "没有匹配的字体"
+// in the language the app shows.
+func NoFonts() string {
+	return i18n.Say(func(l string) string { return In(l).NoFonts() })
+}
+
+// NoFonts says "没有匹配的字体"
+// in the language of msgs.
+func (msgs Messages) NoFonts() string {
+	return Catalog.Format(msgs.locale, "noFonts", nil)
+}
+
+// TerminalFontNote says "终端按格子排字，等宽以外的字体会显得松散。"
+// in the language the app shows.
+func TerminalFontNote() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalFontNote() })
+}
+
+// TerminalFontNote says "终端按格子排字，等宽以外的字体会显得松散。"
+// in the language of msgs.
+func (msgs Messages) TerminalFontNote() string {
+	return Catalog.Format(msgs.locale, "terminalFontNote", nil)
+}
+
+// TerminalLineHeight says "行高"
+// in the language the app shows.
+func TerminalLineHeight() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalLineHeight() })
+}
+
+// TerminalLineHeight says "行高"
+// in the language of msgs.
+func (msgs Messages) TerminalLineHeight() string {
+	return Catalog.Format(msgs.locale, "terminalLineHeight", nil)
+}
+
+// LineTight says "紧凑"
+// in the language the app shows.
+func LineTight() string {
+	return i18n.Say(func(l string) string { return In(l).LineTight() })
+}
+
+// LineTight says "紧凑"
+// in the language of msgs.
+func (msgs Messages) LineTight() string {
+	return Catalog.Format(msgs.locale, "lineTight", nil)
+}
+
+// LineNormal says "标准"
+// in the language the app shows.
+func LineNormal() string {
+	return i18n.Say(func(l string) string { return In(l).LineNormal() })
+}
+
+// LineNormal says "标准"
+// in the language of msgs.
+func (msgs Messages) LineNormal() string {
+	return Catalog.Format(msgs.locale, "lineNormal", nil)
+}
+
+// LineLoose says "宽松"
+// in the language the app shows.
+func LineLoose() string {
+	return i18n.Say(func(l string) string { return In(l).LineLoose() })
+}
+
+// LineLoose says "宽松"
+// in the language of msgs.
+func (msgs Messages) LineLoose() string {
+	return Catalog.Format(msgs.locale, "lineLoose", nil)
+}
+
+// TerminalScrollback says "保留的行数"
+// in the language the app shows.
+func TerminalScrollback() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalScrollback() })
+}
+
+// TerminalScrollback says "保留的行数"
+// in the language of msgs.
+func (msgs Messages) TerminalScrollback() string {
+	return Catalog.Format(msgs.locale, "terminalScrollback", nil)
+}
+
+// TerminalLines says "{count} 行"
+// in the language the app shows.
+func TerminalLines(count string) string {
+	return i18n.Say(func(l string) string { return In(l).TerminalLines(count) })
+}
+
+// TerminalLines says "{count} 行"
+// in the language of msgs.
+func (msgs Messages) TerminalLines(count string) string {
+	return Catalog.Format(msgs.locale, "terminalLines", map[string]any{"count": count})
+}
+
+// TerminalScrollbackNote says "往回滚动能看到多少行，对新开的终端生效。"
+// in the language the app shows.
+func TerminalScrollbackNote() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalScrollbackNote() })
+}
+
+// TerminalScrollbackNote says "往回滚动能看到多少行，对新开的终端生效。"
+// in the language of msgs.
+func (msgs Messages) TerminalScrollbackNote() string {
+	return Catalog.Format(msgs.locale, "terminalScrollbackNote", nil)
+}
+
+// TerminalCopyOnSelect says "选中即复制"
+// in the language the app shows.
+func TerminalCopyOnSelect() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCopyOnSelect() })
+}
+
+// TerminalCopyOnSelect says "选中即复制"
+// in the language of msgs.
+func (msgs Messages) TerminalCopyOnSelect() string {
+	return Catalog.Format(msgs.locale, "terminalCopyOnSelect", nil)
+}
+
+// TerminalOptionMeta says "Option 键作为 Meta 键"
+// in the language the app shows.
+func TerminalOptionMeta() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalOptionMeta() })
+}
+
+// TerminalOptionMeta says "Option 键作为 Meta 键"
+// in the language of msgs.
+func (msgs Messages) TerminalOptionMeta() string {
+	return Catalog.Format(msgs.locale, "terminalOptionMeta", nil)
+}
+
+// TerminalOptionMetaNote says "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。"
+// in the language the app shows.
+func TerminalOptionMetaNote() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalOptionMetaNote() })
+}
+
+// TerminalOptionMetaNote says "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。"
+// in the language of msgs.
+func (msgs Messages) TerminalOptionMetaNote() string {
+	return Catalog.Format(msgs.locale, "terminalOptionMetaNote", nil)
+}
+
+// TerminalCursorGroup says "光标"
+// in the language the app shows.
+func TerminalCursorGroup() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCursorGroup() })
+}
+
+// TerminalCursorGroup says "光标"
+// in the language of msgs.
+func (msgs Messages) TerminalCursorGroup() string {
+	return Catalog.Format(msgs.locale, "terminalCursorGroup", nil)
+}
+
+// TerminalBehavior says "行为"
+// in the language the app shows.
+func TerminalBehavior() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalBehavior() })
+}
+
+// TerminalBehavior says "行为"
+// in the language of msgs.
+func (msgs Messages) TerminalBehavior() string {
+	return Catalog.Format(msgs.locale, "terminalBehavior", nil)
+}
+
 // TerminalTheme says "颜色主题"
 // in the language the app shows.
 func TerminalTheme() string {

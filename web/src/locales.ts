@@ -3792,6 +3792,82 @@ export interface Messages {
    */
   commandHistory(): string;
   /**
+   * `随外观变深浅`
+   */
+  themesFollow(): string;
+  /**
+   * `始终深色`
+   */
+  themesDark(): string;
+  /**
+   * `搜索字体`
+   */
+  fontSearch(): string;
+  /**
+   * `等宽`
+   */
+  fontsFixed(): string;
+  /**
+   * `其他`
+   */
+  fontsOther(): string;
+  /**
+   * `没有匹配的字体`
+   */
+  noFonts(): string;
+  /**
+   * `终端按格子排字，等宽以外的字体会显得松散。`
+   */
+  terminalFontNote(): string;
+  /**
+   * `行高`
+   */
+  terminalLineHeight(): string;
+  /**
+   * `紧凑`
+   */
+  lineTight(): string;
+  /**
+   * `标准`
+   */
+  lineNormal(): string;
+  /**
+   * `宽松`
+   */
+  lineLoose(): string;
+  /**
+   * `保留的行数`
+   */
+  terminalScrollback(): string;
+  /**
+   * `{count} 行`
+   */
+  terminalLines(count: string): string;
+  /**
+   * `往回滚动能看到多少行，对新开的终端生效。`
+   */
+  terminalScrollbackNote(): string;
+  /**
+   * `选中即复制`
+   */
+  terminalCopyOnSelect(): string;
+  /**
+   * `Option 键作为 Meta 键`
+   */
+  terminalOptionMeta(): string;
+  /**
+   * `让 ⌥B、⌥F 按词移动，而不是输入特殊符号。`
+   */
+  terminalOptionMetaNote(): string;
+  /**
+   * `光标`
+   */
+  terminalCursorGroup(): string;
+  /**
+   * `行为`
+   */
+  terminalBehavior(): string;
+  /**
    * `颜色主题`
    */
   terminalTheme(): string;
@@ -5088,6 +5164,25 @@ const catalog = createCatalog<Messages>({
     "linesAbove": ["count"],
     "treeMore": [],
     "commandHistory": [],
+    "themesFollow": [],
+    "themesDark": [],
+    "fontSearch": [],
+    "fontsFixed": [],
+    "fontsOther": [],
+    "noFonts": [],
+    "terminalFontNote": [],
+    "terminalLineHeight": [],
+    "lineTight": [],
+    "lineNormal": [],
+    "lineLoose": [],
+    "terminalScrollback": [],
+    "terminalLines": ["count"],
+    "terminalScrollbackNote": [],
+    "terminalCopyOnSelect": [],
+    "terminalOptionMeta": [],
+    "terminalOptionMetaNote": [],
+    "terminalCursorGroup": [],
+    "terminalBehavior": [],
     "terminalTheme": [],
     "terminalFont": [],
     "terminalSize": [],
@@ -6123,6 +6218,25 @@ const catalog = createCatalog<Messages>({
       "linesAbove": "…上面还有 {count} 行",
       "treeMore": "文件太多，只列出前 2000 个。",
       "commandHistory": "会话命令记录",
+      "themesFollow": "随外观变深浅",
+      "themesDark": "始终深色",
+      "fontSearch": "搜索字体",
+      "fontsFixed": "等宽",
+      "fontsOther": "其他",
+      "noFonts": "没有匹配的字体",
+      "terminalFontNote": "终端按格子排字，等宽以外的字体会显得松散。",
+      "terminalLineHeight": "行高",
+      "lineTight": "紧凑",
+      "lineNormal": "标准",
+      "lineLoose": "宽松",
+      "terminalScrollback": "保留的行数",
+      "terminalLines": "{count} 行",
+      "terminalScrollbackNote": "往回滚动能看到多少行，对新开的终端生效。",
+      "terminalCopyOnSelect": "选中即复制",
+      "terminalOptionMeta": "Option 键作为 Meta 键",
+      "terminalOptionMetaNote": "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。",
+      "terminalCursorGroup": "光标",
+      "terminalBehavior": "行为",
       "terminalTheme": "颜色主题",
       "terminalFont": "字体",
       "terminalSize": "字号",
@@ -7157,6 +7271,25 @@ const catalog = createCatalog<Messages>({
       "linesAbove": "{count, plural, one {…# more line above} other {…# more lines above}}",
       "treeMore": "Too many files; the first 2,000 are listed.",
       "commandHistory": "Session command history",
+      "themesFollow": "Follow Light or Dark",
+      "themesDark": "Always Dark",
+      "fontSearch": "Search Fonts",
+      "fontsFixed": "Fixed Width",
+      "fontsOther": "Others",
+      "noFonts": "No matching fonts",
+      "terminalFontNote": "A terminal sets text in a grid, so fonts that are not fixed width look loose.",
+      "terminalLineHeight": "Line Height",
+      "lineTight": "Tight",
+      "lineNormal": "Normal",
+      "lineLoose": "Loose",
+      "terminalScrollback": "Scrollback",
+      "terminalLines": "{count} lines",
+      "terminalScrollbackNote": "How many lines can be scrolled back to, in terminals opened from now on.",
+      "terminalCopyOnSelect": "Copy on Select",
+      "terminalOptionMeta": "Use Option as Meta Key",
+      "terminalOptionMetaNote": "⌥B and ⌥F move by word instead of typing symbols.",
+      "terminalCursorGroup": "Cursor",
+      "terminalBehavior": "Behavior",
       "terminalTheme": "Color theme",
       "terminalFont": "Font",
       "terminalSize": "Font size",

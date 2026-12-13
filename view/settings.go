@@ -12,16 +12,16 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
-	Engines       []EngineRow         `json:"engines,omitempty"`
-	DefaultEngine string              `json:"defaultEngine"`
-	EngineOptions []Option            `json:"engineOptions"`
-	Terminal      proto.TerminalStyle `json:"terminal"`
-	TerminalFonts []Option            `json:"terminalFonts"`
-	Pane          string              `json:"pane,omitempty"`
-	Navigation    int                 `json:"navigation,omitempty"`
-	Version       string              `json:"version,omitempty"`
-	UpdateNote    string              `json:"updateNote,omitempty"`
-	Accounts      []AccountRow        `json:"accounts"`
+	Engines        []EngineRow         `json:"engines,omitempty"`
+	DefaultEngine  string              `json:"defaultEngine"`
+	EngineOptions  []Option            `json:"engineOptions"`
+	Terminal       proto.TerminalStyle `json:"terminal"`
+	TerminalThemes []GroupedOption     `json:"terminalThemes"`
+	Pane           string              `json:"pane,omitempty"`
+	Navigation     int                 `json:"navigation,omitempty"`
+	Version        string              `json:"version,omitempty"`
+	UpdateNote     string              `json:"updateNote,omitempty"`
+	Accounts       []AccountRow        `json:"accounts"`
 	// AccountsNote stands in for no accounts: that there are none, or why
 	// they could not be read; "" while they are on their way. ModelsLoading
 	// is the same of Models.
@@ -110,6 +110,13 @@ type SettingsView struct {
 type Option struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+// GroupedOption is an Option under a heading.
+type GroupedOption struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Group string `json:"group,omitempty"`
 }
 
 // AccountRow is a signed-in account.
@@ -224,7 +231,7 @@ func (s *Store) settingsView() *SettingsView {
 	if s.engineRows == nil {
 		s.scanEngines()
 	}
-	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalFonts: terminalFonts, Pane: s.prefs.pane, Navigation: s.prefs.navigation,
+	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalThemes: terminalThemes(), Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
