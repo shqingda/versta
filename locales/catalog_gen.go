@@ -838,6 +838,30 @@ func (msgs Messages) DeleteBody() string {
 	return Catalog.Format(msgs.locale, "deleteBody", nil)
 }
 
+// DeleteArchivedBody says "这个会话的记录和改动历史会一起删掉，不能撤销。"
+// in the language the app shows.
+func DeleteArchivedBody() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteArchivedBody() })
+}
+
+// DeleteArchivedBody says "这个会话的记录和改动历史会一起删掉，不能撤销。"
+// in the language of msgs.
+func (msgs Messages) DeleteArchivedBody() string {
+	return Catalog.Format(msgs.locale, "deleteArchivedBody", nil)
+}
+
+// DeleteStops says "它还在运行，会先停下来。"
+// in the language the app shows.
+func DeleteStops() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteStops() })
+}
+
+// DeleteStops says "它还在运行，会先停下来。"
+// in the language of msgs.
+func (msgs Messages) DeleteStops() string {
+	return Catalog.Format(msgs.locale, "deleteStops", nil)
+}
+
 // DeleteKeepsWork says "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}"
 // in the language the app shows.
 func DeleteKeepsWork(path string) string {

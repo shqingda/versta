@@ -1,5 +1,6 @@
 import { composing } from "../keys";
 import { Field, IconButton, Menu, MenuItem, Popover, UndoNote } from "./UI";
+import { DeleteSession } from "./DeleteSession";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronUp, ExternalLink, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
@@ -49,6 +50,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const recent = rows.filter((r) => r.group === "recent");
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
   const [editing, edit] = useState("");
+  const [deleting, setDeleting] = useState<SessionRow | null>(null);
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
   const projects = useView(s => s.projects);
@@ -163,11 +165,14 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <MenuItem onClick={() => act(Versta.pin(row.id, !row.pinned))}>{row.pinned ? t.unpin() : t.pin()}</MenuItem>
         <MenuItem onClick={() => act(Versta.markUnread(row.id, !(row.unread || row.failed)))}>{row.unread || row.failed ? t.markRead() : t.markUnread()}</MenuItem>
         <MenuItem onClick={() => act(Versta.archive(row.id, !row.archived))}>{row.archived ? t.unarchive() : t.archive()}</MenuItem>
+        <hr />
+        <MenuItem danger onClick={() => setDeleting(row)}>{t.deleteSession()}</MenuItem>
       </> : <>
         <MenuItem onClick={() => act(Versta.newSession(menu.cwd))}>{t.newSession()}</MenuItem>
         <MenuItem onClick={() => act(Versta.removeProject(menu.cwd))}>{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
+    <DeleteSession session={deleting} onClose={() => setDeleting(null)} />
     {app?.undoArchive && <UndoNote label={app.undoLabel ?? ""} action={t.undo()} onClick={() => act(Versta.archive(app.undoArchive!, false))} />}
     </>
   );

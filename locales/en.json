@@ -67,6 +67,8 @@
   "removeProjectTitle": "Remove “{name}”?",
   "removeProjectBody": "{count, plural, one {Its session goes, with its messages and the history of its changes, for good. To put it away instead, archive it.} other {Its # sessions go, with their messages and the history of their changes, for good. To put them away instead, archive them.}}",
   "deleteBody": "Its messages and the history of its changes go with it, for good. To put it away instead, archive it.",
+  "deleteArchivedBody": "Its messages and the history of its changes go with it, for good.",
+  "deleteStops": "It is still running and will be stopped first.",
   "deleteKeepsWork": "Changes in its worktree that are not committed or merged stay: {path}",
   "nextWaiting": "Next Session Waiting on You",
   "redo": "Redo",

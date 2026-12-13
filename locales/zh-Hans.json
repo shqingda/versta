@@ -74,6 +74,8 @@
     }
   },
   "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
+  "deleteArchivedBody": "这个会话的记录和改动历史会一起删掉，不能撤销。",
+  "deleteStops": "它还在运行，会先停下来。",
   "deleteKeepsWork": "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}",
   "nextWaiting": "下一个等你的会话",
   "redo": "重做",

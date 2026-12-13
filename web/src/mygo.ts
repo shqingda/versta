@@ -796,6 +796,8 @@ export interface SessionRow {
   pinned?: boolean;
   archived?: boolean;
   selected?: boolean;
+  /** Worktree is the session's own working tree, for what deleting it keeps. */
+  worktree?: string;
   /** Ago is how long ago it last changed, for the row: "3 分". */
   ago: string;
 }

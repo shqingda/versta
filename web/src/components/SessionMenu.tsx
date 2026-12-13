@@ -1,5 +1,6 @@
 import { useControl } from "../hooks";
 import { Button, Menu, MenuItem, Sheet } from "./UI";
+import { DeleteSession } from "./DeleteSession";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -26,24 +27,11 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
   useDismiss(!!review, () => work("close"));
   const can = useCan();
   const menu = usePresence(open ? true : null);
-  const sheet = usePresence(confirm);
   useDismiss(open, () => setOpen(false));
   useEffect(() => {
     setConfirm(null);
     setOpen(false);
   }, [current.id]);
-  useEffect(() => {
-    if (!confirm) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        e.preventDefault();
-        setConfirm(null);
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [confirm]);
   const pick = (f: () => void) => () => {
     setOpen(false);
     f();
@@ -162,33 +150,7 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </div>
         </Sheet>
       </>, document.body)}
-      {sheet.shown &&
-        createPortal(
-          <>
-            <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={() => setConfirm(null)} />
-            <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={t.deleteTitle(sheet.shown.title)}>
-              <h3>{t.deleteTitle(sheet.shown.title)}</h3>
-              <p>{t.deleteBody()}</p>
-              {sheet.shown.worktree && <p className="sel">{t.deleteKeepsWork(sheet.shown.worktree)}</p>}
-              <div className="sbtns">
-                <Button autoFocus onClick={() => setConfirm(null)}>
-                  {t.cancel()}
-                </Button>
-                <Button
-                  danger
-                  onClick={() => {
-                    const targetId = sheet.shown!.id;
-                    setConfirm(null);
-                    act(Versta.delete(targetId));
-                  }}
-                >
-                  {t.delete()}
-                </Button>
-              </div>
-            </Sheet>
-          </>,
-          document.body,
-        )}
+      <DeleteSession session={confirm} onClose={() => setConfirm(null)} />
     </>
   );
 }

@@ -272,6 +272,14 @@ export interface Messages {
    */
   deleteBody(): string;
   /**
+   * `这个会话的记录和改动历史会一起删掉，不能撤销。`
+   */
+  deleteArchivedBody(): string;
+  /**
+   * `它还在运行，会先停下来。`
+   */
+  deleteStops(): string;
+  /**
    * `工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}`
    */
   deleteKeepsWork(path: string): string;
@@ -4284,6 +4292,8 @@ const catalog = createCatalog<Messages>({
     "removeProjectTitle": ["name"],
     "removeProjectBody": ["count"],
     "deleteBody": [],
+    "deleteArchivedBody": [],
+    "deleteStops": [],
     "deleteKeepsWork": ["path"],
     "nextWaiting": [],
     "redo": [],
@@ -5338,6 +5348,8 @@ const catalog = createCatalog<Messages>({
       "removeProjectTitle": "移除「{name}」？",
       "removeProjectBody": "它的 {count} 个会话会连同记录和改动历史一起删掉，不能撤销。只想收起来的话，逐个归档。",
       "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
+      "deleteArchivedBody": "这个会话的记录和改动历史会一起删掉，不能撤销。",
+      "deleteStops": "它还在运行，会先停下来。",
       "deleteKeepsWork": "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}",
       "nextWaiting": "下一个等你的会话",
       "redo": "重做",
@@ -6391,6 +6403,8 @@ const catalog = createCatalog<Messages>({
       "removeProjectTitle": "Remove “{name}”?",
       "removeProjectBody": "{count, plural, one {Its session goes, with its messages and the history of its changes, for good. To put it away instead, archive it.} other {Its # sessions go, with their messages and the history of their changes, for good. To put them away instead, archive them.}}",
       "deleteBody": "Its messages and the history of its changes go with it, for good. To put it away instead, archive it.",
+      "deleteArchivedBody": "Its messages and the history of its changes go with it, for good.",
+      "deleteStops": "It is still running and will be stopped first.",
       "deleteKeepsWork": "Changes in its worktree that are not committed or merged stay: {path}",
       "nextWaiting": "Next Session Waiting on You",
       "redo": "Redo",

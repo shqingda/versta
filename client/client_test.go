@@ -2,6 +2,7 @@ package client
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -372,15 +373,32 @@ func TestDeletedSessionShowsAnother(t *testing.T) {
 	c, _ := connected(t, []proto.Event{})
 	cmds, _ := c.Delete(sid)
 	list := one(t, c.Receive(resp(cmds[0].ID, nil)), proto.MethodSessionList)
-	get := one(t, c.Receive(resp(list.ID, []proto.Session{sess("s0", "/w")})), proto.MethodSessionGet)
+	put := sess("away", "/w")
+	put.Archived = true
+	get := one(t, c.Receive(resp(list.ID, []proto.Session{put, sess("s0", "/w")})), proto.MethodSessionGet)
 	if p := params[proto.SessionRef](t, get); p.SessionID != "s0" {
-		t.Error(p)
+		t.Error(p, "an archived session opened by itself")
 	}
 	// Gone before it could be read: the list is read again.
 	list = one(t, c.Receive(errResp(get.ID, "not_found", "no session s0")), proto.MethodSessionList)
 	cmds = c.Receive(resp(list.ID, []proto.Session{}))
 	if len(cmds) != 0 || c.Phase != Ready || c.Current != nil {
 		t.Fatalf("empty list after delete should stay at Ready/nil, got cmds=%v phase=%v cur=%v", cmds, c.Phase, c.Current)
+	}
+}
+
+// Deleting another session, as from the sidebar, leaves the shown one.
+func TestDeleteAnotherSession(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	old := sess("old", "/w")
+	old.Archived = true
+	c.Sessions = append(c.Sessions, old)
+	cmds, _ := c.Delete("old")
+	if more := c.Receive(resp(cmds[0].ID, nil)); len(more) != 0 {
+		t.Error(more)
+	}
+	if c.Current == nil || c.Current.ID != sid || c.Phase != Ready || slices.ContainsFunc(c.Sessions, func(x proto.Session) bool { return x.ID == "old" }) {
+		t.Error(c.Phase, c.Current, c.Sessions)
 	}
 }
 

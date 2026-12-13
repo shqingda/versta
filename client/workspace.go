@@ -292,9 +292,17 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 		if c.want != "" {
 			return []proto.Command{c.bind(c.want)}
 		}
+		// Archived ones are opened only when picked.
+		next := ""
 		for _, s := range c.Sessions {
+			if s.Archived {
+				continue
+			}
 			if s.Cwd == c.Cwd && c.Cwd != "" {
 				return []proto.Command{c.bind(s.ID)}
+			}
+			if next == "" {
+				next = s.ID
 			}
 		}
 		// With no folder there is nothing to start a session in: the user
@@ -302,8 +310,8 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 		if autoCreate && c.Cwd != "" {
 			return []proto.Command{c.create()}
 		}
-		if len(c.Sessions) > 0 {
-			return []proto.Command{c.bind(c.Sessions[0].ID)}
+		if next != "" {
+			return []proto.Command{c.bind(next)}
 		}
 		c.Phase = Ready
 		return nil

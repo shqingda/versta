@@ -142,6 +142,8 @@ type SessionRow struct {
 	Pinned   bool   `json:"pinned,omitempty"`
 	Archived bool   `json:"archived,omitempty"`
 	Selected bool   `json:"selected,omitempty"`
+	// Worktree is the session's own working tree, for what deleting it keeps.
+	Worktree string `json:"worktree,omitempty"`
 	// Ago is how long ago it last changed, for the row: "3 分".
 	Ago string `json:"ago"`
 }

@@ -215,6 +215,9 @@ func (s *Store) sessionRows() []SessionRow {
 			Selected: c.Current != nil && c.Current.ID == x.ID,
 			Ago:      s.rowAgo(now, x),
 		}
+		if x.Worktree {
+			r.Worktree = tildePath(x.Cwd)
+		}
 		switch s.mark(x) {
 		case "wait":
 			r.State, r.Group = StateRequiresAction, GroupWaiting
