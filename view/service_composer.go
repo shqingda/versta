@@ -1,0 +1,256 @@
+package view
+
+import (
+	"context"
+	"encoding/base64"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/shqingda/versta/proto"
+)
+
+// 输入框和它上方的卡片：发送、打断、附件、草稿、审批和提问。
+
+// Prompt sends text to the open session. It returns once the kernel has
+// it: the turn runs on, and its progress arrives as patches.
+func (v *Versta) Prompt(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.c.Prompt(text)
+	})
+}
+
+// Cancel stops the open session's turn.
+func (v *Versta) Cancel(sessionID string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.c.Cancel()
+	})
+}
+
+// asks reports whether a permission request id is waiting.
+func (s *Store) asks(id string) bool {
+	for _, ap := range s.c.Approvals {
+		if ap.ID == id && ap.Kind != "question" {
+			return true
+		}
+	}
+	return false
+}
+
+// Submit sends what the composer holds to the session sessionID, as what
+// it means now: the answer to the model's question, words declining the
+// step waiting for approval, a / command, a ! shell command, or a prompt,
+// queued while a turn runs.
+func (v *Versta) Submit(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.submit(text)
+	})
+}
+
+// Steer sends text the other way than Submit does while a turn runs: into
+// the turn, after its current tool calls, or, when the user has Return do
+// that, queued for the next.
+func (v *Versta) Steer(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.sendPrompt(strings.TrimSpace(text), v.s.c.Can(proto.CanSteer) && !v.s.enterSteers())
+	})
+}
+
+// DismissSide puts the answer to a question asked aside away.
+func (v *Versta) DismissSide() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.c.ClearSide()
+		return nil, nil
+	})
+}
+
+// SetPlan has the open session read and plan only, or work again.
+func (v *Versta) SetPlan(on bool) error {
+	agent := ""
+	if on {
+		agent = proto.AgentPlan
+	}
+	return v.update(proto.SessionUpdate{Agent: &agent})
+}
+
+// AttachFiles asks the user for files. Images wait to go with the next
+// prompt; of the others it returns the paths, for the prompt to mention.
+func (v *Versta) AttachFiles(ctx context.Context) ([]string, error) {
+	if v.s.host == nil {
+		return []string{}, nil
+	}
+	paths, err := v.s.host.ChooseFiles(ctx)
+	if err != nil {
+		return []string{}, err
+	}
+	return v.attachPaths(paths)
+}
+
+// AttachImage attaches an image pasted or dropped into the page, as base64.
+func (v *Versta) AttachImage(name, data string) error {
+	b, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return err
+	}
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		images, err := addImage(v.s.c.DraftImages, name, b)
+		if err != nil {
+			return nil, err
+		}
+		return v.s.c.SetDraftImages(images)
+	})
+}
+
+// Detach takes an attachment back.
+func (v *Versta) Detach(id string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		images := v.s.c.DraftImages
+		i := slices.IndexFunc(images, func(a proto.Image) bool { return a.ID == id })
+		if i < 0 {
+			return nil, nil
+		}
+		return v.s.c.SetDraftImages(slices.Delete(slices.Clone(images), i, i+1))
+	})
+}
+
+// RunCommand carries out the / command name of the open session with
+// args, the text after it.
+func (v *Versta) RunCommand(sessionID, name, args string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if name != "new" {
+			if err := v.s.isCurrent(sessionID); err != nil {
+				return nil, err
+			}
+		}
+		return v.s.runCommand(name, args)
+	})
+}
+
+// RespondPermission answers the permission request requestID with the
+// option optionID. command, for an editable command, is the command line
+// as the user changed it, to run in its place; reason is why the user
+// rejected it.
+func (v *Versta) RespondPermission(requestID, optionID, command, reason string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if !v.s.asks(requestID) {
+			return nil, errNoRequest
+		}
+		ans, ok := answer(requestID, optionID, command, reason)
+		if !ok {
+			return nil, errNoRequest
+		}
+		return v.s.c.Respond(ans)
+	})
+}
+
+// AnswerQuestion answers the question requestID with the choice optionID,
+// or with text when optionID is empty; both empty skip the question.
+func (v *Versta) AnswerQuestion(requestID, optionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		for _, ap := range v.s.c.Approvals {
+			if ap.ID != requestID || ap.Kind != "question" {
+				continue
+			}
+			if optionID != "" {
+				i, err := strconv.Atoi(optionID)
+				if err != nil || i < 0 || i >= len(ap.Options) {
+					return nil, errNoRequest
+				}
+				text = ap.Options[i]
+			}
+			return v.s.c.Reply(requestID, text)
+		}
+		return nil, errNoRequest
+	})
+}
+
+// SetDraft keeps what is being written to the session sessionID, so that
+// it is there when the session opens again.
+func (v *Versta) SetDraft(sessionID, text string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SetDraft(sessionID, text) })
+}
+
+// Unqueue takes back a prompt waiting for the turn to end.
+func (v *Versta) Unqueue(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Unqueue(id) })
+}
+
+// SendNow sends a queued prompt into the running turn.
+func (v *Versta) SendNow(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SendNow(id) })
+}
+
+// SetModel, SetEffort and SetMode change the open session's settings.
+func (v *Versta) SetModel(model string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		u := proto.SessionUpdate{Model: &model}
+		if v.s.c.Current.Account == "" {
+			if acc := v.s.account(); acc != "" {
+				u.Account = &acc
+			}
+		}
+		return v.s.c.Update(u)
+	})
+}
+
+// SearchFiles returns up to 20 relative file paths in the open session's
+// folder matching query (case-insensitive substring) for @ mentions.
+func (v *Versta) SearchFiles(query string) []string {
+	var cwd string
+	v.s.call(func() {
+		if v.s.c.Current != nil && v.s.c.Current.Cwd != "" {
+			cwd = v.s.c.Current.Cwd
+		} else {
+			cwd = v.s.c.Cwd
+		}
+	})
+	if cwd == "" {
+		return []string{}
+	}
+	return searchProjectFiles(cwd, query, 20)
+}
+
+func (v *Versta) SetEffort(effort string) error {
+	return v.update(proto.SessionUpdate{Effort: &effort})
+}
+
+func (v *Versta) SetMode(mode string) error {
+	return v.update(proto.SessionUpdate{Mode: &mode})
+}
+
+func (v *Versta) update(u proto.SessionUpdate) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		return v.s.c.Update(u)
+	})
+}
+
+// RunShell runs a command in the open session's folder, as !command does.
+func (v *Versta) RunShell(sessionID, command string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		return v.s.c.Shell(strings.TrimSpace(command))
+	})
+}

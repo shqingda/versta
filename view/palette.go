@@ -69,11 +69,13 @@ func withEntries(x proto.Capability) func(*Store) bool {
 	return func(s *Store) bool { return s.c.Current != nil && len(s.c.Entries) > 0 && s.c.Can(x) }
 }
 
-// permissionModes are what "切换权限模式…" lists.
-var permissionModes = []struct {
+type permissionMode struct {
 	id        string
 	name, sub label
-}{
+}
+
+// permissionModes are what "切换权限模式…" lists.
+var permissionModes = []permissionMode{
 	{"ask", locales.Messages.ModeAsk, locales.Messages.ModeAskSub},
 	{"auto", locales.Messages.ModeAuto, locales.Messages.ModeAutoSub},
 	{"full", locales.Messages.ModeFull, locales.Messages.ModeFullSub},

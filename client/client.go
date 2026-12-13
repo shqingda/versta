@@ -19,17 +19,14 @@
 package client
 
 import (
-	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -101,80 +98,91 @@ type Turn struct {
 	Usage      proto.Usage
 }
 
-// Unknown is a mutation whose outcome a disconnect left unknown.
-type Unknown struct {
-	ID, Method string
-	// Outcome is empty until a receipt was read: then the receipt's
-	// status, or "not received".
-	Outcome string
-}
-
 const (
 	maxBuffered = 256
 	pageSize    = 500
 )
 
-type pending struct {
-	method   string
-	mutation bool
-	done     func(json.RawMessage) []proto.Command
-	failed   func(*proto.Error) []proto.Command
-}
-
-// Client is the state of one workspace on one kernel.
+// Client 是一个工作区在一条内核连接上的全部状态。字段按“什么时候作废”分组，
+// 内嵌进来，所以使用方仍写 c.Busy、c.Plan。新增字段时先想清楚它跟着谁一起清空。
 type Client struct {
-	Plan        *proto.Plan
-	PlanPending bool
-	PlanStop    string
-	planReq     string
-	planDirty   bool
-	Cwd         string
-	Phase       Phase
-	Err         string
-	Instance    string
-	// Missing are the capabilities the kernel last connected to lacks.
-	Missing []proto.Capability
+	connection
+	sessionState
+	planState
+	sideState
+	catalog
 
+	Cwd       string
 	Sessions  []proto.Session // all of them, newest first
 	Worktrees *proto.WorktreeReview
-	Current   *proto.Session
 	// Marks is what the list shows by sessions other than Current: "run",
 	// "wait", "unread" or "fail".
 	Marks map[string]string
-
-	Entries []*Entry
-	Busy    bool
-	Queued  []proto.Queued // prompts waiting while the turn runs
 	// Returned are prompts that were still waiting when a session's turns
 	// stopped, by session, for the composer to take back.
 	Returned map[string][]string
+
+	// 草稿不随会话一起清空：新会话读回来之前，输入框仍要有内容可显示。
+	//
 	// Draft is what the user was writing to the current session when it
 	// was last left, as the kernel kept it.
-	Draft       string
-	DraftImages []proto.Image
-	// Files are the workspace's files FindFiles last found, for FilesFor.
-	Files    []string
-	FilesFor string
-	// Older is the log having events before the ones shown.
-	Older, LoadingOlder bool
-	olderRequest        string
-	// MCP is how the MCP servers are for the folder MCPFor, nil until
-	// read.
-	MCP              *proto.MCPList
-	MCPFor           string
+	Draft string
+	// Redrafts counts the times Draft was replaced for the user, who may
+	// be looking at the session it belongs to.
+	Redrafts int
+	redraft  string // the Draft once the session is read again
+
+	// 改动和工作区有各自的初始值，由 resetTranscript 一并重置。
+	Changes   Changes
+	Workspace Workspace
+
 	Preview          *proto.PreviewSnapshot
 	Automations      *proto.AutomationList
 	AutomationAlerts []proto.Automation
-	Hooks            *proto.HooksList
-	Plugins          *proto.PluginList
+	// Files are the workspace's files FindFiles last found, for FilesFor.
+	Files    []string
+	FilesFor string
 	// Hits are the messages matching HitsFor, nil before an answer.
 	Hits      []proto.SearchHit
 	HitsFor   string
+	searching string // the query last sent
+
+	nextKey int // 重建记录后仍继续递增，列表的 key 才不会重复
+}
+
+// connection 是连接和命令回执。断线时由 Disconnected 处理：
+// 没等到回应的修改转入 Unknown，重连后再查回执，绝不重发。
+type connection struct {
+	Phase    Phase
+	Err      string
+	Instance string
+	// Missing are the capabilities the kernel last connected to lacks.
+	Missing []proto.Capability
+	Unknown []Unknown
+
+	launch  string
+	nextCmd int
+	pending map[string]*pending
+	want    string // session to show on (re)connect
+	decoded any
+}
+
+// sessionState 属于当前打开的会话，换会话或重读记录时整组清空。
+type sessionState struct {
+	Current *proto.Session
+	Entries []*Entry
+	Turns   []Turn // of the current session, oldest first
+	Busy    bool
+	Queued  []proto.Queued // prompts waiting while the turn runs
+
 	Approvals []proto.Approval // waiting for the user
 	// Answering holds approvals whose answer is in flight.
-	Answering map[string]bool
-	Usage     proto.Usage // of the current session's turns this connection saw end
-	Turns     []Turn      // of the current session, oldest first
+	Answering   map[string]bool
+	DraftImages []proto.Image
+	// Suggestion is the post-reply follow-up prompt offered in the composer.
+	Suggestion string
+
+	Usage proto.Usage // of the current session's turns this connection saw end
 	// LastInput is the input tokens of the turn's latest request this
 	// connection saw: what of the context the session fills.
 	LastInput int
@@ -184,62 +192,76 @@ type Client struct {
 	ContextStale bool
 	contextReq   string
 
-	Changes   Changes
-	Workspace Workspace
+	// Older is the log having events before the ones shown.
+	Older, LoadingOlder bool
+	olderRequest        string
 
-	// Ephemeral /btw side question state (read-only, never persisted).
-	// Redrafts counts the times Draft was replaced for the user, who may
-	// be looking at the session it belongs to.
-	Redrafts     int
+	cursor   int64         // last durable event applied
+	log      []proto.Event // durable events shown, oldest first
+	first    int64         // seq of the oldest of them
+	trim     bool          // the next read starts mid-log
+	buffer   []proto.Event
+	overflow bool
+	// afterSync 在记录读完后执行一次，例如重试时要等回退后的记录到齐再发送。
+	afterSync func() []proto.Command
+
+	streaming *Entry
+	thinking  *Entry // the thinking entry streaming in
+	thought   *Entry // the streamed thinking entry its message has not yet sent whole
+	// streamBuf and thinkBuf gather the deltas of streaming and thinking,
+	// whose Text they hand out, so that a long reply is not copied whole
+	// for each delta.
+	streamBuf, thinkBuf strings.Builder
+}
+
+// planState 是当前会话的计划。planDirty 表示该重读；
+// planReq 记住最后一次请求，迟到的旧回应据此丢弃。
+type planState struct {
+	Plan        *proto.Plan
+	PlanPending bool
+	PlanStop    string
+	planReq     string
+	planDirty   bool
+}
+
+// sideState is the ephemeral /btw side question (read-only, never persisted).
+// 它跟着提问时的会话，重读同一会话不会清掉，所以不在 sessionState 里。
+type sideState struct {
 	SideSession  string
 	SideQuestion string
 	SideAnswer   string
 	SideErr      string
 	SidePending  bool
-	// Suggestion is the post-reply follow-up prompt offered in the composer.
-	Suggestion string
+}
 
+// catalog 是账号、模型、设置和扩展，与打开哪个会话无关。断线后仍保留（登录过程 SignIn 除外），重连时重新读取。
+type catalog struct {
 	// Accounts is nil until they are read, or AccountsErr says why not.
+	Accounts    []proto.Account
+	AccountsErr string
+	// Providers are what an account can be added from.
+	Providers    []proto.Provider
+	SignIn       *SignIn
 	quotaReq     string
 	QuotaReading string
-	Accounts     []proto.Account
-	AccountsErr  string
-	// Providers are what an account can be added from.
-	Providers []proto.Provider
-	SignIn    *SignIn
-	Settings  *proto.Settings // of new sessions, once read
+
+	Settings *proto.Settings // of new sessions, once read
 	// settingsRev counts saves of Settings, so a late answer is not kept.
 	settingsRev int
-	Models      []proto.Model // of the account last asked about
+
+	Models []proto.Model // of the account last asked about
 	// ModelsFor is the account Models are of.
 	ModelsFor string
 	// ModelsFailed is the account whose models could not be read last.
 	ModelsFailed string
-	Unknown      []Unknown
+	modelsReq    string
 
-	launch    string
-	nextCmd   int
-	nextKey   int
-	pending   map[string]*pending
-	cursor    int64         // last durable event applied
-	log       []proto.Event // durable events shown, oldest first
-	first     int64         // seq of the oldest of them
-	trim      bool          // the next read starts mid-log
-	searching string        // the query last sent
-	buffer    []proto.Event
-	overflow  bool
-	streaming *Entry
-	thinking  *Entry // the thinking entry streaming in
-	// streamBuf and thinkBuf gather the deltas of streaming and thinking,
-	// whose Text they hand out, so that a long reply is not copied whole
-	// for each delta.
-	streamBuf, thinkBuf strings.Builder
-	thought             *Entry // the streamed thinking entry its message has not yet sent whole
-	want                string // session to show on (re)connect
-	modelsReq           string
-	afterSync           func() []proto.Command
-	redraft             string // the Draft once the session is read again
-	decoded             any
+	// MCP is how the MCP servers are for the folder MCPFor, nil until
+	// read.
+	MCP     *proto.MCPList
+	MCPFor  string
+	Hooks   *proto.HooksList
+	Plugins *proto.PluginList
 }
 
 // New returns a client for the workspace at cwd that has not connected
@@ -252,7 +274,9 @@ func New(cwd string) *Client {
 }
 
 func newClient(cwd, launch string) *Client {
-	c := &Client{Cwd: cwd, launch: launch, pending: map[string]*pending{}, Answering: map[string]bool{}, Marks: map[string]string{}}
+	c := &Client{Cwd: cwd, Marks: map[string]string{}}
+	c.launch, c.pending = launch, map[string]*pending{}
+	c.Answering = map[string]bool{}
 	c.resetChanges()
 	return c
 }
@@ -266,33 +290,6 @@ func (c *Client) Can(x proto.Capability) bool {
 // CanAct reports whether commands that change things may be sent now.
 func (c *Client) CanAct() bool { return c.Phase == Ready && c.Current != nil }
 
-func (c *Client) send(method string, params any, p *pending) proto.Command {
-	c.nextCmd++
-	id := c.launch + "-" + strconv.Itoa(c.nextCmd)
-	p.method = method
-	c.pending[id] = p
-	cmd := proto.Command{ID: id, Method: method}
-	if params != nil {
-		cmd.Params, _ = json.Marshal(params)
-	}
-	return cmd
-}
-
-func (c *Client) read(method string, params any, done func(json.RawMessage) []proto.Command) proto.Command {
-	return c.send(method, params, &pending{done: done})
-}
-
-func (c *Client) mutate(method string, params any, done func(json.RawMessage) []proto.Command) proto.Command {
-	return c.send(method, params, &pending{mutation: true, done: done})
-}
-
-func (c *Client) mutation(method string, params any, done func(json.RawMessage) []proto.Command) ([]proto.Command, error) {
-	if !c.CanAct() {
-		return nil, ErrNotReady
-	}
-	return []proto.Command{c.mutate(method, params, done)}, nil
-}
-
 func (c *Client) add(e *Entry) *Entry {
 	c.nextKey++
 	e.Key = c.nextKey
@@ -304,359 +301,3 @@ func (c *Client) add(e *Entry) *Entry {
 func (c *Client) notice(note, format string, args ...any) {
 	c.add(&Entry{Role: Notice, Note: note, Text: fmt.Sprintf(format, args...), Done: true})
 }
-
-// Receive applies one frame in wire order and returns the commands to send next.
-func (c *Client) Receive(f proto.Frame) []proto.Command {
-	switch f.Type {
-	case proto.FrameReady:
-		return c.ready(f)
-	case proto.FrameResponse:
-		return c.response(f)
-	case proto.FrameEvent:
-		if f.Event == nil {
-			return nil
-		}
-		switch f.Event.Type {
-		case proto.EventLogin:
-			c.loginProgress(*f.Event)
-			return nil
-		case proto.EventAccounts:
-			var accs []proto.Account
-			if json.Unmarshal(f.Event.Data, &accs) == nil {
-				c.keepAccounts(accs)
-			}
-			return nil
-		case proto.EventAutomation:
-			var it proto.Automation
-			if json.Unmarshal(f.Event.Data, &it) == nil && it.ID != "" {
-				c.AutomationAlerts = append(c.AutomationAlerts, it)
-				if c.Automations != nil {
-					for i := range c.Automations.Items {
-						if c.Automations.Items[i].ID == it.ID {
-							c.Automations.Items[i] = it
-							break
-						}
-					}
-				}
-			}
-			return nil
-		case proto.EventMCP:
-			if c.MCP != nil && c.Phase == Ready {
-				return []proto.Command{c.readMCP(c.MCPFor)}
-			}
-			return nil
-		}
-		if f.Event.Type == proto.EventSession {
-			c.sessionUpdated(*f.Event) // any session's: the list shows them all
-		}
-		if f.Event.Type == proto.EventQueue {
-			c.returned(*f.Event) // any session's, kept until it is opened
-		}
-		if c.Current == nil || f.Event.SessionID != c.Current.ID {
-			c.mark(*f.Event)
-			return nil
-		}
-		switch c.Phase {
-		case Syncing:
-			if len(c.buffer) >= maxBuffered {
-				c.buffer, c.overflow = nil, true
-			} else if !c.overflow {
-				c.buffer = append(c.buffer, *f.Event)
-			}
-		case Ready:
-			return c.apply(*f.Event)
-		}
-	}
-	return nil
-}
-
-func (c *Client) ready(f proto.Frame) []proto.Command {
-	if f.Version != proto.Version {
-		c.fail(locales.ProtocolMismatch(f.Version, proto.Version))
-		return nil
-	}
-	c.Phase, c.Err, c.Instance = Handshaking, "", f.Instance
-	c.Missing = slices.DeleteFunc(proto.AllCapabilities(), func(x proto.Capability) bool { return slices.Contains(f.Capabilities, x) })
-	return []proto.Command{c.read(proto.MethodInitialize, nil, func(json.RawMessage) []proto.Command {
-		cmds := []proto.Command{c.listAccounts(), c.listProviders(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
-		return append(cmds, c.checkUnknown()...)
-	})}
-}
-
-// checkUnknown asks for the receipt of each command a disconnect left unknown.
-func (c *Client) checkUnknown() []proto.Command {
-	var cmds []proto.Command
-	for i := range c.Unknown {
-		if c.Unknown[i].Outcome != "" {
-			continue
-		}
-		id := c.Unknown[i].ID
-		cmds = append(cmds, c.read(proto.MethodReceipt, proto.ReceiptRef{ID: id}, func(r json.RawMessage) []proto.Command {
-			var rc proto.Receipt
-			_ = json.Unmarshal(r, &rc)
-			for j := range c.Unknown {
-				if c.Unknown[j].ID != id {
-					continue
-				}
-				switch {
-				case rc.Status == "" || rc.Status == "unknown":
-					c.Unknown[j].Outcome = "not received"
-				case rc.Error != "":
-					c.Unknown[j].Outcome = rc.Status + ": " + rc.Error
-				default:
-					c.Unknown[j].Outcome = rc.Status
-				}
-			}
-			return nil
-		}))
-	}
-	return cmds
-}
-
-// PreDecodeFrame decodes heavy response payloads (such as EventPage) on a
-// background goroutine so Receive does not unmarshal them on the UI thread.
-func PreDecodeFrame(f *proto.Frame) {
-	if f == nil || f.Type != proto.FrameResponse || f.Error != nil || len(f.Result) == 0 {
-		return
-	}
-	res := bytes.TrimSpace(f.Result)
-	if !bytes.HasPrefix(res, []byte(`{"events":`)) {
-		return
-	}
-	var page proto.EventPage
-	if json.Unmarshal(res, &page) == nil {
-		f.Decoded = &page
-	}
-}
-
-func (c *Client) response(f proto.Frame) []proto.Command {
-	p, ok := c.pending[f.ID]
-	if !ok {
-		return nil
-	}
-	delete(c.pending, f.ID)
-	if f.Error != nil {
-		if p.failed != nil {
-			return p.failed(f.Error)
-		}
-		c.failed(p.method, f.Error)
-		return nil
-	}
-	if p.done != nil {
-		c.decoded = f.Decoded
-		defer func() { c.decoded = nil }()
-		return p.done(f.Result)
-	}
-	return nil
-}
-
-func (c *Client) create() proto.Command {
-	if c.Settings == nil {
-		return c.createWith("default")
-	}
-	return c.createWith(c.Settings.DefaultEngine)
-}
-
-func (c *Client) createWith(engine string) proto.Command {
-	previous := sessionID(c.Current)
-	c.Phase = Syncing
-	c.ClearSide()
-	c.resetTranscript()
-	p := &pending{mutation: true}
-	if engine != "" {
-		p.failed = func(e *proto.Error) []proto.Command {
-			c.Phase = Ready
-			c.notice("fail", "%s", e.Message)
-			if previous != "" {
-				return []proto.Command{c.bind(previous)}
-			}
-			return nil
-		}
-	}
-	p.done = func(r json.RawMessage) []proto.Command {
-		var s proto.Session
-		if err := json.Unmarshal(r, &s); err != nil || s.ID == "" {
-			c.fail(locales.CreateSessionEmpty())
-			return nil
-		}
-		c.upsertSession(s)
-		return []proto.Command{c.bind(s.ID)}
-	}
-	return c.send(proto.MethodSessionCreate, proto.SessionCreate{Cwd: c.Cwd, Engine: engine}, p)
-}
-
-// bind shows a session: it reads the session, then its whole log.
-func (c *Client) bind(id string) proto.Command {
-	if c.Current != nil && c.Current.ID != id {
-		switch {
-		case len(c.Approvals) > 0:
-			c.Marks[c.Current.ID] = "wait"
-		case c.Busy:
-			c.Marks[c.Current.ID] = "run"
-		}
-	}
-	delete(c.Marks, id)
-	c.Phase = Syncing
-	if c.SideSession != id {
-		c.ClearSide()
-	}
-	c.resetTranscript()
-	c.want = id
-	p := &pending{}
-	p.done = func(r json.RawMessage) []proto.Command {
-		if c.want != id {
-			return nil // another session was asked for meanwhile
-		}
-		var s proto.Snapshot
-		if err := json.Unmarshal(r, &s); err != nil || s.Session.ID == "" {
-			c.fail(locales.ReadSessionEmpty())
-			return nil
-		}
-		c.Current = &s.Session
-		c.upsertSession(s.Session)
-		c.Queued = s.Queued
-		c.Draft, c.DraftImages = s.Draft, s.DraftImages
-		if c.redraft != "" {
-			c.Draft, c.redraft = c.redraft, ""
-			c.Redrafts++
-		}
-		if s.Revision > tailSize {
-			c.cursor, c.trim = s.Revision-tailSize, true
-		}
-		return []proto.Command{c.catchUp()}
-	}
-	p.failed = func(e *proto.Error) []proto.Command {
-		if e.Code != "not_found" {
-			c.fail(e.Message)
-			return nil
-		}
-		// Deleted meanwhile: show another rather than nothing.
-		c.want = ""
-		c.Sessions = slices.DeleteFunc(c.Sessions, func(s proto.Session) bool { return s.ID == id })
-		return []proto.Command{c.listSessions(true, false)}
-	}
-	return c.send(proto.MethodSessionGet, proto.SessionRef{SessionID: id}, p)
-}
-
-func (c *Client) resetTranscript() {
-	c.Current, c.Entries, c.streaming, c.Turns = nil, nil, nil, nil
-	c.DraftImages = nil
-	c.Plan, c.PlanPending, c.planReq, c.planDirty, c.PlanStop = nil, false, "", true, ""
-	c.thinking, c.thought, c.LastInput = nil, nil, 0
-	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, proto.Usage{}
-	c.Context, c.ContextStale, c.contextReq = nil, true, ""
-	c.Suggestion = ""
-	clear(c.Answering)
-	c.buffer, c.overflow = nil, false
-	c.cursor = 0
-	c.olderRequest = ""
-	c.log, c.first, c.Older, c.LoadingOlder, c.trim = nil, 0, false, false, false
-	c.resetChanges()
-	c.Workspace = Workspace{BranchStale: true}
-	c.afterSync = nil
-}
-
-// catchUp reads the current session's log after the cursor, page by page,
-// then applies what arrived meanwhile.
-func (c *Client) catchUp() proto.Command {
-	c.Phase = Syncing
-	session := c.Current.ID
-	q := proto.EventsQuery{SessionID: session, After: c.cursor, Limit: pageSize}
-	return c.read(proto.MethodEvents, q, func(r json.RawMessage) []proto.Command {
-		if c.Current == nil || c.Current.ID != session {
-			return nil
-		}
-		var page proto.EventPage
-		if dp, ok := c.decoded.(*proto.EventPage); ok && dp != nil {
-			page = *dp
-		} else if err := json.Unmarshal(r, &page); err != nil {
-			c.fail(locales.ReadEventsFailed(err.Error()))
-			return nil
-		}
-		events := page.Events
-		if c.trim && len(events) > 0 {
-			c.trim, c.Older = false, true
-			c.cursor = events[0].Seq - 1
-			events = events[firstTurn(events):]
-			c.first = events[0].Seq
-		}
-		for _, e := range events {
-			c.event(e)
-		}
-		if page.More {
-			return []proto.Command{c.catchUp()}
-		}
-		buffered, overflow := c.buffer, c.overflow
-		c.buffer, c.overflow = nil, false
-		c.Phase = Ready
-		if overflow {
-			return []proto.Command{c.catchUp()}
-		}
-		// Streaming events before a durable one the log already gave
-		// belong to it: skip them.
-		start := 0
-		for i, e := range buffered {
-			if e.Seq != 0 && e.Seq <= c.cursor {
-				start = i + 1
-			}
-		}
-		var cmds []proto.Command
-		for _, e := range buffered[start:] {
-			cmds = append(cmds, c.apply(e)...)
-			if c.Phase != Ready {
-				break // a gap asked for the log again
-			}
-		}
-		if c.Phase == Ready && c.afterSync != nil {
-			fn := c.afterSync
-			c.afterSync = nil
-			cmds = append(cmds, fn()...)
-		}
-		return cmds
-	})
-}
-
-// failed is a request failing: it ends a connection being made, and is only
-// told of after.
-func (c *Client) failed(method string, e *proto.Error) {
-	if c.Phase == Handshaking || c.Phase == Syncing {
-		c.fail(e.Message)
-		return
-	}
-	c.notice("fail", "%s", locales.RequestFailed(method, e.Message))
-}
-
-func (c *Client) fail(msg string) {
-	c.Phase, c.Err = Disconnected, msg
-}
-
-// Disconnected records that the kernel went away. Unanswered mutations
-// become unknown; nothing is resent.
-func (c *Client) Disconnected(err error) {
-	c.endStream()
-	c.quotaReq, c.QuotaReading = "", ""
-	c.olderRequest = ""
-	c.searching, c.LoadingOlder = "", false // their answers are lost
-	for id, p := range c.pending {
-		if p.mutation {
-			c.Unknown = append(c.Unknown, Unknown{ID: id, Method: p.method})
-		}
-	}
-	clear(c.pending)
-	clear(c.Answering)
-	c.Busy, c.SignIn = false, nil
-	c.buffer, c.overflow = nil, false
-	c.Phase = Disconnected
-	if err != nil {
-		c.Err = err.Error()
-	} else {
-		c.Err = locales.KernelExited()
-	}
-}
-
-// ErrNotReady is returned when the connection cannot take commands now.
-var ErrNotReady error = notReady{}
-
-type notReady struct{}
-
-func (notReady) Error() string { return locales.NotConnected() }

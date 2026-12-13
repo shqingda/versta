@@ -1,0 +1,238 @@
+package view
+
+import (
+	"context"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/proto"
+)
+
+// 会话本身：新建、打开、整理、分叉和回退。
+
+// NewSession starts a session in the folder cwd, or the app's folder when
+// cwd is empty, and opens it.
+func (v *Versta) NewSession(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		if cwd == "" {
+			return v.s.c.NewSession()
+		}
+		return v.s.c.NewSessionIn(cwd)
+	})
+}
+
+// ChooseFolder asks the user for a folder and starts a session there. It
+// returns false when the user canceled.
+func (v *Versta) ChooseFolder(ctx context.Context) (bool, error) {
+	if v.s.host == nil {
+		return false, nil
+	}
+	dir, err := v.s.host.ChooseFolder(ctx)
+	if err != nil || dir == "" {
+		return false, err
+	}
+	return true, v.NewSession(dir)
+}
+
+// OpenSession shows the session id.
+func (v *Versta) OpenSession(id string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		return v.s.c.Open(id)
+	})
+}
+
+// LoadOlder loads the open session's earlier messages.
+func (v *Versta) LoadOlder() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.LoadOlder() })
+}
+
+// Rename gives the session id a title.
+func (v *Versta) Rename(id, title string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Rename(id, strings.TrimSpace(title)) })
+}
+
+// Pin pins or unpins the session id.
+func (v *Versta) Pin(id string, pinned bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Pinned: &pinned})
+	})
+}
+
+// Archive archives or unarchives the session id.
+func (v *Versta) Archive(id string, archived bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.archive(id, archived)
+	})
+}
+
+// MarkUnread marks the session id unread, or read.
+func (v *Versta) MarkUnread(id string, unread bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if !unread {
+			return v.s.c.Seen(id), nil
+		}
+		mark := "unread"
+		return v.s.c.Flag(proto.SessionFlag{SessionID: id, Mark: &mark})
+	})
+}
+
+// Fork starts a session that goes on from the session id.
+func (v *Versta) Fork(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Fork(id) })
+}
+
+// Delete deletes the session id.
+func (v *Versta) Delete(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Delete(id) })
+}
+
+// FilterProject shows the sessions of the folder cwd in the sidebar, or
+// all of them for "".
+func (v *Versta) FilterProject(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.filter = cwd
+		if set := v.s.c.Settings; set != nil && slices.Contains(set.HiddenProjects, cwd) {
+			return v.s.hideProject(cwd, false)
+		}
+		return nil, nil
+	})
+}
+
+// ShowArchived lists archived sessions in the sidebar too.
+func (v *Versta) ShowArchived(show bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.showArchived = show
+		return nil, nil
+	})
+}
+
+// Retitle asks the model for a new title for the session id.
+func (v *Versta) Retitle(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Retitle(id) })
+}
+
+// PickFolder asks the user for a folder and returns it, "" when canceled.
+func (v *Versta) PickFolder(ctx context.Context) (string, error) {
+	if v.s.host == nil {
+		return "", nil
+	}
+	return v.s.host.ChooseFolder(ctx)
+}
+
+// StartWith begins the open session, while it has nothing in it, the way
+// its start id says.
+func (v *Versta) StartWith(id string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.startWith(id) })
+}
+
+// MoveNewSession moves the open session, while it has nothing in it, to
+// the folder cwd; otherwise it starts a session there.
+func (v *Versta) MoveNewSession(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.page = PageSession
+		return v.s.moveFresh(cwd)
+	})
+}
+
+// SetWorktree makes the open session, before its first message, work in
+// a git worktree of its own, or in its folder.
+func (v *Versta) SetWorktree(on bool) error {
+	return v.update(proto.SessionUpdate{Worktree: &on})
+}
+
+// Checkout switches the open session's folder to branch.
+func (v *Versta) Checkout(branch string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Checkout(branch) })
+}
+
+// ToolOutput returns the original text when the view only carries a preview.
+func (v *Versta) ToolOutput(session string, key int) (string, error) {
+	var out string
+	v.s.call(func() {
+		if session != v.s.currentID() {
+			return
+		}
+		for _, e := range v.s.c.Entries {
+			if e.Key == key && e.Role == client.Tool {
+				out = e.Output
+				return
+			}
+		}
+	})
+	if out == "" {
+		return "", errNoRequest
+	}
+	return out, nil
+}
+
+// SessionMarkdown is the open session as Markdown, for the clipboard.
+func (v *Versta) SessionMarkdown() string {
+	var md string
+	v.s.call(func() { md = v.s.sessionMarkdown() })
+	return md
+}
+
+// OpenInEditor opens the open session's folder in the preferred editor.
+func (v *Versta) OpenInEditor() error {
+	var dir string
+	v.s.call(func() {
+		if c := v.s.c.Current; c != nil {
+			dir = c.Cwd
+		}
+	})
+	return openFolder(dir)
+}
+
+// RewindTurn shows the choices for seq, or the latest prompt for zero.
+func (v *Versta) RewindTurn(seq int64) error {
+	return v.s.act(func() ([]proto.Command, error) { return nil, v.s.showRewind(seq) })
+}
+
+// RetryTurn takes the session back to before the turn seq, its files too
+// when it or a later turn changed any, and sends its prompt again.
+func (v *Versta) RetryTurn(seq int64) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		c := v.s.c
+		if c.Busy {
+			return nil, client.ErrNotReady
+		}
+		action := "conversation"
+		for _, t := range c.Changes.Turns {
+			if t.TurnSeq >= seq && len(t.Files) > 0 && !c.Changes.Reverted[t.TurnSeq] {
+				action = "both"
+				break
+			}
+		}
+		return c.Retry(seq, action)
+	})
+}
+
+// DropFolder starts a session in the first folder of paths, which the
+// window got dropped on it, when there is no project yet; it says whether
+// it did.
+func (v *Versta) DropFolder(paths []string) (bool, error) {
+	var cwd string
+	v.s.call(func() { cwd = v.s.c.Cwd })
+	if cwd != "" {
+		return false, nil
+	}
+	for _, p := range paths {
+		if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+			return true, v.NewSession(p)
+		}
+	}
+	return false, nil
+}
+
+func (v *Versta) WorktreeAction(action, target string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		return v.s.c.WorktreeAction(action, target)
+	})
+}

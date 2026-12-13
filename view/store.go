@@ -42,67 +42,89 @@ const frameInterval = 30 * time.Millisecond
 
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
+//
+// 因此这里的字段都不加锁。别的 goroutine 想读写，要经 call、act 或 post 排进循环。
 type Store struct {
+	outlet
+	sidebar
+	undo
+	fetched
+
+	c    *client.Client
+	host Host
+	emit func(Patch)
+	now  func() time.Time
+
+	jobs  chan func()
+	diff  *differ
+	view  View
+	dirty bool
+	err   string // of the user's last action
+
+	// 页面上各处自己的状态，各由同名文件负责。
+	page          string
+	control       string
+	controlRev    int
+	desk          desk
+	insp          inspector
 	web           webPane
-	engineRows    []EngineRow
-	quotaAt       time.Time
-	quotaFor      string
-	remarks       map[string][]Remark
+	terms         terminals
+	pal           palette
+	find          findState
+	jump          messageJump
 	rewind        *RewindView
 	rewindSession string
-	find          findState
-	terms         terminals
-	c             *client.Client
-	host          Host
-	emit          func(Patch)
+	remarks       map[string][]Remark
+	prefs         prefs
+	version       string
+}
 
-	jobs      chan func()
+// outlet 是通向内核的出口。重连时整个换新，旧连接迟到的回应靠 outClosed 认出来丢掉。
+type outlet struct {
 	out       chan []proto.Command
 	outClosed chan struct{}
 	reconnect func()
-	diff      *differ
-	view      View
-	dirty     bool
-	err       string // of the user's last action
-	now       func() time.Time
+}
 
-	// filter is the project folder the sidebar shows, "" for all;
-	// showArchived lists archived sessions too.
+// sidebar 是侧栏的筛选。filter is the project folder the sidebar shows,
+// "" for all; showArchived lists archived sessions too.
+type sidebar struct {
 	filter       string
 	showArchived bool
-	undoArchive  string
-	undoUntil    time.Time
-	fonts        func() []FontRow   // nil where the system does not list them
-	undoHunk     *proto.ChangeQuery // last taken out; can go back until hunkUntil
-	hunkUntil    time.Time
+}
 
-	desk       desk
-	insp       inspector
-	control    string
-	controlRev int
-	jump       messageJump
-	pal        palette
-	page       string
-	prefs      prefs
+// undo 是还能撤回的操作，过了时限由循环清掉。
+type undo struct {
+	undoArchive string
+	undoUntil   time.Time
+	undoHunk    *proto.ChangeQuery // last taken out; can go back until hunkUntil
+	hunkUntil   time.Time
+}
+
+// fetched 记住已经问过内核或系统的内容，避免每次刷新都重复读取。
+type fetched struct {
+	engineRows []EngineRow
+	quotaAt    time.Time
+	quotaFor   string
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
 	accountsKey string
 	skillsCwd   string
-	version     string
+	fonts       func() []FontRow // nil where the system does not list them
 }
 
 // NewStore returns a store for the folder cwd. emit sends a patch to the
 // page; it is called on the store's loop.
 func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 	s := &Store{
-		c:    client.New(cwd),
-		host: host,
-		emit: emit,
-		jobs: make(chan func(), 64),
-		out:  make(chan []proto.Command, 256),
-		diff: newDiffer(),
-		now:  time.Now,
+		c:      client.New(cwd),
+		host:   host,
+		emit:   emit,
+		jobs:   make(chan func(), 64),
+		outlet: outlet{out: make(chan []proto.Command, 256)},
+		diff:   newDiffer(),
+		now:    time.Now,
 	}
 	if host != nil {
 		s.version = host.Version()

@@ -109,8 +109,9 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		s.page = PageSession
 		s.requestControl("focus")
 	case "permissions":
-		modes := []string{"ask", "auto", "full"}
-		next := modes[(slices.Index(modes, c.Current.Mode)+1)%len(modes)]
+		// 循环顺序和命令面板里列出的一致。未知模式的序号是 -1，加一后从头开始。
+		i := slices.IndexFunc(permissionModes, func(m permissionMode) bool { return m.id == c.Current.Mode })
+		next := permissionModes[(i+1)%len(permissionModes)].id
 		return c.Update(proto.SessionUpdate{Mode: &next})
 	case "terminal":
 		s.page = PageSession
