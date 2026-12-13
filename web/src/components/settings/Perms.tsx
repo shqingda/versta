@@ -1,7 +1,7 @@
 import { Minus } from "lucide-react";
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Choices, Row } from "../Controls";
+import { Choices, Row } from "@versta/ui";
 import { Group, save } from "./common";
 
 export function Perms({ s }: { s: SettingsView }) {

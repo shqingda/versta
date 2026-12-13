@@ -2,9 +2,8 @@ import { Check, ListChecks, Paperclip } from "lucide-react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
-import { Menu, MenuItem } from "../UI";
 
 /**
  * 输入框 + 号的菜单：附加文件和计划模式。

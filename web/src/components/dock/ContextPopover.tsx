@@ -2,9 +2,8 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Button, Popover, usePresence } from "@versta/ui";
 import { type CurrentView, Versta } from "../../mygo";
-import { Button, Popover } from "../UI";
 
 /** 上下文用量。色条的每一段对应下面的一行，顺序和颜色一致，空白部分就是余量。 */
 export function ContextPopover({ current, pct }: { current: CurrentView; pct: number }) {

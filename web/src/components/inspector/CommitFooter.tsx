@@ -3,9 +3,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useControl, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Button, Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
-import { Button, Menu, MenuItem } from "../UI";
 import { Discard } from "./Discard";
 
 /** 改动页底部。看本轮或本会话时只能撤销，看未提交的改动时可以提交、推送和建 PR。 */

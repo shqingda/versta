@@ -5,7 +5,7 @@ import { Versta, type FindView } from "../mygo";
 import { useControl } from "../hooks";
 import { act } from "../actions";
 import { composing } from "../keys";
-import { Field, IconButton } from "./UI";
+import { Field, IconButton } from "@versta/ui";
 
 export function Find({ find }: { find: FindView }) {
   const field = useRef<HTMLInputElement>(null);

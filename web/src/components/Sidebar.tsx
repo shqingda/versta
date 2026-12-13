@@ -1,14 +1,12 @@
 import { composing } from "../keys";
-import { Field, IconButton, Menu, MenuItem, Popover, UndoNote } from "./UI";
+import { Field, IconButton, Menu, MenuItem, Popover, ToolButton, ToolGroup, UndoNote, transition, usePresence, vtName } from "@versta/ui";
 import { DeleteSession } from "./DeleteSession";
-import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type SessionRow } from "../mygo";
 import { useView, useDismiss } from "../hooks";
-import { transition, usePresence, vtName } from "../motion";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
 import type { Collection } from "../store";

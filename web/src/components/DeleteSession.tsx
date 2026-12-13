@@ -1,8 +1,7 @@
 import { act } from "../actions";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
+import { Button, Sheet, usePresence } from "@versta/ui";
 import { type SessionRow, Versta } from "../mygo";
-import { Button, Sheet } from "./UI";
 
 type Target = Pick<SessionRow, "id" | "title" | "state" | "archived" | "worktree">;
 

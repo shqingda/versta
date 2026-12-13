@@ -1,12 +1,10 @@
 import { useControl } from "../hooks";
-import { Button, Menu, MenuItem, Sheet } from "./UI";
+import { Button, Menu, MenuItem, Sheet, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { DeleteSession } from "./DeleteSession";
-import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
-import { usePresence } from "../motion";
 import { act } from "../actions";
 import { useCan, useDismiss } from "../hooks";
 

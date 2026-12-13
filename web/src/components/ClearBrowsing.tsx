@@ -1,8 +1,7 @@
 import { act } from "../actions";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
+import { Button, Sheet, usePresence } from "@versta/ui";
 import { Versta } from "../mygo";
-import { Button, Sheet } from "./UI";
 
 /** ClearBrowsing asks before what sites stored in the browser is deleted. */
 export function ClearBrowsing({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone?: () => void }) {

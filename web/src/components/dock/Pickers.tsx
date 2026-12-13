@@ -3,10 +3,8 @@ import { type ReactNode, useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Choices, Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
-import { Choices } from "../Controls";
-import { Menu, MenuItem } from "../UI";
 import { ContextPopover } from "./ContextPopover";
 
 const modes = [

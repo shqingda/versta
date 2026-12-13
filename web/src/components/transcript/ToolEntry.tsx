@@ -3,7 +3,7 @@ import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type ToolCall, Versta } from "../../mygo";
 import { Diff } from "../Code";
-import { CopyButton } from "../UI";
+import { CopyButton } from "@versta/ui";
 
 export function ToolEntry({ tool }: { tool: ToolCall }) {
   const [open, setOpen] = useState(false);

@@ -1,7 +1,7 @@
 import { terminalFont } from "../../fonts";
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Row, Segmented, Select, Toggle } from "../Controls";
+import { Row, Segmented, Select, Toggle } from "@versta/ui";
 import { FontPicker } from "../FontPicker";
 import { Group, save } from "./common";
 

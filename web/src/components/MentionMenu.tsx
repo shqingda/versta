@@ -1,8 +1,7 @@
-import { MenuItem, Popover } from "./UI";
+import { MenuItem, Popover, usePresence } from "@versta/ui";
 import { useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
 
 export interface MentionMatch {
   start: number;

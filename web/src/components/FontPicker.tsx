@@ -4,9 +4,8 @@ import { act } from "../actions";
 import { useDismiss } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
+import { Field, MenuItem, Popover, usePresence } from "@versta/ui";
 import { type FontRow, Versta } from "../mygo";
-import { Field, MenuItem, Popover } from "./UI";
 
 /** FontPicker is a button that opens a list of the system's fonts to search, read when it is first opened. */
 export function FontPicker({ value, label, onChange }: { value: string; label: string; onChange: (font: string) => void }) {

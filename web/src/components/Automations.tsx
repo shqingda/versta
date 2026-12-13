@@ -1,15 +1,12 @@
 import { useControl } from "../hooks";
-import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
-import { ToolButton, ToolGroup } from "./Tools";
+import { Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { useEffect, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
 import { useDismiss, useView } from "../hooks";
-import { usePresence } from "../motion";
 import { act } from "../actions";
 import { FormBones } from "./Bones";
-import { Select, Toggle } from "./Controls";
 
 /**
  * Automations is the scheduled tasks page, laid out as the Clock app's

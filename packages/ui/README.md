@@ -9,7 +9,7 @@ Versta 的私有 Bun 工作区包。根目录运行 `bun run dev:ui`，访问 [�
 - [Sheet](src/Sheet.tsx) 是唯一的弹窗，自带遮罩、Esc 和焦点处理，调用方只传 `onDismiss`。
 - [Layers](src/Layers.tsx) 管理菜单的焦点和键盘循环，调用方决定 Esc 和点外关闭行为。[motion](src/motion.ts) 通过真实节点等待动画结束。快速重开时，旧动画的回调不能卸载新浮层。
 
-新代码从 `@versta/ui` 导入。桌面旧入口暂时转导出，保持现有调用方不变。独立预览使用 [styles/index.css](styles/index.css)。桌面端的 [样式入口](../../web/src/styles/index.css) 按原有顺序穿插业务样式，系统玻璃覆盖放在最后。修改设计变量时编辑 [tokens.json](../../tokens/tokens.json)，在仓库根目录运行 `go generate ./theme`。
+桌面端统一从 `@versta/ui` 导入。独立预览使用 [styles/index.css](styles/index.css)。桌面端的 [样式入口](../../web/src/styles/index.css) 按原有顺序穿插业务样式，系统玻璃覆盖放在最后。修改设计变量时编辑 [tokens.json](../../tokens/tokens.json)，在仓库根目录运行 `go generate ./theme`。
 
 ## R3 验收要点
 

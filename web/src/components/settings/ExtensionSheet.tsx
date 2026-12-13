@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Button, Field, Segmented, SheetForm, usePresence } from "@versta/ui";
 import { type HookRow, type SettingsView, Versta } from "../../mygo";
-import { Segmented } from "../Controls";
-import { Button, Field, SheetForm } from "../UI";
 
 export type ExtensionForm = { kind: "mcp" | "hook" | "plugin"; hook?: HookRow };
 

@@ -3,8 +3,7 @@ import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type SettingsView, Versta } from "../../mygo";
 import { ClearBrowsing } from "../ClearBrowsing";
-import { Row } from "../Controls";
-import { Button } from "../UI";
+import { Button, Row } from "@versta/ui";
 import { Group } from "./common";
 
 export function Browser({ s }: { s: SettingsView }) {

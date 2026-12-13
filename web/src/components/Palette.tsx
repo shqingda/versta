@@ -1,4 +1,4 @@
-import { MenuItem, Popover, useLayer } from "./UI";
+import { MenuItem, Popover, useLayer } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
 import { Clock, File, Pencil, Pin, Settings, Square, Trash2, Copy, Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";

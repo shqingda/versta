@@ -5,7 +5,7 @@ import { PanelContent } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type ChangedFile, type DiffLine, type FileDiff, Versta } from "../../mygo";
 import { Code } from "../Code";
-import { IconButton } from "../UI";
+import { IconButton } from "@versta/ui";
 
 /** 当前审查的文件和写意见的方法。差异里的行号和撤销按钮藏得很深，用 context 免去逐层传递。 */
 export const Review = createContext<{ file: ChangedFile; comment: (side: string, line: number) => void } | null>(null);

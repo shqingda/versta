@@ -6,8 +6,7 @@ import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
 import { FileView } from "../FileView";
 import { PanelRight } from "../Icons";
-import { TabTrack } from "../TabTrack";
-import { Button, CopyButton, IconButton } from "../UI";
+import { Button, CopyButton, IconButton, TabTrack } from "@versta/ui";
 
 /** 会话目录的文件树，以及打开的文件。 */
 export function FilesTab() {

@@ -1,10 +1,9 @@
-import { Button } from "./UI";
+import { Button, usePresence } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PermissionRequest } from "../mygo";
 import { useView } from "../hooks";
-import { usePresence } from "../motion";
 import { act } from "../actions";
 import { composing, covered } from "../keys";
 import { Diff } from "./Code";

@@ -2,7 +2,7 @@ import { ArrowDown } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { ToolButton, ToolGroup } from "../Tools";
+import { ToolButton, ToolGroup } from "@versta/ui";
 import { Node } from "./Entries";
 import { Jump, useJump, useMatchHighlight } from "./jump";
 import { computeWindow, ESTIMATE_PX, VIRTUALIZE_THRESHOLD } from "./window";

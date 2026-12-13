@@ -2,8 +2,7 @@ import { useState } from "react";
 import { messages as t } from "../locales";
 import { Versta, type RewindView } from "../mygo";
 import { act } from "../actions";
-import { Button, Sheet } from "./UI";
-import { Row, Select } from "./Controls";
+import { Button, Row, Select, Sheet } from "@versta/ui";
 
 export function Rewind({ value, session }: { value: RewindView; session: string }) {
   const [choice, setChoice] = useState("conversation");

@@ -6,7 +6,7 @@ import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { events, Versta } from "../../mygo";
 import { FormBones } from "../Bones";
-import { ToolButton, ToolGroup } from "../Tools";
+import { ToolButton, ToolGroup } from "@versta/ui";
 import { Accounts } from "./Accounts";
 import { Browser } from "./Browser";
 import { Engines } from "./Engines";

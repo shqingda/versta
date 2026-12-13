@@ -3,9 +3,7 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type SettingsView, Versta } from "../../mygo";
-import { Row, Toggle } from "../Controls";
-import { GlassTabs, ToolButton, ToolGroup } from "../Tools";
-import { Button, IconButton } from "../UI";
+import { Button, GlassTabs, IconButton, Row, Toggle, ToolButton, ToolGroup } from "@versta/ui";
 import { Group } from "./common";
 import { type ExtensionForm, ExtensionSheet } from "./ExtensionSheet";
 

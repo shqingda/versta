@@ -4,10 +4,8 @@ import { act } from "../actions";
 import { PanelContent, useDismiss } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
+import { Field, IconButton, Menu, MenuItem, TabTrack, usePresence } from "@versta/ui";
 import { Versta, type BrowserPane } from "../mygo";
-import { TabTrack } from "./TabTrack";
-import { Field, IconButton, Menu, MenuItem } from "./UI";
 
 const blank = "about:blank";
 

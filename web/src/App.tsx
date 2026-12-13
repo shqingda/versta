@@ -1,7 +1,6 @@
 import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
-import { Button } from "./components/UI";
-import { ToolButton, ToolGroup } from "./components/Tools";
+import { Button, ToolButton, ToolGroup } from "@versta/ui";
 import { type CSSProperties, useEffectEvent, useEffect, useState } from "react";
 import { ChevronRight, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";

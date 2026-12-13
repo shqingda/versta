@@ -3,12 +3,11 @@ import { useContext, useMemo } from "react";
 import { act } from "../../actions";
 import { PanelContent, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { GlassTabs, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
 import { part } from "../../part";
 import { FormBones } from "../Bones";
 import { BrowserTab } from "../BrowserTab";
-import { GlassTabs, ToolButton, ToolGroup } from "../Tools";
 import { Changes } from "./Changes";
 import { FilesTab } from "./FilesTab";
 

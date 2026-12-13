@@ -1,6 +1,6 @@
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Row } from "../Controls";
+import { Row } from "@versta/ui";
 import { Group } from "./common";
 
 export function Keys({ s }: { s: SettingsView }) {

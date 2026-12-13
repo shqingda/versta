@@ -2,8 +2,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type SettingsView, Versta } from "../../mygo";
-import { Row, Select, Toggle } from "../Controls";
-import { Button, IconButton } from "../UI";
+import { Button, IconButton, Row, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
 export function Engines({ s }: { s: SettingsView }) {

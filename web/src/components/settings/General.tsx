@@ -1,7 +1,7 @@
 import { useCan } from "../../hooks";
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Row, Segmented, Select, Toggle } from "../Controls";
+import { Row, Segmented, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
 export function General({ s }: { s: SettingsView }) {

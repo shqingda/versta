@@ -3,12 +3,10 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { IconButton, Menu, MenuItem, Row, Segmented, Select, Toggle, usePresence } from "@versta/ui";
 import { type SettingsView, Versta } from "../../mygo";
 import { AddAccount } from "../AddAccount";
 import { Bone } from "../Bones";
-import { Row, Segmented, Select, Toggle } from "../Controls";
-import { IconButton, Menu, MenuItem } from "../UI";
 import { Group, save } from "./common";
 
 export function Accounts({ s }: { s: SettingsView }) {

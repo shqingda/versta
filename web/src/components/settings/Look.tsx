@@ -1,6 +1,6 @@
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Choices, Row, Segmented, Select, Toggle } from "../Controls";
+import { Choices, Row, Segmented, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
 export function Look({ s }: { s: SettingsView }) {

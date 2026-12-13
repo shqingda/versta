@@ -3,7 +3,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type ChangedFile as FileChange, Versta } from "../../mygo";
-import { CopyButton, Field, IconButton } from "../UI";
+import { CopyButton, Field, IconButton } from "@versta/ui";
 import { Review, SplitDiff, Unified } from "./ReviewDiff";
 import { useNear } from "./useNear";
 

@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { CopyButton } from "./UI";
+import { CopyButton } from "@versta/ui";
 import { messages as t } from "../locales";
 import { useMemo, useState, useCallback } from "react";
 import { Versta } from "../mygo";

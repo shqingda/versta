@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Versta, type LoginEntry, type ProviderRow } from "../mygo";
 import { messages as t } from "../locales";
-import { usePresence } from "../motion";
+import { Button, Field, Sheet, usePresence } from "@versta/ui";
 import { act } from "../actions";
-import { Button, Field, Sheet } from "./UI";
 import { FormBones } from "./Bones";
 
 /**

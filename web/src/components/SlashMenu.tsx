@@ -1,8 +1,7 @@
-import { MenuItem, Popover } from "./UI";
+import { MenuItem, Popover, usePresence } from "@versta/ui";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { messages as t } from "../locales";
 import type { SlashCommand } from "../mygo";
-import { usePresence } from "../motion";
 
 export interface SlashMatch {
   start: number;

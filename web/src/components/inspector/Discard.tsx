@@ -1,8 +1,7 @@
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
-import { usePresence } from "../../motion";
+import { Button, Sheet, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
-import { Button, Sheet } from "../UI";
 
 /** 丢弃未提交改动前的确认。path 为空表示全部文件。 */
 export function Discard({ open, path, onClose }: { open: boolean; path: string; onClose: () => void }) {
