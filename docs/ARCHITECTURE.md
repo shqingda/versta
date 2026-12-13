@@ -69,6 +69,6 @@ R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` �
 | `Versta.ReloadFiles / RevertTurn` | [MyGo 绑定](../web/src/mygo.ts)仍导出两者。前者清空文件树缓存，后者和 `RevertFile` 都转交 `Client.Revert`。未发现对应的手写前端调用。 |
 | `workspace.Resolve` | [测试](../host/workspace/workspace_test.go)覆盖符号链接和不存在的路径。单纯拼接路径无法判断解析后的目标是否在工作区内。 |
 | `Store.RecordFileChange` 等三个方法 | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
-| `Host.UseMCP / UseSkills`、`Store.OpenTurnSessions` | 没有生产代码调用，但不是多余的代码。旧内核移除后漏接了它们，见 [R6 交接](plans/CLAUDE-HANDOFF-R6-2026-12-14.md)。 |
+| `Host.UseMCP / UseSkills` | 没有生产代码调用，但不是多余的代码。旧内核移除后漏接了它们，见 [R6 交接](plans/CLAUDE-HANDOFF-R6-2026-12-14.md)。 |
 
 另外，`view.Versta.Prompt` 有离线端到端用例调用，`theme/` 是生成和一致性检查入口。两者都在使用。

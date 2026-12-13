@@ -50,6 +50,8 @@ Go      记在 Client.Unknown，不自动重发                 补读期间到�
 
 **换成 Ogma 进程崩溃。** [watchCrash](../../ogma/process.go) 把等待中的审批按取消处理，给运行中的会话补上失败的 `turn.end`，把未发送的提问退回界面，再延迟重启。五分钟内崩溃五次就不再自动重启。下一次发送时按保存的会话 ID 执行 `session/resume`。
 
+**换成 Versta 自己退出。** 下次启动时，[endInterruptedTurns](../../ogma/recover.go) 把没有结果的工具调用记为失败，再补上 `turn.end`。它只在进程第一次 `Serve` 时执行，因为重连时回合可能还在跑。
+
 **重发为什么安全。** Versta 把命令 ID 当作 ACP 的 `idempotencyKey`。Ogma 的 `createPromptHandler` 发现同一个键已经写入，就返回原来的 `messageId`，不会再执行一次。Versta 只在会话仍被旧租约占用时自动重试。
 
 ## 后续怎么核对
