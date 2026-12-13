@@ -335,7 +335,7 @@ function Line({ l }: { l: DiffLine }) {
 /** SplitDiff lays a hunk out old beside new: removed lines face the lines added in their place. */
 function SplitDiff({ diff }: { diff: FileDiff }) {
   return (
-    <div className="idiff split">
+    <div className="idiff beside">
       {diff.hunks.map((h, i) => {
         const rows: [DiffLine | null, DiffLine | null][] = [];
         let dels: DiffLine[] = [];
@@ -372,7 +372,7 @@ function SplitDiff({ diff }: { diff: FileDiff }) {
 }
 
 function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
-  if (!l) return <div className="dl empty" />;
+  if (!l) return <div className="dl blank" />;
   const cls = l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : "";
   return (
     <div className={`dl ${cls}`}>

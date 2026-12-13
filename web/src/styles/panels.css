@@ -51,10 +51,10 @@
 .dnote { padding: 4px 12px 10px; font-size: var(--text-sm); color: var(--label2); }
 .idiff { font: 11.5px/1.8 var(--font-mono); padding-bottom: 6px; overflow-x: auto; }
 .idiff .dl { white-space: pre; }
-.idiff.split .srow { display: grid; grid-template-columns: 1fr 1fr; }
-.idiff.split .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
-.idiff.split .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
-.idiff .dl.empty { background: var(--fill2); }
+.idiff.beside .srow { display: grid; grid-template-columns: 1fr 1fr; }
+.idiff.beside .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
+.idiff.beside .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
+.idiff .dl.blank { background: var(--fill2); }
 .pfoot { flex: none; padding: 10px 12px 14px; box-shadow: inset 0 .5px 0 var(--sep); position: relative; }
 .pfoot .msg {
   display: flex;
