@@ -1,0 +1,136 @@
+package proto
+
+// 设置。
+
+const (
+	MethodSettings    = "settings.get" // → Settings
+	MethodSetSettings = "settings.set" // Settings → Settings
+	MethodLogout      = "auth.logout"  // AccountRef → {}
+)
+
+type TerminalStyle struct {
+	Theme  string `json:"theme"`
+	Cursor string `json:"cursor"`
+	Blink  bool   `json:"blink"`
+	Font   string `json:"font"`
+	Size   int    `json:"size"`
+	// LineHeight is in hundredths of the font's, Scrollback in lines.
+	LineHeight int `json:"lineHeight"`
+	Scrollback int `json:"scrollback"`
+	// CopyOnSelect puts what is selected on the clipboard; OptionMeta has
+	// the Option key be Meta, as readline and Emacs want, not type symbols.
+	CopyOnSelect bool `json:"copyOnSelect"`
+	OptionMeta   bool `json:"optionMeta"`
+}
+
+// Settings are what a new session starts with; empty fields take the
+// kernel's defaults.
+type Settings struct {
+	DefaultEngine string          `json:"defaultEngine,omitempty"`
+	External      []ExternalAgent `json:"external,omitempty"`
+	Terminal      TerminalStyle   `json:"terminal,omitzero"`
+	Account       string          `json:"account,omitempty"`
+	Model         string          `json:"model,omitempty"`
+	Effort        string          `json:"effort,omitempty"`
+	Mode          string          `json:"mode,omitempty"`
+	// Sub runs sub-agents, Light writes titles and summaries; nil means
+	// the session's own model (and, for titles, its first words).
+	Sub   *ModelRef `json:"sub,omitempty"`
+	Light *ModelRef `json:"light,omitempty"`
+	// Fallback moves a turn to the next account, at its default model,
+	// when the one in use hits a rate limit or runs out of quota.
+	Fallback bool `json:"fallback,omitempty"`
+	// Theme is "light" or "dark", or "" to follow the system.
+	Theme string `json:"theme,omitempty"`
+	// SeedColor is the hex seed color (e.g. "#3B6698") for HCT theme generation.
+	SeedColor string `json:"seedColor,omitempty"`
+	// ColorStyle selects the HCT derivation strategy: "soft" (default),
+	// "vivid", "tinted", or "monochrome".
+	ColorStyle string `json:"colorStyle,omitempty"`
+	// PureBlack uses true #000000 surface in dark mode when enabled.
+	PureBlack bool `json:"pureBlack,omitempty"`
+	// Quiet lists what the app does not tell the user about while in the
+	// background: "wait", "done", "fail" notifications, or the "badge".
+	Quiet []string `json:"quiet,omitempty"`
+	// Detail is how much of a finished turn the transcript shows: "" its
+	// steps folded into a line, "thinking" its steps and reasoning, "all"
+	// every step on its own row.
+	Detail string `json:"detail,omitempty"`
+	// EnterSteers makes Return, while a turn runs, send into the turn
+	// right away, and ⌘Return queue; by default it is the other way.
+	EnterSteers bool `json:"enterSteers,omitempty"`
+	// PreventSleep keeps the machine awake while a session is actively
+	// running (not while waiting for approval), as in Codex and Zed.
+	PreventSleep bool `json:"preventSleep,omitempty"`
+	// NoSuggestions disables post-reply ghost prompt suggestions.
+	NoSuggestions bool `json:"noSuggestions,omitempty"`
+	// ComputerUse offers the agent the computer tool: the screen, the
+	// mouse and the keyboard, each call asked for but in full access.
+	ComputerUse bool `json:"computerUse,omitempty"`
+	// NotifyWhen is when notifications show: "" while the app is in the
+	// background, "always", or "never".
+	NotifyWhen string `json:"notifyWhen,omitempty"`
+	// TextSize zooms the window: "" for its size, "small" or "large".
+	TextSize string `json:"textSize,omitempty"`
+	// ReduceMotion turns off spring and ambient animations for accessibility.
+	ReduceMotion bool `json:"reduceMotion,omitempty"`
+	// ReduceTransparency makes glass solid, for accessibility.
+	ReduceTransparency bool `json:"reduceTransparency,omitempty"`
+	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
+	// the line), "newline" breaks the line (⌘↩ sends).
+	ReturnKey string `json:"returnKey,omitempty"`
+	// CodeTheme colors code in diffs and files: "" the app's colors, which
+	// follow the appearance, "github", or "none" for plain text.
+	CodeTheme string `json:"codeTheme,omitempty"`
+	// Language overrides the UI language: "" follows the system, "zh-Hans", or "en".
+	Language string `json:"language,omitempty"`
+	// Glass is "" for clear glass, "tinted" for glass that reads better.
+	Glass   string `json:"glass,omitempty"`
+	Sidebar string `json:"sidebar,omitempty"`
+	// Accent is the tint's color: "" for blue, or "violet", "rose",
+	// "amber", "green", "graphite".
+	Accent         string   `json:"accent,omitempty"`
+	HiddenProjects []string `json:"hiddenProjects,omitempty"`
+	// CollapsedProjects lists workspace cwds collapsed in the sidebar.
+	CollapsedProjects []string `json:"collapsedProjects,omitempty"`
+	// SidebarWidth and InspectorWidth are the widths, in points, the user
+	// dragged the sidebar and the review panel to; 0 is the default.
+	SidebarWidth   float32 `json:"sidebarWidth,omitempty"`
+	InspectorWidth float32 `json:"inspectorWidth,omitempty"`
+	// BrowserTabs are the pages the panel's browser showed in its tabs,
+	// and BrowserTab the one in front, which it opens again, as Safari
+	// reopens its windows.
+	BrowserTabs []string `json:"browserTabs,omitempty"`
+	BrowserTab  int      `json:"browserTab,omitempty"`
+	// BrowserDownloads is the folder the browser saves downloads to, or
+	// "" for Downloads; BrowserAskDownload asks where to save each one, as
+	// Safari's "Ask for each download" does.
+	BrowserDownloads   string `json:"browserDownloads,omitempty"`
+	BrowserAskDownload bool   `json:"browserAskDownload,omitempty"`
+	// Rules are the calls allowed unasked in every session.
+	Rules []Rule `json:"rules,omitempty"`
+	// FavoriteModels and RecentModels keep model keys ("account/id") for
+	// pinning and quick selection in the model picker.
+	FavoriteModels []string `json:"favoriteModels,omitempty"`
+	RecentModels   []string `json:"recentModels,omitempty"`
+}
+
+type ModelRef struct {
+	Account string `json:"account"`
+	Model   string `json:"model"`
+	Effort  string `json:"effort,omitempty"`
+}
+
+// BrowserTab is one tab of the panel's browser.
+type BrowserTab struct {
+	ID     int    `json:"id"`
+	URL    string `json:"url"`
+	Title  string `json:"title,omitempty"`
+	Active bool   `json:"active,omitempty"`
+}
+
+type ExternalAgent struct {
+	ID      string `json:"id"`
+	Path    string `json:"path,omitempty"`
+	Enabled bool   `json:"enabled"`
+}

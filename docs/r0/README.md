@@ -26,7 +26,7 @@ React   web/src/store.ts → applyPatch → 订阅组件重绘
 
 **三个时间点要分清。** 桌面命令回执只反映命令处理结果，繁忙时甚至可能只完成入队。普通直发的 ACP 回执说明用户消息已插入。模型回答结束要看运行后回到 idle 和桌面 `turn.end`。如果收到回执前断线，客户端先标为结果未知，重连后按命令 ID 查 `receipt.get`，不能直接重发。
 
-**从哪里读。** 发送看 [Dock](../../web/src/components/Dock.tsx)、[输入分发](../../view/slash.go)、[桌面调度](../../ogma/session_ops.go)。SDK 看 `acp/client_gen.go` 和 `jsonrpc/conn.go`。Ogma 看 `packages/cli/src/acp-v2.ts`、`packages/runtime/src/index.ts`、`packages/core/src/index.ts`。返回看 [SessionUpdate](../../ogma/server.go)、[事件落盘](../../host/events.go)、[视图刷新](../../view/store.go)。
+**从哪里读。** 发送看 [Dock](../../web/src/components/dock/Dock.tsx)、[输入分发](../../view/slash.go)、[一轮的开始](../../ogma/turn.go)、[桌面队列](../../ogma/queue.go)。SDK 看 `acp/client_gen.go` 和 `jsonrpc/conn.go`。Ogma 看 `packages/cli/src/acp-v2.ts`、`packages/runtime/src/index.ts`、`packages/core/src/index.ts`。返回看 [SessionUpdate](../../ogma/updates.go)、[事件落盘](../../host/events.go)、[视图刷新](../../view/store.go)。
 
 ## 后续怎么核对
 
