@@ -1068,6 +1068,7 @@ export interface TaskView {
 }
 
 export interface TerminalOutput {
+  cols: number;
   data: string;
   offset: number;
   exited: boolean;

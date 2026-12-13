@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,6 +21,13 @@ import (
 )
 
 const history = 1 << 20
+const initialCols = 80
+
+// 只记录有输出的列宽变化。回放时，依赖行宽的控制序列必须在原列宽下执行。
+type widthChange struct {
+	offset int64
+	cols   int
+}
 
 type Shell struct {
 	file    *os.File
@@ -29,6 +37,7 @@ type Shell struct {
 	mu      sync.Mutex
 	buf     []byte
 	end     int64
+	widths  []widthChange
 	changed chan struct{}
 	exited  bool
 }
@@ -46,11 +55,14 @@ func Start(dir, path string) (*Shell, error) {
 		}
 		cmd.Env = append(cmd.Env, "LC_CTYPE="+ctype)
 	}
-	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: 80})
+	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: initialCols})
 	if err != nil {
 		return nil, err
 	}
-	s := &Shell{file: f, cmd: cmd, done: make(chan struct{}), changed: make(chan struct{})}
+	s := &Shell{
+		file: f, cmd: cmd, done: make(chan struct{}), changed: make(chan struct{}),
+		widths: []widthChange{{cols: initialCols}},
+	}
 	go s.pump()
 	return s, nil
 }
@@ -65,6 +77,9 @@ func (s *Shell) pump() {
 			s.end += int64(n)
 			if len(s.buf) > history {
 				s.buf = s.buf[len(s.buf)-history:]
+				for len(s.widths) > 1 && s.widths[1].offset <= s.end-history {
+					s.widths = s.widths[1:]
+				}
 			}
 			close(s.changed)
 			s.changed = make(chan struct{})
@@ -86,6 +101,12 @@ func (s *Shell) pump() {
 // Read waits for bytes after offset. Base64 preserves split UTF-8 sequences
 // and terminal escape sequences across the JSON bridge.
 func (s *Shell) Read(offset int64) (string, int64, bool) {
+	data, next, done, _ := s.ReadSized(offset)
+	return data, next, done
+}
+
+// ReadSized 每次只返回同一列宽下的连续输出，offset 始终按原始字节计数。
+func (s *Shell) ReadSized(offset int64) (string, int64, bool, int) {
 	s.mu.Lock()
 	if s.end == offset && !s.exited {
 		ch := s.changed
@@ -100,7 +121,11 @@ func (s *Shell) Read(offset int64) (string, int64, bool) {
 	first := s.end - int64(len(s.buf))
 	pos := max(0, min(offset-first, int64(len(s.buf))))
 	end := min(pos+65536, int64(len(s.buf)))
-	return base64.StdEncoding.EncodeToString(s.buf[pos:end]), first + end, s.exited && first+end == s.end
+	next := sort.Search(len(s.widths), func(i int) bool { return s.widths[i].offset > first+pos })
+	if next < len(s.widths) {
+		end = min(end, s.widths[next].offset-first)
+	}
+	return base64.StdEncoding.EncodeToString(s.buf[pos:end]), first + end, s.exited && first+end == s.end, s.widths[next-1].cols
 }
 
 func (s *Shell) Write(text string) error {
@@ -109,7 +134,19 @@ func (s *Shell) Write(text string) error {
 }
 
 func (s *Shell) Resize(cols, rows int) error {
-	return pty.Setsize(s.file, &pty.Winsize{Cols: uint16(min(1000, max(2, cols))), Rows: uint16(min(1000, max(1, rows)))})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cols = min(1000, max(2, cols))
+	if err := pty.Setsize(s.file, &pty.Winsize{Cols: uint16(cols), Rows: uint16(min(1000, max(1, rows)))}); err != nil {
+		return err
+	}
+	last := &s.widths[len(s.widths)-1]
+	if last.offset == s.end {
+		last.cols = cols
+	} else if last.cols != cols {
+		s.widths = append(s.widths, widthChange{offset: s.end, cols: cols})
+	}
+	return nil
 }
 
 // Busy tells whether something besides the shell would end with it: a

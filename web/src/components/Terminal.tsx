@@ -70,6 +70,18 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     term.loadAddon(addon);
     search.current = addon;
     term.open(root);
+    // 只有面板实际尺寸改变才通知 PTY。回放时 xterm 的临时列宽不能反过来调整 shell。
+    let cols = 0, rows = 0;
+    let writing = false;
+    const fitPanel = () => {
+      if (!root.clientWidth || !root.clientHeight) return;
+      const size = fit.proposeDimensions();
+      if (!size || (cols === size.cols && rows === size.rows)) return;
+      cols = size.cols;
+      rows = size.rows;
+      if (!writing) term.resize(cols, rows);
+      act(Versta.terminalResize(id, cols, rows));
+    };
     const refresh = () => {
       const css = getComputedStyle(root);
       // A variable may hold a pair for light and dark, which only using it settles.
@@ -97,16 +109,15 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         macOptionIsMeta: !!look.current?.optionMeta,
       };
       probe.remove();
-      if (root.clientWidth && root.clientHeight) fit.fit();
+      fitPanel();
     };
     apply.current = refresh;
-    const observer = new ResizeObserver(() => fit.fit());
+    const observer = new ResizeObserver(fitPanel);
     const theme = new MutationObserver(refresh);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     observer.observe(root);
     const media = matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", refresh);
-    term.onResize(({cols, rows}) => act(Versta.terminalResize(id,cols,rows)));
     refresh();
     if (!finding) term.focus();
     let closed = false;
@@ -134,7 +145,16 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         const out = await Versta.terminalRead(id, offset);
         if (closed) return;
         offset = out.offset;
-        if (out.data) await new Promise<void>(done => term.write(Uint8Array.from(atob(out.data), c => c.charCodeAt(0)), done));
+        if (out.data) {
+          // zsh 先用空格填满一行，再回车擦除行尾标记。按更窄的列宽回放会把标记留在上一行。
+          writing = true;
+          if (out.cols && out.cols !== term.cols) term.resize(out.cols, term.rows);
+          const bytes = Uint8Array.from(atob(out.data), c => c.charCodeAt(0));
+          await new Promise<void>(done => term.write(bytes, done));
+          if (closed) return;
+          writing = false;
+          if (cols && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
+        }
         if (out.exited) {
           term.options.disableStdin = true;
           term.writeln("\r\n[" + t.terminalExited() + "]");

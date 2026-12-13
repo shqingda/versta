@@ -67,3 +67,22 @@ func TestBusy(t *testing.T) {
 	becomes(true, "sleep 30 &\n")
 	becomes(false, "kill %1; wait\n")
 }
+
+// 切回标签时从头回放。即使输出能一次读完，也不能跨列宽拼接。
+func TestReplayWidth(t *testing.T) {
+	s := &Shell{buf: []byte("80%\r48%"), end: 7, exited: true,
+		widths: []widthChange{{cols: 80}, {offset: 4, cols: 48}}}
+	var offset int64
+	for _, want := range []struct {
+		text string
+		cols int
+		done bool
+	}{{"80%\r", 80, false}, {"48%", 48, true}} {
+		data, next, done, cols := s.ReadSized(offset)
+		b, err := base64.StdEncoding.DecodeString(data)
+		if err != nil || string(b) != want.text || cols != want.cols || done != want.done {
+			t.Fatalf("offset %d: got %q, cols %d, done %v", offset, b, cols, done)
+		}
+		offset = next
+	}
+}

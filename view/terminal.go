@@ -91,6 +91,7 @@ type TerminalPane struct {
 }
 
 type TerminalOutput struct {
+	Cols   int    `json:"cols"`
 	Data   string `json:"data"`
 	Offset int64  `json:"offset"`
 	Exited bool   `json:"exited"`
@@ -348,8 +349,8 @@ func (v *Versta) TerminalRead(id string, offset int64) TerminalOutput {
 	if !ok {
 		return TerminalOutput{Exited: true}
 	}
-	data, next, done := value.(*terminal.Shell).Read(offset)
-	return TerminalOutput{Data: data, Offset: next, Exited: done}
+	data, next, done, cols := value.(*terminal.Shell).ReadSized(offset)
+	return TerminalOutput{Cols: cols, Data: data, Offset: next, Exited: done}
 }
 func (v *Versta) TerminalInput(id, text string) error {
 	if value, ok := v.s.terms.live.Load(id); ok {
