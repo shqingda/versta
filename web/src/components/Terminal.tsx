@@ -1,8 +1,9 @@
 import { Code } from "./Code";
 import { useContext, useLayoutEffect, useEffect, useRef, useState } from "react";
-import { History, Settings2, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, History, Settings2, Plus, Search, X } from "lucide-react";
 import { PanelContent, useView } from "../hooks";
 import { act } from "../actions";
+import { composing } from "../keys";
 import { Versta } from "../mygo";
 import { messages as t } from "../locales";
 import { Button, Field, IconButton, Sheet } from "./UI";
@@ -56,6 +57,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
   const apply = useRef<() => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
   const search = useRef<SearchAddon | null>(null);
+  const field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const root = host.current!;
     const term = new Terminal({ scrollback: 5000, lineHeight: 1.15, minimumContrastRatio: 4.5 });
@@ -133,17 +135,31 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     };
   }, [id]);
   useLayoutEffect(() => apply.current(), [style]);
+  const step = (by: number) => {
+    const query = field.current?.value ?? "";
+    if (by < 0) search.current?.findPrevious(query);
+    else search.current?.findNext(query);
+  };
+  const close = () => {
+    setFinding(false);
+    host.current?.querySelector("textarea")?.focus();
+  };
   return (
     <>
-      {finding && <div className="btabs">
-        <Field autoFocus placeholder={t.findInTerminal()} onChange={e => search.current?.findNext(e.target.value, {incremental:true})} onKeyDown={e => {
-          if (e.key === "Escape") { setFinding(false); host.current?.querySelector("textarea")?.focus(); }
-          if (e.key === "Enter") {
-            if (e.shiftKey) search.current?.findPrevious(e.currentTarget.value);
-            else search.current?.findNext(e.currentTarget.value);
-          }
-        }} />
-      </div>}
+      {finding && (
+        <div className="file-find" role="search" onKeyDown={e => { if (e.key === "Escape" && !composing(e.nativeEvent)) close(); }}>
+          <span className="query">
+            <Field ref={field} autoFocus placeholder={t.findInTerminal()} aria-label={t.findInTerminal()} spellCheck={false}
+              onChange={e => search.current?.findNext(e.target.value, { incremental: true })}
+              onKeyDown={e => { if (e.key === "Enter" && !composing(e.nativeEvent)) step(e.shiftKey ? -1 : 1); }} />
+          </span>
+          <span className="steps">
+            <IconButton title={t.findPrevious() + " ⇧↩"} onClick={() => step(-1)}><ChevronUp /></IconButton>
+            <IconButton title={t.findNext() + " ↩"} onClick={() => step(1)}><ChevronDown /></IconButton>
+            <IconButton title={t.closeFind() + " esc"} onClick={close}><X /></IconButton>
+          </span>
+        </div>
+      )}
       <div className="terminal-screen" ref={host} data-terminal={style?.theme ?? "versta"}
         data-cursor={style?.cursor} data-blink={style?.blink}
         style={{ fontFamily: '"' + (style?.font ?? "Menlo") + '", var(--font-mono)', fontSize: style?.size ?? 13 }} />

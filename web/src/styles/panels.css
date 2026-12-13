@@ -158,7 +158,8 @@
 /* Beside a wide text in one line; in a narrow panel the steps go below. */
 .file-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; box-shadow: inset 0 -.5px 0 var(--sep); }
 .file-find .query { position: relative; display: flex; align-items: center; flex: 1 1 200px; max-width: 420px; }
-.file-find .tf { width: 100%; height: 28px; padding-right: 80px; font-size: 12px; }
+.file-find .tf { width: 100%; height: 28px; font-size: 12px; }
+.file-find .query:has(.ib) .tf { padding-right: 80px; }
 .file-find .tf[aria-invalid] { box-shadow: 0 0 0 1px var(--red); }
 .file-find .ib svg { width: 14px; height: 14px; }
 .file-find .query .ib { position: absolute; right: 52px; width: 22px; height: 22px; }
@@ -199,7 +200,16 @@
 .fview mark { color: inherit; border-radius: 2px; background: color-mix(in srgb, var(--orange-dot) 35%, transparent); }
 .fview mark.now { background: var(--orange-dot); color: black; }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
+/* As wide as its longest line, so that the line clicked lights up all along;
+   what is right of a line's text belongs to it. */
+.idiff.code { position: relative; width: max-content; min-width: 100%; overflow: visible; cursor: text; }
 .idiff.code .dl { display: flex; gap: 12px; padding-right: 12px; }
+.idiff.code .dl > :last-child { flex: 1 0 auto; }
+.idiff.code .dl.on { background: var(--hover); }
+.idiff.code .dl.on .n { color: var(--label); }
+.fcaret { position: absolute; width: 1.5px; margin-left: -.75px; background: var(--label); pointer-events: none; visibility: hidden; animation: caret 1.06s step-end infinite; }
+.fview:focus .fcaret { visibility: visible; }
+@keyframes caret { 50% { opacity: 0; } }
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
 [data-terminal] { background: var(--term-bg); color: var(--term-fg); }
 [data-terminal="system"] { background: var(--bg2); color: var(--label); }

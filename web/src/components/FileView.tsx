@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { CaseSensitive, ChevronDown, ChevronUp, Regex, WholeWord, X } from "lucide-react";
 import { act } from "../actions";
 import { composing } from "../keys";
@@ -31,6 +31,7 @@ export function FileView({ file }: { file: FilePreview }) {
     return () => { live = false; };
   }, [open, rendered, query, how, file.path, file.lines]);
 
+  const caret = useCaret(view);
   const count = found.matches.length;
   const now = found.matches[Math.min(at, count - 1)];
   useEffect(() => {
@@ -92,6 +93,7 @@ export function FileView({ file }: { file: FilePreview }) {
         </div>
       )}
       <div className="fview" ref={view} tabIndex={0} role="region" aria-label={file.path} onKeyDown={(e) => {
+        if (moveCaret(e)) return e.preventDefault();
         // ⌘A takes the file, not the whole window.
         if (!e.metaKey || e.key !== "a") return;
         e.preventDefault();
@@ -105,8 +107,9 @@ export function FileView({ file }: { file: FilePreview }) {
         ) : (
           <div className="idiff code">
             {file.lines.map((l, i) => (
-              <Line key={i} n={i + 1} text={l} toks={file.toks?.[i]} hits={spans(byLine.get(i))} now={now?.line === i ? now.start : -1} />
+              <Line key={i} n={i + 1} text={l} toks={file.toks?.[i]} hits={spans(byLine.get(i))} now={now?.line === i ? now.start : -1} on={caret?.line === i} />
             ))}
+            {caret && <i key={`${caret.top}:${caret.left}`} className="fcaret" style={{ top: caret.top, left: caret.left, height: caret.height }} aria-hidden />}
           </div>
         )}
       </div>
@@ -114,12 +117,65 @@ export function FileView({ file }: { file: FilePreview }) {
   );
 }
 
+type Caret = { line: number; top: number; left: number; height: number };
+
+/**
+ * useCaret is where the text was clicked. A browser shows no caret in text
+ * that cannot be changed, so it is drawn at the selection.
+ */
+function useCaret(view: RefObject<HTMLElement | null>) {
+  const [caret, setCaret] = useState<Caret | null>(null);
+  useEffect(() => {
+    const follow = () => {
+      const picked = getSelection();
+      const at = picked?.focusNode;
+      const line = (at instanceof Element ? at : at?.parentElement)?.closest<HTMLElement>(".dl");
+      if (!picked?.isCollapsed || !line || !view.current?.contains(line)) return setCaret(null);
+      const box = line.parentElement!;
+      const from = box.getBoundingClientRect();
+      const text = line.lastElementChild!.getBoundingClientRect();
+      const r = focusRect(picked)!;
+      setCaret({ line: [...box.children].indexOf(line), top: r.top - from.top, left: Math.max(r.left, text.left) - from.left, height: r.height });
+    };
+    document.addEventListener("selectionchange", follow);
+    return () => document.removeEventListener("selectionchange", follow);
+  }, [view]);
+  return caret;
+}
+
+/** focusRect is where the moving end of a selection is. */
+function focusRect(picked: Selection) {
+  const at = picked.focusNode!;
+  const range = document.createRange();
+  range.setStart(at, picked.focusOffset);
+  const [r] = range.getClientRects();
+  if (r) return r;
+  // An empty line has no text to measure.
+  const line = (at instanceof Element ? at : at.parentElement)?.closest(".dl")?.lastElementChild?.getBoundingClientRect();
+  return line && new DOMRect(line.left, line.top + 2, 0, line.height - 4);
+}
+
+/** moveCaret has the arrow keys move the caret as in an editor, and ⇧ select. */
+function moveCaret(e: KeyboardEvent<HTMLElement>) {
+  const way = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }[e.key];
+  const picked = getSelection();
+  if (!way || e.ctrlKey || !picked?.focusNode || !e.currentTarget.contains(picked.focusNode) || !e.currentTarget.querySelector(".dl")) return false;
+  const upright = way === "up" || way === "down";
+  const by = e.metaKey ? (upright ? "documentboundary" : "lineboundary") : upright ? "line" : e.altKey ? "word" : "character";
+  picked.modify(e.shiftKey ? "extend" : "move", way === "up" ? "backward" : way === "down" ? "forward" : way, by);
+  const r = focusRect(picked);
+  const v = e.currentTarget.getBoundingClientRect();
+  const past = (from: number, to: number, start: number, end: number) => Math.min(from - start, 0) || Math.max(to - end, 0);
+  if (r) e.currentTarget.scrollBy(past(r.left - 70, r.right + 20, v.left, v.right), past(r.top - 8, r.bottom + 16, v.top, v.bottom));
+  return true;
+}
+
 /** spans packs a line's hits into a string, so that a line with the same ones does not draw again. */
 const spans = (hits?: FileMatch[]) => hits?.map((m) => `${m.start}-${m.end}`).join() ?? "";
 
-const Line = memo(function Line({ n, text, toks, hits, now }: { n: number; text: string; toks?: Tok[] | null; hits: string; now: number }) {
+const Line = memo(function Line({ n, text, toks, hits, now, on }: { n: number; text: string; toks?: Tok[] | null; hits: string; now: number; on: boolean }) {
   return (
-    <div className="dl">
+    <div className={on ? "dl on" : "dl"}>
       <span className="n">{n}</span>
       <span>{hits ? marked(text, toks, hits.split(",").map((h) => h.split("-").map(Number) as [number, number]), now) : <Code text={text} toks={toks} />}{!text && <br />}</span>
     </div>
