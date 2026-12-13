@@ -18,8 +18,9 @@
 .gcap.glass-tabs {
   flex: 0 1 auto;
   min-width: 0;
-  width: calc(8 * var(--size-glass-button) / var(--zoom, 1));
+  width: calc(var(--tabs) * 2 * var(--size-glass-button) / var(--zoom, 1));
 }
+.win:is(.maximized, .expanded-files) .glass-tabs { flex: none; } /* not squeezed by the button that comes with it */
 .glass-tabs > button { flex: 1; min-width: 0; color: var(--label2); white-space: nowrap; }
 .glass-tabs > button[aria-selected=true] { color: var(--label); font-weight: 600; }
 .glass-tabs > .lens {
@@ -37,7 +38,6 @@
 .seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); gap: 2px; }
 .seg > span, .seg > button { height: var(--size-segment); padding: 0 14px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; font-size: 12.5px; color: var(--label2); font-weight: 500; }
 .seg .on { color: var(--label); font-weight: 600; background: light-dark(rgba(255,255,255,.9), rgba(255,255,255,.16)); box-shadow: light-dark(0 1px 3px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.2)); }
-.seg.lg > button { height: var(--size-button); border-radius: var(--radius-pill); }
 .seg.plain { background: var(--fill2); border-radius: var(--radius-row); padding: 2px; }
 .seg.plain > button { height: var(--size-segment-sm); border-radius: var(--radius-field-sm); padding: 0 11px; font-size: var(--text-sm); }
 .scope { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 12px 4px 10px; flex: none; position: relative; }
@@ -173,13 +173,15 @@
 .win:is(.maximized, .expanded-files) .main { right: 0; }
 .win.maximized .main > :not(.tb),
 .win.expanded-files .main > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
-.win:is(.maximized, .expanded-files) .tb {
+.win:is(.maximized, .expanded-files) .main > .tb { pointer-events: none; }
+.win:is(.maximized, .expanded-files) .main > .tb > :is(.tt, .find) {
   z-index: 6;
-  right: auto;
-  max-width: calc(50% - 5 * var(--size-glass-button) / var(--zoom, 1) - 2 * var(--size-inset));
+  pointer-events: auto;
+  /* To the left edge of the tabs, which are in the middle. */
+  max-width: calc(50% - 5 * var(--size-glass-button) / var(--zoom, 1) - var(--tb-left, 18px) / 2 - var(--size-inset));
 }
-.win:is(.maximized, .expanded-files) .tb > .grow,
-.win:is(.maximized, .expanded-files) .tb > .grow ~ * { display: none; }
+/* The buttons keep their place while the panel comes over them. */
+.win:is(.maximized, .expanded-files) .main > .tb > .tb-end { margin-right: var(--right-width); visibility: hidden; }
 .win.expanded-files .insp {
   width: calc(100% - var(--left-space));
   bottom: var(--dock-h, 120px);

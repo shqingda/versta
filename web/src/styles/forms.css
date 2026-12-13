@@ -114,7 +114,7 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .fr kbd { font: 12px var(--font-ui); color: var(--label2); }
 .mono { font-family: var(--font-mono); font-size: 11.5px; }
 .exttabs { display: flex; justify-content: center; align-items: center; margin: 2px 0 18px; position: relative; }
-.exttabs .gcap { position: absolute; right: 0; }
+.exttabs .gcap:not(.glass-tabs) { position: absolute; right: 0; }
 .extform .name { margin-bottom: 14px; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 4px; }
 .sheet .fr select.popup { max-width: 70%; text-overflow: ellipsis; }

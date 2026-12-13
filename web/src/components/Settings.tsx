@@ -1,7 +1,7 @@
 import { isMyGo } from "mygo-runtime";
 import { AddAccount } from "./AddAccount";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
-import { ToolButton, ToolGroup } from "./Tools";
+import { GlassTabs, ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
 import { Cable, RefreshCw, ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, SquareTerminal, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
@@ -619,13 +619,7 @@ function Ext({ s }: { s: SettingsView }) {
     <>
       <ExtSheet form={form} s={s} onClose={() => setForm(null)} />
       <div className="exttabs">
-        <Choices className="seg lg" role="tablist">
-          {tabs.map((x) => (
-            <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? "on" : ""} onClick={() => setTab(x.id)}>
-              {x.name}
-            </button>
-          ))}
-        </Choices>
+        <GlassTabs tabs={tabs} active={tab} onSelect={setTab} />
         {add && (
           <ToolGroup>
             <ToolButton title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>

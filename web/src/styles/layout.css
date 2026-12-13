@@ -159,14 +159,26 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px 0 18px;
+  padding: 0 14px 0 var(--tb-left, 18px);
   --app-region: drag;
 }
-.tb button, .tb .gcap { --app-region: no-drag; }
-.tb:has(.pop) { z-index: 4; } /* its menu goes over the composer */
-/* Without the sidebar the toolbar starts after the traffic lights. */
-.win.nosb .tb { padding-left: calc(var(--mygo-titlebar-inset-left, 83px) / var(--zoom, 1) + 14px); }
-.win.nosb .tb .tt { margin-left: 8px; }
+.tb button, .tb .gcap, .win-tools { --app-region: no-drag; }
+.tb-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 0 auto; max-width: 100%; }
+/* In the window the bar has no layer of its own: a panel over the session
+   covers the buttons at its end and goes under the title. */
+.main > .tb { z-index: auto; }
+.main > .tb > * { z-index: 3; }
+.main > .tb > .tb-end:has(.pop) { z-index: 4; } /* its menu goes over the composer */
+/* Without the sidebar the title starts after the traffic lights and the
+   window's tools. */
+.win-tools {
+  position: absolute;
+  z-index: 6;
+  top: calc((var(--bar) - var(--size-glass-button) / var(--zoom, 1)) / 2);
+  left: calc(var(--mygo-titlebar-inset-left, 83px) / var(--zoom, 1) + 14px);
+}
+.win-tools[inert] { visibility: hidden; opacity: 0; }
+.win.nosb { --tb-left: calc((var(--mygo-titlebar-inset-left, 83px) + 2 * var(--size-glass-button)) / var(--zoom, 1) + 30px); }
 .edge {
   position: absolute;
   left: 0;
@@ -186,6 +198,7 @@
 .tb .tt .spin { width: 10px; height: 10px; border-width: 1.5px; }
 .conn { font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; gap: 6px; }
 .err { font-size: var(--text-sm); color: var(--red); max-width: 40%; }
+.tb .err { max-width: 25cqw; }
 
 .win:has(.with-insp) {
   --left-limit: min(var(--size-sidebarMax), 100cqw - var(--size-sessionMin) - var(--size-inspectorMin) - 2 * var(--sb-gap));

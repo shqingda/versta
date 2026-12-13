@@ -99,11 +99,12 @@ export function App() {
       {sidebar && !full && <Divider side="left" />}
       {inspector && !full && <Divider side="right" />}
       <Sidebar open={sidebar} onToggle={toggle} />
+      <WindowTools shown={!sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
         {page === "automations" ? (
-          <Automations sidebar={sidebar} onToggle={toggle} />
+          <Automations />
         ) : (
-          <Session onLogin={() => setAdding(true)} sidebar={sidebar} onToggle={toggle} />
+          <Session onLogin={() => setAdding(true)} />
         )}
       </section>
       {rewind && sessionId && <Rewind key={rewind.seq} value={rewind} session={sessionId} />}
@@ -114,7 +115,25 @@ export function App() {
   );
 }
 
-function Session({ sidebar, onToggle, onLogin }: { onLogin: () => void; sidebar: boolean; onToggle: () => void }) {
+/**
+ * WindowTools stand beside the traffic lights while the sidebar is away.
+ * They belong to the window and only fade, as buttons that came and went in
+ * the title bar would push the title about while the sidebar slides.
+ */
+function WindowTools({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  return (
+    <ToolGroup className="win-tools" inert={!shown} aria-hidden={!shown}>
+      <ToolButton title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
+        <PanelLeft />
+      </ToolButton>
+      <ToolButton title={t.newSession() + " ⌘N"} onClick={() => act(Versta.newSession(""))}>
+        <SquarePen />
+      </ToolButton>
+    </ToolGroup>
+  );
+}
+
+function Session({ onLogin }: { onLogin: () => void }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const empty = useView((s) => s.items.order.length === 0);
@@ -122,7 +141,7 @@ function Session({ sidebar, onToggle, onLogin }: { onLogin: () => void; sidebar:
   if (app && !app.cwd && !current) {
     return (
       <>
-        <Toolbar onLogin={onLogin} sidebar={sidebar} onToggle={onToggle} title={t.newSession()} />
+        <Toolbar onLogin={onLogin} title={t.newSession()} />
         <div className="empty">
           <h3>{t.pickProject()}</h3>
           <p>{t.pickProjectBody()}</p>
@@ -168,13 +187,13 @@ function Session({ sidebar, onToggle, onLogin }: { onLogin: () => void; sidebar:
           <div className="edge" />
         </>
       )}
-      <Toolbar onLogin={onLogin} sidebar={sidebar} onToggle={onToggle} title={current?.title ?? (loading ? "" : t.newSession())} />
+      <Toolbar onLogin={onLogin} title={current?.title ?? (loading ? "" : t.newSession())} />
       <Dock />
     </>
   );
 }
 
-function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; sidebar: boolean; onToggle: () => void; title: string }) {
+function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
@@ -187,16 +206,6 @@ function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; s
   const fresh = !!current?.start;
   return (
     <div className="tb">
-      {!sidebar && (
-        <ToolGroup>
-          <ToolButton title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
-            <PanelLeft />
-          </ToolButton>
-          <ToolButton title={t.newSession() + " ⌘N"} onClick={() => act(Versta.newSession(""))}>
-            <SquarePen />
-          </ToolButton>
-        </ToolGroup>
-      )}
       {current?.find ? <Find find={current.find} /> : <div className="tt">
         {renaming && current ? (
           <input
@@ -231,35 +240,36 @@ function Toolbar({ sidebar, onToggle, title, onLogin }: { onLogin: () => void; s
           </span>
         )}
       </div>}
-      <span className="grow" />
-      {app?.loginEntry && <ToolGroup><ToolButton count onClick={onLogin}>{t.addAccount()}</ToolButton></ToolGroup>}
-      {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
-      {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
-        <span className="conn">
-          {app.connection === "disconnected" ? <Button small title={t.disconnectedNote()} onClick={() => act(Versta.reconnect())}>{t.reconnect()}</Button> : <span className="spin" />}
-        </span>
-      )}
-      {current && !fresh && (
-        <>
-          {changes && (
-            <ToolGroup>
-              <ToolButton count title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
-                <b className="add">+{changes.added}</b>
-                <b className="del">−{changes.removed}</b>
+      <div className="tb-end">
+        {app?.loginEntry && <ToolGroup><ToolButton count onClick={onLogin}>{t.addAccount()}</ToolButton></ToolGroup>}
+        {app?.error && <span className="err ell" title={app.error}>{app.error}</span>}
+        {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
+          <span className="conn">
+            {app.connection === "disconnected" ? <Button small title={t.disconnectedNote()} onClick={() => act(Versta.reconnect())}>{t.reconnect()}</Button> : <span className="spin" />}
+          </span>
+        )}
+        {current && !fresh && (
+          <>
+            {changes && (
+              <ToolGroup>
+                <ToolButton count title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
+                  <b className="add">+{changes.added}</b>
+                  <b className="del">−{changes.removed}</b>
+                </ToolButton>
+              </ToolGroup>
+            )}
+            <SessionMenu current={current} onRename={() => setRenaming(true)}>
+              <ToolButton
+                className={inspector ? "on" : ""}
+                title={t.toggleInspector() + " ⌥⌘I"}
+                onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
+              >
+                <PanelRight />
               </ToolButton>
-            </ToolGroup>
-          )}
-          <SessionMenu current={current} onRename={() => setRenaming(true)}>
-            <ToolButton
-              className={inspector ? "on" : ""}
-              title={t.toggleInspector() + " ⌥⌘I"}
-              onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
-            >
-              <PanelRight />
-            </ToolButton>
-          </SessionMenu>
-        </>
-      )}
+            </SessionMenu>
+          </>
+        )}
+      </div>
     </div>
   );
 }

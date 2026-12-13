@@ -3,7 +3,6 @@ import { Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
-import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
 import { useDismiss, useView } from "../hooks";
@@ -16,7 +15,7 @@ import { Select, Toggle } from "./Controls";
  * Automations is the scheduled tasks page, laid out as the Clock app's
  * alarms. Go words every line; the page holds only the open sheet's draft.
  */
-export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle: () => void }) {
+export function Automations() {
   const page = useView((s) => s.autoPage);
   const rows = useView((s) => s.automations);
   const [form, setForm] = useState<AutomationForm | null>(null);
@@ -28,23 +27,17 @@ export function Automations({ sidebar, onToggle }: { sidebar: boolean; onToggle:
   return (
     <>
       <div className="tb">
-        {!sidebar && (
-          <ToolGroup>
-            <ToolButton title={t.showSidebar() + " ⌘B"} onClick={onToggle}>
-              <PanelLeft />
-            </ToolButton>
-          </ToolGroup>
-        )}
         <div className="tt">
           <b>{t.automations()}</b>
           <span>{page.subtitle}</span>
         </div>
-        <span className="grow" />
-        <ToolGroup>
-          <ToolButton title={t.newAutomation()} onClick={() => edit("")}>
-            <Plus />
-          </ToolButton>
-        </ToolGroup>
+        <div className="tb-end">
+          <ToolGroup>
+            <ToolButton title={t.newAutomation()} onClick={() => edit("")}>
+              <Plus />
+            </ToolButton>
+          </ToolGroup>
+        </div>
       </div>
       <div className="page">
         <div className="pcol">
