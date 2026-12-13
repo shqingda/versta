@@ -32,7 +32,10 @@ func (c *Client) event(e proto.Event) []proto.Command {
 	}
 	c.changesEvent(e)
 	switch e.Type {
+	case proto.EventPlanChanged:
+		c.planDirty = true
 	case proto.EventTurnStart:
+		c.PlanStop = ""
 		c.Busy = true
 		c.Suggestion = ""
 		c.Turns = append(c.Turns, Turn{Seq: e.Seq, Start: e.At})
@@ -176,6 +179,15 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.ContextStale = true
 		clear(c.Answering)
 		c.Usage = c.Usage.Add(t.Usage)
+		if c.Plan != nil || c.Current != nil && c.Current.Agent == proto.AgentPlan {
+			c.planDirty = true
+		}
+		c.PlanStop = t.Error
+		if t.Stopped {
+			c.PlanStop = locales.Stopped()
+		} else if t.Limit {
+			c.PlanStop = locales.StepLimit()
+		}
 		if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {
 			c.Turns[n-1].End, c.Turns[n-1].Done, c.Turns[n-1].Usage = e.At, true, t.Usage
 		}

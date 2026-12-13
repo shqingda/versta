@@ -277,7 +277,7 @@ func asProtoError(err error) *proto.Error {
 // mutations are the commands whose outcome a client asks for after it lost
 // the answer (receipt.get).
 var mutations = map[string]bool{
-	proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
+	proto.MethodPlanAction: true, proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
 	proto.MethodSessionFork: true, proto.MethodSessionRetitle: true, proto.MethodPrompt: true,
 	proto.MethodQueueEdit: true, proto.MethodSideAsk: true, proto.MethodRewind: true, proto.MethodShell: true,
 	proto.MethodCancel: true, proto.MethodApprovalRespond: true,
@@ -602,6 +602,10 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	s.touchActivity()
 	switch cmd.Method {
+	case proto.MethodReadPlan:
+		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.readPlan(ctx, p.SessionID) })
+	case proto.MethodPlanAction:
+		return host.Run(cmd, func(p proto.PlanAction) (any, error) { return nil, s.planAction(ctx, p, cmd.ID) })
 	case proto.MethodInitialize:
 		return proto.Hello{Version: proto.Version, Instance: s.Instance()}, nil
 	case proto.MethodSessionList:
@@ -991,6 +995,10 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	verstaID := ls.verstaID
 
 	switch u := n.Update.Variant.(type) {
+	case *acp.PlanUpdate:
+		s.mu.Unlock()
+		s.host.Stream(verstaID, proto.EventPlanChanged, struct{}{})
+		return nil
 	case *acp.SubagentUpdate:
 		callID := ""
 		for _, tc := range ls.state.ToolCalls {

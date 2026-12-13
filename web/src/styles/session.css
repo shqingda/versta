@@ -324,3 +324,17 @@
   bottom: calc(var(--dock-h, 120px) + var(--size-inset));
   z-index: 2;
 }
+
+.task-card .q { width: 100%; text-align: left; padding-right: 6px; }
+.task-card .q svg { width: 16px; height: 16px; flex: none; }
+.task-card .q[aria-expanded=false] svg:last-child { transform: rotate(-90deg); }
+.task-card .said { overflow-wrap: anywhere; line-height: 1.5; }
+.task-row, .task-checks { padding: 8px 0; white-space: pre-wrap; }
+.task-row + .task-row, .task-checks { box-shadow: inset 0 .5px var(--sep); }
+.task-step { display: flex; gap: 12px; align-items: baseline; }
+.task-step .l2 { flex: none; }
+.task-row .l2 { font-size: var(--text-sm); }
+.task-step .completed { color: var(--green); }
+.task-step .blocked { color: var(--red); }
+.task-step .in_progress { color: var(--tint); }
+.task-card .foot .cbtn { flex: none; }

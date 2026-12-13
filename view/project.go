@@ -284,6 +284,7 @@ func (s *Store) composer() ComposerView {
 	}
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
 	v.Plan = c.Current.Agent == proto.AgentPlan
+	v.Task = s.taskView()
 	for _, a := range c.DraftImages {
 		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name})
 	}
@@ -325,6 +326,12 @@ func (s *Store) composer() ComposerView {
 			v.Placeholder = locales.ComposerSteerPlaceholder(key)
 		default:
 			v.Placeholder = locales.ComposerQueuePlaceholder(key)
+		}
+	case v.Plan:
+		v.Suggestion = ""
+		v.Placeholder = locales.TaskGoal()
+		if c.Plan != nil {
+			v.Placeholder = locales.TaskRevise()
 		}
 	case v.Suggestion != "":
 		v.Placeholder = v.Suggestion

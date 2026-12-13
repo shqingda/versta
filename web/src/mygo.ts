@@ -181,6 +181,7 @@ export interface ChangedFile {
 
 /** ComposerView is the state of the composer: what it holds and offers. */
 export interface ComposerView {
+  task?: TaskView;
   /**
    * Draft is what was being written to the current session when it was
    * last left.
@@ -966,6 +967,27 @@ export interface Subject {
   text?: string;
 }
 
+export interface TaskRow {
+  text: string;
+  status: string;
+  state: string;
+  note?: string;
+  evidence?: string[];
+}
+
+export interface TaskView {
+  id: string;
+  title: string;
+  status: string;
+  checks: string;
+  note?: string;
+  rows: TaskRow[];
+  action?: string;
+  label?: string;
+  accept?: boolean;
+  pending?: boolean;
+}
+
 export interface TerminalOutput {
   data: string;
   offset: number;
@@ -1128,6 +1150,7 @@ export interface View {
  * method's result.
  */
 export const Versta = {
+  actOnPlan: bind<[string, string], void>("Versta.ActOnPlan", (id: string, action: string) => [id, action]),
   /**
    * AddMCP adds an MCP server: target is an http(s) address, or a command
    * and its arguments.

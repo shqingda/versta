@@ -28,6 +28,20 @@ export default {
           return yield done("Fixture title");
         }
         const last = messages.at(-1);
+        if (last.role === "user" && last.text === "plan demo")
+          return yield call("submit_plan", { title: "Demo", steps: ["Write file"], validation: "Check the file" });
+        const request = messages.findLast(m => m.role === "user")?.text ?? "";
+        const plan = request.match(/^(?:The user reviewed and approved plan|Continue approved plan) ([0-9a-f-]{36})/);
+        if (plan) {
+          const step = status => call("update_plan_step", {plan_id: plan[1], step: 1, status});
+          if (request.startsWith("The user")) {
+            if (last.role === "user") return yield step("in_progress");
+            await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+          } else {
+            if (last.role === "user") return yield call("write_file", {path:"demo.txt",content:"done"});
+            if (!last.text.includes("recorded as completed")) return yield step("completed");
+          }
+        }
         if (last.role === "user") {
           const [word, ...rest] = last.text.split(" ");
           const tail = rest.join(" ");

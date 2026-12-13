@@ -123,10 +123,15 @@ type pending struct {
 
 // Client is the state of one workspace on one kernel.
 type Client struct {
-	Cwd      string
-	Phase    Phase
-	Err      string
-	Instance string
+	Plan        *proto.Plan
+	PlanPending bool
+	PlanStop    string
+	planReq     string
+	planDirty   bool
+	Cwd         string
+	Phase       Phase
+	Err         string
+	Instance    string
 	// Missing are the capabilities the kernel last connected to lacks.
 	Missing []proto.Capability
 
@@ -535,6 +540,7 @@ func (c *Client) bind(id string) proto.Command {
 func (c *Client) resetTranscript() {
 	c.Current, c.Entries, c.streaming, c.Turns = nil, nil, nil, nil
 	c.DraftImages = nil
+	c.Plan, c.PlanPending, c.planReq, c.planDirty, c.PlanStop = nil, false, "", true, ""
 	c.thinking, c.thought, c.LastInput = nil, nil, 0
 	c.Busy, c.Queued, c.Approvals, c.Usage = false, nil, nil, proto.Usage{}
 	c.Context, c.ContextStale, c.contextReq = nil, true, ""

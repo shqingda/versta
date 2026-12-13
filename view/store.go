@@ -294,6 +294,7 @@ func (s *Store) flush() {
 	if s.rewindSession != s.currentID() || s.c.Busy {
 		s.rewind = nil
 	}
+	s.send(s.c.ReadPlan())
 	s.send(s.readQuota(false))
 	s.send(s.followJump())
 	s.send(s.follow())

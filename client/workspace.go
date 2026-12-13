@@ -335,6 +335,9 @@ func (c *Client) sessionUpdated(e proto.Event) {
 		if c.Current.Cwd != s.Cwd {
 			c.Workspace.BranchStale = true
 		}
+		if s.Agent != c.Current.Agent {
+			c.planDirty = true
+		}
 		if s.Model != c.Current.Model || s.Account != c.Current.Account {
 			c.ContextStale = true // another model, another limit
 		}

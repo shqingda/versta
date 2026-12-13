@@ -1796,6 +1796,82 @@ export interface Messages {
    */
   findInTerminal(): string;
   /**
+   * `输入目标和验收条件，先生成只读计划`
+   */
+  taskGoal(): string;
+  /**
+   * `输入修改意见，重新制定计划`
+   */
+  taskRevise(): string;
+  /**
+   * `未记录命令执行`
+   */
+  taskNoChecks(): string;
+  /**
+   * `有失败的命令，请核对结果`
+   */
+  taskFailedChecks(): string;
+  /**
+   * `已暂停`
+   */
+  taskPaused(): string;
+  /**
+   * `待执行`
+   */
+  taskPending(): string;
+  /**
+   * `受阻`
+   */
+  taskBlocked(): string;
+  /**
+   * `结果未知`
+   */
+  taskUnknown(): string;
+  /**
+   * `记录改动 {edits} · 观察到 {observed}`
+   */
+  taskChanges(edits: number, observed: number): string;
+  /**
+   * `未归入步骤`
+   */
+  taskOther(): string;
+  /**
+   * `已验收`
+   */
+  taskAccepted(): string;
+  /**
+   * `待审阅`
+   */
+  taskReview(): string;
+  /**
+   * `批准并执行`
+   */
+  taskApprove(): string;
+  /**
+   * `暂停`
+   */
+  taskPause(): string;
+  /**
+   * `继续执行`
+   */
+  taskResume(): string;
+  /**
+   * `验收`
+   */
+  taskAccept(): string;
+  /**
+   * `仅显示部分记录`
+   */
+  taskIncomplete(): string;
+  /**
+   * `暂无执行记录`
+   */
+  taskNoEvidence(): string;
+  /**
+   * `步骤状态由模型报告，请核对改动和验证结果。`
+   */
+  taskVerify(): string;
+  /**
    * `这个会话还没有计划`
    */
   noPlanYet(): string;
@@ -4413,6 +4489,25 @@ const catalog = createCatalog<Messages>({
     "terminateBodyAny": [],
     "terminate": [],
     "findInTerminal": [],
+    "taskGoal": [],
+    "taskRevise": [],
+    "taskNoChecks": [],
+    "taskFailedChecks": [],
+    "taskPaused": [],
+    "taskPending": [],
+    "taskBlocked": [],
+    "taskUnknown": [],
+    "taskChanges": ["edits", "observed"],
+    "taskOther": [],
+    "taskAccepted": [],
+    "taskReview": [],
+    "taskApprove": [],
+    "taskPause": [],
+    "taskResume": [],
+    "taskAccept": [],
+    "taskIncomplete": [],
+    "taskNoEvidence": [],
+    "taskVerify": [],
     "noPlanYet": [],
     "planProgress": ["total", "done"],
     "toolRead": [],
@@ -5404,6 +5499,25 @@ const catalog = createCatalog<Messages>({
       "terminateBodyAny": "关闭这个终端会终止其中正在运行的进程。",
       "terminate": "终止",
       "findInTerminal": "在终端中查找",
+      "taskGoal": "输入目标和验收条件，先生成只读计划",
+      "taskRevise": "输入修改意见，重新制定计划",
+      "taskNoChecks": "未记录命令执行",
+      "taskFailedChecks": "有失败的命令，请核对结果",
+      "taskPaused": "已暂停",
+      "taskPending": "待执行",
+      "taskBlocked": "受阻",
+      "taskUnknown": "结果未知",
+      "taskChanges": "记录改动 {edits} · 观察到 {observed}",
+      "taskOther": "未归入步骤",
+      "taskAccepted": "已验收",
+      "taskReview": "待审阅",
+      "taskApprove": "批准并执行",
+      "taskPause": "暂停",
+      "taskResume": "继续执行",
+      "taskAccept": "验收",
+      "taskIncomplete": "仅显示部分记录",
+      "taskNoEvidence": "暂无执行记录",
+      "taskVerify": "步骤状态由模型报告，请核对改动和验证结果。",
       "noPlanYet": "这个会话还没有计划",
       "planProgress": "{total} 步 · 已完成 {done} 步",
       "toolRead": "读取",
@@ -6394,6 +6508,25 @@ const catalog = createCatalog<Messages>({
       "terminateBodyAny": "Closing this terminal will terminate the processes running in it.",
       "terminate": "Terminate",
       "findInTerminal": "Find in Terminal",
+      "taskGoal": "Describe your goal and success criteria for a read-only plan",
+      "taskRevise": "Describe how to revise the plan",
+      "taskNoChecks": "No command execution recorded",
+      "taskFailedChecks": "Command failure recorded. Check the result.",
+      "taskPaused": "Paused",
+      "taskPending": "Pending",
+      "taskBlocked": "Blocked",
+      "taskUnknown": "Unknown",
+      "taskChanges": "Recorded edits {edits} · Observed {observed}",
+      "taskOther": "Other activity",
+      "taskAccepted": "Accepted",
+      "taskReview": "Review plan",
+      "taskApprove": "Approve and run",
+      "taskPause": "Pause",
+      "taskResume": "Resume",
+      "taskAccept": "Accept",
+      "taskIncomplete": "Partial evidence",
+      "taskNoEvidence": "No execution recorded",
+      "taskVerify": "Step status is model-reported. Review changes and verification results.",
       "noPlanYet": "This session has no plan yet",
       "planProgress": "{done} of {total} steps done",
       "toolRead": "Read",

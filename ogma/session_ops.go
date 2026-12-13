@@ -121,7 +121,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	ls.usage = proto.Usage{}
 	s.mu.Unlock()
 
-	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID); err != nil {
+	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID, ""); err != nil {
 		s.failTurn(ls, err)
 		return proto.PromptResult{}, err
 	}
@@ -141,11 +141,14 @@ func (s *Server) failTurn(ls *liveSession, err error) {
 	s.drainNextQueued(ls, false)
 }
 
-func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID string) error {
-	_ = s.host.Record(ctx, verstaID, proto.EventTurnStart, proto.TurnStart{Text: text})
+func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID, label string) error {
+	if label == "" {
+		label = text
+	}
+	_ = s.host.Record(ctx, verstaID, proto.EventTurnStart, proto.TurnStart{Text: label})
 	parts := make([]proto.Part, 0, 1+len(images))
 	if text != "" {
-		parts = append(parts, proto.Part{Text: text})
+		parts = append(parts, proto.Part{Text: label})
 	}
 	s.mu.Lock()
 	shells := s.shells[verstaID]
@@ -453,7 +456,7 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 			ag, err = s.ensureAgent(ctx)
 		}
 		if err == nil {
-			err = s.dispatchPrompt(ctx, ag, ls, verstaID, next.Text, next.Images, next.CommandID)
+			err = s.dispatchPrompt(ctx, ag, ls, verstaID, next.Text, next.Images, next.CommandID, "")
 		}
 		if err == nil {
 			_ = s.opts.Store.Dequeue(ctx, verstaID, next.ID)

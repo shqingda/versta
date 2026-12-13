@@ -243,6 +243,7 @@ type ChangeSummary struct {
 
 // ComposerView is the state of the composer: what it holds and offers.
 type ComposerView struct {
+	Task *TaskView `json:"task,omitempty"`
 	// Draft is what was being written to the current session when it was
 	// last left.
 	Draft string `json:"draft"`

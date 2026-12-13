@@ -1,9 +1,9 @@
 import { useControl } from "../hooks";
 import { Button, IconButton, Menu, MenuItem, Popover } from "./UI";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Check, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Folder, GitBranch, Image, ListChecks, Paperclip, Plus, Square, X } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type CurrentView, type SlashCommand } from "../mygo";
+import { Versta, type CurrentView, type SlashCommand, type TaskView } from "../mygo";
 import { useDismiss, useView } from "../hooks";
 import { usePresence } from "../motion";
 import { act } from "../actions";
@@ -19,6 +19,7 @@ import { MentionMenu, mentionQuery } from "./MentionMenu";
  * to the page (--dock-h), so the transcript makes room for it.
  */
 export function Dock({ tall = false }: { tall?: boolean }) {
+  const task = useView(s => s.composer?.task);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -33,6 +34,7 @@ export function Dock({ tall = false }: { tall?: boolean }) {
       <div className="dcol">
         <SideCard />
         <AnswerCard />
+        {task && <TaskCard task={task} key={task.id} />}
         <Queue />
         <Composer tall={tall} />
         <Pickers tall={tall} />
@@ -116,6 +118,42 @@ function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: bool
         {plan && <Check className="on" />}
       </MenuItem>}
     </Menu>
+  );
+}
+
+function TaskCard({ task }: { task: TaskView }) {
+  const [open, setOpen] = useState(task.action === "approve");
+  const run = (action: string) => act(Versta.actOnPlan(task.id, action));
+  return (
+    <section className="ask side lg task-card" aria-label={t.plan()}>
+      <button className="q" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ListChecks />
+        <span className="ell grow" title={task.title}>{task.title}</span>
+        <span className="l2">{task.status}</span>
+        <ChevronDown className="l2" />
+      </button>
+      {open && <>
+        <div className="said">
+          {task.rows.map((r, i) => (
+            <div className="task-row" key={i}>
+              <div className="task-step">
+                <span className="grow">{r.text}</span>
+                <span className={"l2 " + r.state}>{r.status}</span>
+              </div>
+              {r.note && <p className="l2">{r.note}</p>}
+              {r.evidence?.map((line, j) => <p className="l2" key={j}>{line}</p>)}
+            </div>
+          ))}
+          <div className="task-checks">{task.checks}</div>
+          {task.note && <p className="l2">{task.note}</p>}
+        </div>
+        {task.action && <div className="foot">
+          <span className="grow">{task.action !== "approve" && t.taskVerify()}</span>
+          <Button primary={task.action === "approve"} disabled={task.pending} onClick={() => run(task.action!)}>{task.label}</Button>
+          {task.accept && <Button primary disabled={task.pending} onClick={() => run("accept")}>{t.taskAccept()}</Button>}
+        </div>}
+      </>}
+    </section>
   );
 }
 

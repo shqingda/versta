@@ -421,3 +421,46 @@ func TestPlanMode(t *testing.T) {
 	h.turn(sid, "write a.txt one")
 	holds(t, filepath.Join(work, "a.txt"), "one\n")
 }
+
+func TestPlanReviewAndResume(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.session(work).ID
+	agent := proto.AgentPlan
+	h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: sid, Agent: &agent}, nil)
+	h.turn(sid, "plan demo")
+	read := func() proto.Plan {
+		var p proto.Plan
+		h.call(proto.MethodReadPlan, proto.SessionRef{SessionID: sid}, &p)
+		return p
+	}
+	p := read()
+	if p.Approved || len(p.Steps) != 1 || p.Validation != "Check the file" {
+		t.Fatalf("proposal %+v", p)
+	}
+	action := func(a string) {
+		h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: a}, nil)
+	}
+	action("approve")
+	waitUntil(t, 10*time.Second, "step in progress", func() bool { return h.countEvents(sid, proto.EventPlanChanged) >= 2 })
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
+	waitUntil(t, 10*time.Second, "pause", func() bool { return h.countEvents(sid, proto.EventTurnEnd) >= 2 })
+	if _, err := os.Stat(filepath.Join(work, "demo.txt")); !os.IsNotExist(err) {
+		t.Fatal("ran before resume")
+	}
+	if got := read(); !got.Approved || got.Complete() {
+		t.Fatalf("not paused %+v", got)
+	}
+	action("resume")
+	waitUntil(t, 10*time.Second, "write approval", func() bool { return h.countEvents(sid, proto.EventApprovalRequest) > 0 })
+	h.call(proto.MethodApprovalRespond, proto.ApprovalAnswer{SessionID: sid, ApprovalID: h.asked(sid).ID, Allow: true}, nil)
+	waitUntil(t, 10*time.Second, "completed", func() bool { return h.countEvents(sid, proto.EventTurnEnd) >= 3 })
+	holds(t, filepath.Join(work, "demo.txt"), "done")
+	if got := read(); !got.Complete() || got.Accepted || len(got.Steps[0].Evidence.Tools) == 0 {
+		t.Fatalf("evidence %+v", got)
+	}
+	action("accept")
+	if !read().Accepted {
+		t.Fatal("acceptance lost")
+	}
+}

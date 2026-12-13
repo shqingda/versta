@@ -5410,6 +5410,234 @@ func (msgs Messages) FindInTerminal() string {
 	return Catalog.Format(msgs.locale, "findInTerminal", nil)
 }
 
+// TaskGoal says "输入目标和验收条件，先生成只读计划"
+// in the language the app shows.
+func TaskGoal() string {
+	return i18n.Say(func(l string) string { return In(l).TaskGoal() })
+}
+
+// TaskGoal says "输入目标和验收条件，先生成只读计划"
+// in the language of msgs.
+func (msgs Messages) TaskGoal() string {
+	return Catalog.Format(msgs.locale, "taskGoal", nil)
+}
+
+// TaskRevise says "输入修改意见，重新制定计划"
+// in the language the app shows.
+func TaskRevise() string {
+	return i18n.Say(func(l string) string { return In(l).TaskRevise() })
+}
+
+// TaskRevise says "输入修改意见，重新制定计划"
+// in the language of msgs.
+func (msgs Messages) TaskRevise() string {
+	return Catalog.Format(msgs.locale, "taskRevise", nil)
+}
+
+// TaskNoChecks says "未记录命令执行"
+// in the language the app shows.
+func TaskNoChecks() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNoChecks() })
+}
+
+// TaskNoChecks says "未记录命令执行"
+// in the language of msgs.
+func (msgs Messages) TaskNoChecks() string {
+	return Catalog.Format(msgs.locale, "taskNoChecks", nil)
+}
+
+// TaskFailedChecks says "有失败的命令，请核对结果"
+// in the language the app shows.
+func TaskFailedChecks() string {
+	return i18n.Say(func(l string) string { return In(l).TaskFailedChecks() })
+}
+
+// TaskFailedChecks says "有失败的命令，请核对结果"
+// in the language of msgs.
+func (msgs Messages) TaskFailedChecks() string {
+	return Catalog.Format(msgs.locale, "taskFailedChecks", nil)
+}
+
+// TaskPaused says "已暂停"
+// in the language the app shows.
+func TaskPaused() string {
+	return i18n.Say(func(l string) string { return In(l).TaskPaused() })
+}
+
+// TaskPaused says "已暂停"
+// in the language of msgs.
+func (msgs Messages) TaskPaused() string {
+	return Catalog.Format(msgs.locale, "taskPaused", nil)
+}
+
+// TaskPending says "待执行"
+// in the language the app shows.
+func TaskPending() string {
+	return i18n.Say(func(l string) string { return In(l).TaskPending() })
+}
+
+// TaskPending says "待执行"
+// in the language of msgs.
+func (msgs Messages) TaskPending() string {
+	return Catalog.Format(msgs.locale, "taskPending", nil)
+}
+
+// TaskBlocked says "受阻"
+// in the language the app shows.
+func TaskBlocked() string {
+	return i18n.Say(func(l string) string { return In(l).TaskBlocked() })
+}
+
+// TaskBlocked says "受阻"
+// in the language of msgs.
+func (msgs Messages) TaskBlocked() string {
+	return Catalog.Format(msgs.locale, "taskBlocked", nil)
+}
+
+// TaskUnknown says "结果未知"
+// in the language the app shows.
+func TaskUnknown() string {
+	return i18n.Say(func(l string) string { return In(l).TaskUnknown() })
+}
+
+// TaskUnknown says "结果未知"
+// in the language of msgs.
+func (msgs Messages) TaskUnknown() string {
+	return Catalog.Format(msgs.locale, "taskUnknown", nil)
+}
+
+// TaskChanges says "记录改动 {edits} · 观察到 {observed}"
+// in the language the app shows.
+func TaskChanges(edits int, observed int) string {
+	return i18n.Say(func(l string) string { return In(l).TaskChanges(edits, observed) })
+}
+
+// TaskChanges says "记录改动 {edits} · 观察到 {observed}"
+// in the language of msgs.
+func (msgs Messages) TaskChanges(edits int, observed int) string {
+	return Catalog.Format(msgs.locale, "taskChanges", map[string]any{"edits": edits, "observed": observed})
+}
+
+// TaskOther says "未归入步骤"
+// in the language the app shows.
+func TaskOther() string {
+	return i18n.Say(func(l string) string { return In(l).TaskOther() })
+}
+
+// TaskOther says "未归入步骤"
+// in the language of msgs.
+func (msgs Messages) TaskOther() string {
+	return Catalog.Format(msgs.locale, "taskOther", nil)
+}
+
+// TaskAccepted says "已验收"
+// in the language the app shows.
+func TaskAccepted() string {
+	return i18n.Say(func(l string) string { return In(l).TaskAccepted() })
+}
+
+// TaskAccepted says "已验收"
+// in the language of msgs.
+func (msgs Messages) TaskAccepted() string {
+	return Catalog.Format(msgs.locale, "taskAccepted", nil)
+}
+
+// TaskReview says "待审阅"
+// in the language the app shows.
+func TaskReview() string {
+	return i18n.Say(func(l string) string { return In(l).TaskReview() })
+}
+
+// TaskReview says "待审阅"
+// in the language of msgs.
+func (msgs Messages) TaskReview() string {
+	return Catalog.Format(msgs.locale, "taskReview", nil)
+}
+
+// TaskApprove says "批准并执行"
+// in the language the app shows.
+func TaskApprove() string {
+	return i18n.Say(func(l string) string { return In(l).TaskApprove() })
+}
+
+// TaskApprove says "批准并执行"
+// in the language of msgs.
+func (msgs Messages) TaskApprove() string {
+	return Catalog.Format(msgs.locale, "taskApprove", nil)
+}
+
+// TaskPause says "暂停"
+// in the language the app shows.
+func TaskPause() string {
+	return i18n.Say(func(l string) string { return In(l).TaskPause() })
+}
+
+// TaskPause says "暂停"
+// in the language of msgs.
+func (msgs Messages) TaskPause() string {
+	return Catalog.Format(msgs.locale, "taskPause", nil)
+}
+
+// TaskResume says "继续执行"
+// in the language the app shows.
+func TaskResume() string {
+	return i18n.Say(func(l string) string { return In(l).TaskResume() })
+}
+
+// TaskResume says "继续执行"
+// in the language of msgs.
+func (msgs Messages) TaskResume() string {
+	return Catalog.Format(msgs.locale, "taskResume", nil)
+}
+
+// TaskAccept says "验收"
+// in the language the app shows.
+func TaskAccept() string {
+	return i18n.Say(func(l string) string { return In(l).TaskAccept() })
+}
+
+// TaskAccept says "验收"
+// in the language of msgs.
+func (msgs Messages) TaskAccept() string {
+	return Catalog.Format(msgs.locale, "taskAccept", nil)
+}
+
+// TaskIncomplete says "仅显示部分记录"
+// in the language the app shows.
+func TaskIncomplete() string {
+	return i18n.Say(func(l string) string { return In(l).TaskIncomplete() })
+}
+
+// TaskIncomplete says "仅显示部分记录"
+// in the language of msgs.
+func (msgs Messages) TaskIncomplete() string {
+	return Catalog.Format(msgs.locale, "taskIncomplete", nil)
+}
+
+// TaskNoEvidence says "暂无执行记录"
+// in the language the app shows.
+func TaskNoEvidence() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNoEvidence() })
+}
+
+// TaskNoEvidence says "暂无执行记录"
+// in the language of msgs.
+func (msgs Messages) TaskNoEvidence() string {
+	return Catalog.Format(msgs.locale, "taskNoEvidence", nil)
+}
+
+// TaskVerify says "步骤状态由模型报告，请核对改动和验证结果。"
+// in the language the app shows.
+func TaskVerify() string {
+	return i18n.Say(func(l string) string { return In(l).TaskVerify() })
+}
+
+// TaskVerify says "步骤状态由模型报告，请核对改动和验证结果。"
+// in the language of msgs.
+func (msgs Messages) TaskVerify() string {
+	return Catalog.Format(msgs.locale, "taskVerify", nil)
+}
+
 // NoPlanYet says "这个会话还没有计划"
 // in the language the app shows.
 func NoPlanYet() string {
