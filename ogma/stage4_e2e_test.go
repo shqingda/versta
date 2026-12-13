@@ -2,6 +2,7 @@ package ogma_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -85,6 +86,13 @@ func TestOgmaStage4AccountsModelsShellCommitAutomation(t *testing.T) {
 	}
 
 	// 4. workspace.message (commit message drafting)
+	// 仅新文件名就超过 side_question 的上限，仍应能生成提交说明。
+	for i := range 90 {
+		name := fmt.Sprintf("%03d-%s", i, strings.Repeat("x", 180))
+		if err := os.WriteFile(filepath.Join(work, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var cm proto.CommitMessage
 	h.call(proto.MethodCommitMessage, proto.CommitMessageQuery{SessionID: sid, Cwd: work}, &cm)
 	if strings.TrimSpace(cm.Message) == "" {

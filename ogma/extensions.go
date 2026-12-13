@@ -3,7 +3,6 @@ package ogma
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -438,11 +437,14 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	if !filepath.IsAbs(p.Cwd) {
 		return proto.CommitMessage{}, proto.Errorf("bad_request", "cwd must be absolute")
 	}
-	changes := host.Uncommitted(ctx, p.Cwd, 8000)
+	// Ogma 的 side_question 最多接收 16000 个 UTF-16 码元。
+	// 用 UTF-8 字节数作保守上限，先扣除固定提示词。
+	const instruction = "Write a concise one-line git commit message for these uncommitted changes. Output only the commit message:\n\n"
+	changes := host.Uncommitted(ctx, p.Cwd, 16000-len(instruction))
 	if strings.TrimSpace(changes) == "" {
 		return proto.CommitMessage{}, proto.Errorf("bad_request", "nothing to commit")
 	}
-	question := fmt.Sprintf("Write a concise one-line git commit message for these uncommitted changes. Output only the commit message:\n\n%s", changes)
+	question := instruction + changes
 
 	var ogmaID acp.SessionID
 	ag, err := s.ensureAgent(ctx)

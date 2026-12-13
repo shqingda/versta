@@ -539,18 +539,33 @@ func realPath(path string) string {
 	return path
 }
 
-// Uncommitted is what the folder has not committed, for a model to sum up:
-// the stat, the new files, and the diff, cut at limit bytes.
+// Uncommitted 为提交说明收集变更。统计和新增文件名也计入总字节数，
+// 文件多时仍给实际补丁预留空间，保留原来的 8 KB 补丁上限。
 func Uncommitted(ctx context.Context, cwd string, limit int) string {
-	var b strings.Builder
-	b.WriteString(gitOut(ctx, cwd, "diff", "HEAD", "--stat"))
-	if untracked := gitOut(ctx, cwd, "ls-files", "--others", "--exclude-standard"); untracked != "" {
-		b.WriteString("\nNew files:\n" + untracked)
+	if limit <= 0 {
+		return ""
+	}
+	stat := gitOut(ctx, cwd, "diff", "HEAD", "--stat")
+	if files := gitOut(ctx, cwd, "ls-files", "--others", "--exclude-standard"); files != "" {
+		stat += "\nNew files:\n" + files
 	}
 	diff := gitOut(ctx, cwd, "diff", "HEAD")
-	if len(diff) > limit {
-		diff = diff[:limit] + "\n…"
+	patch := clipChanges(diff, min(8000, limit-1))
+	return clipChanges(stat, limit-len(patch)-1) + "\n" + patch
+}
+
+// 按字节截断时丢弃末尾残缺的 UTF-8 字符，省略标记也要算在内。
+func clipChanges(text string, limit int) string {
+	const suffix = "\n…"
+	if len(text) <= limit {
+		return text
 	}
-	b.WriteString("\n" + diff)
-	return b.String()
+	if limit < len(suffix) {
+		return ""
+	}
+	end := limit - len(suffix)
+	for end > 0 && !utf8.RuneStart(text[end]) {
+		end--
+	}
+	return text[:end] + suffix
 }
