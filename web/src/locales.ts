@@ -2208,6 +2208,10 @@ export interface Messages {
    */
   couldntOpen(app: string, error: string): string;
   /**
+   * `保留暂存`
+   */
+  stagedKept(): string;
+  /**
    * `提交`
    */
   commit(): string;
@@ -4660,6 +4664,7 @@ const catalog = createCatalog<Messages>({
     "yesterday": [],
     "yearOnly": ["y"],
     "couldntOpen": ["app", "error"],
+    "stagedKept": [],
     "commit": [],
     "commitMessage": [],
     "commitChanges": [],
@@ -5687,6 +5692,7 @@ const catalog = createCatalog<Messages>({
       "yesterday": "昨天",
       "yearOnly": "{y, number, ::group-off} 年",
       "couldntOpen": "打不开 {app}：{error}",
+      "stagedKept": "保留暂存",
       "commit": "提交",
       "commitMessage": "提交说明",
       "commitChanges": "提交改动",
@@ -6713,6 +6719,7 @@ const catalog = createCatalog<Messages>({
       "yesterday": "Yesterday",
       "yearOnly": "{y, number, ::group-off}",
       "couldntOpen": "Couldn’t open {app}: {error}",
+      "stagedKept": "Staged · preserved",
       "commit": "Commit",
       "commitMessage": "Commit message",
       "commitChanges": "Commit Changes",

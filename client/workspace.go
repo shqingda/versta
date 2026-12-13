@@ -13,6 +13,7 @@ import (
 type Workspace struct {
 	Test     *proto.TestResult
 	Testing  bool
+	Partial  map[string]proto.PartialFile
 	Excluded map[string]bool
 	proto.Workspace
 	BranchStale bool
@@ -64,7 +65,7 @@ func (c *Client) Commit(message string) ([]proto.Command, error) { return c.comm
 func (w *Workspace) SelectedPaths() []string {
 	paths := []string{}
 	for _, f := range w.Files {
-		if !w.Excluded[f.Path] {
+		if !f.Staged && !w.Excluded[f.Path] {
 			paths = append(paths, f.Path)
 		}
 	}
@@ -83,7 +84,7 @@ func (c *Client) commit(message string, paths []string, then string) ([]proto.Co
 	if c.Current == nil {
 		return nil, ErrNotReady
 	}
-	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message, Paths: paths}, locales.CommitFailed)
+	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message, Paths: paths, Partial: c.Workspace.Partial, Head: c.Workspace.Head}, locales.CommitFailed)
 	if err == nil {
 		c.Workspace.Committing = true
 		session := c.Current.ID
@@ -93,6 +94,12 @@ func (c *Client) commit(message string, paths []string, then string) ([]proto.Co
 			next := done(raw)
 			if c.Current == nil || c.Current.ID != session {
 				return next
+			}
+			for _, path := range paths {
+				if _, partial := c.Workspace.Partial[path]; partial {
+					delete(c.Workspace.Partial, path)
+					c.Workspace.Excluded[path] = true
+				}
 			}
 			var more []proto.Command
 			switch then {

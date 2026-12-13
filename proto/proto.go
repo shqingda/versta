@@ -571,6 +571,7 @@ type ChangeQuery struct {
 }
 
 type ChangeFile struct {
+	Staged  bool   `json:"staged,omitempty"`
 	Path    string `json:"path,omitempty"`
 	Added   int    `json:"added,omitempty"`
 	Removed int    `json:"removed,omitempty"`
@@ -719,10 +720,19 @@ type RecentFile struct {
 	Time int64  `json:"time"` // Unix seconds
 }
 
+type PartialFile struct {
+	Before string   `json:"before"`
+	After  string   `json:"after"`
+	Text   string   `json:"text"`
+	Skip   []string `json:"-"`
+}
+
 type Commit struct {
-	Paths   []string `json:"paths"` // absolute file paths; nil for legacy whole-repository commits
-	Cwd     string   `json:"cwd"`
-	Message string   `json:"message"`
+	Partial map[string]PartialFile `json:"partial,omitempty"`
+	Head    string                 `json:"head,omitempty"`
+	Paths   []string               `json:"paths"` // absolute file paths; nil for legacy whole-repository commits
+	Cwd     string                 `json:"cwd"`
+	Message string                 `json:"message"`
 }
 
 // --- 登录 ---

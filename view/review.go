@@ -100,3 +100,66 @@ func (v *Versta) UndoChange(file, header string) error {
 		return nil, errNoRequest
 	})
 }
+
+// SelectCommitHunk keeps the selection bound to the text that was reviewed.
+func (v *Versta) SelectCommitHunk(path, header string, selected bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		w := &v.s.c.Workspace
+		d, ok := w.Diffs[path]
+		if !ok || w.Committing || d.Before == nil || d.After == nil {
+			return nil, errNoRequest
+		}
+		if w.Excluded == nil {
+			w.Excluded = map[string]bool{}
+		}
+		if w.Partial == nil {
+			w.Partial = map[string]proto.PartialFile{}
+		}
+		old := w.Partial[path]
+		if len(old.Skip) > 0 && (old.Before != *d.Before || old.After != *d.After) {
+			return nil, errNoRequest
+		}
+		p := proto.PartialFile{Before: *d.Before, After: *d.After}
+		edits, _ := myers(splitLines(p.Before), splitLines(p.After))
+		groups := hunks(edits, contextLines)
+		found := false
+		for _, h := range groups {
+			skip := w.Excluded[path] || slices.Contains(old.Skip, h.head())
+			if h.head() == header {
+				found = true
+				skip = !selected
+			}
+			if skip {
+				p.Skip = append(p.Skip, h.head())
+			}
+		}
+		if !found {
+			return nil, errNoRequest
+		}
+		delete(w.Partial, path)
+		w.Excluded[path] = len(p.Skip) == len(groups)
+		if !w.Excluded[path] && len(p.Skip) > 0 {
+			p.Text = partialText(p, groups)
+			w.Partial[path] = p
+		}
+		return nil, nil
+	})
+}
+
+// Splice complete lines, including their original line endings.
+func partialText(p proto.PartialFile, groups []hunk) string {
+	a, b := strings.SplitAfter(p.Before, "\n"), strings.SplitAfter(p.After, "\n")
+	var buf strings.Builder
+	pos := 0
+	for _, g := range groups {
+		if slices.Contains(p.Skip, g.head()) {
+			continue
+		}
+		old, newStart := max(0, g.oldStart-1), max(0, g.newStart-1)
+		buf.WriteString(strings.Join(a[pos:old], ""))
+		buf.WriteString(strings.Join(b[newStart:newStart+g.newLen], ""))
+		pos = old + g.oldLen
+	}
+	buf.WriteString(strings.Join(a[pos:], ""))
+	return buf.String()
+}

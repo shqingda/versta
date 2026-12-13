@@ -418,7 +418,7 @@ func (v *Versta) RevertAll() error {
 	})
 }
 
-// Commit commits everything in the session's folder with message; push
+// Commit commits the selected changes with message; push
 // then pushes the branch.
 func (v *Versta) Commit(message string, push bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
@@ -919,7 +919,7 @@ func (v *Versta) Discard(path string) error {
 	})
 }
 
-// CommitAndPR commits everything with message and opens a pull request
+// CommitAndPR commits the selection with message and opens a pull request
 // titled with it.
 func (v *Versta) CommitAndPR(message string) error {
 	return v.s.act(func() ([]proto.Command, error) {
@@ -950,6 +950,7 @@ func (v *Versta) SelectCommitFile(path string, selected bool) error {
 		if w.Excluded == nil {
 			w.Excluded = map[string]bool{}
 		}
+		delete(w.Partial, path)
 		if selected {
 			delete(w.Excluded, path)
 		} else {

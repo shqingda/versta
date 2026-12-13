@@ -551,6 +551,7 @@
   "yesterday": "Yesterday",
   "yearOnly": "{y, number, ::group-off}",
   "couldntOpen": "Couldn’t open {app}: {error}",
+  "stagedKept": "Staged · preserved",
   "commit": "Commit",
   "commitMessage": "Commit message",
   "commitChanges": "Commit Changes",

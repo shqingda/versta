@@ -6646,6 +6646,18 @@ func (msgs Messages) CouldntOpen(app string, error string) string {
 	return Catalog.Format(msgs.locale, "couldntOpen", map[string]any{"app": app, "error": error})
 }
 
+// StagedKept says "保留暂存"
+// in the language the app shows.
+func StagedKept() string {
+	return i18n.Say(func(l string) string { return In(l).StagedKept() })
+}
+
+// StagedKept says "保留暂存"
+// in the language of msgs.
+func (msgs Messages) StagedKept() string {
+	return Catalog.Format(msgs.locale, "stagedKept", nil)
+}
+
 // Commit says "提交"
 // in the language the app shows.
 func Commit() string {

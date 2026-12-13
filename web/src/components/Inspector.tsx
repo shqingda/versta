@@ -165,6 +165,13 @@ const Review = createContext<{ file: ChangedFile; comment: (side: string, line: 
 function HunkBar({ header }: { header: string }) {
   const review = useContext(Review);
   const can = useContext(PanelContent)?.inspector?.canRevert;
+  const file = review?.file;
+  if (file?.selectHunks) return <label className="fh">
+    <input type="checkbox" aria-label={t.commit() + " " + header}
+      checked={!file.excluded && !file.skipped?.includes(header)}
+      onChange={e => act(Versta.selectCommitHunk(file.abs, header, e.currentTarget.checked))} />
+    <span className="mono l3">{header}</span>
+  </label>;
   if (!review?.file.turnSeq || review.file.reverted || review.file.diff?.truncated || !can) return null;
   return <div className="fh">
     <span className="grow l3">{header}</span>
@@ -186,7 +193,9 @@ function File({ file, split, scope, collapsed }: { collapsed: boolean; file: Cha
       <Discard open={confirm} path={file.abs} onClose={() => setConfirm(false)} />
       <div className="fh">
         {scope === "uncommitted" && (
-          <input type="checkbox" aria-label={t.commit() + " " + file.path} checked={!file.excluded}
+          file.staged ? <span className="l3">{t.stagedKept()}</span> :
+          <input type="checkbox" aria-label={t.commit() + " " + file.path} checked={!file.excluded && !file.skipped?.length}
+            ref={el => { if (el) el.indeterminate = !!file.skipped?.length; }}
             onChange={(e) => act(Versta.selectCommitFile(file.abs, e.currentTarget.checked))} />
         )}
         <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} onClick={() => setOpen(!open)} aria-expanded={open}>

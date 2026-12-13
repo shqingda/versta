@@ -68,7 +68,7 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 			continue
 		}
 		rel := rec[3:]
-		f := proto.ChangeFile{Path: filepath.Join(top, rel)}
+		f := proto.ChangeFile{Path: filepath.Join(top, rel), Staged: rec[0] != ' ' && rec[0] != '?'}
 		if rec[:2] == "??" {
 			f.Added = lineCount(f.Path)
 			untracked = append(untracked, rel)
@@ -94,9 +94,8 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	}
 	w.Branches = localBranches(ctx, cwd)
 	w.Ahead = aheadCount(ctx, cwd, w.Branch, w.Base)
-	w.Head, _ = git(ctx, cwd, "rev-parse", "--verify", "HEAD")
-	if len(w.Head) < 40 {
-		w.Head = ""
+	if head, err := git(ctx, cwd, "rev-parse", "--verify", "HEAD"); err == nil {
+		w.Head = head
 	}
 	w.Commits = recentCommits(ctx, cwd, overviewLen)
 	w.PR = readPR(ctx, cwd, w.Branch, w.Base)
@@ -329,7 +328,7 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 	return d, nil
 }
 
-// commit stages everything in the folder and commits it.
+// commit preserves the legacy whole-folder action for callers without a selection.
 func commit(ctx context.Context, p proto.Commit) (proto.Workspace, error) {
 	if !filepath.IsAbs(p.Cwd) {
 		return proto.Workspace{}, proto.Errorf("bad_request", "cwd must be absolute")
@@ -343,29 +342,10 @@ func commit(ctx context.Context, p proto.Commit) (proto.Workspace, error) {
 	add := []string{"add", "-A"}
 	args := []string{"commit", "-q", "-m", p.Message}
 	if p.Paths != nil {
-		if len(p.Paths) == 0 {
-			return proto.Workspace{}, proto.Errorf("bad_request", "no files selected")
-		}
-		top, err := repoTop(run, p.Cwd)
-		if err != nil {
+		if err := commitSelected(run, p); err != nil {
 			return proto.Workspace{}, err
 		}
-		dir = top
-		// A literal pathspec prevents filenames with glob characters from
-		// selecting neighbours. --only leaves unrelated staged changes intact.
-		add = []string{"--literal-pathspecs", "add", "-A", "--"}
-		args = []string{"--literal-pathspecs", "commit", "--only", "-q", "-m", p.Message, "--"}
-		for _, path := range p.Paths {
-			rel, err := filepath.Rel(top, path)
-			if err != nil || !filepath.IsLocal(rel) || rel == "." {
-				return proto.Workspace{}, proto.Errorf("bad_request", "not a repository file")
-			}
-			if info, err := os.Lstat(path); err == nil && info.IsDir() {
-				return proto.Workspace{}, proto.Errorf("bad_request", "directories cannot be selected")
-			}
-			add = append(add, rel)
-			args = append(args, rel)
-		}
+		return workspace(ctx, p.Cwd)
 	}
 	if out, err := git(run, dir, add...); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git add: %s", out)

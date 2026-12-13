@@ -166,6 +166,9 @@ export interface ChangeSummary {
 
 /** ChangedFile is a file of the inspector. */
 export interface ChangedFile {
+  staged?: boolean;
+  selectHunks?: boolean;
+  skipped?: string[];
   excluded?: boolean;
   id: string;
   /** Path is relative to the session's folder; Abs is as the kernel has it. */
@@ -1233,12 +1236,12 @@ export const Versta = {
   closeFile: bind<[string], void>("Versta.CloseFile", (path: string) => [path]),
   closeWindow: bind<[], void>("Versta.CloseWindow", () => []),
   /**
-   * Commit commits everything in the session's folder with message; push
+   * Commit commits the selected changes with message; push
    * then pushes the branch.
    */
   commit: bind<[string, boolean], void>("Versta.Commit", (message: string, push: boolean) => [message, push]),
   /**
-   * CommitAndPR commits everything with message and opens a pull request
+   * CommitAndPR commits the selection with message and opens a pull request
    * titled with it.
    */
   commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
@@ -1432,6 +1435,8 @@ export const Versta = {
    */
   searchPalette: bind<[string], void>("Versta.SearchPalette", (query: string) => [query]),
   selectCommitFile: bind<[string, boolean], void>("Versta.SelectCommitFile", (path: string, selected: boolean) => [path, selected]),
+  /** SelectCommitHunk keeps the selection bound to the text that was reviewed. */
+  selectCommitHunk: bind<[string, string, boolean], void>("Versta.SelectCommitHunk", (path: string, header: string, selected: boolean) => [path, header, selected]),
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */

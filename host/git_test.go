@@ -255,4 +255,22 @@ func TestCommitSelection(t *testing.T) {
 	if got := run("diff", "--cached", "--name-only"); got != "a1.txt" {
 		t.Fatal(got)
 	}
+	path := p.Paths[0]
+	part := proto.PartialFile{Before: "test", After: "first\ntest\nlast", Text: "first\ntest"}
+	p.Partial = map[string]proto.PartialFile{path: part}
+	if _, err := commit(ctx, p); err == nil {
+		t.Fatal("stale review accepted")
+	}
+	if err := os.WriteFile(path, []byte(part.After), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := commit(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if run("show", "HEAD:a[1].txt") != part.Text || run("show", ":a[1].txt") != part.Text || run("diff", "--cached", "--name-only") != "a1.txt" || run("show", ":a1.txt") != "test" {
+		t.Fatal("wrong commit or staging")
+	}
+	if b, _ := os.ReadFile(path); string(b) != part.After {
+		t.Fatal("working file overwritten")
+	}
 }

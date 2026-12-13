@@ -787,6 +787,7 @@
     }
   },
   "couldntOpen": "打不开 {app}：{error}",
+  "stagedKept": "保留暂存",
   "commit": "提交",
   "commitMessage": "提交说明",
   "commitChanges": "提交改动",
