@@ -1,12 +1,44 @@
-# 一次操作经过哪些地方
+# Versta 中文导读
 
-React 展示 Go 生成的视图，通过 MyGo 调用 view.Versta。view 把操作交给 client，client 生成 proto 命令。Versta 的 ogma/ 负责连接内核，host/ 负责本地文件、Git、终端和 SQLite。事件回到 client，view 再投影到界面。
+Versta 是桌面端。React 只负责显示，状态和判断都在 Go，模型调用和工具执行交给智能体。
 
-| 仓库 | 拥有的状态和规则 | 修改示例 |
+```text
+web/        React：渲染视图，把操作发给 Go
+  │  MyGo 绑定（调用）          ↑ view 事件（差异 Patch）
+view/       把状态投影成界面要显示的内容，所有改动都在一个循环里执行
+client/     协议状态机，不做 IO：发命令、收事件、断线后查回执
+  │  proto 命令和事件，进程内 io.Pipe 上的 JSONL
+ogma/       调度会话：开始、排队、审批、取消，连接三种智能体
+  ├─ host/  本地能力：SQLite 记录、Git、工作树、终端、设置
+  └─ acp-go → Ogma 子进程，或 Codex、外部 ACP 智能体
+```
+
+依赖只朝下，由各包的 `arch_test.go` 检查。只有 `ogma/` 直接使用 acp-go。
+
+| 仓库 | 拥有的状态和规则 | 中文导读 |
 |---|---|---|
-| Versta | 项目、会话入口、桌面任务、待发送内容、审查与显示 | 恢复队列、选择工作树 |
-| ../ogma | 模型调用、账号凭据、工具执行、内核会话 | 查询服务商额度、计划执行 |
-| ../acp-go | ACP v2 消息、连接、能力协商 | 协议字段与兼容性 |
+| Versta | 项目、会话入口、桌面任务、待发送内容、审查与显示 | 本文 |
+| ../ogma | 模型调用、账号凭据、工具执行、内核会话 | `docs/guide.zh-CN.md` |
+| ../acp-go | ACP v2 消息、连接、能力协商 | `ARCHITECTURE.zh-CN.md` |
+
+## 从哪里读
+
+1. [一条消息的往返和一次失败恢复](r0/README.md)，先有全局印象。
+2. [main.go](../cmd/versta/main.go) 的 `main` 和 `startOgma`：各部分怎样接起来。
+3. [turn.go](../ogma/turn.go)：一轮对话怎样开始和取消。[updates.go](../ogma/updates.go) 的 `endTurnLocked`：怎样结束。
+4. [connection.go](../client/connection.go)：断线和回执。[sync.go](../client/sync.go)：怎样补齐缺的事件。
+5. [store.go](../view/store.go) 的 `loop` 和 `flush`，再到 [store.ts](../web/src/store.ts) 的 `applyPatch`。
+
+想练习讲解，看[面试手册](interview.md)。
+
+## 关键取舍
+
+| 决定 | 得到什么 | 代价 |
+|---|---|---|
+| 界面的判断都放在 Go | 不开窗口就能测试大部分行为 | 每次刷新都要投影并比较视图 |
+| 同一进程内也走 JSONL 协议 | 断线、重连和回执只有一条路径，界面不依赖具体内核 | 多一次编码和解码 |
+| 桌面和内核各有一层队列 | 同一目录一次只跑一轮，未送出的提问退出后还在 | 要分清消息现在归哪一层 |
+| 结果未知时不重发 | 不会重复执行写操作 | 需要用户自己判断是否再发一次 |
 
 ## 恢复与接入
 
@@ -26,17 +58,17 @@ React 展示 Go 生成的视图，通过 MyGo 调用 view.Versta。view 把操�
 
 [Git 命令](../host/git.go)按输出格式选择入口。读分支名或返回错误用 `gitExec`。解析状态行用 `gitOut`，例如 ` M file` 的首个空格表示索引未改动。传递二进制补丁时直接用 `gitCommand` 接管输入输出和错误处理。
 
-## R1 清理复核
+## 清理复核
 
-下表记录仓内调用证据。未找到桌面调用的导出方法暂时保留，避免连带改变协议、绑定或数据格式。
+R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` 的 `FindFiles`、`SaveSkill`、`RemoveSkill`、`OpenPreview`、`ReadPreview`，以及旧内核留下的几个辅助函数。对应的协议方法仍由 Host 处理。下面这些继续保留。
 
 | 入口 | 为什么保留 |
 |---|---|
-| `Client.OpenPreview / ReadPreview` | 未发现业务调用。[Host.Handle](../host/commands.go) 仍处理 `preview.open` 和 `preview.state`。R4 跳过预览内部整理。 |
-| `Client.FindFiles` | 桌面搜索走 [searchProjectFiles](../view/panes.go)，文件名优先且限制扫描量。协议 `files.find` 走 [Match](../host/workspace/find.go)，按字符顺序模糊打分。合并会改变候选顺序。 |
-| `Client.SaveSkill / RemoveSkill` | 没找到这两个封装的业务调用，Host 仍处理 `skill.save` 和 `skill.remove`。设置页启停技能走独立的 `ToggleSkill`。 |
+| `host/preview` | [Host.Handle](../host/commands.go) 仍处理 `preview.open` 和 `preview.state`。要退役得先改协议。 |
+| 两套文件搜索 | 桌面搜索走 [searchProjectFiles](../view/panes.go)，文件名优先且限制扫描量。协议 `files.find` 走 [Match](../host/workspace/find.go)，按字符顺序打分。合并会改变候选顺序。 |
 | `Versta.ReloadFiles / RevertTurn` | [MyGo 绑定](../web/src/mygo.ts)仍导出两者。前者清空文件树缓存，后者和 `RevertFile` 都转交 `Client.Revert`。未发现对应的手写前端调用。 |
 | `workspace.Resolve` | [测试](../host/workspace/workspace_test.go)覆盖符号链接和不存在的路径。单纯拼接路径无法判断解析后的目标是否在工作区内。 |
-| `Store.RecordFileChange / FileChanges` | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
+| `Store.RecordFileChange` 等三个方法 | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
+| `Host.UseMCP / UseSkills`、`Store.OpenTurnSessions` | 没有生产代码调用，但不是多余的代码。旧内核移除后漏接了它们，见 [R6 交接](plans/CLAUDE-HANDOFF-R6-2026-12-14.md)。 |
 
 另外，`view.Versta.Prompt` 有离线端到端用例调用，`theme/` 是生成和一致性检查入口。两者都在使用。

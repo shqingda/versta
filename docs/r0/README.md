@@ -1,4 +1,6 @@
-# R0 · 一条消息怎样穿过三个仓库
+# 一条消息怎样穿过三个仓库
+
+R0 画出正常路径，R6 补上失败恢复。
 
 2026-12-13，Versta `b911d43`，Ogma `aa7332d`，acp-go `148dac5`。桌面实际依赖 SDK `v0.1.0`，同级 SDK 单独检查。演示修复在 Versta `7e33c2b`。下面以空闲会话发送 `hello ogma` 为例。
 
@@ -27,6 +29,28 @@ React   web/src/store.ts → applyPatch → 订阅组件重绘
 **三个时间点要分清。** 桌面命令回执只反映命令处理结果，繁忙时甚至可能只完成入队。普通直发的 ACP 回执说明用户消息已插入。模型回答结束要看运行后回到 idle 和桌面 `turn.end`。如果收到回执前断线，客户端先标为结果未知，重连后按命令 ID 查 `receipt.get`，不能直接重发。
 
 **从哪里读。** 发送看 [Dock](../../web/src/components/dock/Dock.tsx)、[输入分发](../../view/slash.go)、[一轮的开始](../../ogma/turn.go)、[桌面队列](../../ogma/queue.go)。SDK 看 `acp/client_gen.go` 和 `jsonrpc/conn.go`。Ogma 看 `packages/cli/src/acp-v2.ts`、`packages/runtime/src/index.ts`、`packages/core/src/index.ts`。返回看 [SessionUpdate](../../ogma/updates.go)、[事件落盘](../../host/events.go)、[视图刷新](../../view/store.go)。
+
+## 失败恢复：发送途中断线
+
+假设提问已经发出，回执还没到，界面与 Go 后端之间的连接断了。
+
+```text
+Go      Client.Disconnected：没等到回应的修改 → Unknown，读取类请求直接丢弃
+          ↓ 用户点击重新连接
+Go      Store.reconnect：换一对新管道，等旧的 Serve 退出，旧连接迟到的帧全部丢弃
+          ↓ ready → initialize
+Go      Client.checkUnknown：逐条查 receipt.get      Client.bind：重新打开原来的会话
+          ↓                                            ↓
+Versta  回执：没有 / accepted / completed / failed    按 seq 从 SQLite 补齐事件
+          ↓                                            ↓
+Go      记在 Client.Unknown，不自动重发                 补读期间到达的事件接在后面
+```
+
+**回执怎么理解。** 动手前先写 `accepted`，做完再写 `completed` 或 `failed`。查不到回执通常说明没有执行，`accepted` 说明开始了但没看到结果，这时只能请用户检查。现状有三个缺口：界面没有显示 `Client.Unknown`；回执写入失败会被忽略；只有 `mutations` 表里的命令记回执，其余修改执行过也查不到。
+
+**换成 Ogma 进程崩溃。** [watchCrash](../../ogma/process.go) 把等待中的审批按取消处理，给运行中的会话补上失败的 `turn.end`，把未发送的提问退回界面，再延迟重启。五分钟内崩溃五次就不再自动重启。下一次发送时按保存的会话 ID 执行 `session/resume`。
+
+**重发为什么安全。** Versta 把命令 ID 当作 ACP 的 `idempotencyKey`。Ogma 的 `createPromptHandler` 发现同一个键已经写入，就返回原来的 `messageId`，不会再执行一次。Versta 只在会话仍被旧租约占用时自动重试。
 
 ## 后续怎么核对
 
