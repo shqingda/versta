@@ -192,7 +192,6 @@
 }
 .win.nosb { --left-space: 0px; }
 .win.maximized .insp { width: calc(100% - var(--left-space)); }
-.win.maximized .main { visibility: hidden; opacity: 0; }
 .divider {
   position: absolute;
   inset-block: 0;

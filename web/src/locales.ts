@@ -48,6 +48,26 @@ export interface Messages {
    */
   findInSession(): string;
   /**
+   * `在文件中查找…`
+   */
+  findInFile(): string;
+  /**
+   * `区分大小写`
+   */
+  matchCase(): string;
+  /**
+   * `全词匹配`
+   */
+  matchWord(): string;
+  /**
+   * `正则表达式`
+   */
+  matchPattern(): string;
+  /**
+   * `正则有误`
+   */
+  badPattern(): string;
+  /**
    * `上一个`
    */
   findPrevious(): string;
@@ -1299,10 +1319,6 @@ export interface Messages {
    * `添加服务器`
    */
   addMcpServer(): string;
-  /**
-   * `磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。`
-   */
-  diskConflict(): string;
   /**
    * `编辑`
    */
@@ -4124,6 +4140,11 @@ const catalog = createCatalog<Messages>({
     "retry": [],
     "search": [],
     "findInSession": [],
+    "findInFile": [],
+    "matchCase": [],
+    "matchWord": [],
+    "matchPattern": [],
+    "badPattern": [],
     "findPrevious": [],
     "findNext": [],
     "closeFind": [],
@@ -4437,7 +4458,6 @@ const catalog = createCatalog<Messages>({
     "mcpConnectFailed": ["error"],
     "toolCount": ["count"],
     "addMcpServer": [],
-    "diskConflict": [],
     "edit": [],
     "remove": [],
     "serverName": [],
@@ -5152,6 +5172,11 @@ const catalog = createCatalog<Messages>({
       "retry": "重试",
       "search": "搜索",
       "findInSession": "在会话中查找",
+      "findInFile": "在文件中查找…",
+      "matchCase": "区分大小写",
+      "matchWord": "全词匹配",
+      "matchPattern": "正则表达式",
+      "badPattern": "正则有误",
       "findPrevious": "上一个",
       "findNext": "下一个",
       "closeFind": "关闭查找",
@@ -5465,7 +5490,6 @@ const catalog = createCatalog<Messages>({
       "mcpConnectFailed": "连接失败：{error}",
       "toolCount": "{count} 个工具",
       "addMcpServer": "添加服务器",
-      "diskConflict": "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。",
       "edit": "编辑",
       "remove": "移除",
       "serverName": "名称",
@@ -6179,6 +6203,11 @@ const catalog = createCatalog<Messages>({
       "retry": "Retry",
       "search": "Search",
       "findInSession": "Find in session",
+      "findInFile": "Find in file…",
+      "matchCase": "Match case",
+      "matchWord": "Match whole word",
+      "matchPattern": "Regular expression",
+      "badPattern": "Invalid pattern",
       "findPrevious": "Previous",
       "findNext": "Next",
       "closeFind": "Close find",
@@ -6492,7 +6521,6 @@ const catalog = createCatalog<Messages>({
       "mcpConnectFailed": "Couldn’t connect: {error}",
       "toolCount": "{count, plural, one {# tool} other {# tools}}",
       "addMcpServer": "Add Server",
-      "diskConflict": "File changed on disk. Your draft is intact. Cancel editing to see the disk version.",
       "edit": "Edit",
       "remove": "Remove",
       "serverName": "Name",

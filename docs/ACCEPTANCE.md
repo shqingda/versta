@@ -10,7 +10,7 @@
 | P1 | 模拟 Codex 审批、重启后更换默认值、原线程续聊、停止、停用。通用 ACP v2 连续两轮 | TestExternalSession、TestExternalACP 离线通过。未用真实账号、真实 Codex 或第三方 ACP 服务验收 |
 | P2 | 审阅计划、批准后暂停、继续、文件审批、核对工具记录、人工验收 | TestPlanReviewAndResume 离线通过。Ogma 拒绝旧版计划 ID 的用例通过。未在真实项目中验收测试失败和未运行的展示 |
 | P3 | 两个独立工作树改同一行，合并冲突后取消，两边内容仍在。终端重开不重放命令 | TestWorktreeSessions 用模拟模型验证两棵工作树并行。TestReviewConflict 在临时 Git 仓库验证中止、选版本和清理。TestTerminalTabs 用隔离的 sh 验证恢复目录且命令只执行一次。已看浅深色无头截图，未测真实 WebView 或进程强杀 |
-| P4 | 保留用户暂存，选择部分改动提交，检查 PR 与测试结果对应同一提交 | TestEditorKeepsConflict、TestPartialText、TestCommitSelection 通过。TestPushCreatePRAndChecks 用临时远端和模拟 gh，核对测试读取提交版本、旧提交被拒、PR 状态回读。浅深色无头截图已看，未建真实 PR |
+| P4 | 保留用户暂存，选择部分改动提交，检查 PR 与测试结果对应同一提交 | TestPartialText、TestCommitSelection 通过。TestPushCreatePRAndChecks 用临时远端和模拟 gh，核对测试读取提交版本、旧提交被拒、PR 状态回读。浅深色无头截图已看，未建真实 PR |
 | P5 | 隔离安装升级，键盘可完成主流程，记录长会话切换与搜索耗时 | 部分通过，明细见下。Bun 漏读请求的修复只过了常规测试，正式签名私钥缺失 |
 
 ## P5 明细 · 2026-12-13
@@ -24,5 +24,7 @@
 - **偶发卡死**：请求已写入 Ogma 的标准输入，Bun 没有读出，界面一直等待。加负载时 Bun 约 1% 的测试出现（240 次中 3 次），Node 320 次未出现。Ogma 已改为不暂停输入（`acp-serve.ts` 的 `flowingInput`），新增 4 项单元测试，ACP 测试 65 项、`./ogma` 端到端测试在默认运行时和 Bun 下各跑一遍通过。**没有在高负载下复测，不能说已消除**。
 
 未验证：正式密钥签名的更新、Apple 公证、差分更新、从 GitHub 下载更新、别的 Mac、真实窗口。打包的 Ogma 不含 `node-pty` 和 `playwright`：终端用 Bun 自带的实现，不受影响。浏览器工具默认关闭，在 Ogma 配置里打开 `browser.enabled` 后会因缺 `playwright` 报错。
+
+- **文件页**：只读和文件内查找。TestFindLines 验证匹配位置，无头 Chrome 验证 ⌃F、⌘F、⌘G、上下跳转、Esc，以及全选文字与原文一致。最大化时会话标题和侧栏按钮保留。真实窗口未测。
 
 验收记录写明已验证范围。无头截图不能替代真实 WebView，模拟响应不能代表服务商实测。

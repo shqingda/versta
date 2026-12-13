@@ -154,14 +154,37 @@
   box-shadow: inset .5px 0 0 var(--sep);
 }
 .file-panes:not(:has(.fview)) .tree { width: 100%; box-shadow: none; }
-.file-panes .fview { min-width: 0; }
-.win.expanded-files .main { right: 0; }
-.win.expanded-files .main > :not(.dock) { visibility: hidden; opacity: 0; }
+.fcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Beside a wide text in one line; in a narrow panel the steps go below. */
+.file-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; box-shadow: inset 0 -.5px 0 var(--sep); }
+.file-find .query { position: relative; display: flex; align-items: center; flex: 1 1 200px; max-width: 420px; }
+.file-find .tf { width: 100%; height: 28px; padding-right: 80px; font-size: 12px; }
+.file-find .tf[aria-invalid] { box-shadow: 0 0 0 1px var(--red); }
+.file-find .ib svg { width: 14px; height: 14px; }
+.file-find .query .ib { position: absolute; right: 52px; width: 22px; height: 22px; }
+.file-find .query .ib + .ib { right: 28px; }
+.file-find .query .ib + .ib + .ib { right: 4px; }
+.file-find .ib[aria-pressed=true] { background: var(--fill); }
+.file-find .ib[aria-pressed=true] svg { color: var(--label); }
+.file-find .steps { display: flex; align-items: center; margin-left: auto; font-size: var(--text-sm); }
+.file-find .steps .tnum { margin-right: 6px; white-space: nowrap; }
+/* A panel over the session leaves its title and the buttons left of it in
+   place, above the panel's own bar, up to the tabs in the middle. */
+.win:is(.maximized, .expanded-files) .main { right: 0; }
+.win.maximized .main > :not(.tb),
+.win.expanded-files .main > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
+.win:is(.maximized, .expanded-files) .tb {
+  z-index: 6;
+  right: auto;
+  max-width: calc(50% - 5 * var(--size-glass-button) / var(--zoom, 1) - 2 * var(--size-inset));
+}
+.win:is(.maximized, .expanded-files) .tb > .grow,
+.win:is(.maximized, .expanded-files) .tb > .grow ~ * { display: none; }
 .win.expanded-files .insp {
   width: calc(100% - var(--left-space));
   bottom: var(--dock-h, 120px);
 }
-.win.expanded-files .fview { background: var(--bg); }
+.win.expanded-files .fcol { background: var(--bg); }
 .trow { width: 100%; height: 26px; display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--label); text-align: left; padding-right: 8px; }
 .trow:hover { background: var(--fill2); }
 .trow.on { background: var(--fill); font-weight: 500; }
@@ -170,6 +193,9 @@
 .trow .tw svg { width: 12px; height: 12px; transition: rotate var(--dur-quick) var(--ease-standard); }
 .trow .tw.open svg { rotate: 90deg; }
 .fview { flex: 1; min-height: 0; overflow: auto; padding: 6px 4px 12px 0; user-select: text; -webkit-user-select: text; }
+.fview:focus-visible { outline: 2px solid color-mix(in srgb, var(--tint) 45%, transparent); outline-offset: -2px; }
+.fview mark { color: inherit; border-radius: 2px; background: color-mix(in srgb, var(--orange-dot) 35%, transparent); }
+.fview mark.now { background: var(--orange-dot); color: black; }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
 .idiff.code .dl { display: flex; gap: 12px; padding-right: 12px; }
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
@@ -249,8 +275,6 @@
 .markdown-file .a table { display: block; overflow: auto; }
 .markdown-file .a :is(th, td) { padding: var(--size-inset); }
 .markdown-file .a th { font-weight: 600; }
-.fview:has(.source-edit) { display: flex; flex-direction: column; }
-.source-edit { flex: 1; resize: none; background: transparent; color: inherit; padding: 8px 12px; font-size: var(--text-code); line-height: 1.55; tab-size: 4; white-space: pre; border: 0; outline: none; }
 .revision-check { padding: 10px 12px; font-size: var(--text-md); box-shadow: inset 0 -.5px var(--sep); }
 .revision-check summary { cursor: pointer; color: var(--label2); }
 .revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }

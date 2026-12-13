@@ -166,6 +166,66 @@ func (msgs Messages) FindInSession() string {
 	return Catalog.Format(msgs.locale, "findInSession", nil)
 }
 
+// FindInFile says "在文件中查找…"
+// in the language the app shows.
+func FindInFile() string {
+	return i18n.Say(func(l string) string { return In(l).FindInFile() })
+}
+
+// FindInFile says "在文件中查找…"
+// in the language of msgs.
+func (msgs Messages) FindInFile() string {
+	return Catalog.Format(msgs.locale, "findInFile", nil)
+}
+
+// MatchCase says "区分大小写"
+// in the language the app shows.
+func MatchCase() string {
+	return i18n.Say(func(l string) string { return In(l).MatchCase() })
+}
+
+// MatchCase says "区分大小写"
+// in the language of msgs.
+func (msgs Messages) MatchCase() string {
+	return Catalog.Format(msgs.locale, "matchCase", nil)
+}
+
+// MatchWord says "全词匹配"
+// in the language the app shows.
+func MatchWord() string {
+	return i18n.Say(func(l string) string { return In(l).MatchWord() })
+}
+
+// MatchWord says "全词匹配"
+// in the language of msgs.
+func (msgs Messages) MatchWord() string {
+	return Catalog.Format(msgs.locale, "matchWord", nil)
+}
+
+// MatchPattern says "正则表达式"
+// in the language the app shows.
+func MatchPattern() string {
+	return i18n.Say(func(l string) string { return In(l).MatchPattern() })
+}
+
+// MatchPattern says "正则表达式"
+// in the language of msgs.
+func (msgs Messages) MatchPattern() string {
+	return Catalog.Format(msgs.locale, "matchPattern", nil)
+}
+
+// BadPattern says "正则有误"
+// in the language the app shows.
+func BadPattern() string {
+	return i18n.Say(func(l string) string { return In(l).BadPattern() })
+}
+
+// BadPattern says "正则有误"
+// in the language of msgs.
+func (msgs Messages) BadPattern() string {
+	return Catalog.Format(msgs.locale, "badPattern", nil)
+}
+
 // FindPrevious says "上一个"
 // in the language the app shows.
 func FindPrevious() string {
@@ -3920,18 +3980,6 @@ func AddMcpServer() string {
 // in the language of msgs.
 func (msgs Messages) AddMcpServer() string {
 	return Catalog.Format(msgs.locale, "addMcpServer", nil)
-}
-
-// DiskConflict says "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。"
-// in the language the app shows.
-func DiskConflict() string {
-	return i18n.Say(func(l string) string { return In(l).DiskConflict() })
-}
-
-// DiskConflict says "磁盘文件已更改。草稿已保留，取消编辑可查看磁盘版本。"
-// in the language of msgs.
-func (msgs Messages) DiskConflict() string {
-	return Catalog.Format(msgs.locale, "diskConflict", nil)
 }
 
 // Edit says "编辑"

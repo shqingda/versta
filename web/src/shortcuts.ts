@@ -20,8 +20,20 @@ function inComposer() {
   return !el || el === document.body || !!el.closest(".composer textarea");
 }
 
+/** findInFile reaches the search of the file shown, which the page keeps. */
+export const findInFile = {
+  on: undefined as ((key: string) => void) | undefined,
+  listen(on: (key: string) => void) {
+    this.on = on;
+    return () => { if (this.on === on) this.on = undefined; };
+  },
+};
+
+const inFile = () => !!document.activeElement?.closest(".ftab");
+
 export function shortcutFor(e: KeyboardEvent) {
   if (e.defaultPrevented || composing(e)) return;
+  if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.code === "KeyF" && inFile()) return "find";
   if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return "terminal";
   if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && inComposer()) return "permissions";
   if (!e.metaKey || e.ctrlKey) return;
@@ -36,6 +48,12 @@ export function dispatchShortcut(key: string, toggle: () => void) {
   if (key === "find" && document.activeElement?.closest(".ttab")) {
     document.querySelector<HTMLButtonElement>(".ttab .btabs .ib:last-child")?.click();
     return;
+  }
+  const full = state?.inspector?.maximized;
+  if ((key === "find" || key === "find-next" || key === "find-previous") && !covered() && (full || inFile())) {
+    // With the panel over the session, the session has nothing to find in.
+    if (findInFile.on) return findInFile.on(key);
+    if (full) return;
   }
   if (key === "close" && !state?.palette && covered()) {
     const el = document.activeElement ?? document.body;

@@ -1,8 +1,8 @@
+import { FileView } from "./FileView";
 import { PanelContent, useControl } from "../hooks";
 import { CopyButton, Button, Field, IconButton, Menu, MenuItem, Sheet } from "./UI";
 import { PanelRight } from "./Icons";
 import { Search, Folder, FolderOpen, File as GenericFile, FileCode2, FileText, FileJson, FileImage, FileTerminal, FileCog, FlaskConical } from "lucide-react";
-import { Reply } from "./Reply";
 import { Code } from "./Code";
 import { createContext, useContext, useMemo, useEffect, useRef, useState } from "react";
 import { GlassTabs, ToolGroup, ToolButton } from "./Tools";
@@ -454,10 +454,8 @@ function TreeIcon({ dir, open, icon }: { dir?: boolean; open?: boolean; icon?: s
 /** FilesTab is the session's folder as a tree, and the file picked in it. */
 function FilesTab() {
   const tree = useContext(PanelContent)?.inspector?.tree;
-  const editor = useRef<HTMLTextAreaElement>(null);
   if (!tree) return null;
   const file = tree.file;
-  const edit = (action: string) => act(Versta.editDocument(tree.file!.path, tree.file!.editId ?? "", action, editor.current?.value ?? ""));
   return (
     <div className="ftab">
       <div className="file-tools">
@@ -473,15 +471,11 @@ function FilesTab() {
         </div>
         {file && (
           <>
-            {file.markdown && !file.editId && (
+            {file.markdown && (
               <Button small onClick={() => act(Versta.showMarkdownSource(file.path, !file.source))}>
                 {file.source ? t.markdownPreview() : t.markdownSource()}
               </Button>
             )}
-            {file.editId ? <>
-              <Button small onClick={() => edit("discard")}>{t.cancel()}</Button>
-              <Button small primary onClick={() => edit("save")}>{t.save()}</Button>
-            </> : !file.note && <Button small onClick={() => edit("begin")}>{t.edit()}</Button>}
             <CopyButton title={t.copyPath()} text={file.path} />
             <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(file.path))}><ExternalLink /></IconButton>
           </>
@@ -491,34 +485,7 @@ function FilesTab() {
           onClick={() => act(Versta.toggleFileTree())}><PanelRight /></IconButton>
       </div>
       <div className="file-panes">
-        {file && (
-          <div className="fview" key={file.path}>
-            {file.note && <div className="fnote l2">{file.note}</div>}
-            {file.conflict && <div className="fnote" role="alert">{t.diskConflict()}</div>}
-            {file.editId ? (
-              <textarea className="mono source-edit" key={file.editId} ref={editor} defaultValue={file.draft ?? ""}
-                aria-label={file.path} autoFocus spellCheck={false} autoCorrect="off" autoCapitalize="off"
-                onChange={() => edit("input")} onKeyDown={e => {
-                  if (e.metaKey && e.key === "s") { e.preventDefault(); edit("save"); }
-                }} />
-            ) : file.markdown && !file.source ? (
-              <article className="markdown-file">
-                <Reply text={file.lines.join("\n")} streaming={false} />
-              </article>
-            ) : (
-            <div className="idiff code">
-              {file.lines.map((l, i) => (
-                <div key={i} className="dl">
-                  <span className="n">{i + 1}</span>
-                  <span>
-                    <Code text={l} toks={file.toks?.[i]} />
-                  </span>
-                </div>
-              ))}
-            </div>
-            )}
-          </div>
-        )}
+        {file && <FileView key={file.path} file={file} />}
         <div className="tree" role="tree" hidden={tree.treeHidden} aria-label={t.files()}>
           {tree.rows.map((r) => (
             <button

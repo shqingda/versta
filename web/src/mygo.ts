@@ -354,11 +354,27 @@ export interface FileDiff {
   truncated?: number;
 }
 
+/**
+ * FileMatch is one hit in the file shown: its line, by index, and where in
+ * it, in UTF-16 units as the page counts them.
+ */
+export interface FileMatch {
+  line: number;
+  start: number;
+  end: number;
+}
+
+/** FileMatches is what a search in a file found. */
+export interface FileMatches {
+  matches: FileMatch[];
+  /** More is the search having stopped at maxFileMatches. */
+  more?: boolean;
+  /** Bad is the query not being a regular expression. */
+  bad?: boolean;
+}
+
 /** FilePreview is the text of a file, or why it is not shown. */
 export interface FilePreview {
-  editId?: string;
-  draft?: string;
-  conflict?: boolean;
   markdown?: boolean;
   source?: boolean;
   path: string;
@@ -1272,7 +1288,6 @@ export const Versta = {
   dropFolder: bind<[string[]], boolean>("Versta.DropFolder", (paths: string[]) => [paths]),
   /** DuplicateAutomation makes a copy of the scheduled task id, turned off. */
   duplicateAutomation: bind<[string], void>("Versta.DuplicateAutomation", (id: string) => [id]),
-  editDocument: bind<[string, string, string, string], void>("Versta.EditDocument", (path: string, id: string, action: string, text: string) => [path, id, action, text]),
   /** EnableAutomation turns the scheduled task id on or off. */
   enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
   enableEngine: bind<[string, boolean], void>("Versta.EnableEngine", (id: string, on: boolean) => [id, on]),
@@ -1282,6 +1297,8 @@ export const Versta = {
    */
   filterProject: bind<[string], void>("Versta.FilterProject", (cwd: string) => [cwd]),
   find: bind<[string, boolean], void>("Versta.Find", (query: string, closeBar: boolean) => [query, closeBar]),
+  /** FindInFile searches the file shown, line by line. */
+  findInFile: bind<[string, string, boolean, boolean, boolean], FileMatches>("Versta.FindInFile", (path: string, query: string, matchCase: boolean, word: boolean, pattern: boolean) => [path, query, matchCase, word, pattern]),
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),

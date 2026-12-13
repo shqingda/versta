@@ -38,7 +38,6 @@ const frameInterval = 30 * time.Millisecond
 // Store owns the client and the view built from it. Everything touching
 // them runs on its loop, one function at a time.
 type Store struct {
-	drafts        map[string]*fileDraft
 	engineRows    []EngineRow
 	quotaAt       time.Time
 	quotaFor      string

@@ -51,9 +51,6 @@ type FileRow struct {
 
 // FilePreview is the text of a file, or why it is not shown.
 type FilePreview struct {
-	EditID   string   `json:"editId,omitempty"`
-	Draft    string   `json:"draft,omitempty"`
-	Conflict bool     `json:"conflict,omitempty"`
 	Markdown bool     `json:"markdown,omitempty"`
 	Source   bool     `json:"source,omitempty"`
 	Path     string   `json:"path"`
@@ -237,11 +234,7 @@ func (s *Store) filesPane(root string) *FilesPane {
 	walk("", 0)
 	if s.insp.picked != "" {
 		path := s.insp.picked
-		if d := s.drafts[filepath.Join(root, path)]; d != nil {
-			p.File = &FilePreview{Path: path, EditID: d.id, Draft: d.text, Conflict: d.conflict, Lines: []string{}}
-		} else {
-			p.File = readPreview(root, path, s.insp.sourceFiles[path])
-		}
+		p.File = readPreview(root, path, s.insp.sourceFiles[path])
 	}
 	return p
 }
@@ -370,14 +363,6 @@ func (v *Versta) CloseFile(path string) error {
 
 func (s *Store) closeFile(path string) {
 	i := &s.insp
-	if d := s.drafts[filepath.Join(i.fileRoot, path)]; d != nil {
-		if d.text != strings.ReplaceAll(d.base, "\r\n", "\n") {
-			i.picked = path
-			i.files = nil
-			return
-		}
-		delete(s.drafts, filepath.Join(i.fileRoot, path))
-	}
 	n := slices.Index(i.fileTabs, path)
 	if n < 0 {
 		return
