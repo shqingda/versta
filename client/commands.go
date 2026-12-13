@@ -231,22 +231,6 @@ func (c *Client) Shell(command string) ([]proto.Command, error) {
 	return c.mutation(proto.MethodShell, proto.ShellRun{SessionID: sessionID(c.Current), Command: command}, nil)
 }
 
-// FindFiles asks for the current session's files that query names; the
-// answer lands in Files, unless another query was asked for meanwhile.
-func (c *Client) FindFiles(query string) []proto.Command {
-	if c.Phase != Ready || c.Current == nil {
-		return nil
-	}
-	c.FilesFor = query
-	return []proto.Command{c.read(proto.MethodFilesFind, proto.FilesQuery{Cwd: c.Current.Cwd, Query: query, Limit: 8}, func(r json.RawMessage) []proto.Command {
-		if c.FilesFor == query {
-			c.Files = nil
-			json.Unmarshal(r, &c.Files)
-		}
-		return nil
-	})}
-}
-
 // SetDraft keeps what the user is writing to a session.
 // It needs no session open: it is sent as the user leaves one.
 func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {

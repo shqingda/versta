@@ -6,34 +6,6 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-// OpenPreview navigates the built-in preview browser to url and refreshes Preview.
-func (c *Client) OpenPreview(url string) ([]proto.Command, error) {
-	if c.Phase != Ready {
-		return nil, ErrNotReady
-	}
-	return []proto.Command{c.mutate(proto.MethodPreviewOpen, proto.PreviewRequest{URL: url}, func(r json.RawMessage) []proto.Command {
-		var snap proto.PreviewSnapshot
-		if json.Unmarshal(r, &snap) == nil {
-			c.Preview = &snap
-		}
-		return nil
-	})}, nil
-}
-
-// ReadPreview fetches the latest built-in preview state.
-func (c *Client) ReadPreview() ([]proto.Command, error) {
-	if c.Phase != Ready {
-		return nil, ErrNotReady
-	}
-	return []proto.Command{c.read(proto.MethodPreviewState, struct{}{}, func(r json.RawMessage) []proto.Command {
-		var snap proto.PreviewSnapshot
-		if json.Unmarshal(r, &snap) == nil && snap.URL != "" {
-			c.Preview = &snap
-		}
-		return nil
-	})}, nil
-}
-
 // ReadAutomations fetches all background/scheduled automations.
 func (c *Client) ReadAutomations() ([]proto.Command, error) {
 	if c.Phase != Ready {

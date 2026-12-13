@@ -2,7 +2,6 @@ package client
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"unicode/utf8"
 
@@ -82,48 +81,9 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 		c.Entries = append(tmp.Entries, c.Entries...)
 		c.Turns = append(tmp.Turns, c.Turns...)
 		c.Usage = c.Usage.Add(tmp.Usage)
-		c.log = append(events, c.log...)
 		return nil
 	}
 	return []proto.Command{cmd}, nil
-}
-
-// rebuild makes the transcript again from log, as from the start. The
-// entries shown before keep their keys, so that the list keeps its place.
-func (c *Client) rebuild(log []proto.Event) {
-	keys := map[string]int{}
-	for id, e := range identities(c.Entries) {
-		keys[id] = e.Key
-	}
-	queued := c.Queued
-	c.Entries, c.streaming, c.Turns, c.thinking, c.thought = nil, nil, nil, nil, nil
-	c.Busy, c.Approvals, c.Usage, c.LastInput = false, nil, proto.Usage{}, 0
-	c.log = nil
-	for _, e := range log {
-		c.event(e)
-	}
-	c.Queued = queued
-	for id, e := range identities(c.Entries) {
-		if k, ok := keys[id]; ok {
-			e.Key = k
-		}
-	}
-}
-
-// identities names entries the same way however often the log is read.
-func identities(entries []*Entry) map[string]*Entry {
-	out := map[string]*Entry{}
-	for _, e := range entries {
-		id := "call:" + e.CallID
-		if e.CallID == "" {
-			id = fmt.Sprint(e.Seq, e.Role, e.Text)
-		}
-		for n := 1; out[id] != nil; n++ {
-			id = fmt.Sprint(id, "#", n)
-		}
-		out[id] = e
-	}
-	return out
 }
 
 // Search finds messages across sessions; only the latest query's answer

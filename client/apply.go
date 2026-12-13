@@ -28,7 +28,6 @@ func (c *Client) apply(e proto.Event) []proto.Command {
 func (c *Client) event(e proto.Event) []proto.Command {
 	if e.Seq != 0 {
 		c.cursor = e.Seq
-		c.log = append(c.log, e)
 	}
 	c.changesEvent(e)
 	switch e.Type {

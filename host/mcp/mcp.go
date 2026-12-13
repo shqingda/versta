@@ -15,7 +15,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -463,27 +462,6 @@ func (h *Hub) Status(cwd string) ([]Status, error) {
 		out = append(out, st)
 	}
 	return out, err
-}
-
-var unsafe = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
-
-// ToolName is how a server's tool is named to the model.
-func ToolName(server, tool string) string {
-	name := "mcp__" + unsafe.ReplaceAllString(server, "_") + "__" + unsafe.ReplaceAllString(tool, "_")
-	if len(name) > 64 {
-		name = name[:64]
-	}
-	return name
-}
-
-// ServerOf splits a tool name made by ToolName; ok is false for other tools.
-func ServerOf(name string) (server, tool string, ok bool) {
-	rest, ok := strings.CutPrefix(name, "mcp__")
-	if !ok {
-		return "", "", false
-	}
-	server, tool, ok = strings.Cut(rest, "__")
-	return server, tool, ok
 }
 
 // HasServer reports whether cwd may use a server of that name.

@@ -136,12 +136,8 @@ type Client struct {
 	Changes   Changes
 	Workspace Workspace
 
-	Preview          *proto.PreviewSnapshot
 	Automations      *proto.AutomationList
 	AutomationAlerts []proto.Automation
-	// Files are the workspace's files FindFiles last found, for FilesFor.
-	Files    []string
-	FilesFor string
 	// Hits are the messages matching HitsFor, nil before an answer.
 	Hits      []proto.SearchHit
 	HitsFor   string
@@ -196,10 +192,9 @@ type sessionState struct {
 	Older, LoadingOlder bool
 	olderRequest        string
 
-	cursor   int64         // last durable event applied
-	log      []proto.Event // durable events shown, oldest first
-	first    int64         // seq of the oldest of them
-	trim     bool          // the next read starts mid-log
+	cursor   int64 // last durable event applied
+	first    int64 // seq of the oldest of them
+	trim     bool  // the next read starts mid-log
 	buffer   []proto.Event
 	overflow bool
 	// afterSync 在记录读完后执行一次，例如重试时要等回退后的记录到齐再发送。
