@@ -30,19 +30,24 @@ func defaultGH(ctx context.Context, cwd string, args ...string) ([]byte, error) 
 	return cmd.CombinedOutput()
 }
 
-func git(ctx context.Context, cwd string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, "git", append([]string{"-C", cwd, "--no-optional-locks"}, args...)...).CombinedOutput()
+// gitCommand 统一指定工作目录，避免后台读取状态时争用 Git 的可选锁。
+func gitCommand(ctx context.Context, cwd string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, "git", append([]string{"-C", cwd, "--no-optional-locks"}, args...)...)
+}
+
+// gitExec 用于读取单个值或报告命令错误，保留标准错误中的 Git 诊断。
+func gitExec(ctx context.Context, cwd string, args ...string) (string, error) {
+	out, err := gitCommand(ctx, cwd, args...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
-// gitOut is git's output as it is, for records whose leading spaces count.
+// gitOut 只读原始标准输出。porcelain 状态行的前导空格代表索引状态，不能裁剪。
 func gitOut(ctx context.Context, cwd string, args ...string) string {
-	out, _ := exec.CommandContext(ctx, "git", append([]string{"-C", cwd, "--no-optional-locks"}, args...)...).Output()
+	out, _ := gitCommand(ctx, cwd, args...).Output()
 	return string(out)
 }
 
-// workspace says which branch a folder is on and what is not committed;
-// a folder outside git, or git missing, is a workspace without a branch.
+// workspace 读取分支和未提交的改动。目录不在仓库内或找不到 Git 时，分支为空。
 func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	if !filepath.IsAbs(cwd) {
 		return proto.Workspace{}, proto.Errorf("bad_request", "cwd must be absolute")
@@ -51,9 +56,9 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	defer cancel()
 	var w proto.Workspace
 	w.Recent = recentFiles(ctx, cwd, overviewLen)
-	if b, err := git(ctx, cwd, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
+	if b, err := gitExec(ctx, cwd, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
 		w.Branch = b
-	} else if b, err := git(ctx, cwd, "rev-parse", "--short", "HEAD"); err == nil {
+	} else if b, err := gitExec(ctx, cwd, "rev-parse", "--short", "HEAD"); err == nil {
 		w.Branch = b
 	} else {
 		return w, nil
@@ -96,7 +101,7 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	}
 	w.Branches = localBranches(ctx, cwd)
 	w.Ahead = aheadCount(ctx, cwd, w.Branch, w.Base)
-	if head, err := git(ctx, cwd, "rev-parse", "--verify", "HEAD"); err == nil {
+	if head, err := gitExec(ctx, cwd, "rev-parse", "--verify", "HEAD"); err == nil {
 		w.Head = head
 	}
 	w.Commits = recentCommits(ctx, cwd, overviewLen)
@@ -156,13 +161,13 @@ func localBranches(ctx context.Context, cwd string) []string {
 }
 
 func aheadCount(ctx context.Context, cwd, branch, base string) int {
-	if cnt, err := git(ctx, cwd, "rev-list", "--count", "@{u}..HEAD"); err == nil {
+	if cnt, err := gitExec(ctx, cwd, "rev-list", "--count", "@{u}..HEAD"); err == nil {
 		if n, err := strconv.Atoi(cnt); err == nil {
 			return n
 		}
 	}
 	if commit, name := branchBase(ctx, cwd); commit != "" && branch != "" && branch != name && branch != base {
-		if cnt, err := git(ctx, cwd, "rev-list", "--count", commit+"..HEAD"); err == nil {
+		if cnt, err := gitExec(ctx, cwd, "rev-list", "--count", commit+"..HEAD"); err == nil {
 			if n, err := strconv.Atoi(cnt); err == nil {
 				return n
 			}
@@ -175,7 +180,7 @@ func readPR(ctx context.Context, cwd, branch, base string) *proto.PullRequest {
 	if ghRun == nil || branch == "" || branch == base {
 		return nil
 	}
-	remote, err := git(ctx, cwd, "remote", "get-url", "origin")
+	remote, err := gitExec(ctx, cwd, "remote", "get-url", "origin")
 	if err != nil || remote == "" {
 		return nil
 	}
@@ -321,14 +326,14 @@ func TextDiff(path string, before, after *string) proto.ChangeDiff {
 // that line's name: the remote's default branch, else main or master.
 func branchBase(ctx context.Context, cwd string) (commit, name string) {
 	refs := []string{"origin/main", "origin/master", "main", "master"}
-	if def, err := git(ctx, cwd, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil && def != "" {
+	if def, err := gitExec(ctx, cwd, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil && def != "" {
 		refs = append([]string{def}, refs...)
 	}
 	for _, ref := range refs {
-		if _, err := git(ctx, cwd, "rev-parse", "--verify", "-q", ref+"^{commit}"); err != nil {
+		if _, err := gitExec(ctx, cwd, "rev-parse", "--verify", "-q", ref+"^{commit}"); err != nil {
 			continue
 		}
-		if mb, err := git(ctx, cwd, "merge-base", "HEAD", ref); err == nil && mb != "" {
+		if mb, err := gitExec(ctx, cwd, "merge-base", "HEAD", ref); err == nil && mb != "" {
 			return mb, strings.TrimPrefix(ref, "origin/")
 		}
 	}
@@ -338,7 +343,7 @@ func branchBase(ctx context.Context, cwd string) (commit, name string) {
 // repoTop is the repository's top folder spelled as cwd is, so that paths
 // under it match the session's, symbolic links and all.
 func repoTop(ctx context.Context, cwd string) (string, error) {
-	prefix, err := git(ctx, cwd, "rev-parse", "--show-prefix")
+	prefix, err := gitExec(ctx, cwd, "rev-parse", "--show-prefix")
 	if err != nil {
 		return "", err
 	}
@@ -374,7 +379,7 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 			return proto.ChangeDiff{}, proto.Errorf("not_found", "the branch has no base")
 		}
 	}
-	if b, err := exec.CommandContext(ctx, "git", "-C", top, "--no-optional-locks", "show", from+":./"+filepath.ToSlash(rel)).Output(); err == nil {
+	if b, err := gitCommand(ctx, top, "show", from+":./"+filepath.ToSlash(rel)).Output(); err == nil {
 		s := string(b)
 		before = &s
 	}
@@ -409,10 +414,10 @@ func commit(ctx context.Context, p proto.Commit) (proto.Workspace, error) {
 		}
 		return workspace(ctx, p.Cwd)
 	}
-	if out, err := git(run, dir, add...); err != nil {
+	if out, err := gitExec(run, dir, add...); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git add: %s", out)
 	}
-	if out, err := git(run, dir, args...); err != nil {
+	if out, err := gitExec(run, dir, args...); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git commit: %s", out)
 	}
 	return workspace(ctx, p.Cwd)
@@ -424,7 +429,7 @@ func push(ctx context.Context, q proto.WorkspaceQuery) (proto.Workspace, error) 
 	}
 	run, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	if out, err := git(run, q.Cwd, "push", "-u", "origin", "HEAD"); err != nil {
+	if out, err := gitExec(run, q.Cwd, "push", "-u", "origin", "HEAD"); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git push: %s", out)
 	}
 	return workspace(ctx, q.Cwd)
@@ -439,18 +444,18 @@ func createPR(ctx context.Context, p proto.CreatePR) (proto.Workspace, error) {
 	}
 	run, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	branch, err := git(run, p.Cwd, "symbolic-ref", "--short", "HEAD")
+	branch, err := gitExec(run, p.Cwd, "symbolic-ref", "--short", "HEAD")
 	if err != nil || p.Branch != "" && branch != p.Branch {
 		return proto.Workspace{}, proto.Errorf("conflict", "branch changed")
 	}
-	head, err := git(run, p.Cwd, "rev-parse", "HEAD")
+	head, err := gitExec(run, p.Cwd, "rev-parse", "HEAD")
 	if err != nil || p.Head != "" && p.Head != head {
 		return proto.Workspace{}, proto.Errorf("conflict", "HEAD changed before creating PR")
 	}
 	if ghRun == nil {
 		return proto.Workspace{}, proto.Errorf("internal", "gh is not available")
 	}
-	if out, err := git(run, p.Cwd, "push", "-u", "origin", head+":refs/heads/"+branch); err != nil {
+	if out, err := gitExec(run, p.Cwd, "push", "-u", "origin", head+":refs/heads/"+branch); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git push: %s", out)
 	}
 	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", p.Body, "--head", branch); err != nil {
@@ -469,7 +474,7 @@ func checkout(ctx context.Context, p proto.Checkout) (proto.Workspace, error) {
 	}
 	run, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	if out, err := git(run, p.Cwd, "checkout", br); err != nil {
+	if out, err := gitExec(run, p.Cwd, "checkout", br); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git checkout: %s", out)
 	}
 	return workspace(ctx, p.Cwd)
@@ -494,7 +499,7 @@ func discard(ctx context.Context, p proto.Discard) (proto.Workspace, error) {
 	run, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	root := p.Cwd
-	if top, err := git(run, p.Cwd, "rev-parse", "--show-toplevel"); err == nil && top != "" {
+	if top, err := gitExec(run, p.Cwd, "rev-parse", "--show-toplevel"); err == nil && top != "" {
 		root = top
 	}
 	for _, path := range paths {
@@ -509,13 +514,13 @@ func discard(ctx context.Context, p proto.Discard) (proto.Workspace, error) {
 				return proto.Workspace{}, proto.Errorf("bad_request", "%s is outside the folder", path)
 			}
 		}
-		if _, err := git(run, root, "cat-file", "-e", "HEAD:"+filepath.ToSlash(rel)); err == nil {
-			if out, err := git(run, root, "restore", "--source=HEAD", "--staged", "--worktree", "--", rel); err != nil {
+		if _, err := gitExec(run, root, "cat-file", "-e", "HEAD:"+filepath.ToSlash(rel)); err == nil {
+			if out, err := gitExec(run, root, "restore", "--source=HEAD", "--staged", "--worktree", "--", rel); err != nil {
 				return proto.Workspace{}, proto.Errorf("internal", "git restore: %s", out)
 			}
 			continue
 		}
-		git(run, root, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel)
+		gitExec(run, root, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel)
 		if err := os.Remove(filepath.Join(root, rel)); err != nil && !os.IsNotExist(err) {
 			return proto.Workspace{}, err
 		}

@@ -20,7 +20,7 @@ func commitSelected(ctx context.Context, p proto.Commit) error {
 	if err != nil {
 		return err
 	}
-	head, headErr := git(ctx, dir, "rev-parse", "--verify", "HEAD")
+	head, headErr := gitExec(ctx, dir, "rev-parse", "--verify", "HEAD")
 	if p.Head != "" && head != p.Head || mergeHead(ctx, dir) != "" {
 		return proto.Errorf("conflict", "repository changed; review again")
 	}
@@ -40,7 +40,7 @@ func commitSelected(ctx context.Context, p proto.Commit) error {
 		if headErr == nil {
 			args = append(args, head)
 		}
-		_, err := git(ctx, dir, append(append(args, "--"), paths...)...)
+		_, err := gitExec(ctx, dir, append(append(args, "--"), paths...)...)
 		return err == nil
 	}
 	if !clean() {
@@ -98,7 +98,7 @@ func commitSelected(ctx context.Context, p proto.Commit) error {
 	if headErr == nil && !clean() {
 		return proto.Errorf("conflict", "commit created; index changed, review staging")
 	}
-	if out, err := git(ctx, dir, append([]string{"--literal-pathspecs", "reset", "-q", "HEAD", "--"}, paths...)...); err != nil {
+	if out, err := gitExec(ctx, dir, append([]string{"--literal-pathspecs", "reset", "-q", "HEAD", "--"}, paths...)...); err != nil {
 		return proto.Errorf("internal", "commit created; git reset: %s", out)
 	}
 	return nil

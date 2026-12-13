@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -49,11 +48,6 @@ func (h *Host) worktreeMetaOf(ctx context.Context, sessionID string) (worktreeMe
 func (h *Host) WorktreeRepo(ctx context.Context, sessionID string) (repo string, ok bool) {
 	meta, ok := h.worktreeMetaOf(ctx, sessionID)
 	return meta.Repo, ok
-}
-
-func gitExec(ctx context.Context, dir string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "--no-optional-locks"}, args...)...).CombinedOutput()
-	return strings.TrimSpace(string(out)), err
 }
 
 func (h *Host) hasStarted(ctx context.Context, sessionID string) bool {
@@ -273,19 +267,19 @@ func copySingleFile(src, dst string, mode fs.FileMode) error {
 // migrateWorkingTree copies uncommitted tracked diffs and untracked non-ignored
 // files from srcDir into dstDir so an active session can hand off cleanly.
 func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
-	diffCmd := exec.CommandContext(ctx, "git", "-C", srcDir, "--no-optional-locks", "diff", "--binary", "HEAD")
+	diffCmd := gitCommand(ctx, srcDir, "diff", "--binary", "HEAD")
 	diffOut, err := diffCmd.Output()
 	if err != nil {
 		return fmt.Errorf("git diff failed during handoff: %w", err)
 	}
 	if len(bytes.TrimSpace(diffOut)) > 0 {
-		apply := exec.CommandContext(ctx, "git", "-C", dstDir, "--no-optional-locks", "apply", "--whitespace=nowarn", "-")
+		apply := gitCommand(ctx, dstDir, "apply", "--whitespace=nowarn", "-")
 		apply.Stdin = bytes.NewReader(diffOut)
 		if out, err := apply.CombinedOutput(); err != nil {
 			return proto.Errorf("conflict", "handoff diff apply failed: %s", strings.TrimSpace(string(out)))
 		}
 	}
-	untracked, err := exec.CommandContext(ctx, "git", "-C", srcDir, "--no-optional-locks", "ls-files", "--others", "--exclude-standard", "-z").Output()
+	untracked, err := gitCommand(ctx, srcDir, "ls-files", "--others", "--exclude-standard", "-z").Output()
 	if err != nil {
 		return fmt.Errorf("git ls-files failed during handoff: %w", err)
 	}

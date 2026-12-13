@@ -158,7 +158,7 @@ func TestPushCreatePRAndChecks(t *testing.T) {
 	if _, err = createPR(ctx, proto.CreatePR{Cwd: dir, Title: "old", Head: w.Head}); err == nil || prCreated {
 		t.Fatal("published wrong commit")
 	}
-	head, _ := git(ctx, dir, "rev-parse", "HEAD")
+	head, _ := gitExec(ctx, dir, "rev-parse", "HEAD")
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("not committed"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestCommitSelection(t *testing.T) {
 		t.Setenv("GIT_"+who+"_EMAIL", "t@t")
 	}
 	run := func(args ...string) string {
-		out, err := git(ctx, dir, args...)
+		out, err := gitExec(ctx, dir, args...)
 		if err != nil {
 			t.Fatal(out, err)
 		}

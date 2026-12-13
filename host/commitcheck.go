@@ -18,7 +18,7 @@ func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, erro
 	if !filepath.IsAbs(q.Cwd) || strings.TrimSpace(q.Command) == "" {
 		return r, proto.Errorf("bad_request", "missing project or command")
 	}
-	if head, err := git(ctx, q.Cwd, "rev-parse", "HEAD"); err != nil || head != q.Head {
+	if head, err := gitExec(ctx, q.Cwd, "rev-parse", "HEAD"); err != nil || head != q.Head {
 		return r, proto.Errorf("conflict", "HEAD changed")
 	}
 	tmp, err := os.MkdirTemp("", "versta-test-*")
@@ -29,10 +29,10 @@ func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, erro
 	tree := filepath.Join(tmp, "checkout")
 	run, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	if out, err := git(run, q.Cwd, "worktree", "add", "--detach", tree, q.Head); err != nil {
+	if out, err := gitExec(run, q.Cwd, "worktree", "add", "--detach", tree, q.Head); err != nil {
 		return r, proto.Errorf("internal", "%s", out)
 	}
-	defer git(context.WithoutCancel(ctx), q.Cwd, "worktree", "remove", "--force", tree)
+	defer gitExec(context.WithoutCancel(ctx), q.Cwd, "worktree", "remove", "--force", tree)
 	cmd := exec.CommandContext(run, "/bin/sh", "-c", q.Command)
 	cmd.Dir = tree
 	cmd.WaitDelay = time.Second
