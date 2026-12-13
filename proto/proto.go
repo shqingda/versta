@@ -1226,3 +1226,27 @@ type ExternalAgent struct {
 	Path    string `json:"path,omitempty"`
 	Enabled bool   `json:"enabled"`
 }
+
+const MethodWorktrees = "session.worktrees"
+
+type WorktreeAction struct {
+	SessionID string `json:"sessionId"`
+	Action    string `json:"action"`
+	Target    string `json:"target,omitempty"`
+}
+
+type WorktreeReview struct {
+	SessionID string     `json:"sessionId"`
+	Branch    string     `json:"branch,omitempty"`
+	Local     string     `json:"local,omitempty"`
+	Diff      string     `json:"diff,omitempty"`
+	Diverged  bool       `json:"diverged,omitempty"`
+	Merging   bool       `json:"merging,omitempty"`
+	Conflicts []string   `json:"conflicts,omitempty"`
+	Leftovers []Leftover `json:"leftovers,omitempty"`
+}
+type Leftover struct {
+	Branch string `json:"branch"`
+	Path   string `json:"path,omitempty"`
+	Safe   bool   `json:"safe,omitempty"`
+}

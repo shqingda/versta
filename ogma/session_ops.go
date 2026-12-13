@@ -40,7 +40,7 @@ func (s *Server) pausedQueue(ctx context.Context, id string) ([]queuedPrompt, er
 // have different directories and need not wait for each other.
 func (s *Server) blockerLocked(ls *liveSession) string {
 	for _, other := range s.byVersta {
-		if other != ls && other.running && other.cwd == ls.cwd {
+		if other != ls && other.running && (other.cwd == ls.cwd || other.handoffDir != "" && other.handoffDir == ls.cwd) {
 			return other.verstaID
 		}
 	}
@@ -473,17 +473,35 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 // hold keeps prompts waiting while the session's conversation is replaced,
 // which no turn may run during; release lets the next one go.
 func (s *Server) hold(ls *liveSession) (release func(), err error) {
+	return s.holdMove(ls, "")
+}
+
+func (s *Server) holdMove(ls *liveSession, target string) (release func(), err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if ls.running || s.blockerLocked(ls) != "" {
 		return nil, errTurnRunning
 	}
-	ls.running, ls.held = true, true
+	if target != "" && s.blockerLocked(&liveSession{cwd: target}) != "" {
+		return nil, errTurnRunning
+	}
+	source := ls.cwd
+	ls.running, ls.held, ls.handoffDir = true, true, target
 	return func() {
 		s.mu.Lock()
-		ls.running, ls.held = false, false
+		ls.running, ls.held, ls.handoffDir = false, false, ""
+		var waiting *liveSession
+		for _, other := range s.byVersta {
+			if other.cwd != ls.cwd && (other.cwd == source || target != "" && other.cwd == target) && len(other.queue) > 0 {
+				waiting = other
+				break
+			}
+		}
 		s.mu.Unlock()
 		s.drainNextQueued(ls, true)
+		if waiting != nil {
+			s.drainNextQueued(waiting, true)
+		}
 	}, nil
 }
 

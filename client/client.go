@@ -135,8 +135,9 @@ type Client struct {
 	// Missing are the capabilities the kernel last connected to lacks.
 	Missing []proto.Capability
 
-	Sessions []proto.Session // all of them, newest first
-	Current  *proto.Session
+	Sessions  []proto.Session // all of them, newest first
+	Worktrees *proto.WorktreeReview
+	Current   *proto.Session
 	// Marks is what the list shows by sessions other than Current: "run",
 	// "wait", "unread" or "fail".
 	Marks map[string]string

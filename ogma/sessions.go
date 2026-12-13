@@ -424,14 +424,18 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 // folder, and its conversation with it: Ogma's sessions stay in the folder
 // they were made in, so it goes on in a branch of its own there.
 func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree bool) error {
-	if _, in := s.host.WorktreeRepo(ctx, x.ID); in == worktree {
+	repo, in := s.host.WorktreeRepo(ctx, x.ID)
+	if in == worktree {
 		return nil
 	}
 	ag, ls, err := s.ensureLive(ctx, *x)
 	if err != nil {
 		return err
 	}
-	release, err := s.hold(ls)
+	if in {
+		repo = queueDir(repo)
+	}
+	release, err := s.holdMove(ls, repo)
 	if err != nil {
 		return err
 	}

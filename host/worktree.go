@@ -17,6 +17,7 @@ import (
 )
 
 type worktreeMeta struct {
+	Merge  string `json:"merge,omitempty"`
 	Repo   string `json:"repo"`
 	Path   string `json:"path"`
 	Branch string `json:"branch"`
@@ -94,7 +95,7 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 		return err
 	}
 	if out, err := gitExec(ctx, repoTop, "worktree", "add", "-b", branch, wtPath, "HEAD"); err != nil {
-		_ = os.RemoveAll(wtBase)
+		_ = os.Remove(wtBase)
 		return proto.Errorf("internal", "git worktree add: %s", out)
 	}
 	copyWorktreeIncludes(repoTop, wtPath)
@@ -102,7 +103,7 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 		if err := migrateWorkingTree(ctx, repoTop, wtPath); err != nil {
 			_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
 			_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
-			_ = os.RemoveAll(wtBase)
+			_ = os.Remove(wtBase)
 			return err
 		}
 	}
@@ -111,7 +112,7 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 	if err := h.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
 		_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
 		_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
-		_ = os.RemoveAll(wtBase)
+		_ = os.Remove(wtBase)
 		return err
 	}
 	x.Cwd = wtPath
@@ -139,15 +140,23 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 		dirty, ahead = onlyInWorktree(ctx, meta)
 	}
 	if !dirty {
-		_, _ = gitExec(ctx, meta.Repo, "worktree", "remove", "--force", meta.Path)
-		_ = os.RemoveAll(meta.Path)
-		_, _ = gitExec(ctx, meta.Repo, "worktree", "prune")
+		args := []string{"worktree", "remove"}
+		if restoreCwd {
+			args = append(args, "--force")
+		}
+		if out, err := gitExec(ctx, meta.Repo, append(args, meta.Path)...); err != nil {
+			return proto.Errorf("conflict", "%s", out)
+		}
+		_ = os.Remove(filepath.Dir(meta.Path))
+		if !ahead {
+			if out, err := gitExec(ctx, meta.Repo, "branch", "-d", meta.Branch); err != nil && !restoreCwd {
+				return proto.Errorf("conflict", "%s", out)
+			}
+		}
 	}
-	if meta.Branch != "" && !dirty && !ahead {
-		_, _ = gitExec(ctx, meta.Repo, "branch", "-D", meta.Branch)
+	if restoreCwd || (!dirty && !ahead) {
+		_ = h.Store.DeleteSetting(ctx, worktreeKey(x.ID))
 	}
-	_ = os.Remove(filepath.Dir(meta.Path))
-	_ = h.Store.DeleteSetting(ctx, worktreeKey(x.ID))
 	if restoreCwd {
 		x.Cwd = meta.Repo
 	}
@@ -159,8 +168,8 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 // cannot tell counts as work.
 func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) {
 	if _, err := os.Stat(meta.Path); err == nil {
-		out, err := gitExec(ctx, meta.Path, "status", "--porcelain")
-		dirty = err != nil || out != ""
+		out, err := gitExec(ctx, meta.Path, "status", "--porcelain", "--ignored", "-uall")
+		dirty = err != nil || out != "" || checkBranch(ctx, meta) != nil || mergeHead(ctx, meta.Path) != ""
 		// The session may have left its branch, or be on none.
 		if out, err := gitExec(ctx, meta.Path, "rev-list", "--count", "HEAD", "--not", "--exclude="+meta.Branch, "--branches", "--remotes", "--tags"); err != nil || out != "0" {
 			head, _ := gitExec(ctx, meta.Path, "rev-parse", "--abbrev-ref", "HEAD")
@@ -287,6 +296,12 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 			}
 			src := filepath.Join(srcDir, rec)
 			dst := filepath.Join(dstDir, rec)
+			if _, err := os.Lstat(dst); !os.IsNotExist(err) {
+				return proto.Errorf("conflict", "destination exists: %s", rec)
+			}
+			if info, err := os.Lstat(src); err != nil || !info.Mode().IsRegular() {
+				return proto.Errorf("conflict", "commit %s before handoff", rec)
+			}
 			if err := copyTree(src, dst); err != nil {
 				return err
 			}
@@ -296,17 +311,29 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 }
 
 func handoffWorktreeToLocal(ctx context.Context, meta worktreeMeta) error {
-	if status, err := gitExec(ctx, meta.Repo, "status", "--porcelain"); err == nil && status != "" {
-		// Only block if tracked/untracked files conflict with worktree changes;
-		// check if worktree actually has commits or uncommitted changes first.
-		wtStatus, _ := gitExec(ctx, meta.Path, "status", "--porcelain")
-		ahead, _ := gitExec(ctx, meta.Repo, "rev-list", "--count", "HEAD.."+meta.Branch)
-		if wtStatus != "" || (ahead != "" && ahead != "0") {
-			return proto.Errorf("conflict", "local repository has uncommitted changes; commit or stash them before handing off from worktree")
-		}
+	if err := checkBranch(ctx, meta); err != nil {
+		return err
 	}
-	if ahead, err := gitExec(ctx, meta.Repo, "rev-list", "--count", "HEAD.."+meta.Branch); err == nil && ahead != "" && ahead != "0" {
-		if out, err := gitExec(ctx, meta.Repo, "merge", "--ff-only", meta.Branch); err != nil {
+	if mergeHead(ctx, meta.Path) != "" || mergeHead(ctx, meta.Repo) != "" {
+		return proto.Errorf("conflict", "finish or abort the merge first")
+	}
+	status, err := gitExec(ctx, meta.Repo, "status", "--porcelain", "-uall")
+	if err != nil {
+		return err
+	}
+	wtStatus, err := gitExec(ctx, meta.Path, "status", "--porcelain", "-uall")
+	if err != nil {
+		return err
+	}
+	ahead, err := gitExec(ctx, meta.Repo, "rev-list", "--count", "HEAD.."+meta.Branch)
+	if err != nil {
+		return err
+	}
+	if status != "" && (wtStatus != "" || ahead != "0") {
+		return proto.Errorf("conflict", "local repository has uncommitted changes; commit or stash them before handing off from worktree")
+	}
+	if ahead != "0" {
+		if out, err := gitExec(ctx, meta.Repo, "merge", "--ff-only", "--no-overwrite-ignore", meta.Branch); err != nil {
 			return proto.Errorf("conflict", "handoff merge failed: %s", out)
 		}
 	}

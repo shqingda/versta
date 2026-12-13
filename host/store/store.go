@@ -563,3 +563,21 @@ func repeat(s string, n int) string {
 	}
 	return out
 }
+
+// OrphanWorktrees lists managed checkouts retained when their sessions were deleted.
+func (s *Store) OrphanWorktrees(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT substr(key,10) FROM settings WHERE key LIKE 'worktree:%' AND NOT EXISTS (SELECT 1 FROM sessions WHERE id=substr(key,10)) ORDER BY key`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

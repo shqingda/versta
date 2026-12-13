@@ -1654,6 +1654,174 @@ func (msgs Messages) LocalSub() string {
 	return Catalog.Format(msgs.locale, "localSub", nil)
 }
 
+// WtManage says "管理工作树…"
+// in the language the app shows.
+func WtManage() string {
+	return i18n.Say(func(l string) string { return In(l).WtManage() })
+}
+
+// WtManage says "管理工作树…"
+// in the language of msgs.
+func (msgs Messages) WtManage() string {
+	return Catalog.Format(msgs.locale, "wtManage", nil)
+}
+
+// WtChanges says "交接预览"
+// in the language the app shows.
+func WtChanges() string {
+	return i18n.Say(func(l string) string { return In(l).WtChanges() })
+}
+
+// WtChanges says "交接预览"
+// in the language of msgs.
+func (msgs Messages) WtChanges() string {
+	return Catalog.Format(msgs.locale, "wtChanges", nil)
+}
+
+// WtStart says "合并到工作树"
+// in the language the app shows.
+func WtStart() string {
+	return i18n.Say(func(l string) string { return In(l).WtStart() })
+}
+
+// WtStart says "合并到工作树"
+// in the language of msgs.
+func (msgs Messages) WtStart() string {
+	return Catalog.Format(msgs.locale, "wtStart", nil)
+}
+
+// WtAbort says "中止合并"
+// in the language the app shows.
+func WtAbort() string {
+	return i18n.Say(func(l string) string { return In(l).WtAbort() })
+}
+
+// WtAbort says "中止合并"
+// in the language of msgs.
+func (msgs Messages) WtAbort() string {
+	return Catalog.Format(msgs.locale, "wtAbort", nil)
+}
+
+// WtCommit says "提交合并"
+// in the language the app shows.
+func WtCommit() string {
+	return i18n.Say(func(l string) string { return In(l).WtCommit() })
+}
+
+// WtCommit says "提交合并"
+// in the language of msgs.
+func (msgs Messages) WtCommit() string {
+	return Catalog.Format(msgs.locale, "wtCommit", nil)
+}
+
+// WtOurs says "保留工作树"
+// in the language the app shows.
+func WtOurs() string {
+	return i18n.Say(func(l string) string { return In(l).WtOurs() })
+}
+
+// WtOurs says "保留工作树"
+// in the language of msgs.
+func (msgs Messages) WtOurs() string {
+	return Catalog.Format(msgs.locale, "wtOurs", nil)
+}
+
+// WtLocal says "保留本地"
+// in the language the app shows.
+func WtLocal() string {
+	return i18n.Say(func(l string) string { return In(l).WtLocal() })
+}
+
+// WtLocal says "保留本地"
+// in the language of msgs.
+func (msgs Messages) WtLocal() string {
+	return Catalog.Format(msgs.locale, "wtLocal", nil)
+}
+
+// WtOld says "遗留工作树"
+// in the language the app shows.
+func WtOld() string {
+	return i18n.Say(func(l string) string { return In(l).WtOld() })
+}
+
+// WtOld says "遗留工作树"
+// in the language of msgs.
+func (msgs Messages) WtOld() string {
+	return Catalog.Format(msgs.locale, "wtOld", nil)
+}
+
+// WtEmpty says "没有遗留的工作树"
+// in the language the app shows.
+func WtEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).WtEmpty() })
+}
+
+// WtEmpty says "没有遗留的工作树"
+// in the language of msgs.
+func (msgs Messages) WtEmpty() string {
+	return Catalog.Format(msgs.locale, "wtEmpty", nil)
+}
+
+// WtClean says "清理已合并分支"
+// in the language the app shows.
+func WtClean() string {
+	return i18n.Say(func(l string) string { return In(l).WtClean() })
+}
+
+// WtClean says "清理已合并分支"
+// in the language of msgs.
+func (msgs Messages) WtClean() string {
+	return Catalog.Format(msgs.locale, "wtClean", nil)
+}
+
+// WtBlocked says "保留未合并的工作或文件"
+// in the language the app shows.
+func WtBlocked() string {
+	return i18n.Say(func(l string) string { return In(l).WtBlocked() })
+}
+
+// WtBlocked says "保留未合并的工作或文件"
+// in the language of msgs.
+func (msgs Messages) WtBlocked() string {
+	return Catalog.Format(msgs.locale, "wtBlocked", nil)
+}
+
+// WtConflicts says "逐个选择要保留的版本"
+// in the language the app shows.
+func WtConflicts() string {
+	return i18n.Say(func(l string) string { return In(l).WtConflicts() })
+}
+
+// WtConflicts says "逐个选择要保留的版本"
+// in the language of msgs.
+func (msgs Messages) WtConflicts() string {
+	return Catalog.Format(msgs.locale, "wtConflicts", nil)
+}
+
+// WtReady says "确认后将在工作树创建合并提交。"
+// in the language the app shows.
+func WtReady() string {
+	return i18n.Say(func(l string) string { return In(l).WtReady() })
+}
+
+// WtReady says "确认后将在工作树创建合并提交。"
+// in the language of msgs.
+func (msgs Messages) WtReady() string {
+	return Catalog.Format(msgs.locale, "wtReady", nil)
+}
+
+// WtDiverged says "分支已分叉。先在工作树合并，本地目录保持不变。"
+// in the language the app shows.
+func WtDiverged() string {
+	return i18n.Say(func(l string) string { return In(l).WtDiverged() })
+}
+
+// WtDiverged says "分支已分叉。先在工作树合并，本地目录保持不变。"
+// in the language of msgs.
+func (msgs Messages) WtDiverged() string {
+	return Catalog.Format(msgs.locale, "wtDiverged", nil)
+}
+
 // Worktree says "Worktree"
 // in the language the app shows.
 func Worktree() string {

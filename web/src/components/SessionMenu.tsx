@@ -21,6 +21,9 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<CurrentView | null>(null);
   useControl("delete", () => setConfirm(current));
+  const review = current.worktrees;
+  const work = (action: string, target = "") => act(Versta.worktreeAction(action, target));
+  useDismiss(!!review, () => work("close"));
   const can = useCan();
   const menu = usePresence(open ? true : null);
   const sheet = usePresence(confirm);
@@ -105,10 +108,13 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           {current.handoff && (
             <>
               <hr />
-              <MenuItem onClick={pick(() => act(Versta.setWorktree(current.handoff === t.handoffToWorktree())))}>
+              <MenuItem onClick={pick(() => current.worktree ? work("preview") : act(Versta.setWorktree(true)))}>
                 <GitBranch />
-                {current.handoff}
+                {current.worktree ? t.wtChanges() : current.handoff}
               </MenuItem>
+              {!current.worktree && <MenuItem onClick={pick(() => work("preview"))}>
+                <GitBranch />{t.wtManage()}
+              </MenuItem>}
             </>
           )}
           <hr />
@@ -122,6 +128,40 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </MenuItem>
         </Menu>
       )}
+      {review && createPortal(<>
+        <div className="scrim" />
+        <Sheet wide className="work-review" role="dialog" aria-label={t.worktree()} onPointerDown={e => e.stopPropagation()}>
+          {review.branch && <>
+            <h3>{t.wtChanges()}</h3>
+            <p className="sel">{review.branch} → {review.local}</p>
+            {review.diff && <pre className="sel">{review.diff}</pre>}
+            {review.merging ? <>
+              <p>{review.conflicts?.length ? t.wtConflicts() : t.wtReady()}</p>
+              {review.conflicts?.map(path => <div key={path} className="work-row">
+                <span className="sel">{path}</span>
+                <Button small onClick={() => work("session", path)}>{t.wtOurs()}</Button>
+                <Button small onClick={() => work("local", path)}>{t.wtLocal()}</Button>
+              </div>)}
+            </> : review.diverged && <p>{t.wtDiverged()}</p>}
+          </>}
+          {(!review.branch || review.leftovers?.length) && <>
+            <h3>{t.wtOld()}</h3>
+            {!review.leftovers?.length && <p>{t.wtEmpty()}</p>}
+            {review.leftovers?.map(row => <div key={row.branch} className="work-row">
+              <span className="sel">{row.branch}{row.path && <p>{row.path}</p>}</span>
+              {row.safe ? <Button small onClick={() => work("clean", row.branch)}>{t.wtClean()}</Button> : <p>{t.wtBlocked()}</p>}
+            </div>)}
+          </>}
+          <div className="sbtns">
+            <Button onClick={() => work("close")}>{t.close()}</Button>
+            {review.merging ? <>
+              <Button danger onClick={() => work("abort")}>{t.wtAbort()}</Button>
+              {!review.conflicts?.length && <Button primary onClick={() => work("finish")}>{t.wtCommit()}</Button>}
+            </> : review.diverged ? <Button primary onClick={() => work("merge")}>{t.wtStart()}</Button>
+              : review.branch && <Button primary onClick={() => act(Versta.setWorktree(false))}>{t.handoffToLocal()}</Button>}
+          </div>
+        </Sheet>
+      </>, document.body)}
       {sheet.shown &&
         createPortal(
           <>

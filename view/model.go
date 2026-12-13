@@ -160,16 +160,17 @@ func (r ProjectRow) key() string { return r.Cwd }
 
 // CurrentView is the session the window shows.
 type CurrentView struct {
-	External    string       `json:"external,omitempty"`
-	Rewind      *RewindView  `json:"rewind,omitempty"`
-	Find        *FindView    `json:"find,omitempty"`
-	JumpID      string       `json:"jumpId,omitempty"`
-	JumpRequest int          `json:"jumpRequest,omitempty"`
-	ID          string       `json:"id"`
-	Title       string       `json:"title"`
-	Project     string       `json:"project"`
-	Cwd         string       `json:"cwd"`
-	State       SessionState `json:"state"`
+	Worktrees   *proto.WorktreeReview `json:"worktrees,omitempty"`
+	External    string                `json:"external,omitempty"`
+	Rewind      *RewindView           `json:"rewind,omitempty"`
+	Find        *FindView             `json:"find,omitempty"`
+	JumpID      string                `json:"jumpId,omitempty"`
+	JumpRequest int                   `json:"jumpRequest,omitempty"`
+	ID          string                `json:"id"`
+	Title       string                `json:"title"`
+	Project     string                `json:"project"`
+	Cwd         string                `json:"cwd"`
+	State       SessionState          `json:"state"`
 	// Subtitle is the line under the title: "calc · main", or "正在运行".
 	Subtitle string `json:"subtitle"`
 	// Model, Mode and Effort are the session's settings, as the pickers

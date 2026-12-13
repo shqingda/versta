@@ -96,11 +96,12 @@ type childLink struct {
 }
 
 type liveSession struct {
-	engine   string
-	verstaID string
-	ogmaID   acp.SessionID
-	cwd      string
-	state    *state.Session
+	engine     string
+	verstaID   string
+	ogmaID     acp.SessionID
+	cwd        string
+	handoffDir string // second checkout reserved while moving a session
+	state      *state.Session
 
 	running       bool
 	stop          context.CancelFunc // of the user's command under way
@@ -277,7 +278,7 @@ func asProtoError(err error) *proto.Error {
 // mutations are the commands whose outcome a client asks for after it lost
 // the answer (receipt.get).
 var mutations = map[string]bool{
-	proto.MethodPlanAction: true, proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
+	proto.MethodWorktrees: true, proto.MethodPlanAction: true, proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
 	proto.MethodSessionFork: true, proto.MethodSessionRetitle: true, proto.MethodPrompt: true,
 	proto.MethodQueueEdit: true, proto.MethodSideAsk: true, proto.MethodRewind: true, proto.MethodShell: true,
 	proto.MethodCancel: true, proto.MethodApprovalRespond: true,
@@ -614,6 +615,23 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.getSession(ctx, p.SessionID) })
 	case proto.MethodSessionCreate:
 		return host.Run(cmd, func(p proto.SessionCreate) (any, error) { return s.createSession(ctx, p) })
+	case proto.MethodWorktrees:
+		return host.Run(cmd, func(a proto.WorktreeAction) (any, error) {
+			x, err := s.host.Session(ctx, a.SessionID)
+			if err != nil {
+				return nil, err
+			}
+			if a.Action != "preview" {
+				if ls := s.live(x.ID); ls != nil {
+					release, err := s.hold(ls)
+					if err != nil {
+						return nil, err
+					}
+					defer release()
+				}
+			}
+			return s.host.ReviewWorktrees(ctx, x, a)
+		})
 	case proto.MethodSessionUpdate:
 		return host.Run(cmd, func(p proto.SessionUpdate) (any, error) { return s.updateSession(ctx, p) })
 	case proto.MethodSessionDelete:

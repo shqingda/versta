@@ -118,3 +118,9 @@ select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; colo
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 4px; }
 .sheet .fr select.popup { max-width: 70%; text-overflow: ellipsis; }
 .sheet p.sel { max-height: 30vh; overflow: auto; }
+
+.work-review { max-height: calc(100vh - 120px); overflow: auto; }
+.work-review pre { max-height: 32vh; overflow: auto; background: var(--bg); padding: 12px; border-radius: 10px; font: 12px/1.5 Menlo, monospace; }
+.work-review h3:not(:first-child) { margin-top: 18px; }
+.work-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.work-row span { flex: 1; overflow-wrap: anywhere; }

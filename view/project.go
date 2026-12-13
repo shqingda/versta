@@ -111,6 +111,9 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 		Archived: cur.Archived,
 		Changes:  changeTotals(c.Changes.Turns),
 	}
+	if w := c.Worktrees; w != nil && w.SessionID == cur.ID {
+		v.Worktrees = w
+	}
 	v.Subtitle = v.Project
 	if b := c.Workspace.Branch; b != "" {
 		v.Subtitle += " · " + b
@@ -131,7 +134,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	if e, ok := preferredEditor(); ok {
 		v.Editor = locales.OpenWith(e.label)
 	}
-	if v.Start == nil && !c.Busy && (c.Workspace.Branch != "" || cur.Worktree) {
+	if cur.Engine == "" && v.Start == nil && !c.Busy && (c.Workspace.Branch != "" || cur.Worktree) {
 		v.Handoff = locales.HandoffToWorktree()
 		if cur.Worktree {
 			v.Handoff = locales.HandoffToLocal()

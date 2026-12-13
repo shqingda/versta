@@ -958,3 +958,12 @@ func (v *Versta) SelectCommitFile(path string, selected bool) error {
 		return nil, nil
 	})
 }
+
+func (v *Versta) WorktreeAction(action, target string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		return v.s.c.WorktreeAction(action, target)
+	})
+}

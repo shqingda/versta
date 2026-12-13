@@ -263,6 +263,7 @@ export interface ContextUsage {
 
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
+  worktrees?: WorktreeReview;
   external?: string;
   rewind?: RewindView;
   find?: FindView;
@@ -491,6 +492,12 @@ export interface Item {
 
 /** ItemKind is what an Item is. */
 export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
+
+export interface Leftover {
+  branch: string;
+  path?: string;
+  safe?: boolean;
+}
 
 /** Location is a file a tool call touches. */
 export interface Location {
@@ -1142,6 +1149,17 @@ export interface View {
   settings: SettingsView | null;
 }
 
+export interface WorktreeReview {
+  sessionId: string;
+  branch?: string;
+  local?: string;
+  diff?: string;
+  diverged?: boolean;
+  merging?: boolean;
+  conflicts?: string[];
+  leftovers?: Leftover[];
+}
+
 // ---- Services ----
 
 /**
@@ -1487,6 +1505,7 @@ export const Versta = {
   unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
   /** UpdateSettings changes the settings of new sessions. */
   updateSettings: bind<[SettingsPatch], void>("Versta.UpdateSettings", (p: SettingsPatch) => [p]),
+  worktreeAction: bind<[string, string], void>("Versta.WorktreeAction", (action: string, target: string) => [action, target]),
 } as const;
 
 // ---- Events ----

@@ -398,6 +398,9 @@ func (c *Client) Update(u proto.SessionUpdate) ([]proto.Command, error) {
 	if u.Mode != nil && !slices.Contains([]string{"ask", "auto", "full"}, *u.Mode) {
 		return nil, errors.New(locales.UnknownMode(strconv.Quote(*u.Mode)))
 	}
+	if u.Worktree != nil {
+		c.Worktrees = nil
+	}
 	u.SessionID = sessionID(c.Current)
 	return c.mutation(proto.MethodSessionUpdate, u, func(r json.RawMessage) []proto.Command {
 		c.sessionUpdated(proto.Event{Data: r})
@@ -456,4 +459,19 @@ func (c *Client) BackupFile(p proto.BackupFile) []proto.Command {
 		c.upsertSession(x)
 		return []proto.Command{c.bind(x.ID)}
 	})}
+}
+
+func (c *Client) WorktreeAction(action, target string) ([]proto.Command, error) {
+	if action == "close" {
+		c.Worktrees = nil
+		return nil, nil
+	}
+	a := proto.WorktreeAction{SessionID: sessionID(c.Current), Action: action, Target: target}
+	return c.mutation(proto.MethodWorktrees, a, func(raw json.RawMessage) []proto.Command {
+		var w proto.WorktreeReview
+		if json.Unmarshal(raw, &w) == nil && w.SessionID == sessionID(c.Current) {
+			c.Worktrees = &w
+		}
+		return nil
+	})
 }

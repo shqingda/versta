@@ -544,6 +544,62 @@ export interface Messages {
    */
   localSub(): string;
   /**
+   * `管理工作树…`
+   */
+  wtManage(): string;
+  /**
+   * `交接预览`
+   */
+  wtChanges(): string;
+  /**
+   * `合并到工作树`
+   */
+  wtStart(): string;
+  /**
+   * `中止合并`
+   */
+  wtAbort(): string;
+  /**
+   * `提交合并`
+   */
+  wtCommit(): string;
+  /**
+   * `保留工作树`
+   */
+  wtOurs(): string;
+  /**
+   * `保留本地`
+   */
+  wtLocal(): string;
+  /**
+   * `遗留工作树`
+   */
+  wtOld(): string;
+  /**
+   * `没有遗留的工作树`
+   */
+  wtEmpty(): string;
+  /**
+   * `清理已合并分支`
+   */
+  wtClean(): string;
+  /**
+   * `保留未合并的工作或文件`
+   */
+  wtBlocked(): string;
+  /**
+   * `逐个选择要保留的版本`
+   */
+  wtConflicts(): string;
+  /**
+   * `确认后将在工作树创建合并提交。`
+   */
+  wtReady(): string;
+  /**
+   * `分支已分叉。先在工作树合并，本地目录保持不变。`
+   */
+  wtDiverged(): string;
+  /**
    * `Worktree`
    */
   worktree(): string;
@@ -4176,6 +4232,20 @@ const catalog = createCatalog<Messages>({
     "noImageSupport": [],
     "local": [],
     "localSub": [],
+    "wtManage": [],
+    "wtChanges": [],
+    "wtStart": [],
+    "wtAbort": [],
+    "wtCommit": [],
+    "wtOurs": [],
+    "wtLocal": [],
+    "wtOld": [],
+    "wtEmpty": [],
+    "wtClean": [],
+    "wtBlocked": [],
+    "wtConflicts": [],
+    "wtReady": [],
+    "wtDiverged": [],
     "worktree": [],
     "worktreeSub": [],
     "sandboxOn": [],
@@ -5186,6 +5256,20 @@ const catalog = createCatalog<Messages>({
       "noImageSupport": "当前模型看不了图片，换一个再发",
       "local": "本机",
       "localSub": "直接在当前文件夹中运行",
+      "wtManage": "管理工作树…",
+      "wtChanges": "交接预览",
+      "wtStart": "合并到工作树",
+      "wtAbort": "中止合并",
+      "wtCommit": "提交合并",
+      "wtOurs": "保留工作树",
+      "wtLocal": "保留本地",
+      "wtOld": "遗留工作树",
+      "wtEmpty": "没有遗留的工作树",
+      "wtClean": "清理已合并分支",
+      "wtBlocked": "保留未合并的工作或文件",
+      "wtConflicts": "逐个选择要保留的版本",
+      "wtReady": "确认后将在工作树创建合并提交。",
+      "wtDiverged": "分支已分叉。先在工作树合并，本地目录保持不变。",
       "worktree": "Worktree",
       "worktreeSub": "在独立分支和目录中运行，互不干扰",
       "sandboxOn": "沙箱开启",
@@ -6195,6 +6279,20 @@ const catalog = createCatalog<Messages>({
       "noImageSupport": "This model can’t read images. Choose another to send them.",
       "local": "This Mac",
       "localSub": "Run directly in the project folder",
+      "wtManage": "Manage Worktrees…",
+      "wtChanges": "Review changes",
+      "wtStart": "Merge into worktree",
+      "wtAbort": "Abort merge",
+      "wtCommit": "Commit merge",
+      "wtOurs": "Keep worktree",
+      "wtLocal": "Keep local",
+      "wtOld": "Retained worktrees",
+      "wtEmpty": "No retained worktrees",
+      "wtClean": "Clean up merged branch",
+      "wtBlocked": "Unmerged work or files retained",
+      "wtConflicts": "Choose a version for each conflict",
+      "wtReady": "This will create a merge commit in the worktree.",
+      "wtDiverged": "Branches diverged. Merge in the worktree first. Your local folder stays untouched.",
       "worktree": "Worktree",
       "worktreeSub": "Run in an isolated branch and directory",
       "sandboxOn": "Sandbox on",
