@@ -329,7 +329,7 @@ function Composer({ tall }: { tall: boolean }) {
   return (
     <div style={{ position: "relative" }}>
     <AddMenu open={adding} plan={!!composer?.plan} onClose={() => setAdding(false)} onMention={mention} />
-    <SlashMenu items={items} sel={sel} onPick={pick} />
+    <SlashMenu items={items} all={composer?.commands ?? []} sel={sel} onPick={pick} />
     <MentionMenu items={mq ? mFiles : []} sel={mSel} onPick={pickMention} />
     <div
       className={`composer lg ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}

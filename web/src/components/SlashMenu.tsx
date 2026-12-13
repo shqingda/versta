@@ -1,5 +1,5 @@
 import { MenuItem, Popover } from "./UI";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { messages as t } from "../locales";
 import type { SlashCommand } from "../mygo";
 import { usePresence } from "../motion";
@@ -34,18 +34,20 @@ export function matching(commands: SlashCommand[] | undefined, q: string | null)
 /**
  * SlashMenu grows from the composer while the draft is a / word: the
  * commands Go offers now, each with what it does. The composer moves the
- * highlight and runs the pick.
+ * highlight and runs the pick. The names' column is as wide as the longest
+ * of all, up to a limit, so that it holds still as the list narrows.
  */
-export function SlashMenu({ items, sel, onPick }: { items: SlashCommand[]; sel: number; onPick: (c: SlashCommand) => void }) {
+export function SlashMenu({ items, all, sel, onPick }: { items: SlashCommand[]; all: SlashCommand[]; sel: number; onPick: (c: SlashCommand) => void }) {
   const pop = usePresence(items.length ? items : null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current?.querySelector(".pi.hl")?.scrollIntoView({ block: "nearest" });
   }, [sel]);
   if (!pop.shown) return null;
+  const width = Math.min(26, Math.max(...all.map((c) => c.name.length + 1), 8)) + 2;
   return (
     <Popover motion className="slash" ref={pop.ref} hidden={pop.hidden} role="listbox">
-      <div className="plist" ref={list}>
+      <div className="plist" ref={list} style={{ "--cmd": width + "ch" } as CSSProperties}>
         {pop.shown.map((c, i) => (
           <MenuItem
             key={c.name}
@@ -55,8 +57,8 @@ export function SlashMenu({ items, sel, onPick }: { items: SlashCommand[]; sel: 
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => onPick(c)}
           >
-            <span className="cmd">/{c.name}</span>
-            <span className="d ell">{c.description}</span>
+            <span className="cmd ell" title={"/" + c.name}>/{c.name}</span>
+            <span className="d ell" title={c.description}>{c.description}</span>
           </MenuItem>
         ))}
       </div>
