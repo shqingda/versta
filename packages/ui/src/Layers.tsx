@@ -7,14 +7,17 @@ export function Popover({ motion, className = "", ...props }: Layer) {
   return <div className={`pop lg ${motion ? "m-pop" : ""} ${className}`} {...props} />;
 }
 
-// 每个打开的浮层从哪里来。菜单项打开弹窗时，菜单随即关闭，焦点应回到菜单的触发处。
-const origins = new WeakMap<Element, Element | null>();
+// 每个打开的菜单是从哪里打开的。
+const menuOpeners = new WeakMap<Element, HTMLElement | null>();
 
-/** 当前焦点的来源。焦点在浮层里时取打开该浮层的元素，落在 body 上时没有来源。 */
-export function focusOrigin(): HTMLElement | null {
+/**
+ * 浮层关闭后，焦点该回到哪里。一般是打开它之前的焦点。
+ * 从菜单项打开弹窗是例外：选完菜单就关了，所以要回到打开菜单的按钮。
+ */
+function focusOrigin(): HTMLElement | null {
   const active = document.activeElement;
-  const layer = active?.closest("[data-layer]");
-  const el = layer ? origins.get(layer) : active;
+  const menu = active?.closest("[role=menu]");
+  const el = menu ? menuOpeners.get(menu) : active;
   return el instanceof HTMLElement && el !== document.body ? el : null;
 }
 
@@ -22,12 +25,11 @@ export function focusOrigin(): HTMLElement | null {
 export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
   const node = useRef<T>(null);
   useImperativeHandle(ref, () => node.current!);
-  const opener = useRef(document.activeElement);
+  const opener = useRef(focusOrigin());
   useLayoutEffect(() => {
     const root = node.current;
     if (!root || hidden) return;
-    root.dataset.layer = "";
-    origins.set(root, opener.current);
+    if (menu) menuOpeners.set(root, opener.current);
     const controls = () => Array.from(root.querySelectorAll<HTMLElement>(
       'button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]'
     )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
@@ -50,7 +52,7 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
     root.addEventListener("keydown", keys);
     return () => {
       root.removeEventListener("keydown", keys);
-      if (opener.current instanceof HTMLElement && root.contains(document.activeElement)) opener.current.focus({ preventScroll: true });
+      if (root.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
     };
   }, [hidden, menu]);
   return node;

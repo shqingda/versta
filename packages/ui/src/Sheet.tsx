@@ -1,13 +1,15 @@
-import { Dialog } from "@base-ui/react/dialog";
-import { useImperativeHandle, useLayoutEffect, useRef, type ComponentProps, type ReactNode, type Ref } from "react";
-import { focusOrigin } from "./Layers";
+import { useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useLayer } from "./Layers";
 
 /**
- * Sheet 和 SheetForm 是应用里唯一的弹窗。焦点圈定、Esc（含输入法组字）和背景隔离
- * 交给 Base UI，外观、遮罩、动画和焦点归还由我们决定。
+ * 弹窗。一个弹窗由三部分组成，各管一件事：
+ *   Backdrop   遮罩，点它关闭
+ *   useEscape  按 Esc 关闭
+ *   useLayer   打开时移入焦点，Tab 在内部循环，关闭时归还焦点
  *
- * 何时卸载由调用方的 usePresence 决定：hidden 为 true 表示正在退出。
- * 不传 hidden 的弹窗由 Go 状态控制，直接出现和消失，遮罩也不做淡入。
+ * 什么时候卸载由调用方的 usePresence 决定，hidden 为 true 表示正在播放退出动画。
+ * 不传 hidden 的弹窗由 Go 状态控制，直接出现和消失。
  */
 type SheetProps<T extends "div" | "form"> = ComponentProps<T> & {
   wide?: boolean;
@@ -15,60 +17,82 @@ type SheetProps<T extends "div" | "form"> = ComponentProps<T> & {
   onDismiss: () => void;
 };
 
-function Frame({ hidden, onDismiss, children }: { hidden?: boolean; onDismiss: () => void; children: ReactNode }) {
+export function Sheet({ ref, wide, className, onDismiss, ...props }: SheetProps<"div">) {
+  const node = useLayer(ref, props.hidden);
+  useEscape(!props.hidden, onDismiss);
   return (
-    // trap-focus 不锁页面滚动，窗口本身不滚动。遮罩由下面的 .scrim 处理，
-    // 保留这个节点是因为快捷键和原生网页让位都靠它判断有没有弹窗。
-    <Dialog.Root open={!hidden} modal="trap-focus" disablePointerDismissal onOpenChange={(open) => { if (!open) onDismiss(); }}>
-      <Dialog.Portal keepMounted>
-        <div className={hidden === undefined ? "scrim" : "scrim m-scrim"} hidden={hidden} onPointerDown={onDismiss}
-          onMouseDown={(e) => e.preventDefault() /* 别让点击把刚归还的焦点带走 */} />
-        {children}
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Backdrop hidden={props.hidden} onDismiss={onDismiss}>
+      <div ref={node} role="dialog" aria-modal tabIndex={-1} className={sheetClass(wide, className)} {...props} />
+    </Backdrop>
   );
 }
 
+/** SheetForm 是本身就是表单的弹窗，回车即提交。 */
+export function SheetForm({ ref, wide, className, onDismiss, ...props }: SheetProps<"form">) {
+  const node = useLayer(ref, props.hidden);
+  useEscape(!props.hidden, onDismiss);
+  return (
+    <Backdrop hidden={props.hidden} onDismiss={onDismiss}>
+      <form ref={node} role="dialog" aria-modal tabIndex={-1} className={sheetClass(wide, className)} {...props} />
+    </Backdrop>
+  );
+}
+
+/** 遮罩和弹窗一起放到 body 下，避免打开时影响原页面的布局。 */
+function Backdrop({ hidden, onDismiss, children }: { hidden?: ComponentProps<"div">["hidden"]; onDismiss: () => void; children: ReactNode }) {
+  const animated = hidden !== undefined;
+  return createPortal(
+    <>
+      <div
+        className={animated ? "scrim m-scrim" : "scrim"}
+        hidden={hidden}
+        onPointerDown={onDismiss}
+        // 点遮罩时浏览器会把焦点移到 body，拦住它，归还的焦点才留得住。
+        onMouseDown={(e) => e.preventDefault()}
+      />
+      {children}
+    </>,
+    document.body,
+  );
+}
+
+// 打开着的弹窗，后打开的在后面。Esc 只关最上面的一个。
+const openSheets: (() => void)[] = [];
+
 /**
- * 焦点归还不用 Base UI 的 finalFocus。它等退出动画结束才归还，用户若在这段时间里
- * 打开了别的菜单，焦点会被抢回来。这里在关闭的瞬间归还，且只在焦点仍属于弹窗时。
- * 来源在打开时记下：等关闭时再找就晚了，打开它的菜单项可能已经卸载。
+ * 监听放在 document 上，而不是弹窗节点上：焦点意外落到 body 时，Esc 仍然有效。
  */
-function useReturnFocus<T extends HTMLElement>(ref: Ref<T> | undefined, open: boolean) {
-  const node = useRef<T>(null);
-  useImperativeHandle(ref, () => node.current!);
-  const origin = useRef<HTMLElement | null>(null);
-  const was = useRef(false);
-  if (open && !was.current) origin.current = focusOrigin();
-  was.current = open;
+function useEscape(open: boolean, onDismiss: () => void) {
+  const latest = useRef(onDismiss);
+  latest.current = onDismiss;
   useLayoutEffect(() => {
     if (!open) return;
+    const dismiss = () => latest.current();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || openSheets.at(-1) !== dismiss) return;
+      if (e.defaultPrevented) return; // 上层已处理，例如弹窗上打开的 ⌘K
+      if (isComposing(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      dismiss();
+    };
+    openSheets.push(dismiss);
+    document.addEventListener("keydown", onKey);
     return () => {
-      const active = document.activeElement;
-      if (active === document.body || node.current?.contains(active)) origin.current?.focus({ preventScroll: true });
+      openSheets.splice(openSheets.indexOf(dismiss), 1);
+      document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  return node;
+}
+
+/**
+ * 这次按键属于输入法，例如用 Esc 取消候选词。
+ * WebKit 先结束组字再发按键，此时 isComposing 已是 false，只能靠 keyCode 229 识别。
+ */
+function isComposing(e: KeyboardEvent) {
+  return e.isComposing || e.keyCode === 229;
 }
 
 function sheetClass(wide?: boolean, extra = "") {
   return `sheet lg m-sheet ${wide ? "wide" : ""} ${extra}`;
-}
-
-export function Sheet({ ref, wide, className, hidden, onDismiss, ...props }: SheetProps<"div">) {
-  const node = useReturnFocus(ref, !hidden);
-  return (
-    <Frame hidden={hidden as boolean | undefined} onDismiss={onDismiss}>
-      <Dialog.Popup ref={node} finalFocus={false} aria-modal hidden={hidden} className={sheetClass(wide, className)} {...props} />
-    </Frame>
-  );
-}
-
-export function SheetForm({ ref, wide, className, hidden, onDismiss, ...props }: SheetProps<"form">) {
-  const node = useReturnFocus(ref, !hidden);
-  return (
-    <Frame hidden={hidden as boolean | undefined} onDismiss={onDismiss}>
-      <Dialog.Popup finalFocus={false} aria-modal hidden={hidden} className={sheetClass(wide, className)} render={<form ref={node} {...props} />} />
-    </Frame>
-  );
 }

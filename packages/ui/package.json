@@ -6,9 +6,6 @@
     ".": "./src/index.ts",
     "./styles/*.css": "./styles/*.css"
   },
-  "dependencies": {
-    "@base-ui/react": "1.9.0"
-  },
   "peerDependencies": {
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
