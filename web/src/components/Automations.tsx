@@ -174,66 +174,62 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
   const save = () => act(Versta.saveAutomation(f).then(onClose));
   const ready = f.name.trim() !== "" && f.prompt.trim() !== "" && !hint.bad;
   return (
-    <>
-      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <Sheet
-        wide
-        ref={sheet.ref}
-        hidden={sheet.hidden}
-        role="dialog"
-        aria-label={f.id ? t.editAutomation() : t.newAutomation()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-          else if (e.key === "Enter" && e.metaKey && ready) save();
-        }}
-      >
-        <h4>{f.id ? t.editAutomation() : t.newAutomation()}</h4>
-        <div className="lbl">{t.automationName()}</div>
-        <Field className="name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
-        <div className="lbl">{t.automationPrompt()}</div>
-        <div className="prompt">
-          <textarea value={f.prompt} onChange={(e) => set({ prompt: e.target.value })} />
+    <Sheet
+      wide
+      ref={sheet.ref}
+      hidden={sheet.hidden}
+      onDismiss={onClose}
+      aria-label={f.id ? t.editAutomation() : t.newAutomation()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && e.metaKey && ready) save();
+      }}
+    >
+      <h4>{f.id ? t.editAutomation() : t.newAutomation()}</h4>
+      <div className="lbl">{t.automationName()}</div>
+      <Field className="name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
+      <div className="lbl">{t.automationPrompt()}</div>
+      <div className="prompt">
+        <textarea value={f.prompt} onChange={(e) => set({ prompt: e.target.value })} />
+      </div>
+      <div className="form">
+        <div className="fr">
+          <div className="t grow">{t.trigger()}</div>
+          <span className="trig">
+            <Select label={t.trigger()} value={tr.repeat} options={repeats()} onChange={(repeat) => setT({ repeat })} />
+            {tr.repeat === "weekly" && <Select value={String(tr.weekday ?? 1)} options={weekdays()} onChange={(d) => setT({ weekday: Number(d) })} />}
+            {["daily", "weekdays", "weekly"].includes(tr.repeat) && <Field small type="time" value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
+            {tr.repeat === "every" && <Select value={tr.every ?? "1h"} options={intervals.map((i) => ({ id: i, name: t.repeatEvery(i) }))} onChange={(every) => setT({ every })} />}
+            {tr.repeat === "cron" && <Field className="mono" style={{ width: 150, height: 26 }} placeholder="0 9 * * 1-5" aria-label={t.cronExpression()} value={tr.cron ?? ""} onChange={(e) => setT({ cron: e.target.value })} />}
+          </span>
         </div>
-        <div className="form">
-          <div className="fr">
-            <div className="t grow">{t.trigger()}</div>
-            <span className="trig">
-              <Select label={t.trigger()} value={tr.repeat} options={repeats()} onChange={(repeat) => setT({ repeat })} />
-              {tr.repeat === "weekly" && <Select value={String(tr.weekday ?? 1)} options={weekdays()} onChange={(d) => setT({ weekday: Number(d) })} />}
-              {["daily", "weekdays", "weekly"].includes(tr.repeat) && <Field small type="time" value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
-              {tr.repeat === "every" && <Select value={tr.every ?? "1h"} options={intervals.map((i) => ({ id: i, name: t.repeatEvery(i) }))} onChange={(every) => setT({ every })} />}
-              {tr.repeat === "cron" && <Field className="mono" style={{ width: 150, height: 26 }} placeholder="0 9 * * 1-5" aria-label={t.cronExpression()} value={tr.cron ?? ""} onChange={(e) => setT({ cron: e.target.value })} />}
-            </span>
-          </div>
-          <div className="fr">
-            <div className="t grow">{t.project()}</div>
-            <button className="popup box" title={f.cwd} onClick={async () => {
-              const dir = await Versta.pickFolder();
-              if (dir) set({ cwd: dir });
-            }}>
-              <Folder />
-              {f.cwd.split("/").filter(Boolean).pop() ?? f.cwd}
-            </button>
-          </div>
-          <div className="fr">
-            <div className="grow">
-              <div className="t">{t.permissionsLabel()}</div>
-              <div className="s">{t.unattendedNote()}</div>
-            </div>
-            <Select value={f.mode} options={modes()} onChange={(mode) => set({ mode })} />
-          </div>
+        <div className="fr">
+          <div className="t grow">{t.project()}</div>
+          <button className="popup box" title={f.cwd} onClick={async () => {
+            const dir = await Versta.pickFolder();
+            if (dir) set({ cwd: dir });
+          }}>
+            <Folder />
+            {f.cwd.split("/").filter(Boolean).pop() ?? f.cwd}
+          </button>
         </div>
-        <div className="sbtns">
-          <span className={`hint ${hint.bad ? "bad" : ""}`}>{hint.text}</span>
-          <Button onClick={onClose}>
-            {t.cancel()}
-          </Button>
-          <Button primary disabled={!ready} onClick={save}>
-            {f.id ? t.save() : t.create()}
-          </Button>
+        <div className="fr">
+          <div className="grow">
+            <div className="t">{t.permissionsLabel()}</div>
+            <div className="s">{t.unattendedNote()}</div>
+          </div>
+          <Select value={f.mode} options={modes()} onChange={(mode) => set({ mode })} />
         </div>
-      </Sheet>
-    </>
+      </div>
+      <div className="sbtns">
+        <span className={`hint ${hint.bad ? "bad" : ""}`}>{hint.text}</span>
+        <Button onClick={onClose}>
+          {t.cancel()}
+        </Button>
+        <Button primary disabled={!ready} onClick={save}>
+          {f.id ? t.save() : t.create()}
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -241,26 +237,23 @@ function DeleteSheet({ row, onClose }: { row: AutomationRow | null; onClose: () 
   const sheet = usePresence(row);
   if (!sheet.shown) return null;
   return (
-    <>
-      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" onKeyDown={(e) => e.key === "Escape" && onClose()}>
-        <h3>{t.deleteAutomationTitle(sheet.shown.name)}</h3>
-        <p>{t.deleteAutomationBody()}</p>
-        <div className="sbtns">
-          <Button autoFocus onClick={onClose}>
-            {t.cancel()}
-          </Button>
-          <Button
-            danger
-            onClick={() => {
-              onClose();
-              act(Versta.deleteAutomation(sheet.shown!.id));
-            }}
-          >
-            {t.delete()}
-          </Button>
-        </div>
-      </Sheet>
-    </>
+    <Sheet ref={sheet.ref} hidden={sheet.hidden} onDismiss={onClose} role="alertdialog">
+      <h3>{t.deleteAutomationTitle(sheet.shown.name)}</h3>
+      <p>{t.deleteAutomationBody()}</p>
+      <div className="sbtns">
+        <Button autoFocus onClick={onClose}>
+          {t.cancel()}
+        </Button>
+        <Button
+          danger
+          onClick={() => {
+            onClose();
+            act(Versta.deleteAutomation(sheet.shown!.id));
+          }}
+        >
+          {t.delete()}
+        </Button>
+      </div>
+    </Sheet>
   );
 }

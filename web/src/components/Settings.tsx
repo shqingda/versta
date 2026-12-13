@@ -767,63 +767,59 @@ function ExtSheet({ form, s, onClose }: { form: ExtForm | null; s: SettingsView;
     });
   };
   return (
-    <>
-      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <SheetForm
-        wide className="extform"
-        ref={sheet.ref}
-        hidden={sheet.hidden}
-        role="dialog"
-        aria-label={title}
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-      >
-        <h4>{title}</h4>
-        {f.kind === "mcp" && (
-          <>
-            <div className="lbl">{t.nameLabel()}</div>
-            <Field className="name" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="github" />
-            <div className="lbl">{t.serverTarget()}</div>
-            <Field className="name mono" value={b} onChange={(e) => setB(e.target.value)} placeholder={t.serverTargetHint()} />
-          </>
-        )}
-        {f.kind === "hook" && (
-          <>
-            <div className="lbl">{t.hookEvent()}</div>
-            <div className="name">
-              <Segmented value={event} options={s.hookEvents} onChange={setEvent} />
-            </div>
-            <div className="lbl">{t.hookMatcher()}</div>
-            <Field className="name mono" value={a} onChange={(e) => setA(e.target.value)} placeholder="shell" />
-            <div className="lbl">{t.hookCommand()}</div>
-            <Field className="name mono" autoFocus value={b} onChange={(e) => setB(e.target.value)} />
-          </>
-        )}
-        {f.kind === "plugin" && (
-          <>
-            <div className="lbl">{t.pluginSource()}</div>
-            <Field className="name mono" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={t.pluginSourceHint()} />
-          </>
-        )}
-        {!f.hook && (
-          <label className="chk">
-            <input type="checkbox" checked={project} onChange={(e) => setProject(e.target.checked)} />
-            {t.forThisProject()}
-          </label>
-        )}
-        <div className="sbtns">
-          {err && <span className="hint bad">{err}</span>}
-          <Button type="button" onClick={onClose}>
-            {t.cancel()}
-          </Button>
-          <Button type="submit" primary disabled={!ready || busy}>
-            {f.kind === "plugin" ? t.installIt() : f.kind === "hook" && f.hook ? t.saveIt() : t.addIt()}
-          </Button>
-        </div>
-      </SheetForm>
-    </>
+    <SheetForm
+      wide className="extform"
+      ref={sheet.ref}
+      hidden={sheet.hidden}
+      onDismiss={onClose}
+      aria-label={title}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <h4>{title}</h4>
+      {f.kind === "mcp" && (
+        <>
+          <div className="lbl">{t.nameLabel()}</div>
+          <Field className="name" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="github" />
+          <div className="lbl">{t.serverTarget()}</div>
+          <Field className="name mono" value={b} onChange={(e) => setB(e.target.value)} placeholder={t.serverTargetHint()} />
+        </>
+      )}
+      {f.kind === "hook" && (
+        <>
+          <div className="lbl">{t.hookEvent()}</div>
+          <div className="name">
+            <Segmented value={event} options={s.hookEvents} onChange={setEvent} />
+          </div>
+          <div className="lbl">{t.hookMatcher()}</div>
+          <Field className="name mono" value={a} onChange={(e) => setA(e.target.value)} placeholder="shell" />
+          <div className="lbl">{t.hookCommand()}</div>
+          <Field className="name mono" autoFocus value={b} onChange={(e) => setB(e.target.value)} />
+        </>
+      )}
+      {f.kind === "plugin" && (
+        <>
+          <div className="lbl">{t.pluginSource()}</div>
+          <Field className="name mono" autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder={t.pluginSourceHint()} />
+        </>
+      )}
+      {!f.hook && (
+        <label className="chk">
+          <input type="checkbox" checked={project} onChange={(e) => setProject(e.target.checked)} />
+          {t.forThisProject()}
+        </label>
+      )}
+      <div className="sbtns">
+        {err && <span className="hint bad">{err}</span>}
+        <Button type="button" onClick={onClose}>
+          {t.cancel()}
+        </Button>
+        <Button type="submit" primary disabled={!ready || busy}>
+          {f.kind === "plugin" ? t.installIt() : f.kind === "hook" && f.hook ? t.saveIt() : t.addIt()}
+        </Button>
+      </div>
+    </SheetForm>
   );
 }

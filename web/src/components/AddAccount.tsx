@@ -29,19 +29,6 @@ export function AddAccount({ open, s, onClose }: { open: boolean; s: LoginEntry 
     setKey("");
     onClose();
   };
-
-  useEffect(() => {
-    if (!open) return;
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }
-    };
-    window.addEventListener("keydown", escape, true);
-    return () => window.removeEventListener("keydown", escape, true);
-  }, [open, s.signIn]);
   if (!sheet.shown) return null;
   const subs = s.providers.filter((p) => p.logins.length > 0);
   const keys = s.providers.filter((p) => p.logins.length === 0);
@@ -126,17 +113,14 @@ export function AddAccount({ open, s, onClose }: { open: boolean; s: LoginEntry 
     </>
   );
   return (
-    <>
-      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={close} />
-      <Sheet wide className="addacct" ref={sheet.ref} hidden={sheet.hidden} role="dialog" aria-label={t.addAccountTitle()}>
-        <h4>{t.addAccountTitle()}</h4>
-        <div className="addbody">{body}</div>
-        <div className="sbtns">
-          <Button onClick={close}>
-            {t.cancel()}
-          </Button>
-        </div>
-      </Sheet>
-    </>
+    <Sheet wide className="addacct" ref={sheet.ref} hidden={sheet.hidden} onDismiss={close} aria-label={t.addAccountTitle()}>
+      <h4>{t.addAccountTitle()}</h4>
+      <div className="addbody">{body}</div>
+      <div className="sbtns">
+        <Button onClick={close}>
+          {t.cancel()}
+        </Button>
+      </div>
+    </Sheet>
   );
 }

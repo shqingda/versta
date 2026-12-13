@@ -7,6 +7,17 @@ export function Popover({ motion, className = "", ...props }: Layer) {
   return <div className={`pop lg ${motion ? "m-pop" : ""} ${className}`} {...props} />;
 }
 
+// 每个打开的浮层从哪里来。菜单项打开弹窗时，菜单随即关闭，焦点应回到菜单的触发处。
+const origins = new WeakMap<Element, Element | null>();
+
+/** 当前焦点的来源。焦点在浮层里时取打开该浮层的元素，落在 body 上时没有来源。 */
+export function focusOrigin(): HTMLElement | null {
+  const active = document.activeElement;
+  const layer = active?.closest("[data-layer]");
+  const el = layer ? origins.get(layer) : active;
+  return el instanceof HTMLElement && el !== document.body ? el : null;
+}
+
 // 退出动画依赖真实节点。焦点管理和 usePresence 共用同一个 ref。
 export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
   const node = useRef<T>(null);
@@ -15,6 +26,8 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
   useLayoutEffect(() => {
     const root = node.current;
     if (!root || hidden) return;
+    root.dataset.layer = "";
+    origins.set(root, opener.current);
     const controls = () => Array.from(root.querySelectorAll<HTMLElement>(
       'button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]'
     )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
@@ -50,18 +63,4 @@ export function Menu({ ref, ...props }: Layer) {
 
 export function MenuItem({ danger, className = "", ...props }: Action) {
   return <button role="menuitem" className={`pi ${danger ? "danger" : ""} ${className}`} {...props} />;
-}
-
-function sheetClass(wide?: boolean, extra = "") {
-  return `sheet lg m-sheet ${wide ? "wide" : ""} ${extra}`;
-}
-
-export function Sheet({ ref, wide, className, ...props }: ComponentProps<"div"> & { wide?: boolean }) {
-  const node = useLayer(ref, props.hidden);
-  return <div ref={node} tabIndex={-1} aria-modal className={sheetClass(wide, className)} {...props} />;
-}
-
-export function SheetForm({ ref, wide, className, ...props }: ComponentProps<"form"> & { wide?: boolean }) {
-  const node = useLayer(ref, props.hidden);
-  return <form ref={node} tabIndex={-1} aria-modal className={sheetClass(wide, className)} {...props} />;
 }

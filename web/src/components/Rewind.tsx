@@ -10,31 +10,28 @@ export function Rewind({ value, session }: { value: RewindView; session: string 
   const [text, setText] = useState(value.prompt);
   const apply = (action: string) => act(Versta.applyRewind(session, value.seq, action, text));
   return (
-    <>
-      <div className="scrim" onClick={() => apply("cancel")} />
-      <Sheet role="dialog" wide aria-label={t.rewind()} onKeyDown={e => { if (e.key === "Escape") apply("cancel"); }}>
-        <h4>{t.rewind()}</h4>
-        <div className="form">
-          <Row title={t.rewindTo()}>
-            <Select value={String(value.seq)} options={value.turns} onChange={id => act(Versta.rewindTurn(Number(id)))} />
-          </Row>
-          <Row title={t.rewind()}>
-            <Select value={choice} options={value.actions} onChange={setChoice} />
-          </Row>
+    <Sheet onDismiss={() => apply("cancel")} wide aria-label={t.rewind()}>
+      <h4>{t.rewind()}</h4>
+      <div className="form">
+        <Row title={t.rewindTo()}>
+          <Select value={String(value.seq)} options={value.turns} onChange={id => act(Versta.rewindTurn(Number(id)))} />
+        </Row>
+        <Row title={t.rewind()}>
+          <Select value={choice} options={value.actions} onChange={setChoice} />
+        </Row>
+      </div>
+      {choice === "edit" ? (
+        <div className="prompt">
+          <textarea autoFocus value={text} aria-label={t.editAndResend()} onChange={e => setText(e.target.value)} />
         </div>
-        {choice === "edit" ? (
-          <div className="prompt">
-            <textarea autoFocus value={text} aria-label={t.editAndResend()} onChange={e => setText(e.target.value)} />
-          </div>
-        ) : <p className="sel">{value.prompt}</p>}
-        {(choice === "both" || choice === "code") && <p>{t.rewindShell()}</p>}
-        <div className="sbtns">
-          <Button onClick={() => apply("cancel")}>{t.cancel()}</Button>
-          <Button primary disabled={choice === "edit" && !text.trim()} onClick={() => apply(choice)}>
-            {value.actions.find(option => option.id === choice)?.name}
-          </Button>
-        </div>
-      </Sheet>
-    </>
+      ) : <p className="sel">{value.prompt}</p>}
+      {(choice === "both" || choice === "code") && <p>{t.rewindShell()}</p>}
+      <div className="sbtns">
+        <Button onClick={() => apply("cancel")}>{t.cancel()}</Button>
+        <Button primary disabled={choice === "edit" && !text.trim()} onClick={() => apply(choice)}>
+          {value.actions.find(option => option.id === choice)?.name}
+        </Button>
+      </div>
+    </Sheet>
   );
 }

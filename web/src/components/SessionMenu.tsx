@@ -3,7 +3,6 @@ import { Button, Menu, MenuItem, Sheet } from "./UI";
 import { DeleteSession } from "./DeleteSession";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
@@ -24,7 +23,6 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
   useControl("delete", () => setConfirm(current));
   const review = current.worktrees;
   const work = (action: string, target = "") => act(Versta.worktreeAction(action, target));
-  useDismiss(!!review, () => work("close"));
   const can = useCan();
   const menu = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
@@ -116,40 +114,37 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </MenuItem>
         </Menu>
       )}
-      {review && createPortal(<>
-        <div className="scrim" />
-        <Sheet wide className="work-review" role="dialog" aria-label={t.worktree()} onPointerDown={e => e.stopPropagation()}>
-          {review.branch && <>
-            <h3>{t.wtChanges()}</h3>
-            <p className="sel">{review.branch} → {review.local}</p>
-            {review.diff && <pre className="sel">{review.diff}</pre>}
-            {review.merging ? <>
-              <p>{review.conflicts?.length ? t.wtConflicts() : t.wtReady()}</p>
-              {review.conflicts?.map(path => <div key={path} className="work-row">
-                <span className="sel">{path}</span>
-                <Button small onClick={() => work("session", path)}>{t.wtOurs()}</Button>
-                <Button small onClick={() => work("local", path)}>{t.wtLocal()}</Button>
-              </div>)}
-            </> : review.diverged && <p>{t.wtDiverged()}</p>}
-          </>}
-          {(!review.branch || review.leftovers?.length) && <>
-            <h3>{t.wtOld()}</h3>
-            {!review.leftovers?.length && <p>{t.wtEmpty()}</p>}
-            {review.leftovers?.map(row => <div key={row.branch} className="work-row">
-              <span className="sel">{row.branch}{row.path && <p>{row.path}</p>}</span>
-              {row.safe ? <Button small onClick={() => work("clean", row.branch)}>{t.wtClean()}</Button> : <p>{t.wtBlocked()}</p>}
+      {review && <Sheet wide className="work-review" onDismiss={() => work("close")} aria-label={t.worktree()}>
+        {review.branch && <>
+          <h3>{t.wtChanges()}</h3>
+          <p className="sel">{review.branch} → {review.local}</p>
+          {review.diff && <pre className="sel">{review.diff}</pre>}
+          {review.merging ? <>
+            <p>{review.conflicts?.length ? t.wtConflicts() : t.wtReady()}</p>
+            {review.conflicts?.map(path => <div key={path} className="work-row">
+              <span className="sel">{path}</span>
+              <Button small onClick={() => work("session", path)}>{t.wtOurs()}</Button>
+              <Button small onClick={() => work("local", path)}>{t.wtLocal()}</Button>
             </div>)}
-          </>}
-          <div className="sbtns">
-            <Button onClick={() => work("close")}>{t.close()}</Button>
-            {review.merging ? <>
-              <Button danger onClick={() => work("abort")}>{t.wtAbort()}</Button>
-              {!review.conflicts?.length && <Button primary onClick={() => work("finish")}>{t.wtCommit()}</Button>}
-            </> : review.diverged ? <Button primary onClick={() => work("merge")}>{t.wtStart()}</Button>
-              : review.branch && <Button primary onClick={() => act(Versta.setWorktree(false))}>{t.handoffToLocal()}</Button>}
-          </div>
-        </Sheet>
-      </>, document.body)}
+          </> : review.diverged && <p>{t.wtDiverged()}</p>}
+        </>}
+        {(!review.branch || review.leftovers?.length) && <>
+          <h3>{t.wtOld()}</h3>
+          {!review.leftovers?.length && <p>{t.wtEmpty()}</p>}
+          {review.leftovers?.map(row => <div key={row.branch} className="work-row">
+            <span className="sel">{row.branch}{row.path && <p>{row.path}</p>}</span>
+            {row.safe ? <Button small onClick={() => work("clean", row.branch)}>{t.wtClean()}</Button> : <p>{t.wtBlocked()}</p>}
+          </div>)}
+        </>}
+        <div className="sbtns">
+          <Button onClick={() => work("close")}>{t.close()}</Button>
+          {review.merging ? <>
+            <Button danger onClick={() => work("abort")}>{t.wtAbort()}</Button>
+            {!review.conflicts?.length && <Button primary onClick={() => work("finish")}>{t.wtCommit()}</Button>}
+          </> : review.diverged ? <Button primary onClick={() => work("merge")}>{t.wtStart()}</Button>
+            : review.branch && <Button primary onClick={() => act(Versta.setWorktree(false))}>{t.handoffToLocal()}</Button>}
+        </div>
+      </Sheet>}
       <DeleteSession session={confirm} onClose={() => setConfirm(null)} />
     </>
   );

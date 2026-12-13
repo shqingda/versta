@@ -25,7 +25,7 @@ function Preview() {
   const close = () => setLayer(null);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
-    if (!layer) return;
+    if (layer !== "menu") return;
     const escape = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", escape);
     window.addEventListener("pointerdown", close);
@@ -73,9 +73,8 @@ function Preview() {
         <Row title="启用"><Toggle label="启用" on={enabled} onChange={setEnabled} /></Row>
         <Row title="操作"><Button primary disabled={!enabled} onClick={() => setLayer("sheet")}>打开确认框</Button></Row>
       </div>
-      {sheet.shown && <>
-        <div className="scrim m-scrim" hidden={sheet.hidden} />
-        <Sheet role="alertdialog" aria-label="删除示例" ref={sheet.ref} hidden={sheet.hidden} onPointerDown={e => e.stopPropagation()}>
+      {sheet.shown && (
+        <Sheet role="alertdialog" aria-label="删除示例" ref={sheet.ref} hidden={sheet.hidden} onDismiss={close}>
           <h3>删除示例？</h3>
           <p>仅预览确认框，不会删除任何数据。</p>
           <div className="sbtns">
@@ -83,7 +82,7 @@ function Preview() {
             <Button danger onClick={close}>删除</Button>
           </div>
         </Sheet>
-      </>}
+      )}
     </main>
   );
 }

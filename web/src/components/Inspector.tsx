@@ -478,27 +478,24 @@ function Discard({ open, path, onClose }: { open: boolean; path: string; onClose
   if (!sheet.shown) return null;
   const title = path ? t.discardFileTitle(path.split("/").pop() ?? path) : t.discardAllTitle();
   return (
-    <>
-      <div className="scrim m-scrim" hidden={sheet.hidden} onPointerDown={onClose} />
-      <Sheet ref={sheet.ref} hidden={sheet.hidden} role="alertdialog" aria-label={title}>
-        <h3>{title}</h3>
-        <p>{t.discardBody()}</p>
-        <div className="sbtns">
-          <Button autoFocus onClick={onClose}>
-            {t.cancel()}
-          </Button>
-          <Button
-            danger
-            onClick={() => {
-              onClose();
-              act(Versta.discard(path));
-            }}
-          >
-            {t.discardIt()}
-          </Button>
-        </div>
-      </Sheet>
-    </>
+    <Sheet ref={sheet.ref} hidden={sheet.hidden} onDismiss={onClose} role="alertdialog" aria-label={title}>
+      <h3>{title}</h3>
+      <p>{t.discardBody()}</p>
+      <div className="sbtns">
+        <Button autoFocus onClick={onClose}>
+          {t.cancel()}
+        </Button>
+        <Button
+          danger
+          onClick={() => {
+            onClose();
+            act(Versta.discard(path));
+          }}
+        >
+          {t.discardIt()}
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 

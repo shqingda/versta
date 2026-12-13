@@ -37,17 +37,14 @@ export function TerminalTab() {
       </div>
       {pane.history ? <CommandHistory /> : pane.error ? <p className="fnote bad">{pane.error}</p> : !pane.ready ? <FormBones /> : <Screen key={pane.active} id={pane.active} finding={finding} setFinding={setFinding} />}
       {pane.confirm && (
-        <>
-          <div className="scrim" onClick={() => action("cancel")} />
-          <Sheet role="alertdialog" aria-label={t.terminateTitle()} onKeyDown={e => { if (e.key === "Escape") action("cancel"); }}>
-            <h3>{t.terminateTitle()}</h3>
-            <p>{t.terminateBodyAny()}</p>
-            <div className="sbtns">
-              <Button autoFocus onClick={() => action("cancel")}>{t.cancel()}</Button>
-              <Button danger onClick={() => action("confirm", pane.confirm)}>{t.terminate()}</Button>
-            </div>
-          </Sheet>
-        </>
+        <Sheet onDismiss={() => action("cancel")} role="alertdialog" aria-label={t.terminateTitle()}>
+          <h3>{t.terminateTitle()}</h3>
+          <p>{t.terminateBodyAny()}</p>
+          <div className="sbtns">
+            <Button autoFocus onClick={() => action("cancel")}>{t.cancel()}</Button>
+            <Button danger onClick={() => action("confirm", pane.confirm)}>{t.terminate()}</Button>
+          </div>
+        </Sheet>
       )}
     </div>
   );
