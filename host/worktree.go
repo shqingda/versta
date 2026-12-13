@@ -43,8 +43,7 @@ func (h *Host) worktreeMetaOf(ctx context.Context, sessionID string) (worktreeMe
 	return meta, true
 }
 
-// WorktreeRepo is the repository a session's worktree was made from; ok is
-// false for a session that has none.
+// WorktreeRepo 返回会话工作树所属的原仓库。没有工作树时 ok 为 false。
 func (h *Host) WorktreeRepo(ctx context.Context, sessionID string) (repo string, ok bool) {
 	meta, ok := h.worktreeMetaOf(ctx, sessionID)
 	return meta.Repo, ok
@@ -57,8 +56,8 @@ func (h *Host) hasStarted(ctx context.Context, sessionID string) bool {
 
 func (h *Host) isRunning(sessionID string) bool { return h.Running != nil && h.Running(sessionID) }
 
-// EnableWorktree moves a session into a git worktree of its own, with what
-// is not committed if it has started; it changes x.Cwd, for the caller to keep.
+// EnableWorktree 为会话创建独立工作树。已有回合的会话还要复制未提交的改动。
+// 先保存工作树信息，再更新 x.Cwd，由调用方持久化会话。
 func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 	if _, ok := h.worktreeMetaOf(ctx, x.ID); ok {
 		return nil
@@ -92,31 +91,32 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 		_ = os.Remove(wtBase)
 		return proto.Errorf("internal", "git worktree add: %s", out)
 	}
+
+	// 只回滚本次成功创建的工作树和分支。清理失败时仍将原始错误交给调用方。
+	rollback := func() {
+		_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
+		_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
+		_ = os.Remove(wtBase)
+	}
 	copyWorktreeIncludes(repoTop, wtPath)
 	if started {
 		if err := migrateWorkingTree(ctx, repoTop, wtPath); err != nil {
-			_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
-			_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
-			_ = os.Remove(wtBase)
+			rollback()
 			return err
 		}
 	}
 	meta := worktreeMeta{Repo: repoTop, Path: wtPath, Branch: branch}
 	b, _ := json.Marshal(meta)
 	if err := h.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
-		_, _ = gitExec(ctx, repoTop, "worktree", "remove", "--force", wtPath)
-		_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
-		_ = os.Remove(wtBase)
+		rollback()
 		return err
 	}
 	x.Cwd = wtPath
 	return nil
 }
 
-// DisableWorktree removes a session's worktree. With restoreCwd its work
-// goes back to the repository first, and x.Cwd with it. Without, work found
-// nowhere else stays: the folder with changes that are not committed, the
-// branch with commits that are on no other.
+// DisableWorktree 处理两种退出方式。主动切回本地时先把工作交还原仓库，
+// 删除会话时保留仍有独有改动的目录或分支。
 func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd bool) error {
 	meta, ok := h.worktreeMetaOf(ctx, x.ID)
 	if !ok {
@@ -157,18 +157,17 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 	return nil
 }
 
-// onlyInWorktree tells whether the worktree has changes that are not
-// committed, and commits that no other branch, remote or tag has. What git
-// cannot tell counts as work.
+// onlyInWorktree 分别判断目录和分支能否清理。dirty 表示要保留目录，
+// ahead 表示要保留分支。Git 无法确认改动已有其他引用时，按保留处理。
 func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) {
 	if _, err := os.Stat(meta.Path); err == nil {
 		out, err := gitExec(ctx, meta.Path, "status", "--porcelain", "--ignored", "-uall")
 		dirty = err != nil || out != "" || checkBranch(ctx, meta) != nil || mergeHead(ctx, meta.Path) != ""
-		// The session may have left its branch, or be on none.
+		// 用户可能已切换分支或分离 HEAD，所以还要检查当前提交。
 		if out, err := gitExec(ctx, meta.Path, "rev-list", "--count", "HEAD", "--not", "--exclude="+meta.Branch, "--branches", "--remotes", "--tags"); err != nil || out != "0" {
 			head, _ := gitExec(ctx, meta.Path, "rev-parse", "--abbrev-ref", "HEAD")
 			ahead = true
-			dirty = dirty || head != meta.Branch // commits only this folder leads to
+			dirty = dirty || head != meta.Branch // 删除目录可能丢失当前提交的唯一入口
 		}
 	}
 	if meta.Branch == "" {
@@ -181,8 +180,8 @@ func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) 
 	return dirty, ahead
 }
 
-// copyWorktreeIncludes copies files matched by .worktreeinclude in repoTop
-// into wtPath, following Codex / Claude Code convention.
+// copyWorktreeIncludes 沿用 Codex / Claude Code 的 .worktreeinclude 约定，
+// 从原仓库复制匹配的文件或目录。
 func copyWorktreeIncludes(repoTop, wtPath string) {
 	b, err := os.ReadFile(filepath.Join(repoTop, ".worktreeinclude"))
 	if err != nil {
@@ -211,7 +210,7 @@ func copyWorktreeIncludes(repoTop, wtPath string) {
 	}
 }
 
-// copyTree copies a file or folder, leaving out symbolic links.
+// copyTree 递归复制文件或目录，跳过符号链接。
 func copyTree(src, dst string) error {
 	info, err := os.Lstat(src)
 	if err != nil {
@@ -264,8 +263,8 @@ func copySingleFile(src, dst string, mode fs.FileMode) error {
 	return closeErr
 }
 
-// migrateWorkingTree copies uncommitted tracked diffs and untracked non-ignored
-// files from srcDir into dstDir so an active session can hand off cleanly.
+// migrateWorkingTree 用二进制补丁复制已跟踪的改动，再复制未被忽略的未跟踪文件。
+// 交接只复制内容，源目录保留原样。
 func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 	diffCmd := gitCommand(ctx, srcDir, "diff", "--binary", "HEAD")
 	diffOut, err := diffCmd.Output()
@@ -304,6 +303,7 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 	return nil
 }
 
+// handoffWorktreeToLocal 只允许快进合并。原仓库已有改动时，避免把两边的工作混在一起。
 func handoffWorktreeToLocal(ctx context.Context, meta worktreeMeta) error {
 	if err := checkBranch(ctx, meta); err != nil {
 		return err
