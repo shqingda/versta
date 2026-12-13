@@ -147,6 +147,15 @@ for name in site notes; do
 	fi
 done
 
+# 演示中的 Go 命令可能把缓存写到项目内。只在这些仓库本地忽略，兼容旧目录。
+for name in calc site notes; do
+	exclude="$root/$name/.git/info/exclude"
+	mkdir -p "$root/$name/.git/info"
+	if ! grep -qxF '/.gocache/' "$exclude" 2>/dev/null; then
+		printf '\n/.gocache/\n' >>"$exclude"
+	fi
+done
+
 echo "demo folder: $root"
 cd "$project"
 export VERSTA_DEMO="$root" VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"
