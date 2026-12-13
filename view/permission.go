@@ -42,7 +42,11 @@ func (s *Store) permissions() []PermissionRequest {
 		return out
 	}
 	for _, ap := range c.Approvals {
-		out = append(out, permission(ap, c.Current.ID, c.Current.Cwd, c.Answering[ap.ID]))
+		p := permission(ap, c.Current.ID, c.Current.Cwd, c.Answering[ap.ID])
+		if c.Current.Engine != "" {
+			p.Editable = false
+		}
+		out = append(out, p)
 	}
 	return out
 }

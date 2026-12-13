@@ -73,9 +73,18 @@ func (s *Store) appView() AppView {
 	if a.Error == "" {
 		a.Error = c.Err
 	}
-	s.accountFooter(&a)
+	if c.Current != nil && c.Current.Engine != "" {
+		a.LoginEntry = nil
+		a.Account = engineName(c.Current.Engine)
+	} else {
+		s.accountFooter(&a)
+	}
 	if c.Settings != nil {
 		set := c.Settings
+		if opts := engineOptions(set); len(opts) > 1 {
+			a.Engines = opts
+			a.DefaultEngine = set.DefaultEngine
+		}
 		setLanguage(set.Language)
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
 		a.SidebarWidth, a.InspectorWidth = set.SidebarWidth, set.InspectorWidth
@@ -105,6 +114,11 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	v.Subtitle = v.Project
 	if b := c.Workspace.Branch; b != "" {
 		v.Subtitle += " · " + b
+	}
+	if cur.Engine != "" {
+		v.External = engineName(cur.Engine)
+		v.Start = s.startView()
+		return v
 	}
 	s.pickers(v, cur)
 	v.Start = s.startView()

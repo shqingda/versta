@@ -19,7 +19,7 @@
 |---|---|---|
 | Electron 排队、草稿 | 队列可暂停恢复，草稿保留正文和图片，普通文件仅引用路径 | P0 |
 | Electron 同目录调度、备份 | 同目录 Agent 轮次排队。命令面板搜“备份”可导出 JSON、恢复本地历史和待发内容。备份是明文，含会话内容，不含远端上下文或项目文件 | P0 |
-| Electron 按会话选 Agent | 现在仅 Ogma，先核对各 CLI 协议 | P1 |
+| Electron 按会话选 Agent | 默认 Ogma，另支持 Codex app-server 和手动选取的 ACP v2 可执行文件。旧版 Pi、Grok、OpenCode 专用接口尚未移植 | P1 |
 | Electron 工作树管理 | 仅快进合并，缺少遗留工作树管理 | P3 |
 | Stratum 命令、菜单与快捷键 | 已有双语搜索和消息定位，文件搜索有扫描上限 | P4、P5 |
 | Stratum 外观和重复快捷键 | 保留操作能力，沿用 Apple 设计和现有按键 | 不移植旧外观 |

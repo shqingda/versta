@@ -161,6 +161,7 @@ func migrateFlags(db *sql.DB) error {
 	for _, col := range []struct{ name, def string }{
 		{"pinned", "INTEGER NOT NULL DEFAULT 0"}, {"archived", "INTEGER NOT NULL DEFAULT 0"}, {"mark", "TEXT NOT NULL DEFAULT ''"},
 		{"agent", "TEXT NOT NULL DEFAULT ''"},
+		{"engine", "TEXT NOT NULL DEFAULT ''"}, {"remote_id", "TEXT NOT NULL DEFAULT ''"},
 		{"ogma_session", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if !has[col.name] {
@@ -174,16 +175,17 @@ func migrateFlags(db *sql.DB) error {
 
 // Session is a conversation in a workspace.
 type Session struct {
-	ID       string    `json:"id"`
-	Title    string    `json:"title"`
-	Cwd      string    `json:"cwd"`
-	Account  string    `json:"account"`
-	Model    string    `json:"model"`
-	Effort   string    `json:"effort,omitempty"`
-	Mode     string    `json:"mode"`
-	ParentID string    `json:"parentId,omitempty"`
-	Created  time.Time `json:"created"`
-	Updated  time.Time `json:"updated"`
+	Engine, RemoteID string
+	ID               string    `json:"id"`
+	Title            string    `json:"title"`
+	Cwd              string    `json:"cwd"`
+	Account          string    `json:"account"`
+	Model            string    `json:"model"`
+	Effort           string    `json:"effort,omitempty"`
+	Mode             string    `json:"mode"`
+	ParentID         string    `json:"parentId,omitempty"`
+	Created          time.Time `json:"created"`
+	Updated          time.Time `json:"updated"`
 	// Pinned, Archived and Mark are the user's, as the sidebar keeps
 	// them: Mark is "unread" or "fail" for a turn that ended unseen.
 	Pinned   bool   `json:"pinned,omitempty"`
@@ -195,12 +197,12 @@ type Session struct {
 	OgmaSession string `json:"ogmaSession,omitempty"`
 }
 
-const sessionCols = `id, title, cwd, account, model, effort, mode, parent_id, created_at, updated_at, pinned, archived, mark, agent, ogma_session`
+const sessionCols = `id, title, cwd, account, model, effort, mode, parent_id, created_at, updated_at, pinned, archived, mark, agent, ogma_session, engine, remote_id`
 
 func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 	var x Session
 	var c, u int64
-	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession)
+	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession, &x.Engine, &x.RemoteID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
@@ -214,8 +216,13 @@ func (s *Store) CreateSession(ctx context.Context, x Session) error {
 	if x.Created.IsZero() {
 		x.Created = now
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (`+sessionCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		x.ID, x.Title, x.Cwd, x.Account, x.Model, x.Effort, x.Mode, x.ParentID, x.Created.UnixMilli(), now.UnixMilli(), x.Pinned, x.Archived, x.Mark, x.Agent, x.OgmaSession)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (`+sessionCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		x.ID, x.Title, x.Cwd, x.Account, x.Model, x.Effort, x.Mode, x.ParentID, x.Created.UnixMilli(), now.UnixMilli(), x.Pinned, x.Archived, x.Mark, x.Agent, x.OgmaSession, x.Engine, x.RemoteID)
+	return err
+}
+
+func (s *Store) SetRemoteID(ctx context.Context, id, remote string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sessions SET remote_id=? WHERE id=?", remote, id)
 	return err
 }
 

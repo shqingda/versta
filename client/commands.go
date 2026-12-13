@@ -326,6 +326,13 @@ func (c *Client) NewSession() ([]proto.Command, error) {
 	return []proto.Command{c.create()}, nil
 }
 
+func (c *Client) NewWithEngine(engine string) ([]proto.Command, error) {
+	if c.Phase != Ready {
+		return nil, ErrNotReady
+	}
+	return []proto.Command{c.createWith(engine)}, nil
+}
+
 // NewSessionIn makes dir the workspace, creates a session there and
 // shows it.
 func (c *Client) NewSessionIn(dir string) ([]proto.Command, error) {

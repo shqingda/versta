@@ -231,6 +231,9 @@ func (s *Server) openLock(id string) *sync.Mutex {
 
 // ensureLive opens x in Ogma if it is not yet.
 func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentProcess, *liveSession, error) {
+	if x.Engine != "" {
+		return nil, nil, proto.Errorf("unsupported", "this action requires Ogma")
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -274,6 +277,23 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 	cwd, err := filepath.Abs(p.Cwd)
 	if err != nil {
 		return proto.Session{}, proto.Errorf("bad_request", "cwd: %v", err)
+	}
+	if p.Engine == "default" {
+		set, err := s.host.Settings(ctx)
+		if err != nil {
+			return proto.Session{}, err
+		}
+		p.Engine = set.DefaultEngine
+	}
+	if p.Engine != "" {
+		if _, err := s.externalPath(ctx, p.Engine); err != nil {
+			return proto.Session{}, err
+		}
+		x := store.Session{ID: host.NewID(), Cwd: cwd, Title: p.Title, Engine: p.Engine, Mode: "ask"}
+		if err := s.opts.Store.CreateSession(ctx, x); err != nil {
+			return proto.Session{}, err
+		}
+		return s.host.SessionProto(ctx, x), nil
 	}
 	if set, err := s.host.Settings(ctx); err == nil {
 		if p.Account == "" {
@@ -346,6 +366,9 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 	if err != nil {
 		return proto.Session{}, err
 	}
+	if x.Engine != "" && (p.Account != nil || p.Mode != nil || p.Model != nil || p.Agent != nil || p.Worktree != nil || p.Effort != nil) {
+		return proto.Session{}, proto.Errorf("unsupported", "managed by external agent")
+	}
 	if p.Mode != nil && !host.ValidMode(*p.Mode) {
 		return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", *p.Mode)
 	}
@@ -365,7 +388,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 	if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
 		return proto.Session{}, err
 	}
-	if ls := s.live(x.ID); ls != nil {
+	if ls := s.live(x.ID); ls != nil && x.Engine == "" {
 		if ag, err := s.ensureAgent(ctx); err == nil {
 			if p.Title != nil {
 				_, _ = ag.SetSessionTitle(ctx, &acp.SetSessionTitleRequest{SessionID: ls.ogmaID, Title: *p.Title})

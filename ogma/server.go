@@ -96,6 +96,7 @@ type childLink struct {
 }
 
 type liveSession struct {
+	engine   string
 	verstaID string
 	ogmaID   acp.SessionID
 	cwd      string
@@ -116,6 +117,7 @@ type liveSession struct {
 }
 
 type pendingApproval struct {
+	external   chan bool
 	sessionID  string
 	approval   proto.Approval
 	permOpts   []acp.PermissionOption
@@ -180,6 +182,13 @@ func (s *Server) Close() error {
 	s.agentPID = 0
 	s.agentMu.Unlock()
 
+	s.mu.Lock()
+	for _, ls := range s.byVersta {
+		if ls.engine != "" && ls.stop != nil {
+			ls.stop()
+		}
+	}
+	s.mu.Unlock()
 	s.cancelAllApprovals(false)
 	if ag != nil {
 		return ag.Close()
@@ -541,7 +550,7 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	crashCount := len(kept)
 	s.agentMu.Unlock()
 
-	s.cancelAllApprovals(true)
+	s.dropApprovals(func(p *pendingApproval) bool { return p.external == nil }, "Ogma process exited")
 
 	s.mu.Lock()
 	type left struct {
@@ -551,14 +560,16 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	}
 	var sessions []left
 	for _, ls := range s.byVersta {
+		if ls.engine != "" {
+			continue
+		}
+		delete(s.byVersta, ls.verstaID)
 		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), ls.running && !ls.held})
 		ls.queue, ls.running = nil, false
 	}
-	s.byVersta = map[string]*liveSession{}
 	s.byOgma = map[acp.SessionID]*liveSession{}
 	s.childParent = map[acp.SessionID]childLink{}
 	s.mu.Unlock()
-
 	ctx := context.Background()
 	for _, ls := range sessions {
 		if len(ls.returned) > 0 {
@@ -775,7 +786,7 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 		stop()
 		return nil
 	}
-	if ls == nil {
+	if ls == nil || ls.engine != "" {
 		return nil
 	}
 	ag, err := s.ensureAgent(ctx)
@@ -807,7 +818,9 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 		}
 	}
 	_ = s.host.Record(ctx, p.sessionID, proto.EventApprovalResolved, ans)
-	if p.permCh != nil {
+	if p.external != nil {
+		p.external <- ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command)
+	} else if p.permCh != nil {
 		p.permCh <- buildPermissionResponse(p.permOpts, ans)
 	} else if p.elicitCh != nil {
 		p.elicitCh <- buildElicitationResponse(p.elicitKeys, ans)
@@ -842,7 +855,9 @@ func (s *Server) dropApprovals(match func(*pendingApproval) bool, why string) {
 			})
 		}
 		// Each channel has room for its one answer.
-		if p.permCh != nil {
+		if p.external != nil {
+			p.external <- false
+		} else if p.permCh != nil {
 			p.permCh <- acp.CancelledOutcome()
 		} else if p.elicitCh != nil {
 			p.elicitCh <- &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}

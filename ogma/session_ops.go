@@ -84,7 +84,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	if p.Compact {
 		return proto.PromptResult{}, s.compactSession(ctx, x)
 	}
-	ag, ls, err := s.ensureLive(ctx, x)
+	ag, ls, err := s.promptSession(ctx, x)
 	if err != nil {
 		return proto.PromptResult{}, err
 	}
@@ -96,7 +96,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		item := queuedPrompt{
 			PendingPrompt: store.PendingPrompt{ID: qid, Text: p.Text, Images: p.Images, CommandID: cmdID},
 			order:         s.queueOrder,
-			steer:         ls.running && !ls.held && p.Steer && len(p.Images) == 0,
+			steer:         ls.engine == "" && ls.running && !ls.held && p.Steer && len(p.Images) == 0,
 		}
 		if err := s.opts.Store.Enqueue(ctx, x.ID, item.PendingPrompt); err != nil {
 			s.mu.Unlock()
@@ -180,6 +180,9 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	}
 	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
 
+	if ls.engine != "" {
+		return s.beginExternal(ctx, ls, promptText, images)
+	}
 	err := s.settle(ctx, ag, ls)
 	req := &acp.PromptRequest{
 		SessionID: ls.ogmaID,
@@ -335,7 +338,7 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 	if err != nil {
 		return err
 	}
-	ag, ls, err := s.ensureLive(ctx, x)
+	ag, ls, err := s.promptSession(ctx, x)
 	if err != nil {
 		return err
 	}
@@ -359,7 +362,7 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 		s.startQueuedLocked(ls, target, snap)
 		return nil
 	}
-	if len(target.Images) > 0 {
+	if ls.engine != "" || len(target.Images) > 0 {
 		s.mu.Unlock()
 		return proto.Errorf("bad_request", "a prompt with images waits for the next turn")
 	}
@@ -444,7 +447,11 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 	s.emitQueue(verstaID, snap, nil)
 	go func() {
 		ctx := context.Background()
-		ag, err := s.ensureAgent(ctx)
+		var ag *acp.AgentProcess
+		var err error
+		if ls.engine == "" {
+			ag, err = s.ensureAgent(ctx)
+		}
 		if err == nil {
 			err = s.dispatchPrompt(ctx, ag, ls, verstaID, next.Text, next.Images, next.CommandID)
 		}
@@ -663,6 +670,9 @@ func (s *Server) contextUsage(ctx context.Context, id string) (proto.ContextUsag
 	x, err := s.host.Session(ctx, id)
 	if err != nil {
 		return proto.ContextUsage{}, err
+	}
+	if x.Engine != "" {
+		return proto.ContextUsage{}, nil
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {

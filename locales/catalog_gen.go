@@ -214,6 +214,126 @@ func (msgs Messages) CopyReply() string {
 	return Catalog.Format(msgs.locale, "copyReply", nil)
 }
 
+// EngineRefresh says "刷新"
+// in the language the app shows.
+func EngineRefresh() string {
+	return i18n.Say(func(l string) string { return In(l).EngineRefresh() })
+}
+
+// EngineRefresh says "刷新"
+// in the language of msgs.
+func (msgs Messages) EngineRefresh() string {
+	return Catalog.Format(msgs.locale, "engineRefresh", nil)
+}
+
+// EngineSettings says "接入方式"
+// in the language the app shows.
+func EngineSettings() string {
+	return i18n.Say(func(l string) string { return In(l).EngineSettings() })
+}
+
+// EngineSettings says "接入方式"
+// in the language of msgs.
+func (msgs Messages) EngineSettings() string {
+	return Catalog.Format(msgs.locale, "engineSettings", nil)
+}
+
+// EngineDefault says "默认 Agent"
+// in the language the app shows.
+func EngineDefault() string {
+	return i18n.Say(func(l string) string { return In(l).EngineDefault() })
+}
+
+// EngineDefault says "默认 Agent"
+// in the language of msgs.
+func (msgs Messages) EngineDefault() string {
+	return Catalog.Format(msgs.locale, "engineDefault", nil)
+}
+
+// EngineExternal says "外部 Agent"
+// in the language the app shows.
+func EngineExternal() string {
+	return i18n.Say(func(l string) string { return In(l).EngineExternal() })
+}
+
+// EngineExternal says "外部 Agent"
+// in the language of msgs.
+func (msgs Messages) EngineExternal() string {
+	return Catalog.Format(msgs.locale, "engineExternal", nil)
+}
+
+// EngineMissing says "未找到可执行文件"
+// in the language the app shows.
+func EngineMissing() string {
+	return i18n.Say(func(l string) string { return In(l).EngineMissing() })
+}
+
+// EngineMissing says "未找到可执行文件"
+// in the language of msgs.
+func (msgs Messages) EngineMissing() string {
+	return Catalog.Format(msgs.locale, "engineMissing", nil)
+}
+
+// EngineChoose says "选择文件…"
+// in the language the app shows.
+func EngineChoose() string {
+	return i18n.Say(func(l string) string { return In(l).EngineChoose() })
+}
+
+// EngineChoose says "选择文件…"
+// in the language of msgs.
+func (msgs Messages) EngineChoose() string {
+	return Catalog.Format(msgs.locale, "engineChoose", nil)
+}
+
+// EngineAdd says "添加 ACP v2 Agent…"
+// in the language the app shows.
+func EngineAdd() string {
+	return i18n.Say(func(l string) string { return In(l).EngineAdd() })
+}
+
+// EngineAdd says "添加 ACP v2 Agent…"
+// in the language of msgs.
+func (msgs Messages) EngineAdd() string {
+	return Catalog.Format(msgs.locale, "engineAdd", nil)
+}
+
+// EngineRegistry says "浏览 ACP 目录"
+// in the language the app shows.
+func EngineRegistry() string {
+	return i18n.Say(func(l string) string { return In(l).EngineRegistry() })
+}
+
+// EngineRegistry says "浏览 ACP 目录"
+// in the language of msgs.
+func (msgs Messages) EngineRegistry() string {
+	return Catalog.Format(msgs.locale, "engineRegistry", nil)
+}
+
+// EngineNote says "仅影响新会话。外部 Agent 使用自己的登录和权限。"
+// in the language the app shows.
+func EngineNote() string {
+	return i18n.Say(func(l string) string { return In(l).EngineNote() })
+}
+
+// EngineNote says "仅影响新会话。外部 Agent 使用自己的登录和权限。"
+// in the language of msgs.
+func (msgs Messages) EngineNote() string {
+	return Catalog.Format(msgs.locale, "engineNote", nil)
+}
+
+// EngineHint says "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。"
+// in the language the app shows.
+func EngineHint() string {
+	return i18n.Say(func(l string) string { return In(l).EngineHint() })
+}
+
+// EngineHint says "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。"
+// in the language of msgs.
+func (msgs Messages) EngineHint() string {
+	return Catalog.Format(msgs.locale, "engineHint", nil)
+}
+
 // BackupSession says "备份当前会话…"
 // in the language the app shows.
 func BackupSession() string {

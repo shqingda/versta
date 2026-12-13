@@ -131,8 +131,8 @@ func extraCommands() []paletteCommand {
 	add("compact", "sparkles", "压缩上下文 summarize", locales.Messages.CompactNow, func(s *Store) bool { return idle(s) && withEntries(proto.CanCompact)(s) })
 	add("btw", "message", "btw 旁问", locales.Messages.SideAsk, func(s *Store) bool { return hasSession(s) && s.c.Can(proto.CanSideAsk) && len(s.c.Approvals) == 0 })
 	add("next", "next", "waiting 等待", locales.Messages.NextWaiting, func(s *Store) bool { return s.nextWaiting() != "" })
-	add("effort", "cpu", "reasoning 推理强度", locales.Messages.SwitchEffort, hasSession)
-	add("plan", "panel", "plan 计划", locales.Messages.PlanMode, func(s *Store) bool { return idle(s) && s.c.Current.Agent != proto.AgentPlan })
+	add("effort", "cpu", "reasoning 推理强度", locales.Messages.SwitchEffort, ogmaSession)
+	add("plan", "panel", "plan 计划", locales.Messages.PlanMode, func(s *Store) bool { return ogmaSession(s) && idle(s) && s.c.Current.Agent != proto.AgentPlan })
 	add("build", "panel", "build plan 计划", locales.Messages.PlanModeOff, func(s *Store) bool { return idle(s) && s.c.Current.Agent == proto.AgentPlan })
 	add("commit", "fork", "git commit 提交改动", locales.Messages.Commit, canCommit)
 	add("pr", "fork", "pull request 创建 PR", locales.Messages.CreatePR, canCommit)
@@ -149,7 +149,7 @@ func extraCommands() []paletteCommand {
 		id   string
 		name label
 	}{
-		{"accounts", locales.Messages.AccountsAndModels}, {"general", locales.Messages.General}, {"look", locales.Messages.Appearance}, {"terminal", locales.Messages.Terminal}, {"keys", locales.Messages.ShortcutsPane}, {"perms", locales.Messages.PermissionsPane}, {"browser", locales.Messages.SettingsBrowser}, {"ext", locales.Messages.Extensions},
+		{"accounts", locales.Messages.AccountsAndModels}, {"engines", locales.Messages.EngineSettings}, {"general", locales.Messages.General}, {"look", locales.Messages.Appearance}, {"terminal", locales.Messages.Terminal}, {"keys", locales.Messages.ShortcutsPane}, {"perms", locales.Messages.PermissionsPane}, {"browser", locales.Messages.SettingsBrowser}, {"ext", locales.Messages.Extensions},
 	} {
 		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id, func(m locales.Messages) string { return m.Settings() + " · " + pane.name(m) }, nil)
 	}

@@ -47,7 +47,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const waiting = rows.filter((r) => r.group === "waiting");
   const running = rows.filter((r) => r.group === "running");
   const recent = rows.filter((r) => r.group === "recent");
-  const [menu, setMenu] = useState<{x: number; y: number; cwd: string; row?: SessionRow}>();
+  const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
   const [editing, edit] = useState("");
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
@@ -91,7 +91,13 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           </ToolButton>
         </ToolGroup>
       </div>
-      <button className="row" onClick={() => act(Versta.newSession(""))}>
+      <button className="row" aria-haspopup={app?.engines ? "menu" : undefined} onClick={e => {
+        if (!app?.engines) return act(Versta.newSession(""));
+        const rect = e.currentTarget.getBoundingClientRect();
+        const root = e.currentTarget.closest(".win") as HTMLElement;
+        const scale = root.offsetWidth / root.getBoundingClientRect().width;
+        setMenu({ x: rect.left * scale, y: rect.bottom * scale, cwd: "", engines: true });
+      }}>
         <SquarePen />
         {t.newSession()}
         <span className="k">⌘N</span>
@@ -146,7 +152,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         el.style.left = Math.max(0, Math.min(menu.x, parent.clientWidth - el.offsetWidth)) + "px";
         el.style.top = Math.max(0, Math.min(menu.y, parent.clientHeight - el.offsetHeight)) + "px";
       }} onPointerDown={e => e.stopPropagation()} onClick={() => setMenu(undefined)}>
-      {row ? <>
+      {menu.engines ? app?.engines?.map(a => (
+        <MenuItem key={a.id} onClick={() => act(Versta.newWithEngine(a.id))}>
+          {a.name}{app.defaultEngine === a.id && <span className="k">⌘N</span>}
+        </MenuItem>
+      )) : row ? <>
         <MenuItem onClick={() => edit(row.id)}>{t.rename()}</MenuItem>
         <MenuItem onClick={() => act(Versta.pin(row.id, !row.pinned))}>{row.pinned ? t.unpin() : t.pin()}</MenuItem>
         <MenuItem onClick={() => act(Versta.markUnread(row.id, !(row.unread || row.failed)))}>{row.unread || row.failed ? t.markRead() : t.markUnread()}</MenuItem>

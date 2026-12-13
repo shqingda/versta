@@ -64,6 +64,46 @@ export interface Messages {
    */
   copyReply(): string;
   /**
+   * `刷新`
+   */
+  engineRefresh(): string;
+  /**
+   * `接入方式`
+   */
+  engineSettings(): string;
+  /**
+   * `默认 Agent`
+   */
+  engineDefault(): string;
+  /**
+   * `外部 Agent`
+   */
+  engineExternal(): string;
+  /**
+   * `未找到可执行文件`
+   */
+  engineMissing(): string;
+  /**
+   * `选择文件…`
+   */
+  engineChoose(): string;
+  /**
+   * `添加 ACP v2 Agent…`
+   */
+  engineAdd(): string;
+  /**
+   * `浏览 ACP 目录`
+   */
+  engineRegistry(): string;
+  /**
+   * `仅影响新会话。外部 Agent 使用自己的登录和权限。`
+   */
+  engineNote(): string;
+  /**
+   * `选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。`
+   */
+  engineHint(): string;
+  /**
    * `备份当前会话…`
    */
   backupSession(): string;
@@ -3940,6 +3980,16 @@ const catalog = createCatalog<Messages>({
     "findNext": [],
     "closeFind": [],
     "copyReply": [],
+    "engineRefresh": [],
+    "engineSettings": [],
+    "engineDefault": [],
+    "engineExternal": [],
+    "engineMissing": [],
+    "engineChoose": [],
+    "engineAdd": [],
+    "engineRegistry": [],
+    "engineNote": [],
+    "engineHint": [],
     "backupSession": [],
     "restoreSession": [],
     "copyMarkdown": [],
@@ -4921,6 +4971,16 @@ const catalog = createCatalog<Messages>({
       "findNext": "下一个",
       "closeFind": "关闭查找",
       "copyReply": "复制",
+      "engineRefresh": "刷新",
+      "engineSettings": "接入方式",
+      "engineDefault": "默认 Agent",
+      "engineExternal": "外部 Agent",
+      "engineMissing": "未找到可执行文件",
+      "engineChoose": "选择文件…",
+      "engineAdd": "添加 ACP v2 Agent…",
+      "engineRegistry": "浏览 ACP 目录",
+      "engineNote": "仅影响新会话。外部 Agent 使用自己的登录和权限。",
+      "engineHint": "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。",
       "backupSession": "备份当前会话…",
       "restoreSession": "从备份恢复到新会话…",
       "copyMarkdown": "复制为 Markdown",
@@ -5901,6 +5961,16 @@ const catalog = createCatalog<Messages>({
       "findNext": "Next",
       "closeFind": "Close find",
       "copyReply": "Copy",
+      "engineRefresh": "Refresh",
+      "engineSettings": "Agents",
+      "engineDefault": "Default agent",
+      "engineExternal": "External agents",
+      "engineMissing": "Executable not found",
+      "engineChoose": "Choose file…",
+      "engineAdd": "Add ACP v2 agent…",
+      "engineRegistry": "Browse ACP registry",
+      "engineNote": "Applies to new sessions. External agents use their own login and permissions.",
+      "engineHint": "Select a local executable that supports ACP v2 over stdio.",
       "backupSession": "Back Up Current Session…",
       "restoreSession": "Restore Backup as New Session…",
       "copyMarkdown": "Copy as Markdown",

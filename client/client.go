@@ -253,7 +253,9 @@ func newClient(cwd, launch string) *Client {
 
 // Can reports whether the kernel can do x. Until one connected, it is
 // taken to.
-func (c *Client) Can(x proto.Capability) bool { return !slices.Contains(c.Missing, x) }
+func (c *Client) Can(x proto.Capability) bool {
+	return (c.Current == nil || c.Current.Engine == "") && !slices.Contains(c.Missing, x)
+}
 
 // CanAct reports whether commands that change things may be sent now.
 func (c *Client) CanAct() bool { return c.Phase == Ready && c.Current != nil }
@@ -443,10 +445,28 @@ func (c *Client) response(f proto.Frame) []proto.Command {
 }
 
 func (c *Client) create() proto.Command {
+	if c.Settings == nil {
+		return c.createWith("default")
+	}
+	return c.createWith(c.Settings.DefaultEngine)
+}
+
+func (c *Client) createWith(engine string) proto.Command {
+	previous := sessionID(c.Current)
 	c.Phase = Syncing
 	c.ClearSide()
 	c.resetTranscript()
 	p := &pending{mutation: true}
+	if engine != "" {
+		p.failed = func(e *proto.Error) []proto.Command {
+			c.Phase = Ready
+			c.notice("fail", "%s", e.Message)
+			if previous != "" {
+				return []proto.Command{c.bind(previous)}
+			}
+			return nil
+		}
+	}
 	p.done = func(r json.RawMessage) []proto.Command {
 		var s proto.Session
 		if err := json.Unmarshal(r, &s); err != nil || s.ID == "" {
@@ -456,7 +476,7 @@ func (c *Client) create() proto.Command {
 		c.upsertSession(s)
 		return []proto.Command{c.bind(s.ID)}
 	}
-	return c.send(proto.MethodSessionCreate, proto.SessionCreate{Cwd: c.Cwd}, p)
+	return c.send(proto.MethodSessionCreate, proto.SessionCreate{Cwd: c.Cwd, Engine: engine}, p)
 }
 
 // bind shows a session: it reads the session, then its whole log.

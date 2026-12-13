@@ -131,6 +131,7 @@ type Hello struct {
 
 // Session is a conversation in a workspace.
 type Session struct {
+	Engine  string `json:"engine,omitempty"`
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Cwd     string `json:"cwd"`
@@ -167,6 +168,7 @@ type SessionFlag struct {
 
 // SessionCreate makes a session. Empty fields take defaults.
 type SessionCreate struct {
+	Engine   string `json:"engine,omitempty"`
 	Cwd      string `json:"cwd"`
 	Title    string `json:"title,omitempty"`
 	Account  string `json:"account,omitempty"`
@@ -769,11 +771,13 @@ type TerminalStyle struct {
 // Settings are what a new session starts with; empty fields take the
 // kernel's defaults.
 type Settings struct {
-	Terminal TerminalStyle `json:"terminal,omitzero"`
-	Account  string        `json:"account,omitempty"`
-	Model    string        `json:"model,omitempty"`
-	Effort   string        `json:"effort,omitempty"`
-	Mode     string        `json:"mode,omitempty"`
+	DefaultEngine string          `json:"defaultEngine,omitempty"`
+	External      []ExternalAgent `json:"external,omitempty"`
+	Terminal      TerminalStyle   `json:"terminal,omitzero"`
+	Account       string          `json:"account,omitempty"`
+	Model         string          `json:"model,omitempty"`
+	Effort        string          `json:"effort,omitempty"`
+	Mode          string          `json:"mode,omitempty"`
 	// Sub runs sub-agents, Light writes titles and summaries; nil means
 	// the session's own model (and, for titles, its first words).
 	Sub   *ModelRef `json:"sub,omitempty"`
@@ -1215,4 +1219,10 @@ type BackupFile struct {
 	Path      string `json:"path"`
 	SessionID string `json:"sessionId,omitempty"`
 	Cwd       string `json:"cwd,omitempty"`
+}
+
+type ExternalAgent struct {
+	ID      string `json:"id"`
+	Path    string `json:"path,omitempty"`
+	Enabled bool   `json:"enabled"`
 }

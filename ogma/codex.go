@@ -1,0 +1,171 @@
+package ogma
+
+import (
+	"bufio"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"os/exec"
+
+	"github.com/shqingda/versta/proto"
+)
+
+// A single stdio conversation per turn. Codex owns the native thread.
+func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Image) error {
+	cmd := exec.CommandContext(ctx, t.path, "app-server")
+	cmd.Dir = t.x.Cwd
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	defer func() { in.Close(); cmd.Process.Kill(); cmd.Wait() }()
+	enc := json.NewEncoder(in)
+	type obj = map[string]any
+	send := func(id int, method string, p obj) error {
+		m := obj{"method": method, "params": p}
+		if id != 0 {
+			m["id"] = id
+		}
+		return enc.Encode(m)
+	}
+	if err = send(1, "initialize", obj{"clientInfo": obj{"name": "versta", "version": "1"}}); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(out)
+	sc.Buffer(nil, proto.MaxLine)
+	var thread string
+	var emitted bool
+	for sc.Scan() {
+		var m struct {
+			ID     json.RawMessage
+			Method string
+			Result struct{ Thread struct{ ID string } }
+			Error  *struct{ Message string }
+			Params json.RawMessage
+		}
+		if err = json.Unmarshal(sc.Bytes(), &m); err != nil {
+			return err
+		}
+		if m.Error != nil {
+			return errors.New(m.Error.Message)
+		}
+		if m.Method == "" {
+			switch string(m.ID) {
+			case "1":
+				if err = send(0, "initialized", obj{}); err != nil {
+					return err
+				}
+				p := obj{"cwd": t.x.Cwd, "approvalPolicy": "on-request"}
+				method := "thread/start"
+				if t.x.RemoteID != "" {
+					method = "thread/resume"
+					p["threadId"] = t.x.RemoteID
+				}
+				err = send(2, method, p)
+			case "2":
+				thread = m.Result.Thread.ID
+				if thread == "" || t.x.RemoteID != "" && thread != t.x.RemoteID {
+					return errors.New("Codex: unexpected thread")
+				}
+				if err = t.s.opts.Store.SetRemoteID(ctx, t.x.ID, thread); err != nil {
+					return err
+				}
+				input := []obj{}
+				if text != "" {
+					input = append(input, obj{"type": "text", "text": text, "text_elements": []string{}})
+				}
+				for _, img := range images {
+					input = append(input, obj{"type": "image", "url": "data:" + img.MediaType + ";base64," + base64.StdEncoding.EncodeToString(img.Data)})
+				}
+				err = send(3, "turn/start", obj{"threadId": thread, "input": input})
+			case "3":
+				t.accepted <- nil
+				t.accepted = nil
+			}
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/completed" && m.Method != "turn/completed" {
+			continue
+		}
+		var p struct {
+			ThreadID, Delta, Reason, Command, GrantRoot string
+			Item                                        struct{ Type, Text string }
+			Turn                                        struct {
+				Status string
+				Error  *struct{ Message string }
+			}
+		}
+		if err = json.Unmarshal(m.Params, &p); err != nil {
+			return err
+		}
+		if m.ID != nil {
+			response := obj{"id": m.ID}
+			switch m.Method {
+			case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
+				a := proto.Approval{Tool: "Codex", Kind: "exec", Command: p.Command, Reason: p.Reason, Args: m.Params}
+				if m.Method == "item/fileChange/requestApproval" {
+					a.Kind = "write"
+					if p.GrantRoot != "" {
+						a.Paths = []string{p.GrantRoot}
+					}
+				}
+				decision := "decline"
+				if p.ThreadID == thread && t.approve(ctx, a) {
+					decision = "accept"
+				}
+				response["result"] = obj{"decision": decision}
+			default:
+				response["error"] = obj{"code": -32601, "message": "Unsupported request"}
+			}
+			if err = enc.Encode(response); err != nil {
+				return err
+			}
+			continue
+		}
+		if thread == "" || p.ThreadID != thread {
+			continue
+		}
+		switch m.Method {
+		case "item/agentMessage/delta":
+			t.delta(p.Delta)
+			emitted = true
+		case "item/completed":
+			if p.Item.Type == "agentMessage" {
+				if !emitted {
+					t.delta(p.Item.Text)
+				}
+				emitted = false
+			}
+		case "turn/completed":
+			if p.Turn.Error != nil {
+				return errors.New(p.Turn.Error.Message)
+			}
+			if p.Turn.Status != "completed" {
+				return errors.New("Codex: " + p.Turn.Status)
+			}
+			if t.accepted != nil {
+				t.accepted <- nil
+				t.accepted = nil
+			}
+			return nil
+		}
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if sc.Err() != nil {
+		return sc.Err()
+	}
+	return errors.New("Codex app-server disconnected")
+}

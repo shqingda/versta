@@ -7,7 +7,7 @@
 | P0 | 排三条，重启后删除一条、发送一条，剩下一条保持暂停 | TestQueueAfterRestart 模拟内核通过，未测真实进程强杀 |
 | P0 | 重启后草稿保留图片名称与内容，发送后清除 | TestDraftImageAfterRestart 模拟模型，普通文件仍是路径引用 |
 | P0 | 两个会话写同一目录，后者显示等待原因。备份恢复到新会话，原数据不变 | TestQueueAcrossSessions 和 TestRestoreSessionBackup 离线通过，未测原生文件对话框 |
-| P1 | 分别打开 Ogma 和外部 CLI，切换默认值后重启，分别继续原会话 | 待验 |
+| P1 | 模拟 Codex 审批、重启后更换默认值、原线程续聊、停止、停用。通用 ACP v2 连续两轮 | TestExternalSession、TestExternalACP 离线通过。未用真实账号、真实 Codex 或第三方 ACP 服务验收 |
 | P2 | 批准计划，中途暂停再继续，能区分测试失败与未运行 | 待验 |
 | P3 | 两个独立工作树改同一行，合并冲突后取消，两边内容仍在。终端重开不重放命令 | 待验 |
 | P4 | 保留用户暂存，选择部分改动提交，检查 PR 与测试结果对应同一提交 | 待验 |

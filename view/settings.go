@@ -12,6 +12,9 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
+	Engines       []EngineRow         `json:"engines,omitempty"`
+	DefaultEngine string              `json:"defaultEngine"`
+	EngineOptions []Option            `json:"engineOptions"`
 	Terminal      proto.TerminalStyle `json:"terminal"`
 	TerminalFonts []Option            `json:"terminalFonts"`
 	Pane          string              `json:"pane,omitempty"`
@@ -155,6 +158,7 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
+	DefaultEngine      *string              `json:"defaultEngine,omitempty"`
 	Terminal           *proto.TerminalStyle `json:"terminal,omitempty"`
 	Account            *string              `json:"account,omitempty"`
 	Model              *string              `json:"model,omitempty"`
@@ -217,7 +221,10 @@ func (s *Store) settingsView() *SettingsView {
 	if s.version != "" {
 		updateNote = locales.UpToDate()
 	}
-	v := &SettingsView{Terminal: terminalStyle(&set), TerminalFonts: terminalFonts, Pane: s.prefs.pane, Navigation: s.prefs.navigation,
+	if s.engineRows == nil {
+		s.scanEngines()
+	}
+	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalFonts: terminalFonts, Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
@@ -395,6 +402,7 @@ func (s *Store) followSettings() []proto.Command {
 
 // showSettings reads what the settings window shows.
 func (s *Store) showSettings(open bool) ([]proto.Command, error) {
+	s.engineRows = nil
 	s.prefs = prefs{open: open}
 	if !open {
 		return nil, nil
@@ -463,6 +471,7 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	quiet("badge", p.Badge)
 	flag(&set.PreventSleep, p.PreventSleep)
 	str(&set.Theme, p.Theme)
+	str(&set.DefaultEngine, p.DefaultEngine)
 	if p.Terminal != nil {
 		set.Terminal = *p.Terminal
 		set.Terminal = terminalStyle(&set)

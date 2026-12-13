@@ -55,10 +55,12 @@ type LoginEntry struct {
 
 // AppView is the state of the app as a whole.
 type AppView struct {
-	LoginEntry *LoginEntry `json:"loginEntry,omitempty"`
-	Control    string      `json:"control,omitempty"`
-	ControlRev int         `json:"controlRev,omitempty"`
-	Connection Connection  `json:"connection"`
+	Engines       []Option    `json:"engines,omitempty"`
+	DefaultEngine string      `json:"defaultEngine,omitempty"`
+	LoginEntry    *LoginEntry `json:"loginEntry,omitempty"`
+	Control       string      `json:"control,omitempty"`
+	ControlRev    int         `json:"controlRev,omitempty"`
+	Connection    Connection  `json:"connection"`
 	// Cwd is the folder new sessions start in.
 	Cwd string `json:"cwd"`
 	// Project is the name of Cwd.
@@ -158,6 +160,7 @@ func (r ProjectRow) key() string { return r.Cwd }
 
 // CurrentView is the session the window shows.
 type CurrentView struct {
+	External    string       `json:"external,omitempty"`
 	Rewind      *RewindView  `json:"rewind,omitempty"`
 	Find        *FindView    `json:"find,omitempty"`
 	JumpID      string       `json:"jumpId,omitempty"`

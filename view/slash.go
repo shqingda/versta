@@ -59,13 +59,16 @@ func (s *Store) commands() []SlashCommand {
 		SlashCommand{Name: "model", Description: locales.DefaultModel()},
 	)
 	out = slices.DeleteFunc(out, func(cmd SlashCommand) bool {
+		if c.Current.Engine != "" && (cmd.Name == "rewind" || cmd.Name == "model" || cmd.Name == "skills") {
+			return true
+		}
 		need, ok := commandNeeds[cmd.Name]
 		return ok && !c.Can(need)
 	})
 	for i := range out {
 		out[i].Page = pageCommands[out[i].Name]
 	}
-	if c.MCP != nil {
+	if c.MCP != nil && c.Current.Engine == "" {
 		seen := make(map[string]bool, len(out))
 		for _, cmd := range out {
 			seen[cmd.Name] = true

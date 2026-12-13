@@ -21,6 +21,9 @@ type QuotaView struct {
 }
 
 func (s *Store) activeAccount() *proto.Account {
+	if s.c.Current != nil && s.c.Current.Engine != "" {
+		return nil
+	}
 	id := s.account()
 	if cur := s.c.Current; cur != nil && cur.Account != "" {
 		id = cur.Account

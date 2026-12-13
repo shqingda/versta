@@ -3,7 +3,7 @@ import { AddAccount } from "./AddAccount";
 import { Button, Field, IconButton, Menu, MenuItem, Sheet, SheetForm } from "./UI";
 import { ToolButton, ToolGroup } from "./Tools";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, SquareTerminal, Shield, UserRound } from "lucide-react";
+import { Cable, RefreshCw, ChevronLeft, ChevronRight, Ellipsis, Globe, Keyboard, Minus, Palette as PaletteIcon, Plus, Puzzle, Search, Settings2, SquareTerminal, Shield, UserRound } from "lucide-react";
 import { messages as t } from "../locales";
 import { events, Versta, type HookRow, type SettingsPatch, type SettingsView } from "../mygo";
 import { useCan, useDismiss, useView } from "../hooks";
@@ -12,10 +12,10 @@ import { usePresence } from "../motion";
 import { Bone, FormBones } from "./Bones";
 import { Row, Segmented, Select, Toggle } from "./Controls";
 
-type Pane = "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
+type Pane = "engines" | "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
-  [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }],
+  [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }, {id:"engines",icon:Cable,name:t.engineSettings}],
   [
     { id: "general", icon: Settings2, name: t.general },
     { id: "look", icon: PaletteIcon, name: t.appearance },
@@ -113,6 +113,7 @@ export function Settings() {
         <div className="page">
           {set ? (
             <div className="pcol" key={pane}>
+              {pane === "engines" && <Engines s={set} />}
               {pane === "accounts" && <Accounts s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}
@@ -141,6 +142,30 @@ function Group({ head, foot, children }: { head?: string; foot?: string; childre
       {head && <div className="gh">{head}</div>}
       <div className="form">{children}</div>
       {foot && <div className="gfoot">{foot}</div>}
+    </>
+  );
+}
+
+function Engines({ s }: { s: SettingsView }) {
+  return (
+    <>
+      <Group foot={t.engineNote()}>
+        <Row title={t.engineDefault()}>
+          <Select value={s.defaultEngine} options={s.engineOptions} onChange={defaultEngine => save({ defaultEngine })} />
+        </Row>
+      </Group>
+      <Group head={t.engineExternal()} foot={t.engineHint()}>
+        {s.engines?.map(a => (
+          <Row key={a.id} title={a.name} sub={<span className="ell" style={{ display: "block" }} title={a.path}>{a.path}</span>}>
+            {a.id === "codex" && <Button small onClick={() => act(Versta.chooseEngine(a.id))}>{t.engineChoose()}</Button>}
+            <Toggle on={a.enabled} label={a.name} disabled={!a.found && !a.enabled} onChange={on => act(Versta.enableEngine(a.id, on))} />
+          </Row>
+        ))}
+        <Row title={<button className="popup" onClick={() => act(Versta.chooseEngine("acp"))}><Plus />{t.engineAdd()}</button>}>
+          <IconButton title={t.engineRefresh()} onClick={() => act(Versta.refreshEngines())}><RefreshCw /></IconButton>
+        </Row>
+      </Group>
+      <button className="popup" onClick={() => act(Versta.openLink("https://agentclientprotocol.com/get-started/registry"))}>{t.engineRegistry()}</button>
     </>
   );
 }

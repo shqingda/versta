@@ -59,6 +59,8 @@ type paletteCommand struct {
 	run     func(s *Store) ([]proto.Command, error)
 }
 
+func ogmaSession(s *Store) bool { return hasSession(s) && s.c.Current.Engine == "" }
+
 func hasSession(s *Store) bool { return s.c.Current != nil }
 
 // withEntries asks for a session with something in it, and a kernel that
@@ -88,7 +90,7 @@ func sidebarCommand(id, style string, name label) paletteCommand {
 
 var paletteCommands = append([]paletteCommand{
 	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
-	{id: "model", aliases: "models 模型", icon: "cpu", name: locales.Messages.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "model", aliases: "models 模型", icon: "cpu", name: locales.Messages.SwitchModel, when: ogmaSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "models"}
 		return nil, nil
 	}},
@@ -96,7 +98,7 @@ var paletteCommands = append([]paletteCommand{
 	{id: "inspector", aliases: "panel 面板", icon: "panel", shortcut: "⌥⌘I", name: locales.Messages.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
-	{id: "mode", aliases: "permissions 授权", icon: "shield", name: locales.Messages.SwitchPermissionModeMenu, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "mode", aliases: "permissions 授权", icon: "shield", name: locales.Messages.SwitchPermissionModeMenu, when: ogmaSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "modes"}
 		return nil, nil
 	}},

@@ -217,6 +217,9 @@ func (s *Server) changesList(ctx context.Context, sessionID string) ([]proto.Cha
 	if err != nil {
 		return nil, err
 	}
+	if x.Engine != "" {
+		return []proto.ChangeTurn{}, nil
+	}
 	set, err := s.changes(ctx, x)
 	if err != nil {
 		return nil, err

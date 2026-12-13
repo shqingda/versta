@@ -6,6 +6,12 @@ TypeScript, rendered in the system's web view.
 
 [产品](docs/PRODUCT.md) · [路线图](docs/ROADMAP.md) · [架构](docs/ARCHITECTURE.md) · [验收](docs/ACCEPTANCE.md)
 
+## Agent connections
+
+Ogma is the default. In Settings → Agents, enable Codex CLI or choose a local ACP v2 executable. Codex uses [app-server](https://developers.openai.com/codex/app-server/). Custom executables must speak ACP v2 on stdio without arguments and support session resume. The [ACP registry](https://agentclientprotocol.com/get-started/registry) is a directory, not a compatibility guarantee.
+
+Click New Session in the sidebar to choose an enabled agent. ⌘N uses the default. Existing sessions retain their connection. External agents use their own login and configuration. Disabling an agent leaves history intact and blocks new prompts until it is enabled again.
+
 ## Layout
 
 | Path | What it is |

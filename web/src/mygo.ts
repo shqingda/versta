@@ -31,6 +31,8 @@ export interface AgentRow {
 
 /** AppView is the state of the app as a whole. */
 export interface AppView {
+  engines?: Option[];
+  defaultEngine?: string;
   loginEntry?: LoginEntry;
   control?: string;
   controlRev?: number;
@@ -260,6 +262,7 @@ export interface ContextUsage {
 
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
+  external?: string;
   rewind?: RewindView;
   find?: FindView;
   jumpId?: string;
@@ -322,6 +325,14 @@ export interface DiffLine {
   text: string;
   /** Toks color Text by its syntax; none when it is plain. */
   toks?: Tok[];
+}
+
+export interface EngineRow {
+  id: string;
+  name: string;
+  path: string;
+  found: boolean;
+  enabled: boolean;
 }
 
 /** FileDiff is the change of one file, cut into hunks by Go. */
@@ -729,6 +740,7 @@ export type SessionState = "idle" | "running" | "requires_action";
  * changed.
  */
 export interface SettingsPatch {
+  defaultEngine?: string;
   terminal?: TerminalStyle;
   account?: string;
   model?: string;
@@ -766,6 +778,9 @@ export interface SettingsPatch {
  * the settings are being read.
  */
 export interface SettingsView {
+  engines?: EngineRow[];
+  defaultEngine: string;
+  engineOptions: Option[];
   terminal: TerminalStyle;
   terminalFonts: Option[];
   pane?: string;
@@ -1151,6 +1166,7 @@ export const Versta = {
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /** ChooseDownloads asks for the folder the browser saves files to. */
   chooseDownloads: bind<[], void>("Versta.ChooseDownloads", () => []),
+  chooseEngine: bind<[string], void>("Versta.ChooseEngine", (id: string) => [id]),
   /**
    * ChooseFolder asks the user for a folder and starts a session there. It
    * returns false when the user canceled.
@@ -1199,6 +1215,7 @@ export const Versta = {
   duplicateAutomation: bind<[string], void>("Versta.DuplicateAutomation", (id: string) => [id]),
   /** EnableAutomation turns the scheduled task id on or off. */
   enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
+  enableEngine: bind<[string, boolean], void>("Versta.EnableEngine", (id: string, on: boolean) => [id, on]),
   /**
    * FilterProject shows the sessions of the folder cwd in the sidebar, or
    * all of them for "".
@@ -1237,6 +1254,7 @@ export const Versta = {
    * cwd is empty, and opens it.
    */
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
+  newWithEngine: bind<[string], void>("Versta.NewWithEngine", (id: string) => [id]),
   /** NextRun tells when the trigger would next run, or why it cannot. */
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
   /**
@@ -1278,6 +1296,7 @@ export const Versta = {
    * its writer; the client checks receipts for pending mutations on ready.
    */
   reconnect: bind<[], void>("Versta.Reconnect", () => []),
+  refreshEngines: bind<[], void>("Versta.RefreshEngines", () => []),
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */
   reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),

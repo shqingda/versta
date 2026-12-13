@@ -82,6 +82,7 @@ function attachImages(files: File[]) {
  * does not blur what is behind.
  */
 function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: boolean; onClose: () => void; onMention: (paths: string[]) => void }) {
+  const external = useView(s => s.current?.external);
   const pop = usePresence(open ? true : null);
   useDismiss(open, onClose);
   if (!pop.shown) return null;
@@ -99,8 +100,7 @@ function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: bool
           <span className="d">{t.attachFilesNote()}</span>
         </span>
       </MenuItem>
-      <MenuItem
-
+      {!external && <MenuItem
         role="menuitemcheckbox"
         aria-checked={plan}
         onClick={() => {
@@ -114,7 +114,7 @@ function AddMenu({ open, plan, onClose, onMention }: { open: boolean; plan: bool
           <span className="d">{t.planModeNote()}</span>
         </span>
         {plan && <Check className="on" />}
-      </MenuItem>
+      </MenuItem>}
     </Menu>
   );
 }
@@ -504,6 +504,7 @@ function Pickers({ tall }: { tall: boolean }) {
       </div>
     );
   }
+  if (current.external) return <div className="cfoot"><span className="popup">{current.external}</span></div>;
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
   const compactEfforts = current.efforts.filter((e) => e.id === "" || e.id === "low" || e.id === "medium" || e.id === "high");
