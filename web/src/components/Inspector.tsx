@@ -115,6 +115,23 @@ function Changes() {
         </span>
       </div>
       <div className="files">
+        {insp.revision && <details className="revision-check" key={insp.revision}>
+          <summary>{t.checkRevision()} · <span className="mono">{insp.revision.slice(0, 8)}</span>
+            {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
+          </summary>
+          <form onSubmit={e => {
+            e.preventDefault();
+            act(Versta.testRevision(insp.revision!, String(new FormData(e.currentTarget).get("command"))));
+          }}>
+            <Field small required className="grow mono" aria-label={t.checkRevision()} name="command" defaultValue={insp.testCommand} disabled={insp.testing} />
+            <Button small disabled={insp.testing || insp.committing}>{t.runNow()}</Button>
+          </form>
+          {insp.result && <pre className="mono sel">{insp.result.command}{"\n"}{insp.result.output}</pre>}
+          {insp.prTitle && <div className="btns">
+            <span className="grow ell" title={insp.prTitle}>{insp.prTitle}</span>
+            <Button small disabled={insp.pushing || insp.committing} onClick={() => act(Versta.publishChecked(insp.revision!))}>{t.publishChecked()}</Button>
+          </div>}
+        </details>}
         {insp.error && <div className="notice bad">{insp.error}</div>}
         {insp.loading && files.length === 0 && <FormBones />}
         {!insp.loading && files.length === 0 && (

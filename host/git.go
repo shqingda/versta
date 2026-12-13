@@ -94,6 +94,10 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	}
 	w.Branches = localBranches(ctx, cwd)
 	w.Ahead = aheadCount(ctx, cwd, w.Branch, w.Base)
+	w.Head, _ = git(ctx, cwd, "rev-parse", "--verify", "HEAD")
+	if len(w.Head) < 40 {
+		w.Head = ""
+	}
 	w.Commits = recentCommits(ctx, cwd, overviewLen)
 	w.PR = readPR(ctx, cwd, w.Branch, w.Base)
 	return w, nil
@@ -393,13 +397,21 @@ func createPR(ctx context.Context, p proto.CreatePR) (proto.Workspace, error) {
 	}
 	run, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	if out, err := git(run, p.Cwd, "push", "-u", "origin", "HEAD"); err != nil {
-		return proto.Workspace{}, proto.Errorf("internal", "git push: %s", out)
+	branch, err := git(run, p.Cwd, "symbolic-ref", "--short", "HEAD")
+	if err != nil || p.Branch != "" && branch != p.Branch {
+		return proto.Workspace{}, proto.Errorf("conflict", "branch changed")
+	}
+	head, err := git(run, p.Cwd, "rev-parse", "HEAD")
+	if err != nil || p.Head != "" && p.Head != head {
+		return proto.Workspace{}, proto.Errorf("conflict", "HEAD changed before creating PR")
 	}
 	if ghRun == nil {
 		return proto.Workspace{}, proto.Errorf("internal", "gh is not available")
 	}
-	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", p.Body); err != nil {
+	if out, err := git(run, p.Cwd, "push", "-u", "origin", head+":refs/heads/"+branch); err != nil {
+		return proto.Workspace{}, proto.Errorf("internal", "git push: %s", out)
+	}
+	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", p.Body, "--head", branch); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "gh pr create: %s", strings.TrimSpace(string(out)))
 	}
 	return workspace(ctx, p.Cwd)

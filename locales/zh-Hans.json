@@ -1252,6 +1252,8 @@
   "openSignInPage": "打开登录页",
   "discardFailed": "无法撤销改动：{error}",
   "messageDrafted": "提交说明已根据改动生成，可以直接改",
+  "checkRevision": "测试已提交版本",
+  "publishChecked": "推送并创建 PR",
   "createPR": "创建 PR",
   "discardAllTitle": "撤销所有未提交的改动？",
   "discardFileTitle": "撤销 {name} 的改动？",

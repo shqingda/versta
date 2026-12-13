@@ -658,9 +658,11 @@ type Checkout struct {
 }
 
 type CreatePR struct {
-	Cwd   string `json:"cwd"`
-	Title string `json:"title"`
-	Body  string `json:"body,omitempty"`
+	Head   string `json:"head,omitempty"`
+	Branch string `json:"branch,omitempty"`
+	Cwd    string `json:"cwd"`
+	Title  string `json:"title"`
+	Body   string `json:"body,omitempty"`
 }
 
 type PullRequest struct {
@@ -683,6 +685,7 @@ type WorkspaceQuery struct {
 // Added and Removed count the lines not yet committed, untracked files'
 // too; Dirty is set for any change.
 type Workspace struct {
+	Head    string `json:"head,omitempty"`
 	Branch  string `json:"branch,omitempty"`
 	Dirty   bool   `json:"dirty,omitempty"`
 	Added   int    `json:"added,omitempty"`
@@ -1249,4 +1252,18 @@ type Leftover struct {
 	Branch string `json:"branch"`
 	Path   string `json:"path,omitempty"`
 	Safe   bool   `json:"safe,omitempty"`
+}
+
+const MethodTestCommit = "workspace.testCommit"
+
+type CommitTest struct {
+	Cwd     string `json:"cwd"`
+	Head    string `json:"head"`
+	Command string `json:"command"`
+}
+type TestResult struct {
+	Head    string `json:"head"`
+	Command string `json:"command"`
+	Passed  bool   `json:"passed"`
+	Output  string `json:"output,omitempty"`
 }

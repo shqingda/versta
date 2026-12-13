@@ -26,9 +26,14 @@ const maxInspectorDiffs = 40
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
 type InspectorView struct {
-	Maximized bool     `json:"maximized,omitempty"`
-	Remarks   []Remark `json:"remarks,omitempty"`
-	Base      string   `json:"base,omitempty"`
+	Revision    string            `json:"revision,omitempty"`
+	TestCommand string            `json:"testCommand,omitempty"`
+	Testing     bool              `json:"testing,omitempty"`
+	Result      *proto.TestResult `json:"result,omitempty"`
+	PRTitle     string            `json:"prTitle,omitempty"`
+	Maximized   bool              `json:"maximized,omitempty"`
+	Remarks     []Remark          `json:"remarks,omitempty"`
+	Base        string            `json:"base,omitempty"`
 
 	Scope   string `json:"scope"`
 	Loading bool   `json:"loading,omitempty"`
@@ -164,6 +169,19 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 				cf.Diff = changeDiff(d)
 			}
 			files = append(files, cf)
+		}
+		w := &c.Workspace
+		if w.Head != "" {
+			v.Revision = w.Head
+			v.Testing = w.Testing
+			v.TestCommand = testCommand(c.Current.Cwd)
+			if w.Test != nil && w.Test.Head == w.Head {
+				v.Result = w.Test
+				v.TestCommand = w.Test.Command
+				if w.Test.Passed && w.PR == nil && len(w.Commits) > 0 {
+					v.PRTitle = w.Commits[0].Subject
+				}
+			}
 		}
 		v.CanCommit = len(c.Workspace.SelectedPaths()) > 0 && !c.Busy
 		v.CanDiscard = len(files) > 0 && !c.Busy && !c.Workspace.Committing

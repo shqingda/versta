@@ -967,3 +967,17 @@ func (v *Versta) WorktreeAction(action, target string) error {
 		return v.s.c.WorktreeAction(action, target)
 	})
 }
+
+func (v *Versta) TestRevision(head, command string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TestRevision(head, strings.TrimSpace(command)) })
+}
+
+func (v *Versta) PublishChecked(head string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		w := &v.s.c.Workspace
+		if w.Test == nil || !w.Test.Passed || w.Test.Head != head || w.Head != head || w.Pushing || w.Committing || len(w.Commits) == 0 || w.PR != nil {
+			return nil, errNoRequest
+		}
+		return v.s.c.CreatePR(w.Commits[0].Subject, "Tests passed on "+head+".")
+	})
+}

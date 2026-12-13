@@ -425,6 +425,11 @@ export interface Hunk {
  * Its files are the collection "changes".
  */
 export interface InspectorView {
+  revision?: string;
+  testCommand?: string;
+  testing?: boolean;
+  result?: TestResult;
+  prTitle?: string;
   maximized?: boolean;
   remarks?: Remark[];
   base?: string;
@@ -1035,6 +1040,13 @@ export interface TerminalStyle {
   size: number;
 }
 
+export interface TestResult {
+  head: string;
+  command: string;
+  passed: boolean;
+  output?: string;
+}
+
 /**
  * Tok is a run of a line in one syntax color: K is the kind, "" for plain
  * text, else k (keyword), s (string), n (number), c (comment), f (function
@@ -1334,6 +1346,7 @@ export const Versta = {
    * it: the turn runs on, and its progress arrives as patches.
    */
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
+  publishChecked: bind<[string], void>("Versta.PublishChecked", (head: string) => [head]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
   /**
@@ -1494,6 +1507,7 @@ export const Versta = {
    */
   terminalRead: bind<[string, number], TerminalOutput>("Versta.TerminalRead", (id: string, offset: number) => [id, offset]),
   terminalResize: bind<[string, number, number], void>("Versta.TerminalResize", (id: string, cols: number, rows: number) => [id, cols, rows]),
+  testRevision: bind<[string, string], void>("Versta.TestRevision", (head: string, command: string) => [head, command]),
   toggleFileTree: bind<[], void>("Versta.ToggleFileTree", () => []),
   /** TogglePlugin turns a plugin on or off. */
   togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),

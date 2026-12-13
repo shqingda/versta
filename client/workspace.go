@@ -11,6 +11,8 @@ import (
 // Workspace is what the current session's folder is in git, read on
 // request: the app asks while BranchStale is set.
 type Workspace struct {
+	Test     *proto.TestResult
+	Testing  bool
 	Excluded map[string]bool
 	proto.Workspace
 	BranchStale bool
@@ -97,7 +99,10 @@ func (c *Client) commit(message string, paths []string, then string) ([]proto.Co
 			case "push":
 				more, _ = c.Push()
 			case "pr":
-				more, _ = c.CreatePR(message, "")
+				var committed proto.Workspace
+				if json.Unmarshal(raw, &committed) == nil && committed.Head != "" {
+					more, _ = c.createPR(message, "", committed.Head, committed.Branch)
+				}
 			}
 			return append(next, more...)
 		}
@@ -119,10 +124,13 @@ func (c *Client) Push() ([]proto.Command, error) {
 
 // CreatePR pushes HEAD and opens a pull request.
 func (c *Client) CreatePR(title, body string) ([]proto.Command, error) {
+	return c.createPR(title, body, c.Workspace.Head, c.Workspace.Branch)
+}
+func (c *Client) createPR(title, body, head, branch string) ([]proto.Command, error) {
 	if c.Current == nil {
 		return nil, ErrNotReady
 	}
-	cmds, err := c.workspaceAction(proto.MethodCreatePR, proto.CreatePR{Cwd: c.Current.Cwd, Title: title, Body: body}, locales.PrFailed)
+	cmds, err := c.workspaceAction(proto.MethodCreatePR, proto.CreatePR{Head: head, Branch: branch, Cwd: c.Current.Cwd, Title: title, Body: body}, locales.PrFailed)
 	if err == nil {
 		c.Workspace.Pushing = true
 	}
@@ -388,4 +396,31 @@ func (c *Client) modelName(ref string) string {
 		}
 	}
 	return account + " · " + model
+}
+
+func (c *Client) TestRevision(head, command string) ([]proto.Command, error) {
+	if !c.CanAct() || head == "" || head != c.Workspace.Head || c.Workspace.Testing || c.Workspace.Committing {
+		return nil, ErrNotReady
+	}
+	id := c.Current.ID
+	c.Workspace.Testing = true
+	c.Workspace.Test = nil
+	finish := func(result proto.TestResult) []proto.Command {
+		if sessionID(c.Current) == id {
+			c.Workspace.Testing = false
+			c.Workspace.Test = &result
+			c.Workspace.BranchStale = true
+		}
+		return nil
+	}
+	q := proto.CommitTest{Cwd: c.Current.Cwd, Head: head, Command: command}
+	cmd := c.read(proto.MethodTestCommit, q, func(raw json.RawMessage) []proto.Command {
+		var result proto.TestResult
+		_ = json.Unmarshal(raw, &result)
+		return finish(result)
+	})
+	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
+		return finish(proto.TestResult{Head: head, Command: command, Output: e.Message})
+	}
+	return []proto.Command{cmd}, nil
 }

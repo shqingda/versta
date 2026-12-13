@@ -102,6 +102,8 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) { return workspace(ctx, p.Cwd) })
 	case proto.MethodWorkspaceDiff:
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) { return workspaceDiff(ctx, p) })
+	case proto.MethodTestCommit:
+		return Run(cmd, func(p proto.CommitTest) (any, error) { return testCommit(ctx, p) })
 	case proto.MethodCommit:
 		return Run(cmd, func(p proto.Commit) (any, error) { return commit(ctx, p) })
 	case proto.MethodPush:

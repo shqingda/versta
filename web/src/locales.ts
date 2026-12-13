@@ -3636,6 +3636,14 @@ export interface Messages {
    */
   messageDrafted(): string;
   /**
+   * `测试已提交版本`
+   */
+  checkRevision(): string;
+  /**
+   * `推送并创建 PR`
+   */
+  publishChecked(): string;
+  /**
    * `创建 PR`
    */
   createPR(): string;
@@ -5009,6 +5017,8 @@ const catalog = createCatalog<Messages>({
     "openSignInPage": [],
     "discardFailed": ["error"],
     "messageDrafted": [],
+    "checkRevision": [],
+    "publishChecked": [],
     "createPR": [],
     "discardAllTitle": [],
     "discardFileTitle": ["name"],
@@ -6034,6 +6044,8 @@ const catalog = createCatalog<Messages>({
       "openSignInPage": "打开登录页",
       "discardFailed": "无法撤销改动：{error}",
       "messageDrafted": "提交说明已根据改动生成，可以直接改",
+      "checkRevision": "测试已提交版本",
+      "publishChecked": "推送并创建 PR",
       "createPR": "创建 PR",
       "discardAllTitle": "撤销所有未提交的改动？",
       "discardFileTitle": "撤销 {name} 的改动？",
@@ -7058,6 +7070,8 @@ const catalog = createCatalog<Messages>({
       "openSignInPage": "Open sign-in page",
       "discardFailed": "Couldn’t discard the changes: {error}",
       "messageDrafted": "Drafted from the changes; edit it as you like",
+      "checkRevision": "Test committed revision",
+      "publishChecked": "Push and create PR",
       "createPR": "Create Pull Request",
       "discardAllTitle": "Discard All Uncommitted Changes?",
       "discardFileTitle": "Discard the Changes to {name}?",

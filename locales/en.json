@@ -908,6 +908,8 @@
   "openSignInPage": "Open sign-in page",
   "discardFailed": "Couldn’t discard the changes: {error}",
   "messageDrafted": "Drafted from the changes; edit it as you like",
+  "checkRevision": "Test committed revision",
+  "publishChecked": "Push and create PR",
   "createPR": "Create Pull Request",
   "discardAllTitle": "Discard All Uncommitted Changes?",
   "discardFileTitle": "Discard the Changes to {name}?",

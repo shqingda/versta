@@ -247,3 +247,7 @@
 .markdown-file .a th { font-weight: 600; }
 .fview:has(.source-edit) { display: flex; flex-direction: column; }
 .source-edit { flex: 1; resize: none; background: transparent; color: inherit; padding: 8px 12px; font-size: var(--text-code); line-height: 1.55; tab-size: 4; white-space: pre; border: 0; outline: none; }
+.revision-check { padding: 10px 12px; font-size: var(--text-md); box-shadow: inset 0 -.5px var(--sep); }
+.revision-check summary { cursor: pointer; color: var(--label2); }
+.revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.revision-check pre { overflow: auto; max-height: 22vh; font-size: 12px; line-height: 1.5; }

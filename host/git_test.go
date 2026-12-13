@@ -155,7 +155,19 @@ func TestPushCreatePRAndChecks(t *testing.T) {
 	}
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("3\n"), 0o644)
 	run("commit", "-q", "-am", "second commit")
-	w, err = createPR(ctx, proto.CreatePR{Cwd: dir, Title: "Add feature"})
+	if _, err = createPR(ctx, proto.CreatePR{Cwd: dir, Title: "old", Head: w.Head}); err == nil || prCreated {
+		t.Fatal("published wrong commit")
+	}
+	head, _ := git(ctx, dir, "rev-parse", "HEAD")
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("not committed"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	result, err := testCommit(ctx, proto.CommitTest{Cwd: dir, Head: head, Command: `test "$(cat a.txt)" = 3`})
+	if err != nil || !result.Passed || result.Head != head {
+		t.Fatal(err, result)
+	}
+	run("restore", "a.txt")
+	w, err = createPR(ctx, proto.CreatePR{Cwd: dir, Title: "Add feature", Head: result.Head, Branch: "feat"})
 	if err != nil || !prCreated || w.Ahead != 0 || w.PR == nil || w.PR.Number != 42 || w.PR.Checks != "fail" {
 		t.Fatalf("after createPR: %+v %v calls=%v", w, err, ghCalls)
 	}

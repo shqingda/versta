@@ -10930,6 +10930,30 @@ func (msgs Messages) MessageDrafted() string {
 	return Catalog.Format(msgs.locale, "messageDrafted", nil)
 }
 
+// CheckRevision says "测试已提交版本"
+// in the language the app shows.
+func CheckRevision() string {
+	return i18n.Say(func(l string) string { return In(l).CheckRevision() })
+}
+
+// CheckRevision says "测试已提交版本"
+// in the language of msgs.
+func (msgs Messages) CheckRevision() string {
+	return Catalog.Format(msgs.locale, "checkRevision", nil)
+}
+
+// PublishChecked says "推送并创建 PR"
+// in the language the app shows.
+func PublishChecked() string {
+	return i18n.Say(func(l string) string { return In(l).PublishChecked() })
+}
+
+// PublishChecked says "推送并创建 PR"
+// in the language of msgs.
+func (msgs Messages) PublishChecked() string {
+	return Catalog.Format(msgs.locale, "publishChecked", nil)
+}
+
 // CreatePR says "创建 PR"
 // in the language the app shows.
 func CreatePR() string {
