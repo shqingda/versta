@@ -1,0 +1,345 @@
+package ogma
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/acp-go/state"
+	"github.com/shqingda/versta/proto"
+)
+
+// Ogma 发来的通知：更新会话状态，再翻译成 Versta 的事件。
+
+func (s *Server) HandleExtension(ctx context.Context, method string, params json.RawMessage) (any, error) {
+	switch method {
+	case "_ogma/session/steered":
+		var ev struct {
+			SessionID  string `json:"sessionId"`
+			SteeringID string `json:"steeringId"`
+			State      string `json:"state"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		if ls == nil {
+			s.mu.Unlock()
+			return nil, nil
+		}
+		removed, snap := s.popQueuedBySteeringIDLocked(ls, ev.SteeringID)
+		verstaID := ls.verstaID
+		if removed == nil {
+			// Notification arrived before _ogma/session/steer response.
+			ls.settledSteers[ev.SteeringID] = ev.State
+			s.mu.Unlock()
+			return nil, nil
+		}
+		s.mu.Unlock()
+		s.finishSteer(ctx, verstaID, *removed, ev.State, snap)
+		return nil, nil
+
+	case "_ogma/session/fallback":
+		var ev struct {
+			SessionID string `json:"sessionId"`
+			Model     string `json:"model"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		s.mu.Unlock()
+		if ls != nil {
+			_ = s.host.Record(ctx, ls.verstaID, proto.EventFallback, proto.Fallback{To: ev.Model})
+		}
+		return nil, nil
+
+	case "_ogma/accounts/event":
+		var ev struct {
+			Event struct {
+				Type            string `json:"type"`
+				URL             string `json:"url"`
+				Code            string `json:"code"`
+				CodeURL         string `json:"codeUrl"`
+				UserCode        string `json:"userCode"`
+				VerificationURI string `json:"verificationUri"`
+			} `json:"event"`
+		}
+		if json.Unmarshal(params, &ev) == nil {
+			code := ev.Event.UserCode
+			if code == "" {
+				code = ev.Event.Code
+			}
+			codeURL := ev.Event.VerificationURI
+			if codeURL == "" {
+				codeURL = ev.Event.CodeURL
+			}
+			lp := proto.LoginProgress{URL: ev.Event.URL, Code: code, CodeURL: codeURL}
+			if lp.URL != "" || lp.Code != "" || lp.CodeURL != "" {
+				s.host.Broadcast(proto.EventLogin, lp)
+			}
+		}
+		return nil, nil
+
+	case "_ogma/accounts/prompt":
+		var ask struct {
+			Prompt struct {
+				Type string `json:"type"`
+			} `json:"prompt"`
+		}
+		_ = json.Unmarshal(params, &ask)
+		s.loginMu.Lock()
+		key := s.loginKey
+		s.loginMu.Unlock()
+		if key != "" && (ask.Prompt.Type == "secret" || ask.Prompt.Type == "text") {
+			return map[string]string{"value": key}, nil
+		}
+		// A sign-in in the browser also takes the page's address pasted in,
+		// which Versta has no place for: the question stays open until the
+		// browser comes back or the user gives up.
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return nil, acp.NewMethodNotFound(method)
+}
+
+func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotification) error {
+	s.touchActivity()
+	s.mu.Lock()
+	ls := s.byOgma[n.SessionID]
+	if ls == nil {
+		// Child subagent session update: forward tool calls as task.step on parent.
+		if link, ok := s.childParent[n.SessionID]; ok {
+			_ = link.state.Apply(n)
+			if tc, ok := n.Update.Variant.(*acp.ToolCallUpdate); ok {
+				if name, ok := tc.Name.Get(); ok && name != "" {
+					raw, _ := tc.RawInput.Get()
+					normName, normArgs := normalizeTool(name, raw)
+					parentID := link.parent.verstaID
+					callID := link.callID
+					s.mu.Unlock()
+					s.host.Stream(parentID, proto.EventTaskStep, proto.TaskStep{
+						CallID: callID,
+						Call:   proto.ToolCall{ID: string(tc.ToolCallID), Name: normName, Args: normArgs},
+					})
+					return nil
+				}
+			}
+		}
+		s.mu.Unlock()
+		return nil
+	}
+	_ = ls.state.Apply(n)
+	verstaID := ls.verstaID
+
+	switch u := n.Update.Variant.(type) {
+	case *acp.PlanUpdate:
+		s.mu.Unlock()
+		s.host.Stream(verstaID, proto.EventPlanChanged, struct{}{})
+		return nil
+	case *acp.SubagentUpdate:
+		callID := ""
+		for _, tc := range ls.state.ToolCalls {
+			if tc.Name != nil && (*tc.Name == "subagent" || *tc.Name == "task") && tc.Status == acp.ToolCallStatusInProgress {
+				callID = string(tc.ID)
+				break
+			}
+		}
+		// A sub-agent is told of again with each change of its state.
+		link, known := s.childParent[u.SessionID]
+		if !known {
+			link = childLink{parent: ls, state: state.New(u.SessionID)}
+		}
+		if link.callID == "" {
+			link.callID = callID
+		}
+		s.childParent[u.SessionID] = link
+		s.mu.Unlock()
+		return nil
+
+	case *acp.AgentThoughtChunk:
+		text, ok := u.Content.Text()
+		if ok && text != "" {
+			ls.thinkBuf.WriteString(text)
+			s.mu.Unlock()
+			s.host.Stream(verstaID, proto.EventThinkingDelta, proto.Delta{Text: text})
+			return nil
+		}
+		s.mu.Unlock()
+		return nil
+
+	case *acp.AgentMessageChunk:
+		text, ok := u.Content.Text()
+		if ok && text != "" {
+			ls.textBuf.WriteString(text)
+			s.mu.Unlock()
+			s.host.Stream(verstaID, proto.EventTextDelta, proto.Delta{Text: text})
+			return nil
+		}
+		s.mu.Unlock()
+		return nil
+
+	case *acp.ToolCallUpdate:
+		s.toolCallLocked(ctx, ls, u)
+		return nil
+
+	case *acp.UsageUpdate:
+		if used, ok := u.Used.Get(); ok {
+			ls.usage.Input = int(used)
+		}
+		usage := ls.usage
+		s.mu.Unlock()
+		s.host.Stream(verstaID, proto.EventUsage, usage)
+		return nil
+
+	case *acp.SessionInfoUpdate:
+		title, ok := u.Title.Get()
+		s.mu.Unlock()
+		if ok && title != "" {
+			if x, err := s.host.Session(ctx, verstaID); err == nil && x.Title != title {
+				x.Title = title
+				if s.opts.Store.UpdateSession(ctx, x) == nil {
+					_ = s.host.Record(ctx, verstaID, proto.EventSession, s.host.SessionProto(ctx, x))
+				}
+			}
+		}
+		return nil
+
+	case *acp.StateUpdate:
+		switch st := u.Variant.(type) {
+		case *acp.RunningStateUpdate:
+			if ls.held {
+				s.mu.Unlock()
+				return nil
+			}
+			ls.running = true
+			ls.seenRun = true
+			s.mu.Unlock()
+			return nil
+		case *acp.IdleStateUpdate:
+			s.endTurnLocked(ctx, ls, st)
+			return nil
+		}
+		s.mu.Unlock()
+		return nil
+	}
+	s.mu.Unlock()
+	return nil
+}
+
+// toolCallLocked 把工具调用的进展变成开始、结束两个事件，重复的通知只算一次。
+// 调用时持有 s.mu，由它负责释放：写记录可能很慢，不能一直占着锁。
+func (s *Server) toolCallLocked(ctx context.Context, ls *liveSession, u *acp.ToolCallUpdate) {
+	verstaID := ls.verstaID
+	tc := ls.state.ToolCalls[u.ToolCallID]
+	if tc == nil {
+		s.mu.Unlock()
+		return
+	}
+	name := ""
+	if tc.Name != nil {
+		name = *tc.Name
+	}
+	normName, normArgs := normalizeTool(name, tc.RawInput)
+	call := proto.ToolCall{ID: string(tc.ID), Name: normName, Args: normArgs}
+
+	startedNow := !ls.startedTC[tc.ID]
+	var preMsg *proto.Message
+	if startedNow {
+		ls.startedTC[tc.ID] = true
+		parts := flushAssistantParts(ls)
+		parts = append(parts, proto.Part{ToolCall: &call})
+		preMsg = &proto.Message{Role: proto.Assistant, Parts: parts}
+	}
+	endedNow := (tc.Status == acp.ToolCallStatusCompleted || tc.Status == acp.ToolCallStatusFailed) && !ls.endedTC[tc.ID]
+	var endRes *proto.ToolResult
+	var endDiff string
+	if endedNow {
+		ls.endedTC[tc.ID] = true
+		content, diff := extractToolContent(tc.Content)
+		endDiff = diff
+		endRes = &proto.ToolResult{
+			CallID:  string(tc.ID),
+			Name:    normName,
+			Content: content,
+			IsError: tc.Status == acp.ToolCallStatusFailed,
+		}
+	}
+	s.mu.Unlock()
+
+	if preMsg != nil {
+		_ = s.host.Record(ctx, verstaID, proto.EventMessage, *preMsg)
+		s.host.Stream(verstaID, proto.EventToolStart, proto.ToolEvent{Call: call})
+	}
+	if endRes != nil {
+		s.host.Stream(verstaID, proto.EventToolEnd, proto.ToolEvent{Call: call, Result: endRes, Diff: endDiff})
+		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{
+			Role:  proto.User,
+			Parts: []proto.Part{{ToolResult: endRes}},
+		})
+	}
+}
+
+// endTurnLocked 在 Ogma 回到 idle 时收尾：写下最后的回复和 turn.end，再放行队列。
+// 顺序不能变，下一轮的 turn.start 必须排在这一轮的 turn.end 之后。
+// 和 toolCallLocked 一样，由它释放 s.mu。
+func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.IdleStateUpdate) {
+	verstaID := ls.verstaID
+	if ls.held {
+		s.mu.Unlock()
+		return
+	}
+	wasRunning := ls.running || ls.seenRun
+	ls.running = false
+	ls.seenRun = false
+	parts := flushAssistantParts(ls)
+	usage := ls.usage
+	ogmaID := ls.ogmaID
+	s.mu.Unlock()
+	if !wasRunning {
+		return
+	}
+	if len(parts) > 0 {
+		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: parts})
+	}
+	end := proto.TurnEnd{Usage: usage}
+	if st.StopReason != nil && *st.StopReason == acp.StopReasonCancelled {
+		end.Stopped = true
+	}
+	if st.Error != nil {
+		end.Error = st.Error.Message
+	}
+	_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, end)
+	endedCleanly := !end.Stopped && end.Error == ""
+	s.drainNextQueued(ls, endedCleanly)
+	if set, err := s.host.Settings(ctx); endedCleanly && err == nil && !set.NoSuggestions {
+		go s.fetchSuggestion(verstaID, ogmaID)
+	}
+}
+
+func flushAssistantParts(ls *liveSession) []proto.Part {
+	var parts []proto.Part
+	if ls.thinkBuf.Len() > 0 {
+		parts = append(parts, proto.Part{Thinking: &proto.Thinking{Text: ls.thinkBuf.String()}})
+		ls.thinkBuf.Reset()
+	}
+	if ls.textBuf.Len() > 0 {
+		parts = append(parts, proto.Part{Text: ls.textBuf.String()})
+		ls.textBuf.Reset()
+	}
+	return parts
+}
+
+// ownerLocked finds the session an Ogma session belongs to, itself or the
+// one whose sub-agent it is, and what is known of its tool calls.
+func (s *Server) ownerLocked(id acp.SessionID) (*liveSession, *state.Session) {
+	if ls := s.byOgma[id]; ls != nil {
+		return ls, ls.state
+	}
+	if link, ok := s.childParent[id]; ok {
+		return link.parent, link.state
+	}
+	return nil, nil
+}

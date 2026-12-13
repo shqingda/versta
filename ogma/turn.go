@@ -1,0 +1,189 @@
+package ogma
+
+import (
+	"context"
+	"encoding/base64"
+	"strings"
+	"time"
+
+	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/proto"
+)
+
+// 一轮对话：提问要么立刻开始，要么进桌面队列；取消和失败也在这里收尾。
+//
+// 取消的路径：内置 Ogma 收到 CancelSession 后会回报 idle，由 endTurnLocked 记下 turn.end
+// 并放行队列。外部接入方式则取消 context，子进程随之结束，由 beginExternal 收尾。
+
+// prompt 处理一次发送。目录被占用时排队，否则马上开始。
+func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (proto.PromptResult, error) {
+	x, err := s.host.Session(ctx, p.SessionID)
+	if err != nil {
+		return proto.PromptResult{}, err
+	}
+	if p.Compact {
+		return proto.PromptResult{}, s.compactSession(ctx, x)
+	}
+	ag, ls, err := s.promptSession(ctx, x)
+	if err != nil {
+		return proto.PromptResult{}, err
+	}
+
+	s.mu.Lock()
+	if ls.running || s.blockerLocked(ls) != "" {
+		s.queueOrder++
+		qid := host.NewID()
+		item := queuedPrompt{
+			PendingPrompt: store.PendingPrompt{ID: qid, Text: p.Text, Images: p.Images, CommandID: cmdID},
+			order:         s.queueOrder,
+			steer:         ls.engine == "" && ls.running && !ls.held && p.Steer && len(p.Images) == 0,
+		}
+		if err := s.opts.Store.Enqueue(ctx, x.ID, item.PendingPrompt); err != nil {
+			s.mu.Unlock()
+			return proto.PromptResult{}, err
+		}
+		ls.queue = append(ls.queue, item)
+		snap := s.queueSnapshotLocked(ls)
+		ogmaID := ls.ogmaID
+		s.mu.Unlock()
+		s.emitQueue(x.ID, snap, nil)
+		if item.steer {
+			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
+				s.unsteer(ls, qid)
+			}
+		}
+		return proto.PromptResult{Queued: true, ID: qid}, nil
+	}
+	ls.beginTurnLocked()
+	s.mu.Unlock()
+
+	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID, ""); err != nil {
+		s.failTurn(ls, err)
+		return proto.PromptResult{}, err
+	}
+	return proto.PromptResult{}, nil
+}
+
+// failTurn ends a turn whose prompt never got to Ogma; what waited goes
+// back to the user. A turn already ended, by a crash say, stays as it is.
+func (s *Server) failTurn(ls *liveSession, err error) {
+	s.mu.Lock()
+	was := ls.running
+	ls.running = false
+	s.mu.Unlock()
+	if was {
+		_ = s.host.Record(context.Background(), ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+	}
+	s.drainNextQueued(ls, false)
+}
+
+// beginTurnLocked 占住会话，并清掉上一轮没写完的内容。
+func (ls *liveSession) beginTurnLocked() {
+	ls.running = true
+	ls.seenRun = false
+	ls.textBuf.Reset()
+	ls.thinkBuf.Reset()
+	ls.usage = proto.Usage{}
+}
+
+// withShells 把用户上次提问后自己运行的 ! 命令和输出放在提问前面，让模型看得到。
+func withShells(shells []proto.Shell, text string) string {
+	if len(shells) == 0 {
+		return text
+	}
+	var sb strings.Builder
+	for _, sh := range shells {
+		sb.WriteString("[User ran: !" + sh.Command + "]\n" + sh.Output)
+		if !strings.HasSuffix(sh.Output, "\n") {
+			sb.WriteByte('\n')
+		}
+		sb.WriteByte('\n')
+	}
+	return sb.String() + text
+}
+
+// dispatchPrompt 先记下 turn.start 和用户消息，再交给智能体。
+// 顺序不能反，否则回复可能先于提问进入记录。
+func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID, label string) error {
+	if label == "" {
+		label = text
+	}
+	_ = s.host.Record(ctx, verstaID, proto.EventTurnStart, proto.TurnStart{Text: label})
+	parts := make([]proto.Part, 0, 1+len(images))
+	if text != "" {
+		parts = append(parts, proto.Part{Text: label})
+	}
+	s.mu.Lock()
+	shells := s.shells[verstaID]
+	delete(s.shells, verstaID)
+	s.mu.Unlock()
+
+	promptText := withShells(shells, text)
+
+	blocks := make([]acp.ContentBlock, 0, 1+len(images))
+	if promptText != "" {
+		blocks = append(blocks, acp.TextBlock(promptText))
+	}
+	for i := range images {
+		img := images[i]
+		parts = append(parts, proto.Part{Image: &img})
+		blocks = append(blocks, acp.ImageBlock(base64.StdEncoding.EncodeToString(img.Data), acp.MediaType(img.MediaType)))
+	}
+	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
+
+	if ls.engine != "" {
+		return s.beginExternal(ctx, ls, promptText, images)
+	}
+	err := s.settle(ctx, ag, ls)
+	req := &acp.PromptRequest{
+		SessionID: ls.ogmaID,
+		Prompt:    blocks,
+	}
+	if cmdID != "" {
+		req.IdempotencyKey = acp.Ptr(acp.IdempotencyKey(cmdID))
+	}
+	for attempt := 0; err == nil; attempt++ {
+		_, err = ag.Prompt(ctx, req)
+		if err == nil || attempt == 2 || !strings.Contains(err.Error(), "Session is running elsewhere") {
+			break
+		}
+		select {
+		case <-time.After(200 * time.Millisecond):
+			err = nil
+		case <-ctx.Done():
+			err = ctx.Err()
+		}
+	}
+	if err != nil && len(shells) > 0 {
+		// The output of the user's commands goes with the next prompt instead.
+		s.mu.Lock()
+		s.shells[verstaID] = append(shells, s.shells[verstaID]...)
+		s.mu.Unlock()
+	}
+	return err
+}
+
+// cancel 停掉当前这一轮。外部接入方式和用户自己运行的命令用 stop，内置 Ogma 通过协议取消。
+func (s *Server) cancel(ctx context.Context, sessionID string) error {
+	s.mu.Lock()
+	ls := s.byVersta[sessionID]
+	var stop context.CancelFunc
+	if ls != nil {
+		stop = ls.stop
+	}
+	s.mu.Unlock()
+	if stop != nil {
+		stop()
+		return nil
+	}
+	if ls == nil || ls.engine != "" {
+		return nil
+	}
+	ag, err := s.ensureAgent(ctx)
+	if err != nil {
+		return err
+	}
+	return ag.CancelSession(ctx, &acp.CancelSessionNotification{SessionID: ls.ogmaID})
+}

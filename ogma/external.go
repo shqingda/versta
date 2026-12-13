@@ -30,6 +30,13 @@ func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
 	return "", fmt.Errorf("%s: external agent disabled", id)
 }
 
+// promptSession 接入会话，是选择接入方式的唯一入口。
+// 三种方式共用桌面队列、审批和事件记录，其余各管各的：
+//
+//	内置 Ogma    一个常驻子进程服务所有会话，身份存 OgmaSession，支持插话、分叉、回退
+//	Codex        每轮一个 app-server 进程，身份存 RemoteID（thread），见 codex.go
+//	外部 ACP     每轮一个进程，身份存 RemoteID（session），见 external_acp.go
+//
 // External sessions share the desktop queue, never an Ogma session or account.
 func (s *Server) promptSession(ctx context.Context, x store.Session) (*acp.AgentProcess, *liveSession, error) {
 	if x.Engine == "" {
@@ -55,6 +62,8 @@ func (s *Server) promptSession(ctx context.Context, x store.Session) (*acp.Agent
 	return nil, ls, nil
 }
 
+// externalTurn 是外部智能体的一轮。accepted 在对方收下提问时回一次，随后置空；
+// 之前失败算没发出去，之后失败才算这一轮出错。
 type externalTurn struct {
 	s        *Server
 	x        store.Session
