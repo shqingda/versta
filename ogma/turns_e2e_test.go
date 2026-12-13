@@ -257,15 +257,28 @@ func TestWorktreeSessions(t *testing.T) {
 	// Deleting a session takes its worktree along.
 	var y proto.Session
 	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &y)
+	var z proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &z)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: y.ID, Text: "slow"}, nil)
+	h.turn(z.ID, "write b.txt only here")
+	var running proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: y.ID}, &running)
+	if !running.Running {
+		t.Fatal("independent worktrees did not overlap")
+	}
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: y.ID}, nil)
+	waitUntil(t, 10*time.Second, "cancel worktree turn", func() bool { return h.countEvents(y.ID, proto.EventTurnEnd) > 0 })
+	var review proto.WorktreeReview
+	h.call(proto.MethodWorktrees, proto.WorktreeAction{SessionID: z.ID, Action: "preview"}, &review)
+	if review.Branch == "" || review.SessionID != z.ID {
+		t.Fatal(review)
+	}
 	h.call(proto.MethodSessionDelete, proto.SessionRef{SessionID: y.ID}, nil)
 	if _, err := os.Stat(y.Cwd); err == nil {
 		t.Error("the deleted session's worktree is still there")
 	}
 
 	// Work that is nowhere else outlives its session.
-	var z proto.Session
-	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &z)
-	h.turn(z.ID, "write b.txt only here")
 	h.call(proto.MethodSessionDelete, proto.SessionRef{SessionID: z.ID}, nil)
 	holds(t, filepath.Join(z.Cwd, "b.txt"), "only here\n")
 }

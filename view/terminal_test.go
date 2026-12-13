@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/proto"
@@ -34,9 +35,25 @@ func TestTerminalTabs(t *testing.T) {
 	if len(p.Tabs) != 2 || !p.Ready {
 		t.Fatal(p)
 	}
-	if err := NewService(s).TerminalInput(p.Active, "echo private-output\n"); err != nil {
+	sub := filepath.Join(dir, "project files")
+	if err := os.Mkdir(sub, 0700); err != nil {
 		t.Fatal(err)
 	}
+	waitFile := func(name string) string {
+		t.Helper()
+		for until := time.Now().Add(3 * time.Second); time.Now().Before(until); {
+			if b, err := os.ReadFile(filepath.Join(dir, name)); err == nil && len(b) > 0 {
+				return string(b)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("missing shell result", name)
+		return ""
+	}
+	if err := NewService(s).TerminalInput(p.Active, "cd 'project files' && echo private-output >> \"$HOME/count\"\n"); err != nil {
+		t.Fatal(err)
+	}
+	waitFile("count")
 	if s.terminalAction("confirm", p.Active) == nil {
 		t.Fatal("closed without confirmation")
 	}
@@ -55,7 +72,20 @@ func TestTerminalTabs(t *testing.T) {
 	if restored.Ready || restored.Active != p.Active || len(restored.Tabs) != 2 {
 		t.Fatal(restored)
 	}
-	for _, op := range []string{"open", "close", "confirm"} {
+	if err := s.terminalAction("open", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewService(s).TerminalInput(p.Active, "pwd -P > \"$HOME/result\"\n"); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := filepath.EvalSymlinks(sub)
+	if got := strings.TrimSpace(waitFile("result")); got != want {
+		t.Fatalf("restored %q, want %q", got, want)
+	}
+	if got := waitFile("count"); got != "private-output\n" {
+		t.Fatal("command replayed", got)
+	}
+	for _, op := range []string{"close", "confirm"} {
 		if err := s.terminalAction(op, p.Active); err != nil {
 			t.Fatal(err)
 		}

@@ -3,10 +3,14 @@
 package terminal
 
 import (
+	"context"
 	"encoding/base64"
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -110,4 +114,27 @@ func (s *Shell) Close() {
 			}
 		}()
 	})
+}
+
+// Directory reads the interactive shell's cwd without sending it input.
+func (s *Shell) Directory(ctx context.Context) string {
+	select {
+	case <-s.done:
+		return ""
+	default:
+	}
+	pid := strconv.Itoa(s.cmd.Process.Pid)
+	if runtime.GOOS == "darwin" {
+		out, err := exec.CommandContext(ctx, "/usr/sbin/lsof", "-a", "-p", pid, "-d", "cwd", "-F0n").Output()
+		if err == nil {
+			for _, field := range strings.Split(string(out), "\x00") {
+				if strings.HasPrefix(field, "n/") {
+					return field[1:]
+				}
+			}
+		}
+		return ""
+	}
+	dir, _ := os.Readlink("/proc/" + pid + "/cwd")
+	return dir
 }

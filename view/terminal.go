@@ -1,17 +1,19 @@
 package view
 
 import (
+	"context"
 	"encoding/json"
-	"github.com/shqingda/versta/client"
-	"github.com/shqingda/versta/locales"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/host/terminal"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -54,7 +56,17 @@ type TerminalOutput struct {
 	Exited bool   `json:"exited"`
 }
 
+// savedPane keeps paths out of the WebView and remains compatible with
+// earlier layout files, which only carried tabs and the active ID.
+type savedPane struct {
+	Tabs   []Option          `json:"tabs"`
+	Active string            `json:"active"`
+	Dirs   map[string]string `json:"dirs,omitempty"`
+}
+
 type terminals struct {
+	mu          sync.Mutex // shutdown runs outside the store loop
+	saved       map[string]savedPane
 	path, shell string
 	next        int
 	layouts     map[string]*TerminalPane
@@ -68,12 +80,14 @@ func (s *Store) InitTerminals(path string) {
 	t.path = path
 	t.shell = or(os.Getenv("SHELL"), "/bin/zsh")
 	b, _ := os.ReadFile(path)
-	var saved map[string]TerminalPane
+	var saved map[string]savedPane
 	if json.Unmarshal(b, &saved) != nil {
 		return
 	}
 	t.layouts = map[string]*TerminalPane{}
-	for dir, p := range saved {
+	t.saved = saved
+	for dir, disk := range saved {
+		p := TerminalPane{Tabs: slices.Clone(disk.Tabs), Active: disk.Active}
 		if len(p.Tabs) == 0 || p.index(p.Active) < 0 {
 			continue
 		}
@@ -86,18 +100,54 @@ func (s *Store) InitTerminals(path string) {
 }
 
 func (s *Store) CloseTerminals() {
-	s.terms.live.Range(func(_, value any) bool { value.(*terminal.Shell).Close(); return true })
+	t := &s.terms
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	changed := false
+	for project, pane := range t.saved {
+		for _, tab := range pane.Tabs {
+			if value, ok := t.live.Load(tab.ID); ok {
+				if dir := value.(*terminal.Shell).Directory(ctx); dir != "" {
+					if pane.Dirs == nil {
+						pane.Dirs = map[string]string{}
+					}
+					changed = true
+					pane.Dirs[tab.ID] = dir
+				}
+			}
+		}
+		t.saved[project] = pane
+	}
+	if changed {
+		_ = t.writeLayout()
+	}
+	t.live.Range(func(id, value any) bool { t.live.Delete(id); value.(*terminal.Shell).Close(); return true })
 }
 
 func (t *terminals) save() error {
 	if t.path == "" {
 		return nil
 	}
-	snapshot := map[string]TerminalPane{}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	snapshot := map[string]savedPane{}
 	for dir, p := range t.layouts {
-		snapshot[dir] = TerminalPane{Tabs: p.Tabs, Active: p.Active}
+		dirs := t.saved[dir].Dirs
+		for id := range dirs {
+			if p.index(id) < 0 {
+				delete(dirs, id)
+			}
+		}
+		snapshot[dir] = savedPane{Tabs: slices.Clone(p.Tabs), Active: p.Active, Dirs: dirs}
 	}
-	b, err := json.Marshal(snapshot)
+	t.saved = snapshot
+	return t.writeLayout()
+}
+
+func (t *terminals) writeLayout() error {
+	b, err := json.Marshal(t.saved)
 	if err != nil {
 		return err
 	}
@@ -210,7 +260,16 @@ func (s *Store) terminalAction(op, id string) error {
 	}
 	p.Error = ""
 	if _, ok := t.live.Load(p.Active); !ok {
-		sh, err := terminal.Start(dir, t.shell)
+		t.mu.Lock()
+		cwd := t.saved[dir].Dirs[p.Active]
+		t.mu.Unlock()
+		if cwd == "" || !filepath.IsAbs(cwd) {
+			cwd = dir
+		}
+		sh, err := terminal.Start(cwd, t.shell)
+		if err != nil && cwd != dir {
+			sh, err = terminal.Start(dir, t.shell)
+		}
 		if err != nil {
 			p.Error = err.Error()
 			return err
