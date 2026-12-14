@@ -43,12 +43,9 @@
   field-sizing: content;
 }
 .pmsg textarea::placeholder { color: var(--label3); }
-.pfoot .split-wrap { position: relative; flex: none; display: inline-flex; }
 /* Between hunks: lines of the file are left out here. */
 .gap { height: 9px; background: var(--fill2); }
-.pfoot .btns { display: flex; align-items: center; gap: 8px; height: 34px; padding: 2px 10px 0; }
-.split { display: inline-flex; border-radius: 16px; overflow: hidden; }
-.split > button { height: 32px; display: inline-flex; align-items: center; background: var(--ink); color: var(--onink); font-size: var(--text-md); font-weight: 600; padding: 0 12px; }
-.split > button + button { padding: 0 8px; box-shadow: inset .5px 0 0 rgba(255,255,255,.25); }
-.split > button:disabled { opacity: .5; }
-.split svg { width: 12px; height: 12px; }
+.pfoot .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pfoot .cfoot .undo-all { color: var(--label2); }
+.pfoot .cfoot .undo-all:hover:not(:disabled) { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.pfoot .cfoot .popup:disabled { opacity: .4; }
