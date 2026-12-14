@@ -67,11 +67,17 @@ func (s *Server) queueSnapshotLocked(ls *liveSession) []proto.Queued {
 	return out
 }
 
-func (s *Server) emitQueue(verstaID string, items, returned []proto.Queued) {
-	s.host.Stream(verstaID, proto.EventQueue, proto.Queue{
-		Items:    items,
-		Returned: returned,
-	})
+func (s *Server) emitQueue(verstaID string, items []proto.Queued) {
+	s.host.Stream(verstaID, proto.EventQueue, proto.Queue{Items: items})
+}
+
+// pauseQueueLocked 让排队的消息留在原处，等用户自己发送或删除。
+func (ls *liveSession) pauseQueueLocked() {
+	for i := range ls.queue {
+		ls.queue[i].paused = true
+		ls.queue[i].steer = false
+		ls.queue[i].steeringID = ""
+	}
 }
 
 func (s *Server) popQueuedByIDLocked(ls *liveSession, qid string) (*queuedPrompt, []proto.Queued) {
@@ -121,7 +127,7 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 		if removed == nil {
 			return proto.Errorf("not_found", "no queued prompt %s", p.ID)
 		}
-		s.emitQueue(p.SessionID, snap, nil)
+		s.emitQueue(p.SessionID, snap)
 		return nil
 	}
 	if p.Action != "steer" {
@@ -162,7 +168,7 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 	ls.queue[i].steer = true
 	snap := s.queueSnapshotLocked(ls)
 	s.mu.Unlock()
-	s.emitQueue(p.SessionID, snap, nil)
+	s.emitQueue(p.SessionID, snap)
 	if err := s.sendSteer(ctx, ag, ls, ls.ogmaID, target.ID, target.Text); err != nil {
 		s.unsteer(ls, target.ID)
 		if target.paused {
@@ -179,14 +185,10 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 		return
 	}
 	if !endedCleanly && len(ls.queue) > 0 {
-		for i := range ls.queue {
-			ls.queue[i].paused = true
-			ls.queue[i].steer = false
-			ls.queue[i].steeringID = ""
-		}
+		ls.pauseQueueLocked()
 		snap := s.queueSnapshotLocked(ls)
 		s.mu.Unlock()
-		s.emitQueue(ls.verstaID, snap, nil)
+		s.emitQueue(ls.verstaID, snap)
 		s.mu.Lock()
 	}
 	if ls.running || s.blockerLocked(ls) != "" {
@@ -231,9 +233,9 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 	}
 	s.mu.Unlock()
 	for id, q := range waiting {
-		s.emitQueue(id, q, nil)
+		s.emitQueue(id, q)
 	}
-	s.emitQueue(verstaID, snap, nil)
+	s.emitQueue(verstaID, snap)
 	go func() {
 		ctx := context.Background()
 		var ag *acp.AgentProcess

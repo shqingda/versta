@@ -118,9 +118,6 @@ type Client struct {
 	// Marks is what the list shows by sessions other than Current: "run",
 	// "wait", "unread" or "fail".
 	Marks map[string]string
-	// Returned are prompts that were still waiting when a session's turns
-	// stopped, by session, for the composer to take back.
-	Returned map[string][]string
 
 	// 草稿不随会话一起清空：新会话读回来之前，输入框仍要有内容可显示。
 	//

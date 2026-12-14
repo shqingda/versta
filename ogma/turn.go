@@ -48,7 +48,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		snap := s.queueSnapshotLocked(ls)
 		ogmaID := ls.ogmaID
 		s.mu.Unlock()
-		s.emitQueue(x.ID, snap, nil)
+		s.emitQueue(x.ID, snap)
 		if item.steer {
 			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
 				s.unsteer(ls, qid)

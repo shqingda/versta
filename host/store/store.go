@@ -25,7 +25,9 @@ var ErrNotFound = errors.New("store: not found")
 
 // Store is the database.
 type Store struct {
-	db *sql.DB
+	db   *sql.DB
+	path string
+	lock *os.File // 见 IfAlone
 
 	searchReady atomic.Bool
 	searchMu    sync.Mutex
@@ -117,6 +119,7 @@ func Open(path string) (*Store, error) {
 	}
 	s := &Store{
 		db:         db,
+		path:       path,
 		searchDone: make(chan struct{}),
 	}
 	var version int
@@ -141,7 +144,11 @@ func (s *Store) Close() error {
 		s.bgCancel()
 	}
 	s.bgWG.Wait()
-	return s.db.Close()
+	err := s.db.Close()
+	if s.lock != nil {
+		s.lock.Close() // 锁随之释放；进程崩溃时由系统释放
+	}
+	return err
 }
 
 // migrateFlags adds the sidebar's columns to a sessions table made

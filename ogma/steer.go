@@ -55,7 +55,7 @@ func (s *Server) unsteer(ls *liveSession, qid string) {
 	}
 	snap, running := s.queueSnapshotLocked(ls), ls.running
 	s.mu.Unlock()
-	s.emitQueue(ls.verstaID, snap, nil)
+	s.emitQueue(ls.verstaID, snap)
 	if !running {
 		s.drainNextQueued(ls, true) // the turn ended meanwhile
 	}
@@ -64,7 +64,7 @@ func (s *Server) unsteer(ls *liveSession, qid string) {
 func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPrompt, state string, snap []proto.Queued) {
 	if state == "inserted" {
 		_ = s.opts.Store.Dequeue(context.Background(), verstaID, item.ID)
-		s.emitQueue(verstaID, snap, nil)
+		s.emitQueue(verstaID, snap)
 		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Text(proto.User, item.Text))
 		return
 	}
@@ -76,5 +76,5 @@ func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPr
 		snap = s.queueSnapshotLocked(ls)
 	}
 	s.mu.Unlock()
-	s.emitQueue(verstaID, snap, nil)
+	s.emitQueue(verstaID, snap)
 }

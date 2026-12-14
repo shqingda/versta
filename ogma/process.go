@@ -264,7 +264,8 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	s.mu.Lock()
 	type left struct {
 		verstaID string
-		returned []proto.Queued
+		queue    []proto.Queued
+		answer   []proto.Part // 已经显示、还没写进记录的回复
 		turn     bool
 	}
 	var sessions []left
@@ -273,7 +274,8 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 			continue
 		}
 		delete(s.byVersta, ls.verstaID)
-		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), ls.running && !ls.held})
+		ls.pauseQueueLocked()
+		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), flushAssistantParts(ls), ls.running && !ls.held})
 		ls.queue, ls.running = nil, false
 	}
 	s.byOgma = map[acp.SessionID]*liveSession{}
@@ -281,13 +283,16 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	s.mu.Unlock()
 	ctx := context.Background()
 	for _, ls := range sessions {
-		if len(ls.returned) > 0 {
-			s.emitQueue(ls.verstaID, ls.returned, nil)
+		if len(ls.queue) > 0 {
+			s.emitQueue(ls.verstaID, ls.queue)
 		}
 		if ls.turn {
-			_ = s.host.Record(ctx, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{
-				Error: "Ogma process exited unexpectedly",
-			})
+			if len(ls.answer) > 0 {
+				_ = s.host.Record(ctx, ls.verstaID, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: ls.answer})
+			}
+			if err := s.endInterruptedTurn(ctx, ls.verstaID, "Ogma exited unexpectedly"); err != nil && s.opts.Stderr != nil {
+				fmt.Fprintf(s.opts.Stderr, "versta: end crashed turn: %v\n", err)
+			}
 		}
 	}
 

@@ -80,14 +80,13 @@ type QueueEdit struct {
 }
 
 // EventQueue streams a session's queue each time it changes. When the
-// turns stop, by the user or by an error, the prompts still waiting are
-// Returned to the user to send again.
+// turns stop, by the user or by an error, the prompts still waiting stay
+// in it until the user sends or removes them.
 const EventQueue = "queue"
 
 // Queue is the data of EventQueue.
 type Queue struct {
-	Items    []Queued `json:"items,omitempty"`
-	Returned []Queued `json:"returned,omitempty"`
+	Items []Queued `json:"items,omitempty"`
 }
 
 // TurnStart begins a turn.

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -384,6 +385,11 @@ func TestOgmaCrashDuringRunAndApproval(t *testing.T) {
 		return h.countEvents(sid, proto.EventApprovalResolved) >= 1 && h.countEvents(sid, proto.EventTurnEnd) >= 3
 	})
 
+	// 等批准的那次调用不会再有结果，要记为失败，否则界面一直显示它在运行。
+	if calls, open := h.toolCalls(sid); calls == 0 || len(open) > 0 {
+		t.Errorf("%d tool calls, without a result after the crash: %v", calls, open)
+	}
+
 	// Next prompt succeeds again.
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "recovered after approval crash"}, nil)
 	waitUntil(t, 15*time.Second, "second recovered turn finished", func() bool {
@@ -398,6 +404,77 @@ func TestOgmaCrashDuringRunAndApproval(t *testing.T) {
 	waitUntil(t, 5*time.Second, "Ogma process exited", func() bool {
 		return syscall.Kill(pid3, 0) != nil
 	})
+}
+
+// toolCalls counts the calls in a session's log and names those without a result.
+func (h *rpcHarness) toolCalls(sid string) (calls int, open []string) {
+	h.t.Helper()
+	log, err := h.st.Events(h.t.Context(), sid, 0, 0, proto.EventMessage)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	for _, e := range log {
+		var m proto.Message
+		_ = json.Unmarshal(e.Data, &m)
+		for _, p := range m.Parts {
+			if p.ToolCall != nil {
+				calls++
+				open = append(open, p.ToolCall.ID)
+			}
+			if r := p.ToolResult; r != nil {
+				open = slices.DeleteFunc(open, func(id string) bool { return id == r.CallID })
+			}
+		}
+	}
+	return calls, open
+}
+
+// 停下一轮或 Ogma 崩溃，排队的消息都留在队列里，等用户发送或删除。
+func TestQueueSurvivesStopAndCrash(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	for _, end := range []string{"stop", "crash"} {
+		sid := h.session(work).ID
+		h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "slow"}, nil)
+		waitUntil(t, 15*time.Second, "slow turn", func() bool { return h.countEvents(sid, proto.EventTextDelta) > 0 })
+		h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "waiting"}, nil)
+		if end == "stop" {
+			h.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
+		} else if err := syscall.Kill(h.srv.AgentPID(), syscall.SIGKILL); err != nil {
+			t.Fatal(err)
+		}
+		waitUntil(t, 15*time.Second, "turn end", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 0 })
+		var snap proto.Snapshot
+		h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
+		if snap.Running || len(snap.Queued) != 1 || snap.Queued[0].Text != "waiting" {
+			t.Fatalf("after a %s the queue is %+v", end, snap.Queued)
+		}
+		var shown proto.Queue
+		e, _ := h.lastEvent(sid, proto.EventQueue)
+		_ = json.Unmarshal(e.Data, &shown)
+		if len(shown.Items) != 1 || shown.Items[0].Text != "waiting" {
+			t.Errorf("after a %s the window was told %+v", end, shown)
+		}
+		h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[0].ID, Action: "steer"}, nil)
+		waitUntil(t, 15*time.Second, "sent by hand", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 1 })
+	}
+}
+
+// 第二个 Versta 打开同一份数据时，前一个正在进行的回合不能被标为中断。
+func TestSecondVerstaLeavesTurnsAlone(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work, db := t.TempDir(), filepath.Join(t.TempDir(), "versta.db")
+	first := harnessAt(t, work, cmd, home, db)
+	sid := first.session(work).ID
+	first.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "slow"}, nil)
+	waitUntil(t, 15*time.Second, "slow turn", func() bool { return first.countEvents(sid, proto.EventTextDelta) > 0 })
+
+	harnessAt(t, work, cmd, home, db)
+	if ends, err := first.st.Events(t.Context(), sid, 0, 0, proto.EventTurnEnd); err != nil || len(ends) != 0 {
+		t.Fatalf("the second one ended the turn: %v, %v", ends, err)
+	}
+	first.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
+	waitUntil(t, 15*time.Second, "its own end", func() bool { return first.countEvents(sid, proto.EventTurnEnd) == 1 })
 }
 
 func TestQueueAfterRestart(t *testing.T) {

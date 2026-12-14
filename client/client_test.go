@@ -337,10 +337,10 @@ func TestQueuedPrompt(t *testing.T) {
 	if _, err := c.Cancel(); err == nil || c.Entries[len(c.Entries)-1].Role != Notice {
 		t.Errorf("%v %v", err, texts(c))
 	}
-	// What still waited comes back, for the composer to take.
-	c.Receive(ev(0, proto.EventQueue, proto.Queue{Returned: []proto.Queued{{ID: "q2", Text: "and this"}}}))
-	if got := c.Returned[sid]; len(got) != 1 || got[0] != "and this" {
-		t.Errorf("returned %q", got)
+	// What still waited stays in the queue.
+	c.Receive(ev(0, proto.EventQueue, proto.Queue{Items: []proto.Queued{{ID: "q2", Text: "and this"}}}))
+	if len(c.Queued) != 1 || c.Queued[0].Text != "and this" {
+		t.Errorf("queued %+v", c.Queued)
 	}
 }
 

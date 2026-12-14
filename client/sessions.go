@@ -115,22 +115,6 @@ func (c *Client) sessionUpdated(e proto.Event) {
 	}
 }
 
-// returned keeps the prompts a session's stopped turns gave back.
-func (c *Client) returned(e proto.Event) {
-	var q proto.Queue
-	if json.Unmarshal(e.Data, &q) != nil || len(q.Returned) == 0 {
-		return
-	}
-	if c.Returned == nil {
-		c.Returned = map[string][]string{}
-	}
-	for _, it := range q.Returned {
-		if it.Text != "" {
-			c.Returned[e.SessionID] = append(c.Returned[e.SessionID], it.Text)
-		}
-	}
-}
-
 func sessionID(s *proto.Session) string {
 	if s == nil {
 		return ""

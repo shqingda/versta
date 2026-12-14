@@ -108,9 +108,6 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 		if f.Event.Type == proto.EventSession {
 			c.sessionUpdated(*f.Event) // any session's: the list shows them all
 		}
-		if f.Event.Type == proto.EventQueue {
-			c.returned(*f.Event) // any session's, kept until it is opened
-		}
 		if c.Current == nil || f.Event.SessionID != c.Current.ID {
 			c.mark(*f.Event)
 			return nil
