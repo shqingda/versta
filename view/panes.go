@@ -2,15 +2,17 @@ package view
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
-
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/shqingda/versta/client"
@@ -96,18 +98,80 @@ const (
 )
 
 // hiddenNames are left out of the tree.
-var hiddenNames = []string{".git", ".DS_Store", "node_modules"}
+var hiddenNames = []string{".git", ".DS_Store", "node_modules", ".gocache", ".cache", "__pycache__"}
 
-// searchProjectFiles walks root (skipping hiddenNames and build dirs) and
-// returns up to limit relative file paths matching query (case-insensitive).
+var searchIgnoredDirs = map[string]bool{
+	".git": true, ".DS_Store": true, "node_modules": true,
+	".gocache": true, ".cache": true, ".tmp": true,
+	"dist": true, "build": true, "out": true, "target": true, "coverage": true, "vendor": true,
+	".next": true, ".nuxt": true, ".output": true, ".svelte-kit": true, ".angular": true,
+	".turbo": true, ".vite": true, ".parcel-cache": true,
+	".venv": true, "venv": true, "__pycache__": true, ".pytest_cache": true, ".mypy_cache": true, ".ruff_cache": true,
+	".gradle": true, ".idea": true, ".pnpm-store": true, ".yarn": true,
+}
+
+func isSearchIgnoredPath(rel string) bool {
+	for _, seg := range strings.Split(rel, "/") {
+		if searchIgnoredDirs[seg] {
+			return true
+		}
+	}
+	return false
+}
+
+// searchProjectFiles returns up to limit relative file paths matching query
+// (case-insensitive). In Git repositories it uses `git ls-files -co --exclude-standard`
+// so .gitignore rules (like .gocache, node_modules, build artifacts) are respected.
 func searchProjectFiles(root, query string, limit int) []string {
 	if root == "" || limit <= 0 {
 		return []string{}
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
 	var baseMatches, pathMatches []string
+
+	// Fast path for Git repos: respects .gitignore and skips untracked caches.
+	ctx, cancel := context.WithTimeout(context.Background(), 800*time.Millisecond)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "ls-files", "-co", "--exclude-standard")
+	cmd.Dir = root
+	if out, err := cmd.Output(); err == nil {
+		raw := strings.TrimRight(string(out), "\n")
+		if raw != "" {
+			for _, child := range strings.Split(raw, "\n") {
+				if child == "" || isSearchIgnoredPath(child) {
+					continue
+				}
+				if q == "" {
+					baseMatches = append(baseMatches, child)
+					if len(baseMatches) >= limit {
+						break
+					}
+					continue
+				}
+				base := filepath.Base(child)
+				if strings.Contains(strings.ToLower(base), q) {
+					baseMatches = append(baseMatches, child)
+					if len(baseMatches) >= limit {
+						break
+					}
+				} else if len(pathMatches) < limit && strings.Contains(strings.ToLower(child), q) {
+					pathMatches = append(pathMatches, child)
+				}
+			}
+			res := append(baseMatches, pathMatches...)
+			if len(res) > limit {
+				res = res[:limit]
+			}
+			if res == nil {
+				return []string{}
+			}
+			return res
+		}
+	}
+
 	visited := 0
 	const maxVisited = 2500
+	allowDot := strings.HasPrefix(q, ".")
 	var walk func(rel string, depth int)
 	walk = func(rel string, depth int) {
 		if depth > 8 || visited >= maxVisited || len(baseMatches) >= limit {
@@ -126,7 +190,7 @@ func searchProjectFiles(root, query string, limit int) []string {
 				return
 			}
 			name := e.Name()
-			if slices.Contains(hiddenNames, name) || name == "dist" || name == "build" || name == ".next" {
+			if searchIgnoredDirs[name] || (e.IsDir() && strings.HasPrefix(name, ".") && !allowDot) {
 				continue
 			}
 			visited++

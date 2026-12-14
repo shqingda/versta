@@ -4,6 +4,15 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P5 · 独立本机后台与搜索/界面修复
+
+基于 Versta `4deab4c` 完成 P5 离线项及用户反馈修复：
+- **独立本机后台（默认关闭）**：`daemon/server.go` 实现同用户 0600 Unix Domain Socket 服务端与 `SocketKernel` 客户端，复用 JSONL 协议，支持协议版本握手、陈旧 Socket 探测清理与优雅彻底退出（`RequestShutdown`）；`daemon/logrotate.go` 实现 `runtime.log` 按大小自动轮换；`cmd/versta/daemon.go` 与 `cmd/versta/main.go` 接入 `--daemon` / `--quit-daemon`；`proto/settings.go`、`view/settings.go`、`General.tsx` 增加默认关闭的常驻开关。
+- **后台 PTY 终端托管与租约控制**：`daemon/terminal_hub.go` 实现后台 PTY 托管、有界滚屏缓冲重连读取，以及 `ClaimControl`/`ReleaseControl`/接管租约。
+- **用户反馈修复**：`4deab4c` 修复展开文件底部白块（文件树灰底贯通到底、输入框归左）及审核提交说明玻璃胶囊样式；`view/panes.go` `searchProjectFiles` 在 Git 仓库走 `git ls-files -co --exclude-standard` 并统一过滤 `.gocache`、`node_modules`、`dist`、`build`、`target`、`__pycache__` 等缓存/依赖目录。
+
+**已跑检查**：`VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...` 全部通过（含 `daemon` Unix Socket 重连/版本拒绝/日志轮换/PTY 滚屏与租约测试及 `view` 文件搜索排除测试）；`go vet ./...`、`bun run typecheck`、`bun run test`（11 项）、`bun run build:web` 通过。**未验证**：真实窗口常驻退出重开、真实菜单栏交互与系统休眠。下一步进入 P6（性能收尾与代码清理）与 P7（最终验收）。
+
 ### 新一轮 P4 · 开发工作空间与工具 + Ogma GitHub Copilot + P1–P4 日常主力离线验收
 
 基于 Versta `5458fc2` 完成 P4 离线项与 Ogma 侧 GitHub Copilot 订阅登录（`../ogma` 已重编并验证通过，待用户确认后提交）：

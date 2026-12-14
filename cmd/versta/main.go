@@ -34,10 +34,23 @@ func main() {
 		// Opened from Finder: no project until the user picks one.
 		cwd = ""
 	}
-	if len(os.Args) > 1 {
-		cwd, _ = filepath.Abs(os.Args[1])
-	}
 	demo := os.Getenv("VERSTA_DEMO")
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "--daemon":
+			if err := runDaemon(demo); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case "--quit-daemon":
+			if err := quitDaemon(demo); err != nil {
+				log.Fatal(err)
+			}
+			return
+		default:
+			cwd, _ = filepath.Abs(os.Args[1])
+		}
+	}
 	if demo != "" {
 		if _, err := os.Stat(filepath.Join(demo, "calc")); err == nil {
 			cwd = filepath.Join(demo, "calc")

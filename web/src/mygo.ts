@@ -853,6 +853,7 @@ export type SessionState = "idle" | "running" | "requires_action";
  */
 export interface SettingsPatch {
   maxConcurrent?: number;
+  backgroundDaemon?: boolean;
   detail?: string;
   defaultEngine?: string;
   terminal?: TerminalStyle;
@@ -893,6 +894,7 @@ export interface SettingsPatch {
  */
 export interface SettingsView {
   maxConcurrent: number;
+  backgroundDaemon?: boolean;
   detail?: string;
   engines?: EngineRow[];
   defaultEngine: string;
@@ -1601,6 +1603,7 @@ export const Versta = {
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */
   openTerminalIn: bind<[string], void>("Versta.OpenTerminalIn", (relDir: string) => [relDir]),
+  openWithApp: bind<[string, string], void>("Versta.OpenWithApp", (relPath: string, appName: string) => [relPath, appName]),
   revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
   saveFileCopy: bind<[string], string>("Versta.SaveFileCopy", (relPath: string) => [relPath]),
   saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),

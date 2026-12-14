@@ -55,4 +55,25 @@ func TestP4FilePreviewImageAndBrowserExtras(t *testing.T) {
 	if snap.Status != http.StatusTeapot || snap.Title != "Snap Title" || !strings.Contains(snap.Text, "Hello Snapshot") {
 		t.Fatalf("FetchBrowserSnapshot: %+v", snap)
 	}
+
+	// 3. searchProjectFiles must exclude .gocache, node_modules, and cache dirs.
+	for _, rel := range []string{
+		".gocache/00/abcdef1234",
+		"node_modules/pkg/index.js",
+		"dist/bundle.js",
+		"src/app.go",
+	} {
+		full := filepath.Join(dir, rel)
+		_ = os.MkdirAll(filepath.Dir(full), 0o755)
+		_ = os.WriteFile(full, []byte("x"), 0o600)
+	}
+	found := searchProjectFiles(dir, "", 50)
+	for _, p := range found {
+		if strings.Contains(p, ".gocache") || strings.Contains(p, "node_modules") || strings.Contains(p, "dist/") {
+			t.Fatalf("cache/dependency path leaked into file search: %q", p)
+		}
+	}
+	if !strings.Contains(strings.Join(found, ","), "src/app.go") {
+		t.Fatalf("expected src/app.go in search results, got %v", found)
+	}
 }
