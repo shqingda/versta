@@ -45,6 +45,10 @@ export function Changes() {
   useDismiss(scopeMenu, () => setScopeMenu(false));
   useDismiss(moreMenu, () => setMoreMenu(false));
   useDismiss(!!ctx, () => setCtx(null));
+  const maximized = !!insp?.maximized;
+  useEffect(() => {
+    setListOverride(null);
+  }, [maximized]);
   const openMenu = useCallback((e: React.MouseEvent, path: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -80,7 +84,7 @@ export function Changes() {
   }, [drawn]);
   if (!insp) return null;
   const largeSet = files.length > largeSetThreshold;
-  const showList = files.length > 0 && (listOverride ?? (!!insp.maximized || largeSet));
+  const showList = files.length > 0 && (listOverride ?? maximized);
   const revisionOpen = !!insp.revision && (showRevision || !!insp.testing || !!insp.result);
   const scopes = [
     { id: "turn", name: t.thisTurn() },
@@ -92,8 +96,8 @@ export function Changes() {
     <>
       <Discard open={discard.open} path={discard.path} onClose={() => setDiscard({ ...discard, open: false })} />
       <div className="scope">
-        <button className={`popup ${scopeMenu ? "open" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
-          {scopes.find((s) => s.id === insp.scope)?.name}
+        <button className={`popup scope-pick ${scopeMenu ? "open" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
+          <span className="ell">{scopes.find((s) => s.id === insp.scope)?.name}</span>
           <ChevronsUpDown className="ud" />
         </button>
         {menu.shown && (
@@ -150,6 +154,12 @@ export function Changes() {
           </IconButton>
           {more.shown && (
             <Menu motion className="menu" ref={more.ref} hidden={more.hidden}>
+              {files.length > 0 && (
+                <MenuItem className="scope-split-item" onClick={() => { setMoreMenu(false); setSplit((v) => !v); }}>
+                  <span className="ck">{split && <Check />}</span>
+                  {t.diffSplit()}
+                </MenuItem>
+              )}
               <MenuItem onClick={() => { setMoreMenu(false); act(Versta.showInspector(true, insp.scope)); }}>
                 <RefreshCw />
                 {t.reload()}

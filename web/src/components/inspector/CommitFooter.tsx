@@ -116,7 +116,7 @@ export function CommitFooter() {
             </Menu>
           )}
           {insp.branch && <span className="ctx ell">{insp.branch}</span>}
-          {drafted && <span className="ctx ell">{t.messageDrafted()}</span>}
+          {drafted && <span className="ctx ell drafted-note">{t.messageDrafted()}</span>}
           {insp.canPush && (
             <button className="popup" disabled={insp.pushing} onClick={() => act(Versta.push())}>
               {insp.pushing ? <span className="spin" /> : t.push()}

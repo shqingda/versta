@@ -1,5 +1,11 @@
-.scope { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 12px 4px 10px; flex: none; position: relative; }
-.scope-stats { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.scope { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 12px 4px 10px; flex: none; position: relative; container-type: inline-size; container-name: scope; }
+.scope-pick { min-width: 0; max-width: 100%; }
+.scope-stats { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.scope-split-item { display: none; }
+@container scope (max-width: 460px) {
+  .scope .seg { display: none; }
+  .scope-split-item { display: flex; }
+}
 .changes-body { flex: 1; min-height: 0; display: flex; }
 .changes-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .changes-banner {
@@ -69,7 +75,10 @@
 .idiff.beside .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
 .idiff.beside .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
 .idiff .dl.blank { background: var(--fill2); }
-.pfoot { flex: none; padding: 0 14px 12px; position: relative; }
+.pfoot { flex: none; padding: 0 14px 12px; position: relative; container-type: inline-size; container-name: pfoot; }
+@container pfoot (max-width: 420px) {
+  .drafted-note { display: none; }
+}
 .pfoot-col { max-width: var(--size-transcript); margin: 0 auto; position: relative; }
 .pmsg {
   display: flex;
