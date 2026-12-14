@@ -36,8 +36,8 @@ func TestPaletteLanguages(t *testing.T) {
 		}
 	}
 	s.pal = palette{open: true}
-	if n := len(s.paletteView().Rows); n > 6 {
-		t.Fatalf("empty palette: %d", n)
+	if n := len(s.paletteView().Rows); n < 6 {
+		t.Fatalf("empty palette too few commands: %d", n)
 	}
 	if _, err := s.runPalette("c:stop"); err == nil {
 		t.Fatal("idle stop allowed")

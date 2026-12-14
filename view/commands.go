@@ -103,8 +103,31 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 			id = ""
 		}
 		return s.updateSettings(SettingsPatch{Theme: &id})
-	case "zh-Hans", "en":
-		return s.updateSettings(SettingsPatch{Language: &id})
+	case "lang-auto", "zh-Hans", "en":
+		lang := id
+		if lang == "lang-auto" {
+			lang = ""
+		}
+		return s.updateSettings(SettingsPatch{Language: &lang})
+	case "maximize-inspector":
+		if !s.insp.open {
+			s.insp.open = true
+		}
+		s.insp.maximized = !s.insp.maximized
+		return nil, nil
+	case "new-terminal":
+		s.page = PageSession
+		s.insp.open, s.insp.tab = true, TabTerminal
+		_ = s.terminalAction("new", "")
+		return nil, nil
+	case "usage":
+		return s.readQuota(true), nil
+	case "toggle-daemon":
+		if s.c.Settings == nil {
+			return nil, errNoRequest
+		}
+		on := !s.c.Settings.BackgroundDaemon
+		return s.updateSettings(SettingsPatch{BackgroundDaemon: &on})
 	case "detail-compact", "detail-standard", "detail-detailed":
 		d := strings.TrimPrefix(id, "detail-")
 		if d == "standard" {
@@ -161,36 +184,59 @@ func extraCommands() []paletteCommand {
 	add("changes", "panel", "diff review 审查", locales.Messages.ShowChanges, hasSession)
 	add("files", "file", "tree 文件树", locales.Messages.TabFiles, hasSession)
 	add("browser", "panel", "web 网页", locales.Messages.TabBrowser, hasSession)
+	add("maximize-inspector", "panel", "maximize restore zoom panel 放大 缩小 最大化 还原 面板", locales.Messages.MaximizePane, hasSession)
+	add("new-terminal", "terminal", "terminal shell tab 新建终端", locales.Messages.NewTerminal, hasSession)
+	add("usage", "sparkles", "usage quota 额度 用量", locales.Messages.UsageQuota, nil)
 	add("findfile", "file", "find file 搜文件", locales.Messages.SearchFileName, hasSession)
 	add("editor", "edit", "vscode code 编辑器", locales.Messages.OpenInEditor, func(s *Store) bool { _, ok := preferredEditor(); return hasSession(s) && ok })
 	add("automations", "clock", "schedule 定时", locales.Messages.Automations, nil)
 	add("schedule", "clock", "schedule 定时", locales.Messages.NewAutomation, nil)
 	add("updates", "next", "update 升级", locales.Messages.CheckForUpdates, func(s *Store) bool { _, ok := s.host.(updateChecker); return ok })
 	for _, pane := range []struct {
-		id   string
-		name label
+		id, aliases string
+		name        label
 	}{
-		{"accounts", locales.Messages.AccountsAndModels}, {"engines", locales.Messages.EngineSettings}, {"general", locales.Messages.General}, {"look", locales.Messages.Appearance}, {"terminal", locales.Messages.Terminal}, {"keys", locales.Messages.ShortcutsPane}, {"perms", locales.Messages.PermissionsPane}, {"browser", locales.Messages.SettingsBrowser}, {"ext", locales.Messages.Extensions},
+		{"accounts", "", locales.Messages.AccountsAndModels},
+		{"engines", "codex claude grok pi opencode 引擎 底座", locales.Messages.EngineSettings},
+		{"general", "", locales.Messages.General},
+		{"look", "theme appearance 外观 主题", locales.Messages.Appearance},
+		{"terminal", "shell 终端", locales.Messages.Terminal},
+		{"keys", "shortcuts 快捷键", locales.Messages.ShortcutsPane},
+		{"perms", "permissions 权限", locales.Messages.PermissionsPane},
+		{"browser", "web 浏览器", locales.Messages.SettingsBrowser},
+		{"ext", "skills mcp lsp memory 扩展 技能 记忆", locales.Messages.Extensions},
 	} {
-		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id, func(m locales.Messages) string { return m.Settings() + " · " + pane.name(m) }, nil)
+		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id+" "+pane.aliases, func(m locales.Messages) string { return m.Settings() + " · " + pane.name(m) }, nil)
 	}
 	for _, th := range []struct {
-		id   string
-		name label
-	}{{"light", locales.Messages.ThemeLight}, {"dark", locales.Messages.ThemeDark}, {"auto", locales.Messages.ThemeAuto}} {
-		add(th.id, "settings", "theme 主题 "+th.id, func(m locales.Messages) string { return m.ThemeTo(th.name(m)) }, func(s *Store) bool { return s.c.Settings != nil && or(s.c.Settings.Theme, "auto") != th.id })
+		id, aliases string
+		name        label
+	}{
+		{"auto", "system auto 跟随系统 自动", locales.Messages.ThemeAuto},
+		{"light", "light 浅色 亮色", locales.Messages.ThemeLight},
+		{"dark", "dark 深色 暗色", locales.Messages.ThemeDark},
+	} {
+		add(th.id, "settings", "theme appearance 主题 外观 "+th.aliases, func(m locales.Messages) string { return m.ThemeTo(th.name(m)) }, func(s *Store) bool { return s.c.Settings != nil })
 	}
-	for _, lang := range []struct{ id, name string }{{"en", "English"}, {"zh-Hans", "简体中文"}} {
-		add(lang.id, "settings", "language 语言 "+lang.id, func(m locales.Messages) string { return m.Language() + " · " + lang.name }, func(s *Store) bool { return s.c.Settings != nil && s.c.Settings.Language != lang.id })
+	for _, lang := range []struct {
+		id, aliases string
+		name        label
+	}{
+		{"lang-auto", "system auto 跟随系统 自动", locales.Messages.ThemeAuto},
+		{"en", "en english 英文 英语", func(locales.Messages) string { return "English" }},
+		{"zh-Hans", "zh chinese 中文 简体中文", func(locales.Messages) string { return "简体中文" }},
+	} {
+		add(lang.id, "settings", "language 语言 "+lang.aliases, func(m locales.Messages) string { return m.Language() + " · " + lang.name(m) }, func(s *Store) bool { return s.c.Settings != nil })
 	}
-	for _, d := range []struct{ id, name string }{{"detail-compact", "简洁"}, {"detail-standard", "标准"}, {"detail-detailed", "详细"}} {
-		want := strings.TrimPrefix(d.id, "detail-")
-		if want == "standard" {
-			want = ""
-		}
-		add(d.id, "settings", "detail 详略 显示 "+d.name, func(locales.Messages) string { return "显示详略 · " + d.name }, func(s *Store) bool { return s.c.Settings != nil && s.c.Settings.Detail != want })
+	for _, d := range []struct{ id, aliases, name string }{
+		{"detail-compact", "compact 简洁", "简洁"},
+		{"detail-standard", "standard default 标准 默认", "标准"},
+		{"detail-detailed", "detailed verbose 详细", "详细"},
+	} {
+		add(d.id, "settings", "detail 详略 显示 "+d.aliases, func(locales.Messages) string { return "显示详略 · " + d.name }, func(s *Store) bool { return s.c.Settings != nil })
 	}
-	add("toggle-sleep", "settings", "sleep 防休眠 保持唤醒", func(locales.Messages) string { return "切换运行时防休眠" }, func(s *Store) bool { return s.c.Settings != nil })
-	add("toggle-notify", "settings", "notify 通知 提醒", func(locales.Messages) string { return "切换后台通知" }, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-sleep", "settings", "sleep prevent awake 防休眠 保持唤醒", func(locales.Messages) string { return "切换运行时防休眠" }, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-notify", "settings", "notify notification 通知 提醒", func(locales.Messages) string { return "切换后台通知" }, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-daemon", "settings", "daemon background 后台 常驻", func(locales.Messages) string { return "切换独立本机后台" }, func(s *Store) bool { return s.c.Settings != nil })
 	return cmds
 }

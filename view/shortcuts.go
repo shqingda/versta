@@ -54,6 +54,7 @@ func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
 			{locales.FindNext(), "⌘G"},
 			{locales.FindPrevious(), "⇧⌘G"},
 			{locales.CloseSheetOrWindow(), "⌘W"},
+			{"撤销关闭标签页（终端/文件/浏览器）", "⌘Z"},
 			{locales.SwitchPermissionMode(), "⇧⇥"},
 			{locales.ZoomIn(), "⌘+"},
 			{locales.ZoomOut(), "⌘−"},
