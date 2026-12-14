@@ -243,8 +243,8 @@ func (v *Versta) SetModel(model string) error {
 			}
 			set.RecentModels = slices.DeleteFunc(slices.Clone(set.RecentModels), func(x string) bool { return x == key || x == mod })
 			set.RecentModels = append([]string{key}, set.RecentModels...)
-			if len(set.RecentModels) > 8 {
-				set.RecentModels = set.RecentModels[:8]
+			if len(set.RecentModels) > 24 {
+				set.RecentModels = set.RecentModels[:24]
 			}
 			if acc != "" {
 				set.Account = acc
@@ -284,16 +284,41 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 	if prov == "" {
 		prov, _, _ = strings.Cut(accountID, "/")
 	}
-	mod := target.Model
-	if list := s.models[accountID]; len(list) > 0 {
-		picked := list[0].ID
-		for _, m := range list {
-			if m.Default {
-				picked = m.ID
-				break
-			}
+	// Remember the outgoing account's current model before switching away so
+	// switching back restores the exact model the user last chose for it.
+	var recents []string
+	if s.c.Settings != nil {
+		recents = slices.Clone(s.c.Settings.RecentModels)
+	}
+	if cur := s.c.Current; cur != nil && cur.Engine == "" && cur.Account != "" && cur.Model != "" {
+		curProv, _, _ := strings.Cut(cur.Account, "/")
+		curKey := cur.Account + "/" + strings.TrimPrefix(cur.Model, curProv+"/")
+		recents = slices.DeleteFunc(recents, func(x string) bool { return x == curKey })
+		recents = append([]string{curKey}, recents...)
+		if len(recents) > 24 {
+			recents = recents[:24]
 		}
-		mod = strings.TrimPrefix(picked, prov+"/")
+	}
+	mod := ""
+	prefix := accountID + "/"
+	for _, r := range recents {
+		if m, ok := strings.CutPrefix(r, prefix); ok && m != "" {
+			mod = strings.TrimPrefix(m, prov+"/")
+			break
+		}
+	}
+	if mod == "" {
+		mod = target.Model
+		if list := s.models[accountID]; len(list) > 0 {
+			picked := list[0].ID
+			for _, m := range list {
+				if m.Default {
+					picked = m.ID
+					break
+				}
+			}
+			mod = strings.TrimPrefix(picked, prov+"/")
+		}
 	}
 	var cmds []proto.Command
 	if s.c.Current != nil && s.c.Current.Engine == "" {
@@ -308,6 +333,7 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 		set := *s.c.Settings
 		set.Account = accountID
 		set.Model = mod
+		set.RecentModels = recents
 		if save, err := s.c.SaveSettings(set); err == nil {
 			cmds = append(cmds, save...)
 		}
