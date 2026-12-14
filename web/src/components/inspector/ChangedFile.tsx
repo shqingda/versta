@@ -11,12 +11,15 @@ import { useNear } from "./useNear";
  * 一个改动过的文件。滚动到附近时才向 Go 要差异并绘制，离远了只留一块等高的空白，
  * 所以几千个文件也能顺畅滚动。
  */
-export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, read, onDiscard, onContextMenu }: {
-  collapsed: boolean; file: FileChange; split: boolean; scope: string; read: number;
+export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, expandRev, read, onDiscard, onContextMenu }: {
+  collapsed: boolean; expandRev?: number; file: FileChange; split: boolean; scope: string; read: number;
   onDiscard: (path: string) => void;
   onContextMenu?: (e: React.MouseEvent, path: string) => void;
 }) {
   const [open, setOpen] = useState(!collapsed);
+  useEffect(() => {
+    if (expandRev) setOpen(true);
+  }, [expandRev]);
   const [line, setLine] = useState<{ side: string; n: number }>();
   const block = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);

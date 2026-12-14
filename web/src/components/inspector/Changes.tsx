@@ -14,6 +14,8 @@ import { useNear } from "./useNear";
 
 /** 接近列表末尾时，每次多画这么多个文件。 */
 const batch = 60;
+/** 超过这个文件数时默认只展开首个文件，避免大变更集同时渲染所有 diff 占满内存。 */
+const largeSetThreshold = 15;
 
 function splitPath(p: string): [string, string] {
   const i = p.lastIndexOf("/");
@@ -35,6 +37,7 @@ export function Changes() {
   const [listOverride, setListOverride] = useState<boolean | null>(null);
   const [filter, setFilter] = useState("");
   const [activeId, setActiveId] = useState("");
+  const [expandTarget, setExpandTarget] = useState<{ id: string; rev: number }>({ id: "", rev: 0 });
   const [ctx, setCtx] = useState<FileContextTarget | null>(null);
   const filesRef = useRef<HTMLDivElement>(null);
   const menu = usePresence(scopeMenu ? true : null);
@@ -68,6 +71,7 @@ export function Changes() {
   }, [files, filter]);
   const jumpTo = useCallback((id: string, idx: number) => {
     setActiveId(id);
+    setExpandTarget((prev) => ({ id, rev: prev.rev + 1 }));
     if (idx >= drawn) setDrawn(idx + batch);
     requestAnimationFrame(() => {
       const el = filesRef.current?.querySelector<HTMLElement>(`[data-file-id="${CSS.escape(id)}"]`);
@@ -75,7 +79,8 @@ export function Changes() {
     });
   }, [drawn]);
   if (!insp) return null;
-  const showList = files.length > 0 && (listOverride ?? !!insp.maximized);
+  const largeSet = files.length > largeSetThreshold;
+  const showList = files.length > 0 && (listOverride ?? (!!insp.maximized || largeSet));
   const revisionOpen = !!insp.revision && (showRevision || !!insp.testing || !!insp.result);
   const scopes = [
     { id: "turn", name: t.thisTurn() },
@@ -164,54 +169,87 @@ export function Changes() {
         </span>
       </div>
       <div className="changes-body">
-        <div className="files" ref={filesRef}>
-          {revisionOpen && (
-            <div className="revision-check" key={insp.revision}>
-              <div className="rev-head">
-                <span className="ell grow">
-                  {t.checkRevision()} · <span className="mono">{insp.revision!.slice(0, 8)}</span>
-                  {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
-                </span>
-                <IconButton title={t.close()} onClick={() => setShowRevision(false)}><X /></IconButton>
+        <div className="changes-main">
+          <div className="files" ref={filesRef}>
+            {largeSet && (
+              <div className="changes-banner">
+                <span>改动文件较多（共 {files.length} 个），已默认折叠其余文件以节省内存</span>
               </div>
-              <form onSubmit={e => {
-                e.preventDefault();
-                act(Versta.testRevision(insp.revision!, String(new FormData(e.currentTarget).get("command"))));
-              }}>
-                <Field small required className="grow mono" aria-label={t.checkRevision()} name="command" defaultValue={insp.testCommand} disabled={insp.testing} />
-                <Button small disabled={insp.testing || insp.committing}>{t.runNow()}</Button>
-              </form>
-              {insp.result && <pre className="mono sel">{insp.result.command}{"\n"}{insp.result.output}</pre>}
-              {insp.prTitle && <div className="btns">
-                <span className="grow ell" title={insp.prTitle}>{insp.prTitle}</span>
-                <Button small disabled={insp.pushing || insp.committing} onClick={() => act(Versta.publishChecked(insp.revision!))}>{t.publishChecked()}</Button>
-              </div>}
+            )}
+            {revisionOpen && (
+              <div className="revision-check" key={insp.revision}>
+                <div className="rev-head">
+                  <span className="ell grow">
+                    {t.checkRevision()} · <span className="mono">{insp.revision!.slice(0, 8)}</span>
+                    {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
+                  </span>
+                  <IconButton title={t.close()} onClick={() => setShowRevision(false)}><X /></IconButton>
+                </div>
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  act(Versta.testRevision(insp.revision!, String(new FormData(e.currentTarget).get("command"))));
+                }}>
+                  <Field small required className="grow mono" aria-label={t.checkRevision()} name="command" defaultValue={insp.testCommand} disabled={insp.testing} />
+                  <Button small disabled={insp.testing || insp.committing}>{t.runNow()}</Button>
+                </form>
+                {insp.result && <pre className="mono sel">{insp.result.command}{"\n"}{insp.result.output}</pre>}
+                {insp.prTitle && <div className="btns">
+                  <span className="grow ell" title={insp.prTitle}>{insp.prTitle}</span>
+                  <Button small disabled={insp.pushing || insp.committing} onClick={() => act(Versta.publishChecked(insp.revision!))}>{t.publishChecked()}</Button>
+                </div>}
+              </div>
+            )}
+            {insp.error && <div className="notice bad">{insp.error}</div>}
+            {insp.loading && files.length === 0 && <FormBones />}
+            {!insp.loading && files.length === 0 && (
+              <div className="changes-empty">
+                <FileDiff aria-hidden />
+                <span>{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</span>
+                {insp.ahead && <span className="l2" style={{ fontSize: 12 }}>{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</span>}
+                {insp.canPush && (
+                  <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
+                    {insp.pushing ? <span className="spin" /> : t.push()}
+                  </Button>
+                )}
+              </div>
+            )}
+            {files.slice(0, drawn).map((f, idx) => (
+              <ChangedFile
+                key={f.id + ":" + fold.rev}
+                collapsed={fold.rev > 0 ? fold.all : largeSet && idx > 0}
+                expandRev={expandTarget.id === f.id ? expandTarget.rev : 0}
+                file={f}
+                split={split}
+                scope={insp.scope}
+                read={insp.read}
+                onDiscard={ask}
+                onContextMenu={openMenu}
+              />
+            ))}
+            {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
+          </div>
+          {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
+          {!!insp.remarks?.length && (
+            <div className="pfoot remarks">
+              {insp.remarks.map(r => (
+                <div key={r.file + r.side + r.line} className="fh">
+                  <span className="ell grow" title={r.text}>{r.path}:{r.line} · {r.text}</span>
+                  <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
+                </div>
+              ))}
+              <div className="btns">
+                <Button small onClick={() => act(Versta.finishReview(false))}>{t.clearRemarks()}</Button>
+                <Button small primary onClick={() => act(Versta.finishReview(true))}>{t.sendRemarks()}</Button>
+              </div>
             </div>
           )}
-          {insp.error && <div className="notice bad">{insp.error}</div>}
-          {insp.loading && files.length === 0 && <FormBones />}
-          {!insp.loading && files.length === 0 && (
-            <div className="changes-empty">
-              <FileDiff aria-hidden />
-              <span>{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</span>
-              {insp.ahead && <span className="l2" style={{ fontSize: 12 }}>{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</span>}
-              {insp.canPush && (
-                <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
-                  {insp.pushing ? <span className="spin" /> : t.push()}
-                </Button>
-              )}
-            </div>
-          )}
-          {files.slice(0, drawn).map((f) => (
-            <ChangedFile key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} onContextMenu={openMenu} />
-          ))}
-          {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
+          {insp.scope !== "base" && files.length > 0 && <CommitFooter />}
         </div>
         {showList && (
           <aside className="changes-list">
             <div className="cl-search">
               <Search aria-hidden />
-              <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t.searchFileName()} aria-label={t.searchFileName()} />
+              <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选文件" aria-label="筛选文件" />
             </div>
             <div className="cl-rows">
               {filtered.map((f) => {
@@ -241,22 +279,6 @@ export function Changes() {
           </aside>
         )}
       </div>
-      {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
-      {!!insp.remarks?.length && (
-        <div className="pfoot remarks">
-          {insp.remarks.map(r => (
-            <div key={r.file + r.side + r.line} className="fh">
-              <span className="ell grow" title={r.text}>{r.path}:{r.line} · {r.text}</span>
-              <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
-            </div>
-          ))}
-          <div className="btns">
-            <Button small onClick={() => act(Versta.finishReview(false))}>{t.clearRemarks()}</Button>
-            <Button small primary onClick={() => act(Versta.finishReview(true))}>{t.sendRemarks()}</Button>
-          </div>
-        </div>
-      )}
-      {insp.scope !== "base" && files.length > 0 && <CommitFooter />}
       <FileContextMenu
         target={ctx}
         onClose={() => setCtx(null)}
