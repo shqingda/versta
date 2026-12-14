@@ -13,17 +13,15 @@
 .idiff.beside .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
 .idiff.beside .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
 .idiff .dl.blank { background: var(--fill2); }
-.pfoot { flex: none; padding: 10px 12px 14px; box-shadow: inset 0 .5px 0 var(--sep); position: relative; }
+.pfoot { flex: none; padding: 10px 14px 12px; box-shadow: inset 0 .5px 0 var(--sep); position: relative; }
 .pfoot .msg {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-height: 54px;
-  padding: 8px 10px;
-  border-radius: var(--radius-field-lg);
-  background: var(--field);
-  box-shadow: var(--field-ring);
-  font-size: var(--text-md);
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 22px;
+  font-size: var(--text-body);
 }
 .pfoot .msg textarea {
   flex: 1;
@@ -39,6 +37,7 @@
   field-sizing: content;
   max-height: 160px;
 }
+.pfoot .msg textarea::placeholder { color: var(--label3); }
 .pfoot .msg span { font-size: 11.5px; }
 /* Between hunks: lines of the file are left out here. */
 .gap { height: 9px; background: var(--fill2); }

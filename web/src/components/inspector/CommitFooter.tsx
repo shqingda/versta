@@ -49,15 +49,22 @@ export function CommitFooter() {
   return (
     <div className="pfoot">
       <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
-      <label className="msg">
+      <label className="msg lg">
         <textarea
           ref={messageBox}
+          rows={1}
           placeholder={t.commitMessage()}
           aria-label={t.commitMessage()}
           value={message}
           onChange={(e) => {
             setMessage(e.target.value);
             setOwn(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.metaKey && e.key === "Enter" && insp.canCommit && !insp.committing && message.trim()) {
+              e.preventDefault();
+              commit("");
+            }
           }}
         />
         {drafted && <span className="l2">{t.messageDrafted()}</span>}

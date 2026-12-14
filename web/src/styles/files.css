@@ -43,9 +43,19 @@
 .win:is(.maximized, .expanded-files) .main > .tb > .tb-end { margin-right: var(--right-width); visibility: hidden; }
 .win.expanded-files .insp {
   width: calc(100% - var(--left-space));
-  bottom: var(--dock-h, 120px);
+  bottom: 0;
 }
-.win.expanded-files .fcol { background: var(--bg); }
+.win.expanded-files .fcol {
+  background: var(--bg);
+  padding-bottom: var(--dock-h, 120px);
+}
+.win.expanded-files .dock {
+  z-index: 5;
+  padding: 0 28px 12px;
+}
+.win.expanded-files:has(.tree:not([hidden])) .dock {
+  right: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar));
+}
 .trow { width: 100%; height: 26px; display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--label); text-align: left; padding-right: 8px; }
 .trow:hover { background: var(--fill2); }
 .trow.on { background: var(--fill); font-weight: 500; }
