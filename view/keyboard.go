@@ -130,6 +130,10 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		return s.showTab(TabTerminal)
 	case "new-tab":
 		s.page = PageSession
+		if s.insp.open && s.insp.tab == TabTerminal {
+			_ = s.terminalAction("new", "")
+			return nil, nil
+		}
 		shown, err := s.showTab(TabBrowser)
 		if err != nil {
 			return shown, err

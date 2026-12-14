@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
 import { PanelContent, useDismiss } from "../hooks";
 import { composing } from "../keys";
@@ -24,8 +24,8 @@ export function BrowserTab() {
   return (
     <div className="btab">
       <div className="tab-tools">
-        <IconButton title={t.back()} disabled={!b.back} onClick={() => step("back")}><ChevronLeft /></IconButton>
-        {b.forward && <IconButton title={t.forward()} onClick={() => step("forward")}><ChevronRight /></IconButton>}
+        <IconButton title={t.back()} disabled={!b.back} onClick={() => step("back")}><ArrowLeft /></IconButton>
+        <IconButton title={t.forward()} disabled={!b.forward} onClick={() => step("forward")}><ArrowRight /></IconButton>
         <Tabs b={b} onReload={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)} />
         <IconButton title={t.newTab() + " ⌘T"} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
         <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>

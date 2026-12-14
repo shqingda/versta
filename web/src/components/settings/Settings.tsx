@@ -1,4 +1,4 @@
-import { Cable, ChevronLeft, ChevronRight, Globe, Keyboard, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, SquareTerminal, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Cable, Globe, Keyboard, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, SquareTerminal, UserRound } from "lucide-react";
 import { isMyGo } from "mygo-runtime";
 import { useEffect, useState } from "react";
 import { act } from "../../actions";
@@ -139,10 +139,10 @@ export function Settings() {
         <div className="tb">
           <ToolGroup>
             <ToolButton title={t.back()} aria-label={t.back()} disabled={!canBack} onClick={() => canBack && setIdx((i) => i - 1)}>
-              <ChevronLeft />
+              <ArrowLeft />
             </ToolButton>
             <ToolButton title={t.forward()} aria-label={t.forward()} disabled={!canForward} onClick={() => canForward && setIdx((i) => i + 1)}>
-              <ChevronRight />
+              <ArrowRight />
             </ToolButton>
           </ToolGroup>
           <div className="tt">
