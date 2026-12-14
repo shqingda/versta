@@ -98,21 +98,32 @@ func (c *Client) loadOlder(limit int) ([]proto.Command, error) {
 // Search finds messages across sessions; only the latest query's answer
 // is kept, in Hits.
 func (c *Client) Search(query string) []proto.Command {
-	if query == c.searching {
+	return c.SearchScoped(query, "", 0)
+}
+
+// SearchScoped searches messages optionally scoped to a project cwd and offset cursor.
+func (c *Client) SearchScoped(query, cwd string, offset int) []proto.Command {
+	key := cwd + "\x00" + query
+	if offset == 0 && key == c.searching {
 		return nil // asked already
 	}
-	c.searching = query
+	c.searching = key
 	if utf8.RuneCountInString(query) < 2 {
 		c.Hits, c.HitsFor = nil, query
 		return nil
 	}
-	return []proto.Command{c.read(proto.MethodSearch, proto.SearchQuery{Query: query, Limit: 20}, func(r json.RawMessage) []proto.Command {
-		if c.searching != query {
+	return []proto.Command{c.read(proto.MethodSearch, proto.SearchQuery{Query: query, Cwd: cwd, Limit: 20, Offset: offset}, func(r json.RawMessage) []proto.Command {
+		if c.searching != key {
 			return nil
 		}
 		var hits []proto.SearchHit
 		json.Unmarshal(r, &hits)
-		c.Hits, c.HitsFor = hits, query
+		if offset > 0 {
+			c.Hits = append(c.Hits, hits...)
+		} else {
+			c.Hits = hits
+		}
+		c.HitsFor = query
 		if c.Hits == nil {
 			c.Hits = []proto.SearchHit{}
 		}

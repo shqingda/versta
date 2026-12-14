@@ -2,7 +2,7 @@ import { composing } from "../keys";
 import { Field, IconButton, Menu, MenuItem, Popover, ToolButton, ToolGroup, UndoNote, transition, usePresence, vtName } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, ChevronRight, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { Versta, type ProjectRemovalInfo, type SessionRow } from "../mygo";
@@ -51,6 +51,20 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
   const [removingProject, setRemovingProject] = useState<ProjectRemovalInfo | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("versta.collapsedProjects") ?? "{}") as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  });
+  const toggleProject = (cwd: string) => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [cwd]: !prev[cwd] };
+      try { localStorage.setItem("versta.collapsedProjects", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
   const projects = useView(s => s.projects);
@@ -138,15 +152,23 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
             {running.map(renderSession)}
           </>
         )}
-        {byProject.map((g) => (
-          <div key={g.cwd}>
-            {!single ? <div className="sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
-              <span className="ell">{g.project}</span>
-              <IconButton title={t.newSession()} onClick={() => act(Versta.newSession(g.cwd))}><Plus /></IconButton>
-            </div> : (waiting.length > 0 || running.length > 0) && <div className="sec">{t.groupRecent()}</div>}
-            {g.rows.map(renderSession)}
-          </div>
-        ))}
+        {byProject.map((g) => {
+          const isCollapsed = !single && !!collapsed[g.cwd];
+          return (
+            <div key={g.cwd}>
+              {!single ? <div className="sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
+                <button type="button" className="grow ell" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, color: "inherit", font: "inherit", padding: 0, textAlign: "left", cursor: "pointer" }}
+                  aria-expanded={!isCollapsed} onClick={() => toggleProject(g.cwd)}>
+                  {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                  <span className="ell">{g.project}</span>
+                  {isCollapsed && <span className="c">{g.rows.length}</span>}
+                </button>
+                <IconButton title={t.newSession()} onClick={() => act(Versta.newSession(g.cwd))}><Plus /></IconButton>
+              </div> : (waiting.length > 0 || running.length > 0) && <div className="sec">{t.groupRecent()}</div>}
+              {!isCollapsed && g.rows.map(renderSession)}
+            </div>
+          );
+        })}
         {archived.length > 0 && <div className="sec">{t.archived()}</div>}
         {archived.map(renderSession)}
       </div>

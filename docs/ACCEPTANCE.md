@@ -4,6 +4,16 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P2 · 日常使用体验
+
+基于 Versta `5d301d6`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 P2 全部离线项：
+- **项目分组、概览与搜索**：`Sidebar.tsx` 按项目分组折叠并持久化；`view/fresh.go` + `App.tsx` 空会话展示最近提交和文件明细；`host/store/search.go` `SearchScoped` + `client/history.go` + `view/service_palette.go` 支持项目范围搜索和游标分页。
+- **斜杠命令、详略、摘要与导出**：`view/slash.go` 补齐 `/effort`、`/mode`、`/worktree`、`/export`、`/stop`、自定义命令及 MCP 提示词与 `$1`/`$ARGUMENTS` 展开；`General.tsx` 与命令面板支持显示详略三档（简洁/标准/详细）；`view/rewind.go` + `ogma/session_ops.go` 支持 `summarize_before`；`Entries.tsx` 支持压缩摘要展开与步数耗尽继续按钮；`view/service_session.go` + `SessionMenu.tsx` 支持 Markdown 直接另存。
+- **输入框与引用增强**：`Composer.tsx` 支持空输入框按 ↑ 找回上条消息、图片缩略图、不支持图片模型发送前提示与 `@`/技能彩色标记；`Entries.tsx` 支持已发送图片缩略图与大图预览；`view/service_composer.go` `SearchFiles` 补充目录、会话、子代理与 MCP 资源候选。
+- **模型、快捷键与设置搜索**：`view/fresh.go` + `view/service_composer.go` 支持跨账号模型列表、收藏/最近优先排序与偏好持久；`view/commands.go` 补齐详略/防休眠/通知快捷切换；`view/shortcuts.go` + `web/src/shortcuts.ts` 补齐不冲突快捷键 `⌘U`、`⌘;`、`⌃⇧\``；`Settings.tsx` 支持按设置用词全文匹配。
+
+**已跑检查**：`VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...` 全部包通过（含 `ogma` 端到端 38.8s）；`go vet ./...`、`bun run typecheck`、`bun run test`（11 项）、`bun run build:web` 通过；无头 Chrome 实际核对浅色和深色会话及新会话概览截图。**未验证**：真实窗口、系统通知权限引导与真实多账号服务商。下一步进入 P3。
+
 ### 新一轮 P1 · 可靠性与数据安全
 
 基于 Versta `5444ec7`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 P1 全部离线项：

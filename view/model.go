@@ -272,6 +272,8 @@ type ComposerView struct {
 	DraftRev int `json:"draftRev,omitempty"`
 	// Attachments are the images the next prompt takes along.
 	Attachments []Attachment `json:"attachments,omitempty"`
+	// ImageWarning warns when images are attached but the active model does not support images.
+	ImageWarning string `json:"imageWarning,omitempty"`
 	// Plan is the session reading and planning only.
 	Plan bool `json:"plan,omitempty"`
 	// Side is the question asked aside (/btw) and its answer.
@@ -292,9 +294,10 @@ type ComposerView struct {
 
 // Attachment is an image or file waiting to be sent.
 type Attachment struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Kind string `json:"kind,omitempty"` // "image" or "file"
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind,omitempty"` // "image" or "file"
+	Preview string `json:"preview,omitempty"`
 }
 
 // SideView is a question asked aside; Answer and Err are "" until it is
@@ -357,6 +360,8 @@ type Item struct {
 	Streaming bool `json:"streaming,omitempty"`
 	// Images counts the images of a user message.
 	Images int `json:"images,omitempty"`
+	// SentImages holds thumbnails for sent images in a user message.
+	SentImages []Attachment `json:"sentImages,omitempty"`
 	// Files names the non-image file attachments of a user message.
 	Files []string `json:"files,omitempty"`
 	// Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒".

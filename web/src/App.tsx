@@ -179,6 +179,34 @@ function Session({ onLogin }: { onLogin: () => void }) {
               </div>
             </div>
           )}
+          {!!current?.start?.commits?.length && (
+            <div className="starts">
+              <div className="h">{t.recentCommits()}</div>
+              <div className="form">
+                {current.start.commits.map((c) => (
+                  <div key={c.hash} className="st" style={{ cursor: "default" }}>
+                    <div className="ell">
+                      <span className="t" style={{ fontFamily: "var(--mono)", marginRight: 8 }}>{c.hash.slice(0, 7)}</span>
+                      <span className="s">{c.subject}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {!!current?.start?.recent?.length && (
+            <div className="starts">
+              <div className="h">{t.tabFiles()}</div>
+              <div className="form">
+                {current.start.recent.map((p) => (
+                  <button key={p} className="st" onClick={() => act(Versta.pickFile(p))}>
+                    <div className="t ell" style={{ fontFamily: "var(--mono)" }}>{p}</div>
+                    <ChevronRight className="chev" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <>

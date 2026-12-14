@@ -7,7 +7,7 @@ const commands: Record<string, string> = {
   KeyP: "findfile", KeyO: "folder",
   BracketLeft: "previous", BracketRight: "following", KeyJ: "next", KeyL: "focus",
   KeyF: "find", KeyG: "find-next", KeyW: "close", Equal: "larger", Minus: "smaller",
-  Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar", KeyT: "new-tab",
+  Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar", KeyT: "new-tab", KeyU: "usage", Semicolon: "btw",
 };
 const shifted: Record<string, string> = {
   KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "browser",
@@ -34,7 +34,7 @@ const inFile = () => !!document.activeElement?.closest(".ftab");
 export function shortcutFor(e: KeyboardEvent) {
   if (e.defaultPrevented || composing(e)) return;
   if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.code === "KeyF" && inFile()) return "find";
-  if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return "terminal";
+  if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return e.shiftKey ? "new-terminal" : "terminal";
   if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && inComposer()) return "permissions";
   if (!e.metaKey || e.ctrlKey) return;
   if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyC" ? "copy" : undefined;

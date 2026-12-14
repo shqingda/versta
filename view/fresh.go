@@ -16,8 +16,10 @@ import (
 // its folder and ways to begin, picked from how the folder stands.
 type StartView struct {
 	// Sub is the line under the heading: "main 分支 · 2 个未提交改动".
-	Sub    string  `json:"sub,omitempty"`
-	Starts []Start `json:"starts"`
+	Sub     string                `json:"sub,omitempty"`
+	Starts  []Start               `json:"starts"`
+	Commits []proto.CommitSummary `json:"commits,omitempty"`
+	Recent  []string              `json:"recent,omitempty"`
 }
 
 // Start is a way to begin; StartWith sends its prompt.
@@ -49,6 +51,18 @@ func (s *Store) startView() *StartView {
 	}
 	for _, st := range s.starts() {
 		v.Starts = append(v.Starts, Start{ID: st.id, Title: st.title, Detail: st.detail})
+	}
+	if len(ws.Commits) > 0 {
+		v.Commits = ws.Commits[:min(5, len(ws.Commits))]
+	}
+	if len(ws.Recent) > 0 {
+		for _, r := range ws.Recent[:min(6, len(ws.Recent))] {
+			v.Recent = append(v.Recent, r.Path)
+		}
+	} else if len(ws.Files) > 0 {
+		for _, f := range ws.Files[:min(6, len(ws.Files))] {
+			v.Recent = append(v.Recent, f.Path)
+		}
 	}
 	return v
 }
@@ -123,7 +137,8 @@ func (s *Store) freshComposer(v *ComposerView) {
 	v.CanWorktree = c.Workspace.Branch != ""
 }
 
-// pickers fills in the model and effort menus of the open session.
+// pickers fills in the model and effort menus of the open session,
+// including models from all connected accounts and ordering favorites/recent first.
 func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 	v.ModelID = cur.Model
 	v.Models, v.Efforts = []Option{}, []Option{}
@@ -133,12 +148,90 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			acc = def
 		}
 	}
+	multiAcc := len(s.c.Accounts) > 1
+	var favs, recents []string
+	if s.c.Settings != nil {
+		favs = s.c.Settings.FavoriteModels
+		recents = s.c.Settings.RecentModels
+	}
+	isFav := func(key string) bool {
+		for _, f := range favs {
+			if f == key {
+				return true
+			}
+		}
+		return false
+	}
+	recentIdx := func(key string) int {
+		for i, r := range recents {
+			if r == key {
+				return i
+			}
+		}
+		return -1
+	}
 	matched := false
-	for _, m := range s.models[acc] {
-		v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
-		if m.ID == cur.Model {
-			v.Model = or(m.Name, m.ID)
-			matched = true
+	type ranked struct {
+		opt    Option
+		fav    bool
+		recent int
+		same   bool
+	}
+	var all []ranked
+	addAccount := func(aID, aName string) {
+		for _, m := range s.models[aID] {
+			id := m.ID
+			label := or(m.Name, m.ID)
+			key := aID + "/" + m.ID
+			if multiAcc && aID != acc {
+				id = key
+				label = label + " (" + or(aName, aID) + ")"
+			}
+			fav := isFav(key) || isFav(m.ID)
+			if fav {
+				label = "★ " + label
+			}
+			ri := recentIdx(key)
+			if ri < 0 {
+				ri = recentIdx(m.ID)
+			}
+			all = append(all, ranked{opt: Option{id, label}, fav: fav, recent: ri, same: aID == acc})
+			if aID == acc && m.ID == cur.Model {
+				v.Model = or(m.Name, m.ID)
+				matched = true
+			}
+		}
+	}
+	if acc != "" {
+		accName := acc
+		for _, a := range s.c.Accounts {
+			if a.ID == acc {
+				accName = a.Name
+				break
+			}
+		}
+		addAccount(acc, accName)
+	}
+	for _, a := range s.c.Accounts {
+		if a.ID == acc {
+			continue
+		}
+		addAccount(a.ID, a.Name)
+	}
+	// Stable tier ordering: favorites -> recent -> current account -> other accounts.
+	for _, r := range all {
+		if r.fav {
+			v.Models = append(v.Models, r.opt)
+		}
+	}
+	for _, r := range all {
+		if !r.fav && r.recent >= 0 {
+			v.Models = append(v.Models, r.opt)
+		}
+	}
+	for _, r := range all {
+		if !r.fav && r.recent < 0 {
+			v.Models = append(v.Models, r.opt)
 		}
 	}
 	if !matched {

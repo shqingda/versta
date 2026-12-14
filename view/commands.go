@@ -105,6 +105,27 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 		return s.updateSettings(SettingsPatch{Theme: &id})
 	case "zh-Hans", "en":
 		return s.updateSettings(SettingsPatch{Language: &id})
+	case "detail-compact", "detail-standard", "detail-detailed":
+		d := strings.TrimPrefix(id, "detail-")
+		if d == "standard" {
+			d = ""
+		}
+		return s.updateSettings(SettingsPatch{Detail: &d})
+	case "toggle-sleep":
+		if s.c.Settings == nil {
+			return nil, errNoRequest
+		}
+		on := !s.c.Settings.PreventSleep
+		return s.updateSettings(SettingsPatch{PreventSleep: &on})
+	case "toggle-notify":
+		if s.c.Settings == nil {
+			return nil, errNoRequest
+		}
+		next := "background"
+		if s.c.Settings.NotifyWhen != "never" {
+			next = "never"
+		}
+		return s.updateSettings(SettingsPatch{NotifyWhen: &next})
 	}
 	return nil, errNoRequest
 }
@@ -162,5 +183,14 @@ func extraCommands() []paletteCommand {
 	for _, lang := range []struct{ id, name string }{{"en", "English"}, {"zh-Hans", "简体中文"}} {
 		add(lang.id, "settings", "language 语言 "+lang.id, func(m locales.Messages) string { return m.Language() + " · " + lang.name }, func(s *Store) bool { return s.c.Settings != nil && s.c.Settings.Language != lang.id })
 	}
+	for _, d := range []struct{ id, name string }{{"detail-compact", "简洁"}, {"detail-standard", "标准"}, {"detail-detailed", "详细"}} {
+		want := strings.TrimPrefix(d.id, "detail-")
+		if want == "standard" {
+			want = ""
+		}
+		add(d.id, "settings", "detail 详略 显示 "+d.name, func(locales.Messages) string { return "显示详略 · " + d.name }, func(s *Store) bool { return s.c.Settings != nil && s.c.Settings.Detail != want })
+	}
+	add("toggle-sleep", "settings", "sleep 防休眠 保持唤醒", func(locales.Messages) string { return "切换运行时防休眠" }, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-notify", "settings", "notify 通知 提醒", func(locales.Messages) string { return "切换后台通知" }, func(s *Store) bool { return s.c.Settings != nil })
 	return cmds
 }

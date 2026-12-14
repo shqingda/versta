@@ -162,7 +162,9 @@ const MethodSearch = "search"
 type SearchQuery struct {
 	Query     string `json:"query,omitempty"`
 	SessionID string `json:"sessionId,omitempty"`
+	Cwd       string `json:"cwd,omitempty"`
 	Limit     int    `json:"limit,omitempty"`
+	Offset    int    `json:"offset,omitempty"`
 }
 
 type SearchHit struct {

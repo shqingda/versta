@@ -108,7 +108,7 @@ func (h *Host) EventsBefore(ctx context.Context, q proto.EventsQuery) (proto.Eve
 
 // Search finds text in what was said in sessions.
 func (h *Host) Search(ctx context.Context, q proto.SearchQuery) ([]proto.SearchHit, error) {
-	hits, err := h.Store.Search(ctx, q.Query, q.SessionID, historyLimit(q.Limit))
+	hits, err := h.Store.SearchScoped(ctx, q.Query, q.SessionID, q.Cwd, historyLimit(q.Limit), q.Offset)
 	if err != nil {
 		return nil, err
 	}

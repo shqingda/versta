@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"encoding/base64"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -208,19 +209,64 @@ func (v *Versta) SendNow(id string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SendNow(id) })
 }
 
-// SetModel, SetEffort and SetMode change the open session's settings.
+// SetModel, SetEffort and SetMode change the open session's settings and
+// remember recent choices for new sessions.
 func (v *Versta) SetModel(model string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		if v.s.c.Current == nil {
 			return nil, errNoSession
 		}
-		u := proto.SessionUpdate{Model: &model}
-		if v.s.c.Current.Account == "" {
-			if acc := v.s.account(); acc != "" {
-				u.Account = &acc
+		acc := v.s.c.Current.Account
+		mod := model
+		if ref := v.s.refOf(model); ref != nil {
+			acc, mod = ref.Account, ref.Model
+		} else if acc == "" {
+			acc = v.s.account()
+		}
+		u := proto.SessionUpdate{Model: &mod}
+		if acc != "" {
+			u.Account = &acc
+		}
+		cmds, err := v.s.c.Update(u)
+		if err != nil {
+			return nil, err
+		}
+		if v.s.c.Settings != nil {
+			set := *v.s.c.Settings
+			key := mod
+			if acc != "" {
+				key = acc + "/" + mod
+			}
+			set.RecentModels = slices.DeleteFunc(slices.Clone(set.RecentModels), func(x string) bool { return x == key || x == mod })
+			set.RecentModels = append([]string{key}, set.RecentModels...)
+			if len(set.RecentModels) > 8 {
+				set.RecentModels = set.RecentModels[:8]
+			}
+			if acc != "" {
+				set.Account = acc
+			}
+			set.Model = mod
+			if save, err := v.s.c.SaveSettings(set); err == nil {
+				cmds = append(cmds, save...)
 			}
 		}
-		return v.s.c.Update(u)
+		return cmds, nil
+	})
+}
+
+// ToggleFavoriteModel pins or unpins a model in the model picker.
+func (v *Versta) ToggleFavoriteModel(modelKey string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Settings == nil || modelKey == "" {
+			return nil, errNoRequest
+		}
+		set := *v.s.c.Settings
+		if slices.Contains(set.FavoriteModels, modelKey) {
+			set.FavoriteModels = slices.DeleteFunc(slices.Clone(set.FavoriteModels), func(x string) bool { return x == modelKey })
+		} else {
+			set.FavoriteModels = append(slices.Clone(set.FavoriteModels), modelKey)
+		}
+		return v.s.c.SaveSettings(set)
 	})
 }
 
@@ -228,17 +274,58 @@ func (v *Versta) SetModel(model string) error {
 // folder matching query (case-insensitive substring) for @ mentions.
 func (v *Versta) SearchFiles(query string) []string {
 	var cwd string
+	var extras []string
+	q := strings.ToLower(strings.TrimSpace(query))
 	v.s.call(func() {
 		if v.s.c.Current != nil && v.s.c.Current.Cwd != "" {
 			cwd = v.s.c.Current.Cwd
 		} else {
 			cwd = v.s.c.Cwd
 		}
+		if v.s.c.MCP != nil {
+			for _, ag := range v.s.c.MCP.Agents {
+				if ag.Name != "" && (q == "" || strings.Contains(strings.ToLower("agent:"+ag.Name), q)) {
+					extras = append(extras, "agent:"+ag.Name)
+				}
+			}
+			for _, res := range v.s.c.MCP.Resources {
+				item := res.Server + ":" + res.URI
+				if res.URI != "" && (q == "" || strings.Contains(strings.ToLower(item), q)) {
+					extras = append(extras, item)
+				}
+			}
+		}
+		curID := v.s.currentID()
+		for _, sess := range v.s.c.Sessions {
+			if sess.ID == curID || sess.Archived {
+				continue
+			}
+			label := "session:" + sess.ID
+			if q == "" || strings.Contains(strings.ToLower(label+" "+sess.Title), q) {
+				extras = append(extras, label)
+				if len(extras) >= 12 {
+					break
+				}
+			}
+		}
 	})
 	if cwd == "" {
-		return []string{}
+		return extras
 	}
-	return searchProjectFiles(cwd, query, 20)
+	files := searchProjectFiles(cwd, query, 20)
+	// Include top-level directories matching query so users can @mention folders.
+	if entries, err := os.ReadDir(cwd); err == nil {
+		for _, de := range entries {
+			if !de.IsDir() || strings.HasPrefix(de.Name(), ".") {
+				continue
+			}
+			dirItem := de.Name() + "/"
+			if q == "" || strings.Contains(strings.ToLower(dirItem), q) {
+				files = append(files, dirItem)
+			}
+		}
+	}
+	return append(files, extras...)
 }
 
 func (v *Versta) SetEffort(effort string) error {

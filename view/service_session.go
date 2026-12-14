@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -235,4 +236,36 @@ func (v *Versta) WorktreeAction(action, target string) error {
 		}
 		return v.s.c.WorktreeAction(action, target)
 	})
+}
+
+// SaveMarkdown exports the open session's Markdown into a user-chosen folder.
+func (v *Versta) SaveMarkdown(ctx context.Context) (string, error) {
+	if v.s.host == nil {
+		return "", errNoRequest
+	}
+	var md, title string
+	v.s.call(func() {
+		md = v.s.sessionMarkdown()
+		if v.s.c.Current != nil {
+			title = sessionTitle(*v.s.c.Current)
+		}
+	})
+	dir, err := v.s.host.ChooseFolder(ctx)
+	if err != nil || dir == "" {
+		return "", err
+	}
+	name := strings.Map(func(r rune) rune {
+		if r == '/' || r == '\\' || r == ':' || r < 32 {
+			return '-'
+		}
+		return r
+	}, strings.TrimSpace(title))
+	if name == "" {
+		name = "session"
+	}
+	path := filepath.Join(dir, name+".md")
+	if err := os.WriteFile(path, []byte(md), 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
 }

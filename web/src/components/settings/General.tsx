@@ -22,6 +22,17 @@ export function General({ s }: { s: SettingsView }) {
             options={[0, 1, 2, 3, 4, 6, 8, 12, 16].map(n => ({ id: String(n), name: n ? String(n) : t.unlimitedTasks() }))}
             onChange={(n) => save({ maxConcurrent: Number(n) })} />
         </Row>
+        <Row title="显示详略" sub="控制工具步骤与思考过程在对话里的默认展开程度">
+          <Segmented
+            value={s.detail || "standard"}
+            options={[
+              { id: "compact", name: "简洁" },
+              { id: "standard", name: "标准" },
+              { id: "detailed", name: "详细" },
+            ]}
+            onChange={(detail) => save({ detail: detail === "standard" ? "" : detail })}
+          />
+        </Row>
         {can("steer") && (
           <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
             <Segmented

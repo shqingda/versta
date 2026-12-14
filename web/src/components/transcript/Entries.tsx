@@ -108,9 +108,34 @@ const ERROR_LABELS: Record<string, string> = {
 
 function NoticeEntry({ item }: { item: Item }) {
   const [copied, setCopied] = useState(false);
+  const [openSummary, setOpenSummary] = useState(false);
   const busy = useView((s) => !!s.composer?.busy);
+  const sessionId = useView((s) => s.current?.id ?? "");
   const err = item.tone === "bad" ? item.error : undefined;
   if (!err) {
+    if (item.detail === "continue") {
+      return (
+        <div className={`notice m-in ${item.tone ?? ""}`}>
+          <div className="notice-row">
+            <span>{item.text}</span>
+            {!busy && sessionId && (
+              <Button small onClick={() => act(Versta.submit(sessionId, "请继续完成未结束的步骤。"))}>继续</Button>
+            )}
+          </div>
+        </div>
+      );
+    }
+    if (item.detail) {
+      return (
+        <div className={`notice m-in ${item.tone ?? ""}`}>
+          <div className="notice-row">
+            <span>{item.text}</span>
+            <Button small onClick={() => setOpenSummary((v) => !v)}>{openSummary ? "收起摘要" : "查看摘要"}</Button>
+          </div>
+          {openSummary && <div className="thought" style={{ marginTop: 8 }}>{item.detail}</div>}
+        </div>
+      );
+    }
     return <div className={`notice m-in ${item.tone ?? ""}`}>{item.text}</div>;
   }
   const label = ERROR_LABELS[err.category] ?? ERROR_LABELS.unknown;
@@ -155,6 +180,7 @@ function NoticeEntry({ item }: { item: Item }) {
 /** 用户的提问，悬停时显示时间、复制和回退。 */
 function UserMessage({ item }: { item: Item }) {
   const [copied, setCopied] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   const busy = useView((s) => !!s.composer?.busy);
   const copy = () => {
     navigator.clipboard
@@ -169,9 +195,26 @@ function UserMessage({ item }: { item: Item }) {
     <div className="u m-in m-rise">
       <div className="ubub">
         {item.text}
-        {(item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
+        {!!item.sentImages?.length ? (
+          <div className="sent-thumbs">
+            {item.sentImages.map((img, i) =>
+              img.preview ? (
+                <button key={img.id || i} type="button" className="sent-thumb-btn" title={img.name} onClick={() => setPreview(img.preview!)}>
+                  <img className="sent-thumb" src={img.preview} alt={img.name} />
+                </button>
+              ) : (
+                <span key={img.id || i} className="img">🖼 {img.name}</span>
+              )
+            )}
+          </div>
+        ) : (item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
         {item.files?.map((f, i) => <span key={i} className="img">📎 {f}</span>)}
       </div>
+      {preview && (
+        <div className="img-lightbox" onClick={() => setPreview(null)}>
+          <img src={preview} alt="" />
+        </div>
+      )}
       <div className="uacts">
         {item.detail && <span className="t">{item.detail}</span>}
         <IconButton type="button" title={t.copy()} aria-label={t.copy()} onClick={copy}>

@@ -146,10 +146,22 @@ func TestAttachments(t *testing.T) {
 // A skill picked in the / menu is followed, with what was typed after it.
 func TestSkillCommand(t *testing.T) {
 	s := composing(t)
-	s.c.MCP = &proto.MCPList{Skills: []proto.SkillInfo{{Name: "ship", Dir: "/skills/ship"}}}
+	s.c.MCP = &proto.MCPList{
+		Skills:   []proto.SkillInfo{{Name: "ship", Dir: "/skills/ship"}},
+		Commands: []proto.CommandInfo{{Name: "deploy", Description: "Deploy target", Body: "Deploy $1 with args: $ARGUMENTS"}},
+		Prompts:  []proto.MCPPrompt{{Server: "gh", Name: "pr", Description: "Summarize PR $1"}},
+	}
 	cmds, err := s.submit("/ship to staging")
 	if p := prompt(t, cmds, err); !strings.Contains(p.Text, "/skills/ship/SKILL.md") || !strings.HasSuffix(p.Text, "to staging") {
 		t.Errorf("%q", p.Text)
+	}
+	cmds, err = s.submit("/deploy prod --dry")
+	if p := prompt(t, cmds, err); p.Text != "Deploy prod with args: prod --dry" {
+		t.Errorf("custom command expansion: %q", p.Text)
+	}
+	cmds, err = s.submit("/gh:pr 42")
+	if p := prompt(t, cmds, err); p.Text != "Summarize PR 42" {
+		t.Errorf("MCP prompt expansion: %q", p.Text)
 	}
 }
 

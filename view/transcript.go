@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -315,6 +316,11 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 		for _, a := range e.Images {
 			if a.IsImage() {
 				it.Images++
+				preview := ""
+				if len(a.Data) > 0 && len(a.Data) <= 512<<10 {
+					preview = "data:" + a.MediaType + ";base64," + base64.StdEncoding.EncodeToString(a.Data)
+				}
+				it.SentImages = append(it.SentImages, Attachment{ID: a.ID, Name: a.Name, Kind: "image", Preview: preview})
 			} else {
 				name := a.Name
 				if name == "" {
@@ -339,12 +345,18 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 		}
 	case client.Notice:
 		it.Kind, it.Text = ItemNotice, e.Text
+		if e.Detail != "" {
+			it.Detail = e.Detail
+		}
 		switch e.Note {
 		case "fail":
 			it.Tone = ToneBad
 			info := proto.ClassifyError("", e.Text)
 			it.Error = &info
-		case "stop", "limit", "fallback", "retry":
+		case "limit":
+			it.Tone = ToneWarn
+			it.Detail = "continue"
+		case "stop", "fallback", "retry":
 			it.Tone = ToneWarn
 		}
 	case client.Tool:

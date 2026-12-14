@@ -51,6 +51,10 @@ func (s *Store) commands() []SlashCommand {
 	}
 	out = append(out,
 		newSession,
+		SlashCommand{Name: "effort", Description: locales.ReasoningEffort(), Args: "low|medium|high"},
+		SlashCommand{Name: "mode", Description: locales.SettingsPermissions(), Args: "ask|auto|full"},
+		SlashCommand{Name: "worktree", Description: locales.Worktree()},
+		SlashCommand{Name: "export", Description: locales.ExportMarkdown()},
 		SlashCommand{Name: "changes", Description: locales.ShowChanges()},
 		SlashCommand{Name: "find", Description: locales.FindInSession()},
 		SlashCommand{Name: "search", Description: locales.Search()},
@@ -58,6 +62,9 @@ func (s *Store) commands() []SlashCommand {
 		SlashCommand{Name: "skills", Description: locales.SettingsMcp()},
 		SlashCommand{Name: "model", Description: locales.DefaultModel()},
 	)
+	if c.Busy {
+		out = append(out, SlashCommand{Name: "stop", Description: locales.Stop()})
+	}
 	out = slices.DeleteFunc(out, func(cmd SlashCommand) bool {
 		if c.Current.Engine != "" && (cmd.Name == "rewind" || cmd.Name == "model" || cmd.Name == "skills") {
 			return true
@@ -86,6 +93,21 @@ func (s *Store) commands() []SlashCommand {
 				desc = sc + " · " + desc
 			}
 			out = append(out, SlashCommand{Name: sk.Name, Description: desc, Args: "…"})
+		}
+		for _, custom := range c.MCP.Commands {
+			if custom.Name == "" || seen[custom.Name] {
+				continue
+			}
+			seen[custom.Name] = true
+			out = append(out, SlashCommand{Name: custom.Name, Description: or(custom.Description, custom.Name), Args: "…"})
+		}
+		for _, pr := range c.MCP.Prompts {
+			key := pr.Server + ":" + pr.Name
+			if pr.Name == "" || seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, SlashCommand{Name: key, Description: or(pr.Description, pr.Server), Args: "…"})
 		}
 	}
 	return out
@@ -135,6 +157,38 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 		return c.Retitle("")
 	case "btw":
 		return c.SideAsk(args)
+	case "stop":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		return c.Cancel()
+	case "effort":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		eff := strings.ToLower(strings.TrimSpace(args))
+		if eff == "" {
+			eff = "high"
+		}
+		return c.Update(proto.SessionUpdate{Effort: &eff})
+	case "mode":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		m := strings.ToLower(strings.TrimSpace(args))
+		if m != "ask" && m != "auto" && m != "full" {
+			m = "auto"
+		}
+		return c.Update(proto.SessionUpdate{Mode: &m})
+	case "worktree":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		on := true
+		return c.Update(proto.SessionUpdate{Worktree: &on})
+	case "export":
+		s.requestControl("export_md")
+		return nil, nil
 	}
 	if c.MCP != nil {
 		for _, k := range c.MCP.Skills {
@@ -142,8 +196,50 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 				return c.Prompt(strings.TrimSpace(locales.FollowSkill(name, filepath.Join(k.Dir, "SKILL.md")) + "\n" + args))
 			}
 		}
+		for _, custom := range c.MCP.Commands {
+			if custom.Name == name {
+				return c.Prompt(expandCommandArgs(custom.Body, args))
+			}
+		}
+		for _, pr := range c.MCP.Prompts {
+			if pr.Server+":"+pr.Name == name {
+				body := pr.Description
+				if body == "" {
+					body = "Use MCP prompt " + name
+				}
+				return c.Prompt(expandCommandArgs(body, args))
+			}
+		}
 	}
 	return nil, nil // a page command
+}
+
+// expandCommandArgs substitutes $ARGUMENTS and positional $1..$9 in a custom
+// command body, or appends args when no placeholders appear.
+func expandCommandArgs(body, args string) string {
+	body = strings.TrimSpace(body)
+	args = strings.TrimSpace(args)
+	if args == "" {
+		return body
+	}
+	expanded := body
+	used := false
+	if strings.Contains(expanded, "$ARGUMENTS") {
+		expanded = strings.ReplaceAll(expanded, "$ARGUMENTS", args)
+		used = true
+	}
+	fields := strings.Fields(args)
+	for i := len(fields); i >= 1; i-- {
+		ph := "$" + string(rune('0'+i))
+		if i <= 9 && strings.Contains(expanded, ph) {
+			expanded = strings.ReplaceAll(expanded, ph, fields[i-1])
+			used = true
+		}
+	}
+	if !used {
+		return strings.TrimSpace(expanded + "\n\n" + args)
+	}
+	return strings.TrimSpace(expanded)
 }
 
 // enterSteers is Return, while a turn runs, sending into the turn.

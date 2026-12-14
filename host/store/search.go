@@ -115,6 +115,12 @@ type SearchHit struct {
 // first. Trigrams cannot match a query of fewer than three characters, as
 // a two-character Chinese word: that one is looked for as a substring.
 func (s *Store) Search(ctx context.Context, query, sessionID string, limit int) ([]SearchHit, error) {
+	return s.SearchScoped(ctx, query, sessionID, "", limit, 0)
+}
+
+// SearchScoped searches messages with optional sessionID, project cwd scope,
+// and offset cursor pagination.
+func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
 	if err := s.WaitSearchReady(ctx); err != nil {
 		return nil, err
 	}
@@ -129,29 +135,39 @@ func (s *Store) Search(ctx context.Context, query, sessionID string, limit int) 
 		limit = 500
 	}
 	limit = min(limit, 2000)
-	if utf8.RuneCountInString(strings.TrimSpace(query)) < 3 {
-		return s.searchShort(ctx, strings.TrimSpace(query), sessionID, limit)
+	if offset < 0 {
+		offset = 0
 	}
-	hits, err := s.search(ctx, query, sessionID, limit)
+	if utf8.RuneCountInString(strings.TrimSpace(query)) < 3 {
+		return s.searchShort(ctx, strings.TrimSpace(query), sessionID, cwd, limit, offset)
+	}
+	hits, err := s.search(ctx, query, sessionID, cwd, limit, offset)
 	var sqlErr *sqlite.Error
 	if errors.As(err, &sqlErr) && sqlErr.Code() == 1 {
 		// Quoting the complete expression makes punctuation and bad FTS syntax literal.
-		return s.search(ctx, `"`+strings.ReplaceAll(query, `"`, `""`)+`"`, sessionID, limit)
+		return s.search(ctx, `"`+strings.ReplaceAll(query, `"`, `""`)+`"`, sessionID, cwd, limit, offset)
 	}
 	return hits, err
 }
 
-func (s *Store) search(ctx context.Context, query, sessionID string, limit int) ([]SearchHit, error) {
+func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
 	q := `SELECT f.session_id,f.seq,f.role,snippet(message_search,3,'[',']','…',24),e.at
-		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq
-		WHERE message_search MATCH ?`
+		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq`
 	args := []any{query}
+	if cwd != "" {
+		q += ` JOIN sessions s ON s.id=f.session_id`
+	}
+	q += ` WHERE message_search MATCH ?`
 	if sessionID != "" {
 		q += ` AND f.session_id=?`
 		args = append(args, sessionID)
 	}
-	q += ` ORDER BY f.rank,e.at DESC,f.session_id,f.seq DESC LIMIT ?`
-	args = append(args, limit)
+	if cwd != "" {
+		q += ` AND s.cwd=?`
+		args = append(args, cwd)
+	}
+	q += ` ORDER BY f.rank,e.at DESC,f.session_id,f.seq DESC LIMIT ? OFFSET ?`
+	args = append(args, limit, offset)
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err
@@ -171,18 +187,25 @@ func (s *Store) search(ctx context.Context, query, sessionID string, limit int) 
 }
 
 // searchShort finds query as a substring, newest first.
-func (s *Store) searchShort(ctx context.Context, query, sessionID string, limit int) ([]SearchHit, error) {
+func (s *Store) searchShort(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
 	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query)
 	q := `SELECT f.session_id,f.seq,f.role,f.text,e.at
-		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq
-		WHERE f.text LIKE ? ESCAPE '\'`
+		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq`
 	args := []any{"%" + esc + "%"}
+	if cwd != "" {
+		q += ` JOIN sessions s ON s.id=f.session_id`
+	}
+	q += ` WHERE f.text LIKE ? ESCAPE '\'`
 	if sessionID != "" {
 		q += ` AND f.session_id=?`
 		args = append(args, sessionID)
 	}
-	q += ` ORDER BY e.at DESC,f.session_id,f.seq DESC LIMIT ?`
-	args = append(args, limit)
+	if cwd != "" {
+		q += ` AND s.cwd=?`
+		args = append(args, cwd)
+	}
+	q += ` ORDER BY e.at DESC,f.session_id,f.seq DESC LIMIT ? OFFSET ?`
+	args = append(args, limit, offset)
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err

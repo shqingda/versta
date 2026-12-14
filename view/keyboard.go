@@ -108,6 +108,15 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 	case "focus":
 		s.page = PageSession
 		s.requestControl("focus")
+	case "btw":
+		s.page = PageSession
+		s.requestControl("btw")
+	case "usage":
+		return s.readQuota(true), nil
+	case "new-terminal":
+		s.page = PageSession
+		s.insp.open, s.insp.tab = true, TabTerminal
+		_ = s.terminalAction("new", "")
 	case "permissions":
 		// 循环顺序和命令面板里列出的一致。未知模式的序号是 -1，加一后从头开始。
 		i := slices.IndexFunc(permissionModes, func(m permissionMode) bool { return m.id == c.Current.Mode })

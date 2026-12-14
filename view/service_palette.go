@@ -42,7 +42,18 @@ func (v *Versta) SearchPalette(query string) error {
 		if v.s.pal.list != "" {
 			return nil, nil
 		}
-		return v.s.c.Search(strings.TrimSpace(query)), nil
+		return v.s.c.SearchScoped(strings.TrimSpace(query), v.s.filter, 0), nil
+	})
+}
+
+// SearchMore loads the next page of search hits for the current palette query.
+func (v *Versta) SearchMore() error {
+	return v.s.act(func() ([]proto.Command, error) {
+		q := strings.TrimSpace(v.s.pal.query)
+		if q == "" {
+			return nil, nil
+		}
+		return v.s.c.SearchScoped(q, v.s.filter, len(v.s.c.Hits)), nil
 	})
 }
 

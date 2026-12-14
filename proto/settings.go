@@ -30,10 +30,10 @@ type Settings struct {
 	DefaultEngine string          `json:"defaultEngine,omitempty"`
 	External      []ExternalAgent `json:"external,omitempty"`
 	Terminal      TerminalStyle   `json:"terminal,omitzero"`
-	Account       string          `json:"account,omitempty"`
-	Model         string          `json:"model,omitempty"`
-	Effort        string          `json:"effort,omitempty"`
-	Mode          string          `json:"mode,omitempty"`
+	Account        string   `json:"account,omitempty"`
+	Model          string   `json:"model,omitempty"`
+	Effort         string   `json:"effort,omitempty"`
+	Mode           string   `json:"mode,omitempty"`
 	// Sub runs sub-agents, Light writes titles and summaries; nil means
 	// the session's own model (and, for titles, its first words).
 	Sub   *ModelRef `json:"sub,omitempty"`

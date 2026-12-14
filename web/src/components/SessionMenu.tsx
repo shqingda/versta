@@ -83,6 +83,10 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
             <Copy />
             {t.exportMarkdown()}
           </MenuItem>
+          <MenuItem onClick={pick(() => act(Versta.saveMarkdown()))}>
+            <Copy />
+            另存为 Markdown…
+          </MenuItem>
           {current.editor && (
             <MenuItem onClick={pick(() => act(Versta.openInEditor()))}>
               <Code />

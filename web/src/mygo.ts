@@ -95,6 +95,7 @@ export interface Attachment {
   id: string;
   name: string;
   kind?: string;
+  preview?: string;
 }
 
 /** AutomationForm is the sheet that makes or edits a scheduled task. */
@@ -228,6 +229,8 @@ export interface ComposerView {
   draftRev?: number;
   /** Attachments are the images the next prompt takes along. */
   attachments?: Attachment[];
+  /** ImageWarning warns when images are attached but the active model does not support images. */
+  imageWarning?: string;
   /** Plan is the session reading and planning only. */
   plan?: boolean;
   /** Side is the question asked aside (/btw) and its answer. */
@@ -554,6 +557,8 @@ export interface Item {
   streaming?: boolean;
   /** Images counts the images of a user message. */
   images?: number;
+  /** SentImages holds thumbnails for sent images in a user message. */
+  sentImages?: Attachment[];
   /** Files names the non-image file attachments of a user message. */
   files?: string[];
   /** Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒". */
@@ -845,6 +850,7 @@ export type SessionState = "idle" | "running" | "requires_action";
  */
 export interface SettingsPatch {
   maxConcurrent?: number;
+  detail?: string;
   defaultEngine?: string;
   terminal?: TerminalStyle;
   account?: string;
@@ -884,6 +890,7 @@ export interface SettingsPatch {
  */
 export interface SettingsView {
   maxConcurrent: number;
+  detail?: string;
   engines?: EngineRow[];
   defaultEngine: string;
   engineOptions: Option[];
@@ -1052,10 +1059,18 @@ export interface Start {
  * StartView is what a session with nothing in it yet offers: a line on
  * its folder and ways to begin, picked from how the folder stands.
  */
+export interface CommitSummary {
+  hash: string;
+  subject: string;
+  time?: number;
+}
+
 export interface StartView {
   /** Sub is the line under the heading: "main 分支 · 2 个未提交改动". */
   sub?: string;
   starts: Start[];
+  commits?: CommitSummary[];
+  recent?: string[];
 }
 
 /**
@@ -1573,6 +1588,7 @@ export const Versta = {
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */
+  saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),
   sessionMarkdown: bind<[], string>("Versta.SessionMarkdown", () => []),
   /**
    * SetDraft keeps what is being written to the session sessionID, so that

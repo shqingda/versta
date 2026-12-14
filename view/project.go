@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/base64"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -301,12 +302,21 @@ func (s *Store) composer() ComposerView {
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
 	v.Plan = c.Current.Agent == proto.AgentPlan
 	v.Task = s.taskView()
+	hasImage := false
 	for _, a := range c.DraftImages {
 		kind := "file"
+		preview := ""
 		if a.IsImage() {
 			kind = "image"
+			hasImage = true
+			if len(a.Data) > 0 && len(a.Data) <= 512<<10 {
+				preview = "data:" + a.MediaType + ";base64," + base64.StdEncoding.EncodeToString(a.Data)
+			}
 		}
-		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name, Kind: kind})
+		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name, Kind: kind, Preview: preview})
+	}
+	if hasImage && c.Current.Engine == "" && !s.modelSupportsImages(c.Current.Account, c.Current.Model) {
+		v.ImageWarning = "当前模型不支持图片，请切换支持图片的模型或移除图片后再发送。"
 	}
 	if c.SideQuestion != "" && c.SideSession == c.Current.ID {
 		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}
@@ -433,4 +443,23 @@ func projectName(cwd string) string {
 		return ""
 	}
 	return filepath.Base(cwd)
+}
+
+// modelSupportsImages returns true unless the selected model is explicitly
+// known from the account's model catalog to not accept images.
+func (s *Store) modelSupportsImages(account, modelID string) bool {
+	if modelID == "" {
+		return true
+	}
+	for acc, list := range s.models {
+		if account != "" && acc != account {
+			continue
+		}
+		for _, m := range list {
+			if m.ID == modelID {
+				return m.Images
+			}
+		}
+	}
+	return true
 }

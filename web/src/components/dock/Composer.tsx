@@ -59,9 +59,11 @@ export function Composer({ tall }: { tall: boolean }) {
   // 两个菜单不同时出现，/ 优先。
   const mentions = useMentions({ text, cursor, place, sessionId, blocked: slash.items.length > 0 });
 
+  const lastSent = useRef("");
   const send = (steer = false) => {
-    if (!canSend || !ready) return;
+    if (!canSend || !ready || composer?.imageWarning) return;
     const sent = text;
+    if (sent.trim()) lastSent.current = sent;
     setText("");
     setCursor(0);
     slash.reopen();
@@ -90,6 +92,9 @@ export function Composer({ tall }: { tall: boolean }) {
     if (e.key === "Enter" && sends) {
       e.preventDefault();
       send(returnBreaks ? e.shiftKey : e.metaKey);
+    } else if (e.key === "ArrowUp" && !text && lastSent.current) {
+      e.preventDefault();
+      place(lastSent.current, lastSent.current.length);
     } else if (e.key === "Tab" && !text.trim() && composer?.suggestion) {
       e.preventDefault();
       setText(composer.suggestion);
@@ -112,6 +117,7 @@ export function Composer({ tall }: { tall: boolean }) {
     <AddMenu open={adding} plan={!!composer?.plan} onClose={() => setAdding(false)} onMention={mention} />
     <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onPick={slash.pick} />
     <MentionMenu items={mentions.items} sel={mentions.sel} onPick={mentions.pick} />
+    {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
       className={`composer lg ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
@@ -125,7 +131,7 @@ export function Composer({ tall }: { tall: boolean }) {
         <div className="atts">
           {images.map((a) => (
             <span key={a.id} className="att m-in">
-              {a.kind === "file" ? <FileText /> : <Image />}
+              {a.preview ? <img className="att-thumb" src={a.preview} alt={a.name} /> : a.kind === "file" ? <FileText /> : <Image />}
               <span className="ell">{a.name}</span>
               <button title={t.detach(a.name)} aria-label={t.detach(a.name)} onClick={() => act(Versta.detach(a.id))}>
                 <X />
@@ -134,6 +140,17 @@ export function Composer({ tall }: { tall: boolean }) {
           ))}
         </div>
       )}
+      {(() => {
+        const marks = text.match(/(^|\s)(@[^\s@]+|\/[a-zA-Z0-9_:-]+)/g)?.map((m) => m.trim()) ?? [];
+        if (!marks.length) return null;
+        return (
+          <div className="draft-marks">
+            {marks.slice(0, 8).map((tok, i) => (
+              <span key={i} className={`dmark ${tok.startsWith("/") ? "skill" : "mention"}`}>{tok}</span>
+            ))}
+          </div>
+        );
+      })()}
       <button className="plus" title={t.addToPrompt()} disabled={!canSend} aria-expanded={adding} onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)}>
         <Plus />
       </button>

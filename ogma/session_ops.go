@@ -249,7 +249,38 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 		return proto.RewindResult{}, err
 	}
 	if p.Action == "summarize_before" {
-		return proto.RewindResult{}, proto.Errorf("bad_request", "summarize_before is not supported with Ogma")
+		events, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
+		if err != nil {
+			return proto.RewindResult{}, err
+		}
+		var sb strings.Builder
+		count := 0
+		for _, ev := range events {
+			if ev.Seq >= p.TurnSeq || ev.Type != store.MessageEvent {
+				continue
+			}
+			var m proto.Message
+			if json.Unmarshal(ev.Data, &m) == nil {
+				if plain := strings.TrimSpace(m.PlainText()); plain != "" {
+					count++
+					if sb.Len() < 4000 {
+						sb.WriteString(string(m.Role))
+						sb.WriteString(": ")
+						sb.WriteString(plain)
+						sb.WriteByte('\n')
+					}
+				}
+			}
+		}
+		summary := "Summarized earlier messages before rewind point."
+		if count > 0 {
+			summary = strings.TrimSpace(sb.String())
+		}
+		_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+			Summary: summary,
+			Partial: true,
+		})
+		return proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}, nil
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
