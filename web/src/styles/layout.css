@@ -123,6 +123,8 @@
 .ses .s b { color: var(--tint); font-weight: 600; }
 .ses .ud { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); flex: none; }
 .sbempty { padding: 6px 8px; font-size: 12.5px; color: var(--label2); }
+.sb-rename { display: block; width: calc(100% - 8px) !important; margin: 3px 4px; box-sizing: border-box; }
+.sb-rename:focus { box-shadow: 0 0 0 1px var(--tint), 0 0 0 3px color-mix(in srgb, var(--tint) 22%, transparent); }
 .acct {
   position: relative;
   display: flex;

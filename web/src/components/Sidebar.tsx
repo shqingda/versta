@@ -81,7 +81,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   // With one project to show, its name is the list's title.
   const single = !!app?.filter || projects?.order.length === 1;
   const renderSession = (r: SessionRow) => editing === r.id ?
-    <Field key={r.id} small autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
+    <Field key={r.id} small className="sb-rename" autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
       onBlur={e => {
         edit("");
         const title = e.target.value.trim();

@@ -5439,7 +5439,7 @@ const catalog = createCatalog<Messages>({
       "rewindShell": "终端命令造成的改动回不去",
       "rewindEmpty": "还没有可以回退的消息",
       "rewindConflict": "这些文件和记录对不上，对话留在原地：{paths}",
-      "rename": "改名",
+      "rename": "重命名",
       "unread": "未读",
       "markUnread": "标为未读",
       "markRead": "标为已读",
