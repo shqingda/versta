@@ -96,6 +96,13 @@ var paletteCommands = append([]paletteCommand{
 		s.pal = palette{open: true, list: "models"}
 		return nil, nil
 	}},
+	{id: "provider", aliases: "account providers 账号 切换", icon: "cpu", name: locales.Messages.SwitchAccount,
+		when: func(s *Store) bool { return len(s.c.Accounts) > 1 && (s.c.Current == nil || s.c.Current.Engine == "") },
+		run: func(s *Store) ([]proto.Command, error) {
+			s.pal = palette{open: true, list: "providers"}
+			return nil, nil
+		},
+	},
 	{id: "terminal", aliases: "shell zsh console 控制台", icon: "terminal", name: locales.Messages.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
 	{id: "inspector", aliases: "panel 面板", icon: "panel", shortcut: "⇧⌘B", name: locales.Messages.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
@@ -156,6 +163,25 @@ func (s *Store) paletteView() *PaletteView {
 			}
 			r := PaletteRow{ID: "p:" + m.id, Section: locales.SwitchPermissionMode(), Icon: "shield", Title: m.name.text(), Detail: m.sub.text()}
 			if c.Current != nil && c.Current.Mode == m.id {
+				r.Right = "✓"
+			}
+			v.Rows = append(v.Rows, r)
+		}
+		return v
+	}
+	if s.pal.list == "providers" {
+		v.Mode = "providers"
+		activeID := s.account()
+		if c.Current != nil && c.Current.Account != "" {
+			activeID = c.Current.Account
+		}
+		for _, a := range c.Accounts {
+			name := or(a.Name, a.ID)
+			if !strings.Contains(strings.ToLower(name+" "+a.ID+" "+a.Provider), q) {
+				continue
+			}
+			r := PaletteRow{ID: "a:" + a.ID, Section: locales.SwitchAccount(), Icon: "cpu", Title: name}
+			if a.ID == activeID {
 				r.Right = "✓"
 			}
 			v.Rows = append(v.Rows, r)
@@ -223,27 +249,6 @@ func (s *Store) paletteView() *PaletteView {
 				break
 			}
 			v.Rows = append(v.Rows, PaletteRow{ID: "hit:" + strconv.FormatInt(h.Seq, 10) + ":" + h.SessionID, Section: locales.PaletteMessages(), Icon: "message", Title: strings.TrimSpace(h.Snippet), Detail: titles[h.SessionID], Right: ago(now, h.At)})
-		}
-	}
-	if len(c.Accounts) > 1 && (c.Current == nil || c.Current.Engine == "") {
-		activeID := s.account()
-		if c.Current != nil && c.Current.Account != "" {
-			activeID = c.Current.Account
-		}
-		prefix := "切换 Provider："
-		if locales.Language() == "Language" {
-			prefix = "Switch provider: "
-		}
-		for _, a := range c.Accounts {
-			name := or(a.Name, a.ID)
-			if !match(name, a.ID, a.Provider, "provider", "account", "switch", "切换", "账号") {
-				continue
-			}
-			r := PaletteRow{ID: "a:" + a.ID, Section: locales.PaletteCommands(), Icon: "cpu", Title: prefix + name}
-			if a.ID == activeID {
-				r.Right = "✓"
-			}
-			v.Rows = append(v.Rows, r)
 		}
 	}
 	for _, cmd := range paletteCommands {

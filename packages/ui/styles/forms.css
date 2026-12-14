@@ -27,6 +27,7 @@
 /* Native pop-up buttons: the system draws their menus. */
 select.popup { appearance: none; border: 0; font: inherit; font-size: 13px; color: var(--label); padding: 0 24px 0 9px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12' viewBox='0 0 10 12' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5 5 1.5l3 3M2 7.5l3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
 .popup.box { background-color: var(--fill2); height: var(--size-row-sm); border-radius: var(--radius-field-sm); }
+.fr select.popup.box { width: 196px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tf { height: var(--size-button); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: var(--field-ring); padding: 0 10px; font: 13px var(--font-ui); color: var(--label); }
 .tf:focus, .prompt:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
 .tf.sm { height: var(--size-row-sm); width: 72px; font-variant-numeric: tabular-nums; }

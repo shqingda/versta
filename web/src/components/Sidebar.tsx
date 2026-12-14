@@ -299,11 +299,16 @@ function ProjectFilter() {
 function AccountFooter() {
   const app = useView(s => s.app);
   const [open, setOpen] = useState(false);
+  const [acctQuery, setAcctQuery] = useState("");
   const q = app?.quota;
   const accounts = app?.accounts ?? [];
   const canOpen = !!q || accounts.length > 1;
   useDismiss(open, () => setOpen(false));
   useEffect(() => { setOpen(false); }, [app?.account, app?.accountId]);
+  useEffect(() => { if (!open) setAcctQuery(""); }, [open]);
+  const filteredAccounts = acctQuery.trim()
+    ? accounts.filter((a) => a.name.toLowerCase().includes(acctQuery.trim().toLowerCase()) || a.id.toLowerCase().includes(acctQuery.trim().toLowerCase()))
+    : accounts;
   const settings = () => { setOpen(false); act(Versta.openSettings()); };
   const title = t.openSettings() + " ⌘,";
   return (
@@ -347,23 +352,36 @@ function AccountFooter() {
           {accounts.length > 1 && (
             <div className="acct-switch">
               <div className="acct-switch-h">{bi("切换账号", "Switch provider")}</div>
-              {accounts.map((a) => {
-                const active = a.id === app?.accountId;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={`pi ${active ? "on" : ""}`}
-                    onClick={() => {
-                      setOpen(false);
-                      if (!active) act(Versta.setAccount(a.id));
-                    }}
-                  >
-                    <span className="ck">{active && <Check />}</span>
-                    <span className="ell">{a.name}</span>
-                  </button>
-                );
-              })}
+              {accounts.length >= 6 && (
+                <div className="acct-switch-find">
+                  <Search aria-hidden />
+                  <input
+                    type="text"
+                    value={acctQuery}
+                    placeholder={bi("搜索账号…", "Filter providers…")}
+                    onChange={(e) => setAcctQuery(e.target.value)}
+                  />
+                </div>
+              )}
+              <div className="acct-switch-list">
+                {filteredAccounts.map((a) => {
+                  const active = a.id === app?.accountId;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className={`pi ${active ? "on" : ""}`}
+                      onClick={() => {
+                        setOpen(false);
+                        if (!active) act(Versta.setAccount(a.id));
+                      }}
+                    >
+                      <span className="ck">{active && <Check />}</span>
+                      <span className="ell">{a.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </Popover>
