@@ -308,7 +308,9 @@ function AccountFooter() {
   return (
     <div className="acct">
       <button className="acct-info" aria-expanded={canOpen ? open : undefined}
-        title={q ? q.summary || app?.account : title} onClick={() => canOpen ? setOpen(!open) : settings()}>
+        title={q ? q.summary || app?.account : title}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => canOpen ? setOpen(!open) : settings()}>
         <span className="acct-text">
           <span className="nm ell">{app?.account || t.settings()}</span>
           {app?.plan && <span className="pl ell">· {app.plan}</span>}

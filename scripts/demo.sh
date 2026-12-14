@@ -138,12 +138,20 @@ func Sub(a, b int) int {
 	return a - b
 }
 EOF
-	git add go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
+	cat >.gitignore <<'EOF'
+.tmp/
+.gocache/
+*.test
+*.out
+coverage.txt
+.DS_Store
+EOF
+	git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
 fi
 for name in site notes; do
 	if repo $name; then
-		cp -R "$root/calc/go.mod" "$root/calc/add.go" "$root/calc/add_test.go" "$root/calc/docs" "$root/calc/internal" .
-		git add go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
+		cp -R "$root/calc/.gitignore" "$root/calc/go.mod" "$root/calc/add.go" "$root/calc/add_test.go" "$root/calc/docs" "$root/calc/internal" .
+		git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
 	fi
 done
 
@@ -151,9 +159,11 @@ done
 for name in calc site notes; do
 	exclude="$root/$name/.git/info/exclude"
 	mkdir -p "$root/$name/.git/info"
-	if ! grep -qxF '/.gocache/' "$exclude" 2>/dev/null; then
-		printf '\n/.gocache/\n' >>"$exclude"
-	fi
+	for pat in '/.gocache/' '/.tmp/' '*.test' '*.out' '.DS_Store'; do
+		if ! grep -qxF "$pat" "$exclude" 2>/dev/null; then
+			printf '%s\n' "$pat" >>"$exclude"
+		fi
+	done
 done
 
 echo "demo folder: $root"
