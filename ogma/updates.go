@@ -201,7 +201,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		title, ok := u.Title.Get()
 		s.mu.Unlock()
 		if ok && title != "" {
-			if x, err := s.host.Session(ctx, verstaID); err == nil && x.Title != title {
+			if x, err := s.host.Session(ctx, verstaID); err == nil && x.Title == "" {
 				x.Title = title
 				if s.opts.Store.UpdateSession(ctx, x) == nil {
 					_ = s.host.Record(ctx, verstaID, proto.EventSession, s.host.SessionProto(ctx, x))
