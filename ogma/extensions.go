@@ -478,7 +478,7 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	return proto.CommitMessage{Message: strings.TrimSpace(resp.Answer)}, nil
 }
 
-// reloadResourcesAsync has Ogma read skills, hooks and plugins again, in
+// reloadResourcesAsync has Ogma read skills and plugins again, in
 // each folder that has a session open.
 func (s *Server) reloadResourcesAsync() {
 	dirs := map[string]bool{"": true}

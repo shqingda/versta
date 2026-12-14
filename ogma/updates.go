@@ -13,6 +13,9 @@ import (
 
 func (s *Server) HandleExtension(ctx context.Context, method string, params json.RawMessage) (any, error) {
 	switch method {
+	case "_ogma/hooks/run":
+		return s.runToolHooks(ctx, params)
+
 	case "_ogma/session/steered":
 		var ev struct {
 			SessionID  string `json:"sessionId"`
@@ -319,6 +322,9 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 	}
 	_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, end)
 	endedCleanly := !end.Stopped && end.Error == ""
+	if endedCleanly {
+		go s.runStopHooks(verstaID)
+	}
 	s.drainNextQueued(ls, endedCleanly)
 	if set, err := s.host.Settings(ctx); endedCleanly && err == nil && !set.NoSuggestions {
 		go s.fetchSuggestion(verstaID, ogmaID)

@@ -140,6 +140,8 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 			Elicitation: &acp.ElicitationCapabilities{
 				Form: &acp.ElicitationFormCapabilities{},
 			},
+			// 工具执行前后由 Ogma 来问，见 hooks.go。
+			Meta: acp.Meta{OgmaMetaKey: map[string]any{"hooks": true}},
 		},
 	})
 	if err != nil {

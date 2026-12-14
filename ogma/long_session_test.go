@@ -44,7 +44,7 @@ func TestLongSession(t *testing.T) {
 			add(proto.EventTurnEnd, proto.TurnEnd{})
 		}
 	}
-	srv := ogma.New(ogma.Options{Store: st, Command: cmd, Home: home, Cwd: work, ExtraArgs: []string{"--provider", "fixture", "--model", "m"}})
+	srv := ogma.New(ogma.Options{Store: st, Command: cmd, Home: home, Cwd: work, UserDir: t.TempDir(), ExtraArgs: []string{"--provider", "fixture", "--model", "m"}})
 	defer srv.Close()
 	var mu sync.Mutex
 	patches, size := 0, 0

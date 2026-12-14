@@ -26,6 +26,7 @@ func TestOgmaIdleShutdownAndWakeup(t *testing.T) {
 	}
 	var stderr lockedBuffer
 	srv := ogma.New(ogma.Options{
+		UserDir:     t.TempDir(),
 		Store:       st,
 		Command:     cmd,
 		Home:        ogmaHome,

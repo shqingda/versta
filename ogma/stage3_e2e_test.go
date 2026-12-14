@@ -79,6 +79,7 @@ func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string) *rp
 		Command:   cmd,
 		Home:      ogmaHome,
 		Cwd:       work,
+		UserDir:   h.t.TempDir(), // 测试不能执行用户自己的 hooks
 		ExtraArgs: []string{"--provider", "fixture", "--model", "m"},
 		Stderr:    &h.stderr,
 	})
