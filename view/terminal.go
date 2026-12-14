@@ -302,8 +302,17 @@ func (s *Store) terminalAction(op, id string) error {
 // the panel after the last.
 func (s *Store) closeTerminal(dir string, p *TerminalPane, i int) error {
 	t, id := &s.terms, p.Tabs[i].ID
+	closedDir := dir
 	if value, ok := t.live.LoadAndDelete(id); ok {
-		value.(*terminal.Shell).Close()
+		sh := value.(*terminal.Shell)
+		if d := sh.Directory(context.Background()); d != "" {
+			closedDir = d
+		}
+		sh.Close()
+	}
+	s.insp.closedTerms = append(s.insp.closedTerms, closedDir)
+	if len(s.insp.closedTerms) > 20 {
+		s.insp.closedTerms = s.insp.closedTerms[len(s.insp.closedTerms)-20:]
 	}
 	p.Tabs = slices.Delete(p.Tabs, i, i+1)
 	p.Confirm = ""

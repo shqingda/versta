@@ -45,6 +45,12 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			s.page = PageSession
 		case s.insp.open && s.insp.tab == TabFiles && s.insp.picked != "":
 			s.closeFile(s.insp.picked)
+		case s.insp.open && s.insp.tab == TabTerminal:
+			if p := s.terminalPane(); p != nil && p.Active != "" {
+				_ = s.terminalAction("close", p.Active)
+				return nil, nil
+			}
+			s.insp.open, s.insp.maximized = false, false
 		case s.insp.open && s.insp.tab == TabBrowser && c.Settings != nil && len(c.Settings.BrowserTabs) > 0:
 			return s.browse("close", s.browserPane().Tab, "")
 		case s.insp.open:
@@ -140,6 +146,29 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		}
 		cmds, err := s.browse("new", 0, "")
 		return append(shown, cmds...), err
+	case "undo-tab":
+		if !s.insp.open {
+			return nil, nil
+		}
+		switch s.insp.tab {
+		case TabFiles:
+			if n := len(s.insp.closedFiles); n > 0 {
+				p := s.insp.closedFiles[n-1]
+				s.insp.closedFiles = s.insp.closedFiles[:n-1]
+				_ = s.pickFile(p)
+			}
+		case TabBrowser:
+			if n := len(s.insp.closedURLs); n > 0 {
+				u := s.insp.closedURLs[n-1]
+				s.insp.closedURLs = s.insp.closedURLs[:n-1]
+				return s.browse("new", 0, u)
+			}
+		case TabTerminal:
+			if n := len(s.insp.closedTerms); n > 0 {
+				s.insp.closedTerms = s.insp.closedTerms[:n-1]
+				_ = s.terminalAction("new", "")
+			}
+		}
 	case "findfile", "model", "effort", "files", "changes", "browser":
 		s.page = PageSession
 		return s.runPalette("c:" + key)

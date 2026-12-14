@@ -453,6 +453,10 @@ func (s *Store) closeFile(path string) {
 	i.files = nil
 	delete(i.sourceFiles, path)
 	i.fileTabs = slices.Delete(i.fileTabs, n, n+1)
+	i.closedFiles = append(i.closedFiles, path)
+	if len(i.closedFiles) > 20 {
+		i.closedFiles = i.closedFiles[len(i.closedFiles)-20:]
+	}
 	if len(i.fileTabs) == 0 {
 		i.treeHidden = false
 		i.picked = ""
@@ -572,6 +576,12 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 	case "close":
 		if i < 0 || i >= len(tabs) {
 			return nil, errNoRequest
+		}
+		if closed := tabs[i]; closed != "" {
+			s.insp.closedURLs = append(s.insp.closedURLs, closed)
+			if len(s.insp.closedURLs) > 20 {
+				s.insp.closedURLs = s.insp.closedURLs[len(s.insp.closedURLs)-20:]
+			}
 		}
 		tabs = slices.Delete(tabs, i, i+1)
 		w.close(w.ids[i])

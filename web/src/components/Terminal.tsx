@@ -129,10 +129,16 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       writes = writes.then(() => Versta.terminalInput(id,text)).catch(() => {});
     });
     term.attachCustomKeyEventHandler(e => {
-      if (e.metaKey && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        setFinding(true);
-        return false;
+      if (e.metaKey && !e.ctrlKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "f") {
+          e.preventDefault();
+          setFinding(true);
+          return false;
+        }
+        if (k === "w" || k === "t" || (!e.shiftKey && k === "z")) {
+          return false;
+        }
       }
       return true;
     });

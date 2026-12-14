@@ -39,6 +39,13 @@ export function shortcutFor(e: KeyboardEvent) {
   if (!e.metaKey || e.ctrlKey) return;
   if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyC" ? "copy" : undefined;
   if (e.shiftKey) return shifted[e.code];
+  if (e.code === "KeyZ") {
+    const el = document.activeElement as HTMLElement | null;
+    const inInsp = !!el?.closest(".insp");
+    const isTextEdit = (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA") && !el.classList.contains("xterm-helper-textarea");
+    if (inInsp && !isTextEdit) return "undo-tab";
+    return undefined;
+  }
   if (/^Digit[1-9]$/.test(e.code)) return e.code.slice(-1);
   return commands[e.code];
 }
