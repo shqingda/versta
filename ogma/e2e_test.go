@@ -24,7 +24,9 @@ func ogmaFixtureEnv(t *testing.T) (cmd []string, home string) {
 	if _, err := os.Stat(script); err != nil {
 		t.Fatalf("VERSTA_E2E_OGMA=%q: %v", script, err)
 	}
-	if bin := os.Getenv("VERSTA_E2E_RUNTIME"); bin != "" {
+	if os.Getenv("VERSTA_BUNDLED") == "1" {
+		cmd = []string{script}
+	} else if bin := os.Getenv("VERSTA_E2E_RUNTIME"); bin != "" {
 		cmd = []string{bin, script}
 	} else if bun, err := exec.LookPath("bun"); err == nil {
 		cmd = []string{bun, script}

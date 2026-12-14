@@ -58,6 +58,6 @@ func (s *Store) followJump() []proto.Command {
 		return nil
 	}
 	j.before = first
-	cmds, _ := c.LoadOlder()
+	cmds, _ := c.LoadToward(j.seq)
 	return cmds
 }

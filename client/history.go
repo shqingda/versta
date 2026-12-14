@@ -23,12 +23,21 @@ func (c *Client) FirstEvent() int64 { return c.first }
 
 // LoadOlder reads the page of the log before what is shown.
 func (c *Client) LoadOlder() ([]proto.Command, error) {
+	return c.loadOlder(tailSize)
+}
+
+// LoadToward batches distant jumps without enlarging ordinary scroll pages.
+func (c *Client) LoadToward(seq int64) ([]proto.Command, error) {
+	return c.loadOlder(int(max(tailSize, min(2000, c.first-seq))))
+}
+
+func (c *Client) loadOlder(limit int) ([]proto.Command, error) {
 	if !c.Older || c.LoadingOlder || c.Current == nil || c.Phase != Ready {
 		return nil, nil
 	}
 	c.LoadingOlder = true
 	session := c.Current.ID
-	q := proto.EventsQuery{SessionID: session, Before: c.first, Limit: tailSize}
+	q := proto.EventsQuery{SessionID: session, Before: c.first, Limit: limit}
 	p := &pending{}
 	cmd := c.send(proto.MethodEvents, q, p)
 	c.olderRequest = cmd.ID

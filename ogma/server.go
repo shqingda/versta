@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +23,10 @@ import (
 
 // Options configures an Ogma-backed Versta kernel.
 type Options struct {
+	// ProviderCatalog is generated from the bundled Ogma build, never a user file.
+	ProviderCatalog string
+	// Trace is optional and may be called concurrently. No session data is sent.
+	Trace func(stage string, elapsed time.Duration)
 	Store *store.Store
 	// Host holds the model-independent state; created from Store when nil.
 	Host *host.Host
@@ -83,6 +88,9 @@ type Server struct {
 	opening     map[string]*sync.Mutex  // held while a session is opened in Ogma, by session
 
 	settingsMu sync.Mutex
+	catalogMu  sync.Mutex
+	catalog    *catalogRequest
+	providers  []proto.Provider
 
 	receiptsMu sync.Mutex
 	receipts   map[string]store.Receipt // 没能写进数据库的回执，见 keepReceipt
@@ -166,6 +174,14 @@ func New(opts Options) *Server {
 		shells:      map[string][]proto.Shell{},
 		rules:       map[string][]proto.Rule{},
 		opening:     map[string]*sync.Mutex{},
+	}
+	if opts.ProviderCatalog != "" {
+		if data, err := os.ReadFile(opts.ProviderCatalog); err == nil {
+			var rows []proto.Provider
+			if json.Unmarshal(data, &rows) == nil {
+				s.providers = rows
+			}
+		}
 	}
 	h.UseSkills(opts.UserDir)
 	h.UseMCP(opts.MCPFile)

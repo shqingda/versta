@@ -46,17 +46,58 @@ type ogmaProviders struct {
 	} `json:"accounts"`
 }
 
+// Concurrent startup reads share just the in-flight RPC. Credentials and
+// account configuration are never cached across refreshes or agent restarts.
+type catalogRequest struct {
+	agent  *acp.AgentProcess
+	done   chan struct{}
+	result ogmaProviders
+	err    error
+}
+
+func (s *Server) invalidateCatalog() {
+	s.catalogMu.Lock()
+	s.catalog = nil
+	s.catalogMu.Unlock()
+}
+
 func (s *Server) ogmaProviders(ctx context.Context) (ogmaProviders, error) {
-	var out ogmaProviders
 	ag, err := s.ensureAgent(ctx)
-	if err == nil {
-		err = ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &out)
+	if err != nil {
+		return ogmaProviders{}, err
 	}
-	return out, err
+	s.catalogMu.Lock()
+	if req := s.catalog; req != nil && req.agent == ag {
+		s.catalogMu.Unlock()
+		select {
+		case <-ctx.Done():
+			return ogmaProviders{}, ctx.Err()
+		case <-req.done:
+			return req.result, req.err
+		}
+	}
+	req := &catalogRequest{agent: ag, done: make(chan struct{})}
+	s.catalog = req
+	s.catalogMu.Unlock()
+	start := time.Now()
+	req.err = ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &req.result)
+	if s.opts.Trace != nil {
+		s.opts.Trace("accounts_rpc", time.Since(start))
+	}
+	s.catalogMu.Lock()
+	if s.catalog == req {
+		s.catalog = nil
+	}
+	close(req.done)
+	s.catalogMu.Unlock()
+	return req.result, req.err
 }
 
 // listProviders lists what an account can be added from.
 func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
+	if len(s.providers) > 0 {
+		return s.providers, nil
+	}
 	got, err := s.ogmaProviders(ctx)
 	if err != nil {
 		return nil, err
@@ -172,6 +213,7 @@ func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error
 		}
 		return proto.Account{}, err
 	}
+	s.invalidateCatalog()
 	if err := s.syncSettings(ctx, ag); err != nil {
 		return proto.Account{}, err
 	}
@@ -219,6 +261,7 @@ func (s *Server) logout(ctx context.Context, account string) error {
 	if err := ag.CallExtension(ctx, "_ogma/accounts/logout", params, nil); err != nil {
 		return err
 	}
+	s.invalidateCatalog()
 	return s.syncSettings(ctx, ag)
 }
 
@@ -280,6 +323,7 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 	if err != nil {
 		return saved, nil
 	} // Local preferences remain usable offline.
+	s.invalidateCatalog()
 	return saved, s.syncSettings(ctx, ag)
 }
 

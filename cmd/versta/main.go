@@ -165,6 +165,9 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		MCPFile:     filepath.Join(dir, "mcp.json"),
 		OpenURL:     mygo.Shell.OpenExternal,
 	}
+	if extraBin != "" {
+		opts.ProviderCatalog = filepath.Join(filepath.Dir(cmd[0]), "providers.json")
+	}
 	if demo != "" {
 		opts.UserDir = dir // 演示不读用户自己的技能和插件，也不碰钥匙串
 	} else {

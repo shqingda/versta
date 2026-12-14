@@ -108,6 +108,13 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	args = append(args, "--acp", "--home", home, "--cwd", cwd)
 	args = append(args, s.opts.ExtraArgs...)
 
+	started := time.Now()
+	mark := func(stage string) {
+		if s.opts.Trace != nil {
+			s.opts.Trace(stage, time.Since(started))
+			started = time.Now()
+		}
+	}
 	if s.opts.Ready != nil {
 		select {
 		case <-s.opts.Ready:
@@ -115,6 +122,7 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 			return nil, 0, nil, ctx.Err()
 		}
 	}
+	mark("path_wait")
 	cmd := exec.Command(s.opts.Command[0], args...)
 	if s.opts.Stderr != nil {
 		cmd.Stderr = s.opts.Stderr
@@ -129,6 +137,7 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("ogma: start: %w", err)
 	}
+	mark("spawn")
 	pid := 0
 	if cmd.Process != nil {
 		pid = cmd.Process.Pid
@@ -148,6 +157,7 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 		_ = ag.Close()
 		return nil, 0, nil, fmt.Errorf("ogma: initialize: %w", err)
 	}
+	mark("acp_init")
 	if initResp.ProtocolVersion != acp.CurrentProtocolVersion {
 		_ = ag.Close()
 		return nil, 0, nil, fmt.Errorf("ogma: unsupported ACP version %d", initResp.ProtocolVersion)

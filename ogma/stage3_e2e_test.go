@@ -63,7 +63,7 @@ func startHarness(t *testing.T, work string) *rpcHarness {
 	return harnessAt(t, work, cmd, ogmaHome, filepath.Join(t.TempDir(), "versta.db"))
 }
 
-func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string) *rpcHarness {
+func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string, setup ...func(*ogma.Options)) *rpcHarness {
 	t.Helper()
 	st, err := store.Open(db)
 	if err != nil {
@@ -75,7 +75,7 @@ func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string) *rp
 		pending: map[string]chan proto.Frame{},
 		readyCh: make(chan struct{}),
 	}
-	h.srv = ogma.New(ogma.Options{
+	opts := ogma.Options{
 		Store:     st,
 		Command:   cmd,
 		Home:      ogmaHome,
@@ -83,7 +83,11 @@ func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string) *rp
 		UserDir:   h.t.TempDir(), // 测试不能执行用户自己的 hooks
 		ExtraArgs: []string{"--provider", "fixture", "--model", "m"},
 		Stderr:    &h.stderr,
-	})
+	}
+	for _, configure := range setup {
+		configure(&opts)
+	}
+	h.srv = ogma.New(opts)
 	ctx, cancel := context.WithCancel(context.Background())
 	h.cancel = cancel
 	cr, cw := io.Pipe()
