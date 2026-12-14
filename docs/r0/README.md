@@ -43,10 +43,10 @@ Go      Client.checkUnknown：逐条查 receipt.get      Client.bind：重新打
           ↓                                            ↓
 Versta  回执：没有 / accepted / completed / failed    按 seq 从 SQLite 补齐事件
           ↓                                            ↓
-Go      记在 Client.Unknown，不自动重发                 补读期间到达的事件接在后面
+Go      Client.tellOutcomes：写进对话，不自动重发       补读期间到达的事件接在后面
 ```
 
-**回执怎么理解。** 动手前先写 `accepted`，做完再写 `completed` 或 `failed`。查不到回执通常说明没有执行，`accepted` 说明开始了但没看到结果，这时只能请用户检查。现状有三个缺口：界面没有显示 `Client.Unknown`；回执写入失败会被忽略；只有 `mutations` 表里的命令记回执，其余修改执行过也查不到。
+**回执怎么理解。** 动手前先写 `accepted`，做完再写 `completed` 或 `failed`。查不到回执通常说明没有执行，`accepted` 说明开始了但没看到结果，这时只能请用户检查。哪些命令要记回执由客户端在命令里标明（`Command.Receipt`）。写库失败时回执留在内存里，免得执行过的操作被说成没有执行；断线打断的命令停在 `accepted`，不算失败。
 
 **换成 Ogma 进程崩溃。** [watchCrash](../../ogma/process.go) 把等待中的审批按取消处理，给运行中的会话补上失败的 `turn.end`，把未发送的提问退回界面，再延迟重启。五分钟内崩溃五次就不再自动重启。下一次发送时按保存的会话 ID 执行 `session/resume`。
 

@@ -25,8 +25,8 @@ Claude Opus 5.5 · 2026-12-14 · 重构计划到此结束
 
 1. **中断的会话一直显示“进行中”。** 回合进行时如果 Versta 被强制结束，重开后没有代码补上 `turn.end`。已用离线数据复现。`Store.OpenTurnSessions` 就是为此写的，当时没人调用。**R6 之后已修**，见 [recover.go](../../ogma/recover.go)。
 2. **MCP 设置和技能开关漏接。** 启动时没有调用 `Host.UseMCP` 和 `UseSkills`，所以 `Host.MCP` 始终为空。**R6 之后已修**，见 [resources.go](../../ogma/resources.go)。
-3. **断线后的未知结果没有显示。** 客户端查到了回执，界面没有读取 `Client.Unknown`。
-4. **回执有缺口。** 写入失败会被忽略，设置、插件等修改不记回执。
+3. **断线后的未知结果没有显示。** 客户端查到了回执，界面没有读取 `Client.Unknown`。**R6 之后已修**，见 [connection.go](../../client/connection.go)。
+4. **回执有缺口。** 写入失败会被忽略，设置、插件等修改不记回执。**R6 之后已修**，见 [dispatch.go](../../ogma/dispatch.go)。
 
 前两项来自移除旧内核的提交 `9ed839d`，当时删掉了调用它们的代码。
 
