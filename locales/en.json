@@ -1001,7 +1001,7 @@
   "pluginsTab": "Plugins",
   "noAgents": "No agents.",
   "noHooks": "No hooks yet.",
-  "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends.",
+  "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends. A project’s hooks run only after you enable them.",
   "noPlugins": "No plugins yet.",
   "pluginsNote": "A plugin can bring skills, hooks, commands and MCP servers.",
   "addServer": "Add MCP Server",

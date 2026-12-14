@@ -103,9 +103,22 @@ export function Extensions({ s }: { s: SettingsView }) {
             <Row
               key={i}
               title={scoped(h.matcher ? `${h.event} · ${h.matcher}` : h.event, h.scope)}
-              sub={<span className="mono ell" style={{ display: "block" }}>{h.command}</span>}
+              sub={
+                // 等用户同意的命令要完整显示，不能看不全就启用。
+                <span className={h.untrusted ? "mono" : "mono ell"} style={h.untrusted ? { display: "block", whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : { display: "block" }}>
+                  {h.command}
+                </span>
+              }
             >
-              {h.id && (
+              {h.untrusted && (
+                <>
+                  <span className="stat warn">{t.mcpUntrusted()}</span>
+                  <Button small onClick={() => act(Versta.trustHook(h.event, h.matcher ?? "", h.command))}>
+                    {t.trustServer()}
+                  </Button>
+                </>
+              )}
+              {h.id && !h.untrusted && (
                 <span className="hov">
                   <IconButton title={t.editHook()} onClick={() => setForm({ kind: "hook", hook: h })}>
                     <Ellipsis />

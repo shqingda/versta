@@ -176,9 +176,9 @@ func (h *Host) scanPluginDirs(cwd string) []struct {
 	return out
 }
 
-func (h *Host) pluginHookFiles(cwd string) []string {
+func (h *Host) pluginHookFiles(cwd string) []hookFile {
 	disabled := h.disabledPlugins(context.Background())
-	var files []string
+	var files []hookFile
 	for _, p := range h.scanPluginDirs(cwd) {
 		man, ok := readPluginManifest(p.dir)
 		if !ok || disabled[man.Name] {
@@ -190,7 +190,7 @@ func (h *Host) pluginHookFiles(cwd string) []string {
 		}
 		hp := filepath.Join(p.dir, hookRel)
 		if _, err := os.Stat(hp); err == nil {
-			files = append(files, hp)
+			files = append(files, hookFile{path: hp, project: p.project})
 		}
 	}
 	return files

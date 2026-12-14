@@ -166,6 +166,16 @@ type HookEntry struct {
 	Project  bool   `json:"project,omitempty"`
 	Source   string `json:"source,omitempty"`
 	Editable bool   `json:"editable,omitempty"`
+	// Untrusted is a project's hook that runs once the user allows it.
+	Untrusted bool `json:"untrusted,omitempty"`
+}
+
+// HookTrust allows a project's hook, named by what the user was shown.
+type HookTrust struct {
+	Cwd     string `json:"cwd"`
+	Event   string `json:"event"`
+	Matcher string `json:"matcher,omitempty"`
+	Command string `json:"command"`
 }
 
 type HooksQuery struct {

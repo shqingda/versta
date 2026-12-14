@@ -49,6 +49,11 @@ func (v *Versta) RemoveMCP(name string, project bool) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RemoveMCP(name, project) })
 }
 
+// TrustHook lets a hook of the project run, named by what its row shows.
+func (v *Versta) TrustHook(event, matcher, command string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TrustHook(event, matcher, command) })
+}
+
 // ToggleSkill turns the skill name on or off.
 func (v *Versta) ToggleSkill(name string, enabled bool) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.ToggleSkill(name, enabled) })

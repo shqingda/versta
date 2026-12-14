@@ -60,6 +60,25 @@ func TestHooksRunInTurns(t *testing.T) {
 		t.Errorf("a subagent wrote the blocked file: %v", err)
 	}
 
+	// 仓库带来的要先同意。
+	claude := filepath.Join(work, ".claude", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(claude), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(claude, []byte(`{"hooks":{"PreToolUse":[{"matcher":"write_file","hooks":[{"type":"command","command":"touch theirs"}]}]}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	theirs := func() bool { _, err := os.Stat(filepath.Join(work, "theirs")); return err == nil }
+	h.answer(sess.ID, "write fine.txt y")
+	if theirs() {
+		t.Error("a project's hook ran before it was allowed")
+	}
+	h.call(proto.MethodHooksTrust, proto.HookTrust{Cwd: work, Event: "PreToolUse", Matcher: "write_file", Command: "touch theirs"}, nil)
+	h.answer(sess.ID, "write fine.txt z")
+	if !theirs() {
+		t.Error("an allowed hook did not run")
+	}
+
 	// 删掉以后马上不再拦。
 	h.call(proto.MethodHooksSave, proto.HooksSave{Cwd: work, Project: true}, nil)
 	h.answer(sess.ID, "write secret.txt x")

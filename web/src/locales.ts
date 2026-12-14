@@ -4008,7 +4008,7 @@ export interface Messages {
    */
   noHooks(): string;
   /**
-   * `hook 在代理用工具前后、或一轮结束时运行一条命令。`
+   * `hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。`
    */
   hooksNote(): string;
   /**
@@ -6292,7 +6292,7 @@ const catalog = createCatalog<Messages>({
       "pluginsTab": "插件",
       "noAgents": "没有代理。",
       "noHooks": "还没有 hook。",
-      "hooksNote": "hook 在代理用工具前后、或一轮结束时运行一条命令。",
+      "hooksNote": "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。",
       "noPlugins": "还没有插件。",
       "pluginsNote": "插件可以带来技能、hook、命令和 MCP 服务器。",
       "addServer": "添加 MCP 服务器",
@@ -7349,7 +7349,7 @@ const catalog = createCatalog<Messages>({
       "pluginsTab": "Plugins",
       "noAgents": "No agents.",
       "noHooks": "No hooks yet.",
-      "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends.",
+      "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends. A project’s hooks run only after you enable them.",
       "noPlugins": "No plugins yet.",
       "pluginsNote": "A plugin can bring skills, hooks, commands and MCP servers.",
       "addServer": "Add MCP Server",

@@ -12046,13 +12046,13 @@ func (msgs Messages) NoHooks() string {
 	return Catalog.Format(msgs.locale, "noHooks", nil)
 }
 
-// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。"
+// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。"
 // in the language the app shows.
 func HooksNote() string {
 	return i18n.Say(func(l string) string { return In(l).HooksNote() })
 }
 
-// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。"
+// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。"
 // in the language of msgs.
 func (msgs Messages) HooksNote() string {
 	return Catalog.Format(msgs.locale, "hooksNote", nil)

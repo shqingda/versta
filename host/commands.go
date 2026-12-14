@@ -88,6 +88,8 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.SkillRemove) (any, error) { return h.SkillRemove(ctx, p) })
 	case proto.MethodHooksList:
 		return Run(cmd, func(p proto.HooksQuery) (any, error) { return h.ListHooks(ctx, p.Cwd) })
+	case proto.MethodHooksTrust:
+		return Run(cmd, func(p proto.HookTrust) (any, error) { return h.TrustHook(ctx, p) })
 	case proto.MethodHooksSave:
 		return Run(cmd, func(p proto.HooksSave) (any, error) { return h.SaveHooks(ctx, p) })
 	case proto.MethodPluginList:

@@ -117,6 +117,7 @@ const (
 	MethodAutomationRun    = "automation.run"    // AutomationID → Automation
 	MethodHooksList        = "hooks.list"        // HooksQuery → HooksList
 	MethodHooksSave        = "hooks.save"        // HooksSave → HooksList
+	MethodHooksTrust       = "hooks.trust"       // HookTrust → HooksList
 	MethodPluginList       = "plugin.list"       // HooksQuery → PluginList
 	MethodPluginInstall    = "plugin.install"    // PluginInstall → PluginList
 	MethodPluginToggle     = "plugin.toggle"     // PluginToggle → PluginList

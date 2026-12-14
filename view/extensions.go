@@ -33,6 +33,8 @@ type HookRow struct {
 	Scope    string `json:"scope"`
 	Project  bool   `json:"project,omitempty"`
 	Editable bool   `json:"editable,omitempty"`
+	// Untrusted is a project's hook that runs once the user allows it.
+	Untrusted bool `json:"untrusted,omitempty"`
 }
 
 // PluginRow is an installed plugin; Detail is what it bundles.
@@ -77,7 +79,7 @@ func (s *Store) extensions(v *SettingsView) {
 		v.HooksError = c.Hooks.Error
 		n := map[bool]int{}
 		for _, h := range c.Hooks.Hooks {
-			r := HookRow{Event: h.Event, Matcher: h.Matcher, Command: h.Command, Scope: scope(h.Project), Project: h.Project, Editable: h.Editable}
+			r := HookRow{Event: h.Event, Matcher: h.Matcher, Command: h.Command, Scope: scope(h.Project), Project: h.Project, Editable: h.Editable, Untrusted: h.Untrusted}
 			if h.Editable {
 				r.ID = hookID(h.Project, n[h.Project])
 				n[h.Project]++

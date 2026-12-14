@@ -83,6 +83,20 @@ func (c *Client) SaveHooks(project bool, hooks []proto.HookEntry) ([]proto.Comma
 	})}, nil
 }
 
+// TrustHook lets a hook of the folder's project run.
+func (c *Client) TrustHook(event, matcher, command string) ([]proto.Command, error) {
+	if c.Phase != Ready {
+		return nil, ErrNotReady
+	}
+	return []proto.Command{c.mutate(proto.MethodHooksTrust, proto.HookTrust{Cwd: c.mcpCwd(), Event: event, Matcher: matcher, Command: command}, func(r json.RawMessage) []proto.Command {
+		var hl proto.HooksList
+		if json.Unmarshal(r, &hl) == nil {
+			c.Hooks = &hl
+		}
+		return nil
+	})}, nil
+}
+
 // ReadPlugins fetches installed plugins for the current workspace.
 func (c *Client) ReadPlugins() ([]proto.Command, error) {
 	if c.Phase != Ready {
