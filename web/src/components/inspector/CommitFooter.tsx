@@ -52,7 +52,7 @@ export function CommitFooter() {
     <div className="pfoot">
       <div className="pfoot-col">
         <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
-        <div className="msg lg">
+        <div className="pmsg lg">
           <textarea
             ref={messageBox}
             rows={1}

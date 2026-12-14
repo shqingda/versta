@@ -112,7 +112,7 @@ export function Changes() {
       </div>
       {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
       {!!insp.remarks?.length && (
-        <div className="pfoot">
+        <div className="pfoot remarks">
           {insp.remarks.map(r => (
             <div key={r.file + r.side + r.line} className="fh">
               <span className="ell grow" title={r.text}>{r.path}:{r.line} · {r.text}</span>

@@ -13,23 +13,22 @@
 .idiff.beside .srow .dl { overflow: hidden; padding: 0 8px; gap: 8px; }
 .idiff.beside .srow .dl + .dl { box-shadow: inset .5px 0 0 var(--sep); }
 .idiff .dl.blank { background: var(--fill2); }
-.pfoot { flex: none; padding: 6px 14px 12px; position: relative; }
+.pfoot { flex: none; padding: 0 14px 12px; position: relative; }
 .pfoot-col { max-width: var(--size-transcript); margin: 0 auto; position: relative; }
-.pfoot .msg {
+.pmsg {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   padding: 8px 8px 8px 16px;
   border-radius: var(--radius-composer);
-  font-size: var(--text-body);
 }
-.pfoot .msg.lg {
+.pmsg.lg {
   background: light-dark(color-mix(in srgb, var(--bg) 62%, transparent), rgba(50,50,54,.6));
   backdrop-filter: blur(var(--blur-composer)) saturate(190%);
   -webkit-backdrop-filter: blur(var(--blur-composer)) saturate(190%);
   box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 12px 36px -10px rgba(0,0,0,.22), 0 12px 36px -10px rgba(0,0,0,.7));
 }
-.pfoot .msg textarea {
+.pmsg textarea {
   flex: 1;
   min-width: 0;
   min-height: 32px;
@@ -43,7 +42,7 @@
   color: var(--label);
   field-sizing: content;
 }
-.pfoot .msg textarea::placeholder { color: var(--label3); }
+.pmsg textarea::placeholder { color: var(--label3); }
 .pfoot .split-wrap { position: relative; flex: none; display: inline-flex; }
 /* Between hunks: lines of the file are left out here. */
 .gap { height: 9px; background: var(--fill2); }

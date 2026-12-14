@@ -87,9 +87,21 @@
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
 /* Tabs that open and close, after Safari's: one track in equal parts, a
    pill under the tab in front, which in the browser is also the address. */
-.tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); }
+.tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); container-type: inline-size; container-name: tabbar; }
 .tab-tools .ib svg { width: 14px; height: 14px; }
 .tab-tools .ib[aria-pressed=true] { background: var(--fill); }
 .tab-tools .cbtn { margin: 0 4px; }
+@container tabbar (max-width: 440px) {
+  .tab-tools > .ib,
+  .tab-tools > .more-menu > .ib { width: 24px; height: 24px; }
+  .wtabs { --min: 64px; }
+  .wt { font-size: 11.5px; }
+  .wt > [role=tab] { padding: 0 8px; }
+  .wt.on:has(.re) > [role=tab] { padding: 0 22px 0 8px; }
+  .wtabs .where { left: 0; width: 100%; }
+}
+@container tabbar (max-width: 340px) {
+  .wtabs { --min: 52px; }
+}
 .more-menu { position: relative; flex: none; display: flex; }
 .more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }
