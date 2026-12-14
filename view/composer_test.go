@@ -322,9 +322,10 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	if upd.Account == nil || *upd.Account != "xai" || upd.Model == nil || *upd.Model != "grok-4" {
 		t.Fatalf("expected switch to Account=xai Model=grok-4, got %+v", upd)
 	}
-	// Switching back to openai should restore the remembered gpt-6-sol model instead of default.
+	// Switching back to openai should restore both remembered model & effort.
 	s.c.Settings.RecentModels = []string{"openai/gpt-6-sol", "xai/grok-4.6"}
-	s.c.Current.Account, s.c.Current.Model = "xai", "grok-4.6"
+	s.c.Settings.AccountEfforts = map[string]string{"openai": "high", "xai": "low"}
+	s.c.Current.Account, s.c.Current.Model, s.c.Current.Effort = "xai", "grok-4.6", "low"
 	if err := versta.SetAccount("openai"); err != nil {
 		t.Fatalf("SetAccount(openai): %v", err)
 	}
@@ -334,7 +335,7 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	if err := json.Unmarshal(b2, &upd2); err != nil {
 		t.Fatal(err)
 	}
-	if upd2.Account == nil || *upd2.Account != "openai" || upd2.Model == nil || *upd2.Model != "gpt-6-sol" {
-		t.Fatalf("expected switch back to remember openai/gpt-6-sol, got %+v", upd2)
+	if upd2.Account == nil || *upd2.Account != "openai" || upd2.Model == nil || *upd2.Model != "gpt-6-sol" || upd2.Effort == nil || *upd2.Effort != "high" {
+		t.Fatalf("expected switch back to remember openai/gpt-6-sol effort=high, got %+v", upd2)
 	}
 }

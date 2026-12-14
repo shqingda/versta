@@ -284,20 +284,32 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 	if prov == "" {
 		prov, _, _ = strings.Cut(accountID, "/")
 	}
-	// Remember the outgoing account's current model before switching away so
-	// switching back restores the exact model the user last chose for it.
+	// Remember the outgoing account's current model & effort before switching away.
 	var recents []string
+	var efforts map[string]string
 	if s.c.Settings != nil {
 		recents = slices.Clone(s.c.Settings.RecentModels)
-	}
-	if cur := s.c.Current; cur != nil && cur.Engine == "" && cur.Account != "" && cur.Model != "" {
-		curProv, _, _ := strings.Cut(cur.Account, "/")
-		curKey := cur.Account + "/" + strings.TrimPrefix(cur.Model, curProv+"/")
-		recents = slices.DeleteFunc(recents, func(x string) bool { return x == curKey })
-		recents = append([]string{curKey}, recents...)
-		if len(recents) > 24 {
-			recents = recents[:24]
+		if len(s.c.Settings.AccountEfforts) > 0 {
+			efforts = make(map[string]string, len(s.c.Settings.AccountEfforts)+1)
+			for k, v := range s.c.Settings.AccountEfforts {
+				efforts[k] = v
+			}
 		}
+	}
+	if cur := s.c.Current; cur != nil && cur.Engine == "" && cur.Account != "" {
+		if cur.Model != "" {
+			curProv, _, _ := strings.Cut(cur.Account, "/")
+			curKey := cur.Account + "/" + strings.TrimPrefix(cur.Model, curProv+"/")
+			recents = slices.DeleteFunc(recents, func(x string) bool { return x == curKey })
+			recents = append([]string{curKey}, recents...)
+			if len(recents) > 24 {
+				recents = recents[:24]
+			}
+		}
+		if efforts == nil {
+			efforts = map[string]string{}
+		}
+		efforts[cur.Account] = cur.Effort
 	}
 	mod := ""
 	prefix := accountID + "/"
@@ -320,9 +332,10 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 			mod = strings.TrimPrefix(picked, prov+"/")
 		}
 	}
+	eff := efforts[accountID]
 	var cmds []proto.Command
 	if s.c.Current != nil && s.c.Current.Engine == "" {
-		u := proto.SessionUpdate{Account: &accountID, Model: &mod}
+		u := proto.SessionUpdate{Account: &accountID, Model: &mod, Effort: &eff}
 		c, err := s.c.Update(u)
 		if err != nil {
 			return nil, err
@@ -333,7 +346,9 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 		set := *s.c.Settings
 		set.Account = accountID
 		set.Model = mod
+		set.Effort = eff
 		set.RecentModels = recents
+		set.AccountEfforts = efforts
 		if save, err := s.c.SaveSettings(set); err == nil {
 			cmds = append(cmds, save...)
 		}
@@ -417,7 +432,39 @@ func (v *Versta) SearchFiles(query string) []string {
 }
 
 func (v *Versta) SetEffort(effort string) error {
-	return v.update(proto.SessionUpdate{Effort: &effort})
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.c.Current == nil {
+			return nil, errNoSession
+		}
+		cmds, err := v.s.c.Update(proto.SessionUpdate{Effort: &effort})
+		if err != nil {
+			return nil, err
+		}
+		if v.s.c.Settings != nil {
+			set := *v.s.c.Settings
+			efforts := make(map[string]string, len(set.AccountEfforts)+1)
+			for k, val := range set.AccountEfforts {
+				efforts[k] = val
+			}
+			key := v.s.c.Current.Account
+			if v.s.c.Current.Engine != "" {
+				key = "engine:" + v.s.c.Current.Engine
+			} else if key == "" {
+				key = v.s.account()
+			}
+			if key != "" {
+				efforts[key] = effort
+				set.AccountEfforts = efforts
+			}
+			if v.s.c.Current.Engine == "" {
+				set.Effort = effort
+			}
+			if save, err := v.s.c.SaveSettings(set); err == nil {
+				cmds = append(cmds, save...)
+			}
+		}
+		return cmds, nil
+	})
 }
 
 func (v *Versta) SetMode(mode string) error {
