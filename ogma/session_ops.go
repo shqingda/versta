@@ -322,7 +322,16 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if err != nil {
 		return proto.RewindResult{}, err
 	}
-	i := slices.IndexFunc(starts, func(e store.Event) bool { return e.Seq == p.TurnSeq })
+	if len(starts) == 0 {
+		return proto.RewindResult{}, proto.Errorf("not_found", "no turns to rewind")
+	}
+	i := -1
+	if p.TurnSeq == 0 {
+		i = len(starts) - 1
+		p.TurnSeq = starts[i].Seq
+	} else {
+		i = slices.IndexFunc(starts, func(e store.Event) bool { return e.Seq == p.TurnSeq })
+	}
 	if i < 0 {
 		return proto.RewindResult{}, proto.Errorf("not_found", "no turn %d", p.TurnSeq)
 	}

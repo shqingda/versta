@@ -57,6 +57,18 @@ while IFS= read -r line; do
       echo '{"id":2,"result":{"rateLimits":{"planType":"plus","primary":{"usedPercent":2,"windowDurationMins":300,"resetsAt":1797266414},"secondary":{"usedPercent":66,"windowDurationMins":10080,"resetsAt":1797688847}}}}'
       exit 0
       ;;
+    *'"method":"thread/resume"'*)
+      echo '{"id":2,"error":{"message":"no rollout found for thread id stale-thread"}}'
+      ;;
+    *'"method":"thread/start"'*)
+      echo '{"id":2,"result":{"thread":{"id":"fresh-thread"}}}'
+      ;;
+    *'"method":"turn/start"'*)
+      echo '{"id":3,"result":{"turn":{"id":"t1"}}}'
+      echo '{"method":"item/agentMessage/delta","params":{"threadId":"fresh-thread","delta":"recovered ok"}}'
+      echo '{"method":"turn/completed","params":{"threadId":"fresh-thread","turn":{"status":"completed"}}}'
+      exit 0
+      ;;
   esac
 done
 `
@@ -129,5 +141,18 @@ done
 	h.call(proto.MethodSessionFork, proto.SessionRef{SessionID: sess.ID}, &forked)
 	if forked.Engine != "grok" || forked.ParentID != sess.ID {
 		t.Fatalf("unexpected forked external session: %+v", forked)
+	}
+
+	// Verify Codex recovers when thread/resume returns "no rollout found" on a
+	// second turn, and rewind with TurnSeq=0 rewinds the latest turn cleanly.
+	var codexSess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Engine: "codex"}, &codexSess)
+	h.turn(codexSess.ID, "first turn")
+	// Second turn attempts thread/resume -> mock returns "no rollout found" -> auto-recovers via thread/start.
+	h.turn(codexSess.ID, "second turn after stale rollout")
+	var rw proto.RewindResult
+	h.call(proto.MethodRewind, proto.Rewind{SessionID: codexSess.ID, TurnSeq: 0, Action: "conversation"}, &rw)
+	if rw.Prompt != "second turn after stale rollout" || rw.TurnSeq <= 0 {
+		t.Fatalf("unexpected rewind result for TurnSeq=0: %+v", rw)
 	}
 }

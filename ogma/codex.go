@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os/exec"
+	"strings"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -43,6 +44,21 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	sc.Buffer(nil, proto.MaxLine)
 	var thread string
 	var emitted bool
+	var resuming bool
+	buildThreadParams := func() obj {
+		approvalPolicy, sandbox := codexPermissionPolicy(t.x.Mode, t.x.Agent == proto.AgentPlan)
+		p := obj{"cwd": t.x.Cwd, "approvalPolicy": approvalPolicy, "sandbox": sandbox}
+		if t.x.Model != "" {
+			p["model"] = t.x.Model
+		}
+		if t.x.Effort != "" {
+			p["reasoningEffort"] = t.x.Effort
+		}
+		if t.x.Agent == proto.AgentPlan {
+			p["collaborationMode"] = "plan"
+		}
+		return p
+	}
 	for sc.Scan() {
 		var m struct {
 			ID     json.RawMessage
@@ -55,6 +71,21 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			return err
 		}
 		if m.Error != nil {
+			// If a previous turn failed before Codex wrote its rollout file,
+			// thread/resume fails with "no rollout found"; clear RemoteID and
+			// seamlessly recover with a fresh thread/start carrying prior context.
+			if resuming && string(m.ID) == "2" && (strings.Contains(strings.ToLower(m.Error.Message), "no rollout found") || strings.Contains(strings.ToLower(m.Error.Message), "not found")) {
+				resuming = false
+				t.x.RemoteID = ""
+				_ = t.s.opts.Store.SetRemoteID(ctx, t.x.ID, "")
+				if prior, cnt := t.s.externalTranscriptBefore(ctx, t.x.ID, 0, 12000); cnt > 0 && !strings.Contains(text, "Historical transcript") {
+					text = "Previous conversation context (session resumed after reset):\n" + prior + "\nCurrent request:\n" + text
+				}
+				if err = send(2, "thread/start", buildThreadParams()); err != nil {
+					return err
+				}
+				continue
+			}
 			return errors.New(m.Error.Message)
 		}
 		if m.Method == "" {
@@ -63,21 +94,12 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if err = send(0, "initialized", obj{}); err != nil {
 					return err
 				}
-				approvalPolicy, sandbox := codexPermissionPolicy(t.x.Mode, t.x.Agent == proto.AgentPlan)
-				p := obj{"cwd": t.x.Cwd, "approvalPolicy": approvalPolicy, "sandbox": sandbox}
-				if t.x.Model != "" {
-					p["model"] = t.x.Model
-				}
-				if t.x.Effort != "" {
-					p["reasoningEffort"] = t.x.Effort
-				}
-				if t.x.Agent == proto.AgentPlan {
-					p["collaborationMode"] = "plan"
-				}
+				p := buildThreadParams()
 				method := "thread/start"
 				if t.x.RemoteID != "" {
 					method = "thread/resume"
 					p["threadId"] = t.x.RemoteID
+					resuming = true
 				}
 				err = send(2, method, p)
 			case "2":
