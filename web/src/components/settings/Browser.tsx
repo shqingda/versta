@@ -8,7 +8,6 @@ import { Group } from "./common";
 
 export function Browser({ s }: { s: SettingsView }) {
   const [confirm, setConfirm] = useState(false);
-  const [cleared, setCleared] = useState(false);
   return (
     <>
       <p className="lede">{t.browserLede()}</p>
@@ -19,14 +18,14 @@ export function Browser({ s }: { s: SettingsView }) {
           </Button>
         </Row>
       </Group>
-      <Group head={t.historyHead()} foot={cleared ? t.clearedNote() : s.tabs > 0 ? t.openTabs(s.tabs) : undefined}>
+      <Group head={t.historyHead()} foot={s.tabs > 0 ? t.openTabs(s.tabs) : undefined}>
         <Row title={t.clearBrowserData()}>
           <Button small disabled={!s.canClear} onClick={() => setConfirm(true)}>
             {t.clearIt()}
           </Button>
         </Row>
       </Group>
-      <ClearBrowsing open={confirm} onClose={() => setConfirm(false)} onDone={() => setCleared(true)} />
+      <ClearBrowsing open={confirm} onClose={() => setConfirm(false)} onDone={() => {}} />
     </>
   );
 }

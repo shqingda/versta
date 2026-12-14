@@ -253,7 +253,8 @@ func (s *Store) settingsView() *SettingsView {
 		Providers: s.providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(s.c.Can), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
 	}
-	_, v.CanClear = s.host.(Browsing)
+	_, hasBrowser := s.host.(Browsing)
+	v.CanClear = hasBrowser && (len(set.BrowserTabs) > 0 || len(s.web.titles) > 0)
 	var others []string
 	for _, a := range c.Accounts {
 		r := AccountRow{ID: a.ID, Name: a.Name, Quota: -1, Active: a.ID == v.Account}
