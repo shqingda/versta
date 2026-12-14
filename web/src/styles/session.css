@@ -191,8 +191,8 @@
 .cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 7px; font-variant-numeric: tabular-nums; }
 .ctxpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: 300px; padding: 14px 16px; z-index: 30; transform-origin: 100% 100%; font-size: var(--text-md); line-height: 20px; font-variant-numeric: tabular-nums; }
 .ctxpop .chead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.ctxpop .chead b { font-weight: 600; }
-.ctxpop .chead span { color: var(--label2); }
+.ctxpop .chead b { font-weight: 600; white-space: nowrap; flex: none; }
+.ctxpop .chead span { color: var(--label2); text-align: right; min-width: 0; }
 .ctxpop .cbar { display: flex; gap: 1px; height: 6px; margin: 10px 0 0; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .ctxpop .cbar i { min-width: 2px; }
 /* One ink in four shades: the parts are told apart by order and name. */

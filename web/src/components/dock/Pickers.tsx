@@ -1,10 +1,11 @@
-import { Check, Folder, GitBranch, ListChecks, X } from "lucide-react";
+import { Check, Folder, GitBranch, ListChecks, Target, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Choices, Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
+import { bi } from "../../prefs";
 import { ContextPopover } from "./ContextPopover";
 
 const modes = [
@@ -31,9 +32,9 @@ export function Pickers({ tall }: { tall: boolean }) {
       </div>
     );
   }
-  if (current.external) return <div className="cfoot"><span className="popup">{current.external}</span></div>;
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
+  const engineTag = current.external ? <span className="ctx">{current.external}</span> : null;
   const compactEfforts = current.efforts.filter((e) => e.id === "" || e.id === "low" || e.id === "medium" || e.id === "high");
   const model = current.models.length > 0 || current.model ? (
     <Picker
@@ -89,13 +90,22 @@ export function Pickers({ tall }: { tall: boolean }) {
       <X className="ud" />
     </button>
   ) : null;
+  const goal = composer?.goal ? (
+    <button className="popup on" title={bi("退出 Goal 模式", "Exit Goal Mode")} onClick={() => act(Versta.setAgent(""))}>
+      <Target />
+      Goal
+      <X className="ud" />
+    </button>
+  ) : null;
   if (fresh && composer) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
+        {engineTag}
         {model}
         {mode}
         {plan}
+        {goal}
         <span className="grow" />
         <Picker
           right
@@ -127,11 +137,13 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   return (
     <div className="cfoot">
+      {engineTag}
       {model}
       {mode}
       {plan}
+      {goal}
       <span className="grow" />
-      <ContextPopover current={current} pct={ctx} />
+      {!current.external && <ContextPopover current={current} pct={ctx} />}
     </div>
   );
 }

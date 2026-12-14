@@ -114,7 +114,7 @@ export function Composer({ tall }: { tall: boolean }) {
 
   return (
     <div style={{ position: "relative" }}>
-    <AddMenu open={adding} plan={!!composer?.plan} onClose={() => setAdding(false)} onMention={mention} />
+    <AddMenu open={adding} plan={!!composer?.plan} goal={!!composer?.goal} onClose={() => setAdding(false)} onMention={mention} />
     <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onPick={slash.pick} />
     <MentionMenu items={mentions.items} sel={mentions.sel} onPick={mentions.pick} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}

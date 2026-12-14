@@ -52,6 +52,8 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 	}
 	if t.x.Agent == proto.AgentPlan {
 		promptText = "[Read-only plan mode: do not edit files or execute mutating tools; propose a plan only.]\n\n" + promptText
+	} else if t.x.Agent == proto.AgentGoal {
+		promptText = "[Goal mode: keep working step by step until all requirements are verified and complete.]\n\n" + promptText
 	}
 
 	sc := bufio.NewScanner(out)

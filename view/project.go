@@ -122,11 +122,15 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	if cur.Engine != "" {
 		v.External = engineName(cur.Engine)
-		v.Start = s.startView()
-		return v
 	}
 	s.pickers(v, cur)
 	v.Start = s.startView()
+	if cur.Engine != "" {
+		if e, ok := preferredEditor(); ok {
+			v.Editor = locales.OpenWith(e.label)
+		}
+		return v
+	}
 	if cur.Worktree {
 		v.Worktree = tildePath(cur.Cwd)
 	}
@@ -301,6 +305,7 @@ func (s *Store) composer() ComposerView {
 	}
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
 	v.Plan = c.Current.Agent == proto.AgentPlan
+	v.Goal = c.Current.Agent == proto.AgentGoal
 	v.Task = s.taskView()
 	hasImage := false
 	for _, a := range c.DraftImages {

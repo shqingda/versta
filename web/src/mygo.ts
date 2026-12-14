@@ -240,6 +240,8 @@ export interface ComposerView {
   imageWarning?: string;
   /** Plan is the session reading and planning only. */
   plan?: boolean;
+  /** Goal is the session working in persistent goal mode. */
+  goal?: boolean;
   /** Side is the question asked aside (/btw) and its answer. */
   side?: SideView;
   /** Suggestion is a follow-up the composer offers. */
@@ -1626,6 +1628,8 @@ export const Versta = {
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
   /** SetPlan has the open session read and plan only, or work again. */
   setPlan: bind<[boolean], void>("Versta.SetPlan", (on: boolean) => [on]),
+  /** SetAgent switches the open session's primary agent ("", "plan", or "goal"). */
+  setAgent: bind<[string], void>("Versta.SetAgent", (agent: string) => [agent]),
   /**
    * SetWorktree makes the open session, before its first message, work in
    * a git worktree of its own, or in its folder.

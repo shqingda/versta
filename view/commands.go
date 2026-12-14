@@ -72,10 +72,12 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 	case "effort", "findfile":
 		s.pal = palette{open: true, list: id}
 		return nil, nil
-	case "plan", "build":
+	case "plan", "goal", "build":
 		agent := ""
 		if id == "plan" {
 			agent = proto.AgentPlan
+		} else if id == "goal" {
+			agent = proto.AgentGoal
 		}
 		return c.Update(proto.SessionUpdate{Agent: &agent})
 	case "changes", "files", "browser":
@@ -175,9 +177,17 @@ func extraCommands() []paletteCommand {
 	add("compact", "sparkles", "压缩上下文 summarize", locales.Messages.CompactNow, func(s *Store) bool { return idle(s) && withEntries(proto.CanCompact)(s) })
 	add("btw", "message", "btw 旁问", locales.Messages.SideAsk, func(s *Store) bool { return hasSession(s) && s.c.Can(proto.CanSideAsk) && len(s.c.Approvals) == 0 })
 	add("next", "next", "waiting 等待", locales.Messages.NextWaiting, func(s *Store) bool { return s.nextWaiting() != "" })
-	add("effort", "cpu", "reasoning 推理强度", locales.Messages.SwitchEffort, ogmaSession)
-	add("plan", "panel", "plan 计划", locales.Messages.PlanMode, func(s *Store) bool { return ogmaSession(s) && idle(s) && s.c.Current.Agent != proto.AgentPlan })
-	add("build", "panel", "build plan 计划", locales.Messages.PlanModeOff, func(s *Store) bool { return idle(s) && s.c.Current.Agent == proto.AgentPlan })
+	add("effort", "cpu", "reasoning 推理强度", locales.Messages.SwitchEffort, hasSession)
+	add("plan", "panel", "plan 计划", locales.Messages.PlanMode, func(s *Store) bool { return hasSession(s) && idle(s) && s.c.Current.Agent != proto.AgentPlan })
+	add("goal", "sparkles", "goal 目标 持续", func(m locales.Messages) string {
+		if m.Language() == "Language" {
+			return "Goal Mode"
+		}
+		return "Goal 模式"
+	}, func(s *Store) bool { return hasSession(s) && idle(s) && s.c.Current.Agent != proto.AgentGoal })
+	add("build", "panel", "build plan goal 计划 目标", locales.Messages.PlanModeOff, func(s *Store) bool {
+		return idle(s) && (s.c.Current.Agent == proto.AgentPlan || s.c.Current.Agent == proto.AgentGoal)
+	})
 	add("commit", "fork", "git commit 提交改动", locales.Messages.Commit, canCommit)
 	add("pr", "fork", "pull request 创建 PR", locales.Messages.CreatePR, canCommit)
 	add("push", "fork", "git push 推送", locales.Messages.Push, func(s *Store) bool { return idle(s) && s.c.Workspace.Ahead > 0 && !s.c.Workspace.Pushing })

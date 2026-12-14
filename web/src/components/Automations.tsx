@@ -30,7 +30,6 @@ export function Automations() {
           ) : list.length === 0 ? (
             <div className="empty" style={{ position: "static", marginTop: 80 }}>
               <h3>{t.automations()}</h3>
-              <p>{t.automationsEmpty()}</p>
               <Button primary onClick={() => edit("")}>
                 {t.newAutomation()}
               </Button>
@@ -42,7 +41,6 @@ export function Automations() {
               ))}
             </div>
           )}
-          <div className="gfoot">{page.foot}</div>
         </div>
       </div>
       <div className="edge" />

@@ -10,7 +10,7 @@ export function Engines({ s }: { s: SettingsView }) {
     <>
       <Group foot={t.engineNote()}>
         <Row title={t.engineDefault()}>
-          <Select value={s.defaultEngine} options={s.engineOptions} onChange={defaultEngine => save({ defaultEngine })} />
+          <Select style={{ minWidth: 160 }} value={s.defaultEngine} options={s.engineOptions} onChange={defaultEngine => save({ defaultEngine })} />
         </Row>
       </Group>
       <Group head={t.engineExternal()} foot={t.engineHint()}>

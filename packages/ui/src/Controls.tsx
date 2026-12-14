@@ -32,7 +32,7 @@ export function Toggle({ on, label, onChange, disabled }: { on: boolean; label: 
 }
 
 /** Select is a native pop-up button: the system draws its menu. Options that follow each other with the same group go under its name. */
-export function Select({ value, options, onChange, label }: { value: string; options: { id: string; name: string; group?: string }[]; onChange: (v: string) => void; label?: string }) {
+export function Select({ value, options, onChange, label, style }: { value: string; options: { id: string; name: string; group?: string }[]; onChange: (v: string) => void; label?: string; style?: React.CSSProperties }) {
   const groups: { name?: string; options: typeof options }[] = [];
   for (const o of options) {
     if (groups.at(-1)?.name !== o.group || !groups.length) groups.push({ name: o.group, options: [] });
@@ -40,7 +40,7 @@ export function Select({ value, options, onChange, label }: { value: string; opt
   }
   const rows = (list: typeof options) => list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>);
   return (
-    <select className="popup box" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
+    <select className="popup box" style={style} value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
       {groups.map((g, i) => g.name ? <optgroup key={i} label={g.name}>{rows(g.options)}</optgroup> : rows(g.options))}
     </select>
   );

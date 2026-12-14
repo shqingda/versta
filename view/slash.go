@@ -51,6 +51,13 @@ func (s *Store) commands() []SlashCommand {
 	}
 	out = append(out,
 		newSession,
+		SlashCommand{Name: "plan", Description: locales.PlanMode()},
+		SlashCommand{Name: "goal", Description: func() string {
+			if locales.Language() == "Language" {
+				return "Goal mode: keep working until verified complete"
+			}
+			return "Goal 模式：持续推进直到目标验收完成"
+		}(), Args: "[goal]"},
 		SlashCommand{Name: "effort", Description: locales.ReasoningEffort(), Args: "low|medium|high"},
 		SlashCommand{Name: "mode", Description: locales.SettingsPermissions(), Args: "ask|auto|full"},
 		SlashCommand{Name: "worktree", Description: locales.Worktree()},
@@ -66,7 +73,7 @@ func (s *Store) commands() []SlashCommand {
 		out = append(out, SlashCommand{Name: "stop", Description: locales.Stop()})
 	}
 	out = slices.DeleteFunc(out, func(cmd SlashCommand) bool {
-		if c.Current.Engine != "" && (cmd.Name == "rewind" || cmd.Name == "model" || cmd.Name == "skills") {
+		if c.Current.Engine != "" && (cmd.Name == "rewind" || cmd.Name == "skills") {
 			return true
 		}
 		need, ok := commandNeeds[cmd.Name]
@@ -162,6 +169,34 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 			return nil, errNoSession
 		}
 		return c.Cancel()
+	case "plan":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		agent := proto.AgentPlan
+		if c.Current.Agent == proto.AgentPlan && strings.TrimSpace(args) == "" {
+			agent = ""
+		}
+		cmds, err := c.Update(proto.SessionUpdate{Agent: &agent})
+		if err != nil || strings.TrimSpace(args) == "" {
+			return cmds, err
+		}
+		more, err := c.Prompt(strings.TrimSpace(args))
+		return append(cmds, more...), err
+	case "goal":
+		if c.Current == nil {
+			return nil, errNoSession
+		}
+		agent := proto.AgentGoal
+		if c.Current.Agent == proto.AgentGoal && strings.TrimSpace(args) == "" {
+			agent = ""
+		}
+		cmds, err := c.Update(proto.SessionUpdate{Agent: &agent})
+		if err != nil || strings.TrimSpace(args) == "" {
+			return cmds, err
+		}
+		more, err := c.Prompt(strings.TrimSpace(args))
+		return append(cmds, more...), err
 	case "effort":
 		if c.Current == nil {
 			return nil, errNoSession

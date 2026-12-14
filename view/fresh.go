@@ -55,13 +55,51 @@ func (s *Store) startView() *StartView {
 	if len(ws.Commits) > 0 {
 		v.Commits = ws.Commits[:min(5, len(ws.Commits))]
 	}
+	evalPath := func(p string) string {
+		if r, err := filepath.EvalSymlinks(p); err == nil {
+			return r
+		}
+		return filepath.Clean(p)
+	}
+	cleanRel := func(raw string) (string, bool) {
+		p := filepath.Clean(raw)
+		cwd := c.Current.Cwd
+		if filepath.IsAbs(p) {
+			if cwd == "" {
+				return "", false
+			}
+			rel, err := filepath.Rel(evalPath(cwd), evalPath(p))
+			if err != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+				return "", false
+			}
+			p = rel
+		}
+		p = filepath.ToSlash(p)
+		if p == "." || p == "" || strings.HasPrefix(p, "/var/") || strings.HasPrefix(p, "/private/var/") || strings.HasPrefix(p, "/tmp/") {
+			return "", false
+		}
+		if isSearchIgnoredPath(p) {
+			return "", false
+		}
+		return p, true
+	}
 	if len(ws.Recent) > 0 {
-		for _, r := range ws.Recent[:min(6, len(ws.Recent))] {
-			v.Recent = append(v.Recent, r.Path)
+		for _, r := range ws.Recent {
+			if rel, ok := cleanRel(r.Path); ok {
+				v.Recent = append(v.Recent, rel)
+				if len(v.Recent) >= 6 {
+					break
+				}
+			}
 		}
 	} else if len(ws.Files) > 0 {
-		for _, f := range ws.Files[:min(6, len(ws.Files))] {
-			v.Recent = append(v.Recent, f.Path)
+		for _, f := range ws.Files {
+			if rel, ok := cleanRel(f.Path); ok {
+				v.Recent = append(v.Recent, rel)
+				if len(v.Recent) >= 6 {
+					break
+				}
+			}
 		}
 	}
 	return v
@@ -137,11 +175,82 @@ func (s *Store) freshComposer(v *ComposerView) {
 	v.CanWorktree = c.Workspace.Branch != ""
 }
 
+func externalEngineModels(engine string) []Option {
+	defLabel := "默认模型"
+	if locales.Language() == "Language" {
+		defLabel = "Default (CLI)"
+	}
+	opts := []Option{{ID: "", Name: defLabel}}
+	switch engine {
+	case "codex":
+		return append(opts,
+			Option{ID: "gpt-5.3-codex", Name: "GPT-5.3 Codex"},
+			Option{ID: "gpt-5.4", Name: "GPT-5.4"},
+			Option{ID: "gpt-5.2-codex", Name: "GPT-5.2 Codex"},
+			Option{ID: "o3", Name: "o3"},
+			Option{ID: "o4-mini", Name: "o4-mini"},
+		)
+	case "grok":
+		return append(opts,
+			Option{ID: "grok-4.7", Name: "Grok 4.7"},
+			Option{ID: "grok-4", Name: "Grok 4"},
+			Option{ID: "grok-code-fast-1", Name: "Grok Code Fast"},
+			Option{ID: "grok-3", Name: "Grok 3"},
+		)
+	case "pi":
+		return append(opts,
+			Option{ID: "claude-opus-4-6", Name: "Claude Opus 4.6"},
+			Option{ID: "claude-sonnet-4-6", Name: "Claude Sonnet 4.6"},
+			Option{ID: "gpt-5.4", Name: "GPT-5.4"},
+			Option{ID: "gemini-2.5-pro", Name: "Gemini 2.5 Pro"},
+		)
+	case "opencode":
+		return append(opts,
+			Option{ID: "anthropic/claude-sonnet-4-6", Name: "Claude Sonnet 4.6"},
+			Option{ID: "anthropic/claude-opus-4-6", Name: "Claude Opus 4.6"},
+			Option{ID: "openai/gpt-5.4", Name: "GPT-5.4"},
+			Option{ID: "xai/grok-4.7", Name: "Grok 4.7"},
+			Option{ID: "google/gemini-2.5-pro", Name: "Gemini 2.5 Pro"},
+		)
+	default:
+		return opts
+	}
+}
+
 // pickers fills in the model and effort menus of the open session,
 // including models from all connected accounts and ordering favorites/recent first.
 func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 	v.ModelID = cur.Model
 	v.Models, v.Efforts = []Option{}, []Option{}
+	if cur.Engine != "" {
+		v.Models = externalEngineModels(cur.Engine)
+		matched := false
+		for _, opt := range v.Models {
+			if opt.ID == cur.Model {
+				v.Model = opt.Name
+				matched = true
+				break
+			}
+		}
+		if !matched && cur.Model != "" {
+			v.Models = append(v.Models, Option{ID: cur.Model, Name: cur.Model})
+			v.Model = cur.Model
+		}
+		if cur.Engine == "codex" || cur.Engine == "grok" || cur.Engine == "pi" {
+			v.Efforts = []Option{
+				{ID: "", Name: locales.EffortDefault()},
+				{ID: "low", Name: locales.EffortLow()},
+				{ID: "medium", Name: locales.EffortMedium()},
+				{ID: "high", Name: locales.EffortHigh()},
+			}
+			for _, e := range v.Efforts {
+				if e.ID == cur.Effort && e.ID != "" {
+					v.EffortName = e.Name
+				}
+			}
+		}
+		return
+	}
 	acc := cur.Account
 	if acc == "" || len(s.models[acc]) == 0 {
 		if def := s.account(); def != "" {

@@ -88,6 +88,9 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if err = t.s.opts.Store.SetRemoteID(ctx, t.x.ID, thread); err != nil {
 					return err
 				}
+				if t.x.Agent == proto.AgentGoal && text != "" {
+					_ = send(0, "thread/goal/set", obj{"threadId": thread, "goal": text})
+				}
 				input := []obj{}
 				if text != "" {
 					input = append(input, obj{"type": "text", "text": text, "text_elements": []string{}})

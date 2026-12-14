@@ -99,8 +99,10 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
     };
   }, [query, sessionId]);
 
-  const pick = (path: string) => {
+  const pick = (raw: string) => {
     if (!token) return;
+    const tab = raw.indexOf("\t");
+    const path = tab >= 0 ? raw.slice(0, tab) : raw;
     place(text.slice(0, token.start) + "@" + path + " " + text.slice(token.end), token.start + path.length + 2);
     setShut("");
   };

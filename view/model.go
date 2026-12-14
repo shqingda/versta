@@ -283,6 +283,8 @@ type ComposerView struct {
 	ImageWarning string `json:"imageWarning,omitempty"`
 	// Plan is the session reading and planning only.
 	Plan bool `json:"plan,omitempty"`
+	// Goal is the session working in persistent goal mode.
+	Goal bool `json:"goal,omitempty"`
 	// Side is the question asked aside (/btw) and its answer.
 	Side *SideView `json:"side,omitempty"`
 	// Suggestion is a follow-up the composer offers.

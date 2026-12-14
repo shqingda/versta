@@ -300,9 +300,10 @@ func (v *Versta) SearchFiles(query string) []string {
 			if sess.ID == curID || sess.Archived {
 				continue
 			}
+			title := sessionTitle(sess)
 			label := "session:" + sess.ID
-			if q == "" || strings.Contains(strings.ToLower(label+" "+sess.Title), q) {
-				extras = append(extras, label)
+			if q == "" || strings.Contains(strings.ToLower(label+" "+title), q) {
+				extras = append(extras, label+"\t"+title)
 				if len(extras) >= 12 {
 					break
 				}

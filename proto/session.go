@@ -66,6 +66,10 @@ type SessionRef struct {
 // plan, and changes nothing.
 const AgentPlan = "plan"
 
+// AgentGoal is the Agent of a session in goal mode: it keeps working toward
+// the stated objective until acceptance criteria are verified.
+const AgentGoal = "goal"
+
 // SessionUpdate changes the given fields of a session.
 type SessionUpdate struct {
 	SessionID string  `json:"sessionId"`

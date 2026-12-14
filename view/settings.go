@@ -257,6 +257,10 @@ func (s *Store) settingsView() *SettingsView {
 	var others []string
 	for _, a := range c.Accounts {
 		r := AccountRow{ID: a.ID, Name: a.Name, Quota: -1, Active: a.ID == v.Account}
+		kind := "API Key"
+		if a.Subscription {
+			kind = locales.Subscription()
+		}
 		if a.Quota != nil && a.Quota.RemainingPct >= 0 {
 			r.Quota = a.Quota.RemainingPct
 			r.Detail = locales.QuotaRemaining(a.Quota.RemainingPct)
@@ -264,7 +268,7 @@ func (s *Store) settingsView() *SettingsView {
 				r.Detail += " · " + reset
 			}
 		}
-		r.Detail = joinNonEmpty(" · ", a.Email, r.Detail)
+		r.Detail = joinNonEmpty(" · ", kind, a.Email, r.Detail)
 		v.Accounts = append(v.Accounts, r)
 	}
 	for _, a := range proto.BackupAccounts(v.Account, c.Accounts) {
