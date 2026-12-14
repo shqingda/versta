@@ -333,6 +333,56 @@ func TestOgmaStage3SessionFeatures(t *testing.T) {
 	})
 }
 
+// slow 只发出一段正文就停住。崩溃后重新打开数据库，历史里应当恰好有这段回复。
+func TestOgmaCrashKeepsPartialReply(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work, db := t.TempDir(), filepath.Join(t.TempDir(), "versta.db")
+	var sid string
+	var shown proto.Delta
+	if !t.Run("crash", func(t *testing.T) {
+		h := harnessAt(t, work, cmd, home, db)
+		sid = h.session(work).ID
+		h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "slow"}, nil)
+		waitUntil(t, 15*time.Second, "partial reply", func() bool {
+			e, ok := h.lastEvent(sid, proto.EventTextDelta)
+			return ok && json.Unmarshal(e.Data, &shown) == nil && shown.Text != ""
+		})
+		pid := h.srv.AgentPID()
+		if pid <= 0 {
+			t.Fatalf("invalid Ogma PID %d", pid)
+		}
+		if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+			t.Fatal(err)
+		}
+		waitUntil(t, 10*time.Second, "crashed turn ended", func() bool {
+			return h.countEvents(sid, proto.EventTurnEnd) > 0
+		})
+	}) {
+		return
+	}
+
+	h := harnessAt(t, work, cmd, home, db)
+	h.nextID = 100 // 重开后使用新的命令 ID
+	var page proto.EventPage
+	h.call(proto.MethodEvents, proto.EventsQuery{SessionID: sid}, &page)
+	var replies []string
+	for _, e := range page.Events {
+		if e.Type != proto.EventMessage {
+			continue
+		}
+		var m proto.Message
+		if err := json.Unmarshal(e.Data, &m); err != nil {
+			t.Fatal(err)
+		}
+		if m.Role == proto.Assistant {
+			replies = append(replies, m.PlainText())
+		}
+	}
+	if !slices.Equal(replies, []string{shown.Text}) {
+		t.Fatalf("reopened replies %q, want just %q", replies, shown.Text)
+	}
+}
+
 func TestOgmaCrashDuringRunAndApproval(t *testing.T) {
 	work := t.TempDir()
 	h := startHarness(t, work)
