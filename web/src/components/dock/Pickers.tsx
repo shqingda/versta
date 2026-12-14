@@ -187,7 +187,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
       {pop.shown && (
         <Menu
           motion
-          className={`${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""}`}
+          className={`${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""} ${showSearch ? "has-search" : ""}`}
           style={{ width }}
           ref={pop.ref}
           hidden={pop.hidden}

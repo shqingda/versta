@@ -274,6 +274,12 @@
   padding: 0;
   max-height: min(380px, 56vh);
 }
+.pop.menu.picker-menu.has-search {
+  height: min(360px, 54vh);
+}
+.picker-menu .pi {
+  transition: none;
+}
 .picker-search {
   flex: none;
   display: flex;

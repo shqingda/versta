@@ -86,7 +86,11 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 	var failed error
 	set := func(config acp.SessionConfigID, value string) {
 		current, values, ok := choices(opts, config)
-		if !ok || current == value || !slices.Contains(values, value) {
+		if !ok || current == value {
+			return
+		}
+		// Allow live-discovered models even if the session's cached opts predate discovery.
+		if config != "model" && !slices.Contains(values, value) {
 			return
 		}
 		resp, err := ag.SetSessionConfigOption(ctx, acp.SetConfigOptionValue(id, config, acp.SessionConfigValueID(value)))

@@ -246,3 +246,25 @@ func TestSetModelExternalEngine(t *testing.T) {
 		t.Fatalf("expected Model=grok-4.7, got %+v", upd)
 	}
 }
+
+func TestPickersMatchesPrefixedOgmaModelID(t *testing.T) {
+	s := composing(t)
+	s.c.Accounts = []proto.Account{{ID: "openai", Name: "OpenAI"}}
+	s.models = map[string][]proto.Model{
+		"openai": {
+			{ID: "openai/gpt-4.1", Name: "GPT-4.1"},
+			{ID: "openai/gpt-6-sol", Name: "GPT-6 Sol"},
+			{ID: "openai/gpt-6-luna", Name: "GPT-6 Luna"},
+		},
+	}
+	s.c.Current = &proto.Session{ID: "s1", Account: "openai", Model: "gpt-6-sol", Cwd: t.TempDir()}
+	v := s.current(*s.c.Current)
+	if v.Model != "GPT-6 Sol" || v.ModelID != "openai/gpt-6-sol" {
+		t.Fatalf("expected GPT-6 Sol (openai/gpt-6-sol), got %q (%q)", v.Model, v.ModelID)
+	}
+	s.c.Current.Model = "gpt-6-luna"
+	v2 := s.current(*s.c.Current)
+	if v2.Model != "GPT-6 Luna" || v2.ModelID != "openai/gpt-6-luna" {
+		t.Fatalf("expected GPT-6 Luna (openai/gpt-6-luna), got %q (%q)", v2.Model, v2.ModelID)
+	}
+}

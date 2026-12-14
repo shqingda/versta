@@ -280,7 +280,8 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 				ri = recentIdx(m.ID)
 			}
 			all = append(all, ranked{opt: Option{id, label}, fav: fav, recent: ri, same: aID == acc})
-			if aID == acc && m.ID == cur.Model {
+			if aID == acc && (m.ID == cur.Model || m.ID == aID+"/"+cur.Model || strings.TrimPrefix(m.ID, aID+"/") == cur.Model) {
+				v.ModelID = id
 				v.Model = or(m.Name, m.ID)
 				matched = true
 			}
@@ -324,7 +325,7 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			picked := v.Models[0]
 			if s.c.Settings != nil && s.c.Settings.Model != "" {
 				for _, m := range v.Models {
-					if m.ID == s.c.Settings.Model {
+					if m.ID == s.c.Settings.Model || m.ID == acc+"/"+s.c.Settings.Model || strings.TrimPrefix(m.ID, acc+"/") == s.c.Settings.Model {
 						picked = m
 						break
 					}
