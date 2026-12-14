@@ -28,11 +28,13 @@ export function CommitFooter() {
   if (insp.scope === "session" || insp.scope === "turn") {
     return (
       <div className="pfoot">
-        <div className="btns">
-          <Button small disabled={!insp.canRevert} onClick={() => act(Versta.revertAll())}>
-            {t.undoAll()}
-          </Button>
-          <span className="grow" />
+        <div className="pfoot-col">
+          <div className="btns">
+            <Button small disabled={!insp.canRevert} onClick={() => act(Versta.revertAll())}>
+              {t.undoAll()}
+            </Button>
+            <span className="grow" />
+          </div>
         </div>
       </div>
     );
@@ -48,56 +50,60 @@ export function CommitFooter() {
   const drafted = !own && !!draft && message === draft;
   return (
     <div className="pfoot">
-      <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
-      <label className="msg lg">
-        <textarea
-          ref={messageBox}
-          rows={1}
-          placeholder={t.commitMessage()}
-          aria-label={t.commitMessage()}
-          value={message}
-          onChange={(e) => {
-            setMessage(e.target.value);
-            setOwn(true);
-          }}
-          onKeyDown={(e) => {
-            if (e.metaKey && e.key === "Enter" && insp.canCommit && !insp.committing && message.trim()) {
-              e.preventDefault();
-              commit("");
-            }
-          }}
-        />
-        {drafted && <span className="l2">{t.messageDrafted()}</span>}
-      </label>
-      <div className="btns">
-        <Button small disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
-          {t.undoAll()}
-        </Button>
-        {insp.branch && <span className="l2 ell" style={{ fontSize: 12 }}>{insp.branch}</span>}
-        <span className="grow" />
-        {insp.canPush && (
-          <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
-            {insp.pushing ? <span className="spin" /> : t.push()}
+      <div className="pfoot-col">
+        <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
+        <div className="msg lg">
+          <textarea
+            ref={messageBox}
+            rows={1}
+            placeholder={t.commitMessage()}
+            aria-label={t.commitMessage()}
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setOwn(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.metaKey && !e.shiftKey && e.key === "Enter" && insp.canCommit && !insp.committing && message.trim()) {
+                e.preventDefault();
+                commit("");
+              }
+            }}
+          />
+          <span className="split-wrap">
+            <span className="split">
+              <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit("")}>
+                {insp.committing ? <span className="spin" /> : t.commit()}
+              </button>
+              <button disabled={!insp.canCommit || insp.committing} title={t.moreOptions()} aria-label={t.moreOptions()} aria-haspopup="menu" onClick={() => setMore(!more)} aria-expanded={more}>
+                <ChevronDown />
+              </button>
+            </span>
+            {menu.shown && (
+              <Menu motion className="menu" style={{ right: 0, bottom: "calc(100% + 10px)", transformOrigin: "100% 100%" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
+                <MenuItem disabled={!message.trim()} onClick={() => commit("push")}>
+                  {t.commitAndPush()}
+                </MenuItem>
+                <MenuItem disabled={!message.trim()} onClick={() => commit("pr")}>
+                  {t.createPR()}
+                </MenuItem>
+              </Menu>
+            )}
+          </span>
+        </div>
+        <div className="btns">
+          <Button small disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
+            {t.undoAll()}
           </Button>
-        )}
-        <span className="split">
-          <button disabled={!insp.canCommit || insp.committing || !message.trim()} onClick={() => commit("")}>
-            {insp.committing ? <span className="spin" /> : t.commit()}
-          </button>
-          <button disabled={!insp.canCommit || insp.committing} title={t.moreOptions()} aria-label={t.moreOptions()} aria-haspopup="menu" onClick={() => setMore(!more)} aria-expanded={more}>
-            <ChevronDown />
-          </button>
-        </span>
-        {menu.shown && (
-          <Menu motion className="menu" style={{ right: 12, bottom: 50, transformOrigin: "100% 100%" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
-            <MenuItem disabled={!message.trim()} onClick={() => commit("push")}>
-              {t.commitAndPush()}
-            </MenuItem>
-            <MenuItem disabled={!message.trim()} onClick={() => commit("pr")}>
-              {t.createPR()}
-            </MenuItem>
-          </Menu>
-        )}
+          {insp.branch && <span className="l2 ell" style={{ fontSize: 12 }}>{insp.branch}</span>}
+          {drafted && <span className="l2 ell" style={{ fontSize: 11.5 }}>{t.messageDrafted()}</span>}
+          <span className="grow" />
+          {insp.canPush && (
+            <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
+              {insp.pushing ? <span className="spin" /> : t.push()}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

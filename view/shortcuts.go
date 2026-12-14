@@ -41,6 +41,7 @@ func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
 			{locales.NewBrowserTab(), "⌘T"},
 			{locales.ToggleSidebar(), "⌘B"},
 			{locales.ToggleInspector(), "⌥⌘I"},
+			{locales.MaximizePane(), "⇧⌘↩"},
 			{locales.UsageQuota(), "⌘U"},
 			{locales.SideAsk(), "⌘;"},
 			{locales.NewTerminal(), "⌃⇧`"},

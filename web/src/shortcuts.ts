@@ -11,7 +11,7 @@ const commands: Record<string, string> = {
 };
 const shifted: Record<string, string> = {
   KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "browser",
-  KeyP: "palette", KeyU: "unread", KeyA: "archive", KeyG: "find-previous", Equal: "larger",
+  KeyP: "palette", KeyU: "unread", KeyA: "archive", KeyG: "find-previous", Equal: "larger", Enter: "maximize-inspector",
 };
 
 // Elsewhere ⇧⇥ goes back to the control before, as ⇥ goes to the next.
@@ -76,6 +76,7 @@ export function dispatchShortcut(key: string, toggle: () => void) {
     case "sidebar": return toggle();
     case "new": return act(Versta.newSession(""));
     case "inspector": return act(Versta.showInspector(!state?.inspector, state?.inspector?.scope ?? ""));
+    case "maximize-inspector": return state?.inspector ? act(Versta.maximizeInspector(!state.inspector.maximized)) : undefined;
     case "copy": return act(Versta.lastReply().then(text => text ? navigator.clipboard.writeText(text) : undefined));
     default: return act(Versta.shortcut(key));
   }

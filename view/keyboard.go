@@ -166,7 +166,13 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		case TabTerminal:
 			_ = s.reopenClosedTerminal()
 		}
-	case "findfile", "model", "effort", "files", "changes", "browser":
+	case "files", "changes", "browser":
+		s.page = PageSession
+		if s.insp.open && or(s.insp.tab, TabChanges) == key {
+			return s.showInspector(false, s.insp.scope)
+		}
+		return s.showTab(key)
+	case "findfile", "model", "effort":
 		s.page = PageSession
 		return s.runPalette("c:" + key)
 	case "archive", "unread", "next", "stop":

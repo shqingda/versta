@@ -37,7 +37,7 @@ function Body() {
       <div className="itb">
         <GlassTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
         <ToolGroup>
-          <ToolButton title={insp.maximized ? t.restorePane() : t.maximizePane()} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
+          <ToolButton title={(insp.maximized ? t.restorePane() : t.maximizePane()) + " ⇧⌘↩"} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
             {insp.maximized ? <Minimize2 /> : <Maximize2 />}
           </ToolButton>
           {insp.maximized && <ToolButton title={t.close()} onClick={() => act(Versta.showInspector(false, ""))}><X /></ToolButton>}
