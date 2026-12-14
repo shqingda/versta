@@ -14,6 +14,27 @@ const modes = [
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
 
+function shortEffort(id: string, name: string): string {
+  switch (id) {
+    case "":
+      return bi("默认", "Auto");
+    case "minimal":
+      return bi("极低", "Min");
+    case "low":
+      return bi("低", "Low");
+    case "medium":
+      return bi("中", "Med");
+    case "high":
+      return bi("高", "High");
+    case "xhigh":
+      return bi("极高", "XHigh");
+    case "max":
+      return bi("最大", "Max");
+    default:
+      return name;
+  }
+}
+
 /** 输入框下方的一排：模型、权限，新会话还有项目、分支和工作树。 */
 export function Pickers({ tall }: { tall: boolean }) {
   const current = useView((s) => s.current);
@@ -38,7 +59,7 @@ export function Pickers({ tall }: { tall: boolean }) {
   const efforts = current.efforts;
   const model = current.models.length > 0 || current.model ? (
     <Picker
-      width={256}
+      width={efforts.length > 4 ? 296 : 256}
       searchable
       label={
         <>
@@ -61,9 +82,10 @@ export function Pickers({ tall }: { tall: boolean }) {
                   aria-checked={e.id === (current.effort ?? "")}
                   className={e.id === (current.effort ?? "") ? "on" : ""}
                   style={{ flex: 1, justifyContent: "center", padding: "0 4px", minWidth: 0 }}
+                  title={e.name}
                   onClick={() => act(Versta.setEffort(e.id))}
                 >
-                  <span className="ell">{e.name}</span>
+                  <span className="ell">{shortEffort(e.id, e.name)}</span>
                 </button>
               ))}
             </Choices>
@@ -163,6 +185,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
   const showSearch = !!searchable && items.length >= 6;
@@ -175,6 +198,9 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
       requestAnimationFrame(() => searchRef.current?.focus());
     }
   }, [open, showSearch]);
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [query]);
   const q = query.trim().toLowerCase();
   const visible = q ? items.filter((it) => it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q)) : items;
   const structured = showSearch || !!footer;
@@ -186,7 +212,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
       </button>
       {pop.shown && (
         <Menu
-          motion
+          motion={!showSearch}
           className={`${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""} ${showSearch ? "has-search" : ""}`}
           style={{ width }}
           ref={pop.ref}
@@ -222,7 +248,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
               )}
             </div>
           )}
-          <div className={structured ? "picker-list" : undefined}>
+          <div ref={listRef} className={structured ? "picker-list" : undefined}>
             {visible.map((it) => (
               <MenuItem
                 key={it.id}

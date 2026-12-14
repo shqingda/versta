@@ -262,16 +262,20 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 		same   bool
 	}
 	var all []ranked
-	addAccount := func(aID, aName string) {
+	addAccount := func(aID, aName, aProv string) {
+		if aProv == "" {
+			aProv, _, _ = strings.Cut(aID, "/")
+		}
 		for _, m := range s.models[aID] {
+			bare := strings.TrimPrefix(m.ID, aProv+"/")
+			key := aID + "/" + bare
 			id := m.ID
-			label := or(m.Name, m.ID)
-			key := aID + "/" + m.ID
+			label := or(m.Name, bare)
 			if multiAcc && aID != acc {
 				id = key
 				label = label + " (" + or(aName, aID) + ")"
 			}
-			fav := isFav(key) || isFav(m.ID)
+			fav := isFav(key) || isFav(m.ID) || isFav(bare)
 			if fav {
 				label = "★ " + label
 			}
@@ -279,29 +283,32 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			if ri < 0 {
 				ri = recentIdx(m.ID)
 			}
+			if ri < 0 {
+				ri = recentIdx(bare)
+			}
 			all = append(all, ranked{opt: Option{id, label}, fav: fav, recent: ri, same: aID == acc})
-			if aID == acc && (m.ID == cur.Model || m.ID == aID+"/"+cur.Model || strings.TrimPrefix(m.ID, aID+"/") == cur.Model) {
+			if aID == acc && (m.ID == cur.Model || bare == cur.Model || key == cur.Model) {
 				v.ModelID = id
-				v.Model = or(m.Name, m.ID)
+				v.Model = or(m.Name, bare)
 				matched = true
 			}
 		}
 	}
 	if acc != "" {
-		accName := acc
+		accName, accProv := acc, ""
 		for _, a := range s.c.Accounts {
 			if a.ID == acc {
-				accName = a.Name
+				accName, accProv = a.Name, a.Provider
 				break
 			}
 		}
-		addAccount(acc, accName)
+		addAccount(acc, accName, accProv)
 	}
 	for _, a := range s.c.Accounts {
 		if a.ID == acc {
 			continue
 		}
-		addAccount(a.ID, a.Name)
+		addAccount(a.ID, a.Name, a.Provider)
 	}
 	// Stable tier ordering: favorites -> recent -> current account -> other accounts.
 	for _, r := range all {
@@ -365,7 +372,21 @@ func (s *Store) keepModels() []proto.Command {
 		s.accountsKey = k
 		clear(s.modelsAsked)
 	}
-	if c.ModelsFor != "" {
+	if c.ModelsFor == "*" {
+		for _, a := range c.Accounts {
+			prov := a.Provider
+			if prov == "" {
+				prov, _, _ = strings.Cut(a.ID, "/")
+			}
+			var bucket []proto.Model
+			for _, m := range c.Models {
+				if strings.HasPrefix(m.ID, prov+"/") {
+					bucket = append(bucket, m)
+				}
+			}
+			s.models[a.ID] = bucket
+		}
+	} else if c.ModelsFor != "" {
 		s.models[c.ModelsFor] = c.Models
 	}
 	if c.Phase != client.Ready || c.Current == nil {
@@ -382,6 +403,8 @@ func (s *Store) keepModels() []proto.Command {
 	acc := c.Current.Account
 	if c.Current.Engine != "" {
 		acc = "engine:" + c.Current.Engine
+	} else if len(c.Accounts) > 1 {
+		acc = "*"
 	} else if acc == "" {
 		acc = s.account()
 	}

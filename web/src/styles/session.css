@@ -277,8 +277,10 @@
 .pop.menu.picker-menu.has-search {
   height: min(360px, 54vh);
 }
-.picker-menu .pi {
-  transition: none;
+.picker-menu,
+.picker-menu * {
+  transition: none !important;
+  animation: none !important;
 }
 .picker-search {
   flex: none;

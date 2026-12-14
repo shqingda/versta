@@ -375,6 +375,9 @@ func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model,
 	if eng, ok := strings.CutPrefix(account, "engine:"); ok && eng != "" {
 		return s.listExternalModels(ctx, eng)
 	}
+	if account == "*" {
+		account = ""
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return nil, err

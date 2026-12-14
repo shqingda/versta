@@ -268,3 +268,60 @@ func TestPickersMatchesPrefixedOgmaModelID(t *testing.T) {
 		t.Fatalf("expected GPT-6 Luna (openai/gpt-6-luna), got %q (%q)", v2.Model, v2.ModelID)
 	}
 }
+
+func TestMultiProviderOgmaModelSwitch(t *testing.T) {
+	s := composing(t)
+	s.out = make(chan []proto.Command, 8)
+	s.c.Accounts = []proto.Account{
+		{ID: "openai", Provider: "openai", Name: "OpenAI"},
+		{ID: "xai", Provider: "xai", Name: "xAI"},
+	}
+	s.c.Current = &proto.Session{ID: "s1", Account: "openai", Model: "gpt-6-sol", Cwd: t.TempDir()}
+
+	// keepModels requests "*" when multiple providers are signed in.
+	cmds := s.keepModels()
+	if len(cmds) == 0 || cmds[len(cmds)-1].Method != proto.MethodModels {
+		t.Fatalf("expected MethodModels command, got %+v", cmds)
+	}
+	// Simulate "*" response containing both openai and xai models.
+	s.c.ModelsFor = "*"
+	s.c.Models = []proto.Model{
+		{ID: "openai/gpt-6-sol", Name: "GPT-6 Sol"},
+		{ID: "xai/grok-4", Name: "Grok 4"},
+	}
+	s.keepModels()
+
+	v := s.current(*s.c.Current)
+	var xaiOpt *Option
+	for i := range v.Models {
+		if v.Models[i].ID == "xai/grok-4" {
+			xaiOpt = &v.Models[i]
+		}
+	}
+	if xaiOpt == nil {
+		t.Fatalf("expected xai/grok-4 in picker models, got %+v", v.Models)
+	}
+
+	go func() {
+		for fn := range s.jobs {
+			fn()
+		}
+	}()
+	defer close(s.jobs)
+	versta := &Versta{s: s}
+	if err := versta.SetModel(xaiOpt.ID); err != nil {
+		t.Fatalf("SetModel(%q): %v", xaiOpt.ID, err)
+	}
+	sent := <-s.out
+	if len(sent) == 0 || sent[0].Method != proto.MethodSessionUpdate {
+		t.Fatalf("expected session.update, got %+v", sent)
+	}
+	b, _ := json.Marshal(sent[0].Params)
+	var upd proto.SessionUpdate
+	if err := json.Unmarshal(b, &upd); err != nil {
+		t.Fatal(err)
+	}
+	if upd.Account == nil || *upd.Account != "xai" || upd.Model == nil || *upd.Model != "grok-4" {
+		t.Fatalf("expected switch to Account=xai Model=grok-4, got %+v", upd)
+	}
+}
