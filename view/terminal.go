@@ -105,6 +105,13 @@ type savedPane struct {
 	Dirs   map[string]string `json:"dirs,omitempty"`
 }
 
+type closedTerm struct {
+	projectDir string
+	cwd        string
+	tab        Option
+	shell      *terminal.Shell
+}
+
 type terminals struct {
 	mu          sync.Mutex // shutdown runs outside the store loop
 	saved       map[string]savedPane
@@ -112,6 +119,7 @@ type terminals struct {
 	next        int
 	layouts     map[string]*TerminalPane
 	live        sync.Map // tab ID -> *terminal.Shell, also read outside the view loop
+	parked      []closedTerm
 }
 
 // InitTerminals runs before Serve. Restore the tab strip, never old input or
@@ -165,6 +173,12 @@ func (s *Store) CloseTerminals() {
 		_ = t.writeLayout()
 	}
 	t.live.Range(func(id, value any) bool { t.live.Delete(id); value.(*terminal.Shell).Close(); return true })
+	for _, ct := range t.parked {
+		if ct.shell != nil {
+			ct.shell.Close()
+		}
+	}
+	t.parked = nil
 }
 
 func (t *terminals) save() error {
@@ -278,12 +292,13 @@ func (s *Store) terminalAction(op, id string) error {
 		if i < 0 {
 			return errNoRequest
 		}
-		// A shell waiting at its prompt has nothing to lose.
+		// A shell waiting at its prompt has nothing to lose; park it briefly
+		// so ⌘Z can restore its exact working directory and scrollback.
 		if value, ok := t.live.Load(id); ok && value.(*terminal.Shell).Busy() {
 			p.Confirm = id
 			return nil
 		}
-		return s.closeTerminal(dir, p, i)
+		return s.closeTerminal(dir, p, i, true)
 	case "cancel":
 		p.Confirm = ""
 		return nil
@@ -291,29 +306,41 @@ func (s *Store) terminalAction(op, id string) error {
 		if i < 0 || p.Confirm != id {
 			return errNoRequest
 		}
-		return s.closeTerminal(dir, p, i)
+		return s.closeTerminal(dir, p, i, false)
 	default:
 		return errNoRequest
 	}
 	return s.startTerminal(dir, p)
 }
 
-// closeTerminal ends the i-th shell and shows the one beside it, or closes
-// the panel after the last.
-func (s *Store) closeTerminal(dir string, p *TerminalPane, i int) error {
-	t, id := &s.terms, p.Tabs[i].ID
+// closeTerminal ends (or parks when idle) the i-th shell and shows the one
+// beside it, or closes the panel after the last.
+func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) error {
+	t, tab := &s.terms, p.Tabs[i]
+	id := tab.ID
 	closedDir := dir
+	var parkedShell *terminal.Shell
 	if value, ok := t.live.LoadAndDelete(id); ok {
 		sh := value.(*terminal.Shell)
 		if d := sh.Directory(context.Background()); d != "" {
 			closedDir = d
 		}
-		sh.Close()
+		if park && !sh.Busy() {
+			parkedShell = sh
+		} else {
+			sh.Close()
+		}
 	}
-	s.insp.closedTerms = append(s.insp.closedTerms, closedDir)
-	if len(s.insp.closedTerms) > 20 {
-		s.insp.closedTerms = s.insp.closedTerms[len(s.insp.closedTerms)-20:]
+	t.mu.Lock()
+	t.parked = append(t.parked, closedTerm{projectDir: dir, cwd: closedDir, tab: tab, shell: parkedShell})
+	if len(t.parked) > 5 {
+		old := t.parked[0]
+		t.parked = t.parked[1:]
+		if old.shell != nil {
+			old.shell.Close()
+		}
 	}
+	t.mu.Unlock()
 	p.Tabs = slices.Delete(p.Tabs, i, i+1)
 	p.Confirm = ""
 	if len(p.Tabs) == 0 {
@@ -323,6 +350,65 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int) error {
 	}
 	if p.Active == id {
 		p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
+	}
+	return s.startTerminal(dir, p)
+}
+
+// reopenClosedTerminal restores the last closed terminal tab for the current
+// project, unparking the exact live shell and scrollback when available.
+func (s *Store) reopenClosedTerminal() error {
+	if s.c.Current == nil || s.c.Current.Cwd == "" {
+		return nil
+	}
+	dir := s.c.Current.Cwd
+	t := &s.terms
+	t.mu.Lock()
+	idx := -1
+	for i := len(t.parked) - 1; i >= 0; i-- {
+		if t.parked[i].projectDir == dir {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		t.mu.Unlock()
+		return nil
+	}
+	ct := t.parked[idx]
+	t.parked = slices.Delete(t.parked, idx, idx+1)
+	t.mu.Unlock()
+
+	if t.layouts == nil {
+		t.layouts = map[string]*TerminalPane{}
+	}
+	p := t.layouts[dir]
+	if p == nil {
+		p = &TerminalPane{Tabs: []Option{}}
+		t.layouts[dir] = p
+	}
+	s.insp.open, s.insp.tab = true, TabTerminal
+	if ct.shell != nil {
+		t.live.Store(ct.tab.ID, ct.shell)
+		p.Tabs = append(p.Tabs, ct.tab)
+		p.Active = ct.tab.ID
+		return t.save()
+	}
+	t.next++
+	newID := strconv.Itoa(t.next)
+	p.Tabs = append(p.Tabs, Option{ID: newID, Name: ct.tab.Name})
+	p.Active = newID
+	if ct.cwd != "" {
+		t.mu.Lock()
+		if t.saved == nil {
+			t.saved = map[string]savedPane{}
+		}
+		sp := t.saved[dir]
+		if sp.Dirs == nil {
+			sp.Dirs = map[string]string{}
+		}
+		sp.Dirs[newID] = ct.cwd
+		t.saved[dir] = sp
+		t.mu.Unlock()
 	}
 	return s.startTerminal(dir, p)
 }

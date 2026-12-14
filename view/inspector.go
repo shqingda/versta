@@ -158,7 +158,6 @@ type inspector struct {
 	fileTabs    []string
 	closedFiles []string
 	closedURLs  []string
-	closedTerms []string
 	treeHidden bool
 	picked     string // the file shown
 	// files is the tree as last read, for filesFor; it is read again

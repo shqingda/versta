@@ -164,10 +164,7 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 				return s.browse("new", 0, u)
 			}
 		case TabTerminal:
-			if n := len(s.insp.closedTerms); n > 0 {
-				s.insp.closedTerms = s.insp.closedTerms[:n-1]
-				_ = s.terminalAction("new", "")
-			}
+			_ = s.reopenClosedTerminal()
 		}
 	case "findfile", "model", "effort", "files", "changes", "browser":
 		s.page = PageSession
