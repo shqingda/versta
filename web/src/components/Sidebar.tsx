@@ -303,7 +303,6 @@ function AccountFooter() {
   const accounts = app?.accounts ?? [];
   const canOpen = !!q || accounts.length > 1;
   useDismiss(open, () => setOpen(false));
-  useEffect(() => { setOpen(false); }, [app?.account, app?.accountId]);
   const settings = () => { setOpen(false); act(Versta.openSettings()); };
   const title = t.openSettings() + " ⌘,";
   return (
