@@ -330,7 +330,7 @@ function AccountFooter() {
             <div className="chead">
               <b>{q.label}</b>
               <IconButton disabled={q.loading} title={t.quotaRefresh()} onClick={() => act(Versta.refreshQuota())}>
-                {q.loading ? <span className="spin" /> : <RefreshCw />}
+                <RefreshCw className={q.loading ? "spin-icon" : undefined} />
               </IconButton>
             </div>
             <div className={q.percent == null ? "cquota-msg" : undefined} aria-live="polite">{q.summary}</div>

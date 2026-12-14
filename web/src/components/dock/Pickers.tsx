@@ -1,5 +1,5 @@
-import { Check, Folder, GitBranch, ListChecks, Target, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Check, Folder, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -35,10 +35,11 @@ export function Pickers({ tall }: { tall: boolean }) {
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
   const engineTag = current.external ? <span className="ctx">{current.external}</span> : null;
-  const compactEfforts = current.efforts.filter((e) => e.id === "" || e.id === "low" || e.id === "medium" || e.id === "high");
+  const efforts = current.efforts;
   const model = current.models.length > 0 || current.model ? (
     <Picker
-      width={240}
+      width={256}
+      searchable
       label={
         <>
           {current.model || t.defaultModel()}
@@ -47,29 +48,26 @@ export function Pickers({ tall }: { tall: boolean }) {
       }
       items={current.models.map((m) => ({ id: m.id, name: m.name, on: m.id === current.modelId }))}
       onPick={(id) => act(Versta.setModel(id))}
-      extra={
-        compactEfforts.length > 0 ? (
-          <>
-            <hr />
+      footer={
+        efforts.length > 0 ? (
+          <div className="picker-foot">
             <div className="ph2">{t.reasoningEffort()}</div>
-            <div style={{ padding: "2px 6px 6px" }}>
-              <Choices className="seg plain" aria-label={t.reasoningEffort()} style={{ width: "100%", display: "flex" }}>
-                {compactEfforts.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={e.id === (current.effort ?? "")}
-                    className={e.id === (current.effort ?? "") ? "on" : ""}
-                    style={{ flex: 1, justifyContent: "center", padding: "0 6px" }}
-                    onClick={() => act(Versta.setEffort(e.id))}
-                  >
-                    {e.name}
-                  </button>
-                ))}
-              </Choices>
-            </div>
-          </>
+            <Choices className="seg plain" aria-label={t.reasoningEffort()} style={{ width: "100%", display: "flex" }}>
+              {efforts.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={e.id === (current.effort ?? "")}
+                  className={e.id === (current.effort ?? "") ? "on" : ""}
+                  style={{ flex: 1, justifyContent: "center", padding: "0 4px", minWidth: 0 }}
+                  onClick={() => act(Versta.setEffort(e.id))}
+                >
+                  <span className="ell">{e.name}</span>
+                </button>
+              ))}
+            </Choices>
+          </div>
         ) : undefined
       }
     />
@@ -151,19 +149,35 @@ export function Pickers({ tall }: { tall: boolean }) {
 type Item = { id: string; name: string; sub?: string; on?: boolean; danger?: boolean };
 
 /** 输入框下方的一个弹出按钮和它的菜单。 */
-function Picker({ label, icon, items, onPick, right, width = 220, extra, danger }: {
+function Picker({ label, icon, items, onPick, right, width = 220, footer, danger, searchable }: {
   label: ReactNode;
   icon?: ReactNode;
   items: Item[];
   onPick: (id: string) => void;
   right?: boolean;
   width?: number;
-  extra?: ReactNode;
+  footer?: ReactNode;
   danger?: boolean;
+  searchable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
+  const showSearch = !!searchable && items.length >= 6;
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      return;
+    }
+    if (showSearch) {
+      requestAnimationFrame(() => searchRef.current?.focus());
+    }
+  }, [open, showSearch]);
+  const q = query.trim().toLowerCase();
+  const visible = q ? items.filter((it) => it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q)) : items;
+  const structured = showSearch || !!footer;
   return (
     <span style={{ position: "relative" }}>
       <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -171,29 +185,70 @@ function Picker({ label, icon, items, onPick, right, width = 220, extra, danger 
         {label}
       </button>
       {pop.shown && (
-        <Menu motion className={right ? "menu r" : "menu"} style={{ width }} ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
-          {items.map((it) => (
-            <MenuItem
-              key={it.id}
-              className={`${it.danger ? "danger" : ""}`}
-              style={it.sub ? { height: 40 } : undefined}
-              onClick={() => {
-                setOpen(false);
-                onPick(it.id);
-              }}
-            >
-              <span className="ck">{it.on && <Check />}</span>
-              <span className="ell">
-                {it.name}
-                {it.sub && (
-                  <span className="d" style={{ display: "block", fontSize: 11.5 }}>
-                    {it.sub}
-                  </span>
-                )}
-              </span>
-            </MenuItem>
-          ))}
-          {extra}
+        <Menu
+          motion
+          className={`${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""}`}
+          style={{ width }}
+          ref={pop.ref}
+          hidden={pop.hidden}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {showSearch && (
+            <div className="picker-search">
+              <Search aria-hidden />
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                placeholder={bi("搜索模型…", "Search models…")}
+                aria-label={bi("搜索模型", "Search models")}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    if (query) setQuery("");
+                    else setOpen(false);
+                  } else if (e.key === "Enter" && visible.length > 0) {
+                    e.preventDefault();
+                    setOpen(false);
+                    onPick(visible[0]!.id);
+                  }
+                }}
+              />
+              {query && (
+                <button type="button" className="picker-clear" aria-label={bi("清除", "Clear")} onClick={() => { setQuery(""); searchRef.current?.focus(); }}>
+                  <X />
+                </button>
+              )}
+            </div>
+          )}
+          <div className={structured ? "picker-list" : undefined}>
+            {visible.map((it) => (
+              <MenuItem
+                key={it.id}
+                className={`${it.danger ? "danger" : ""}`}
+                style={it.sub ? { height: 40 } : undefined}
+                onClick={() => {
+                  setOpen(false);
+                  onPick(it.id);
+                }}
+              >
+                <span className="ck">{it.on && <Check />}</span>
+                <span className="ell">
+                  {it.name}
+                  {it.sub && (
+                    <span className="d" style={{ display: "block", fontSize: 11.5 }}>
+                      {it.sub}
+                    </span>
+                  )}
+                </span>
+              </MenuItem>
+            ))}
+            {visible.length === 0 && (
+              <div className="picker-empty">{bi("没有匹配的模型", "No matching models")}</div>
+            )}
+          </div>
+          {footer}
         </Menu>
       )}
     </span>

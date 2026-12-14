@@ -59,7 +59,6 @@ export function CommitFooter() {
     { id: "pr", label: t.createPR() },
   ];
   const currentLabel = modes.find((m) => m.id === mode)?.label ?? t.commit();
-  const drafted = !own && !!draft && message === draft;
   const ready = !!insp.canCommit && !insp.committing && !!message.trim();
   return (
     <div className="pfoot">
@@ -116,7 +115,6 @@ export function CommitFooter() {
             </Menu>
           )}
           {insp.branch && <span className="ctx ell">{insp.branch}</span>}
-          {drafted && <span className="ctx ell drafted-note">{t.messageDrafted()}</span>}
           {insp.canPush && (
             <button className="popup" disabled={insp.pushing} onClick={() => act(Versta.push())}>
               {insp.pushing ? <span className="spin" /> : t.push()}
