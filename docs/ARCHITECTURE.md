@@ -64,6 +64,17 @@ ogma/       调度会话：开始、排队、审批、取消，连接三种智�
 
 设置页显示的状态来自 Versta 自己的连接，模型调用工具走 Ogma 的连接，同一个服务器会启动两份。外部智能体使用它们自己的配置，不受这里影响。
 
+## Hooks
+
+工具由 Ogma 执行，hooks 的命令由 Versta 执行。Ogma 在每次工具执行前后发 `_ogma/hooks/run` 来问，[runToolHooks](../ogma/hooks.go) 把工具名换成 Versta 的，再交给 [PreToolHooks](../host/hooks_run.go) 等运行命令。这样脚本收到的内容和规则里的工具名都不依赖 Ogma 内部的叫法，设置改完马上生效。
+
+- `PreToolUse` 在审批之后运行，退出码 2 阻止工具。其他失败放行；Ogma 问不到 Versta 时不放行。
+- `PostToolUse` 只在工具成功后运行，输出附在结果后面给模型看。
+- `Stop` 在一轮正常结束后于后台运行，不挡下一条消息。
+- 子智能体的调用同样受约束。外部智能体不经过这里。
+
+hooks 不在沙箱里运行，也没有像 MCP 那样的信任步骤：打开一个项目并发消息，就会执行它自带的 `.versta/hooks.json` 和 `.claude/settings.json` 里的命令。旧内核也是这样。
+
 ## 清理复核
 
 R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` 的 `FindFiles`、`SaveSkill`、`RemoveSkill`、`OpenPreview`、`ReadPreview`，以及旧内核留下的几个辅助函数。对应的协议方法仍由 Host 处理。下面这些继续保留。
@@ -75,6 +86,5 @@ R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` �
 | `Versta.ReloadFiles / RevertTurn` | [MyGo 绑定](../web/src/mygo.ts)仍导出两者。前者清空文件树缓存，后者和 `RevertFile` 都转交 `Client.Revert`。未发现对应的手写前端调用。 |
 | `workspace.Resolve` | [测试](../host/workspace/workspace_test.go)覆盖符号链接和不存在的路径。单纯拼接路径无法判断解析后的目标是否在工作区内。 |
 | `Store.RecordFileChange` 等三个方法 | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
-| `Host.HookCommands` | 读出设置里的 hooks，但没有代码把它们交给 Ogma，所以 hooks 能保存、不会执行。 |
 
 另外，`view.Versta.Prompt` 有离线端到端用例调用，`theme/` 是生成和一致性检查入口。两者都在使用。
