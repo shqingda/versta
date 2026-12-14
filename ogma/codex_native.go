@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -233,7 +234,78 @@ func CodexSetGoal(ctx context.Context, path, cwd, threadID, goal string, tokenBu
 	return codexRPC(ctx, path, cwd, "thread/goal/set", params, nil)
 }
 
-func CodexQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
+func formatMinutesWindow(mins int) string {
+	if mins <= 0 {
+		return ""
+	}
+	if mins%(24*60) == 0 {
+		return fmt.Sprintf("%dd", mins/(24*60))
+	}
+	if mins%60 == 0 {
+		return fmt.Sprintf("%dh", mins/60)
+	}
+	return fmt.Sprintf("%dm", mins)
+}
+
+func titlePlan(plan string) string {
+	plan = strings.TrimSpace(plan)
+	if plan == "" {
+		return ""
+	}
+	return strings.ToUpper(plan[:1]) + strings.ToLower(plan[1:])
+}
+
+func codexAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota, error) {
+	var rl struct {
+		RateLimits *struct {
+			PlanType string `json:"planType"`
+			Primary  *struct {
+				UsedPercent        float64 `json:"usedPercent"`
+				WindowDurationMins int     `json:"windowDurationMins"`
+				ResetsAt           int64   `json:"resetsAt"`
+			} `json:"primary"`
+			Secondary *struct {
+				UsedPercent        float64 `json:"usedPercent"`
+				WindowDurationMins int     `json:"windowDurationMins"`
+				ResetsAt           int64   `json:"resetsAt"`
+			} `json:"secondary"`
+		} `json:"rateLimits"`
+	}
+	rlCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := codexRPC(rlCtx, path, cwd, "account/rateLimits/read", map[string]any{}, &rl); err == nil && rl.RateLimits != nil && rl.RateLimits.Primary != nil {
+		p := rl.RateLimits.Primary
+		rem := int(100 - p.UsedPercent + 0.5)
+		if rem < 0 {
+			rem = 0
+		} else if rem > 100 {
+			rem = 100
+		}
+		q := proto.AccountQuota{
+			Plan:         titlePlan(rl.RateLimits.PlanType),
+			RemainingPct: rem,
+			Window:       formatMinutesWindow(p.WindowDurationMins),
+			UpdatedAt:    time.Now(),
+		}
+		if p.ResetsAt > 0 {
+			q.ResetAt = time.Unix(p.ResetsAt, 0)
+		}
+		if s := rl.RateLimits.Secondary; s != nil {
+			srem := int(100 - s.UsedPercent + 0.5)
+			if srem < 0 {
+				srem = 0
+			} else if srem > 100 {
+				srem = 100
+			}
+			win := formatMinutesWindow(s.WindowDurationMins)
+			if win == "" {
+				win = "7d"
+			}
+			q.Detail = fmt.Sprintf("%s: %d%%", win, srem)
+		}
+		return q, nil
+	}
+	// Fallback to legacy account/usage RPC for older/fixture servers.
 	var resp struct {
 		Summary      string `json:"summary"`
 		RemainingPct int    `json:"remainingPct"`
@@ -241,7 +313,26 @@ func CodexQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
 	}
 	resp.RemainingPct = -1
 	if err := codexRPC(ctx, path, cwd, "account/usage", map[string]any{}, &resp); err != nil {
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
+	}
+	return proto.AccountQuota{
+		RemainingPct: resp.RemainingPct,
+		Detail:       resp.Detail,
+		UpdatedAt:    time.Now(),
+	}, nil
+}
+
+func CodexQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
+	q, err := codexAccountQuota(ctx, path, cwd)
+	if err != nil {
 		return NativeQuota{Engine: "codex", RemainingPct: -1}, err
 	}
-	return NativeQuota{Engine: "codex", Summary: resp.Summary, RemainingPct: resp.RemainingPct, Detail: resp.Detail}, nil
+	summary := q.Plan
+	if q.RemainingPct >= 0 {
+		if summary != "" {
+			summary += " · "
+		}
+		summary += fmt.Sprintf("%d%%", q.RemainingPct)
+	}
+	return NativeQuota{Engine: "codex", Summary: summary, RemainingPct: q.RemainingPct, Detail: q.Detail}, nil
 }

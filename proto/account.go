@@ -37,6 +37,7 @@ type AccountQuota struct {
 	ResetAt      time.Time `json:"resetAt,omitempty"`
 	Window       string    `json:"window,omitempty"` // e.g. "5h", "7d", "monthly"
 	Plan         string    `json:"plan,omitempty"`
+	Detail       string    `json:"detail,omitempty"`
 	UpdatedAt    time.Time `json:"updatedAt,omitempty"`
 }
 

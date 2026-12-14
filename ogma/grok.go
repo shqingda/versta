@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,8 +38,75 @@ func (t *externalTurn) grok(ctx context.Context, text string, images []proto.Ima
 	return t.runACPCompat(ctx, "Grok Build", args, text, images)
 }
 
-// GrokQuota queries Grok Build's native _x.ai/billing ACP extension.
-func GrokQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
+var grokPctRe = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*%`)
+
+func parseGrokUsageOutput(out string) (proto.AccountQuota, bool) {
+	q := proto.AccountQuota{RemainingPct: -1, UpdatedAt: time.Now()}
+	var resetLine string
+	found := false
+	for _, raw := range strings.Split(out, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		low := strings.ToLower(line)
+		switch {
+		case strings.HasPrefix(low, "plan:"):
+			q.Plan = strings.TrimSpace(line[len("plan:"):])
+			found = true
+		case strings.Contains(low, "weekly limit:") || strings.Contains(low, "daily limit:") || strings.Contains(low, "usage limit:"):
+			if m := grokPctRe.FindStringSubmatch(line); len(m) == 2 {
+				if used, err := strconv.ParseFloat(m[1], 64); err == nil {
+					rem := int(100 - used + 0.5)
+					if rem < 0 {
+						rem = 0
+					} else if rem > 100 {
+						rem = 100
+					}
+					q.RemainingPct = rem
+					if strings.Contains(low, "weekly") {
+						q.Window = "7d"
+					} else if strings.Contains(low, "daily") {
+						q.Window = "24h"
+					}
+					found = true
+				}
+			}
+		case strings.HasPrefix(low, "next reset:") || strings.HasPrefix(low, "resets"):
+			resetLine = line
+			found = true
+		}
+	}
+	if resetLine != "" {
+		q.Detail = resetLine
+	}
+	return q, found
+}
+
+func grokAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota, error) {
+	cmd := exec.CommandContext(ctx, path, "usage")
+	if cwd != "" {
+		cmd.Dir = cwd
+	}
+	if out, err := cmd.Output(); err == nil {
+		if q, ok := parseGrokUsageOutput(string(out)); ok {
+			return q, nil
+		}
+	}
+	// Fallback to ACP _x.ai/billing extension.
+	nq, err := grokACPQuota(ctx, path, cwd)
+	if err != nil {
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
+	}
+	return proto.AccountQuota{
+		Plan:         nq.Summary,
+		RemainingPct: nq.RemainingPct,
+		Detail:       nq.Detail,
+		UpdatedAt:    time.Now(),
+	}, nil
+}
+
+func grokACPQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
 	cmd := exec.CommandContext(ctx, path, "acp")
 	if cwd != "" {
 		cmd.Dir = cwd
@@ -64,6 +133,22 @@ func GrokQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
 		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
 	}
 	return NativeQuota{Engine: "grok", Summary: resp.Summary, RemainingPct: resp.RemainingPct, Detail: resp.Detail}, nil
+}
+
+// GrokQuota queries Grok Build's usage via `grok usage` or ACP _x.ai/billing.
+func GrokQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
+	q, err := grokAccountQuota(ctx, path, cwd)
+	if err != nil {
+		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
+	}
+	summary := q.Plan
+	if q.RemainingPct >= 0 {
+		if summary != "" {
+			summary += " · "
+		}
+		summary += fmt.Sprintf("%d%%", q.RemainingPct)
+	}
+	return NativeQuota{Engine: "grok", Summary: summary, RemainingPct: q.RemainingPct, Detail: q.Detail}, nil
 }
 
 // FormatGrokGoal formats a native Grok /goal prompt with optional token budget.

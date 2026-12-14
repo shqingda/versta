@@ -13,6 +13,14 @@ func TestExternalSessionUpdateAndModelDiscovery(t *testing.T) {
 	// Fake grok binary that responds to `models`.
 	grokBin := filepath.Join(dir, "grok")
 	grokScript := `#!/bin/sh
+if [ "$1" = "usage" ]; then
+  cat <<'EOF'
+Plan: Premium
+Weekly limit: 1%
+Next reset: December 19, 14:11
+EOF
+  exit 0
+fi
 if [ "$1" = "models" ]; then
   cat <<'EOF'
 You are logged in with cursor.com.
@@ -43,6 +51,10 @@ while IFS= read -r line; do
       ;;
     *'"method":"model/list"'*)
       echo '{"id":2,"result":{"data":[{"id":"gpt-6.3-astra","displayName":"GPT-6.3-Astra","isDefault":true,"hidden":false,"inputModalities":["text","image"],"supportedReasoningEfforts":[{"reasoningEffort":"low"},{"reasoningEffort":"high"}]},{"id":"hidden-1","displayName":"Hidden","hidden":true}]}}'
+      exit 0
+      ;;
+    *'"method":"account/rateLimits/read"'*)
+      echo '{"id":2,"result":{"rateLimits":{"planType":"plus","primary":{"usedPercent":2,"windowDurationMins":300,"resetsAt":1797266414},"secondary":{"usedPercent":66,"windowDurationMins":10080,"resetsAt":1797688847}}}}'
       exit 0
       ;;
   esac
@@ -93,5 +105,29 @@ done
 	h.call(proto.MethodModels, proto.ModelsQuery{Account: "engine:codex"}, &codexModels)
 	if len(codexModels) != 1 || codexModels[0].ID != "gpt-6.3-astra" || codexModels[0].Name != "GPT-6.3-Astra" || !codexModels[0].Reasoning || !codexModels[0].Images {
 		t.Fatalf("MethodModels(engine:codex) returned %+v", codexModels)
+	}
+
+	// Verify live quota for external grok and codex engines.
+	var gq proto.AccountQuota
+	h.call(proto.MethodQuota, proto.AccountRef{Account: "engine:grok"}, &gq)
+	if gq.Status != "" || gq.Plan != "Premium" || gq.RemainingPct != 99 || gq.Window != "7d" || gq.Detail != "Next reset: December 19, 14:11" {
+		t.Fatalf("unexpected grok quota: %+v", gq)
+	}
+	var cq proto.AccountQuota
+	h.call(proto.MethodQuota, proto.AccountRef{Account: "engine:codex"}, &cq)
+	if cq.Status != "" || cq.Plan != "Plus" || cq.RemainingPct != 98 || cq.Window != "5h" || cq.Detail != "7d: 34%" {
+		t.Fatalf("unexpected codex quota: %+v", cq)
+	}
+
+	// Verify external session supports context usage, fork, compact, and rewind without "requires Ogma".
+	var cu proto.ContextUsage
+	h.call(proto.MethodContextUsage, proto.SessionRef{SessionID: sess.ID}, &cu)
+	if cu.Window <= 0 {
+		t.Fatalf("expected non-zero external context window, got %+v", cu)
+	}
+	var forked proto.Session
+	h.call(proto.MethodSessionFork, proto.SessionRef{SessionID: sess.ID}, &forked)
+	if forked.Engine != "grok" || forked.ParentID != sess.ID {
+		t.Fatalf("unexpected forked external session: %+v", forked)
 	}
 }

@@ -46,6 +46,9 @@ while IFS= read -r line; do
     *'"method":"review/start"'*)
       echo '{"id":2,"result":{"reviewId":"rev_1","summary":"Looks clean"}}'
       ;;
+    *'"method":"account/rateLimits/read"'*)
+      echo '{"id":2,"result":{"rateLimits":{"planType":"plus","primary":{"usedPercent":25,"windowDurationMins":300,"resetsAt":1797266414}}}}'
+      ;;
     *'"method":"account/usage"'*)
       echo '{"id":2,"result":{"summary":"75% remaining","remainingPct":75}}'
       ;;

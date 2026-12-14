@@ -36,9 +36,29 @@ func (s *Store) activeAccount() *proto.Account {
 	return nil
 }
 
+func (s *Store) activeEngineQuotaID() string {
+	if s.c.Current != nil && s.c.Current.Engine != "" {
+		return "engine:" + s.c.Current.Engine
+	}
+	return ""
+}
+
 func (s *Store) readQuota(force bool) []proto.Command {
+	if s.c.Phase != client.Ready {
+		return nil
+	}
+	if engID := s.activeEngineQuotaID(); engID != "" {
+		if s.c.QuotaReading == engID {
+			return nil
+		}
+		if !force && s.c.EngineQuotas[engID] != nil && s.quotaFor == engID && s.now().Sub(s.quotaAt) < 5*time.Minute {
+			return nil
+		}
+		s.quotaAt, s.quotaFor = s.now(), engID
+		return s.c.ReadQuota(engID)
+	}
 	a := s.activeAccount()
-	if s.c.Phase != client.Ready || a == nil || a.Provider == "" || s.c.QuotaReading == a.ID {
+	if a == nil || a.Provider == "" || s.c.QuotaReading == a.ID {
 		return nil
 	}
 	if !force && a.Quota != nil && s.quotaFor == a.ID && s.now().Sub(s.quotaAt) < 5*time.Minute {
@@ -52,41 +72,7 @@ func (v *Versta) RefreshQuota() error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.readQuota(true), nil })
 }
 
-func (s *Store) accountFooter(app *AppView) {
-	a := s.activeAccount()
-	if a == nil {
-		return
-	}
-	app.Account = a.Name
-	app.Plan = locales.ApiKey()
-	if a.Subscription {
-		app.Plan = locales.Subscription()
-	}
-	v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == a.ID}
-	app.Quota = v
-	if c := s.c.Current; c != nil {
-		v.Model = c.Model
-	}
-	if m, ok := s.modelInfo(); ok && m.Name != "" {
-		v.Model = m.Name
-	}
-	switch a.Provider {
-	case "xai":
-		v.URL = "https://console.x.ai/"
-		if a.Subscription {
-			v.URL = "https://grok.com/dashboard"
-		}
-	case "openai":
-		v.URL = "https://platform.openai.com/usage"
-		if a.Subscription {
-			v.URL = "https://chatgpt.com/codex/settings/usage"
-		}
-	case "openrouter":
-		v.URL = "https://openrouter.ai/activity"
-	case "deepseek":
-		v.URL = "https://platform.deepseek.com/usage"
-	}
-	q := a.Quota
+func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota) {
 	if q == nil {
 		if v.Loading {
 			v.Summary = locales.QuotaLoading()
@@ -133,6 +119,73 @@ func (s *Store) accountFooter(app *AppView) {
 		if q.Window != "" {
 			v.Label += " · " + q.Window
 		}
-		v.Detail = quotaReset(s.now(), q.ResetAt)
+		reset := quotaReset(s.now(), q.ResetAt)
+		switch {
+		case reset != "" && q.Detail != "":
+			v.Detail = reset + " · " + q.Detail
+		case reset != "":
+			v.Detail = reset
+		case q.Detail != "":
+			v.Detail = q.Detail
+		}
+	} else if q.Detail != "" {
+		v.Summary = q.Detail
 	}
+}
+
+func (s *Store) accountFooter(app *AppView) {
+	if cur := s.c.Current; cur != nil && cur.Engine != "" {
+		eng := cur.Engine
+		engID := "engine:" + eng
+		app.Account = engineName(eng)
+		v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == engID}
+		if cur.Model != "" {
+			v.Model = cur.Model
+		}
+		switch eng {
+		case "codex":
+			v.URL = "https://chatgpt.com/codex/settings/usage"
+		case "grok":
+			v.URL = "https://grok.com/dashboard"
+		case "opencode":
+			v.URL = "https://opencode.ai/"
+		}
+		app.Quota = v
+		s.fillQuotaView(app, v, s.c.EngineQuotas[engID])
+		return
+	}
+	a := s.activeAccount()
+	if a == nil {
+		return
+	}
+	app.Account = a.Name
+	app.Plan = locales.ApiKey()
+	if a.Subscription {
+		app.Plan = locales.Subscription()
+	}
+	v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == a.ID}
+	app.Quota = v
+	if c := s.c.Current; c != nil {
+		v.Model = c.Model
+	}
+	if m, ok := s.modelInfo(); ok && m.Name != "" {
+		v.Model = m.Name
+	}
+	switch a.Provider {
+	case "xai":
+		v.URL = "https://console.x.ai/"
+		if a.Subscription {
+			v.URL = "https://grok.com/dashboard"
+		}
+	case "openai":
+		v.URL = "https://platform.openai.com/usage"
+		if a.Subscription {
+			v.URL = "https://chatgpt.com/codex/settings/usage"
+		}
+	case "openrouter":
+		v.URL = "https://openrouter.ai/activity"
+	case "deepseek":
+		v.URL = "https://platform.deepseek.com/usage"
+	}
+	s.fillQuotaView(app, v, a.Quota)
 }

@@ -71,6 +71,9 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 }
 
 func (s *Server) compactSession(ctx context.Context, x store.Session, focus string) (retErr error) {
+	if x.Engine != "" {
+		return s.compactExternalSession(ctx, x, focus)
+	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
 		return err
@@ -118,6 +121,9 @@ func (s *Server) forkSession(ctx context.Context, id string) (proto.Session, err
 	x, err := s.host.Session(ctx, id)
 	if err != nil {
 		return proto.Session{}, err
+	}
+	if x.Engine != "" {
+		return s.forkExternalSession(ctx, x)
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
@@ -167,6 +173,9 @@ func (s *Server) retitleSession(ctx context.Context, id string) (proto.Session, 
 	x, err := s.host.Session(ctx, id)
 	if err != nil {
 		return proto.Session{}, err
+	}
+	if x.Engine != "" {
+		return s.retitleExternalSession(ctx, x)
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
@@ -218,7 +227,7 @@ func (s *Server) contextUsage(ctx context.Context, id string) (proto.ContextUsag
 		return proto.ContextUsage{}, err
 	}
 	if x.Engine != "" {
-		return proto.ContextUsage{}, nil
+		return s.externalContextUsage(ctx, x), nil
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
@@ -296,6 +305,9 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 			Partial: true,
 		})
 		return proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}, nil
+	}
+	if x.Engine != "" {
+		return s.rewindExternalSession(ctx, x, p)
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {

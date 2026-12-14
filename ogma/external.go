@@ -134,6 +134,12 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 		if t.answer.Len() > 0 {
 			_ = s.host.Record(bg, x.ID, proto.EventMessage, proto.Text(proto.Assistant, t.answer.String()))
 		}
+		if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
+			_ = s.host.Record(bg, x.ID, proto.EventUsage, proto.Usage{
+				Input:  cu.Used,
+				Output: estimateTokens(t.answer.String()),
+			})
+		}
 		end := proto.TurnEnd{Stopped: turn.Err() != nil}
 		if err != nil && !end.Stopped {
 			end.Error = err.Error()

@@ -2,6 +2,7 @@ package client
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -20,6 +21,13 @@ func (c *Client) ReadQuota(id string) []proto.Command {
 			return nil
 		}
 		c.quotaReq, c.QuotaReading = "", ""
+		if strings.HasPrefix(id, "engine:") {
+			if c.EngineQuotas == nil {
+				c.EngineQuotas = map[string]*proto.AccountQuota{}
+			}
+			c.EngineQuotas[id] = &q
+			return nil
+		}
 		for i := range c.Accounts {
 			if c.Accounts[i].ID == id {
 				c.Accounts[i].Quota = &q

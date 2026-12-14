@@ -143,7 +143,7 @@ export function Pickers({ tall }: { tall: boolean }) {
       {plan}
       {goal}
       <span className="grow" />
-      {!current.external && <ContextPopover current={current} pct={ctx} />}
+      <ContextPopover current={current} pct={ctx} />
     </div>
   );
 }

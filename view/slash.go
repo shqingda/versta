@@ -73,7 +73,7 @@ func (s *Store) commands() []SlashCommand {
 		out = append(out, SlashCommand{Name: "stop", Description: locales.Stop()})
 	}
 	out = slices.DeleteFunc(out, func(cmd SlashCommand) bool {
-		if c.Current.Engine != "" && (cmd.Name == "rewind" || cmd.Name == "skills") {
+		if c.Current.Engine != "" && cmd.Name == "skills" {
 			return true
 		}
 		need, ok := commandNeeds[cmd.Name]

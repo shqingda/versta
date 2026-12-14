@@ -238,6 +238,7 @@ type catalog struct {
 	SignIn       *SignIn
 	quotaReq     string
 	QuotaReading string
+	EngineQuotas map[string]*proto.AccountQuota
 
 	Settings *proto.Settings // of new sessions, once read
 	// settingsRev counts saves of Settings, so a late answer is not kept.
@@ -268,7 +269,7 @@ func New(cwd string) *Client {
 }
 
 func newClient(cwd, launch string) *Client {
-	c := &Client{Cwd: cwd, Marks: map[string]string{}}
+	c := &Client{Cwd: cwd, Marks: map[string]string{}, EngineQuotas: map[string]*proto.AccountQuota{}}
 	c.launch, c.pending = launch, map[string]*pending{}
 	c.Answering = map[string]bool{}
 	c.resetChanges()
@@ -278,7 +279,18 @@ func newClient(cwd, launch string) *Client {
 // Can reports whether the kernel can do x. Until one connected, it is
 // taken to.
 func (c *Client) Can(x proto.Capability) bool {
-	return (c.Current == nil || c.Current.Engine == "") && !slices.Contains(c.Missing, x)
+	if slices.Contains(c.Missing, x) {
+		return false
+	}
+	if c.Current != nil && c.Current.Engine != "" {
+		switch x {
+		case proto.CanCompact, proto.CanFork, proto.CanRetitle, proto.CanShell, proto.CanRevert:
+			return true
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // CanAct reports whether commands that change things may be sent now.

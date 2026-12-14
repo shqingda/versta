@@ -122,8 +122,12 @@ func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
 	return out, nil
 }
 
-// Quota is optional. Older Ogma versions do not expose the extension.
+// Quota is optional. Supports both built-in Ogma accounts and external engines
+// ("engine:codex", "engine:grok", "engine:opencode", "engine:pi").
 func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuota, error) {
+	if eng, ok := strings.CutPrefix(id, "engine:"); ok && eng != "" {
+		return s.externalEngineQuota(ctx, eng), nil
+	}
 	q := proto.AccountQuota{RemainingPct: -1}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
@@ -137,9 +141,103 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 	run, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if err := ag.CallExtension(run, "_ogma/accounts/quota", args, &q); err != nil {
-		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
+		q = proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	}
+	// If Ogma's direct HTTP quota call was unavailable (e.g. Cloudflare / token
+	// scope on chatgpt.com) and the matching local CLI is signed in, read live
+	// subscription limits from the local CLI cleanly.
+	if q.Status != "" {
+		switch provider {
+		case "openai":
+			if fq := s.fallbackCLIQuota(ctx, "codex"); fq.Status == "" && (fq.RemainingPct >= 0 || fq.Plan != "") {
+				return fq, nil
+			}
+		case "xai":
+			if fq := s.fallbackCLIQuota(ctx, "grok"); fq.Status == "" && (fq.RemainingPct >= 0 || fq.Plan != "") {
+				return fq, nil
+			}
+		}
 	}
 	return q, nil
+}
+
+func (s *Server) lookupCLIPath(ctx context.Context, engine string) string {
+	if p, err := s.externalPath(ctx, engine); err == nil && p != "" {
+		return p
+	}
+	if p, err := exec.LookPath(engine); err == nil && p != "" {
+		return p
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		for _, sub := range []string{".local/bin/" + engine, ".opencode/bin/" + engine} {
+			cand := filepath.Join(home, sub)
+			if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+				return cand
+			}
+		}
+	}
+	return ""
+}
+
+func (s *Server) fallbackCLIQuota(ctx context.Context, engine string) proto.AccountQuota {
+	path := s.lookupCLIPath(ctx, engine)
+	if path == "" {
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	}
+	qctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	switch engine {
+	case "codex":
+		if q, err := codexAccountQuota(qctx, path, s.startDir()); err == nil {
+			return q
+		}
+	case "grok":
+		if q, err := grokAccountQuota(qctx, path, s.startDir()); err == nil {
+			return q
+		}
+	}
+	return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+}
+
+func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.AccountQuota {
+	path := s.lookupCLIPath(ctx, engine)
+	if path == "" {
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	}
+	qctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	switch engine {
+	case "codex":
+		if q, err := codexAccountQuota(qctx, path, s.startDir()); err == nil {
+			return q
+		}
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	case "grok":
+		if q, err := grokAccountQuota(qctx, path, s.startDir()); err == nil {
+			return q
+		}
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	case "opencode":
+		cmd := exec.CommandContext(qctx, path, "stats")
+		cmd.Dir = s.startDir()
+		if out, err := cmd.Output(); err == nil {
+			lines := []string{}
+			for _, raw := range strings.Split(string(out), "\n") {
+				l := strings.TrimSpace(raw)
+				if l != "" && !strings.HasPrefix(l, "opencode stats") && l != "opencode.ai" {
+					lines = append(lines, l)
+				}
+			}
+			detail := strings.Join(lines, " · ")
+			if len(detail) > 120 {
+				detail = detail[:120]
+			}
+			return proto.AccountQuota{Plan: "OpenCode", RemainingPct: -1, Detail: detail, UpdatedAt: time.Now()}
+		}
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	default:
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	}
 }
 
 func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {

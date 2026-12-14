@@ -1,0 +1,273 @@
+package ogma
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+
+	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/proto"
+)
+
+func estimateTokens(text string) int {
+	if text == "" {
+		return 0
+	}
+	// Blend byte length and rune count so both ASCII and CJK estimate closely.
+	n := (len(text) + len([]rune(text))*2) / 6
+	if n < 1 {
+		return 1
+	}
+	return n
+}
+
+func externalContextWindow(engine, model string) int {
+	m := strings.ToLower(model)
+	switch {
+	case strings.Contains(m, "gemini-2.5"), strings.Contains(m, "gemini-3"):
+		return 1_000_000
+	case strings.Contains(m, "gpt-6"), strings.Contains(m, "gpt-5.4"), strings.Contains(m, "gpt-5.3"):
+		return 400_000
+	case strings.Contains(m, "grok-4"):
+		return 256_000
+	case strings.Contains(m, "claude"):
+		return 200_000
+	case engine == "grok":
+		return 256_000
+	case engine == "codex":
+		return 200_000
+	default:
+		return 200_000
+	}
+}
+
+func (s *Server) externalTranscriptBefore(ctx context.Context, sessionID string, beforeSeq int64, maxBytes int) (string, int) {
+	evs, err := s.opts.Store.Events(ctx, sessionID, 0, 0, proto.EventMessage)
+	if err != nil {
+		return "", 0
+	}
+	var sb strings.Builder
+	count := 0
+	for _, ev := range evs {
+		if beforeSeq > 0 && ev.Seq >= beforeSeq {
+			continue
+		}
+		var m proto.Message
+		if json.Unmarshal(ev.Data, &m) != nil {
+			continue
+		}
+		plain := strings.TrimSpace(m.PlainText())
+		if plain == "" {
+			continue
+		}
+		count++
+		line := string(m.Role) + ": " + plain + "\n"
+		if maxBytes > 0 && sb.Len()+len(line) > maxBytes {
+			rem := maxBytes - sb.Len()
+			if rem > 32 {
+				sb.WriteString(line[:rem])
+				sb.WriteString("...\n")
+			}
+			break
+		}
+		sb.WriteString(line)
+	}
+	return strings.TrimSpace(sb.String()), count
+}
+
+func (s *Server) externalContextUsage(ctx context.Context, x store.Session) proto.ContextUsage {
+	window := externalContextWindow(x.Engine, x.Model)
+	evs, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
+	if err != nil {
+		return proto.ContextUsage{Window: window, CompactAt: window * 75 / 100}
+	}
+	var msgTok, toolTok, imgTok int
+	for _, ev := range evs {
+		switch ev.Type {
+		case proto.EventMessage:
+			var m proto.Message
+			if json.Unmarshal(ev.Data, &m) == nil {
+				for _, p := range m.Parts {
+					if p.Text != "" {
+						msgTok += estimateTokens(p.Text)
+					}
+					if p.Image != nil {
+						if p.Image.IsImage() {
+							imgTok += 1200
+						} else {
+							msgTok += estimateTokens(string(p.Image.Data))
+						}
+					}
+				}
+			}
+		case proto.EventToolStart, proto.EventToolEnd:
+			toolTok += estimateTokens(string(ev.Data))
+		case proto.EventCompaction:
+			// After compaction, only count messages from the compaction onward.
+			var cp proto.Compaction
+			if json.Unmarshal(ev.Data, &cp) == nil {
+				msgTok = estimateTokens(cp.Summary)
+				toolTok = 0
+				imgTok = 0
+			}
+		}
+	}
+	if seed, err := s.opts.Store.Setting(ctx, store.HistorySeedKey(x.ID)); err == nil && len(seed) > 0 && msgTok == 0 {
+		msgTok = estimateTokens(string(seed))
+	}
+	sysTok := 0
+	if msgTok > 0 || toolTok > 0 || imgTok > 0 {
+		sysTok = 2400
+	}
+	used := sysTok + msgTok + toolTok + imgTok
+	return proto.ContextUsage{
+		Window:    window,
+		Used:      used,
+		System:    sysTok,
+		Tools:     toolTok,
+		Messages:  msgTok,
+		Images:    imgTok,
+		CompactAt: window * 75 / 100,
+	}
+}
+
+func (s *Server) compactExternalSession(ctx context.Context, x store.Session, focus string) (retErr error) {
+	_ = s.host.Record(ctx, x.ID, proto.EventTurnStart, proto.TurnStart{Text: "/compact"})
+	defer func() {
+		var end proto.TurnEnd
+		if retErr != nil {
+			end.Error = retErr.Error()
+		}
+		_ = s.host.Record(context.Background(), x.ID, proto.EventTurnEnd, end)
+	}()
+	transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 6000)
+	if count == 0 {
+		return proto.Errorf("bad_request", "nothing to compact yet")
+	}
+	summary := transcript
+	if focus = strings.TrimSpace(focus); focus != "" {
+		summary = "Focus: " + focus + "\n\n" + summary
+	}
+	if err := s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(summary)); err != nil {
+		return err
+	}
+	if x.RemoteID != "" {
+		_ = s.opts.Store.SetRemoteID(ctx, x.ID, "")
+	}
+	return s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+		Summary: summary,
+		Asked:   true,
+	})
+}
+
+func (s *Server) forkExternalSession(ctx context.Context, x store.Session) (proto.Session, error) {
+	newID := host.NewID()
+	child := store.Session{
+		ID:       newID,
+		Title:    x.Title,
+		Cwd:      x.Cwd,
+		Engine:   x.Engine,
+		Model:    x.Model,
+		Effort:   x.Effort,
+		Mode:     x.Mode,
+		Agent:    x.Agent,
+		ParentID: x.ID,
+	}
+	if err := s.opts.Store.CreateSession(ctx, child); err != nil {
+		return proto.Session{}, err
+	}
+	if err := s.opts.Store.CopyEvents(ctx, x.ID, newID); err != nil {
+		return proto.Session{}, err
+	}
+	if transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 12000); count > 0 {
+		_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(newID), []byte(transcript))
+	}
+	ps := s.host.SessionProto(ctx, child)
+	_ = s.host.Record(ctx, newID, proto.EventSession, ps)
+	return ps, nil
+}
+
+func (s *Server) retitleExternalSession(ctx context.Context, x store.Session) (proto.Session, error) {
+	evs, err := s.opts.Store.Events(ctx, x.ID, 0, 20, proto.EventMessage)
+	if err != nil {
+		return proto.Session{}, err
+	}
+	title := ""
+	for _, ev := range evs {
+		var m proto.Message
+		if json.Unmarshal(ev.Data, &m) == nil && m.Role == proto.User {
+			plain := strings.Join(strings.Fields(m.PlainText()), " ")
+			if plain != "" {
+				r := []rune(plain)
+				if len(r) > 48 {
+					r = r[:48]
+				}
+				title = string(r)
+				break
+			}
+		}
+	}
+	if title != "" && title != x.Title {
+		x.Title = title
+		if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
+			return proto.Session{}, err
+		}
+	}
+	ps := s.host.SessionProto(ctx, x)
+	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
+	return ps, nil
+}
+
+func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p proto.Rewind) (proto.RewindResult, error) {
+	if s.isRunning(x.ID) {
+		return proto.RewindResult{}, proto.Errorf("conflict", "stop the running turn before rewinding")
+	}
+	starts, err := s.opts.Store.Events(ctx, x.ID, 0, 0, proto.EventTurnStart)
+	if err != nil {
+		return proto.RewindResult{}, err
+	}
+	i := slices.IndexFunc(starts, func(e store.Event) bool { return e.Seq == p.TurnSeq })
+	if i < 0 {
+		return proto.RewindResult{}, proto.Errorf("not_found", "no turn %d", p.TurnSeq)
+	}
+	var start proto.TurnStart
+	_ = json.Unmarshal(starts[i].Data, &start)
+
+	out := proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}
+	if p.Action == "code" {
+		// External CLI sessions do not record Ogma per-turn edit patches;
+		// keep conversation intact without failing.
+		return out, nil
+	}
+
+	transcript, count := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 12000)
+	if p.Action == "summarize" {
+		afterTranscript, _ := s.externalTranscriptBefore(ctx, x.ID, 0, 8000)
+		if afterTranscript != "" {
+			_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(afterTranscript))
+		}
+	} else if count > 0 {
+		_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(transcript))
+	} else {
+		_ = s.opts.Store.DeleteSetting(ctx, store.HistorySeedKey(x.ID))
+	}
+	// Reset external thread ID so the next turn continues cleanly from the
+	// rewound transcript seed without carrying dropped turns.
+	if x.RemoteID != "" {
+		_ = s.opts.Store.SetRemoteID(ctx, x.ID, "")
+	}
+	if err := s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq); err != nil {
+		return proto.RewindResult{}, err
+	}
+	if p.Action == "summarize" {
+		_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+			Summary: "Conversation summarized from rewind point",
+			Partial: true,
+		})
+	} else {
+		out.Prompt = start.Text
+	}
+	return out, nil
+}

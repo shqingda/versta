@@ -76,10 +76,8 @@ func (s *Store) appView() AppView {
 	}
 	if c.Current != nil && c.Current.Engine != "" {
 		a.LoginEntry = nil
-		a.Account = engineName(c.Current.Engine)
-	} else {
-		s.accountFooter(&a)
 	}
+	s.accountFooter(&a)
 	if c.Settings != nil {
 		set := c.Settings
 		if opts := engineOptions(set); len(opts) > 1 {
@@ -125,12 +123,6 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	s.pickers(v, cur)
 	v.Start = s.startView()
-	if cur.Engine != "" {
-		if e, ok := preferredEditor(); ok {
-			v.Editor = locales.OpenWith(e.label)
-		}
-		return v
-	}
 	if cur.Worktree {
 		v.Worktree = tildePath(cur.Cwd)
 	}
@@ -146,25 +138,35 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 			v.Handoff = locales.HandoffToLocal()
 		}
 	}
-	if m, ok := s.modelInfo(); ok && m.Name != "" {
-		v.Model = m.Name
+	if cur.Engine == "" {
+		if m, ok := s.modelInfo(); ok && m.Name != "" {
+			v.Model = m.Name
+		}
 	}
 	u := s.contextUsage()
 	if x := c.Context; x != nil && x.Window > 0 {
 		v.Context = min(float64(x.Used)/float64(x.Window), 1)
 	}
-	accID := cur.Account
-	if accID == "" {
-		accID = s.account()
-	}
-	for _, a := range c.Accounts {
-		if a.ID == accID {
-			u.Account = a.Name
-			if a.Quota != nil && a.Quota.RemainingPct >= 0 {
-				u.QuotaPct = a.Quota.RemainingPct
-				u.QuotaReset = quotaReset(s.now(), a.Quota.ResetAt)
+	if cur.Engine != "" {
+		u.Account = engineName(cur.Engine)
+		if q := c.EngineQuotas["engine:"+cur.Engine]; q != nil && q.RemainingPct >= 0 {
+			u.QuotaPct = q.RemainingPct
+			u.QuotaReset = quotaReset(s.now(), q.ResetAt)
+		}
+	} else {
+		accID := cur.Account
+		if accID == "" {
+			accID = s.account()
+		}
+		for _, a := range c.Accounts {
+			if a.ID == accID {
+				u.Account = a.Name
+				if a.Quota != nil && a.Quota.RemainingPct >= 0 {
+					u.QuotaPct = a.Quota.RemainingPct
+					u.QuotaReset = quotaReset(s.now(), a.Quota.ResetAt)
+				}
+				break
 			}
-			break
 		}
 	}
 	v.Usage = u

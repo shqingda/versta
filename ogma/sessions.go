@@ -145,6 +145,13 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 	} else {
 		set("plan", "off")
 	}
+	if _, _, ok := choices(opts, "goal"); ok {
+		if x.Agent == proto.AgentGoal {
+			set("goal", "on")
+		} else {
+			set("goal", "off")
+		}
+	}
 	return opts, failed
 }
 
