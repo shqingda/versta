@@ -29,7 +29,7 @@ func ogmaFixtureEnv(t *testing.T) (cmd []string, home string) {
 	} else if bin := os.Getenv("VERSTA_E2E_RUNTIME"); bin != "" {
 		cmd = []string{bin, script}
 	} else if bun, err := exec.LookPath("bun"); err == nil {
-		cmd = []string{bun, script}
+		cmd = []string{bun, "--smol", script}
 	} else {
 		cmd = []string{"node", "--max-semi-space-size=1", script}
 	}

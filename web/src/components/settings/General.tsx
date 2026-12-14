@@ -1,6 +1,7 @@
 import { useCan } from "../../hooks";
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
+import { bi } from "../../prefs";
 import { Row, Segmented, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
@@ -22,16 +23,22 @@ export function General({ s }: { s: SettingsView }) {
             options={[0, 1, 2, 3, 4, 6, 8, 12, 16].map(n => ({ id: String(n), name: n ? String(n) : t.unlimitedTasks() }))}
             onChange={(n) => save({ maxConcurrent: Number(n) })} />
         </Row>
-        <Row title="独立本机后台（常驻）" sub="默认关闭。开启后退出界面时任务、内置终端与定时任务在独立本机后台继续运行，重开自动接回。">
-          <Toggle on={!!s.backgroundDaemon} label="独立本机后台（常驻）" onChange={(backgroundDaemon) => save({ backgroundDaemon })} />
+        <Row
+          title={bi("独立本机后台（常驻）", "Background Daemon")}
+          sub={bi("默认关闭。开启后退出界面时任务、内置终端与定时任务在独立本机后台继续运行，重开自动接回。", "Off by default. Keep running tasks, terminals, and automations alive in a local background daemon when closing the window.")}
+        >
+          <Toggle on={!!s.backgroundDaemon} label={bi("独立本机后台（常驻）", "Background Daemon")} onChange={(backgroundDaemon) => save({ backgroundDaemon })} />
         </Row>
-        <Row title="显示详略" sub="控制工具步骤与思考过程在对话里的默认展开程度">
+        <Row
+          title={bi("显示详略", "Detail Level")}
+          sub={bi("控制工具步骤与思考过程在对话里的默认展开程度", "Controls how much tool activity and reasoning is expanded by default")}
+        >
           <Segmented
             value={s.detail || "standard"}
             options={[
-              { id: "compact", name: "简洁" },
-              { id: "standard", name: "标准" },
-              { id: "detailed", name: "详细" },
+              { id: "compact", name: bi("简洁", "Compact") },
+              { id: "standard", name: bi("标准", "Standard") },
+              { id: "detailed", name: bi("详细", "Detailed") },
             ]}
             onChange={(detail) => save({ detail: detail === "standard" ? "" : detail })}
           />

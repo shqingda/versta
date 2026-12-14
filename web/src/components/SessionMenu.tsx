@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type CurrentView } from "../mygo";
+import { bi } from "../prefs";
 import { act } from "../actions";
 import { useCan, useDismiss } from "../hooks";
 
@@ -85,7 +86,7 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </MenuItem>
           <MenuItem onClick={pick(() => act(Versta.saveMarkdown()))}>
             <Copy />
-            另存为 Markdown…
+            {bi("另存为 Markdown…", "Save as Markdown…")}
           </MenuItem>
           {current.editor && (
             <MenuItem onClick={pick(() => act(Versta.openInEditor()))}>

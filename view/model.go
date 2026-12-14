@@ -12,7 +12,13 @@
 // Host for what needs the desktop, and the function that sends patches.
 package view
 
-import "github.com/shqingda/versta/proto"
+import (
+	"bytes"
+	"encoding/json"
+	"slices"
+
+	"github.com/shqingda/versta/proto"
+)
 
 // View is everything the page shows.
 type View struct {
@@ -382,6 +388,33 @@ type Item struct {
 func (it Item) key() string        { return it.ID }
 func (it Item) streamText() string { return it.Text }
 func (it Item) withoutText() any   { it.Text = ""; return it }
+func (it Item) equalRest(other any) bool {
+	o, ok := other.(Item)
+	if !ok {
+		return false
+	}
+	if it.ID != o.ID || it.Kind != o.Kind || it.Parent != o.Parent ||
+		it.Streaming != o.Streaming || it.Images != o.Images ||
+		it.Detail != o.Detail || it.Tone != o.Tone || it.TurnSeq != o.TurnSeq {
+		return false
+	}
+	if len(it.Files) != len(o.Files) || len(it.SentImages) != len(o.SentImages) {
+		return false
+	}
+	if !slices.Equal(it.Files, o.Files) || !slices.Equal(it.SentImages, o.SentImages) {
+		return false
+	}
+	if (it.Tool == nil) != (o.Tool == nil) || (it.Summary == nil) != (o.Summary == nil) || (it.Error == nil) != (o.Error == nil) {
+		return false
+	}
+	if it.Tool == nil && it.Summary == nil && it.Error == nil {
+		return true
+	}
+	it.Text, o.Text = "", ""
+	a, _ := json.Marshal(it)
+	b, _ := json.Marshal(o)
+	return bytes.Equal(a, b)
+}
 
 // Tone is how a line reads: good, bad or a warning.
 type Tone string

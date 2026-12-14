@@ -4,6 +4,7 @@ import { act } from "../actions";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
 import { type FileMatch, type FileMatches, type FilePreview, type Tok, Versta } from "../mygo";
+import { bi } from "../prefs";
 import { findInFile } from "../shortcuts";
 import { Code, marked } from "./Code";
 import { Reply } from "./Reply";
@@ -103,9 +104,9 @@ export function FileView({ file }: { file: FilePreview }) {
         {file.imageData ? (
           <div style={{ padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
             <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" className="link" onClick={() => act(Versta.saveFileCopy(file.path))}>另存副本</button>
+              <button type="button" className="link" onClick={() => act(Versta.saveFileCopy(file.path))}>{bi("另存副本", "Save Copy")}</button>
               <button type="button" className="link" onClick={() => act(Versta.revealInFinder(file.path))}>{t.revealInFinder()}</button>
-              <button type="button" className="link" onClick={() => act(Versta.openTerminalIn(file.path))}>在此目录开终端</button>
+              <button type="button" className="link" onClick={() => act(Versta.openTerminalIn(file.path))}>{bi("在此目录开终端", "Open Terminal Here")}</button>
             </div>
             <img src={file.imageData} alt={file.path} style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: 8 }} />
           </div>

@@ -129,9 +129,15 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	} else {
 		cmd.Stderr = io.Discard
 	}
-	if len(s.opts.Env) > 0 {
-		cmd.Env = s.opts.Env
+	env := s.opts.Env
+	if len(env) == 0 {
+		env = os.Environ()
+	} else {
+		env = append([]string{}, env...)
 	}
+	// Ogma is I/O-bound; disabling JSC's DFG/FTL optimizing JIT tiers saves
+	// ~15-20 MiB of compiler RAM while keeping baseline JIT startup fast.
+	cmd.Env = append(env, "BUN_JSC_useDFGJIT=0", "BUN_JSC_useFTLJIT=0")
 
 	ag, err := acp.StartAgent(cmd, s)
 	if err != nil {

@@ -75,7 +75,7 @@ func (h *Host) Events(ctx context.Context, q proto.EventsQuery) (proto.EventPage
 	if err != nil {
 		return proto.EventPage{}, err
 	}
-	page := proto.EventPage{Events: []proto.Event{}}
+	page := proto.EventPage{Events: make([]proto.Event, 0, len(evs))}
 	if len(evs) > limit {
 		evs, page.More = evs[:limit], true
 	}
@@ -90,12 +90,12 @@ func (h *Host) EventsBefore(ctx context.Context, q proto.EventsQuery) (proto.Eve
 	if q.Before <= 0 || q.After != 0 {
 		return proto.EventPage{}, proto.Errorf("bad_request", "before must be positive and cannot be combined with after")
 	}
-	limit := historyLimit(q.Limit)
+	limit := historyBeforeLimit(q.Limit)
 	events, err := h.Store.EventsBefore(ctx, q.SessionID, q.Before, limit+1)
 	if err != nil {
 		return proto.EventPage{}, err
 	}
-	page := proto.EventPage{Events: []proto.Event{}}
+	page := proto.EventPage{Events: make([]proto.Event, 0, len(events))}
 	if len(events) > limit {
 		events = events[1:]
 		page.More = true
@@ -133,6 +133,13 @@ func (h *Host) Receipt(ctx context.Context, id string) (proto.Receipt, error) {
 
 func historyLimit(limit int) int {
 	if limit <= 0 || limit > 2000 {
+		return 500
+	}
+	return limit
+}
+
+func historyBeforeLimit(limit int) int {
+	if limit <= 0 || limit > 16000 {
 		return 500
 	}
 	return limit

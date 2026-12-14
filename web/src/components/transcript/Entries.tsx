@@ -4,6 +4,7 @@ import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type Item, Versta } from "../../mygo";
+import { bi } from "../../prefs";
 import { Reply } from "../Reply";
 import { Button, IconButton } from "@versta/ui";
 import { ToolEntry } from "./ToolEntry";
@@ -95,15 +96,15 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
   return null;
 });
 
-const ERROR_LABELS: Record<string, string> = {
-  auth: "认证失败",
-  quota: "额度/限流",
-  disconnected: "连接中断",
-  uncertain: "结果待核对",
-  conflict: "状态冲突",
-  provider: "接入异常",
-  permission: "权限受限",
-  unknown: "操作失败",
+const ERROR_LABELS: Record<string, [string, string]> = {
+  auth: ["认证失败", "Authentication Failed"],
+  quota: ["额度/限流", "Quota / Rate Limit"],
+  disconnected: ["连接中断", "Disconnected"],
+  uncertain: ["结果待核对", "Status Uncertain"],
+  conflict: ["状态冲突", "Conflict"],
+  provider: ["接入异常", "Provider Error"],
+  permission: ["权限受限", "Permission Denied"],
+  unknown: ["操作失败", "Action Failed"],
 };
 
 function NoticeEntry({ item }: { item: Item }) {
@@ -119,7 +120,9 @@ function NoticeEntry({ item }: { item: Item }) {
           <div className="notice-row">
             <span>{item.text}</span>
             {!busy && sessionId && (
-              <Button small onClick={() => act(Versta.submit(sessionId, "请继续完成未结束的步骤。"))}>继续</Button>
+              <Button small onClick={() => act(Versta.submit(sessionId, bi("请继续完成未结束的步骤。", "Please continue and finish the remaining steps.")))}>
+                {bi("继续", "Continue")}
+              </Button>
             )}
           </div>
         </div>
@@ -130,7 +133,9 @@ function NoticeEntry({ item }: { item: Item }) {
         <div className={`notice m-in ${item.tone ?? ""}`}>
           <div className="notice-row">
             <span>{item.text}</span>
-            <Button small onClick={() => setOpenSummary((v) => !v)}>{openSummary ? "收起摘要" : "查看摘要"}</Button>
+            <Button small onClick={() => setOpenSummary((v) => !v)}>
+              {openSummary ? bi("收起摘要", "Hide Summary") : bi("查看摘要", "Show Summary")}
+            </Button>
           </div>
           {openSummary && <div className="thought" style={{ marginTop: 8 }}>{item.detail}</div>}
         </div>
@@ -138,7 +143,8 @@ function NoticeEntry({ item }: { item: Item }) {
     }
     return <div className={`notice m-in ${item.tone ?? ""}`}>{item.text}</div>;
   }
-  const label = ERROR_LABELS[err.category] ?? ERROR_LABELS.unknown;
+  const pair = ERROR_LABELS[err.category] ?? ERROR_LABELS.unknown!;
+  const label = bi(pair[0], pair[1]);
   const copyDetails = () => {
     const payload = `[${err.category}] ${item.text ?? ""}${err.detail && err.detail !== item.text ? "\n" + err.detail : ""}`;
     navigator.clipboard
@@ -158,7 +164,7 @@ function NoticeEntry({ item }: { item: Item }) {
         </div>
         <div className="notice-acts">
           {err.action === "reconnect" && (
-            <Button small onClick={() => act(Versta.reconnect())}>重新连接</Button>
+            <Button small onClick={() => act(Versta.reconnect())}>{bi("重新连接", "Reconnect")}</Button>
           )}
           {err.action === "settings" && (
             <Button small onClick={() => act(Versta.openSettings())}>{t.openSettings()}</Button>

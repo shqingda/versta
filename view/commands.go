@@ -228,15 +228,35 @@ func extraCommands() []paletteCommand {
 	} {
 		add(lang.id, "settings", "language 语言 "+lang.aliases, func(m locales.Messages) string { return m.Language() + " · " + lang.name(m) }, func(s *Store) bool { return s.c.Settings != nil })
 	}
-	for _, d := range []struct{ id, aliases, name string }{
-		{"detail-compact", "compact 简洁", "简洁"},
-		{"detail-standard", "standard default 标准 默认", "标准"},
-		{"detail-detailed", "detailed verbose 详细", "详细"},
+	for _, d := range []struct{ id, aliases, zh, en string }{
+		{"detail-compact", "compact 简洁", "简洁", "Compact"},
+		{"detail-standard", "standard default 标准 默认", "标准", "Standard"},
+		{"detail-detailed", "detailed verbose 详细", "详细", "Detailed"},
 	} {
-		add(d.id, "settings", "detail 详略 显示 "+d.aliases, func(locales.Messages) string { return "显示详略 · " + d.name }, func(s *Store) bool { return s.c.Settings != nil })
+		add(d.id, "settings", "detail 详略 显示 "+d.aliases, func(m locales.Messages) string {
+			if m.Language() == "Language" {
+				return "Detail Level · " + d.en
+			}
+			return "显示详略 · " + d.zh
+		}, func(s *Store) bool { return s.c.Settings != nil })
 	}
-	add("toggle-sleep", "settings", "sleep prevent awake 防休眠 保持唤醒", func(locales.Messages) string { return "切换运行时防休眠" }, func(s *Store) bool { return s.c.Settings != nil })
-	add("toggle-notify", "settings", "notify notification 通知 提醒", func(locales.Messages) string { return "切换后台通知" }, func(s *Store) bool { return s.c.Settings != nil })
-	add("toggle-daemon", "settings", "daemon background 后台 常驻", func(locales.Messages) string { return "切换独立本机后台" }, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-sleep", "settings", "sleep prevent awake 防休眠 保持唤醒", func(m locales.Messages) string {
+		if m.Language() == "Language" {
+			return "Toggle Prevent Sleep"
+		}
+		return "切换运行时防休眠"
+	}, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-notify", "settings", "notify notification 通知 提醒", func(m locales.Messages) string {
+		if m.Language() == "Language" {
+			return "Toggle Background Notifications"
+		}
+		return "切换后台通知"
+	}, func(s *Store) bool { return s.c.Settings != nil })
+	add("toggle-daemon", "settings", "daemon background 后台 常驻", func(m locales.Messages) string {
+		if m.Language() == "Language" {
+			return "Toggle Background Daemon"
+		}
+		return "切换独立本机后台"
+	}, func(s *Store) bool { return s.c.Settings != nil })
 	return cmds
 }

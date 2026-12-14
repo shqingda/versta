@@ -2,6 +2,7 @@ import { act } from "../actions";
 import { messages as t } from "../locales";
 import { Button, Sheet, usePresence } from "@versta/ui";
 import { type ProjectRemovalInfo, type SessionRow, Versta } from "../mygo";
+import { bi } from "../prefs";
 
 type Target = Pick<SessionRow, "id" | "title" | "state" | "archived" | "worktree">;
 
@@ -35,8 +36,8 @@ export function RemoveProject({ info, onClose }: { info: ProjectRemovalInfo | nu
       <p>{t.removeProjectBody(x.sessions)}</p>
       <p className="sel">{x.cwd}</p>
       {(x.running ?? 0) > 0 && <p>{t.deleteStops()}</p>}
-      {(x.busyTerminals ?? 0) > 0 && <p>{`有 ${x.busyTerminals} 个繁忙终端会在移除前关闭。项目代码文件不会被删除。`}</p>}
-      {!(x.busyTerminals ?? 0) && <p>项目代码文件不会被删除。</p>}
+      {(x.busyTerminals ?? 0) > 0 && <p>{bi(`有 ${x.busyTerminals} 个繁忙终端会在移除前关闭。项目代码文件不会被删除。`, `${x.busyTerminals} busy terminal(s) will be closed first. Source files on disk will not be deleted.`)}</p>}
+      {!(x.busyTerminals ?? 0) && <p>{bi("项目代码文件不会被删除。", "Source files on disk will not be deleted.")}</p>}
       <div className="sbtns">
         <Button autoFocus onClick={onClose}>{t.cancel()}</Button>
         <Button onClick={() => { onClose(); act(Versta.removeProject(x.cwd)); }}>{t.removeProject()}</Button>

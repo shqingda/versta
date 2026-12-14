@@ -335,6 +335,9 @@ func (s *Store) flush() {
 	s.send(s.follow())
 	s.send(s.keepModels())
 	s.send(s.followSettings())
+	if s.jump.session != "" && s.jump.target == "" && s.c.LoadingOlder {
+		return
+	}
 	v := s.project()
 	var ops []Op
 	ops = s.diff.single(ops, CollApp, v.App)

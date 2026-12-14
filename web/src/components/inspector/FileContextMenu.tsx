@@ -3,6 +3,7 @@ import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
+import { bi } from "../../prefs";
 import { Menu, MenuItem } from "@versta/ui";
 
 export type FileContextTarget = { x: number; y: number; path: string };
@@ -34,7 +35,7 @@ export function FileContextMenu({
       {onOpenInternal && (
         <MenuItem onClick={() => onOpenInternal(target.path)}>
           <FileText />
-          在文件页查看
+          {bi("在文件页查看", "Open in Files")}
         </MenuItem>
       )}
       <MenuItem onClick={() => act(Versta.revealInFinder(target.path))}>
@@ -45,18 +46,18 @@ export function FileContextMenu({
       {editors.map((a) => (
         <MenuItem key={a.app} onClick={() => act(Versta.openWithApp(target.path, a.app))}>
           <ExternalLink />
-          在 {a.name} 中打开
+          {bi(`在 ${a.name} 中打开`, `Open in ${a.name}`)}
         </MenuItem>
       ))}
       <hr />
       <MenuItem onClick={() => act(Versta.openTerminalIn(target.path))}>
         <Terminal />
-        在内置终端打开目录
+        {bi("在内置终端打开目录", "Open in Built-in Terminal")}
       </MenuItem>
       {terminals.map((a) => (
         <MenuItem key={a.app} onClick={() => act(Versta.openWithApp(target.path, a.app))}>
           <Terminal />
-          在 {a.name} 中打开
+          {bi(`在 ${a.name} 中打开`, `Open in ${a.name}`)}
         </MenuItem>
       ))}
       <hr />

@@ -223,7 +223,7 @@ func ogmaCommand() (cmd []string, extraBin string) {
 		}
 	}
 	if bun, err := exec.LookPath("bun"); err == nil {
-		return []string{bun, script}, ""
+		return []string{bun, "--smol", script}, ""
 	}
 	return []string{"node", "--max-semi-space-size=1", script}, ""
 }

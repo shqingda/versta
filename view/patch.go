@@ -70,6 +70,7 @@ type differ struct {
 type collState struct {
 	order []string
 	enc   map[string][]byte
+	meta  map[string]any    // comparable snapshot for fastTexter items
 	text  map[string]string // the streamed text of members that have one
 	big   map[string]any    // the big part of members that split
 }
@@ -96,6 +97,12 @@ type texter interface {
 	withoutText() any
 }
 
+// fastTexter avoids json.Marshal reflection when diffing unchanged metadata.
+type fastTexter interface {
+	texter
+	equalRest(other any) bool
+}
+
 // splitter is a member with a big part that is the same when its pointer
 // is, so that telling whether the member changed does not encode it.
 type splitter interface{ split() (rest, big any) }
@@ -104,7 +111,7 @@ type splitter interface{ split() (rest, big any) }
 func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 	st := d.colls[coll]
 	if st == nil {
-		st = &collState{enc: map[string][]byte{}, text: map[string]string{}, big: map[string]any{}}
+		st = &collState{enc: map[string][]byte{}, meta: map[string]any{}, text: map[string]string{}, big: map[string]any{}}
 		d.colls[coll] = st
 	}
 	order := make([]string, len(items))
@@ -113,6 +120,24 @@ func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 		id := it.key()
 		order[i] = id
 		seen[id] = true
+		if ft, ok := any(it).(fastTexter); ok {
+			text := ft.streamText()
+			rest := ft.withoutText()
+			oldMeta, had := st.meta[id]
+			oldText := st.text[id]
+			st.meta[id], st.text[id] = rest, text
+			if had && ft.equalRest(oldMeta) {
+				switch {
+				case text == oldText:
+					continue
+				case strings.HasPrefix(text, oldText):
+					ops = append(ops, Op{Op: OpAppend, Coll: coll, ID: id, Field: "text", Value: text[len(oldText):]})
+					continue
+				}
+			}
+			ops = append(ops, Op{Op: OpUpsert, Coll: coll, ID: id, Value: it})
+			continue
+		}
 		if t, ok := any(it).(texter); ok {
 			text := t.streamText()
 			rest, _ := json.Marshal(t.withoutText())
@@ -145,6 +170,7 @@ func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 	for _, id := range st.order {
 		if !seen[id] {
 			delete(st.enc, id)
+			delete(st.meta, id)
 			delete(st.text, id)
 			delete(st.big, id)
 			ops = append(ops, Op{Op: OpRemove, Coll: coll, ID: id})

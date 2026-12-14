@@ -5,6 +5,7 @@ import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Button, Field, IconButton, Menu, MenuItem, UndoNote, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
+import { bi } from "../../prefs";
 import { FormBones } from "../Bones";
 import { ChangedFile } from "./ChangedFile";
 import { CommitFooter } from "./CommitFooter";
@@ -183,7 +184,7 @@ export function Changes() {
           <div className="files" ref={filesRef}>
             {largeSet && (
               <div className="changes-banner">
-                <span>改动文件较多（共 {files.length} 个），已默认折叠其余文件以节省内存</span>
+                <span>{bi(`改动文件较多（共 ${files.length} 个），已默认折叠其余文件以节省内存`, `Large diff (${files.length} files): collapsed remaining files to save memory`)}</span>
               </div>
             )}
             {revisionOpen && (
@@ -259,7 +260,7 @@ export function Changes() {
           <aside className="changes-list">
             <div className="cl-search">
               <Search aria-hidden />
-              <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选文件" aria-label="筛选文件" />
+              <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={bi("筛选文件", "Filter files")} aria-label={bi("筛选文件", "Filter files")} />
             </div>
             <div className="cl-rows">
               {filtered.map((f) => {

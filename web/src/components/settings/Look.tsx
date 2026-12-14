@@ -10,12 +10,12 @@ export function Look({ s }: { s: SettingsView }) {
     { id: "dark", name: t.themeDark(), pv: ["dk"] },
   ];
   const accentNames: Record<string, () => string> = {
-    "": t.accentDefault,
-    violet: t.accentViolet,
-    rose: t.accentRose,
-    amber: t.accentAmber,
-    green: t.accentGreen,
-    graphite: t.accentGraphite,
+    "": () => t.accentDefault(),
+    violet: () => t.accentViolet(),
+    rose: () => t.accentRose(),
+    amber: () => t.accentAmber(),
+    green: () => t.accentGreen(),
+    graphite: () => t.accentGraphite(),
   };
   return (
     <>

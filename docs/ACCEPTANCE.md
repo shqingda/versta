@@ -4,31 +4,36 @@
 
 ## 当前状态 · 2026-12-14
 
-### 新一轮 P6–P7 · 性能复测、清理与最终离线验收
+### 新一轮 P6–P7 · 性能极限优化、双语修复与最终离线验收
 
-基于 Versta `c2f4a62`、`../acp-go` `914828f` 与重编后的 `../ogma/dist/ogma.mjs`（含 GitHub Copilot 设备码登录、`NO_COLOR=1` 测试修复与 `_ogma/session/compact` 真实摘要返回，待用户确认后提交）：
+基于 Versta 最新本地提交、`../acp-go` `914828f` 与重编后的 `../ogma/dist/ogma.mjs`（含 GitHub Copilot 设备码登录、`NO_COLOR=1` 测试修复、`_ogma/session/compact` 真实摘要返回、ACP 内联 SQLite 去除 Worker 线程、`models.json` 674 KB 外置按需解析及 ACP v1/重型扩展懒加载，待用户确认后提交）：
 
-**P6 离线性能复测（`scripts/measure.sh`，三次独立进程，系统缓存未清）**
+**P6 离线性能复测（`scripts/measure.sh`，同级 Bun，三次独立进程，系统缓存未清）**
 
-| 指标 | P6 实测三次样本 | 结论 |
-|---|---|---|
-| `db_open` | `2.36 / 2.38 / 2.24 ms` | 稳定 |
-| `ready` | `2.65 / 2.87 / 2.69 ms` | 稳定 |
-| `acp_init` | `176.43 / 176.78 / 178.58 ms` | 离线冷启同级 Ogma |
-| `providers`（实时 RPC） | `191.31 / 192.39 / 193.98 ms` | 低于 300 ms |
-| `repeat`（重复查询） | `0.49 / 0.89 / 0.76 ms` | 低于 10 ms |
-| `session` / `reply` | `203.29–207.27 ms` / `238.92–243.86 ms` | 完整离线回复 |
-| `TestLongSession`（2,500 轮） | `4 / 3 / 3 ms`（短会话 `2 / 2 / 1 ms`） | 稳定 |
-| 跳至首条消息 | `45 / 47 / 43 ms` | 低于 50 ms |
-| RSS（`go_test` / `ogma`） | `54.8–56.3 MiB` / `115.6–117.0 MiB` | 无明显回归 |
+| 指标 | P0 旧基线（旧编译版） | P6 优化前（同级 Bun） | **P6 极限优化后（同级 Bun）** | 变化 |
+|---|---|---|---|---|
+| `db_open` / `ready` | — | `2.36 / 2.69 ms` | **`2.24 / 2.72 ms`** | 稳定 |
+| `acp_init` | `96.94 ms` | `176.78 ms` | **`81.60 / 83.95 / 88.21 ms`（中位 `83.95 ms`）** | 比优化前快 **2.1 倍（-52.5%）**，优于 P0 |
+| `providers`（无静态目录，实时 RPC） | `114.16 ms` | `192.39 ms` | **`107.87 / 110.67 / 115.82 ms`（中位 `110.67 ms`）** | 比优化前快 **42.5%**，优于 P0（启用静态目录约 `2.66 ms`） |
+| `repeat`（重复查列表） | `0.43 ms` | `0.76 ms` | **`0.18 / 0.19 / 0.19 ms`（中位 `0.19 ms`）** | **快 4 倍（-75%）**，内存缓存命中 |
+| `session`（启动至建会话） | `119.93 ms` | `204.79 ms` | **`114.62 / 117.58 / 123.76 ms`（中位 `117.58 ms`）** | 比优化前快 **42.6%**，优于 P0 |
+| `reply`（启动至完整离线回复） | `156.34 ms` | `240.27 ms` | **`150.76 / 154.17 / 161.89 ms`（中位 `154.17 ms`）** | 比优化前快 **35.8%**，反超旧编译版 P0 |
+| `TestLongSession`（2,500 轮打开） | `3 ms` | `3–4 ms` | **`3 ms`** | 零回归 |
+| 跳至首条消息 | `88 ms`（P0 改后 `41 ms`） | `45 ms`（6 patches / 1056 KB） | **`33 / 34 / 35 ms`（中位 `34 ms`，1 patch）** | 比 P0 原基线快 **2.6 倍（-61%）** |
+| `ogma` RSS（含 Bun ~35 MiB 共享代码段） | `100.3 MiB` | `116.9 MiB` | **`90.8 / 93.5 / 97.0 MiB`（中位 `93.5 MiB`）** | **狂降 `-23.4 MiB`（-20%）**，低于 P0 基线 `~7 MiB` |
+| `go_test` RSS | — | `54.8–56.3 MiB` | `55.5–57.8 MiB` | 稳定 |
 
+- **极限优化手段**：
+  - **Ogma 侧**：ACP 无头模式内联 SQLite（`OGMA_INLINE_STORAGE=1`）彻底省去第二个 Bun JS VM Worker 线程与 `structuredClone` 开销并限定 `PRAGMA cache_size=-2000`；`models.json`（674 KB）改为外置按需 `JSON.parse`；懒加载 ACP v1、MCP 与重型扩展模块（`initialize` 不再加载 `@ogma/runtime`/`@ogma/provider`）；跳过 Bun 无效的 `enableCompileCache()`；空闲触发一次 `Bun.gc(true)` 归还启动临时堆。
+  - **Versta 侧**：启动 Bun 启用 `--smol` 并关闭 JSC DFG/FTL 优化编译器（`BUN_JSC_useDFGJIT=0`、`BUN_JSC_useFTLJIT=0`，省去 ~15–20 MiB 编译器内存）；`listProviders` 缓存首次查询结果；`EventsBefore` 与 `LoadToward` 支持单次批量拉取（最高 16,000 事件）并跳过中间帧 patch；`view.Item` 零反射快速 diff（`fastTexter`）免除 5,000 条消息重复 `json.Marshal`；`reloadResourcesAsync` 在 Ogma 已运行时改为同步刷新消除技能切换竞态。
+- **英文界面双语修复**：修复 `Settings.tsx` 与 `Look.tsx` 缓存旧语言函数引用导致切换英文后设置侧栏/标题仍显示中文的问题，并补齐 P1–P5 所有硬编码中文（`General.tsx`、`FileContextMenu.tsx`、`Changes.tsx`、`FileView.tsx`、`SessionMenu.tsx`、`DeleteSession.tsx`、`Entries.tsx`、`view/commands.go`、`view/shortcuts.go`）的双语切换。
 - **Ogma `NO_COLOR=1` 清理**：`../ogma/tests/tui-markdown-parity.test.ts` 已在 `beforeAll`/`afterAll` 隔离 `NO_COLOR`，`NO_COLOR=1 pnpm exec vitest run tests/tui-markdown-parity.test.ts` 3/3 通过。
-- **P5 之后现场打磨**：补齐终端/文件/浏览器 `⌘W` 关闭与 `⌘Z` 撤销关闭（空闲终端挂起保活状态直至退出 App）、`⇧⌘B` 开关右侧边栏、`⇧⌘↩` 最大化/还原面板、变更页重构（顶部 `+N -M`、宽屏右侧变更文件树与大变更集默认折叠、右键动态列出本机已安装编辑器/终端、提交框按主输入框统一为液态玻璃胶囊与圆形提交键）、命令面板展示全部可用命令及「跟随系统」选项、上下文压缩忙碌态与真实摘要回显。
 
 **P7 全量离线验收命令（全部通过）**
-- `VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...`（15 个包全部通过，含 `ogma` 端到端 41.7s）
+- `VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...`（15 个包全部通过）
 - `go vet ./...`
 - `bun run typecheck && bun run test && bun run build:web`（前端 3 个测试文件 11 项全部通过）
+- `(cd ../ogma && pnpm exec vitest run tests/model-catalog-parity.test.ts tests/api-key-providers-parity.test.ts tests/tui-markdown-parity.test.ts tests/acp-v2.test.ts)`（4 文件 37 项通过）
 - `(cd ../acp-go && ACP_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...)`（6 个包全部通过）
 
 **明确未验证（需用户真机/发布阶段确认）**：真实窗口多进程抢锁、系统休眠常驻唤醒、真实菜单栏交互、真实外部 CLI（Codex / Grok Build / Pi / OpenCode）与在线 OAuth（含 GitHub Copilot）、正式更新签名私钥（缺失）、Apple 公证、GitHub 在线更新下载与其它 Mac 实机安装。

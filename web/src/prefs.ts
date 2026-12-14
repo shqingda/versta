@@ -6,6 +6,11 @@ const zoom: Record<string, string> = { small: "0.92", large: "1.1" };
 const systemMessages: Messages = { ...messages };
 let appliedLang = "";
 
+/** Returns en when the active UI locale is English, otherwise zh. */
+export function bi(zh: string, en: string): string {
+  return messages.language() === "Language" ? en : zh;
+}
+
 /**
  * useWindowPrefs applies the settings every window follows: Reduce Motion
  * swaps the motion tokens (data-motion), the text size zooms the page,

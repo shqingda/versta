@@ -26,9 +26,11 @@ func (c *Client) LoadOlder() ([]proto.Command, error) {
 	return c.loadOlder(tailSize)
 }
 
-// LoadToward batches distant jumps without enlarging ordinary scroll pages.
+// LoadToward batches distant jumps in a single roundtrip (up to 16,000 events)
+// without enlarging ordinary scroll pages.
 func (c *Client) LoadToward(seq int64) ([]proto.Command, error) {
-	return c.loadOlder(int(max(tailSize, min(2000, c.first-seq))))
+	need := c.first - seq + 64
+	return c.loadOlder(int(max(tailSize, min(16000, need))))
 }
 
 func (c *Client) loadOlder(limit int) ([]proto.Command, error) {
@@ -73,6 +75,8 @@ func (c *Client) loadOlder(limit int) ([]proto.Command, error) {
 		c.first = events[0].Seq
 		tmp := &Client{
 			nextKey: c.nextKey,
+			Entries: make([]*Entry, 0, len(events)/2),
+			Turns:   make([]Turn, 0, len(events)/4),
 			Changes: Changes{
 				Reverted:      map[int64]bool{},
 				RevertedFiles: map[string]bool{},

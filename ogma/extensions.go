@@ -95,14 +95,17 @@ func (s *Server) ogmaProviders(ctx context.Context) (ogmaProviders, error) {
 
 // listProviders lists what an account can be added from.
 func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
-	if len(s.providers) > 0 {
-		return s.providers, nil
+	s.mu.Lock()
+	cached := s.providers
+	s.mu.Unlock()
+	if len(cached) > 0 {
+		return cached, nil
 	}
 	got, err := s.ogmaProviders(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := []proto.Provider{}
+	out := make([]proto.Provider, 0, len(got.Providers))
 	for _, p := range got.Providers {
 		v := proto.Provider{ID: p.ID, Name: or(p.Name, p.ID)}
 		for _, m := range p.Methods {
@@ -111,6 +114,11 @@ func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
 		}
 		out = append(out, v)
 	}
+	s.mu.Lock()
+	if len(s.providers) == 0 && len(out) > 0 {
+		s.providers = out
+	}
+	s.mu.Unlock()
 	return out, nil
 }
 
@@ -530,27 +538,28 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 }
 
 // reloadResourcesAsync has Ogma read skills and plugins again, in
-// each folder that has a session open.
+// each folder that has a session open. When the agent is already running,
+// reload synchronously so the very next prompt sees the updated skills.
 func (s *Server) reloadResourcesAsync() {
+	s.agentMu.Lock()
+	ag := s.agent
+	s.agentMu.Unlock()
+	if ag == nil {
+		return
+	}
 	dirs := map[string]bool{"": true}
 	s.mu.Lock()
 	for _, ls := range s.byVersta {
 		dirs[ls.cwd] = true
 	}
 	s.mu.Unlock()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		ag, err := s.ensureAgent(ctx)
-		if err != nil {
-			return
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	for dir := range dirs {
+		params := map[string]any{}
+		if dir != "" {
+			params["cwd"] = dir
 		}
-		for dir := range dirs {
-			params := map[string]any{}
-			if dir != "" {
-				params["cwd"] = dir
-			}
-			_ = ag.CallExtension(ctx, "_ogma/resources/reload", params, nil)
-		}
-	}()
+		_ = ag.CallExtension(ctx, "_ogma/resources/reload", params, nil)
+	}
 }

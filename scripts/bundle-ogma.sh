@@ -33,6 +33,7 @@ echo "Compiling single-file Bun Ogma..."
   --outfile "$OUT/ogma")
 
 bun "$ROOT/scripts/provider-catalog.ts" "$(cd "$OGMA_DIR" && pwd)" > "$OUT/providers.json"
+cp "$OGMA_DIR/dist/models.json" "$OUT/models.json"
 cp "$OGMA_DIR/dist/secure-file-helper" "$OUT/secure-file-helper"
 cp "$OGMA_DIR/dist/process-snapshot-helper" "$OUT/process-snapshot-helper"
 cp "$(realpath "$RG_BIN")" "$OUT/bin/rg"

@@ -20,17 +20,17 @@ import { TerminalSettings } from "./TerminalSettings";
 type Pane = "engines" | "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
-  [{ id: "accounts", icon: UserRound, name: t.accountsAndModels }, {id:"engines",icon:Cable,name:t.engineSettings}],
+  [{ id: "accounts", icon: UserRound, name: () => t.accountsAndModels() }, { id: "engines", icon: Cable, name: () => t.engineSettings() }],
   [
-    { id: "general", icon: Settings2, name: t.general },
-    { id: "look", icon: PaletteIcon, name: t.appearance },
-    { id: "terminal", icon: SquareTerminal, name: t.terminal },
-    { id: "keys", icon: Keyboard, name: t.shortcutsPane },
+    { id: "general", icon: Settings2, name: () => t.general() },
+    { id: "look", icon: PaletteIcon, name: () => t.appearance() },
+    { id: "terminal", icon: SquareTerminal, name: () => t.terminal() },
+    { id: "keys", icon: Keyboard, name: () => t.shortcutsPane() },
   ],
   [
-    { id: "perms", icon: Shield, name: t.permissionsPane },
-    { id: "browser", icon: Globe, name: t.settingsBrowser },
-    { id: "ext", icon: Puzzle, name: t.extensions },
+    { id: "perms", icon: Shield, name: () => t.permissionsPane() },
+    { id: "browser", icon: Globe, name: () => t.settingsBrowser() },
+    { id: "ext", icon: Puzzle, name: () => t.extensions() },
   ],
 ];
 
