@@ -40,3 +40,21 @@ func TestIfAlone(t *testing.T) {
 		t.Error("nobody else is left")
 	}
 }
+
+func TestRuntimeLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "versta.db")
+	a, err := LockRuntime(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := LockRuntime(path); err == nil {
+		b.Close()
+		t.Fatal("two schedulers")
+	}
+	a.Close()
+	c, err := LockRuntime(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+}

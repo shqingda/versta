@@ -22,16 +22,17 @@ func asProtoError(err error) *proto.Error {
 
 // keepReceipt records that a command was received, before it is carried out;
 // the function returned records what became of it, before the answer is sent.
-// 查不到回执就等于没有执行，客户端据此告诉用户可以重做。所以写库失败时
-// 要在内存里留一份，不能当作没收到。
-func (s *Server) keepReceipt(ctx context.Context, cmd proto.Command) func(error) {
+// 先持久化再执行。结果写入失败时保留内存副本，重启后仍可看到已接收。
+func (s *Server) keepReceipt(ctx context.Context, cmd proto.Command) (func(error), error) {
 	if cmd.ID == "" || !cmd.Receipt {
-		return func(error) {}
+		return func(error) {}, nil
 	}
 	var ref proto.SessionRef
 	_ = json.Unmarshal(cmd.Params, &ref)
 	r := store.Receipt{ID: cmd.ID, SessionID: ref.SessionID, Method: cmd.Method, Status: "accepted"}
-	s.putReceipt(ctx, r)
+	if err := s.opts.Store.ClaimCommand(ctx, r, cmd.Params); err != nil {
+		return nil, err
+	}
 	return func(err error) {
 		if err != nil && ctx.Err() != nil {
 			return // 断线打断了它，做到哪一步不知道，停在 accepted
@@ -41,7 +42,7 @@ func (s *Server) keepReceipt(ctx context.Context, cmd proto.Command) func(error)
 			r.Status, r.Error = "failed", asProtoError(err).Message
 		}
 		s.putReceipt(ctx, r)
-	}
+	}, nil
 }
 
 func (s *Server) putReceipt(ctx context.Context, r store.Receipt) {
@@ -75,7 +76,10 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	case proto.MethodReceipt:
 		return host.Run(cmd, func(p proto.ReceiptRef) (any, error) { return s.receipt(ctx, p.ID) })
 	case proto.MethodInitialize:
-		return proto.Hello{Version: proto.Version, Instance: s.Instance()}, nil
+		unseen, err := s.opts.Store.UnseenReceipts(ctx)
+		return proto.Hello{Version: proto.Version, Instance: s.Instance(), ReceiptAck: true, Unseen: unseen}, err
+	case proto.MethodReceiptAck:
+		return host.Run(cmd, func(p proto.ReceiptRef) (any, error) { return nil, s.opts.Store.Acknowledge(ctx, p.ID) })
 	case proto.MethodSessionList:
 		return s.listSessions(ctx)
 	case proto.MethodSessionGet:

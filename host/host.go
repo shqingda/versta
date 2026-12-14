@@ -88,21 +88,18 @@ func (h *Host) SetDraft(ctx context.Context, d proto.DraftSet) error {
 	if _, err := h.Session(ctx, d.SessionID); err != nil {
 		return err
 	}
+	key, data := store.DraftKey(d.SessionID), []byte(d.Text)
 	if d.Images != nil {
-		key := store.DraftImagesKey(d.SessionID)
-		if len(*d.Images) == 0 {
-			return h.Store.DeleteSetting(ctx, key)
+		key, data = store.DraftImagesKey(d.SessionID), nil
+		if len(*d.Images) > 0 {
+			var err error
+			data, err = json.Marshal(*d.Images)
+			if err != nil {
+				return err
+			}
 		}
-		data, err := json.Marshal(*d.Images)
-		if err != nil {
-			return err
-		}
-		return h.Store.SetSetting(ctx, key, data)
 	}
-	if d.Text == "" {
-		return h.Store.DeleteSetting(ctx, store.DraftKey(d.SessionID))
-	}
-	return h.Store.SetSetting(ctx, store.DraftKey(d.SessionID), []byte(d.Text))
+	return h.Store.SaveDraft(ctx, key, data, d.Expected)
 }
 
 func (h *Host) DraftImages(ctx context.Context, id string) ([]proto.Image, error) {

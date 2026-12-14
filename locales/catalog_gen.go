@@ -5098,6 +5098,42 @@ func (msgs Messages) ReturnKey() string {
 	return Catalog.Format(msgs.locale, "returnKey", nil)
 }
 
+// ResumeQueue says "恢复队列"
+// in the language the app shows.
+func ResumeQueue() string {
+	return i18n.Say(func(l string) string { return In(l).ResumeQueue() })
+}
+
+// ResumeQueue says "恢复队列"
+// in the language of msgs.
+func (msgs Messages) ResumeQueue() string {
+	return Catalog.Format(msgs.locale, "resumeQueue", nil)
+}
+
+// MaxConcurrent says "同时运行的任务数"
+// in the language the app shows.
+func MaxConcurrent() string {
+	return i18n.Say(func(l string) string { return In(l).MaxConcurrent() })
+}
+
+// MaxConcurrent says "同时运行的任务数"
+// in the language of msgs.
+func (msgs Messages) MaxConcurrent() string {
+	return Catalog.Format(msgs.locale, "maxConcurrent", nil)
+}
+
+// UnlimitedTasks says "不限"
+// in the language the app shows.
+func UnlimitedTasks() string {
+	return i18n.Say(func(l string) string { return In(l).UnlimitedTasks() })
+}
+
+// UnlimitedTasks says "不限"
+// in the language of msgs.
+func (msgs Messages) UnlimitedTasks() string {
+	return Catalog.Format(msgs.locale, "unlimitedTasks", nil)
+}
+
 // QueueIt says "排队"
 // in the language the app shows.
 func QueueIt() string {

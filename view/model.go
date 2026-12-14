@@ -251,7 +251,8 @@ type ChangeSummary struct {
 
 // ComposerView is the state of the composer: what it holds and offers.
 type ComposerView struct {
-	Task *TaskView `json:"task,omitempty"`
+	ResumeQueue bool      `json:"resumeQueue,omitempty"`
+	Task        *TaskView `json:"task,omitempty"`
 	// Draft is what was being written to the current session when it was
 	// last left.
 	Draft string `json:"draft"`
@@ -289,10 +290,11 @@ type ComposerView struct {
 	CanWorktree bool     `json:"canWorktree,omitempty"`
 }
 
-// Attachment is an image waiting to be sent.
+// Attachment is an image or file waiting to be sent.
 type Attachment struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	Kind string `json:"kind,omitempty"` // "image" or "file"
 }
 
 // SideView is a question asked aside; Answer and Err are "" until it is
@@ -305,8 +307,10 @@ type SideView struct {
 
 // QueuedPrompt is a prompt waiting for the turn to end.
 type QueuedPrompt struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
+	Original string `json:"original"`
+	Editable bool   `json:"editable"`
+	ID       string `json:"id"`
+	Text     string `json:"text"`
 }
 
 // SlashCommand is a / command of the composer.
@@ -353,6 +357,8 @@ type Item struct {
 	Streaming bool `json:"streaming,omitempty"`
 	// Images counts the images of a user message.
 	Images int `json:"images,omitempty"`
+	// Files names the non-image file attachments of a user message.
+	Files []string `json:"files,omitempty"`
 	// Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒".
 	Detail string `json:"detail,omitempty"`
 	// Tone colors a notice.
@@ -363,6 +369,8 @@ type Item struct {
 	Tool *ToolCall `json:"tool,omitempty"`
 	// Summary is a turn summary's.
 	Summary *TurnSummary `json:"summary,omitempty"`
+	// Error classifies a failed notice for copyable details and safe recovery actions.
+	Error *proto.ErrorInfo `json:"error,omitempty"`
 }
 
 func (it Item) key() string        { return it.ID }

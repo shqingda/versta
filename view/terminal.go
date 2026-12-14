@@ -416,3 +416,75 @@ func tail(s string, n int) string {
 	}
 	return locales.LinesAbove(len(lines)-n) + "\n" + strings.Join(lines[len(lines)-n:], "\n")
 }
+
+func dirOverlaps(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	a, b = filepath.Clean(a), filepath.Clean(b)
+	sep := string(filepath.Separator)
+	a = strings.TrimSuffix(a, sep) + sep
+	b = strings.TrimSuffix(b, sep) + sep
+	return strings.HasPrefix(a, b) || strings.HasPrefix(b, a)
+}
+
+func matchesAnyDir(dir string, roots []string) bool {
+	for _, r := range roots {
+		if dirOverlaps(dir, r) {
+			return true
+		}
+	}
+	return false
+}
+
+// busyTerminalsIn counts live terminal tabs running a foreground command
+// whose layout root or live working directory overlaps any of roots.
+func (s *Store) busyTerminalsIn(roots []string) int {
+	t := &s.terms
+	count := 0
+	for dir, p := range t.layouts {
+		for _, tab := range p.Tabs {
+			v, ok := t.live.Load(tab.ID)
+			if !ok {
+				continue
+			}
+			sh := v.(*terminal.Shell)
+			if !sh.Busy() {
+				continue
+			}
+			tabDir := sh.Directory(context.Background())
+			if tabDir == "" {
+				tabDir = dir
+			}
+			if matchesAnyDir(dir, roots) || matchesAnyDir(tabDir, roots) {
+				count++
+			}
+		}
+	}
+	return count
+}
+
+// closeTerminalsIn shuts down every terminal belonging to any directory in roots.
+func (s *Store) closeTerminalsIn(roots []string) error {
+	t := &s.terms
+	changed := false
+	for dir, p := range t.layouts {
+		if !matchesAnyDir(dir, roots) {
+			continue
+		}
+		for _, tab := range p.Tabs {
+			if v, ok := t.live.LoadAndDelete(tab.ID); ok {
+				v.(*terminal.Shell).Close()
+			}
+		}
+		delete(t.layouts, dir)
+		t.mu.Lock()
+		delete(t.saved, dir)
+		t.mu.Unlock()
+		changed = true
+	}
+	if changed {
+		return t.save()
+	}
+	return nil
+}

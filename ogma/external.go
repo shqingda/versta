@@ -115,6 +115,9 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 		}
 		_ = s.host.Record(bg, x.ID, proto.EventTurnEnd, end)
 		s.mu.Lock()
+		if end.Stopped || err != nil {
+			ls.pauseQueueLocked()
+		}
 		ls.running = false
 		s.mu.Unlock()
 		s.drainNextQueued(ls, !end.Stopped && err == nil)

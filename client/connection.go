@@ -60,7 +60,16 @@ func (c *Client) mutation(method string, params any, done func(json.RawMessage) 
 
 // Receive applies one frame in wire order and returns the commands to send next.
 func (c *Client) Receive(f proto.Frame) []proto.Command {
+	var ack string
+	if f.Type == proto.FrameResponse && c.ackReceipts {
+		if p := c.pending[f.ID]; p != nil && p.mutation && (f.Error == nil || (f.Error.Code != "duplicate" && f.Error.Code != "id_conflict")) {
+			ack = f.ID
+		}
+	}
 	cmds := c.receive(f)
+	if ack != "" {
+		cmds = append(cmds, c.ack(ack))
+	}
 	c.tellOutcomes()
 	return cmds
 }
@@ -126,6 +135,10 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 	return nil
 }
 
+func (c *Client) ack(id string) proto.Command {
+	return c.read(proto.MethodReceiptAck, proto.ReceiptRef{ID: id}, nil)
+}
+
 func (c *Client) ready(f proto.Frame) []proto.Command {
 	if f.Version != proto.Version {
 		c.fail(locales.ProtocolMismatch(f.Version, proto.Version))
@@ -133,7 +146,15 @@ func (c *Client) ready(f proto.Frame) []proto.Command {
 	}
 	c.Phase, c.Err, c.Instance = Handshaking, "", f.Instance
 	c.Missing = slices.DeleteFunc(proto.AllCapabilities(), func(x proto.Capability) bool { return slices.Contains(f.Capabilities, x) })
-	return []proto.Command{c.read(proto.MethodInitialize, nil, func(json.RawMessage) []proto.Command {
+	return []proto.Command{c.read(proto.MethodInitialize, nil, func(raw json.RawMessage) []proto.Command {
+		var hello proto.Hello
+		_ = json.Unmarshal(raw, &hello)
+		c.ackReceipts = hello.ReceiptAck
+		for _, r := range hello.Unseen {
+			if !slices.ContainsFunc(c.Unknown, func(u Unknown) bool { return u.ID == r.ID }) {
+				c.Unknown = append(c.Unknown, Unknown{ID: r.ID, Method: r.Method})
+			}
+		}
 		cmds := []proto.Command{c.listAccounts(), c.listProviders(), c.read(proto.MethodSettings, nil, c.keepSettings()), c.listSessions(true, true)}
 		return append(cmds, c.checkUnknown()...)
 	})}
@@ -160,6 +181,9 @@ func (c *Client) checkUnknown() []proto.Command {
 				rc.Status = "accepted"
 			}
 			learn(rc.Status, rc.Error)
+			if c.ackReceipts && (rc.Status == "completed" || rc.Status == "failed") {
+				return []proto.Command{c.ack(u.ID)}
+			}
 			return nil
 		}
 		p.failed = func(*proto.Error) []proto.Command { learn("accepted", ""); return nil }

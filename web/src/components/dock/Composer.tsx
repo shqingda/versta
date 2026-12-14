@@ -1,4 +1,4 @@
-import { ArrowUp, Image, Plus, Square, X } from "lucide-react";
+import { ArrowUp, FileText, Image, Plus, Square, X } from "lucide-react";
 import { type KeyboardEvent, type SyntheticEvent, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useControl, useView } from "../../hooks";
@@ -125,7 +125,7 @@ export function Composer({ tall }: { tall: boolean }) {
         <div className="atts">
           {images.map((a) => (
             <span key={a.id} className="att m-in">
-              <Image />
+              {a.kind === "file" ? <FileText /> : <Image />}
               <span className="ell">{a.name}</span>
               <button title={t.detach(a.name)} aria-label={t.detach(a.name)} onClick={() => act(Versta.detach(a.id))}>
                 <X />
@@ -153,7 +153,7 @@ export function Composer({ tall }: { tall: boolean }) {
           mentions.reopen();
         }}
         onPaste={(e) => {
-          const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+          const files = [...e.clipboardData.files];
           if (!files.length) return;
           e.preventDefault();
           attachImages(files);

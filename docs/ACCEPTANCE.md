@@ -4,6 +4,19 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P1 · 可靠性与数据安全
+
+基于 Versta `5444ec7`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 P1 全部离线项：
+- **升级前备份与单实例锁**：`host/store/recovery.go`（`prepareUpgrade` 使用 `VACUUM INTO` 落盘再重命名）、`host/store/lock.go`（`LockRuntime` 独占运行锁）。
+- **请求去重与跨重启回执**：`ClaimCommand` 按请求 ID + 参数 SHA-256 摘要先落盘再执行，保留写库失败内存回执与未确认回执核对（`UnseenReceipts` / `Acknowledge`）。
+- **草稿冲突、队列改写与并发控制**：`SaveDraft` 事务内校验预期版本；队列支持按 ID 原位改写与整体恢复（`ogma/queue.go`、`Cards.tsx`）；统一嵌套目录互斥（`overlaps`）与总并发上限设置（`MaxConcurrent`）。
+- **普通文件附件持久化**：`proto.Image.IsImage()` 区分图片与普通文件，`view/attach.go` 支持普通文件持久化（总上限 10 MiB），`ogma/turn.go`、`external_acp.go`、`codex.go` 分别格式化非图片附件，`host/electron_backup.go` 支持导入带普通文件附件的 Electron v1 备份。
+- **项目数据移除与繁忙终端协调**：`view/sidebar.go`、`view/terminal.go`、`DeleteSession.tsx` 增加项目移除确认、繁忙终端检测与关闭协调，保留磁盘源码文件。
+- **旧数据救出与遗留采纳恢复**：`host/legacy.go`（Stratum 只读会话导入、Electron 旧笔记/草稿只读与分片导出）、`host/legacy_adoption.go`（遗留采纳冲突只读检查、解决、完成与 `HEAD`/`MERGE_HEAD` 校验安全中止）、`view/legacy.go`。
+- **错误分类与详情复制**：`proto/errors.go` 分类错误并给出安全恢复动作（未知写操作不建议自动重试），`Entries.tsx` 展示分类标签、恢复按钮与详情复制。
+
+**已跑检查**：`VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...` 全部包通过（含 `ogma` 端到端 40.3s）；`go vet ./...`、`bun run typecheck`、`bun run test`（11 项）、`bun run build:web` 通过；无头 Chrome 实际核对浅色和深色主界面及设置页截图。**未验证**：真实窗口、真实多进程抢锁、真实用户旧库与外部服务商。下一步进入 P2。
+
 ### 新一轮 P0 · 离线性能
 
 [本轮计划](plans/VERSTA-P0-P7.md)从 Versta 05a0e6b、Ogma e50d12d、acp-go 914828f 开始。迁移表已给 79 个缺口标明阶段或取舍。Versta 的 go vet、带 VERSTA_E2E_OGMA 的全部 Go 竞态测试、前端类型检查、测试和构建通过。兄弟仓未改。

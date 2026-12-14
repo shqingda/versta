@@ -12,6 +12,7 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
+	MaxConcurrent  int                 `json:"maxConcurrent"`
 	Engines        []EngineRow         `json:"engines,omitempty"`
 	DefaultEngine  string              `json:"defaultEngine"`
 	EngineOptions  []Option            `json:"engineOptions"`
@@ -165,6 +166,7 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
+	MaxConcurrent      *int                 `json:"maxConcurrent,omitempty"`
 	DefaultEngine      *string              `json:"defaultEngine,omitempty"`
 	Terminal           *proto.TerminalStyle `json:"terminal,omitempty"`
 	Account            *string              `json:"account,omitempty"`
@@ -234,7 +236,7 @@ func (s *Store) settingsView() *SettingsView {
 	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalThemes: terminalThemes(), Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
-		Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
+		MaxConcurrent: set.MaxConcurrent, Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
 		NotifyWhen: set.NotifyWhen, NotifyWait: !slices.Contains(set.Quiet, "wait"), NotifyDone: !slices.Contains(set.Quiet, "done"),
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
 		PreventSleep: set.PreventSleep,
@@ -468,6 +470,9 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	flag(&set.Fallback, p.Fallback)
 	flag(&set.EnterSteers, p.EnterSteers)
+	if p.MaxConcurrent != nil {
+		set.MaxConcurrent = *p.MaxConcurrent
+	}
 	if p.Suggestions != nil {
 		set.NoSuggestions = !*p.Suggestions
 	}

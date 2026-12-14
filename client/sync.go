@@ -76,6 +76,10 @@ func (c *Client) bind(id string) proto.Command {
 		c.upsertSession(s.Session)
 		c.Queued = s.Queued
 		c.Draft, c.DraftImages = s.Draft, s.DraftImages
+		if c.draftVersions == nil {
+			c.draftVersions = make(map[string]string)
+		}
+		c.draftVersions[id] = proto.DraftRevision([]byte(s.Draft))
 		if c.redraft != "" {
 			c.Draft, c.redraft = c.redraft, ""
 			c.Redrafts++

@@ -99,7 +99,11 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 		blocks = append(blocks, acp.TextBlock(text))
 	}
 	for _, im := range images {
-		blocks = append(blocks, acp.ImageBlock(base64.StdEncoding.EncodeToString(im.Data), acp.MediaType(im.MediaType)))
+		if im.IsImage() {
+			blocks = append(blocks, acp.ImageBlock(base64.StdEncoding.EncodeToString(im.Data), acp.MediaType(im.MediaType)))
+		} else {
+			blocks = append(blocks, acp.TextBlock(formatFileAttachment(im)))
+		}
 	}
 	c.mu.Lock()
 	c.id = id

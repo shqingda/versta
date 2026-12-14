@@ -311,7 +311,18 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 	it := Item{ID: "e" + strconv.Itoa(e.Key), Parent: parent}
 	switch e.Role {
 	case client.User:
-		it.Kind, it.Text, it.Images = ItemUserMessage, e.Text, len(e.Images)
+		it.Kind, it.Text = ItemUserMessage, e.Text
+		for _, a := range e.Images {
+			if a.IsImage() {
+				it.Images++
+			} else {
+				name := a.Name
+				if name == "" {
+					name = "file"
+				}
+				it.Files = append(it.Files, name)
+			}
+		}
 		if e.Turn >= 0 && e.Turn < len(t.c.Turns) {
 			turn := t.c.Turns[e.Turn]
 			it.TurnSeq = turn.Seq
@@ -331,6 +342,8 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 		switch e.Note {
 		case "fail":
 			it.Tone = ToneBad
+			info := proto.ClassifyError("", e.Text)
+			it.Error = &info
 		case "stop", "limit", "fallback", "retry":
 			it.Tone = ToneWarn
 		}

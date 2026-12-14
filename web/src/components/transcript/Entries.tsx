@@ -63,7 +63,7 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
     case "tool_call":
       return item.tool ? <ToolEntry tool={item.tool} /> : null;
     case "notice":
-      return <div className={`notice m-in ${item.tone ?? ""}`}>{item.text}</div>;
+      return <NoticeEntry item={item} />;
     case "turn_summary":
       return item.summary ? (
         <div className="chgline m-in">
@@ -95,6 +95,63 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
   return null;
 });
 
+const ERROR_LABELS: Record<string, string> = {
+  auth: "认证失败",
+  quota: "额度/限流",
+  disconnected: "连接中断",
+  uncertain: "结果待核对",
+  conflict: "状态冲突",
+  provider: "接入异常",
+  permission: "权限受限",
+  unknown: "操作失败",
+};
+
+function NoticeEntry({ item }: { item: Item }) {
+  const [copied, setCopied] = useState(false);
+  const busy = useView((s) => !!s.composer?.busy);
+  const err = item.tone === "bad" ? item.error : undefined;
+  if (!err) {
+    return <div className={`notice m-in ${item.tone ?? ""}`}>{item.text}</div>;
+  }
+  const label = ERROR_LABELS[err.category] ?? ERROR_LABELS.unknown;
+  const copyDetails = () => {
+    const payload = `[${err.category}] ${item.text ?? ""}${err.detail && err.detail !== item.text ? "\n" + err.detail : ""}`;
+    navigator.clipboard
+      .writeText(payload)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <div className={`notice m-in ${item.tone ?? ""}`}>
+      <div className="notice-row">
+        <div className="notice-body">
+          <span className="notice-tag">{label}</span>
+          <span>{item.text}</span>
+        </div>
+        <div className="notice-acts">
+          {err.action === "reconnect" && (
+            <Button small onClick={() => act(Versta.reconnect())}>重新连接</Button>
+          )}
+          {err.action === "settings" && (
+            <Button small onClick={() => act(Versta.openSettings())}>{t.openSettings()}</Button>
+          )}
+          {err.action === "retry" && !busy && (
+            <Button small onClick={() => act(Versta.retryTurn(item.turnSeq ?? 0))}>
+              <RotateCcw size={12} /> {t.retry()}
+            </Button>
+          )}
+          <IconButton type="button" title={t.copy()} aria-label={t.copy()} onClick={copyDetails}>
+            {copied ? <Check /> : <Copy />}
+          </IconButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** 用户的提问，悬停时显示时间、复制和回退。 */
 function UserMessage({ item }: { item: Item }) {
   const [copied, setCopied] = useState(false);
@@ -113,6 +170,7 @@ function UserMessage({ item }: { item: Item }) {
       <div className="ubub">
         {item.text}
         {(item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
+        {item.files?.map((f, i) => <span key={i} className="img">📎 {f}</span>)}
       </div>
       <div className="uacts">
         {item.detail && <span className="t">{item.detail}</span>}

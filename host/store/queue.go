@@ -23,6 +23,24 @@ func (s *Store) Enqueue(ctx context.Context, session string, p PendingPrompt) er
 	return err
 }
 
+// UpdatePrompt keeps the original rowid (FIFO), attachments and command ID.
+func (s *Store) UpdatePrompt(ctx context.Context, session string, p PendingPrompt) error {
+	data, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	result, err := s.db.ExecContext(ctx, "UPDATE queued_prompts SET payload=? WHERE session_id=? AND id=?", data, session, p.ID)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func (s *Store) Dequeue(ctx context.Context, session, id string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM queued_prompts WHERE session_id=? AND id=?", session, id)
 	return err

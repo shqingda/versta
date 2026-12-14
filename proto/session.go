@@ -1,6 +1,8 @@
 package proto
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"time"
 )
 
@@ -128,8 +130,14 @@ type RewindResult struct {
 	Conflicts []string `json:"conflicts,omitempty"`
 }
 
+func DraftRevision(data []byte) string {
+	return fmt.Sprintf("%x", sha256.Sum256(data))
+}
+
 // DraftSet is a session's draft; empty forgets it.
 type DraftSet struct {
+	// Expected is the content revision of the text or attachments being edited.
+	Expected string `json:"expected,omitempty"`
 	// A non-nil Images replaces only attachments, leaving the text alone.
 	Images    *[]Image `json:"images,omitempty"`
 	SessionID string   `json:"sessionId"`

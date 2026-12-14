@@ -134,16 +134,23 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, nil, err
 	}
+	dbPath := filepath.Join(dir, "versta.db")
+	owner, err := store.LockRuntime(dbPath)
+	if err != nil {
+		return nil, nil, err
+	}
 	home := filepath.Join(dir, "ogma")
 	var extraArgs []string
 	if demo != "" {
 		if err := offline.Configure(home, os.Getenv("VERSTA_DEMO_FIXTURE")); err != nil {
+			owner.Close()
 			return nil, nil, err
 		}
 		extraArgs = []string{"--provider", "fixture", "--model", "m"}
 	}
-	st, err := store.Open(filepath.Join(dir, "versta.db"))
+	st, err := store.Open(dbPath)
 	if err != nil {
+		owner.Close()
 		return nil, nil, err
 	}
 	cmd, extraBin := ogmaCommand()
@@ -177,6 +184,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	return srv, func() {
 		_ = srv.Close()
 		_ = st.Close()
+		_ = owner.Close()
 	}, nil
 }
 

@@ -1,11 +1,11 @@
 import { composing } from "../keys";
 import { Field, IconButton, Menu, MenuItem, Popover, ToolButton, ToolGroup, UndoNote, transition, usePresence, vtName } from "@versta/ui";
-import { DeleteSession } from "./DeleteSession";
+import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
-import { Versta, type SessionRow } from "../mygo";
+import { Versta, type ProjectRemovalInfo, type SessionRow } from "../mygo";
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
@@ -50,6 +50,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
+  const [removingProject, setRemovingProject] = useState<ProjectRemovalInfo | null>(null);
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
   const projects = useView(s => s.projects);
@@ -171,10 +172,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <MenuItem danger onClick={() => setDeleting(row)}>{t.deleteSession()}</MenuItem>
       </> : <>
         <MenuItem onClick={() => act(Versta.newSession(menu.cwd))}>{t.newSession()}</MenuItem>
-        <MenuItem onClick={() => act(Versta.removeProject(menu.cwd))}>{t.removeProject()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.projectRemovalInfo(menu.cwd).then((info) => { if (info) setRemovingProject(info); }))}>{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
     <DeleteSession session={deleting} onClose={() => setDeleting(null)} />
+    <RemoveProject info={removingProject} onClose={() => setRemovingProject(null)} />
     {app?.undoArchive && <UndoNote label={app.undoLabel ?? ""} action={t.undo()} onClick={() => act(Versta.archive(app.undoArchive!, false))} />}
     </>
   );

@@ -23,6 +23,9 @@ func (h *Host) Settings(ctx context.Context) (proto.Settings, error) {
 
 // SetSettings changes what new sessions start with.
 func (h *Host) SetSettings(ctx context.Context, s proto.Settings) (proto.Settings, error) {
+	if s.MaxConcurrent < 0 {
+		return s, proto.Errorf("bad_request", "negative concurrency limit")
+	}
 	if s.Mode != "" && !ValidMode(s.Mode) {
 		return proto.Settings{}, proto.Errorf("bad_request", "unknown permission mode %q", s.Mode)
 	}

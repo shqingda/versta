@@ -246,14 +246,35 @@ func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
 	if c.Phase != Syncing && c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	return []proto.Command{c.read(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text}, nil)}, nil
+	if c.draftVersions == nil {
+		c.draftVersions = make(map[string]string)
+	}
+	expected := c.draftVersions[sessionID]
+	if expected == "" {
+		expected = proto.DraftRevision(nil)
+	}
+	next := proto.DraftRevision([]byte(text))
+	// Draft writes are processed in wire order, including the last write on detach.
+	c.draftVersions[sessionID] = next
+	p := &pending{failed: func(e *proto.Error) []proto.Command {
+		if c.draftVersions[sessionID] == next {
+			c.draftVersions[sessionID] = expected
+		}
+		c.notice("fail", "%s", e.Message)
+		return nil
+	}}
+	return []proto.Command{c.send(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text, Expected: expected}, p)}, nil
 }
 
 func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {
 	if images == nil {
 		images = []proto.Image{}
 	}
-	cmds, err := c.mutation(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID(c.Current), Images: &images}, nil)
+	var previous []byte
+	if len(c.DraftImages) > 0 {
+		previous, _ = json.Marshal(c.DraftImages)
+	}
+	cmds, err := c.mutation(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID(c.Current), Images: &images, Expected: proto.DraftRevision(previous)}, nil)
 	if err == nil {
 		c.DraftImages = images
 	}
@@ -264,6 +285,12 @@ func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {
 // turn.
 func (c *Client) Unqueue(id string) ([]proto.Command, error) { return c.editQueue(id, "remove") }
 func (c *Client) SendNow(id string) ([]proto.Command, error) { return c.editQueue(id, "steer") }
+
+func (c *Client) ChangeQueued(id, text string) ([]proto.Command, error) {
+	return c.mutation(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sessionID(c.Current), ID: id, Text: text, Action: "edit"}, nil)
+}
+
+func (c *Client) ResumeQueue() ([]proto.Command, error) { return c.editQueue("", "resume") }
 
 func (c *Client) editQueue(id, action string) ([]proto.Command, error) {
 	return c.mutation(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sessionID(c.Current), ID: id, Action: action}, nil)

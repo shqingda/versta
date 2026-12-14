@@ -36,12 +36,22 @@ type Thinking struct {
 	Provider  string `json:"provider,omitempty"`
 }
 
-// Image is an inline image.
+// Image is an inline attachment (image or file) persisted with a draft or message.
 type Image struct {
 	ID        string `json:"id,omitempty"`
 	Name      string `json:"name,omitempty"`
-	MediaType string `json:"mediaType"` // image/png, image/jpeg…
+	MediaType string `json:"mediaType"` // image/png, text/plain, application/pdf…
 	Data      []byte `json:"data"`
+}
+
+// IsImage reports whether the attachment is a model-supported raster image.
+func (a Image) IsImage() bool {
+	switch a.MediaType {
+	case "image/png", "image/jpeg", "image/gif", "image/webp":
+		return true
+	default:
+		return false
+	}
 }
 
 // ToolCall is the model asking to run a tool.

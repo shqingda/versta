@@ -301,6 +301,9 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 		return
 	}
 	wasRunning := ls.running || ls.seenRun
+	if wasRunning && (st.Error != nil || st.StopReason != nil && *st.StopReason == acp.StopReasonCancelled) {
+		ls.pauseQueueLocked()
+	}
 	ls.running = false
 	ls.seenRun = false
 	parts := flushAssistantParts(ls)

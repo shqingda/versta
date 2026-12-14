@@ -1692,6 +1692,18 @@ export interface Messages {
    */
   returnKey(): string;
   /**
+   * `恢复队列`
+   */
+  resumeQueue(): string;
+  /**
+   * `同时运行的任务数`
+   */
+  maxConcurrent(): string;
+  /**
+   * `不限`
+   */
+  unlimitedTasks(): string;
+  /**
    * `排队`
    */
   queueIt(): string;
@@ -4723,6 +4735,9 @@ const catalog = createCatalog<Messages>({
     "settingsAbout": [],
     "settingsAboutWords": [],
     "returnKey": [],
+    "resumeQueue": [],
+    "maxConcurrent": [],
+    "unlimitedTasks": [],
     "queueIt": [],
     "sendRightAway": [],
     "cmdReturnSteers": [],
@@ -5798,6 +5813,9 @@ const catalog = createCatalog<Messages>({
       "settingsAbout": "关于",
       "settingsAboutWords": "关于 版本 构建 提交",
       "returnKey": "按回车",
+      "resumeQueue": "恢复队列",
+      "maxConcurrent": "同时运行的任务数",
+      "unlimitedTasks": "不限",
       "queueIt": "排队",
       "sendRightAway": "立即发送",
       "cmdReturnSteers": "⌘回车 立即发送。",
@@ -6872,6 +6890,9 @@ const catalog = createCatalog<Messages>({
       "settingsAbout": "About",
       "settingsAboutWords": "about version build commit",
       "returnKey": "Return key",
+      "resumeQueue": "Resume queue",
+      "maxConcurrent": "Concurrent tasks",
+      "unlimitedTasks": "Unlimited",
       "queueIt": "Queue",
       "sendRightAway": "Send right away",
       "cmdReturnSteers": "⌘Return sends right away.",

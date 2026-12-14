@@ -129,8 +129,10 @@ const (
 
 // Hello answers initialize.
 type Hello struct {
-	Version  int    `json:"version"`
-	Instance string `json:"instance"`
+	ReceiptAck bool      `json:"receiptAck,omitempty"`
+	Unseen     []Receipt `json:"unseen,omitempty"`
+	Version    int       `json:"version"`
+	Instance   string    `json:"instance"`
 }
 
 // EventsQuery reads a session's log after a revision.
@@ -175,6 +177,8 @@ const (
 )
 
 // ReceiptRef names a command.
+const MethodReceiptAck = "receipt.ack"
+
 type ReceiptRef struct {
 	ID string `json:"id"`
 }

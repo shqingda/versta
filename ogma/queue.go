@@ -2,7 +2,9 @@ package ogma
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/versta/host/store"
@@ -34,13 +36,38 @@ func (s *Server) pausedQueue(ctx context.Context, id string) ([]queuedPrompt, er
 	return q, nil
 }
 
-// An agent may write at any point in a turn. Independent worktrees
-// have different directories and need not wait for each other.
+// Directory names are canonicalized by queueDir before taking the lock.
+func overlaps(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	sep := string(filepath.Separator)
+	a, b = strings.TrimSuffix(a, sep)+sep, strings.TrimSuffix(b, sep)+sep
+	return strings.HasPrefix(a, b) || strings.HasPrefix(b, a)
+}
+
 func (s *Server) blockerLocked(ls *liveSession) string {
+	return s.blockerForLocked(ls, true)
+}
+
+func (s *Server) blockerForLocked(ls *liveSession, applyLimit bool) string {
+	count, first := 0, ""
 	for _, other := range s.byVersta {
-		if other != ls && other.running && (other.cwd == ls.cwd || other.handoffDir != "" && other.handoffDir == ls.cwd) {
+		if other == ls || !other.running {
+			continue
+		}
+		if overlaps(ls.cwd, other.cwd) || overlaps(ls.cwd, other.handoffDir) {
 			return other.verstaID
 		}
+		if !other.held {
+			count++
+			if first == "" || other.verstaID < first {
+				first = other.verstaID
+			}
+		}
+	}
+	if applyLimit && s.maxConcurrent > 0 && count >= s.maxConcurrent {
+		return first
 	}
 	return ""
 }
@@ -57,6 +84,7 @@ func (s *Server) queueSnapshotLocked(ls *liveSession) []proto.Queued {
 			waiting = ""
 		}
 		out = append(out, proto.Queued{
+			Paused:     q.paused,
 			WaitingFor: waiting,
 			ID:         q.ID,
 			Text:       q.Text,
@@ -103,8 +131,8 @@ func (s *Server) popQueuedBySteeringIDLocked(ls *liveSession, steeringID string)
 }
 
 func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
-	if p.Action == "remove" {
-		// Serialize with resume, without starting an agent just to delete a row.
+	if p.Action == "remove" || p.Action == "edit" {
+		// Serialize with resume without starting an agent to edit the queue.
 		lock := s.openLock(p.SessionID)
 		lock.Lock()
 		defer lock.Unlock()
@@ -118,19 +146,38 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 			}
 			ls = &liveSession{verstaID: p.SessionID, queue: q}
 		}
+		i := slices.IndexFunc(ls.queue, func(q queuedPrompt) bool { return q.ID == p.ID })
+		if i < 0 || ls.queue[i].steer {
+			s.mu.Unlock()
+			return proto.Errorf("not_found", "prompt no longer waiting")
+		}
+		if p.Action == "edit" {
+			item := ls.queue[i].PendingPrompt
+			if strings.TrimSpace(p.Text) == "" && len(item.Images) == 0 {
+				s.mu.Unlock()
+				return proto.Errorf("bad_request", "empty prompt")
+			}
+			item.Text = p.Text
+			if err := s.opts.Store.UpdatePrompt(ctx, p.SessionID, item); err != nil {
+				s.mu.Unlock()
+				return err
+			}
+			ls.queue[i].PendingPrompt = item
+			snap := s.queueSnapshotLocked(ls)
+			s.mu.Unlock()
+			s.emitQueue(p.SessionID, snap)
+			return nil
+		}
 		if err := s.opts.Store.Dequeue(ctx, p.SessionID, p.ID); err != nil {
 			s.mu.Unlock()
 			return err
 		}
-		removed, snap := s.popQueuedByIDLocked(ls, p.ID)
+		_, snap := s.popQueuedByIDLocked(ls, p.ID)
 		s.mu.Unlock()
-		if removed == nil {
-			return proto.Errorf("not_found", "no queued prompt %s", p.ID)
-		}
 		s.emitQueue(p.SessionID, snap)
 		return nil
 	}
-	if p.Action != "steer" {
+	if p.Action != "steer" && p.Action != "resume" {
 		return proto.Errorf("bad_request", "unknown queue action %q", p.Action)
 	}
 	x, err := s.host.Session(ctx, p.SessionID)
@@ -142,6 +189,20 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 		return err
 	}
 	s.mu.Lock()
+	if p.Action == "resume" {
+		for i := range ls.queue {
+			if ls.queue[i].paused {
+				s.queueOrder++
+				ls.queue[i].order = s.queueOrder
+				ls.queue[i].paused = false
+			}
+		}
+		snap := s.queueSnapshotLocked(ls)
+		s.mu.Unlock()
+		s.emitQueue(p.SessionID, snap)
+		s.drainAvailable()
+		return nil
+	}
 	i := slices.IndexFunc(ls.queue, func(q queuedPrompt) bool { return q.ID == p.ID })
 	if i < 0 {
 		s.mu.Unlock()
@@ -184,40 +245,47 @@ func (s *Server) drainNextQueued(ls *liveSession, endedCleanly bool) {
 		s.mu.Unlock()
 		return
 	}
+	var snap []proto.Queued
 	if !endedCleanly && len(ls.queue) > 0 {
 		ls.pauseQueueLocked()
-		snap := s.queueSnapshotLocked(ls)
-		s.mu.Unlock()
+		snap = s.queueSnapshotLocked(ls)
+	}
+	s.mu.Unlock()
+	if snap != nil {
 		s.emitQueue(ls.verstaID, snap)
+	}
+	s.drainAvailable()
+}
+
+// A released slot may unblock several unrelated directories. Always pick
+// the oldest eligible prompt and recheck reservations after each start.
+func (s *Server) drainAvailable() {
+	for {
 		s.mu.Lock()
-	}
-	if ls.running || s.blockerLocked(ls) != "" {
-		s.mu.Unlock()
-		return
-	}
-	var owner *liveSession
-	idx := -1
-	for _, other := range s.byVersta {
-		if other.cwd != ls.cwd {
-			continue
-		}
-		for i, q := range other.queue {
-			if q.steer || q.paused {
+		var owner *liveSession
+		idx := -1
+		for _, other := range s.byVersta {
+			if other.running || len(other.queue) == 0 || s.blockerLocked(other) != "" {
 				continue
 			}
-			if owner == nil || q.order < owner.queue[idx].order {
-				owner, idx = other, i
+			for i, q := range other.queue {
+				if q.steer || q.paused {
+					continue
+				}
+				if owner == nil || q.order < owner.queue[idx].order {
+					owner, idx = other, i
+				}
+				break
 			}
-			break
 		}
+		if owner == nil {
+			s.mu.Unlock()
+			return
+		}
+		next := owner.queue[idx]
+		owner.queue = slices.Delete(owner.queue, idx, idx+1)
+		s.startQueuedLocked(owner, next, s.queueSnapshotLocked(owner))
 	}
-	if owner == nil {
-		s.mu.Unlock()
-		return
-	}
-	next := owner.queue[idx]
-	owner.queue = slices.Delete(owner.queue, idx, idx+1)
-	s.startQueuedLocked(owner, next, s.queueSnapshotLocked(owner))
 }
 
 // startQueuedLocked takes ownership of the lock. The row stays on disk
@@ -227,7 +295,7 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 	verstaID := ls.verstaID
 	waiting := map[string][]proto.Queued{}
 	for id, other := range s.byVersta {
-		if other != ls && other.cwd == ls.cwd && len(other.queue) > 0 {
+		if other != ls && len(other.queue) > 0 {
 			waiting[id] = s.queueSnapshotLocked(other)
 		}
 	}
@@ -267,28 +335,17 @@ func (s *Server) hold(ls *liveSession) (release func(), err error) {
 func (s *Server) holdMove(ls *liveSession, target string) (release func(), err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if ls.running || s.blockerLocked(ls) != "" {
+	if ls.running || s.blockerForLocked(ls, false) != "" {
 		return nil, errTurnRunning
 	}
-	if target != "" && s.blockerLocked(&liveSession{cwd: target}) != "" {
+	if target != "" && s.blockerForLocked(&liveSession{cwd: target}, false) != "" {
 		return nil, errTurnRunning
 	}
-	source := ls.cwd
 	ls.running, ls.held, ls.handoffDir = true, true, target
 	return func() {
 		s.mu.Lock()
 		ls.running, ls.held, ls.handoffDir = false, false, ""
-		var waiting *liveSession
-		for _, other := range s.byVersta {
-			if other.cwd != ls.cwd && (other.cwd == source || target != "" && other.cwd == target) && len(other.queue) > 0 {
-				waiting = other
-				break
-			}
-		}
 		s.mu.Unlock()
-		s.drainNextQueued(ls, true)
-		if waiting != nil {
-			s.drainNextQueued(waiting, true)
-		}
+		s.drainAvailable()
 	}, nil
 }

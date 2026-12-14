@@ -6,6 +6,24 @@ import (
 	"syscall"
 )
 
+// LockRuntime is held by the desktop (or its background process) for the
+// whole lifetime of the scheduler, including schema updates and shutdown.
+// Never unlink a live lock file: another open would see a different inode.
+func LockRuntime(path string) (*os.File, error) {
+	f, err := os.OpenFile(path+".runtime.lock", os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err = flock(f, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, errors.New("Versta 已在使用该数据目录")
+		}
+		return nil, err
+	}
+	return f, nil
+}
+
 // IfAlone runs f unless another process has this database open. It is
 // called once, when a process starts using the database.
 //

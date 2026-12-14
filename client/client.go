@@ -153,11 +153,13 @@ type connection struct {
 	Missing []proto.Capability
 	Unknown []Unknown
 
-	launch  string
-	nextCmd int
-	pending map[string]*pending
-	want    string // session to show on (re)connect
-	decoded any
+	draftVersions map[string]string
+	ackReceipts   bool
+	launch        string
+	nextCmd       int
+	pending       map[string]*pending
+	want          string // session to show on (re)connect
+	decoded       any
 }
 
 // sessionState 属于当前打开的会话，换会话或重读记录时整组清空。

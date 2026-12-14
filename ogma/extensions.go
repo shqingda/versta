@@ -319,6 +319,13 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 	if err != nil {
 		return proto.Settings{}, err
 	}
+	s.mu.Lock()
+	changed := s.maxConcurrent != saved.MaxConcurrent
+	s.maxConcurrent = saved.MaxConcurrent
+	s.mu.Unlock()
+	if changed {
+		s.drainAvailable()
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return saved, nil

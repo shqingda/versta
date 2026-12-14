@@ -50,12 +50,12 @@ func (h *Host) backup(ctx context.Context, p proto.BackupFile) error {
 }
 
 func (h *Host) restore(ctx context.Context, p proto.BackupFile) (proto.Session, error) {
-	var b store.Backup
 	data, err := os.ReadFile(p.Path)
 	if err != nil {
 		return proto.Session{}, err
 	}
-	if err = json.Unmarshal(data, &b); err != nil {
+	b, err := decodeBackup(data)
+	if err != nil {
 		return proto.Session{}, err
 	}
 	id := NewID()

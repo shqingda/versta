@@ -482,6 +482,9 @@
   "textSize": "large",
   "reduceMotion": true,
   "reduceTransparency": false,
+  "language": "",
+  "languages": [{"id":"","name":"跟随系统"},{"id":"zh-Hans","name":"简体中文"},{"id":"en","name":"English"}],
+  "maxConcurrent": 2,
   "returnKey": "newline",
   "returnKeys": [
    {

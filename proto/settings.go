@@ -26,6 +26,7 @@ type TerminalStyle struct {
 // Settings are what a new session starts with; empty fields take the
 // kernel's defaults.
 type Settings struct {
+	MaxConcurrent int             `json:"maxConcurrent,omitempty"` // zero means unlimited
 	DefaultEngine string          `json:"defaultEngine,omitempty"`
 	External      []ExternalAgent `json:"external,omitempty"`
 	Terminal      TerminalStyle   `json:"terminal,omitzero"`

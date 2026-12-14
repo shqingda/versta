@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown, ListChecks, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ListChecks, Pencil, Play, X } from "lucide-react";
 import { useState } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
@@ -72,19 +72,41 @@ export function TaskCard({ task }: { task: TaskView }) {
 
 /** 排队等待发送的提问。 */
 export function Queue() {
-  const queued = useView((s) => s.composer?.queued);
+  const composer = useView((s) => s.composer);
+  const queued = composer?.queued;
+  const [editing, setEditing] = useState("");
   if (!queued?.length) return null;
   return (
     <div className="queue">
+      {composer?.resumeQueue && (
+        <Button onClick={() => act(Versta.resumeQueue(composer.draftFor ?? ""))}>
+          <Play size={13} /> {t.resumeQueue()}
+        </Button>
+      )}
       {queued.map((q) => (
         <div key={q.id} className="qi m-in">
-          <span className="grow ell">{q.text}</span>
-          <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
-            <ArrowUp />
-          </IconButton>
-          <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
-            <X />
-          </IconButton>
+          {editing === q.id && q.editable ? (
+            <form className="queue-edit grow" onSubmit={(e) => {
+              e.preventDefault();
+              act(Versta.changeQueued(q.id, String(new FormData(e.currentTarget).get("message"))).then(() => setEditing("")));
+            }}>
+              <textarea autoFocus className="grow" rows={2} aria-label={t.edit()} name="message" defaultValue={q.original}
+                onKeyDown={(e) => { if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.stopPropagation(); setEditing(""); } }} />
+              <IconButton title={t.save()} type="submit"><Check /></IconButton>
+              <IconButton title={t.cancel()} type="button" onClick={() => setEditing("")}><X /></IconButton>
+            </form>
+          ) : (
+            <>
+              <span className="grow ell">{q.text}</span>
+              {q.editable && <IconButton title={t.edit()} onClick={() => setEditing(q.id)}><Pencil /></IconButton>}
+              <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
+                <ArrowUp />
+              </IconButton>
+              <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
+                <X />
+              </IconButton>
+            </>
+          )}
         </div>
       ))}
     </div>

@@ -17,6 +17,11 @@ export function General({ s }: { s: SettingsView }) {
         <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
           <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
         </Row>
+        <Row title={t.maxConcurrent()}>
+          <Select value={String(s.maxConcurrent ?? 0)} label={t.maxConcurrent()}
+            options={[0, 1, 2, 3, 4, 6, 8, 12, 16].map(n => ({ id: String(n), name: n ? String(n) : t.unlimitedTasks() }))}
+            onChange={(n) => save({ maxConcurrent: Number(n) })} />
+        </Row>
         {can("steer") && (
           <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
             <Segmented

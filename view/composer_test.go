@@ -118,28 +118,28 @@ func TestAttachments(t *testing.T) {
 	defer close(s.jobs)
 	v := &Versta{s: s}
 	mention, err := v.AttachFiles(t.Context())
-	if err != nil || !reflect.DeepEqual(mention, []string{filepath.Join("src", "a.go"), "/elsewhere/b.txt"}) {
+	if err != nil || !reflect.DeepEqual(mention, []string{"/elsewhere/b.txt"}) {
 		t.Fatalf("%q, %v", mention, err)
 	}
-	if err := v.AttachImage("notes.txt", "aGVsbG8="); err == nil {
-		t.Error("text passed for an image")
+	if err := v.AttachImage("notes.txt", "aGVsbG8="); err != nil {
+		t.Fatalf("ordinary file should be persisted as attachment: %v", err)
 	}
-	if _, err := addImage(nil, "big.png", append(png, make([]byte, maxAttached)...)); err == nil {
+	if _, err := addAttachment(nil, "big.png", append(png, make([]byte, maxAttached)...)); err == nil {
 		t.Error("more than a line holds was attached")
 	}
-	if got := s.composer().Attachments; len(got) != 1 || got[0].Name != "shot.png" {
+	if got := s.composer().Attachments; len(got) != 3 || got[0].Name != "shot.png" || got[0].Kind != "image" || got[1].Name != "a.go" || got[1].Kind != "file" || got[2].Name != "notes.txt" || got[2].Kind != "file" {
 		t.Fatalf("%+v", got)
 	}
 
-	// An image makes a prompt without words, and waits for a turn of its own.
+	// Attachments make a prompt without words, and wait for a turn of their own.
 	s.c.Busy, s.c.Settings.EnterSteers = true, true
 	cmds, err := s.submit("")
 	p := prompt(t, cmds, err)
-	if p.Steer || len(p.Images) != 1 || p.Images[0].MediaType != "image/png" {
+	if p.Steer || len(p.Images) != 3 || p.Images[0].MediaType != "image/png" || p.Images[1].IsImage() || p.Images[2].IsImage() {
 		t.Fatalf("%+v", p)
 	}
 	if len(s.composer().Attachments) != 0 {
-		t.Error("the image would go twice")
+		t.Error("the attachments would go twice")
 	}
 }
 

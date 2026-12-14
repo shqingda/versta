@@ -94,6 +94,7 @@ export interface AppView {
 export interface Attachment {
   id: string;
   name: string;
+  kind?: string;
 }
 
 /** AutomationForm is the sheet that makes or edits a scheduled task. */
@@ -200,6 +201,7 @@ export interface ChangedFile {
 
 /** ComposerView is the state of the composer: what it holds and offers. */
 export interface ComposerView {
+  resumeQueue?: boolean;
   task?: TaskView;
   /**
    * Draft is what was being written to the current session when it was
@@ -535,6 +537,12 @@ export interface InspectorView {
  * Item is an entry of the transcript: a message, a tool call or a notice,
  * as ACP v2's session updates, or a line the view adds to them.
  */
+export interface ErrorInfo {
+  category: string;
+  action?: string;
+  detail?: string;
+}
+
 export interface Item {
   id: string;
   kind: ItemKind;
@@ -546,6 +554,8 @@ export interface Item {
   streaming?: boolean;
   /** Images counts the images of a user message. */
   images?: number;
+  /** Files names the non-image file attachments of a user message. */
+  files?: string[];
   /** Detail is a fold's or thought's second part: "读取 2 个文件", "3 秒". */
   detail?: string;
   /** Tone colors a notice. */
@@ -556,6 +566,8 @@ export interface Item {
   tool?: ToolCall;
   /** Summary is a turn summary's. */
   summary?: TurnSummary;
+  /** Error classifies a failed notice for copyable details and safe recovery actions. */
+  error?: ErrorInfo;
 }
 
 /** ItemKind is what an Item is. */
@@ -723,6 +735,14 @@ export interface ProjectRow {
  * ProviderRow is a provider an account can be added from: by signing in
  * (Logins) or with an API key (Key).
  */
+export interface ProjectRemovalInfo {
+  cwd: string;
+  name: string;
+  sessions: number;
+  running?: number;
+  busyTerminals?: number;
+}
+
 export interface ProviderRow {
   id: string;
   name: string;
@@ -737,6 +757,8 @@ export interface ProviderRow {
 
 /** QueuedPrompt is a prompt waiting for the turn to end. */
 export interface QueuedPrompt {
+  original: string;
+  editable: boolean;
   id: string;
   text: string;
 }
@@ -822,6 +844,7 @@ export type SessionState = "idle" | "running" | "requires_action";
  * changed.
  */
 export interface SettingsPatch {
+  maxConcurrent?: number;
   defaultEngine?: string;
   terminal?: TerminalStyle;
   account?: string;
@@ -860,6 +883,7 @@ export interface SettingsPatch {
  * the settings are being read.
  */
 export interface SettingsView {
+  maxConcurrent: number;
   engines?: EngineRow[];
   defaultEngine: string;
   engineOptions: Option[];
@@ -1315,6 +1339,7 @@ export const Versta = {
   cancel: bind<[string], void>("Versta.Cancel", (sessionID: string) => [sessionID]),
   /** CancelLogin gives up the sign-in under way. */
   cancelLogin: bind<[], void>("Versta.CancelLogin", () => []),
+  changeQueued: bind<[string, string], void>("Versta.ChangeQueued", (id: string, text: string) => [id, text]),
   /** Checkout switches the open session's folder to branch. */
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /** ChooseDownloads asks for the folder the browser saves files to. */
@@ -1342,6 +1367,8 @@ export const Versta = {
   controlShown: bind<[number], void>("Versta.ControlShown", (rev: number) => [rev]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
+  /** DeleteProjectData removes Versta sessions and closes terminals for cwd, keeping source files. */
+  deleteProjectData: bind<[string, boolean], void>("Versta.DeleteProjectData", (cwd: string, forceTerminals: boolean) => [cwd, forceTerminals]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
   /** Detach takes an attachment back. */
@@ -1461,6 +1488,7 @@ export const Versta = {
   reconnect: bind<[], void>("Versta.Reconnect", () => []),
   /** RedoChange puts back the hunk UndoChange last took out. */
   redoChange: bind<[], void>("Versta.RedoChange", () => []),
+  projectRemovalInfo: bind<[string], ProjectRemovalInfo>("Versta.ProjectRemovalInfo", (cwd: string) => [cwd]),
   refreshEngines: bind<[], void>("Versta.RefreshEngines", () => []),
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */
@@ -1483,6 +1511,7 @@ export const Versta = {
    * rejected it.
    */
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
+  resumeQueue: bind<[string], void>("Versta.ResumeQueue", (sessionID: string) => [sessionID]),
   /** Retitle asks the model for a new title for the session id. */
   retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
   /** RetryMCP connects to an MCP server that failed again. */

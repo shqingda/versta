@@ -13,12 +13,13 @@ import (
 // Backup is local conversation history. It deliberately carries no
 // credentials, remote session binding, worktree or permission grants.
 type Backup struct {
-	Format string          `json:"format"`
-	Title  string          `json:"title"`
-	Events []Event         `json:"events"`
-	Draft  string          `json:"draft,omitempty"`
-	Images []proto.Image   `json:"images,omitempty"`
-	Queue  []PendingPrompt `json:"queue,omitempty"`
+	HistorySeed string          `json:"-"`
+	Format      string          `json:"format"`
+	Title       string          `json:"title"`
+	Events      []Event         `json:"events"`
+	Draft       string          `json:"draft,omitempty"`
+	Images      []proto.Image   `json:"images,omitempty"`
+	Queue       []PendingPrompt `json:"queue,omitempty"`
 }
 
 const BackupFormat = "versta/session/1"
@@ -54,6 +55,11 @@ func (s *Store) Restore(ctx context.Context, id, cwd string, b Backup) error {
 			if err = indexMessage(ctx, tx, id, seq, ev.Data); err != nil {
 				return err
 			}
+		}
+	}
+	if b.HistorySeed != "" {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO settings(key,value) VALUES(?,?)", HistorySeedKey(id), []byte(b.HistorySeed)); err != nil {
+			return err
 		}
 	}
 	if b.Draft != "" {

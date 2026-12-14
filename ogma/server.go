@@ -67,10 +67,11 @@ type Server struct {
 	opts Options
 	host *host.Host
 
-	queueOrder uint64
-	instance   string
-	instOnce   sync.Once
-	recovered  sync.Once // 见 endInterruptedTurns
+	maxConcurrent int
+	queueOrder    uint64
+	instance      string
+	instOnce      sync.Once
+	recovered     sync.Once // 见 endInterruptedTurns
 
 	process
 
@@ -235,6 +236,11 @@ func (s *Server) Capabilities() []proto.Capability {
 func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	// 要赶在客户端读会话之前补完。失败不妨碍使用，只留下提示。
 	s.recovered.Do(func() {
+		if set, err := s.host.Settings(ctx); err == nil {
+			s.mu.Lock()
+			s.maxConcurrent = set.MaxConcurrent
+			s.mu.Unlock()
+		}
 		if err := s.endInterruptedTurns(ctx); err != nil && s.opts.Stderr != nil {
 			fmt.Fprintf(s.opts.Stderr, "versta: end interrupted turns: %v\n", err)
 		}
@@ -277,7 +283,11 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 			continue
 		}
 		run := func() {
-			keep := s.keepReceipt(ctx, cmd)
+			keep, err := s.keepReceipt(ctx, cmd)
+			if err != nil {
+				out.send(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Error: asProtoError(err)})
+				return
+			}
 			result, err := s.handle(ctx, cmd)
 			keep(err)
 			f := proto.Frame{Type: proto.FrameResponse, ID: cmd.ID}

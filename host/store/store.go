@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS receipts (
 	error      TEXT NOT NULL DEFAULT '',
 	at         INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS command_keys (
+ id TEXT PRIMARY KEY REFERENCES receipts(id) ON DELETE CASCADE,
+ digest BLOB NOT NULL,
+ unseen INTEGER NOT NULL DEFAULT 1
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS command_unseen ON command_keys(unseen) WHERE unseen=1;
 CREATE TABLE IF NOT EXISTS change_blobs (
 	hash TEXT PRIMARY KEY,
 	data BLOB NOT NULL
@@ -109,6 +115,10 @@ func Open(path string) (*Store, error) {
 	// One connection: writes are serialized, and ":memory:" stays one
 	// database.
 	db.SetMaxOpenConns(1)
+	if err := prepareUpgrade(db, path); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("store: pre-upgrade backup: %w", err)
+	}
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("store: %w", err)
@@ -287,6 +297,8 @@ func (s *Store) SetSetting(ctx context.Context, key string, value []byte) error 
 // DraftKey is the setting a session's draft is kept under.
 func DraftKey(id string) string { return "draft:" + id }
 
+func HistorySeedKey(id string) string { return "restored-history:" + id }
+
 func AcceptedPlanKey(id string) string { return "accepted-plan:" + id }
 
 func DraftImagesKey(id string) string { return "draft-images:" + id }
@@ -344,7 +356,7 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?)`, DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id)); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?,?)`, DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id), HistorySeedKey(id)); err != nil {
 		return err
 	}
 	return tx.Commit()

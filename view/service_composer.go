@@ -98,7 +98,7 @@ func (v *Versta) AttachFiles(ctx context.Context) ([]string, error) {
 	return v.attachPaths(paths)
 }
 
-// AttachImage attaches an image pasted or dropped into the page, as base64.
+// AttachImage attaches an image or file pasted or dropped into the page, as base64.
 func (v *Versta) AttachImage(name, data string) error {
 	b, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
@@ -108,7 +108,7 @@ func (v *Versta) AttachImage(name, data string) error {
 		if v.s.c.Current == nil {
 			return nil, errNoSession
 		}
-		images, err := addImage(v.s.c.DraftImages, name, b)
+		images, err := addAttachment(v.s.c.DraftImages, name, b)
 		if err != nil {
 			return nil, err
 		}
@@ -183,6 +183,19 @@ func (v *Versta) AnswerQuestion(requestID, optionID, text string) error {
 // it is there when the session opens again.
 func (v *Versta) SetDraft(sessionID, text string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SetDraft(sessionID, text) })
+}
+
+func (v *Versta) ChangeQueued(id, text string) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.ChangeQueued(id, text) })
+}
+
+func (v *Versta) ResumeQueue(sessionID string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if sessionID == "" || sessionID != v.s.currentID() {
+			return nil, errNoSession
+		}
+		return v.s.c.ResumeQueue()
+	})
 }
 
 // Unqueue takes back a prompt waiting for the turn to end.

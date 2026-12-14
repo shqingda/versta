@@ -83,7 +83,11 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 					input = append(input, obj{"type": "text", "text": text, "text_elements": []string{}})
 				}
 				for _, img := range images {
-					input = append(input, obj{"type": "image", "url": "data:" + img.MediaType + ";base64," + base64.StdEncoding.EncodeToString(img.Data)})
+					if img.IsImage() {
+						input = append(input, obj{"type": "image", "url": "data:" + img.MediaType + ";base64," + base64.StdEncoding.EncodeToString(img.Data)})
+					} else {
+						input = append(input, obj{"type": "text", "text": formatFileAttachment(img), "text_elements": []string{}})
+					}
 				}
 				err = send(3, "turn/start", obj{"threadId": thread, "input": input})
 			case "3":

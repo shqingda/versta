@@ -2,6 +2,7 @@ package view
 
 import (
 	"crypto/rand"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,12 +13,9 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-// maxAttached bounds the images of one prompt: they cross to the kernel in
+// maxAttached bounds the attachments of one prompt: they cross to the kernel in
 // one line, in base64 (proto.MaxLine).
 const maxAttached = 10 << 20
-
-// imageTypes are what models take.
-var imageTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}
 
 func (s *Store) currentID() string {
 	if s.c.Current == nil {
@@ -26,40 +24,55 @@ func (s *Store) currentID() string {
 	return s.c.Current.ID
 }
 
-func addImage(images []proto.Image, name string, data []byte) ([]proto.Image, error) {
+func detectMediaType(name string, data []byte) string {
 	kind := http.DetectContentType(data)
-	if !imageTypes[kind] {
-		return nil, errorString(locales.NotAnImage(name))
+	if i := strings.IndexByte(kind, ';'); i >= 0 {
+		kind = strings.TrimSpace(kind[:i])
 	}
+	if kind == "application/octet-stream" || kind == "text/plain" {
+		if ext := mime.TypeByExtension(filepath.Ext(name)); ext != "" {
+			if i := strings.IndexByte(ext, ';'); i >= 0 {
+				ext = strings.TrimSpace(ext[:i])
+			}
+			if ext != "" && !strings.HasPrefix(ext, "image/") {
+				kind = ext
+			}
+		}
+	}
+	return kind
+}
+
+func addAttachment(attachments []proto.Image, name string, data []byte) ([]proto.Image, error) {
+	kind := detectMediaType(name, data)
 	total := len(data)
-	for _, a := range images {
+	for _, a := range attachments {
 		total += len(a.Data)
 	}
 	if total > maxAttached {
 		return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
 	}
-	return append(images, proto.Image{ID: rand.Text(), Name: name, MediaType: kind, Data: data}), nil
+	return append(attachments, proto.Image{ID: rand.Text(), Name: name, MediaType: kind, Data: data}), nil
 }
 
-// attachPaths attaches the images among paths and returns the others, those
-// in the session's folder relative to it.
+// attachPaths persists regular files among paths as attachments and returns
+// directories or non-existent paths as mentions (relative to cwd when inside it).
 func (v *Versta) attachPaths(paths []string) ([]string, error) {
 	mention := []string{}
 	return mention, v.s.act(func() ([]proto.Command, error) {
 		if v.s.c.Current == nil {
 			return nil, errNoSession
 		}
-		images := v.s.c.DraftImages
+		attachments := v.s.c.DraftImages
 		for _, p := range paths {
-			if imageFile(p) {
-				if st, err := os.Stat(p); err == nil && st.Size() > maxAttached {
+			if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+				if st.Size() > maxAttached {
 					return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
 				}
 				data, err := os.ReadFile(p)
 				if err != nil {
 					return nil, err
 				}
-				images, err = addImage(images, filepath.Base(p), data)
+				attachments, err = addAttachment(attachments, filepath.Base(p), data)
 				if err != nil {
 					return nil, err
 				}
@@ -70,21 +83,9 @@ func (v *Versta) attachPaths(paths []string) ([]string, error) {
 			}
 			mention = append(mention, p)
 		}
-		if len(images) == len(v.s.c.DraftImages) {
+		if len(attachments) == len(v.s.c.DraftImages) {
 			return nil, nil
 		}
-		return v.s.c.SetDraftImages(images)
+		return v.s.c.SetDraftImages(attachments)
 	})
-}
-
-// imageFile tells an image by how it begins.
-func imageFile(path string) bool {
-	f, err := os.Open(path)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	head := make([]byte, 512)
-	n, _ := f.Read(head)
-	return imageTypes[http.DetectContentType(head[:n])]
 }

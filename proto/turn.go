@@ -61,6 +61,7 @@ type SideAskResult struct {
 
 // Queued is a prompt waiting while a turn runs.
 type Queued struct {
+	Paused     bool   `json:"paused,omitempty"`
 	WaitingFor string `json:"waitingFor,omitempty"`
 	ID         string `json:"id"`
 	Text       string `json:"text"`
@@ -71,9 +72,9 @@ type Queued struct {
 // MethodQueueEdit changes a waiting prompt: QueueEdit → {}.
 const MethodQueueEdit = "queue.edit"
 
-// QueueEdit removes a waiting prompt ("remove") or sends it into the
-// running turn after its current tool calls ("steer").
+// QueueEdit supports remove, edit, steer and resume (all paused rows).
 type QueueEdit struct {
+	Text      string `json:"text,omitempty"`
 	SessionID string `json:"sessionId"`
 	ID        string `json:"id"`
 	Action    string `json:"action"`

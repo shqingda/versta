@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -50,6 +51,7 @@ type rpcHarness struct {
 	stderr lockedBuffer
 
 	mu      sync.Mutex
+	prefix  string
 	nextID  int
 	pending map[string]chan proto.Frame
 	events  []proto.Event
@@ -71,6 +73,7 @@ func harnessAt(t *testing.T, work string, cmd []string, ogmaHome, db string, set
 	}
 	h := &rpcHarness{
 		t:       t,
+		prefix:  rand.Text(),
 		st:      st,
 		pending: map[string]chan proto.Frame{},
 		readyCh: make(chan struct{}),
@@ -157,7 +160,7 @@ func (h *rpcHarness) try(method string, params any, out any) (id string, failed 
 	h.t.Helper()
 	h.mu.Lock()
 	h.nextID++
-	id = fmt.Sprintf("cmd-%d", h.nextID)
+	id = fmt.Sprintf("%s-%d", h.prefix, h.nextID)
 	ch := make(chan proto.Frame, 1)
 	h.pending[id] = ch
 	h.mu.Unlock()
@@ -547,19 +550,20 @@ func TestQueueAfterRestart(t *testing.T) {
 		return
 	}
 	h := harnessAt(t, work, cmd, home, db)
-	h.nextID = 100 // fresh command IDs after restarting
+
 	var snap proto.Snapshot
 	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
 	if snap.Running || len(snap.Queued) != 3 || snap.Queued[0].Text != "remove" || snap.Queued[1].Text != "kept" {
 		t.Fatalf("restored %+v", snap.Queued)
 	}
+	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[2].ID, Action: "edit", Text: "edited"}, nil)
 	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[0].ID, Action: "remove"}, nil)
 	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, ID: snap.Queued[1].ID, Action: "steer"}, nil)
 	waitUntil(t, 15*time.Second, "manual send", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 0 })
 	var after proto.Snapshot
 	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &after)
 	pending, err := h.st.PendingPrompts(context.Background(), sid)
-	if err != nil || after.Running || len(after.Queued) != 1 || len(pending) != 1 || pending[0].Text != "later" {
+	if err != nil || after.Running || len(after.Queued) != 1 || len(pending) != 1 || pending[0].Text != "edited" || !after.Queued[0].Paused {
 		t.Fatalf("queue %+v, stored %+v, err %v", after.Queued, pending, err)
 	}
 	var page proto.EventPage
@@ -567,6 +571,8 @@ func TestQueueAfterRestart(t *testing.T) {
 	if b, _ := json.Marshal(page.Events); !strings.Contains(string(b), "echo: kept") {
 		t.Fatal("selected prompt did not run")
 	}
+	h.call(proto.MethodQueueEdit, proto.QueueEdit{SessionID: sid, Action: "resume"}, nil)
+	waitUntil(t, 10*time.Second, "resumed queue", func() bool { return h.countEvents(sid, proto.EventTurnEnd) == 2 })
 }
 
 func TestDraftImageAfterRestart(t *testing.T) {
@@ -637,4 +643,54 @@ func TestRestoreSessionBackup(t *testing.T) {
 			t.Fatal("missing history", id)
 		}
 	}
+}
+
+func TestElectronBackup(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	file := filepath.Join(t.TempDir(), "old.json")
+	data := `{"format":"versta-session","version":1,"session":{"title":"old","draft":"continue","mode":"full"},"messages":[{"kind":"user","text":"research","state":"done"},{"kind":"assistant","text":"found","state":"done"},{"kind":"approval","text":"not granted","state":"pending"}],"queuedInputs":[{"text":"never run"}],"assets":[]}`
+	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var x proto.Session
+	h.call(proto.MethodRestore, proto.BackupFile{Path: file, Cwd: work}, &x)
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: x.ID}, &snap)
+	if snap.Draft != "continue" || snap.Session.Mode != "ask" || snap.Running || len(snap.Queued)+len(snap.Approvals) != 0 {
+		t.Fatalf("unsafe restore %+v", snap)
+	}
+	reply := h.answer(x.ID, "next")
+	if !strings.Contains(reply, "found") || strings.Contains(reply, "never run") || strings.Contains(reply, "not granted") {
+		t.Fatal(reply)
+	}
+	if got := h.answer(x.ID, "again"); got != "echo: again" {
+		t.Fatal(got)
+	}
+}
+
+func TestDirectoryAndConcurrencyQueue(t *testing.T) {
+	root := t.TempDir()
+	child := filepath.Join(root, "nested")
+	if err := os.Mkdir(child, 0700); err != nil {
+		t.Fatal(err)
+	}
+	h := startHarness(t, root)
+	a, b, c := h.session(root).ID, h.session(child).ID, h.session(t.TempDir()).ID
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: a, Text: "slow"}, nil)
+	var result proto.PromptResult
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: b, Text: "nested"}, &result)
+	if !result.Queued {
+		t.Fatal("nested directory ran concurrently")
+	}
+	h.call(proto.MethodSetSettings, proto.Settings{MaxConcurrent: 1}, nil)
+	result = proto.PromptResult{}
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: c, Text: "other"}, &result)
+	if !result.Queued {
+		t.Fatal("concurrency cap ignored")
+	}
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: a}, nil)
+	waitUntil(t, 10*time.Second, "both queued sessions", func() bool {
+		return h.countEvents(b, proto.EventTurnEnd) == 1 && h.countEvents(c, proto.EventTurnEnd) == 1
+	})
 }

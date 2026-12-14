@@ -302,7 +302,11 @@ func (s *Store) composer() ComposerView {
 	v.Plan = c.Current.Agent == proto.AgentPlan
 	v.Task = s.taskView()
 	for _, a := range c.DraftImages {
-		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name})
+		kind := "file"
+		if a.IsImage() {
+			kind = "image"
+		}
+		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name, Kind: kind})
 	}
 	if c.SideQuestion != "" && c.SideSession == c.Current.ID {
 		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}
@@ -319,7 +323,8 @@ func (s *Store) composer() ComposerView {
 				}
 			}
 		}
-		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: label})
+		v.ResumeQueue = v.ResumeQueue || q.Paused
+		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: label, Original: q.Text, Editable: !q.Steer})
 	}
 	if !c.Busy && len(c.Approvals) == 0 {
 		v.Suggestion = strings.TrimSpace(c.Suggestion)
