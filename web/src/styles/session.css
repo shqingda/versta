@@ -246,6 +246,7 @@
 .cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; gap: 6px; padding: 0 7px; white-space: nowrap; max-width: 100%; }
 .cfoot .pk-wrap { flex: none; min-width: 0; max-width: 100%; }
 .cfoot .pk-lbl { min-width: 0; }
+.cfoot .pk-lbl .sub { margin-left: 5px; }
 .cfoot .pk-model { max-width: 210px; }
 .cfoot .pk-ctx { max-width: 120px; }
 .cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 7px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
