@@ -30,6 +30,9 @@ func (t *externalTurn) grok(ctx context.Context, text string, images []proto.Ima
 	if m := strings.TrimSpace(t.x.Model); m != "" {
 		args = append(args, "--model", m)
 	}
+	if e := strings.TrimSpace(t.x.Effort); e != "" {
+		args = append(args, "--reasoning-effort", e)
+	}
 	return t.runACPCompat(ctx, "Grok Build", args, text, images)
 }
 

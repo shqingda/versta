@@ -216,6 +216,10 @@ func (v *Versta) SetModel(model string) error {
 		if v.s.c.Current == nil {
 			return nil, errNoSession
 		}
+		if v.s.c.Current.Engine != "" {
+			mod := model
+			return v.s.c.Update(proto.SessionUpdate{Model: &mod})
+		}
 		acc := v.s.c.Current.Account
 		mod := model
 		if ref := v.s.refOf(model); ref != nil {

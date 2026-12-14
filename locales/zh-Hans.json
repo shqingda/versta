@@ -186,7 +186,7 @@
   "usageTitle": "用量",
   "quotaMissing": "暂无额度数据",
   "quotaOffline": "该服务商暂不提供可读取的额度。",
-  "quotaError": "未能读取额度，请检查账号或稍后重试。",
+  "quotaError": "读取额度失败，请稍后重试",
   "quotaRefresh": "刷新额度",
   "quotaVisit": "查看官方用量",
   "quotaLoading": "正在查询额度…",

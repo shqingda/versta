@@ -179,7 +179,7 @@
   "usageTitle": "Usage",
   "quotaMissing": "Usage unavailable",
   "quotaOffline": "This provider does not report a balance here.",
-  "quotaError": "Could not refresh usage. Check the account or try again.",
+  "quotaError": "Unable to load usage. Try again.",
   "quotaRefresh": "Refresh usage",
   "quotaVisit": "View provider usage",
   "quotaLoading": "Checking usage…",

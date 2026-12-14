@@ -81,11 +81,11 @@
 }
 .pfoot-col { max-width: var(--size-transcript); margin: 0 auto; position: relative; }
 .pmsg {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 8px 8px 8px 16px;
+  position: relative;
+  display: block;
+  padding: 0;
   border-radius: var(--radius-composer);
+  overflow: hidden;
 }
 .pmsg.lg {
   background: light-dark(color-mix(in srgb, var(--bg) 62%, transparent), rgba(50,50,54,.6));
@@ -94,20 +94,28 @@
   box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 12px 36px -10px rgba(0,0,0,.22), 0 12px 36px -10px rgba(0,0,0,.7));
 }
 .pmsg textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: 32px;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
   max-height: 160px;
-  padding: 6px 0;
+  padding: 14px 52px 14px 16px;
   border: 0;
   outline: none;
   resize: none;
+  overflow-y: auto;
   background: none;
   font: var(--text-body)/20px var(--font-ui);
   color: var(--label);
   field-sizing: content;
 }
 .pmsg textarea::placeholder { color: var(--label3); }
+.pmsg .send {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 1;
+}
 /* Between hunks: lines of the file are left out here. */
 .gap { height: 9px; background: var(--fill2); }
 .pfoot .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }

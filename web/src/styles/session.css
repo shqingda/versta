@@ -128,22 +128,78 @@
   -webkit-backdrop-filter: blur(var(--blur-composer)) saturate(190%);
   box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 12px 36px -10px rgba(0,0,0,.22), 0 12px 36px -10px rgba(0,0,0,.7));
 }
-.composer textarea {
+.composer-field {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.composer-field > .composer-hl,
+.composer-field > textarea {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
   min-height: 32px;
   max-height: 240px;
   padding: 6px 2px;
+  margin: 0;
+  box-sizing: border-box;
   font: var(--text-body)/20px var(--font-ui);
-  color: var(--label);
-  background: none;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
   border: 0;
+}
+.composer-hl {
+  color: var(--label);
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  visibility: hidden;
+}
+.composer-field.hl-on > .composer-hl {
+  visibility: visible;
+}
+.composer-hl .tok-mention {
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 13%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tint) 13%, transparent);
+}
+.composer-hl .tok-slash {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--green) 14%, transparent);
+}
+.composer textarea {
+  position: relative;
+  color: var(--label);
+  caret-color: var(--label);
+  background: transparent;
   outline: none;
   resize: none;
+  overflow-y: auto;
   field-sizing: content;
 }
-.composer textarea::placeholder { color: var(--label3); }
+.composer-field.hl-on > textarea {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.composer-field.hl-on > textarea::selection {
+  background: color-mix(in srgb, var(--tint) 24%, transparent);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.composer textarea::placeholder {
+  color: var(--label3);
+  -webkit-text-fill-color: var(--label3);
+}
 .composer.tall { flex-wrap: wrap; padding: 12px 8px 8px 10px; }
-.composer.tall textarea { flex-basis: 100%; order: -1; min-height: 52px; padding: 0 6px; }
+.composer.tall .composer-field { flex-basis: 100%; order: -1; }
+.composer.tall .composer-field > .composer-hl,
+.composer.tall .composer-field > textarea { min-height: 52px; padding: 0 6px; }
 .composer.tall .send { margin-left: auto; }
 .composer.dis { opacity: .55; }
 .send {
@@ -175,8 +231,8 @@
 .addmenu .pi .d { display: block; font-size: 11.5px; line-height: 15px; }
 .addmenu .pi .on { margin-left: auto; color: var(--label); }
 .composer.has { flex-wrap: wrap; }
-.composer.has textarea { flex-basis: 0; }
-.composer.has.tall textarea { flex-basis: 100%; }
+.composer.has .composer-field { flex-basis: 0; }
+.composer.has.tall .composer-field { flex-basis: 100%; }
 .composer .atts { flex-basis: 100%; order: -2; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 2px 2px; }
 .composer .att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 9px; border-radius: 9px; background: var(--fill2); font-size: 12.5px; }
 .composer .att > svg { width: 14px; height: 14px; color: var(--label2); flex: none; }
@@ -208,6 +264,7 @@
 .ctxpop .cnote { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: var(--text-sm); line-height: 16px; color: var(--label2); }
 .ctxpop .cnote .cbtn { flex: none; }
 .ctxpop .cquota { margin-top: 12px; padding-top: 12px; box-shadow: inset 0 .5px 0 var(--sep); }
+.ctxpop .cquota-msg { margin-top: 4px; font-size: var(--text-sm); line-height: 1.45; color: var(--label2); }
 .cfoot .menu { bottom: 34px; transform-origin: 0 100%; }
 .cfoot .menu.r { left: auto; right: 0; transform-origin: 100% 100%; }
 .cfoot .popup > svg:first-child { margin-right: 0; }
@@ -328,6 +385,7 @@
 .st .s { font-size: var(--text-sm); color: var(--label2); }
 .st .chev { margin-left: auto; width: 14px; height: 14px; color: var(--label3); flex: none; }
 .empty h3 { margin: 0; font-size: var(--text-hero); font-weight: 700; letter-spacing: -.02em; font-family: var(--font-display); }
+.empty h3 + .cbtn { margin-top: 16px; }
 .empty p { margin: 8px 0 22px; font-size: var(--text-lg); color: var(--label2); max-width: 420px; line-height: 1.55; }
 .empty .cbtn { height: 34px; border-radius: 17px; padding: 0 18px; font-size: 13.5px; }
 .empty .drop { margin-top: 18px; width: min(420px, 100%); padding: 22px 0; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--label3) 45%, transparent); font-size: 12.5px; color: var(--label3); text-align: center; }

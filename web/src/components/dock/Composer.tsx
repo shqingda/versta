@@ -1,5 +1,5 @@
 import { ArrowUp, FileText, Image, Plus, Square, X } from "lucide-react";
-import { type KeyboardEvent, type SyntheticEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useControl, useView } from "../../hooks";
 import { composing } from "../../keys";
@@ -20,6 +20,43 @@ function attachImages(files: File[]) {
   }
 }
 
+/** 把输入框里的开头 /命令 和 @引用 拆成高亮片段，保持字宽与换行和 textarea 完全一致。 */
+function renderComposerHighlights(text: string): ReactNode {
+  if (!text) return null;
+  const parts: ReactNode[] = [];
+  let idx = 0;
+  let key = 0;
+
+  // 开头 /command（仅在文本开头且后接空白或结尾时高亮）
+  const slashMatch = /^(\/[a-zA-Z0-9_:-]+)(?=\s|$)/.exec(text);
+  if (slashMatch) {
+    parts.push(<span key={key++} className="tok-slash">{slashMatch[1]}</span>);
+    idx = slashMatch[1]!.length;
+  }
+
+  // @mentions（在开头或空白之后的 @token）
+  const re = /(^|\s)([@＠][^\s@＠]+)/g;
+  re.lastIndex = idx;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const lead = m[1]!;
+    const tok = m[2]!;
+    const tokStart = m.index + lead.length;
+    if (tokStart > idx) {
+      parts.push(text.slice(idx, tokStart));
+    }
+    parts.push(<span key={key++} className="tok-mention">{tok}</span>);
+    idx = tokStart + tok.length;
+  }
+  if (idx < text.length) {
+    parts.push(text.slice(idx));
+  }
+  if (text.endsWith("\n")) {
+    parts.push("\u200b");
+  }
+  return parts;
+}
+
 /**
  * 输入框。页面只管正在写的内容，发送后算什么由 Go 判断（Versta.submit）：
  * 回答问题、带理由的拒绝、命令，或者一次提问。
@@ -30,8 +67,17 @@ export function Composer({ tall }: { tall: boolean }) {
   const sessionId = current?.id ?? "";
   const lastEscape = useRef(0);
   const area = useRef<HTMLTextAreaElement>(null);
+  const hlRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useDraft(area);
   const [cursor, setCursor] = useState(0);
+  const [ime, setIme] = useState(false);
+
+  const syncScroll = () => {
+    if (hlRef.current && area.current) {
+      hlRef.current.scrollTop = area.current.scrollTop;
+    }
+  };
+  useLayoutEffect(syncScroll, [text, tall]);
 
   useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
@@ -143,32 +189,42 @@ export function Composer({ tall }: { tall: boolean }) {
       <button className="plus" title={t.addToPrompt()} disabled={!canSend} aria-expanded={adding} onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)}>
         <Plus />
       </button>
-      <textarea
-        ref={area}
-        rows={1}
-        value={text}
-        aria-label={composer?.placeholder || t.composerPlaceholder()}
-        placeholder={composer?.placeholder}
-        disabled={!canSend}
-        onChange={(e) => {
-          const val = e.target.value;
-          const pos = e.target.selectionStart;
-          setText(val);
-          setCursor(typeof pos === "number" && (pos > 0 || val.length === 0) ? pos : val.length);
-          slash.reopen();
-          mentions.reopen();
-        }}
-        onPaste={(e) => {
-          const files = [...e.clipboardData.files];
-          if (!files.length) return;
-          e.preventDefault();
-          attachImages(files);
-        }}
-        onSelect={syncCursor}
-        onKeyUp={syncCursor}
-        onCompositionEnd={syncCursor}
-        onKeyDown={onKeyDown}
-      />
+      <div className={`composer-field ${text && !ime ? "hl-on" : ""}`}>
+        <div className="composer-hl" ref={hlRef} aria-hidden="true">
+          {renderComposerHighlights(text)}
+        </div>
+        <textarea
+          ref={area}
+          rows={1}
+          value={text}
+          aria-label={composer?.placeholder || t.composerPlaceholder()}
+          placeholder={composer?.placeholder}
+          disabled={!canSend}
+          onChange={(e) => {
+            const val = e.target.value;
+            const pos = e.target.selectionStart;
+            setText(val);
+            setCursor(typeof pos === "number" && (pos > 0 || val.length === 0) ? pos : val.length);
+            slash.reopen();
+            mentions.reopen();
+          }}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files];
+            if (!files.length) return;
+            e.preventDefault();
+            attachImages(files);
+          }}
+          onScroll={syncScroll}
+          onSelect={syncCursor}
+          onKeyUp={syncCursor}
+          onCompositionStart={() => setIme(true)}
+          onCompositionEnd={(e) => {
+            setIme(false);
+            syncCursor(e);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </div>
       {current?.state === "running" && !ready ? (
         <button key="stop" className="send stop m-swap" title={t.stopEsc()} onClick={() => act(Versta.cancel(sessionId))}>
           <Square />

@@ -92,6 +92,7 @@ type Server struct {
 	catalogMu  sync.Mutex
 	catalog    *catalogRequest
 	providers  []proto.Provider
+	extModels  map[string]extModelCache
 
 	receiptsMu sync.Mutex
 	receipts   map[string]store.Receipt // 没能写进数据库的回执，见 keepReceipt

@@ -25,6 +25,18 @@ export function mentionQuery(text: string, cursor: number): MentionMatch | null 
   return { start: at, end: pos, query: q };
 }
 
+export function formatMentionToken(raw: string): string {
+  const tab = raw.indexOf("\t");
+  const value = tab >= 0 ? raw.slice(0, tab) : raw;
+  const extra = tab >= 0 ? raw.slice(tab + 1).trim() : "";
+  if (value.startsWith("session:")) {
+    const clean = extra.replace(/\s+/g, "-").slice(0, 28);
+    const prefix = bi("会话:", "session:");
+    return prefix + (clean || value.slice(8, 16));
+  }
+  return value;
+}
+
 function parseMention(raw: string): { value: string; kind: "dir" | "session" | "agent" | "mcp" | "file"; label: string; sub: string } {
   const tab = raw.indexOf("\t");
   const value = tab >= 0 ? raw.slice(0, tab) : raw;
@@ -80,7 +92,7 @@ export function MentionMenu({ items, sel, onPick }: { items: string[]; sel: numb
               aria-selected={i === sel}
               className={`${i === sel ? "hl" : ""}`}
               onPointerDown={(e) => e.preventDefault()}
-              onClick={() => onPick(item.value)}
+              onClick={() => onPick(raw)}
             >
               <Icon style={{ width: 14, height: 14, flex: "none", color: "var(--label2)" }} />
               <span

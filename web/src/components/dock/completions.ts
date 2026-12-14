@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { act } from "../../actions";
 import { Versta, type SlashCommand } from "../../mygo";
-import { mentionQuery } from "../MentionMenu";
+import { formatMentionToken, mentionQuery } from "../MentionMenu";
 import { matching, slashQuery } from "../SlashMenu";
 
 // 输入框的两个补全菜单：/ 命令和 @ 文件。焦点始终留在输入框，
@@ -101,9 +101,8 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
 
   const pick = (raw: string) => {
     if (!token) return;
-    const tab = raw.indexOf("\t");
-    const path = tab >= 0 ? raw.slice(0, tab) : raw;
-    place(text.slice(0, token.start) + "@" + path + " " + text.slice(token.end), token.start + path.length + 2);
+    const inserted = formatMentionToken(raw);
+    place(text.slice(0, token.start) + "@" + inserted + " " + text.slice(token.end), token.start + inserted.length + 2);
     setShut("");
   };
 

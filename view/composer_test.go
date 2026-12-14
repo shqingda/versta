@@ -212,3 +212,37 @@ func TestProposedPlan(t *testing.T) {
 		t.Fatalf("%+v", plan)
 	}
 }
+
+func TestSetModelExternalEngine(t *testing.T) {
+	s := composing(t)
+	s.out = make(chan []proto.Command, 4)
+	s.c.Accounts = []proto.Account{{ID: "openai", Name: "OpenAI"}}
+	s.c.Settings = &proto.Settings{Account: "openai", Model: "gpt-5"}
+	s.c.Current = &proto.Session{ID: "ext-1", Engine: "grok", Cwd: t.TempDir()}
+	go func() {
+		for fn := range s.jobs {
+			fn()
+		}
+	}()
+	defer close(s.jobs)
+
+	v := &Versta{s: s}
+	if err := v.SetModel("grok-4.7"); err != nil {
+		t.Fatalf("SetModel on external engine: %v", err)
+	}
+	sent := <-s.out
+	if len(sent) != 1 || sent[0].Method != proto.MethodSessionUpdate {
+		t.Fatalf("expected single session.update command, got %+v", sent)
+	}
+	b, _ := json.Marshal(sent[0].Params)
+	var upd proto.SessionUpdate
+	if err := json.Unmarshal(b, &upd); err != nil {
+		t.Fatal(err)
+	}
+	if upd.Account != nil {
+		t.Fatalf("external engine SetModel must not set Account, got %q", *upd.Account)
+	}
+	if upd.Model == nil || *upd.Model != "grok-4.7" {
+		t.Fatalf("expected Model=grok-4.7, got %+v", upd)
+	}
+}

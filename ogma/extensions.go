@@ -274,6 +274,9 @@ func (s *Server) logout(ctx context.Context, account string) error {
 }
 
 func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model, error) {
+	if eng, ok := strings.CutPrefix(account, "engine:"); ok && eng != "" {
+		return s.listExternalModels(ctx, eng)
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return nil, err

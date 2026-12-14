@@ -186,6 +186,7 @@ func (s *Store) setExternal(id, path string, on bool) error {
 			set.DefaultEngine = ""
 		}
 		cmds, err := s.c.SaveSettings(set)
+		delete(s.modelsAsked, "engine:"+id)
 		s.scanEngines()
 		return cmds, err
 	})

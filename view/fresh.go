@@ -175,46 +175,11 @@ func (s *Store) freshComposer(v *ComposerView) {
 	v.CanWorktree = c.Workspace.Branch != ""
 }
 
-func externalEngineModels(engine string) []Option {
-	defLabel := "默认模型"
+func defaultExternalModelLabel() string {
 	if locales.Language() == "Language" {
-		defLabel = "Default (CLI)"
+		return "Default (CLI)"
 	}
-	opts := []Option{{ID: "", Name: defLabel}}
-	switch engine {
-	case "codex":
-		return append(opts,
-			Option{ID: "gpt-5.3-codex", Name: "GPT-5.3 Codex"},
-			Option{ID: "gpt-5.4", Name: "GPT-5.4"},
-			Option{ID: "gpt-5.2-codex", Name: "GPT-5.2 Codex"},
-			Option{ID: "o3", Name: "o3"},
-			Option{ID: "o4-mini", Name: "o4-mini"},
-		)
-	case "grok":
-		return append(opts,
-			Option{ID: "grok-4.7", Name: "Grok 4.7"},
-			Option{ID: "grok-4", Name: "Grok 4"},
-			Option{ID: "grok-code-fast-1", Name: "Grok Code Fast"},
-			Option{ID: "grok-3", Name: "Grok 3"},
-		)
-	case "pi":
-		return append(opts,
-			Option{ID: "claude-opus-4-6", Name: "Claude Opus 4.6"},
-			Option{ID: "claude-sonnet-4-6", Name: "Claude Sonnet 4.6"},
-			Option{ID: "gpt-5.4", Name: "GPT-5.4"},
-			Option{ID: "gemini-2.5-pro", Name: "Gemini 2.5 Pro"},
-		)
-	case "opencode":
-		return append(opts,
-			Option{ID: "anthropic/claude-sonnet-4-6", Name: "Claude Sonnet 4.6"},
-			Option{ID: "anthropic/claude-opus-4-6", Name: "Claude Opus 4.6"},
-			Option{ID: "openai/gpt-5.4", Name: "GPT-5.4"},
-			Option{ID: "xai/grok-4.7", Name: "Grok 4.7"},
-			Option{ID: "google/gemini-2.5-pro", Name: "Gemini 2.5 Pro"},
-		)
-	default:
-		return opts
-	}
+	return "默认模型"
 }
 
 // pickers fills in the model and effort menus of the open session,
@@ -223,7 +188,15 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 	v.ModelID = cur.Model
 	v.Models, v.Efforts = []Option{}, []Option{}
 	if cur.Engine != "" {
-		v.Models = externalEngineModels(cur.Engine)
+		defLabel := defaultExternalModelLabel()
+		v.Models = []Option{{ID: "", Name: defLabel}}
+		for _, m := range s.models["engine:"+cur.Engine] {
+			name := m.Name
+			if name == "" {
+				name = m.ID
+			}
+			v.Models = append(v.Models, Option{ID: m.ID, Name: name})
+		}
 		matched := false
 		for _, opt := range v.Models {
 			if opt.ID == cur.Model {
@@ -235,6 +208,8 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 		if !matched && cur.Model != "" {
 			v.Models = append(v.Models, Option{ID: cur.Model, Name: cur.Model})
 			v.Model = cur.Model
+		} else if cur.Model == "" {
+			v.Model = defLabel
 		}
 		if cur.Engine == "codex" || cur.Engine == "grok" || cur.Engine == "pi" {
 			v.Efforts = []Option{
@@ -404,7 +379,9 @@ func (s *Store) keepModels() []proto.Command {
 		}
 	}
 	acc := c.Current.Account
-	if acc == "" {
+	if c.Current.Engine != "" {
+		acc = "engine:" + c.Current.Engine
+	} else if acc == "" {
 		acc = s.account()
 	}
 	if acc != "" && !s.modelsAsked[acc] {

@@ -333,7 +333,7 @@ function AccountFooter() {
                 {q.loading ? <span className="spin" /> : <RefreshCw />}
               </IconButton>
             </div>
-            <div aria-live="polite">{q.summary}</div>
+            <div className={q.percent == null ? "cquota-msg" : undefined} aria-live="polite">{q.summary}</div>
             {q.percent != null && <div className="meter"><i style={{ width: q.percent + "%" }} /></div>}
             {q.detail && <div className="cnote">{q.detail}</div>}
             {q.updated && <div className="cnote">{t.quotaUpdated()} {q.updated}</div>}
