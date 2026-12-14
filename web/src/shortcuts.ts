@@ -10,7 +10,7 @@ const commands: Record<string, string> = {
   Digit0: "reset", Period: "stop", KeyN: "new", KeyK: "palette", KeyB: "sidebar", KeyT: "new-tab", KeyU: "usage", Semicolon: "btw",
 };
 const shifted: Record<string, string> = {
-  KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "browser",
+  KeyM: "model", KeyE: "files", KeyD: "changes", KeyF: "palette-search", KeyL: "effort", KeyB: "inspector",
   KeyP: "palette", KeyU: "unread", KeyA: "archive", KeyG: "find-previous", Equal: "larger", Enter: "maximize-inspector",
 };
 
@@ -37,7 +37,7 @@ export function shortcutFor(e: KeyboardEvent) {
   if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return e.shiftKey ? "new-terminal" : "terminal";
   if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && inComposer()) return "permissions";
   if (!e.metaKey || e.ctrlKey) return;
-  if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyC" ? "copy" : undefined;
+  if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyB" ? "browser" : e.code === "KeyC" ? "copy" : undefined;
   if (e.shiftKey) return shifted[e.code];
   if (e.code === "KeyZ") {
     const el = document.activeElement as HTMLElement | null;

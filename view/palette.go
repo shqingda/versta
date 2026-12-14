@@ -97,7 +97,7 @@ var paletteCommands = append([]paletteCommand{
 		return nil, nil
 	}},
 	{id: "terminal", aliases: "shell zsh console 控制台", icon: "terminal", name: locales.Messages.OpenTerminalPanel, when: hasSession, run: func(s *Store) ([]proto.Command, error) { return s.showTab(TabTerminal) }},
-	{id: "inspector", aliases: "panel 面板", icon: "panel", shortcut: "⌥⌘I", name: locales.Messages.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
+	{id: "inspector", aliases: "panel 面板", icon: "panel", shortcut: "⇧⌘B", name: locales.Messages.ToggleInspector, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		return s.showInspector(!s.insp.open, s.insp.scope)
 	}},
 	{id: "mode", aliases: "permissions 授权", icon: "shield", name: locales.Messages.SwitchPermissionModeMenu, when: ogmaSession, run: func(s *Store) ([]proto.Command, error) {
@@ -120,7 +120,7 @@ var paletteCommands = append([]paletteCommand{
 // project, messages by content, and commands by name.
 var commandKeys = map[string]string{
 	"findfile": "⌘P", "folder": "⌘O", "model": "⇧⌘M", "files": "⇧⌘E",
-	"changes": "⇧⌘D", "effort": "⇧⌘L", "browser": "⇧⌘B",
+	"changes": "⇧⌘D", "effort": "⇧⌘L", "browser": "⌥⌘B",
 	"maximize-inspector": "⇧⌘↩", "new-terminal": "⌃⇧`", "terminal": "⌃`",
 	"usage": "⌘U", "btw": "⌘;", "archive": "⇧⌘A", "unread": "⇧⌘U", "next": "⌘J", "stop": "⌘.",
 }

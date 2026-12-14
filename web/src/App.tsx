@@ -288,7 +288,7 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
             <SessionMenu current={current} onRename={() => setRenaming(true)}>
               <ToolButton
                 className={inspector ? "on" : ""}
-                title={t.toggleInspector() + " ⌥⌘I"}
+                title={t.toggleInspector() + " ⇧⌘B"}
                 onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
               >
                 <PanelRight />
