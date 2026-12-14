@@ -21,10 +21,19 @@ export function useCan(): (capability: Capability) => boolean {
   return (capability) => !missing?.includes(capability);
 }
 
-/** useDismiss closes a popover on outside pointerdown or Escape. */
+// 现在打开着的浮层怎样关闭。
+let closeOpen: (() => void) | undefined;
+
+/**
+ * useDismiss closes a popover on outside pointerdown or Escape, or when
+ * another one opens: 打开按钮会拦下 pointerdown，好让自己再点一次能关，
+ * 别的浮层因此收不到这次点击，要在这里关掉。
+ */
 export function useDismiss(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
+    closeOpen?.();
+    closeOpen = close;
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
@@ -34,6 +43,7 @@ export function useDismiss(open: boolean, close: () => void) {
     window.addEventListener("pointerdown", close);
     window.addEventListener("keydown", key, true);
     return () => {
+      if (closeOpen === close) closeOpen = undefined;
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", key, true);
     };

@@ -220,20 +220,10 @@ function ProjectFilter() {
     setOpen(false);
     act(Versta.filterProject(cwd));
   };
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const away = () => setOpen(false);
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", away);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", away);
-    };
-  }, [open]);
+  useDismiss(open, () => setOpen(false));
   return (
     <div className="pfilter">
-      <button className={`popup ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup ${open ? "open" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="ell">{current?.name ?? t.allProjects()}</span>
         <ChevronsUpDown className="ud" />
       </button>

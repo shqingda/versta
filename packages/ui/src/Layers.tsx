@@ -21,6 +21,23 @@ function focusOrigin(): HTMLElement | null {
   return el instanceof HTMLElement && el !== document.body ? el : null;
 }
 
+/**
+ * 按键后焦点移到第几项，到头就绕回另一端；不归这里管的键返回 undefined。
+ * i 为 -1 表示焦点在容器本身：往前走到最后一项，往后走到第一项。
+ */
+export function nextItem(e: { key: string; shiftKey: boolean }, i: number, count: number, menu: boolean): number | undefined {
+  const before = i <= 0 ? count - 1 : i - 1;
+  const after = (i + 1) % count;
+  if (e.key === "Tab") return e.shiftKey ? before : after;
+  if (!menu) return undefined;
+  switch (e.key) {
+    case "ArrowUp": return before;
+    case "ArrowDown": return after;
+    case "Home": return 0;
+    case "End": return count - 1;
+  }
+}
+
 // 退出动画依赖真实节点。焦点管理和 usePresence 共用同一个 ref。
 export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
   const node = useRef<T>(null);
@@ -38,16 +55,11 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
       const items = controls();
       if (!items.length) return;
       const i = items.indexOf(document.activeElement as HTMLElement);
-      let next: number;
-      if (menu && e.key === "ArrowDown") next = i + 1;
-      else if (menu && e.key === "ArrowUp") next = i - 1;
-      else if (menu && e.key === "Home") next = 0;
-      else if (menu && e.key === "End") next = items.length - 1;
-      else if (e.key === "Tab") next = i + (e.shiftKey ? -1 : 1);
-      else return;
+      const next = nextItem(e, i, items.length, menu);
+      if (next === undefined) return;
       e.preventDefault();
       e.stopPropagation();
-      items[(next + items.length) % items.length]?.focus();
+      items[next]?.focus();
     };
     root.addEventListener("keydown", keys);
     return () => {
