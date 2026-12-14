@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**"]
   pull_request:
 
 permissions:
@@ -62,6 +63,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: versta/go.mod
+          # 默认只在根目录找 go.sum，找不到就不用缓存。
+          cache-dependency-path: versta/go.sum
       - uses: actions/setup-node@v4
         with:
           node-version: "26"
