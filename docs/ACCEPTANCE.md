@@ -6,35 +6,51 @@
 
 | 仓库 | 代码版本 | 状态 |
 |---|---|---|
-| Versta | `2667d32` | 已推送。之后只有文档提交，`159ec3b` 的 CI 三个任务通过 |
+| Versta | `68aee7d` | 本地新增半截回复测试。功能代码仍是 `2667d32`，本地记录的 `origin/main` 是 `0e37e95` |
 | Ogma | `e50d12d` | 已推送 |
 | acp-go | `914828f` | 已推送 |
 
-三仓重构（R0–R6）已结束，做法和取舍见[重构总结](refactor-summary.md)。[接手卡](next-agent.md)和[旧交接](handoff.md)写于重构之前，进度和待办已过时，以本文为准。下面是重构后修好的问题，已知的都已修完。
+三仓重构（R0–R6）已结束，做法和取舍见[重构总结](refactor-summary.md)。[接手卡](next-agent.md)和[旧交接](handoff.md)写于重构之前，进度和待办已过时，以本文为准。
+
+**12 月 14 日独立复核**：下列 10 项修复在表中写明的范围内成立。复核只核对了本地 Git 记录，未联网确认远端和 `159ec3b` 的历史 CI 结果。未打开真实应用。无头 Chrome 复查了浅深色的长对话和菜单，设置页和断线提示的截图来自上次验收。
 
 | 问题 | 怎样验证的 | 还没验证 |
 |---|---|---|
 | 长对话滚动时，输入框下方漏出正文 | 无头 Chrome，浅色和深色 | 真实窗口 |
 | 中途退出后，会话一直显示“进行中” | TestServeEndsInterruptedTurns | 强制结束真实的 Versta |
 | 设置里的 MCP 服务器和技能开关不起作用 | TestMCPServersReachOgma、TestSkillToggleReachesOgma，连真实 Ogma 进程 | 远程 MCP 登录、钥匙串 |
-| 项目插件带来的 MCP 服务器无法启用 | TestTrustPluginMCPServer，修复前失败 | 设置页里点一遍 |
-| 设置里的 hooks 不执行，项目 hooks 没有先征得同意 | TestHooksRun、TestHooksRunInTurns、TestProjectHooksNeedTrust。设置页浅色和深色截图 | 真实窗口 |
-| 断线后不说明操作结果，部分操作查不到结果 | TestOutcomesAreTold、TestReceiptsNeverLoseACommand。提示样式的浅色和深色截图 | 真实窗口里断线 |
+| 项目插件带来的 MCP 服务器无法启用 | TestTrustPluginMCPServer 验证授权和撤销。另用临时测试确认授权后 Ogma 能调用插件工具 | 设置页里点一遍 |
+| 设置里的 hooks 不执行，项目 hooks 没有先征得同意 | `50ded29`。TestHooksRun、TestHooksRunInTurns、TestProjectHooksNeedTrust 验证执行、拦截、授权和改命令后重新授权。同一项目内，事件、匹配规则和命令相同的 hook 共用授权 | 真实窗口 |
+| 断线后不说明操作结果，部分操作查不到结果 | `41e70af`。TestOutcomesAreTold 模拟重连，核对提示。TestReceiptsNeverLoseACommand 验证写库失败时仍能从内存查回执 | 真实窗口里提交、推送或改设置时断线再重连 |
 | 两个菜单同时打开、项目筛选关不掉、按 ↑ 跳错一项 | 无头 Chrome 先复现再复查，按键规则有单元测试 | 真实窗口 |
 | Ogma 崩溃后工具一直转圈 | TestOgmaCrashDuringRunAndApproval 强制结束真实 Ogma 进程，修复前失败 | 真实窗口里的显示 |
-| Ogma 崩溃后，已显示的半截回复重开后消失 | 只读过代码，**没有专门的测试** | 崩溃后重开会话 |
-| 后开的 Versta 把前一个的回合标为中断 | TestSecondVerstaLeavesTurnsAlone 和 TestIfAlone，前者修复前失败 | 真的开两个应用 |
+| Ogma 崩溃后，已显示的半截回复重开后消失 | [TestOgmaCrashKeepsPartialReply](../ogma/stage3_e2e_test.go) 发 `slow`，收到 `working` 后强制结束 Ogma，再重开数据库读取会话历史。`2667d32` 的父版本丢失回复，当前版本恰好保留一份 | 真实窗口重开会话后的显示 |
+| 后开的 Versta 把前一个的回合标为中断 | TestSecondVerstaLeavesTurnsAlone 和 TestIfAlone 在同一进程中打开同一份数据库，前者修复前失败 | 真的开两个应用 |
 
 “停下一轮后排队消息消失”经 TestQueueSurvivesStopAndCrash 验证是误判，消息一直留在队列里。
 
-**完整检查**（代码版本 `2667d32`）：`go vet`、带 `-race` 的全部 Go 测试、前端类型检查、11 项前端测试和构建通过。Go 测试连的是真实 Ogma 进程和离线模型。Ogma 的 `pnpm check` 在 `e50d12d` 通过，1212 项测试加 26 项脚本测试。
+**完整检查**：Versta 补测试后，`go vet`、带 `-race` 的全部 Go 测试、前端类型检查、11 项前端测试和构建通过。Go 测试使用 acp-go `v0.1.0`、真实 Ogma 子进程和离线模型。换用本地 acp-go `914828f` 后复跑了表中相关 Go 测试，也都通过。acp-go 自身的竞态测试和离线 Ogma 联调通过。
 
 复查用下面的命令。不带 `VERSTA_E2E_OGMA` 时端到端测试会被跳过，几秒就“通过”不算数。
 
 ```sh
 VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...
 go vet ./... && bun run typecheck && bun run test && bun run build:web
+(cd ../acp-go && ACP_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...)
 ```
+
+### Ogma 的 NO_COLOR 问题
+
+在 `../ogma` 的 `e50d12d` 上，环境里有 `NO_COLOR=1` 时，`pnpm check` 有 2 项 Markdown 测试失败，1210 项通过，随后没有运行脚本测试。录制的预期结果含终端样式转义码，实际输出省去了这些样式。可在 Versta 目录复现并对照：
+
+```sh
+# 单独复现两项失败
+(cd ../ogma && NO_COLOR=1 pnpm exec vitest run tests/tui-markdown-parity.test.ts)
+# 仅对这次检查移除 NO_COLOR，1212 项测试和 26 项脚本测试全部通过
+(cd ../ogma && env -u NO_COLOR pnpm check)
+```
+
+这是本次复核发现的测试环境依赖，尚未修复。未修改 Ogma。
 
 ### 还没完成
 
