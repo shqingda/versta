@@ -4,6 +4,35 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P6–P7 · 性能复测、清理与最终离线验收
+
+基于 Versta `c2f4a62`、`../acp-go` `914828f` 与重编后的 `../ogma/dist/ogma.mjs`（含 GitHub Copilot 设备码登录、`NO_COLOR=1` 测试修复与 `_ogma/session/compact` 真实摘要返回，待用户确认后提交）：
+
+**P6 离线性能复测（`scripts/measure.sh`，三次独立进程，系统缓存未清）**
+
+| 指标 | P6 实测三次样本 | 结论 |
+|---|---|---|
+| `db_open` | `2.36 / 2.38 / 2.24 ms` | 稳定 |
+| `ready` | `2.65 / 2.87 / 2.69 ms` | 稳定 |
+| `acp_init` | `176.43 / 176.78 / 178.58 ms` | 离线冷启同级 Ogma |
+| `providers`（实时 RPC） | `191.31 / 192.39 / 193.98 ms` | 低于 300 ms |
+| `repeat`（重复查询） | `0.49 / 0.89 / 0.76 ms` | 低于 10 ms |
+| `session` / `reply` | `203.29–207.27 ms` / `238.92–243.86 ms` | 完整离线回复 |
+| `TestLongSession`（2,500 轮） | `4 / 3 / 3 ms`（短会话 `2 / 2 / 1 ms`） | 稳定 |
+| 跳至首条消息 | `45 / 47 / 43 ms` | 低于 50 ms |
+| RSS（`go_test` / `ogma`） | `54.8–56.3 MiB` / `115.6–117.0 MiB` | 无明显回归 |
+
+- **Ogma `NO_COLOR=1` 清理**：`../ogma/tests/tui-markdown-parity.test.ts` 已在 `beforeAll`/`afterAll` 隔离 `NO_COLOR`，`NO_COLOR=1 pnpm exec vitest run tests/tui-markdown-parity.test.ts` 3/3 通过。
+- **P5 之后现场打磨**：补齐终端/文件/浏览器 `⌘W` 关闭与 `⌘Z` 撤销关闭（空闲终端挂起保活状态直至退出 App）、`⇧⌘B` 开关右侧边栏、`⇧⌘↩` 最大化/还原面板、变更页重构（顶部 `+N -M`、宽屏右侧变更文件树与大变更集默认折叠、右键动态列出本机已安装编辑器/终端、提交框按主输入框统一为液态玻璃胶囊与圆形提交键）、命令面板展示全部可用命令及「跟随系统」选项、上下文压缩忙碌态与真实摘要回显。
+
+**P7 全量离线验收命令（全部通过）**
+- `VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...`（15 个包全部通过，含 `ogma` 端到端 41.7s）
+- `go vet ./...`
+- `bun run typecheck && bun run test && bun run build:web`（前端 3 个测试文件 11 项全部通过）
+- `(cd ../acp-go && ACP_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...)`（6 个包全部通过）
+
+**明确未验证（需用户真机/发布阶段确认）**：真实窗口多进程抢锁、系统休眠常驻唤醒、真实菜单栏交互、真实外部 CLI（Codex / Grok Build / Pi / OpenCode）与在线 OAuth（含 GitHub Copilot）、正式更新签名私钥（缺失）、Apple 公证、GitHub 在线更新下载与其它 Mac 实机安装。
+
 ### 新一轮 P5 · 独立本机后台与搜索/界面修复
 
 基于 Versta `4deab4c` 完成 P5 离线项及用户反馈修复：

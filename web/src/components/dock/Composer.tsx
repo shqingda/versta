@@ -140,17 +140,6 @@ export function Composer({ tall }: { tall: boolean }) {
           ))}
         </div>
       )}
-      {(() => {
-        const marks = text.match(/(^|\s)(@[^\s@]+|\/[a-zA-Z0-9_:-]+)/g)?.map((m) => m.trim()) ?? [];
-        if (!marks.length) return null;
-        return (
-          <div className="draft-marks">
-            {marks.slice(0, 8).map((tok, i) => (
-              <span key={i} className={`dmark ${tok.startsWith("/") ? "skill" : "mention"}`}>{tok}</span>
-            ))}
-          </div>
-        );
-      })()}
       <button className="plus" title={t.addToPrompt()} disabled={!canSend} aria-expanded={adding} onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)}>
         <Plus />
       </button>

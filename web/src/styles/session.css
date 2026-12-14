@@ -231,10 +231,6 @@
 .sent-thumb { width: 56px; height: 56px; object-fit: cover; display: block; border-radius: 6px; }
 .img-lightbox { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, .75); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .img-lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
-.draft-marks { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 4px; grid-column: 1 / -1; }
-.dmark { font-size: var(--text-xs); padding: 1px 6px; border-radius: 6px; font-family: var(--mono); }
-.dmark.mention { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.dmark.skill { background: color-mix(in srgb, var(--ok, #2e9e5b) 16%, transparent); color: var(--ok, #2e9e5b); }
 .task-graph { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px 16px; padding-left: 10px; border-left: 2px solid var(--line); }
 .tg-node { padding: 6px 8px; border-radius: 8px; background: var(--fill2); font-size: var(--text-sm); }
 .tg-head { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: var(--text-xs); }
