@@ -31,7 +31,7 @@ export function BrowserTab() {
         <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>
         <More native={!!b.native} />
       </div>
-      {empty ? <div className="sbempty">{t.browserEmpty()}</div>
+      {empty ? null
         : b.err ? <div className="sbempty" role="alert">{t.pageFailed()}<br />{b.err}</div>
         : b.native ? <Room />
         : <iframe key={`${b.tab}:${b.url}:${reloads}`} className="bframe" src={b.url} title={b.url} allow="local-network; loopback-network; clipboard-write" />}
