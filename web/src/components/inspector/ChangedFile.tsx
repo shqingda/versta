@@ -11,8 +11,10 @@ import { useNear } from "./useNear";
  * 一个改动过的文件。滚动到附近时才向 Go 要差异并绘制，离远了只留一块等高的空白，
  * 所以几千个文件也能顺畅滚动。
  */
-export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, read, onDiscard }: {
-  collapsed: boolean; file: FileChange; split: boolean; scope: string; read: number; onDiscard: (path: string) => void;
+export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, read, onDiscard, onContextMenu }: {
+  collapsed: boolean; file: FileChange; split: boolean; scope: string; read: number;
+  onDiscard: (path: string) => void;
+  onContextMenu?: (e: React.MouseEvent, path: string) => void;
 }) {
   const [open, setOpen] = useState(!collapsed);
   const [line, setLine] = useState<{ side: string; n: number }>();
@@ -38,7 +40,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
   useLayoutEffect(() => { if (draw && open && body.current) return () => { height.current = body.current?.offsetHeight || height.current; }; });
   return (
     <div className={`fileblk ${file.reverted ? "reverted" : ""}`} data-file-id={file.id} ref={block}>
-      <div className="fh">
+      <div className="fh" onContextMenu={(e) => onContextMenu?.(e, file.path)}>
         {scope === "uncommitted" && (
           file.staged ? <span className="l2">{t.stagedKept()}</span> :
           <input type="checkbox" aria-label={t.commit() + " " + file.path} checked={!file.excluded && !file.skipped?.length}
@@ -48,7 +50,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
         <button className={`disc ${open ? "" : "shut"}`} style={{ margin: 0 }} aria-label={file.path} onClick={() => setOpen(!open)} aria-expanded={open}>
           <ChevronDown />
         </button>
-        <button className="mono grow ell" title={file.abs} onClick={() => act(Versta.openFileInEditor(file.path))}>
+        <button className="mono grow ell" onClick={() => setOpen(!open)}>
           {file.path}
         </button>
         <CopyButton title={t.copyPath()} text={file.path} />

@@ -30,8 +30,15 @@ export interface AgentRow {
 }
 
 /** AppView is the state of the app as a whole. */
+export interface OpenApp {
+  name: string;
+  app: string;
+  kind: "editor" | "terminal" | string;
+}
+
 export interface AppView {
   engines?: Option[];
+  openApps?: OpenApp[];
   defaultEngine?: string;
   loginEntry?: LoginEntry;
   control?: string;

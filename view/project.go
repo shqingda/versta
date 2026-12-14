@@ -50,7 +50,7 @@ func (s *Store) project() View {
 
 func (s *Store) appView() AppView {
 	c := s.c
-	a := AppView{Control: s.control, ControlRev: s.controlRev, Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing}
+	a := AppView{Control: s.control, ControlRev: s.controlRev, Cwd: c.Cwd, Project: projectName(c.Cwd), Error: s.err, Filter: s.filter, ShowArchived: s.showArchived, Page: s.page, Missing: c.Missing, OpenApps: installedOpenApps()}
 	for _, x := range c.Sessions {
 		if x.ID == s.undoArchive && x.Archived {
 			a.UndoArchive = x.ID

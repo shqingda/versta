@@ -56,6 +56,7 @@ type LoginEntry struct {
 // AppView is the state of the app as a whole.
 type AppView struct {
 	Engines       []Option    `json:"engines,omitempty"`
+	OpenApps      []OpenApp   `json:"openApps,omitempty"`
 	DefaultEngine string      `json:"defaultEngine,omitempty"`
 	LoginEntry    *LoginEntry `json:"loginEntry,omitempty"`
 	Control       string      `json:"control,omitempty"`

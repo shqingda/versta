@@ -6221,7 +6221,7 @@ const catalog = createCatalog<Messages>({
       "paletteSessions": "会话",
       "paletteCommands": "命令",
       "diffUnified": "统一",
-      "diffSplit": "并排",
+      "diffSplit": "拆分",
       "completeIt": "补全",
       "automationsOn": "{count} 个已开启",
       "nextRunIn": "下一个在{when}",

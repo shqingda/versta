@@ -9,6 +9,7 @@ import { FormBones } from "../Bones";
 import { ChangedFile } from "./ChangedFile";
 import { CommitFooter } from "./CommitFooter";
 import { Discard } from "./Discard";
+import { FileContextMenu, type FileContextTarget } from "./FileContextMenu";
 import { useNear } from "./useNear";
 
 /** 接近列表末尾时，每次多画这么多个文件。 */
@@ -34,11 +35,18 @@ export function Changes() {
   const [listOverride, setListOverride] = useState<boolean | null>(null);
   const [filter, setFilter] = useState("");
   const [activeId, setActiveId] = useState("");
+  const [ctx, setCtx] = useState<FileContextTarget | null>(null);
   const filesRef = useRef<HTMLDivElement>(null);
   const menu = usePresence(scopeMenu ? true : null);
   const more = usePresence(moreMenu ? true : null);
   useDismiss(scopeMenu, () => setScopeMenu(false));
   useDismiss(moreMenu, () => setMoreMenu(false));
+  useDismiss(!!ctx, () => setCtx(null));
+  const openMenu = useCallback((e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCtx({ x: e.clientX, y: e.clientY, path });
+  }, []);
   const files = useMemo(
     () => (changes ? changes.order.map((id) => changes.byId[id]!).filter(Boolean) : []),
     [changes],
@@ -195,7 +203,7 @@ export function Changes() {
             </div>
           )}
           {files.slice(0, drawn).map((f) => (
-            <ChangedFile key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} />
+            <ChangedFile key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} onContextMenu={openMenu} />
           ))}
           {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
         </div>
@@ -213,8 +221,8 @@ export function Changes() {
                   <button
                     key={f.id}
                     className={`cl-row ${activeId === f.id ? "on" : ""} ${f.reverted ? "reverted" : ""}`}
-                    title={f.path}
                     onClick={() => jumpTo(f.id, idx)}
+                    onContextMenu={(e) => openMenu(e, f.path)}
                   >
                     <span className="cl-name ell">
                       <span>{name}</span>
@@ -249,6 +257,13 @@ export function Changes() {
         </div>
       )}
       {insp.scope !== "base" && files.length > 0 && <CommitFooter />}
+      <FileContextMenu
+        target={ctx}
+        onClose={() => setCtx(null)}
+        onOpenInternal={(path) => {
+          act(Versta.showInspectorTab("files").then(() => Versta.pickFile(path)));
+        }}
+      />
     </>
   );
 }

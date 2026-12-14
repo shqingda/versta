@@ -7,10 +7,63 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/proto"
 )
+
+// OpenApp describes a macOS editor or terminal detected on the machine.
+type OpenApp struct {
+	Name string `json:"name"`
+	App  string `json:"app"`
+	Kind string `json:"kind"` // "editor" or "terminal"
+}
+
+var (
+	openAppsOnce sync.Once
+	openAppsList []OpenApp
+)
+
+func installedOpenApps() []OpenApp {
+	openAppsOnce.Do(func() {
+		home, _ := os.UserHomeDir()
+		dirs := []string{
+			"/Applications",
+			filepath.Join(home, "Applications"),
+			"/System/Applications",
+			"/System/Applications/Utilities",
+		}
+		candidates := []OpenApp{
+			{Name: "Cursor", App: "Cursor", Kind: "editor"},
+			{Name: "VS Code", App: "Visual Studio Code", Kind: "editor"},
+			{Name: "Zed", App: "Zed", Kind: "editor"},
+			{Name: "Xcode", App: "Xcode", Kind: "editor"},
+			{Name: "Windsurf", App: "Windsurf", Kind: "editor"},
+			{Name: "Antigravity", App: "Antigravity", Kind: "editor"},
+			{Name: "Sublime Text", App: "Sublime Text", Kind: "editor"},
+			{Name: "GoLand", App: "GoLand", Kind: "editor"},
+			{Name: "WebStorm", App: "WebStorm", Kind: "editor"},
+			{Name: "IntelliJ IDEA", App: "IntelliJ IDEA", Kind: "editor"},
+			{Name: "Ghostty", App: "Ghostty", Kind: "terminal"},
+			{Name: "iTerm2", App: "iTerm", Kind: "terminal"},
+			{Name: "Warp", App: "Warp", Kind: "terminal"},
+			{Name: "Terminal", App: "Terminal", Kind: "terminal"},
+		}
+		for _, c := range candidates {
+			for _, dir := range dirs {
+				if dir == "" {
+					continue
+				}
+				if fi, err := os.Stat(filepath.Join(dir, c.App+".app")); err == nil && fi.IsDir() {
+					openAppsList = append(openAppsList, c)
+					break
+				}
+			}
+		}
+	})
+	return openAppsList
+}
 
 func (s *Store) resolveWorkspacePath(rel string) (string, error) {
 	root := s.c.Cwd
@@ -54,8 +107,15 @@ func (v *Versta) OpenWithApp(relPath, appName string) error {
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(appName) == "" {
+	appName = strings.TrimSpace(appName)
+	if appName == "" {
 		return exec.Command("open", target).Start()
+	}
+	switch appName {
+	case "Terminal", "iTerm", "Ghostty", "Warp":
+		if fi, err := os.Stat(target); err == nil && !fi.IsDir() {
+			target = filepath.Dir(target)
+		}
 	}
 	return exec.Command("open", "-a", appName, target).Start()
 }
