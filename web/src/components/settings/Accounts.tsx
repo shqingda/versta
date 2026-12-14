@@ -50,15 +50,17 @@ export function Accounts({ s }: { s: SettingsView }) {
           }
         />
       </Group>
-      <Group head={t.newSessions()}>
-        <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
-          {s.accounts.length > 1 && <Select value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
-          {s.modelsLoading && !s.model ? <Bone w={96} /> : <Select value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />}
-        </Row>
-        <Row title={t.reasoningEffort()} sub={t.effortNote()}>
-          <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
-        </Row>
-      </Group>
+      {s.accounts.length > 0 && (
+        <Group head={t.newSessions()}>
+          <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
+            {s.accounts.length > 1 && <Select style={{ width: 112 }} value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
+            {s.modelsLoading && !s.model ? <Bone w={200} /> : <Select style={{ width: 200 }} value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />}
+          </Row>
+          <Row title={t.reasoningEffort()} sub={t.effortNote()}>
+            <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
+          </Row>
+        </Group>
+      )}
       <Group head={t.backgroundTasks()}>
         <Row title={t.subtasks()} sub={t.subtasksNote()}>
           <Select value={s.sub} options={s.roles} onChange={(sub) => save({ sub })} />
