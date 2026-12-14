@@ -37,7 +37,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
   const draw = opened.current && (near || !!line);
   useLayoutEffect(() => { if (draw && open && body.current) return () => { height.current = body.current?.offsetHeight || height.current; }; });
   return (
-    <div className={`fileblk ${file.reverted ? "reverted" : ""}`} ref={block}>
+    <div className={`fileblk ${file.reverted ? "reverted" : ""}`} data-file-id={file.id} ref={block}>
       <div className="fh">
         {scope === "uncommitted" && (
           file.staged ? <span className="l2">{t.stagedKept()}</span> :

@@ -147,7 +147,7 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 		}
 		return c.Revert(seq, "", false)
 	case "compact":
-		return c.Compact()
+		return c.Compact(args)
 	case "fork":
 		if c.Current == nil {
 			return nil, errNoSession

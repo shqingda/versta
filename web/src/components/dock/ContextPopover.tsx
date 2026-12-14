@@ -57,6 +57,7 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
               {u.canCompact && (
                 <Button
                   small
+                  disabled={current.state === "running"}
                   onClick={() => {
                     setOpen(false);
                     act(Versta.runCommand(current.id, "compact", ""));

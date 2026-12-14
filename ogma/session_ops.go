@@ -70,7 +70,7 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 	return nil
 }
 
-func (s *Server) compactSession(ctx context.Context, x store.Session) error {
+func (s *Server) compactSession(ctx context.Context, x store.Session, focus string) (retErr error) {
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
 		return err
@@ -80,12 +80,23 @@ func (s *Server) compactSession(ctx context.Context, x store.Session) error {
 		return err
 	}
 	defer release()
+	_ = s.host.Record(ctx, x.ID, proto.EventTurnStart, proto.TurnStart{Text: "/compact"})
+	defer func() {
+		var end proto.TurnEnd
+		if retErr != nil {
+			end.Error = retErr.Error()
+		}
+		_ = s.host.Record(context.Background(), x.ID, proto.EventTurnEnd, end)
+	}()
+	params := map[string]any{"sessionId": string(ls.ogmaID)}
+	if focus = strings.TrimSpace(focus); focus != "" {
+		params["focus"] = focus
+	}
 	var resp struct {
 		SessionID acp.SessionID `json:"sessionId"`
+		Summary   string        `json:"summary"`
 	}
-	if err := ag.CallExtension(ctx, "_ogma/session/compact", map[string]any{
-		"sessionId": string(ls.ogmaID),
-	}, &resp); err != nil {
+	if err := ag.CallExtension(ctx, "_ogma/session/compact", params, &resp); err != nil {
 		return err
 	}
 	if resp.SessionID != "" {
@@ -93,8 +104,12 @@ func (s *Server) compactSession(ctx context.Context, x store.Session) error {
 			return err
 		}
 	}
+	summary := strings.TrimSpace(resp.Summary)
+	if summary == "" {
+		summary = "Conversation compacted"
+	}
 	return s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
-		Summary: "Conversation compacted",
+		Summary: summary,
 		Asked:   true,
 	})
 }

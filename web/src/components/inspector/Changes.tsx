@@ -1,5 +1,5 @@
-import { Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, X } from "lucide-react";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, Ellipsis, FileDiff, PanelRight, RefreshCw, Search, X } from "lucide-react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -14,6 +14,11 @@ import { useNear } from "./useNear";
 /** 接近列表末尾时，每次多画这么多个文件。 */
 const batch = 60;
 
+function splitPath(p: string): [string, string] {
+  const i = p.lastIndexOf("/");
+  return i < 0 ? [p, ""] : [p.slice(i + 1), p.slice(0, i)];
+}
+
 /** 改动页：选择对比范围、逐个文件审查、给行写意见，底部是提交。 */
 export function Changes() {
   const insp = useContext(PanelContent)?.inspector;
@@ -24,10 +29,46 @@ export function Changes() {
   const ask = useCallback((path: string) => setDiscard({ path, open: true }), []);
   const [drawn, setDrawn] = useState(batch);
   const [scopeMenu, setScopeMenu] = useState(false);
+  const [moreMenu, setMoreMenu] = useState(false);
+  const [showRevision, setShowRevision] = useState(false);
+  const [listOverride, setListOverride] = useState<boolean | null>(null);
+  const [filter, setFilter] = useState("");
+  const [activeId, setActiveId] = useState("");
+  const filesRef = useRef<HTMLDivElement>(null);
   const menu = usePresence(scopeMenu ? true : null);
+  const more = usePresence(moreMenu ? true : null);
   useDismiss(scopeMenu, () => setScopeMenu(false));
+  useDismiss(moreMenu, () => setMoreMenu(false));
+  const files = useMemo(
+    () => (changes ? changes.order.map((id) => changes.byId[id]!).filter(Boolean) : []),
+    [changes],
+  );
+  const totals = useMemo(() => {
+    let added = 0;
+    let removed = 0;
+    for (const f of files) {
+      if (!f.binary) {
+        added += f.added ?? 0;
+        removed += f.removed ?? 0;
+      }
+    }
+    return { added, removed };
+  }, [files]);
+  const filtered = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    return q ? files.filter((f) => f.path.toLowerCase().includes(q)) : files;
+  }, [files, filter]);
+  const jumpTo = useCallback((id: string, idx: number) => {
+    setActiveId(id);
+    if (idx >= drawn) setDrawn(idx + batch);
+    requestAnimationFrame(() => {
+      const el = filesRef.current?.querySelector<HTMLElement>(`[data-file-id="${CSS.escape(id)}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [drawn]);
   if (!insp) return null;
-  const files = changes ? changes.order.map((id) => changes.byId[id]!).filter(Boolean) : [];
+  const showList = files.length > 0 && (listOverride ?? !!insp.maximized);
+  const revisionOpen = !!insp.revision && (showRevision || !!insp.testing || !!insp.result);
   const scopes = [
     { id: "turn", name: t.thisTurn() },
     { id: "session", name: t.scopeSession() },
@@ -37,15 +78,8 @@ export function Changes() {
   return (
     <>
       <Discard open={discard.open} path={discard.path} onClose={() => setDiscard({ ...discard, open: false })} />
-      {(insp.ahead || insp.prLabel) && (
-        <div className="scope l2">
-          <span className="ell">{insp.branch}</span>
-          <span className="grow ell" title={insp.ahead}>{insp.ahead}</span>
-          {insp.prLabel && <button className="popup" disabled={!insp.prLink} onClick={() => act(Versta.openLink(insp.prLink!))}>{insp.prLabel}</button>}
-        </div>
-      )}
       <div className="scope">
-        <button className={`popup ${scopeMenu ? "open" : ""}`} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
+        <button className={`popup ${scopeMenu ? "open" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setScopeMenu(!scopeMenu)} aria-expanded={scopeMenu}>
           {scopes.find((s) => s.id === insp.scope)?.name}
           <ChevronsUpDown className="ud" />
         </button>
@@ -54,7 +88,6 @@ export function Changes() {
             {scopes.map((s) => (
               <MenuItem
                 key={s.id}
-
                 onClick={() => {
                   setScopeMenu(false);
                   act(Versta.showInspector(true, s.id));
@@ -66,49 +99,139 @@ export function Changes() {
             ))}
           </Menu>
         )}
-        <span className="l2" style={{ fontSize: 12 }}>
-          {insp.loading ? <span className="spin" /> : t.filesCount(insp.files)}
-        </span>
+        {insp.loading ? (
+          <span className="spin" />
+        ) : files.length > 0 ? (
+          <span className="scope-stats">
+            <span className="add">+{totals.added}</span>
+            <span className="del">−{totals.removed}</span>
+          </span>
+        ) : null}
+        {insp.prLabel && (
+          <button className="popup l2" disabled={!insp.prLink} onClick={() => act(Versta.openLink(insp.prLink!))}>
+            {insp.prLabel}
+          </button>
+        )}
         <span className="grow" />
-        <IconButton title={fold.all ? t.expandAll() : t.collapseAll()} onClick={() => setFold({ all: !fold.all, rev: fold.rev + 1 })}>
-          {fold.all ? <Expand /> : <ChevronsDownUp />}
-        </IconButton>
-        <span className="seg plain">
-          <button className={split ? "" : "on"} onClick={() => setSplit(false)}>
-            {t.diffUnified()}
-          </button>
-          <button className={split ? "on" : ""} onClick={() => setSplit(true)}>
-            {t.diffSplit()}
-          </button>
+        {files.length > 0 && (
+          <>
+            <IconButton title={fold.all ? t.expandAll() : t.collapseAll()} onClick={() => setFold({ all: !fold.all, rev: fold.rev + 1 })}>
+              {fold.all ? <Expand /> : <ChevronsDownUp />}
+            </IconButton>
+            <span className="seg plain">
+              <button className={split ? "" : "on"} onClick={() => setSplit(false)}>
+                {t.diffUnified()}
+              </button>
+              <button className={split ? "on" : ""} onClick={() => setSplit(true)}>
+                {t.diffSplit()}
+              </button>
+            </span>
+            <IconButton title={t.filesCount(files.length)} aria-pressed={showList} onClick={() => setListOverride(!showList)}>
+              <PanelRight />
+            </IconButton>
+          </>
+        )}
+        <span className="more-menu" onPointerDown={(e) => e.stopPropagation()}>
+          <IconButton title={t.moreOptions()} aria-haspopup="menu" aria-expanded={moreMenu} onClick={() => setMoreMenu(!moreMenu)}>
+            <Ellipsis />
+          </IconButton>
+          {more.shown && (
+            <Menu motion className="menu" ref={more.ref} hidden={more.hidden}>
+              <MenuItem onClick={() => { setMoreMenu(false); act(Versta.showInspector(true, insp.scope)); }}>
+                <RefreshCw />
+                {t.reload()}
+              </MenuItem>
+              {insp.revision && (
+                <MenuItem onClick={() => { setMoreMenu(false); setShowRevision((v) => !v); }}>
+                  {t.checkRevision()} · {insp.revision.slice(0, 8)}
+                </MenuItem>
+              )}
+              {insp.canPush && (
+                <MenuItem disabled={insp.pushing} onClick={() => { setMoreMenu(false); act(Versta.push()); }}>
+                  {t.push()}{insp.ahead ? ` (${insp.ahead})` : ""}
+                </MenuItem>
+              )}
+            </Menu>
+          )}
         </span>
       </div>
-      <div className="files">
-        {insp.revision && <details className="revision-check" key={insp.revision}>
-          <summary>{t.checkRevision()} · <span className="mono">{insp.revision.slice(0, 8)}</span>
-            {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
-          </summary>
-          <form onSubmit={e => {
-            e.preventDefault();
-            act(Versta.testRevision(insp.revision!, String(new FormData(e.currentTarget).get("command"))));
-          }}>
-            <Field small required className="grow mono" aria-label={t.checkRevision()} name="command" defaultValue={insp.testCommand} disabled={insp.testing} />
-            <Button small disabled={insp.testing || insp.committing}>{t.runNow()}</Button>
-          </form>
-          {insp.result && <pre className="mono sel">{insp.result.command}{"\n"}{insp.result.output}</pre>}
-          {insp.prTitle && <div className="btns">
-            <span className="grow ell" title={insp.prTitle}>{insp.prTitle}</span>
-            <Button small disabled={insp.pushing || insp.committing} onClick={() => act(Versta.publishChecked(insp.revision!))}>{t.publishChecked()}</Button>
-          </div>}
-        </details>}
-        {insp.error && <div className="notice bad">{insp.error}</div>}
-        {insp.loading && files.length === 0 && <FormBones />}
-        {!insp.loading && files.length === 0 && (
-          <div className="sbempty">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
+      <div className="changes-body">
+        <div className="files" ref={filesRef}>
+          {revisionOpen && (
+            <div className="revision-check" key={insp.revision}>
+              <div className="rev-head">
+                <span className="ell grow">
+                  {t.checkRevision()} · <span className="mono">{insp.revision!.slice(0, 8)}</span>
+                  {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
+                </span>
+                <IconButton title={t.close()} onClick={() => setShowRevision(false)}><X /></IconButton>
+              </div>
+              <form onSubmit={e => {
+                e.preventDefault();
+                act(Versta.testRevision(insp.revision!, String(new FormData(e.currentTarget).get("command"))));
+              }}>
+                <Field small required className="grow mono" aria-label={t.checkRevision()} name="command" defaultValue={insp.testCommand} disabled={insp.testing} />
+                <Button small disabled={insp.testing || insp.committing}>{t.runNow()}</Button>
+              </form>
+              {insp.result && <pre className="mono sel">{insp.result.command}{"\n"}{insp.result.output}</pre>}
+              {insp.prTitle && <div className="btns">
+                <span className="grow ell" title={insp.prTitle}>{insp.prTitle}</span>
+                <Button small disabled={insp.pushing || insp.committing} onClick={() => act(Versta.publishChecked(insp.revision!))}>{t.publishChecked()}</Button>
+              </div>}
+            </div>
+          )}
+          {insp.error && <div className="notice bad">{insp.error}</div>}
+          {insp.loading && files.length === 0 && <FormBones />}
+          {!insp.loading && files.length === 0 && (
+            <div className="changes-empty">
+              <FileDiff aria-hidden />
+              <span>{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</span>
+              {insp.ahead && <span className="l2" style={{ fontSize: 12 }}>{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</span>}
+              {insp.canPush && (
+                <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
+                  {insp.pushing ? <span className="spin" /> : t.push()}
+                </Button>
+              )}
+            </div>
+          )}
+          {files.slice(0, drawn).map((f) => (
+            <ChangedFile key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} />
+          ))}
+          {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
+        </div>
+        {showList && (
+          <aside className="changes-list">
+            <div className="cl-search">
+              <Search aria-hidden />
+              <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t.searchFileName()} aria-label={t.searchFileName()} />
+            </div>
+            <div className="cl-rows">
+              {filtered.map((f) => {
+                const [name, dir] = splitPath(f.path);
+                const idx = files.findIndex((x) => x.id === f.id);
+                return (
+                  <button
+                    key={f.id}
+                    className={`cl-row ${activeId === f.id ? "on" : ""} ${f.reverted ? "reverted" : ""}`}
+                    title={f.path}
+                    onClick={() => jumpTo(f.id, idx)}
+                  >
+                    <span className="cl-name ell">
+                      <span>{name}</span>
+                      {dir && <span className="l3">{dir}</span>}
+                    </span>
+                    {!f.binary && (
+                      <span className="cl-stat">
+                        {f.added > 0 && <span className="add">+{f.added}</span>}
+                        {f.removed > 0 && <span className="del">−{f.removed}</span>}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
         )}
-        {files.slice(0, drawn).map((f) => (
-          <ChangedFile key={f.id + ":" + fold.rev} collapsed={fold.all} file={f} split={split} scope={insp.scope} read={insp.read} onDiscard={ask} />
-        ))}
-        {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
       </div>
       {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
       {!!insp.remarks?.length && (
@@ -125,7 +248,7 @@ export function Changes() {
           </div>
         </div>
       )}
-      {insp.scope !== "base" && <CommitFooter />}
+      {insp.scope !== "base" && files.length > 0 && <CommitFooter />}
     </>
   );
 }

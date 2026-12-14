@@ -223,8 +223,12 @@ func (c *Client) RetryEdited(turn int64, action, edited string) ([]proto.Command
 }
 
 // Compact has the kernel summarize the session's history now.
-func (c *Client) Compact() ([]proto.Command, error) {
-	p := proto.Prompt{SessionID: sessionID(c.Current), Text: "/compact", Compact: true}
+func (c *Client) Compact(focus ...string) ([]proto.Command, error) {
+	text := "/compact"
+	if len(focus) > 0 && strings.TrimSpace(focus[0]) != "" {
+		text = "/compact " + strings.TrimSpace(focus[0])
+	}
+	p := proto.Prompt{SessionID: sessionID(c.Current), Text: text, Compact: true}
 	return c.mutation(proto.MethodPrompt, p, nil)
 }
 

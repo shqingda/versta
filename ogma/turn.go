@@ -27,7 +27,8 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		return proto.PromptResult{}, err
 	}
 	if p.Compact {
-		return proto.PromptResult{}, s.compactSession(ctx, x)
+		focus := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(p.Text), "/compact"))
+		return proto.PromptResult{}, s.compactSession(ctx, x, focus)
 	}
 	ag, ls, err := s.promptSession(ctx, x)
 	if err != nil {
