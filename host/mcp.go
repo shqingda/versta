@@ -131,12 +131,11 @@ func (h *Host) MCPTrust(ctx context.Context, t proto.MCPTrust) (proto.MCPList, e
 	if h.MCP == nil {
 		return proto.MCPList{}, proto.Errorf("bad_request", "MCP is off")
 	}
-	es, _ := mcp.Load(h.MCP.UserFile, t.Cwd)
-	i := slices.IndexFunc(es, func(e mcp.Entry) bool { return e.Name == t.Name && e.Project })
-	if i < 0 {
-		return proto.MCPList{}, proto.Errorf("not_found", "no server %q in %s/.mcp.json", t.Name, t.Cwd)
+	e, ok := h.MCP.ProjectEntry(t.Cwd, t.Name)
+	if !ok {
+		return proto.MCPList{}, proto.Errorf("not_found", "no project server %q in %s", t.Name, t.Cwd)
 	}
-	id := trustID(t.Cwd, es[i])
+	id := trustID(t.Cwd, e)
 	ids := slices.DeleteFunc(h.trusted(ctx), func(x string) bool { return strings.HasPrefix(x, t.Cwd+"\x00"+t.Name+"\x00") })
 	if t.Trust {
 		ids = append(ids, id)

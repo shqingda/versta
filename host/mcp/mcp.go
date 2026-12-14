@@ -218,6 +218,16 @@ func (h *Hub) loadAll(cwd string) ([]Entry, error) {
 	return es, err
 }
 
+// ProjectEntry finds a server the folder brings, in its .mcp.json or a plugin.
+func (h *Hub) ProjectEntry(cwd, name string) (Entry, bool) {
+	es, _ := h.loadAll(cwd)
+	i := slices.IndexFunc(es, func(e Entry) bool { return e.Name == name && e.Project })
+	if i < 0 {
+		return Entry{}, false
+	}
+	return es[i], true
+}
+
 func (h *Hub) entries(cwd string) ([]Entry, error) {
 	es, err := h.loadAll(cwd)
 	return slices.DeleteFunc(es, func(e Entry) bool {
