@@ -145,6 +145,11 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 			end.Error = err.Error()
 		}
 		_ = s.host.Record(bg, x.ID, proto.EventTurnEnd, end)
+		if x.Title == "" && !end.Stopped {
+			if cur, gerr := s.host.Session(bg, x.ID); gerr == nil && cur.Title == "" {
+				_, _ = s.retitleExternalSession(bg, cur)
+			}
+		}
 		s.mu.Lock()
 		if end.Stopped || err != nil {
 			ls.pauseQueueLocked()

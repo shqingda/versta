@@ -148,6 +148,18 @@ done
 	var codexSess proto.Session
 	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Engine: "codex"}, &codexSess)
 	h.turn(codexSess.ID, "first turn")
+	// Untitled external session should be auto-titled after the first completed turn.
+	var list []proto.Session
+	h.call(proto.MethodSessionList, nil, &list)
+	var titled string
+	for _, item := range list {
+		if item.ID == codexSess.ID {
+			titled = item.Title
+		}
+	}
+	if titled != "first turn" {
+		t.Fatalf("expected external session auto-title %q, got %q", "first turn", titled)
+	}
 	// Second turn attempts thread/resume -> mock returns "no rollout found" -> auto-recovers via thread/start.
 	h.turn(codexSess.ID, "second turn after stale rollout")
 	var rw proto.RewindResult
