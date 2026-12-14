@@ -402,6 +402,7 @@ export interface FileMatches {
 export interface FilePreview {
   markdown?: boolean;
   source?: boolean;
+  imageData?: string;
   path: string;
   lines: string[];
   /**
@@ -1599,6 +1600,9 @@ export const Versta = {
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */
+  openTerminalIn: bind<[string], void>("Versta.OpenTerminalIn", (relDir: string) => [relDir]),
+  revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
+  saveFileCopy: bind<[string], string>("Versta.SaveFileCopy", (relPath: string) => [relPath]),
   saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),
   sessionMarkdown: bind<[], string>("Versta.SessionMarkdown", () => []),
   /**

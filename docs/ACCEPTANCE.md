@@ -4,6 +4,17 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P4 · 开发工作空间与工具 + Ogma GitHub Copilot + P1–P4 日常主力离线验收
+
+基于 Versta `5458fc2` 完成 P4 离线项与 Ogma 侧 GitHub Copilot 订阅登录（`../ogma` 已重编并验证通过，待用户确认后提交）：
+- **Ogma 侧 GitHub Copilot**：`../ogma/packages/provider/src/oauth/github-copilot.ts` 实现 RFC 8628 设备码登录与 Copilot Token 交换/刷新，注册至 `providers.ts` 与 `models.json`；Ogma 全部 188 个测试文件及 `pnpm build` 通过。
+- **工作树与 Git 工具**：`host/workspace_tools.go` 实现项目级工作树总览（含 dirty/ahead/kept 状态）、保留标记保护与安全清理、独立 `GitStage`/`GitUnstage` 与 `CommitPreviewFingerprint`（校验 HEAD/索引/工作区状态）。
+- **文件与系统集成**：`view/panes.go` 将只读文本预览上限提至 512 KiB 并支持图片预览；`view/workspace_actions.go` 与 `FileView.tsx` 增加图片另存副本、访达定位（`RevealInFinder`）、选择应用打开（`OpenWithApp`）和按目录开终端（`OpenTerminalIn`）。
+- **浏览器增强与 Agent 桥接**：`view/browser_extra.go` 实现浏览历史、建议、逐条清除、下载记录、分类清理、HTTP 失败快照（状态码/标题/正文）及需显式授权的 `AgentBrowserAction`。
+- **扩展、LSP 与长期记忆**：`view/workspace_actions.go` + `host/workspace_tools.go` 实现技能创建/移除、`.versta/formatters.json` 写入、LSP 自动发现、独立项目诊断（`go vet`/`tsc`/`cargo check`）及项目/全局长期记忆（`MEMORY.md`）读写。
+
+**P1–P4 日常主力离线验收**：使用重编后的 `VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs"` 跑通全部 Go 竞态测试（覆盖任务派发、审批、多工作树、暂存提交指纹、长会话搜索/附件/备份恢复、四底座模拟 CLI、浏览器快照与诊断）、`go vet ./...`、`bun run typecheck`、`bun run test`（11 项）、`bun run build:web`，并核对无头 Chrome 浅深色文件面板截图。**未验证**：真实窗口、真实 GitHub Copilot 在线登录及外部真实 CLI。下一步进入 P5（独立本机后台）。
+
 ### 新一轮 P3 · Agent 能力与外部接入（Versta 侧）
 
 基于 Versta `2aa4f92`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 Versta 侧 P3 离线项：

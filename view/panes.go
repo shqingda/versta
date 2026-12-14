@@ -2,7 +2,9 @@ package view
 
 import (
 	"bytes"
+	"encoding/base64"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -51,10 +53,11 @@ type FileRow struct {
 
 // FilePreview is the text of a file, or why it is not shown.
 type FilePreview struct {
-	Markdown bool     `json:"markdown,omitempty"`
-	Source   bool     `json:"source,omitempty"`
-	Path     string   `json:"path"`
-	Lines    []string `json:"lines"`
+	Markdown  bool     `json:"markdown,omitempty"`
+	Source    bool     `json:"source,omitempty"`
+	ImageData string   `json:"imageData,omitempty"`
+	Path      string   `json:"path"`
+	Lines     []string `json:"lines"`
 	// Toks color the lines by their syntax, by index; empty for a plain
 	// line, none when the file has no language.
 	Toks [][]Tok `json:"toks,omitempty"`
@@ -89,7 +92,7 @@ type BrowserTabRow struct {
 // Bounds of what the files tab reads.
 const (
 	maxTreeRows  = 2000
-	maxFileBytes = 256 << 10
+	maxFileBytes = 512 << 10
 )
 
 // hiddenNames are left out of the tree.
@@ -262,6 +265,12 @@ func readPreview(root, rel string, source bool) *FilePreview {
 		b = b[:maxFileBytes]
 	}
 	if bytes.IndexByte(b[:min(len(b), 8000)], 0) >= 0 || !utf8.Valid(trimRune(b)) {
+		if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
+			if full, err := os.ReadFile(filepath.Join(root, rel)); err == nil && len(full) <= 10<<20 {
+				f.ImageData = "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(full)
+				return f
+			}
+		}
 		f.Note = locales.FileBinary()
 		return f
 	}
