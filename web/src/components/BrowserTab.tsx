@@ -24,8 +24,8 @@ export function BrowserTab() {
   return (
     <div className="btab">
       <div className="tab-tools">
-        <IconButton title={t.back()} disabled={!b.back} onClick={() => step("back")}><ArrowLeft /></IconButton>
-        <IconButton title={t.forward()} disabled={!b.forward} onClick={() => step("forward")}><ArrowRight /></IconButton>
+        {b.back && <IconButton title={t.back()} onClick={() => step("back")}><ArrowLeft /></IconButton>}
+        {b.forward && <IconButton title={t.forward()} onClick={() => step("forward")}><ArrowRight /></IconButton>}
         <Tabs b={b} onReload={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)} />
         <IconButton title={t.newTab() + " ⌘T"} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
         <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>
