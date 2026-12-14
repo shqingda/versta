@@ -346,7 +346,6 @@ function AccountFooter() {
             )}
             {app?.plan && <span className="pl ell">· {app.plan}</span>}
           </div>
-          {q?.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
           {q?.summary && <div className="cquota">
             <div className="chead">
               <b>{q.label}</b>
