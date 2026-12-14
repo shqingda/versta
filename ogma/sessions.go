@@ -370,7 +370,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 	if err != nil {
 		return proto.Session{}, err
 	}
-	if x.Engine != "" && (p.Account != nil || p.Mode != nil || p.Model != nil || p.Agent != nil || p.Worktree != nil || p.Effort != nil) {
+	if x.Engine != "" && (p.Account != nil || p.Worktree != nil) {
 		return proto.Session{}, proto.Errorf("unsupported", "managed by external agent")
 	}
 	if p.Mode != nil && !host.ValidMode(*p.Mode) {
