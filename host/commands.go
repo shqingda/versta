@@ -58,8 +58,6 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.EventsQuery) (any, error) { return h.Events(ctx, p) })
 	case proto.MethodSearch:
 		return Run(cmd, func(p proto.SearchQuery) (any, error) { return h.Search(ctx, p) })
-	case proto.MethodReceipt:
-		return Run(cmd, func(p proto.ReceiptRef) (any, error) { return h.Receipt(ctx, p.ID) })
 	case proto.MethodSetSettings:
 		return Run(cmd, func(p proto.Settings) (any, error) { return h.SetSettings(ctx, p) })
 	case proto.MethodAutomationUpsert:

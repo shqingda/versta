@@ -7162,6 +7162,210 @@ func (msgs Messages) KernelExited() string {
 	return Catalog.Format(msgs.locale, "kernelExited", nil)
 }
 
+// LostCompleted says "断线前的操作已经完成：{action}"
+// in the language the app shows.
+func LostCompleted(action string) string {
+	return i18n.Say(func(l string) string { return In(l).LostCompleted(action) })
+}
+
+// LostCompleted says "断线前的操作已经完成：{action}"
+// in the language of msgs.
+func (msgs Messages) LostCompleted(action string) string {
+	return Catalog.Format(msgs.locale, "lostCompleted", map[string]any{"action": action})
+}
+
+// LostFailed says "断线前的操作没有成功：{action}（{error}）"
+// in the language the app shows.
+func LostFailed(action string, error string) string {
+	return i18n.Say(func(l string) string { return In(l).LostFailed(action, error) })
+}
+
+// LostFailed says "断线前的操作没有成功：{action}（{error}）"
+// in the language of msgs.
+func (msgs Messages) LostFailed(action string, error string) string {
+	return Catalog.Format(msgs.locale, "lostFailed", map[string]any{"action": action, "error": error})
+}
+
+// LostNotReceived says "断线前的操作没有执行，需要的话请重做：{action}"
+// in the language the app shows.
+func LostNotReceived(action string) string {
+	return i18n.Say(func(l string) string { return In(l).LostNotReceived(action) })
+}
+
+// LostNotReceived says "断线前的操作没有执行，需要的话请重做：{action}"
+// in the language of msgs.
+func (msgs Messages) LostNotReceived(action string) string {
+	return Catalog.Format(msgs.locale, "lostNotReceived", map[string]any{"action": action})
+}
+
+// LostUncertain says "断线前的操作不确定有没有完成，请先检查再决定要不要重做：{action}"
+// in the language the app shows.
+func LostUncertain(action string) string {
+	return i18n.Say(func(l string) string { return In(l).LostUncertain(action) })
+}
+
+// LostUncertain says "断线前的操作不确定有没有完成，请先检查再决定要不要重做：{action}"
+// in the language of msgs.
+func (msgs Messages) LostUncertain(action string) string {
+	return Catalog.Format(msgs.locale, "lostUncertain", map[string]any{"action": action})
+}
+
+// ActionWithText says "{action}「{text}」"
+// in the language the app shows.
+func ActionWithText(action string, text string) string {
+	return i18n.Say(func(l string) string { return In(l).ActionWithText(action, text) })
+}
+
+// ActionWithText says "{action}「{text}」"
+// in the language of msgs.
+func (msgs Messages) ActionWithText(action string, text string) string {
+	return Catalog.Format(msgs.locale, "actionWithText", map[string]any{"action": action, "text": text})
+}
+
+// ActionSend says "发送消息"
+// in the language the app shows.
+func ActionSend() string {
+	return i18n.Say(func(l string) string { return In(l).ActionSend() })
+}
+
+// ActionSend says "发送消息"
+// in the language of msgs.
+func (msgs Messages) ActionSend() string {
+	return Catalog.Format(msgs.locale, "actionSend", nil)
+}
+
+// ActionAnswer says "回答请求"
+// in the language the app shows.
+func ActionAnswer() string {
+	return i18n.Say(func(l string) string { return In(l).ActionAnswer() })
+}
+
+// ActionAnswer says "回答请求"
+// in the language of msgs.
+func (msgs Messages) ActionAnswer() string {
+	return Catalog.Format(msgs.locale, "actionAnswer", nil)
+}
+
+// ActionNewSession says "新建会话"
+// in the language the app shows.
+func ActionNewSession() string {
+	return i18n.Say(func(l string) string { return In(l).ActionNewSession() })
+}
+
+// ActionNewSession says "新建会话"
+// in the language of msgs.
+func (msgs Messages) ActionNewSession() string {
+	return Catalog.Format(msgs.locale, "actionNewSession", nil)
+}
+
+// ActionDeleteSession says "删除会话"
+// in the language the app shows.
+func ActionDeleteSession() string {
+	return i18n.Say(func(l string) string { return In(l).ActionDeleteSession() })
+}
+
+// ActionDeleteSession says "删除会话"
+// in the language of msgs.
+func (msgs Messages) ActionDeleteSession() string {
+	return Catalog.Format(msgs.locale, "actionDeleteSession", nil)
+}
+
+// ActionForkSession says "分叉会话"
+// in the language the app shows.
+func ActionForkSession() string {
+	return i18n.Say(func(l string) string { return In(l).ActionForkSession() })
+}
+
+// ActionForkSession says "分叉会话"
+// in the language of msgs.
+func (msgs Messages) ActionForkSession() string {
+	return Catalog.Format(msgs.locale, "actionForkSession", nil)
+}
+
+// ActionChangeSession says "修改会话"
+// in the language the app shows.
+func ActionChangeSession() string {
+	return i18n.Say(func(l string) string { return In(l).ActionChangeSession() })
+}
+
+// ActionChangeSession says "修改会话"
+// in the language of msgs.
+func (msgs Messages) ActionChangeSession() string {
+	return Catalog.Format(msgs.locale, "actionChangeSession", nil)
+}
+
+// ActionRestoreFiles says "恢复文件"
+// in the language the app shows.
+func ActionRestoreFiles() string {
+	return i18n.Say(func(l string) string { return In(l).ActionRestoreFiles() })
+}
+
+// ActionRestoreFiles says "恢复文件"
+// in the language of msgs.
+func (msgs Messages) ActionRestoreFiles() string {
+	return Catalog.Format(msgs.locale, "actionRestoreFiles", nil)
+}
+
+// ActionDiscard says "丢弃改动"
+// in the language the app shows.
+func ActionDiscard() string {
+	return i18n.Say(func(l string) string { return In(l).ActionDiscard() })
+}
+
+// ActionDiscard says "丢弃改动"
+// in the language of msgs.
+func (msgs Messages) ActionDiscard() string {
+	return Catalog.Format(msgs.locale, "actionDiscard", nil)
+}
+
+// ActionCheckout says "切换分支"
+// in the language the app shows.
+func ActionCheckout() string {
+	return i18n.Say(func(l string) string { return In(l).ActionCheckout() })
+}
+
+// ActionCheckout says "切换分支"
+// in the language of msgs.
+func (msgs Messages) ActionCheckout() string {
+	return Catalog.Format(msgs.locale, "actionCheckout", nil)
+}
+
+// ActionBackup says "备份或恢复会话"
+// in the language the app shows.
+func ActionBackup() string {
+	return i18n.Say(func(l string) string { return In(l).ActionBackup() })
+}
+
+// ActionBackup says "备份或恢复会话"
+// in the language of msgs.
+func (msgs Messages) ActionBackup() string {
+	return Catalog.Format(msgs.locale, "actionBackup", nil)
+}
+
+// ActionAutomation says "修改或运行自动化"
+// in the language the app shows.
+func ActionAutomation() string {
+	return i18n.Say(func(l string) string { return In(l).ActionAutomation() })
+}
+
+// ActionAutomation says "修改或运行自动化"
+// in the language of msgs.
+func (msgs Messages) ActionAutomation() string {
+	return Catalog.Format(msgs.locale, "actionAutomation", nil)
+}
+
+// ActionSettings says "修改设置"
+// in the language the app shows.
+func ActionSettings() string {
+	return i18n.Say(func(l string) string { return In(l).ActionSettings() })
+}
+
+// ActionSettings says "修改设置"
+// in the language of msgs.
+func (msgs Messages) ActionSettings() string {
+	return Catalog.Format(msgs.locale, "actionSettings", nil)
+}
+
 // NotConnected says "未连接"
 // in the language the app shows.
 func NotConnected() string {

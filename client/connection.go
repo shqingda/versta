@@ -2,6 +2,7 @@ package client
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -15,14 +16,17 @@ import (
 // Unknown is a mutation whose outcome a disconnect left unknown.
 type Unknown struct {
 	ID, Method string
-	// Outcome is empty until a receipt was read: then the receipt's
-	// status, or "not received".
-	Outcome string
+	// Text is what the user wrote, which a lost prompt leaves nowhere else.
+	Text string
+	// Outcome is empty until a receipt was read: then the receipt's status,
+	// or "accepted" when it cannot be read.
+	Outcome, Error string
 }
 
 type pending struct {
 	method   string
 	mutation bool
+	text     string // the user's own, see Unknown
 	done     func(json.RawMessage) []proto.Command
 	failed   func(*proto.Error) []proto.Command
 }
@@ -32,7 +36,7 @@ func (c *Client) send(method string, params any, p *pending) proto.Command {
 	id := c.launch + "-" + strconv.Itoa(c.nextCmd)
 	p.method = method
 	c.pending[id] = p
-	cmd := proto.Command{ID: id, Method: method}
+	cmd := proto.Command{ID: id, Method: method, Receipt: p.mutation}
 	if params != nil {
 		cmd.Params, _ = json.Marshal(params)
 	}
@@ -56,6 +60,12 @@ func (c *Client) mutation(method string, params any, done func(json.RawMessage) 
 
 // Receive applies one frame in wire order and returns the commands to send next.
 func (c *Client) Receive(f proto.Frame) []proto.Command {
+	cmds := c.receive(f)
+	c.tellOutcomes()
+	return cmds
+}
+
+func (c *Client) receive(f proto.Frame) []proto.Command {
 	switch f.Type {
 	case proto.FrameReady:
 		return c.ready(f)
@@ -135,31 +145,112 @@ func (c *Client) ready(f proto.Frame) []proto.Command {
 // checkUnknown asks for the receipt of each command a disconnect left unknown.
 func (c *Client) checkUnknown() []proto.Command {
 	var cmds []proto.Command
-	for i := range c.Unknown {
-		if c.Unknown[i].Outcome != "" {
+	for _, u := range c.Unknown {
+		if u.Outcome != "" {
 			continue
 		}
-		id := c.Unknown[i].ID
-		cmds = append(cmds, c.read(proto.MethodReceipt, proto.ReceiptRef{ID: id}, func(r json.RawMessage) []proto.Command {
-			var rc proto.Receipt
-			_ = json.Unmarshal(r, &rc)
-			for j := range c.Unknown {
-				if c.Unknown[j].ID != id {
-					continue
-				}
-				switch {
-				case rc.Status == "" || rc.Status == "unknown":
-					c.Unknown[j].Outcome = "not received"
-				case rc.Error != "":
-					c.Unknown[j].Outcome = rc.Status + ": " + rc.Error
-				default:
-					c.Unknown[j].Outcome = rc.Status
+		learn := func(status, err string) {
+			for i := range c.Unknown {
+				if c.Unknown[i].ID == u.ID {
+					c.Unknown[i].Outcome, c.Unknown[i].Error = status, err
 				}
 			}
+		}
+		p := &pending{}
+		p.done = func(r json.RawMessage) []proto.Command {
+			var rc proto.Receipt
+			if json.Unmarshal(r, &rc) != nil || rc.Status == "" {
+				rc.Status = "accepted"
+			}
+			learn(rc.Status, rc.Error)
 			return nil
-		}))
+		}
+		p.failed = func(*proto.Error) []proto.Command { learn("accepted", ""); return nil }
+		cmds = append(cmds, c.send(proto.MethodReceipt, proto.ReceiptRef{ID: u.ID}, p))
 	}
 	return cmds
+}
+
+// tellOutcomes 把查明的结果写进对话，每条只说一次。重连时对话会清空重读，
+// 所以要等 Ready，否则刚写上就没了。
+func (c *Client) tellOutcomes() {
+	if c.Phase != Ready || len(c.Unknown) == 0 {
+		return
+	}
+	c.Unknown = slices.DeleteFunc(c.Unknown, func(u Unknown) bool {
+		if u.Outcome == "" {
+			return false
+		}
+		what := actionName(u.Method)
+		if u.Text != "" {
+			what = locales.ActionWithText(what, u.Text)
+		}
+		switch u.Outcome {
+		case "completed":
+			// 发出的消息已经在对话或队列里，不用再说。
+			if u.Method != proto.MethodPrompt {
+				c.notice("", "%s", locales.LostCompleted(what))
+			}
+		case "failed":
+			c.notice("fail", "%s", locales.LostFailed(what, u.Error))
+		case "unknown":
+			c.notice("fail", "%s", locales.LostNotReceived(what))
+		default:
+			c.notice("retry", "%s", locales.LostUncertain(what))
+		}
+		return true
+	})
+}
+
+// actionName 是操作给用户看的名字。
+func actionName(method string) string {
+	switch method {
+	case proto.MethodPrompt, proto.MethodQueueEdit:
+		return locales.ActionSend()
+	case proto.MethodCancel:
+		return locales.Stop()
+	case proto.MethodApprovalRespond:
+		return locales.ActionAnswer()
+	case proto.MethodShell:
+		return locales.KindExec()
+	case proto.MethodSessionCreate:
+		return locales.ActionNewSession()
+	case proto.MethodSessionDelete:
+		return locales.ActionDeleteSession()
+	case proto.MethodSessionFork:
+		return locales.ActionForkSession()
+	case proto.MethodSessionUpdate, proto.MethodSessionFlag, proto.MethodSessionRetitle:
+		return locales.ActionChangeSession()
+	case proto.MethodRewind:
+		return locales.Rewind()
+	case proto.MethodChangesRevert, proto.MethodChangesRedo, proto.MethodChangesRevertHunk, proto.MethodChangesRedoHunk:
+		return locales.ActionRestoreFiles()
+	case proto.MethodCommit:
+		return locales.Commit()
+	case proto.MethodPush:
+		return locales.Push()
+	case proto.MethodCreatePR:
+		return locales.CreatePR()
+	case proto.MethodDiscard:
+		return locales.ActionDiscard()
+	case proto.MethodCheckout:
+		return locales.ActionCheckout()
+	case proto.MethodWorktrees:
+		return locales.Worktree()
+	case proto.MethodPlanAction:
+		return locales.Plan()
+	case proto.MethodBackup, proto.MethodRestore:
+		return locales.ActionBackup()
+	case proto.MethodAutomationUpsert, proto.MethodAutomationDelete, proto.MethodAutomationRun:
+		return locales.ActionAutomation()
+	case proto.MethodSetSettings, proto.MethodLogout,
+		proto.MethodMCPTrust, proto.MethodMCPSave, proto.MethodMCPRemove, proto.MethodMCPRetry, proto.MethodMCPLogin,
+		proto.MethodSkillSave, proto.MethodSkillToggle, proto.MethodSkillRemove,
+		proto.MethodHooksSave, proto.MethodHooksTrust,
+		proto.MethodPluginInstall, proto.MethodPluginToggle, proto.MethodPluginRemove:
+		return locales.ActionSettings()
+	}
+	return method
 }
 
 // PreDecodeFrame decodes heavy response payloads (such as EventPage) on a
@@ -222,12 +313,16 @@ func (c *Client) Disconnected(err error) {
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {
 		if p.mutation {
-			c.Unknown = append(c.Unknown, Unknown{ID: id, Method: p.method})
+			c.Unknown = append(c.Unknown, Unknown{ID: id, Method: p.method, Text: p.text})
 		}
 	}
 	clear(c.pending)
+	slices.SortFunc(c.Unknown, func(a, b Unknown) int { return cmp.Or(cmp.Compare(len(a.ID), len(b.ID)), cmp.Compare(a.ID, b.ID)) })
 	clear(c.Answering)
 	c.Busy, c.SignIn = false, nil
+	if c.SidePending { // 旁问不留记录，回答丢了就是丢了
+		c.SidePending, c.SideErr = false, locales.DisconnectedNote()
+	}
 	c.buffer, c.overflow = nil, false
 	c.Phase = Disconnected
 	if err != nil {

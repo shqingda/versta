@@ -69,7 +69,7 @@ func (c *Client) Seen(id string) []proto.Command {
 		delete(c.Marks, id)
 	}
 	none := ""
-	return []proto.Command{c.mutate(proto.MethodSessionFlag, proto.SessionFlag{SessionID: id, Mark: &none}, nil)}
+	return []proto.Command{c.read(proto.MethodSessionFlag, proto.SessionFlag{SessionID: id, Mark: &none}, nil)} // the user did not ask for it
 }
 
 // Prompt sends text and images to the current session. While a turn
@@ -90,7 +90,11 @@ func (c *Client) prompt(steer bool, text string, images []proto.Image) ([]proto.
 	}
 	c.Suggestion = ""
 	p := proto.Prompt{SessionID: sessionID(c.Current), Text: text, Images: images, Steer: steer}
-	return c.mutation(proto.MethodPrompt, p, nil) // the queue streams what became of it
+	cmds, err := c.mutation(proto.MethodPrompt, p, nil) // the queue streams what became of it
+	if err == nil {
+		c.pending[cmds[0].ID].text = text
+	}
+	return cmds, err
 }
 
 // ReadContext asks how full the current session's context is.
@@ -154,6 +158,7 @@ func (c *Client) SideAsk(text string) ([]proto.Command, error) {
 		c.SideErr = err.Error()
 		return nil, err
 	}
+	c.pending[cmds[0].ID].mutation = false // a disconnect ends it, see Disconnected
 	c.pending[cmds[0].ID].failed = func(e *proto.Error) []proto.Command {
 		if c.SideSession == sid && c.SideQuestion == q {
 			c.SidePending = false
@@ -228,7 +233,11 @@ func (c *Client) Shell(command string) ([]proto.Command, error) {
 	if strings.TrimSpace(command) == "" {
 		return nil, errors.New(locales.NothingToSend())
 	}
-	return c.mutation(proto.MethodShell, proto.ShellRun{SessionID: sessionID(c.Current), Command: command}, nil)
+	cmds, err := c.mutation(proto.MethodShell, proto.ShellRun{SessionID: sessionID(c.Current), Command: command}, nil)
+	if err == nil {
+		c.pending[cmds[0].ID].text = command
+	}
+	return cmds, err
 }
 
 // SetDraft keeps what the user is writing to a session.
@@ -237,7 +246,7 @@ func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
 	if c.Phase != Syncing && c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	return []proto.Command{c.mutate(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text}, nil)}, nil
+	return []proto.Command{c.read(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text}, nil)}, nil
 }
 
 func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {

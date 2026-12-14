@@ -2380,6 +2380,74 @@ export interface Messages {
    */
   kernelExited(): string;
   /**
+   * `断线前的操作已经完成：{action}`
+   */
+  lostCompleted(action: string): string;
+  /**
+   * `断线前的操作没有成功：{action}（{error}）`
+   */
+  lostFailed(action: string, error: string): string;
+  /**
+   * `断线前的操作没有执行，需要的话请重做：{action}`
+   */
+  lostNotReceived(action: string): string;
+  /**
+   * `断线前的操作不确定有没有完成，请先检查再决定要不要重做：{action}`
+   */
+  lostUncertain(action: string): string;
+  /**
+   * `{action}「{text}」`
+   */
+  actionWithText(action: string, text: string): string;
+  /**
+   * `发送消息`
+   */
+  actionSend(): string;
+  /**
+   * `回答请求`
+   */
+  actionAnswer(): string;
+  /**
+   * `新建会话`
+   */
+  actionNewSession(): string;
+  /**
+   * `删除会话`
+   */
+  actionDeleteSession(): string;
+  /**
+   * `分叉会话`
+   */
+  actionForkSession(): string;
+  /**
+   * `修改会话`
+   */
+  actionChangeSession(): string;
+  /**
+   * `恢复文件`
+   */
+  actionRestoreFiles(): string;
+  /**
+   * `丢弃改动`
+   */
+  actionDiscard(): string;
+  /**
+   * `切换分支`
+   */
+  actionCheckout(): string;
+  /**
+   * `备份或恢复会话`
+   */
+  actionBackup(): string;
+  /**
+   * `修改或运行自动化`
+   */
+  actionAutomation(): string;
+  /**
+   * `修改设置`
+   */
+  actionSettings(): string;
+  /**
    * `未连接`
    */
   notConnected(): string;
@@ -4827,6 +4895,23 @@ const catalog = createCatalog<Messages>({
     "turnFailed": ["error"],
     "taskCount": ["count"],
     "kernelExited": [],
+    "lostCompleted": ["action"],
+    "lostFailed": ["action", "error"],
+    "lostNotReceived": ["action"],
+    "lostUncertain": ["action"],
+    "actionWithText": ["action", "text"],
+    "actionSend": [],
+    "actionAnswer": [],
+    "actionNewSession": [],
+    "actionDeleteSession": [],
+    "actionForkSession": [],
+    "actionChangeSession": [],
+    "actionRestoreFiles": [],
+    "actionDiscard": [],
+    "actionCheckout": [],
+    "actionBackup": [],
+    "actionAutomation": [],
+    "actionSettings": [],
     "notConnected": [],
     "nothingToSend": [],
     "nothingRunning": [],
@@ -5885,6 +5970,23 @@ const catalog = createCatalog<Messages>({
       "turnFailed": "本轮执行失败：{error}",
       "taskCount": "{count} 个任务",
       "kernelExited": "内核已退出。",
+      "lostCompleted": "断线前的操作已经完成：{action}",
+      "lostFailed": "断线前的操作没有成功：{action}（{error}）",
+      "lostNotReceived": "断线前的操作没有执行，需要的话请重做：{action}",
+      "lostUncertain": "断线前的操作不确定有没有完成，请先检查再决定要不要重做：{action}",
+      "actionWithText": "{action}「{text}」",
+      "actionSend": "发送消息",
+      "actionAnswer": "回答请求",
+      "actionNewSession": "新建会话",
+      "actionDeleteSession": "删除会话",
+      "actionForkSession": "分叉会话",
+      "actionChangeSession": "修改会话",
+      "actionRestoreFiles": "恢复文件",
+      "actionDiscard": "丢弃改动",
+      "actionCheckout": "切换分支",
+      "actionBackup": "备份或恢复会话",
+      "actionAutomation": "修改或运行自动化",
+      "actionSettings": "修改设置",
       "notConnected": "未连接",
       "nothingToSend": "没有可发送的内容",
       "nothingRunning": "当前没有运行中的任务",
@@ -6942,6 +7044,23 @@ const catalog = createCatalog<Messages>({
       "turnFailed": "This turn failed: {error}",
       "taskCount": "{count, plural, one {# task} other {# tasks}}",
       "kernelExited": "The kernel quit.",
+      "lostCompleted": "Finished before the connection was lost: {action}",
+      "lostFailed": "Failed before the connection was lost: {action} ({error})",
+      "lostNotReceived": "Not carried out because the connection was lost. Do it again if you still want it: {action}",
+      "lostUncertain": "The connection was lost and this may or may not have finished. Check before doing it again: {action}",
+      "actionWithText": "{action} “{text}”",
+      "actionSend": "Send message",
+      "actionAnswer": "Answer request",
+      "actionNewSession": "New session",
+      "actionDeleteSession": "Delete session",
+      "actionForkSession": "Fork session",
+      "actionChangeSession": "Change session",
+      "actionRestoreFiles": "Restore files",
+      "actionDiscard": "Discard changes",
+      "actionCheckout": "Switch branch",
+      "actionBackup": "Back up or restore session",
+      "actionAutomation": "Change or run automation",
+      "actionSettings": "Change settings",
       "notConnected": "Not connected",
       "nothingToSend": "Nothing to send",
       "nothingRunning": "Nothing is running",

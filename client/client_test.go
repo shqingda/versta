@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -359,7 +360,7 @@ func TestDisconnectThenReceipts(t *testing.T) {
 	receipt := one(t, cmds, proto.MethodReceipt)
 	list := one(t, cmds, proto.MethodSessionList)
 	c.Receive(resp(receipt.ID, proto.Receipt{ID: sent[0].ID, Status: "unknown"}))
-	if c.Unknown[0].Outcome != "not received" {
+	if c.Unknown[0].Outcome != "unknown" {
 		t.Error(c.Unknown[0])
 	}
 	// The session shown before comes back, even if not the newest.
@@ -774,5 +775,94 @@ func TestPreDecodeFrameAndLoadOlderPreservesEntries(t *testing.T) {
 	}
 	if c.Entries[1] != origPtr || c.Entries[1].Key != origKey {
 		t.Fatalf("LoadOlder replaced existing entry pointer or key: %p != %p", c.Entries[1], origPtr)
+	}
+}
+
+// 断线前没等到回应的操作，重连后要在对话里说明结果，每条只说一次。
+func TestOutcomesAreTold(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	c.Receive(ev(1, proto.EventTurnStart, nil)) // Cancel needs a turn
+	asked := map[string]proto.Receipt{}
+	var order []string
+	do := func(cmds []proto.Command, err error) func(status, reason string) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := cmds[0].ID
+		if !cmds[0].Receipt {
+			t.Errorf("%s asks for no receipt", cmds[0].Method)
+		}
+		order = append(order, id)
+		return func(status, reason string) { asked[id] = proto.Receipt{ID: id, Status: status, Error: reason} }
+	}
+	do(c.Prompt("already shown"))("completed", "")
+	do(c.Prompt("fix the bug"))("unknown", "")
+	do(c.Push())("accepted", "")
+	do(c.Commit("wip"))("failed", "nothing to commit")
+	do(c.SaveHooks(false, nil))("completed", "")
+	do(c.Cancel())("unreadable", "")
+	if _, err := c.SetDraft(sid, "half a line"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SideAsk("why?"); err != nil {
+		t.Fatal(err)
+	}
+
+	c.Disconnected(nil)
+	if len(c.Unknown) != len(order) {
+		t.Fatalf("drafts and side questions are not among them: %+v", c.Unknown)
+	}
+	for i, id := range order {
+		if c.Unknown[i].ID != id {
+			t.Errorf("%d is %+v", i, c.Unknown[i])
+		}
+	}
+	if c.SidePending || c.SideErr == "" {
+		t.Error("the side question still waits")
+	}
+
+	init := one(t, c.Receive(proto.Frame{Type: proto.FrameReady, Version: proto.Version}), proto.MethodInitialize)
+	cmds := c.Receive(resp(init.ID, nil))
+	for _, cmd := range cmds {
+		if cmd.Method != proto.MethodReceipt {
+			continue
+		}
+		r := asked[params[proto.ReceiptRef](t, cmd).ID]
+		if r.Status == "unreadable" {
+			c.Receive(errResp(cmd.ID, "internal", "disk"))
+		} else {
+			c.Receive(resp(cmd.ID, r))
+		}
+	}
+	if c.Phase == Disconnected {
+		t.Fatal("an unreadable receipt ended the connection")
+	}
+	list := one(t, cmds, proto.MethodSessionList)
+	get := one(t, c.Receive(resp(list.ID, []proto.Session{sess(sid, "/w")})), proto.MethodSessionGet)
+	log := one(t, c.Receive(resp(get.ID, proto.Snapshot{Session: sess(sid, "/w")})), proto.MethodEvents)
+	c.Receive(resp(log.ID, proto.EventPage{}))
+
+	want := []string{
+		locales.LostNotReceived(locales.ActionWithText(locales.ActionSend(), "fix the bug")),
+		locales.LostUncertain(locales.Push()),
+		locales.LostFailed(locales.Commit(), "nothing to commit"),
+		locales.LostCompleted(locales.ActionSettings()),
+		locales.LostUncertain(locales.Stop()),
+	}
+	told := func() (out []string) {
+		for _, e := range c.Entries {
+			if e.Role == Notice {
+				out = append(out, e.Text)
+			}
+		}
+		return out
+	}
+	if got := told(); !slices.Equal(got, want) {
+		t.Errorf("told %q\nwant %q", got, want)
+	}
+	c.Receive(ev(1, proto.EventTurnStart, nil))
+	if got := told(); len(got) != len(want) || len(c.Unknown) != 0 {
+		t.Errorf("told again: %q %+v", got, c.Unknown)
 	}
 }

@@ -84,6 +84,9 @@ type Server struct {
 
 	settingsMu sync.Mutex
 
+	receiptsMu sync.Mutex
+	receipts   map[string]store.Receipt // 没能写进数据库的回执，见 keepReceipt
+
 	loginMu  sync.Mutex
 	signIn   *signIn
 	loginKey string
@@ -155,6 +158,7 @@ func New(opts Options) *Server {
 		opts:        opts,
 		host:        h,
 		byVersta:    map[string]*liveSession{},
+		receipts:    map[string]store.Receipt{},
 		byOgma:      map[acp.SessionID]*liveSession{},
 		childParent: map[acp.SessionID]childLink{},
 		approvals:   map[string]*pendingApproval{},

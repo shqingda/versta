@@ -99,7 +99,7 @@ func TestOgmaIdleShutdownAndWakeup(t *testing.T) {
 		if params != nil {
 			raw, _ = json.Marshal(params)
 		}
-		b, _ := json.Marshal(proto.Command{ID: id, Method: method, Params: raw})
+		b, _ := json.Marshal(proto.Command{ID: id, Method: method, Params: raw, Receipt: true})
 		_, _ = cw.Write(append(b, '\n'))
 		select {
 		case f := <-ch:

@@ -47,7 +47,7 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 	if !c.CanAct() {
 		return nil, ErrNotReady
 	}
-	cmd := c.read(method, params, nil)
+	cmd := c.mutate(method, params, nil)
 	c.keepWorkspace(cmd.ID)
 	failed := c.pending[cmd.ID].failed
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {

@@ -20,35 +20,49 @@ func asProtoError(err error) *proto.Error {
 	return proto.Errorf("internal", "%v", err)
 }
 
-// mutations are the commands whose outcome a client asks for after it lost
-// the answer (receipt.get).
-var mutations = map[string]bool{
-	proto.MethodWorktrees: true, proto.MethodPlanAction: true, proto.MethodSessionCreate: true, proto.MethodSessionUpdate: true, proto.MethodSessionDelete: true,
-	proto.MethodSessionFork: true, proto.MethodSessionRetitle: true, proto.MethodPrompt: true,
-	proto.MethodQueueEdit: true, proto.MethodSideAsk: true, proto.MethodRewind: true, proto.MethodShell: true,
-	proto.MethodCancel: true, proto.MethodApprovalRespond: true,
-	proto.MethodChangesRevert: true, proto.MethodChangesRedo: true, proto.MethodChangesRevertHunk: true, proto.MethodChangesRedoHunk: true,
-}
-
-// keepReceipt records that a mutation was received; the function returned
-// records what became of it, before the answer is sent. Once a command is
-// answered "unknown" to receipt.get, it was never carried out.
+// keepReceipt records that a command was received, before it is carried out;
+// the function returned records what became of it, before the answer is sent.
+// 查不到回执就等于没有执行，客户端据此告诉用户可以重做。所以写库失败时
+// 要在内存里留一份，不能当作没收到。
 func (s *Server) keepReceipt(ctx context.Context, cmd proto.Command) func(error) {
-	if cmd.ID == "" || !mutations[cmd.Method] {
+	if cmd.ID == "" || !cmd.Receipt {
 		return func(error) {}
 	}
 	var ref proto.SessionRef
 	_ = json.Unmarshal(cmd.Params, &ref)
-	ctx = context.WithoutCancel(ctx)
 	r := store.Receipt{ID: cmd.ID, SessionID: ref.SessionID, Method: cmd.Method, Status: "accepted"}
-	_ = s.opts.Store.PutReceipt(ctx, r)
+	s.putReceipt(ctx, r)
 	return func(err error) {
+		if err != nil && ctx.Err() != nil {
+			return // 断线打断了它，做到哪一步不知道，停在 accepted
+		}
 		r.Status = "completed"
 		if err != nil {
 			r.Status, r.Error = "failed", asProtoError(err).Message
 		}
-		_ = s.opts.Store.PutReceipt(ctx, r)
+		s.putReceipt(ctx, r)
 	}
+}
+
+func (s *Server) putReceipt(ctx context.Context, r store.Receipt) {
+	err := s.opts.Store.PutReceipt(context.WithoutCancel(ctx), r)
+	s.receiptsMu.Lock()
+	defer s.receiptsMu.Unlock()
+	if err != nil {
+		s.receipts[r.ID] = r
+	} else {
+		delete(s.receipts, r.ID)
+	}
+}
+
+func (s *Server) receipt(ctx context.Context, id string) (proto.Receipt, error) {
+	s.receiptsMu.Lock()
+	r, ok := s.receipts[id]
+	s.receiptsMu.Unlock()
+	if ok {
+		return proto.Receipt{ID: r.ID, Method: r.Method, Status: r.Status, Error: r.Error}, nil
+	}
+	return s.host.Receipt(ctx, id)
 }
 
 func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
@@ -58,6 +72,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return s.readPlan(ctx, p.SessionID) })
 	case proto.MethodPlanAction:
 		return host.Run(cmd, func(p proto.PlanAction) (any, error) { return nil, s.planAction(ctx, p, cmd.ID) })
+	case proto.MethodReceipt:
+		return host.Run(cmd, func(p proto.ReceiptRef) (any, error) { return s.receipt(ctx, p.ID) })
 	case proto.MethodInitialize:
 		return proto.Hello{Version: proto.Version, Instance: s.Instance()}, nil
 	case proto.MethodSessionList:

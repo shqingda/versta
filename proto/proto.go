@@ -26,6 +26,9 @@ type Command struct {
 	ID     string          `json:"id"`
 	Method string          `json:"method"`
 	Params json.RawMessage `json:"params,omitempty"`
+	// Receipt asks to keep what becomes of the command, for receipt.get.
+	// Commands that change something set it.
+	Receipt bool `json:"receipt,omitempty"`
 }
 
 // Frame types.

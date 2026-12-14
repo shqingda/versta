@@ -161,7 +161,7 @@ func (h *rpcHarness) try(method string, params any, out any) (id string, failed 
 	if params != nil {
 		raw, _ = json.Marshal(params)
 	}
-	b, _ := json.Marshal(proto.Command{ID: id, Method: method, Params: raw})
+	b, _ := json.Marshal(proto.Command{ID: id, Method: method, Params: raw, Receipt: true})
 	if _, err := h.cw.Write(append(b, '\n')); err != nil {
 		h.t.Fatalf("%s write: %v", method, err)
 	}
