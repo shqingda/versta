@@ -21,7 +21,7 @@ Claude Opus 5.5 · 2026-12-13 · 已结束
 
 ## 菜单的遗留问题
 
-本轮没有修，留到 UI 打磨：
+本轮没有修（**后来都已修好**，见 [hooks.ts](../../web/src/hooks.ts) 和 [Layers.tsx](../../packages/ui/src/Layers.tsx)）：
 
 - 两个菜单可以同时打开。
 - 项目筛选菜单再点一次按钮关不掉。
