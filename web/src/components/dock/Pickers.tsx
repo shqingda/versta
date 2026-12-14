@@ -55,10 +55,11 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
-  const engineTag = current.external ? <span className="ctx">{current.external}</span> : null;
+  const engineTag = current.external ? <span className="ctx engine-tag">{current.external}</span> : null;
   const efforts = current.efforts;
   const model = current.models.length > 0 || current.model ? (
     <Picker
+      className="pk-model"
       width={efforts.length > 4 ? 296 : 256}
       searchable
       label={
@@ -129,6 +130,7 @@ export function Pickers({ tall }: { tall: boolean }) {
         <span className="grow" />
         <Picker
           right
+          className="pk-ctx"
           icon={<Folder />}
           label={composer.project}
           items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir })), { id: "", name: t.otherFolder() }]}
@@ -140,6 +142,7 @@ export function Pickers({ tall }: { tall: boolean }) {
         {composer.branch && (
           <Picker
             right
+            className="pk-ctx"
             icon={<GitBranch />}
             label={composer.branch}
             items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}
@@ -147,9 +150,15 @@ export function Pickers({ tall }: { tall: boolean }) {
           />
         )}
         {composer.canWorktree && (
-          <button className="ck" role="checkbox" aria-checked={!!composer.worktree} title={t.worktreeNote()} onClick={() => act(Versta.setWorktree(!composer.worktree))}>
+          <button
+            className="ck"
+            role="checkbox"
+            aria-checked={!!composer.worktree}
+            title={`${t.separateWorktree()} · ${t.worktreeNote()}`}
+            onClick={() => act(Versta.setWorktree(!composer.worktree))}
+          >
             <i>{composer.worktree && <Check />}</i>
-            {t.separateWorktree()}
+            <span className="ck-label">{t.separateWorktree()}</span>
           </button>
         )}
       </div>
@@ -171,7 +180,7 @@ export function Pickers({ tall }: { tall: boolean }) {
 type Item = { id: string; name: string; sub?: string; on?: boolean; danger?: boolean };
 
 /** 输入框下方的一个弹出按钮和它的菜单。 */
-function Picker({ label, icon, items, onPick, right, width = 220, footer, danger, searchable }: {
+function Picker({ label, icon, items, onPick, right, width = 220, footer, danger, searchable, className }: {
   label: ReactNode;
   icon?: ReactNode;
   items: Item[];
@@ -181,6 +190,7 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
   footer?: ReactNode;
   danger?: boolean;
   searchable?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -205,10 +215,10 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
   const visible = q ? items.filter((it) => it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q)) : items;
   const structured = showSearch || !!footer;
   return (
-    <span style={{ position: "relative" }}>
+    <span className={`pk-wrap ${className ?? ""}`} style={{ position: "relative" }}>
       <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
-        {label}
+        <span className="pk-lbl ell">{label}</span>
       </button>
       {pop.shown && (
         <Menu
