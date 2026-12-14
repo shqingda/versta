@@ -336,6 +336,12 @@ func (v *Versta) SetMode(mode string) error {
 	return v.update(proto.SessionUpdate{Mode: &mode})
 }
 
+// SetAgent switches the open session's primary agent ("" for build, "plan", or
+// a named agent from .versta/agents).
+func (v *Versta) SetAgent(agent string) error {
+	return v.update(proto.SessionUpdate{Agent: &agent})
+}
+
 func (v *Versta) update(u proto.SessionUpdate) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		if v.s.c.Current == nil {

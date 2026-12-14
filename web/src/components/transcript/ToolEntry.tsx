@@ -36,6 +36,21 @@ export function ToolEntry({ tool }: { tool: ToolCall }) {
       {tool.path && <CopyButton title={t.copyPath()} text={tool.path} />}
       </div>
       {live && tool.steps && tool.steps.length > 0 && <div className="steps">{tool.steps[tool.steps.length - 1]}</div>}
+      {!!tool.tasks?.length && (
+        <div className="task-graph">
+          {tool.tasks.map((tk) => (
+            <div key={tk.id} className={`tg-node ${tk.state ?? ""}`}>
+              <div className="tg-head">
+                <span className="tg-id">{tk.id}</span>
+                {!!tk.after?.length && <span className="tg-dep">← {tk.after.join(", ")}</span>}
+                <span className="tg-state">{tk.state || "wait"}</span>
+              </div>
+              <div className="tg-desc">{tk.description}</div>
+              {!!tk.steps?.length && <div className="steps">{tk.steps[tk.steps.length - 1]}</div>}
+            </div>
+          ))}
+        </div>
+      )}
       {body.length > 0 && (
         <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
           <div>

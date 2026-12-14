@@ -243,6 +243,20 @@ func (s *Store) SetRemoteID(ctx context.Context, id, remote string) error {
 	return err
 }
 
+func (s *Store) SetEngine(ctx context.Context, id, engine string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sessions SET engine=? WHERE id=?", engine, id)
+	return err
+}
+
+// FindSessionByRemoteID looks up an existing session already bound to an
+// external engine's native thread/session ID to prevent duplicate imports.
+func (s *Store) FindSessionByRemoteID(ctx context.Context, engine, remoteID string) (Session, error) {
+	if engine == "" || remoteID == "" {
+		return Session{}, ErrNotFound
+	}
+	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionCols+` FROM sessions WHERE engine=? AND remote_id=? LIMIT 1`, engine, remoteID))
+}
+
 // SetOgmaSession records the Ogma ACP session ID backing a Versta session.
 func (s *Store) SetOgmaSession(ctx context.Context, id, ogmaID string) error {
 	r, err := s.db.ExecContext(ctx, `UPDATE sessions SET ogma_session=? WHERE id=?`, ogmaID, id)

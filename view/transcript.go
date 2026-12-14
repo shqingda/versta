@@ -409,6 +409,15 @@ func toolCall(e *client.Entry) *ToolCall {
 		Content:    []ToolContent{},
 		Steps:      e.Steps,
 	}
+	for _, tk := range e.Tasks {
+		tc.Tasks = append(tc.Tasks, TaskNode{
+			ID:          tk.ID,
+			Description: tk.Description,
+			After:       tk.After,
+			State:       tk.State,
+			Steps:       tk.Steps,
+		})
+	}
 	var args struct{ Command, Path string }
 	if json.Unmarshal(e.Args, &args) == nil {
 		if e.Text == "shell" {

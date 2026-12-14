@@ -235,6 +235,13 @@
 .dmark { font-size: var(--text-xs); padding: 1px 6px; border-radius: 6px; font-family: var(--mono); }
 .dmark.mention { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .dmark.skill { background: color-mix(in srgb, var(--ok, #2e9e5b) 16%, transparent); color: var(--ok, #2e9e5b); }
+.task-graph { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px 16px; padding-left: 10px; border-left: 2px solid var(--line); }
+.tg-node { padding: 6px 8px; border-radius: 8px; background: var(--fill2); font-size: var(--text-sm); }
+.tg-head { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: var(--text-xs); }
+.tg-id { font-weight: 600; }
+.tg-dep { opacity: .65; }
+.tg-state { margin-left: auto; opacity: .75; }
+.tg-desc { margin-top: 2px; }
 .queue .qi .ib { width: 22px; height: 22px; }
 .queue .qi .ib svg { width: 13px; height: 13px; }
 

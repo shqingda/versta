@@ -419,6 +419,14 @@ const (
 )
 
 // ToolCall is a tool call, as ACP v2's tool_call_update.
+type TaskNode struct {
+	ID          string   `json:"id"`
+	Description string   `json:"description"`
+	After       []string `json:"after,omitempty"`
+	State       string   `json:"state,omitempty"`
+	Steps       []string `json:"steps,omitempty"`
+}
+
 type ToolCall struct {
 	Command    string     `json:"command,omitempty"`
 	Path       string     `json:"path,omitempty"`
@@ -438,6 +446,7 @@ type ToolCall struct {
 	// Content is what it produced, shown when the row opens.
 	Content   []ToolContent `json:"content"`
 	Locations []Location    `json:"locations,omitempty"`
+	Tasks     []TaskNode    `json:"tasks,omitempty"`
 	// Steps are what a running sub-agent is doing.
 	Steps []string `json:"steps,omitempty"`
 	// Since is when a running call started, in Unix ms, for its seconds.

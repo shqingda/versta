@@ -19,15 +19,33 @@ func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
 		return "", err
 	}
 	for _, a := range set.External {
-		if a.ID == id && a.Enabled && (id == "codex" || id == "acp:"+a.Path) {
+		if a.ID == id && a.Enabled && isKnownExternal(id, a.Path) {
 			path := a.Path
-			if path == "" && id == "codex" {
-				path = "codex"
+			if path == "" {
+				path = defaultEngineBinary(id)
 			}
 			return exec.LookPath(path)
 		}
 	}
 	return "", fmt.Errorf("%s: external agent disabled", id)
+}
+
+func isKnownExternal(id, path string) bool {
+	switch id {
+	case "codex", "grok", "pi", "opencode":
+		return true
+	default:
+		return strings.HasPrefix(id, "acp:") && id == "acp:"+path
+	}
+}
+
+func defaultEngineBinary(id string) string {
+	switch id {
+	case "codex", "grok", "pi", "opencode":
+		return id
+	default:
+		return ""
+	}
 }
 
 // promptSession 接入会话，是选择接入方式的唯一入口。
@@ -90,9 +108,16 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	go func() {
 		defer cancel()
 		var err error
-		if x.Engine == "codex" {
+		switch x.Engine {
+		case "codex":
 			err = t.codex(turn, text, images)
-		} else {
+		case "grok":
+			err = t.grok(turn, text, images)
+		case "pi":
+			err = t.pi(turn, text, images)
+		case "opencode":
+			err = t.opencode(turn, text, images)
+		default:
 			err = t.acp(turn, text, images)
 		}
 		s.mu.Lock()

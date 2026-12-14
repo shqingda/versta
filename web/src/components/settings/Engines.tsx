@@ -15,8 +15,19 @@ export function Engines({ s }: { s: SettingsView }) {
       </Group>
       <Group head={t.engineExternal()} foot={t.engineHint()}>
         {s.engines?.map(a => (
-          <Row key={a.id} title={a.name} sub={<span className="ell" style={{ display: "block" }} title={a.path}>{a.path}</span>}>
-            {a.id === "codex" && <Button small onClick={() => act(Versta.chooseEngine(a.id))}>{t.engineChoose()}</Button>}
+          <Row
+            key={a.id}
+            title={a.version ? `${a.name} · ${a.version}` : a.name}
+            sub={
+              <span className="ell" style={{ display: "block" }} title={a.path}>
+                {a.path}
+                {!!a.caps?.length && ` · ${a.caps.join(", ")}`}
+              </span>
+            }
+          >
+            {(a.id === "codex" || a.id === "grok" || a.id === "pi" || a.id === "opencode") && (
+              <Button small onClick={() => act(Versta.chooseEngine(a.id))}>{t.engineChoose()}</Button>
+            )}
             <Toggle on={a.enabled} label={a.name} disabled={!a.found && !a.enabled} onChange={on => act(Versta.enableEngine(a.id, on))} />
           </Row>
         ))}

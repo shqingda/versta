@@ -2,31 +2,96 @@ package view
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
 type EngineRow struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Path    string `json:"path"`
-	Found   bool   `json:"found"`
-	Enabled bool   `json:"enabled"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Path    string   `json:"path"`
+	Version string   `json:"version,omitempty"`
+	Caps    []string `json:"caps,omitempty"`
+	Found   bool     `json:"found"`
+	Enabled bool     `json:"enabled"`
 }
 
 func engineName(id string) string {
-	if id == "codex" {
+	switch id {
+	case "codex":
 		return "Codex CLI"
+	case "grok":
+		return "Grok Build"
+	case "pi":
+		return "Pi"
+	case "opencode":
+		return "OpenCode v2"
 	}
 	if strings.HasPrefix(id, "acp:") {
 		return filepath.Base(id) + " · ACP v2"
 	}
 	return "Ogma"
+}
+
+func engineCapabilities(id string) []string {
+	switch id {
+	case "codex":
+		return []string{"steer", "history", "fork", "compact", "subagents", "review", "goal", "quota"}
+	case "grok":
+		return []string{"steer", "history", "goal", "quota"}
+	case "pi":
+		return []string{"steer", "history"}
+	case "opencode":
+		return []string{"history", "oauth"}
+	default:
+		return []string{"acp"}
+	}
+}
+
+func lookEnginePath(id, customPath string) (string, error) {
+	if customPath != "" {
+		return exec.LookPath(customPath)
+	}
+	if p, err := exec.LookPath(id); err == nil {
+		return p, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", exec.ErrNotFound
+	}
+	extraDirs := []string{
+		filepath.Join(home, ".opencode", "bin"),
+		filepath.Join(home, "Library", "pnpm", "bin"),
+		filepath.Join(home, ".local", "bin"),
+	}
+	for _, dir := range extraDirs {
+		cand := filepath.Join(dir, id)
+		if fi, err := os.Stat(cand); err == nil && !fi.IsDir() {
+			return cand, nil
+		}
+	}
+	return "", exec.ErrNotFound
+}
+
+func probeEngineVersion(path string) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, path, "--version").CombinedOutput()
+	if err != nil {
+		return ""
+	}
+	line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+	if len(line) > 64 {
+		line = line[:64]
+	}
+	return line
 }
 
 func engineOptions(set *proto.Settings) []Option {
@@ -48,20 +113,29 @@ func (s *Store) scanEngines() {
 		return
 	}
 	agents := slices.Clone(set.External)
-	if !slices.ContainsFunc(agents, func(a proto.ExternalAgent) bool { return a.ID == "codex" }) {
-		agents = append([]proto.ExternalAgent{{ID: "codex"}}, agents...)
+	for _, builtin := range []string{"codex", "grok", "pi", "opencode"} {
+		if !slices.ContainsFunc(agents, func(a proto.ExternalAgent) bool { return a.ID == builtin }) {
+			agents = append(agents, proto.ExternalAgent{ID: builtin})
+		}
 	}
 	s.engineRows = nil
 	for _, a := range agents {
-		path := a.Path
-		if path == "" && a.ID == "codex" {
-			path = "codex"
-		}
-		found, err := exec.LookPath(path)
+		found, err := lookEnginePath(a.ID, a.Path)
+		version := ""
 		if err != nil {
 			found = locales.EngineMissing()
+		} else {
+			version = probeEngineVersion(found)
 		}
-		s.engineRows = append(s.engineRows, EngineRow{a.ID, engineName(a.ID), found, err == nil, a.Enabled})
+		s.engineRows = append(s.engineRows, EngineRow{
+			ID:      a.ID,
+			Name:    engineName(a.ID),
+			Path:    found,
+			Version: version,
+			Caps:    engineCapabilities(a.ID),
+			Found:   err == nil,
+			Enabled: a.Enabled,
+		})
 	}
 }
 
@@ -80,7 +154,7 @@ func (v *Versta) ChooseEngine(ctx context.Context, id string) error {
 	}
 	if id == "acp" {
 		id = "acp:" + path
-	} else if id != "codex" {
+	} else if !slices.Contains([]string{"codex", "grok", "pi", "opencode"}, id) {
 		return errNoRequest
 	}
 	return v.s.setExternal(id, path, true)
@@ -97,7 +171,7 @@ func (s *Store) setExternal(id, path string, on bool) error {
 		set.External = slices.Clone(set.External)
 		i := slices.IndexFunc(set.External, func(a proto.ExternalAgent) bool { return a.ID == id })
 		if i < 0 {
-			if id != "codex" && (path == "" || id != "acp:"+path) {
+			if !slices.Contains([]string{"codex", "grok", "pi", "opencode"}, id) && (path == "" || id != "acp:"+path) {
 				return nil, errNoRequest
 			}
 			i = len(set.External)

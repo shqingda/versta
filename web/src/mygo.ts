@@ -359,6 +359,8 @@ export interface EngineRow {
   id: string;
   name: string;
   path: string;
+  version?: string;
+  caps?: string[];
   found: boolean;
   enabled: boolean;
 }
@@ -1177,6 +1179,14 @@ export interface Tok {
 export type Tone = "" | "ok" | "bad" | "warn";
 
 /** ToolCall is a tool call, as ACP v2's tool_call_update. */
+export interface TaskNode {
+  id: string;
+  description: string;
+  after?: string[];
+  state?: string;
+  steps?: string[];
+}
+
 export interface ToolCall {
   command?: string;
   path?: string;
@@ -1200,6 +1210,7 @@ export interface ToolCall {
   /** Content is what it produced, shown when the row opens. */
   content: ToolContent[];
   locations?: Location[];
+  tasks?: TaskNode[];
   /** Steps are what a running sub-agent is doing. */
   steps?: string[];
   /** Since is when a running call started, in Unix ms, for its seconds. */

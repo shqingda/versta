@@ -4,6 +4,16 @@
 
 ## 当前状态 · 2026-12-14
 
+### 新一轮 P3 · Agent 能力与外部接入（Versta 侧）
+
+基于 Versta `2aa4f92`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 Versta 侧 P3 离线项：
+- **Codex 专用协议升级**：`ogma/codex.go` 接入三档权限与 `collaborationMode: plan`；`ogma/codex_native.go` 实现原生历史分页/读取、原生分叉/压缩、子线程列表与控制（`steer`/`stop`）、独立代码审查（`review/start`）、Goal/预算（`thread/goal/set`）与额度查询（`account/usage`）。
+- **Grok Build / Pi / OpenCode v2 专用接入**：`ogma/external.go` 统一分发四底座与通用 ACP v2；`ogma/grok.go` 实现权限参数、只读计划约束、`/goal` 预算与 `_x.ai/billing`；`ogma/pi.go` 实现 `pi --mode rpc` 与带路径/大小/行数校验的只读 JSONL 历史解析；`ogma/opencode.go` 实现 v2 版本校验与 `opencode acp` 接入。
+- **CLI 诊断、去重导入与扩展写入预览**：`view/engines.go` + `Engines.tsx` 探测四底座路径、版本与显式能力标签；`host/store/store.go` `FindSessionByRemoteID` + `ogma/native_import.go` 防止原生历史重复导入；`host/native_extensions.go` 提供基于内容哈希的版本校验预览与原子写入。
+- **子代理任务图与主代理切换**：`view/transcript.go` + `ToolEntry.tsx` 渲染 `run_tasks` 任务图；`view/service_composer.go` 新增 `SetAgent`。
+
+**已跑检查**：`VERSTA_E2E_OGMA="$HOME/Projects/ogma/dist/ogma.mjs" go test -race -count=1 ./...` 全部通过（含 `ogma/p3_adapters_test.go` 模拟 Codex CLI、Pi JSONL 与配置哈希校验测试，总计 39.3s）；`go vet ./...`、`bun run typecheck`、`bun run test`（11 项）、`bun run build:web` 通过；无头 Chrome 核对浅深色截图。**未验证**：真实 Codex / Grok Build / Pi / OpenCode CLI 进程、真实 OAuth 及 Ogma 侧 GitHub Copilot 登录（需先确认是否修改 `../ogma`）。下一步进入 P4。
+
 ### 新一轮 P2 · 日常使用体验
 
 基于 Versta `5d301d6`（Ogma `e50d12d`、acp-go `914828f` 未改）完成 P2 全部离线项：

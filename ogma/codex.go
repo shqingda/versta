@@ -63,7 +63,17 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if err = send(0, "initialized", obj{}); err != nil {
 					return err
 				}
-				p := obj{"cwd": t.x.Cwd, "approvalPolicy": "on-request"}
+				approvalPolicy, sandbox := codexPermissionPolicy(t.x.Mode, t.x.Agent == proto.AgentPlan)
+				p := obj{"cwd": t.x.Cwd, "approvalPolicy": approvalPolicy, "sandbox": sandbox}
+				if t.x.Model != "" {
+					p["model"] = t.x.Model
+				}
+				if t.x.Effort != "" {
+					p["reasoningEffort"] = t.x.Effort
+				}
+				if t.x.Agent == proto.AgentPlan {
+					p["collaborationMode"] = "plan"
+				}
 				method := "thread/start"
 				if t.x.RemoteID != "" {
 					method = "thread/resume"
