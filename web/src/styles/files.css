@@ -50,7 +50,7 @@
   padding-bottom: var(--dock-h, 120px);
 }
 .win.expanded-files .dock {
-  z-index: 5;
+  z-index: 6;
   padding: 0 28px 12px;
 }
 .win.expanded-files:has(.tree:not([hidden])) .dock {
