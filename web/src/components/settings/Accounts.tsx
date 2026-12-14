@@ -3,6 +3,7 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
+import { bi } from "../../prefs";
 import { IconButton, Menu, MenuItem, Row, Segmented, Select, Toggle, usePresence } from "@versta/ui";
 import { type SettingsView, Versta } from "../../mygo";
 import { AddAccount } from "../AddAccount";
@@ -38,7 +39,7 @@ export function Accounts({ s }: { s: SettingsView }) {
               ) : undefined
             }
           >
-            <AccountMenu id={a.id} name={a.name} />
+            <AccountMenu id={a.id} name={a.name} active={!!a.active} />
           </Row>
         ))}
         <Row
@@ -75,7 +76,7 @@ export function Accounts({ s }: { s: SettingsView }) {
   );
 }
 
-function AccountMenu({ id, name }: { id: string; name: string }) {
+function AccountMenu({ id, name, active }: { id: string; name: string; active: boolean }) {
   const [open, setOpen] = useState(false);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
@@ -95,11 +96,25 @@ function AccountMenu({ id, name }: { id: string; name: string }) {
       {pop.shown && (
         <Menu
           motion className="menu r"
-          style={{ width: 140, right: 0, left: "auto", top: "calc(100% + 4px)", bottom: "auto", zIndex: 30 }}
+          style={{ width: 160, right: 0, left: "auto", top: "calc(100% + 4px)", bottom: "auto", zIndex: 30 }}
           ref={pop.ref}
           hidden={pop.hidden}
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {!active && (
+            <>
+              <MenuItem
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  act(Versta.setAccount(id));
+                }}
+              >
+                {bi("切换到此账号", "Switch to this")}
+              </MenuItem>
+              <hr />
+            </>
+          )}
           <MenuItem
             type="button"
             danger

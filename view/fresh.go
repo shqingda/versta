@@ -232,7 +232,6 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			acc = def
 		}
 	}
-	multiAcc := len(s.c.Accounts) > 1
 	var favs, recents []string
 	if s.c.Settings != nil {
 		favs = s.c.Settings.FavoriteModels
@@ -271,10 +270,6 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			key := aID + "/" + bare
 			id := m.ID
 			label := or(m.Name, bare)
-			if multiAcc && aID != acc {
-				id = key
-				label = label + " (" + or(aName, aID) + ")"
-			}
 			fav := isFav(key) || isFav(m.ID) || isFav(bare)
 			if fav {
 				label = "★ " + label
@@ -286,8 +281,8 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			if ri < 0 {
 				ri = recentIdx(bare)
 			}
-			all = append(all, ranked{opt: Option{id, label}, fav: fav, recent: ri, same: aID == acc})
-			if aID == acc && (m.ID == cur.Model || bare == cur.Model || key == cur.Model) {
+			all = append(all, ranked{opt: Option{id, label}, fav: fav, recent: ri, same: true})
+			if m.ID == cur.Model || bare == cur.Model || key == cur.Model {
 				v.ModelID = id
 				v.Model = or(m.Name, bare)
 				matched = true
@@ -303,12 +298,6 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			}
 		}
 		addAccount(acc, accName, accProv)
-	}
-	for _, a := range s.c.Accounts {
-		if a.ID == acc {
-			continue
-		}
-		addAccount(a.ID, a.Name, a.Provider)
 	}
 	// Stable tier ordering: favorites -> recent -> current account -> other accounts.
 	for _, r := range all {

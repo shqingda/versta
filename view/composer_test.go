@@ -292,14 +292,12 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	s.keepModels()
 
 	v := s.current(*s.c.Current)
-	var xaiOpt *Option
-	for i := range v.Models {
-		if v.Models[i].ID == "xai/grok-4" {
-			xaiOpt = &v.Models[i]
-		}
+	if len(v.Models) != 1 || v.Models[0].ID != "openai/gpt-6-sol" {
+		t.Fatalf("model picker should only show active provider models, got %+v", v.Models)
 	}
-	if xaiOpt == nil {
-		t.Fatalf("expected xai/grok-4 in picker models, got %+v", v.Models)
+	app := s.appView()
+	if app.AccountID != "openai" || len(app.Accounts) != 2 {
+		t.Fatalf("expected 2 accounts in appView footer, got accountId=%q accounts=%+v", app.AccountID, app.Accounts)
 	}
 
 	go func() {
@@ -309,8 +307,8 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	}()
 	defer close(s.jobs)
 	versta := &Versta{s: s}
-	if err := versta.SetModel(xaiOpt.ID); err != nil {
-		t.Fatalf("SetModel(%q): %v", xaiOpt.ID, err)
+	if err := versta.SetAccount("xai"); err != nil {
+		t.Fatalf("SetAccount(xai): %v", err)
 	}
 	sent := <-s.out
 	if len(sent) == 0 || sent[0].Method != proto.MethodSessionUpdate {

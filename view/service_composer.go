@@ -258,6 +258,63 @@ func (v *Versta) SetModel(model string) error {
 	})
 }
 
+// SetAccount switches the open Ogma session (and default account for new
+// sessions) to another signed-in provider/account.
+func (v *Versta) SetAccount(accountID string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.switchAccount(accountID)
+	})
+}
+
+func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
+	if accountID == "" {
+		return nil, errNoRequest
+	}
+	var target *proto.Account
+	for i := range s.c.Accounts {
+		if s.c.Accounts[i].ID == accountID {
+			target = &s.c.Accounts[i]
+			break
+		}
+	}
+	if target == nil {
+		return nil, errNoRequest
+	}
+	prov := target.Provider
+	if prov == "" {
+		prov, _, _ = strings.Cut(accountID, "/")
+	}
+	mod := target.Model
+	if list := s.models[accountID]; len(list) > 0 {
+		picked := list[0].ID
+		for _, m := range list {
+			if m.Default {
+				picked = m.ID
+				break
+			}
+		}
+		mod = strings.TrimPrefix(picked, prov+"/")
+	}
+	var cmds []proto.Command
+	if s.c.Current != nil && s.c.Current.Engine == "" {
+		u := proto.SessionUpdate{Account: &accountID, Model: &mod}
+		c, err := s.c.Update(u)
+		if err != nil {
+			return nil, err
+		}
+		cmds = append(cmds, c...)
+	}
+	if s.c.Settings != nil {
+		set := *s.c.Settings
+		set.Account = accountID
+		set.Model = mod
+		if save, err := s.c.SaveSettings(set); err == nil {
+			cmds = append(cmds, save...)
+		}
+	}
+	return cmds, nil
+}
+
 // ToggleFavoriteModel pins or unpins a model in the model picker.
 func (v *Versta) ToggleFavoriteModel(modelKey string) error {
 	return v.s.act(func() ([]proto.Command, error) {

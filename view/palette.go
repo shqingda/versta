@@ -225,6 +225,27 @@ func (s *Store) paletteView() *PaletteView {
 			v.Rows = append(v.Rows, PaletteRow{ID: "hit:" + strconv.FormatInt(h.Seq, 10) + ":" + h.SessionID, Section: locales.PaletteMessages(), Icon: "message", Title: strings.TrimSpace(h.Snippet), Detail: titles[h.SessionID], Right: ago(now, h.At)})
 		}
 	}
+	if len(c.Accounts) > 1 && (c.Current == nil || c.Current.Engine == "") {
+		activeID := s.account()
+		if c.Current != nil && c.Current.Account != "" {
+			activeID = c.Current.Account
+		}
+		prefix := "切换 Provider："
+		if locales.Language() == "Language" {
+			prefix = "Switch provider: "
+		}
+		for _, a := range c.Accounts {
+			name := or(a.Name, a.ID)
+			if !match(name, a.ID, a.Provider, "provider", "account", "switch", "切换", "账号") {
+				continue
+			}
+			r := PaletteRow{ID: "a:" + a.ID, Section: locales.PaletteCommands(), Icon: "cpu", Title: prefix + name}
+			if a.ID == activeID {
+				r.Right = "✓"
+			}
+			v.Rows = append(v.Rows, r)
+		}
+	}
 	for _, cmd := range paletteCommands {
 		if !cmd.name.matches(q, cmd.id+" "+cmd.aliases) || cmd.when != nil && !cmd.when(s) {
 			continue
@@ -260,6 +281,9 @@ func (s *Store) runPalette(id string) ([]proto.Command, error) {
 			return nil, client.ErrNotReady
 		}
 		return s.c.Update(proto.SessionUpdate{Mode: &mode})
+	}
+	if accID, ok := strings.CutPrefix(id, "a:"); ok {
+		return s.switchAccount(accID)
 	}
 	if model, ok := strings.CutPrefix(id, "m:"); ok {
 		if s.c.Current == nil {

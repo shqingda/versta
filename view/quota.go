@@ -159,6 +159,13 @@ func (s *Store) accountFooter(app *AppView) {
 		return
 	}
 	app.Account = a.Name
+	app.AccountID = a.ID
+	if len(s.c.Accounts) > 1 {
+		app.Accounts = make([]Option, 0, len(s.c.Accounts))
+		for _, acc := range s.c.Accounts {
+			app.Accounts = append(app.Accounts, Option{ID: acc.ID, Name: or(acc.Name, acc.ID)})
+		}
+	}
 	app.Plan = locales.ApiKey()
 	if a.Subscription {
 		app.Plan = locales.Subscription()

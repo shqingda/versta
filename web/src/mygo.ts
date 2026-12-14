@@ -63,6 +63,8 @@ export interface AppView {
   waiting: number;
   /** Account names who is signed in, for the sidebar's footer. */
   account?: string;
+  accountId?: string;
+  accounts?: Option[];
   /** Plan is the account's plan, "Pro". */
   plan?: string;
   quota?: QuotaView;
@@ -1625,6 +1627,7 @@ export const Versta = {
   setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /** SetModel, SetEffort and SetMode change the open session's settings. */
+  setAccount: bind<[string], void>("Versta.SetAccount", (account: string) => [account]),
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
   /** SetPlan has the open session read and plan only, or work again. */
   setPlan: bind<[boolean], void>("Versta.SetPlan", (on: boolean) => [on]),

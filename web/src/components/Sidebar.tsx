@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlarmClock, Check, ChevronDown, ChevronRight, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
+import { bi } from "../prefs";
 import { Versta, type ProjectRemovalInfo, type SessionRow } from "../mygo";
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
@@ -299,14 +300,16 @@ function AccountFooter() {
   const app = useView(s => s.app);
   const [open, setOpen] = useState(false);
   const q = app?.quota;
+  const accounts = app?.accounts ?? [];
+  const canOpen = !!q || accounts.length > 1;
   useDismiss(open, () => setOpen(false));
-  useEffect(() => { setOpen(false); }, [app?.account]);
+  useEffect(() => { setOpen(false); }, [app?.account, app?.accountId]);
   const settings = () => { setOpen(false); act(Versta.openSettings()); };
   const title = t.openSettings() + " ⌘,";
   return (
     <div className="acct">
-      <button className="acct-info" aria-expanded={q ? open : undefined}
-        title={q ? q.summary || app?.account : title} onClick={() => q ? setOpen(!open) : settings()}>
+      <button className="acct-info" aria-expanded={canOpen ? open : undefined}
+        title={q ? q.summary || app?.account : title} onClick={() => canOpen ? setOpen(!open) : settings()}>
         <span className="acct-text">
           <span className="nm ell">{app?.account || t.settings()}</span>
           {app?.plan && <span className="pl ell">· {app.plan}</span>}
@@ -315,18 +318,18 @@ function AccountFooter() {
           <circle cx="10" cy="10" r="8" opacity=".2" />
           <circle cx="10" cy="10" r="8" pathLength="100" strokeDasharray={q.percent + " 100"} />
         </svg>}
-        {q && <ChevronUp aria-hidden />}
+        {canOpen && <ChevronUp aria-hidden />}
       </button>
       <IconButton title={title} onClick={settings}><Settings /></IconButton>
-      {open && q && (
+      {open && canOpen && (
         <Popover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()}
           onPointerDown={e => e.stopPropagation()}>
           <div className="acct-text">
             <b className="nm ell">{app?.account}</b>
             {app?.plan && <span className="pl ell">· {app.plan}</span>}
           </div>
-          {q.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
-          {q.summary && <div className="cquota">
+          {q?.model && <div className="l2 ell" title={q.model}>{q.model}</div>}
+          {q?.summary && <div className="cquota">
             <div className="chead">
               <b>{q.label}</b>
               <IconButton disabled={q.loading} title={t.quotaRefresh()} onClick={() => act(Versta.refreshQuota())}>
@@ -338,9 +341,31 @@ function AccountFooter() {
             {q.detail && <div className="cnote">{q.detail}</div>}
             {q.updated && <div className="cnote">{t.quotaUpdated()} {q.updated}</div>}
           </div>}
-          {q.url && <button className="popup" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
+          {q?.url && <button className="popup" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
             {t.quotaVisit()} <ExternalLink />
           </button>}
+          {accounts.length > 1 && (
+            <div className="acct-switch">
+              <div className="acct-switch-h">{bi("切换账号", "Switch provider")}</div>
+              {accounts.map((a) => {
+                const active = a.id === app?.accountId;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`pi ${active ? "on" : ""}`}
+                    onClick={() => {
+                      setOpen(false);
+                      if (!active) act(Versta.setAccount(a.id));
+                    }}
+                  >
+                    <span className="ck">{active && <Check />}</span>
+                    <span className="ell">{a.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </Popover>
       )}
     </div>

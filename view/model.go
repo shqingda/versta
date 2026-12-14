@@ -84,7 +84,9 @@ type AppView struct {
 	// Waiting counts the sessions waiting on the user.
 	Waiting int `json:"waiting"`
 	// Account names who is signed in, for the sidebar's footer.
-	Account string `json:"account,omitempty"`
+	Account   string   `json:"account,omitempty"`
+	AccountID string   `json:"accountId,omitempty"`
+	Accounts  []Option `json:"accounts,omitempty"`
 	// Plan is the account's plan, "Pro".
 	Plan  string     `json:"plan,omitempty"`
 	Quota *QuotaView `json:"quota,omitempty"`
