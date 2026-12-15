@@ -69,7 +69,10 @@ func runDaemon(demo string) error {
 
 	srv := daemon.NewServer(daemonSocketPath(demo), daemonVersion, kernel, stop)
 	pref := readDaemonModePref(demo)
-	if pref.IdleMinutes > 0 {
+	switch {
+	case pref.IdleMinutes < 0:
+		srv.Idle.SetIdleMinutes(0) // immediate exit when idle
+	case pref.IdleMinutes > 0:
 		srv.Idle.SetIdleMinutes(pref.IdleMinutes)
 	}
 	// Synchronous shutdown handler: cancels kernel, closes SQLite, and releases

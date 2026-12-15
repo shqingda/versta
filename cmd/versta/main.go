@@ -100,6 +100,7 @@ func main() {
 			err         error
 		)
 		useDaemon := readDaemonModePref(demo).Enabled
+		store.SetCurrentDaemonMode(useDaemon)
 		if useDaemon {
 			srv, err = ensureDaemonRunning(demo)
 			closeKernel = func() {} // Desktop disconnect leaves background daemon running

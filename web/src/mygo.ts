@@ -964,6 +964,7 @@ export type SessionState = "idle" | "running" | "requires_action";
 export interface SettingsPatch {
   maxConcurrent?: number;
   backgroundDaemon?: boolean;
+  daemonIdleMinutes?: number;
   detail?: string;
   defaultEngine?: string;
   terminal?: TerminalStyle;
@@ -1005,6 +1006,9 @@ export interface SettingsPatch {
 export interface SettingsView {
   maxConcurrent: number;
   backgroundDaemon?: boolean;
+  /** 0=default(5m), -1=immediate, 1..1440=custom */
+  daemonIdleMinutes?: number;
+  currentDaemonMode?: boolean;
   detail: string;
   engines?: EngineRow[];
   defaultEngine: string;

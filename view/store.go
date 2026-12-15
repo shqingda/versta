@@ -62,8 +62,9 @@ type Store struct {
 	err   string // of the user's last action
 
 	// 页面上各处自己的状态，各由同名文件负责。
-	openLoginPage bool
-	page          string
+	openLoginPage     bool
+	currentDaemonMode bool
+	page              string
 	control       string
 	controlRev    int
 	desk          desk
@@ -131,6 +132,12 @@ func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 		s.version = host.Version()
 	}
 	return s
+}
+
+// SetCurrentDaemonMode records whether this desktop window is currently
+// attached to the standalone background daemon (vs in-process).
+func (s *Store) SetCurrentDaemonMode(on bool) {
+	s.currentDaemonMode = on
 }
 
 // Kernel answers the commands of one connection: it reads them from r as

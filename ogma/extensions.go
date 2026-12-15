@@ -144,8 +144,17 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 	if err := ag.CallExtension(run, "_ogma/accounts/quota", args, &q); err != nil {
 		q = proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
 	}
-	// Never silently fall back to spawning local CLIs or alternative network
-	// paths when a provider quota check is unavailable.
+	// On explicit manual quota refresh for xAI (which Ogma reports as
+	// unsupported), read usage from the local grok CLI if installed and
+	// preserve failures as retryable ("unavailable"). Never auto-switch
+	// accounts or touch protected CLIs (claude/agy).
+	if q.Status != "" && provider == "xai" {
+		fq := s.fallbackCLIQuota(ctx, "grok")
+		if fq.Status == "" && (fq.RemainingPct >= 0 || fq.Detail != "") {
+			return fq, nil
+		}
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
+	}
 	return q, nil
 }
 
@@ -431,12 +440,13 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 		return proto.Settings{}, err
 	}
 	if s.opts.Home != "" {
-		// Mirror BackgroundDaemon preference next to versta.db so the next
-		// desktop startup can decide its mode BEFORE opening SQLite.
+		// Mirror BackgroundDaemon & DaemonIdleMinutes next to versta.db so the
+		// next desktop startup can decide its mode BEFORE opening SQLite.
 		prefPath := filepath.Join(filepath.Dir(s.opts.Home), "daemon-mode.json")
 		if raw, mErr := json.Marshal(struct {
-			Enabled bool `json:"enabled"`
-		}{Enabled: saved.BackgroundDaemon}); mErr == nil {
+			Enabled     bool `json:"enabled"`
+			IdleMinutes int  `json:"idleMinutes,omitempty"`
+		}{Enabled: saved.BackgroundDaemon, IdleMinutes: saved.DaemonIdleMinutes}); mErr == nil {
 			_ = os.WriteFile(prefPath, raw, 0o600)
 		}
 	}
