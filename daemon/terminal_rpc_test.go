@@ -179,3 +179,100 @@ func TestTerminalControlDuringRead(t *testing.T) {
 		t.Fatalf("pending read failed: %v", err)
 	}
 }
+
+func TestTerminalInputTakesBackControlAndSize(t *testing.T) {
+	dir, err := os.MkdirTemp("/tmp", "versta-window-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	sock := filepath.Join(dir, "d.sock")
+	srv := NewServer(sock, "1", &echoKernel{}, nil)
+	srv.Terminals = NewTerminalHub()
+	if err := srv.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	defer srv.Terminals.CloseAll(ctx)
+	attach := func(id string) *RemoteShell {
+		c := &TerminalClient{SocketPath: sock, Version: "1", ClientID: id}
+		t.Cleanup(c.Close)
+		sh, _, err := c.Attach("tab", dir, "/bin/sh")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sh
+	}
+	a, b := attach("a"), attach("b")
+	if err := b.Resize(103, 31); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Resize(52, 24); err == nil {
+		t.Fatal("passive resize took over")
+	}
+	if err := b.Write("stty size\n"); err != nil {
+		t.Fatal(err)
+	}
+	readAll(t, b, "31 103")
+	if err := a.Write("stty size\n"); err != nil {
+		t.Fatal(err)
+	}
+	readAll(t, a, "24 52")
+	if err := b.Write("echo back-$(stty size)\n"); err != nil {
+		t.Fatal(err)
+	}
+	readAll(t, b, "back-31 103")
+}
+
+// The daemon may apply a write and disappear before returning its reply.
+// The next connection must carry the next action, never that uncertain input.
+func TestTerminalLostWriteReplyIsNotReplayed(t *testing.T) {
+	dir, err := os.MkdirTemp("/tmp", "versta-lost-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	sock := filepath.Join(dir, "d.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	c := &TerminalClient{SocketPath: sock, Version: "1", ClientID: "window"}
+	defer c.Close()
+	sh := &RemoteShell{c: c, key: "tab"}
+	ops := make(chan string, 2)
+	go func() {
+		defer close(ops)
+		for i := 0; i < 2; i++ {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
+			dec, enc := json.NewDecoder(conn), json.NewEncoder(conn)
+			var hello Handshake
+			var req TerminalRequest
+			if dec.Decode(&hello) != nil || enc.Encode(HandshakeReply{OK: true, Terminals: true}) != nil || dec.Decode(&req) != nil {
+				conn.Close()
+				return
+			}
+			ops <- req.Op
+			if i == 1 {
+				_ = enc.Encode(TerminalReply{})
+			}
+			conn.Close()
+		}
+	}()
+	if err := sh.Write("run once\n"); err == nil {
+		t.Fatal("lost write was reported successful")
+	}
+	if err := sh.Resize(80, 24); err != nil {
+		t.Fatal(err)
+	}
+	if first, second := <-ops, <-ops; first != "write" || second != "resize" {
+		t.Fatalf("unexpected requests %q then %q", first, second)
+	}
+}

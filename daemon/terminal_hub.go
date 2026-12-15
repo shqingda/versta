@@ -26,6 +26,7 @@ type TerminalSummary struct {
 }
 
 type managedShell struct {
+	input sync.Mutex // serialize resize + input without holding the hub across a blocking PTY write
 	id    string
 	dir   string
 	shell *terminal.Shell
@@ -249,39 +250,47 @@ func (h *TerminalHub) ReleaseControl(id, clientID string) {
 }
 
 func (h *TerminalHub) Write(id, clientID, text string) error {
-	h.mu.Lock()
-	m := h.shells[id]
-	if m == nil {
-		h.mu.Unlock()
-		return errors.New("terminal not found")
-	}
-	now := time.Now()
-	if m.lease.ClientID != "" && m.lease.ClientID != clientID && now.Before(m.lease.ExpiresAt) {
-		h.mu.Unlock()
-		return errors.New("terminal controlled by another client")
-	}
-	if clientID != "" {
-		m.lease = TerminalLease{ClientID: clientID, ExpiresAt: now.Add(h.leaseTTL)}
-	}
-	sh := m.shell
-	h.mu.Unlock()
-	return sh.Write(text)
+	return h.input(id, clientID, text, 0, 0, false)
 }
 
 func (h *TerminalHub) Resize(id, clientID string, cols, rows int) error {
+	return h.input(id, clientID, "", cols, rows, false)
+}
+
+// An explicit desktop keystroke can take over the tab, including its size.
+// Passive resize notifications must not steal the other window's lease.
+func (h *TerminalHub) input(id, clientID, text string, cols, rows int, takeover bool) error {
 	h.mu.Lock()
 	m := h.shells[id]
+	h.mu.Unlock()
 	if m == nil {
-		h.mu.Unlock()
 		return errors.New("terminal not found")
 	}
-	if m.lease.ClientID != "" && m.lease.ClientID != clientID && time.Now().Before(m.lease.ExpiresAt) {
+	m.input.Lock()
+	defer m.input.Unlock()
+	h.mu.Lock()
+	if h.shells[id] != m {
+		h.mu.Unlock()
+		return errors.New("terminal closed")
+	}
+	now := time.Now()
+	if m.lease.ClientID != "" && m.lease.ClientID != clientID && now.Before(m.lease.ExpiresAt) && !(takeover && clientID != "" && text != "") {
 		h.mu.Unlock()
 		return errors.New("terminal controlled by another client")
 	}
-	sh := m.shell
+	if clientID != "" && text != "" {
+		m.lease = TerminalLease{ClientID: clientID, ExpiresAt: now.Add(h.leaseTTL)}
+	}
 	h.mu.Unlock()
-	return sh.Resize(cols, rows)
+	if cols > 0 && rows > 0 {
+		if err := m.shell.Resize(cols, rows); err != nil {
+			return err
+		}
+	}
+	if text == "" {
+		return nil
+	}
+	return m.shell.Write(text)
 }
 
 func (h *TerminalHub) Close(id string) {

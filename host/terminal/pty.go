@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -174,20 +175,35 @@ func (s *Shell) Busy() bool {
 			}
 		})
 	}
-	if front != pid {
+	if front > 0 && front != pid {
 		return true
 	}
-	// Jobs are the shell's children in process groups of their own.
+	if busy, ok := nativeJobs(pid); ok {
+		return busy
+	}
+	// A prompt plugin can start helper shells on separate PTYs. They are
+	// children too, but not jobs in this terminal's session.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	out, _ := exec.CommandContext(ctx, "ps", "-A", "-o", "ppid=,pgid=,stat=").Output()
-	for line := range strings.Lines(string(out)) {
+	out, _ := exec.CommandContext(ctx, "ps", "-A", "-o", "pid=,ppid=,pgid=,tty=,stat=").Output()
+	return hasTerminalJobs(strconv.Itoa(pid), string(out))
+}
+
+func hasTerminalJobs(shell, processes string) bool {
+	var tty string
+	var jobs []string
+	for line := range strings.Lines(processes) {
 		f := strings.Fields(line)
-		if len(f) == 3 && f[0] == strconv.Itoa(pid) && f[1] != f[0] && !strings.HasPrefix(f[2], "Z") {
-			return true
+		if len(f) != 5 {
+			continue
+		}
+		if f[0] == shell {
+			tty = f[3]
+		} else if f[1] == shell && f[2] != shell && !strings.HasPrefix(f[4], "Z") {
+			jobs = append(jobs, f[3])
 		}
 	}
-	return false
+	return tty != "" && tty != "?" && tty != "??" && slices.Contains(jobs, tty)
 }
 
 func (s *Shell) Close() {

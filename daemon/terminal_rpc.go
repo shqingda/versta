@@ -18,16 +18,17 @@ import (
 // the window; the desktop attaches to them again by key.
 
 type TerminalRequest struct {
-	Op     string   `json:"op"` // attach, read, write, resize, busy, dir, close, retain
-	Key    string   `json:"key,omitempty"`
-	Dir    string   `json:"dir,omitempty"`
-	Shell  string   `json:"shell,omitempty"`
-	Client string   `json:"client,omitempty"`
-	Offset int64    `json:"offset,omitempty"`
-	Text   string   `json:"text,omitempty"`
-	Cols   int      `json:"cols,omitempty"`
-	Rows   int      `json:"rows,omitempty"`
-	Keys   []string `json:"keys,omitempty"`
+	Op       string   `json:"op"` // attach, read, write, resize, busy, dir, close, retain
+	Key      string   `json:"key,omitempty"`
+	Dir      string   `json:"dir,omitempty"`
+	Shell    string   `json:"shell,omitempty"`
+	Client   string   `json:"client,omitempty"`
+	Offset   int64    `json:"offset,omitempty"`
+	Text     string   `json:"text,omitempty"`
+	Cols     int      `json:"cols,omitempty"`
+	Rows     int      `json:"rows,omitempty"`
+	Keys     []string `json:"keys,omitempty"`
+	Takeover bool     `json:"takeover,omitempty"`
 }
 
 type TerminalReply struct {
@@ -71,7 +72,7 @@ func (s *Server) serveTerminals(ctx context.Context, rd *bufio.Reader, conn net.
 			case "read":
 				rep.Data, rep.Next, rep.Exited, rep.Cols, rep.More, err = hub.Read(req.Key, req.Offset)
 			case "write":
-				err = hub.Write(req.Key, req.Client, req.Text)
+				err = hub.input(req.Key, req.Client, req.Text, req.Cols, req.Rows, req.Takeover)
 			case "resize":
 				err = hub.Resize(req.Key, req.Client, req.Cols, req.Rows)
 			case "busy":
@@ -235,8 +236,10 @@ func (c *TerminalClient) Retain(keys []string) (int, error) {
 // RemoteShell is one background shell, with the methods of terminal.Shell
 // the desktop uses.
 type RemoteShell struct {
-	c   *TerminalClient
-	key string
+	c          *TerminalClient
+	key        string
+	input      sync.Mutex
+	cols, rows int
 }
 
 func (r *RemoteShell) ReadSized(offset int64) (string, int64, bool, int, bool) {
@@ -248,11 +251,17 @@ func (r *RemoteShell) ReadSized(offset int64) (string, int64, bool, int, bool) {
 }
 
 func (r *RemoteShell) Write(text string) error {
-	_, err := r.c.call(TerminalRequest{Op: "write", Key: r.key, Text: text})
+	r.input.Lock()
+	defer r.input.Unlock()
+	_, err := r.c.call(TerminalRequest{Op: "write", Key: r.key, Text: text, Takeover: true, Cols: r.cols, Rows: r.rows})
 	return err
 }
 
 func (r *RemoteShell) Resize(cols, rows int) error {
+	r.input.Lock()
+	defer r.input.Unlock()
+	// Remember even a refused resize for this window's next keystroke.
+	r.cols, r.rows = cols, rows
 	_, err := r.c.call(TerminalRequest{Op: "resize", Key: r.key, Cols: cols, Rows: rows})
 	return err
 }

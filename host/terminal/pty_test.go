@@ -1,7 +1,10 @@
 package terminal
 
 import (
+	"context"
 	"encoding/base64"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -86,4 +89,65 @@ func TestReplayWidth(t *testing.T) {
 		}
 		offset = next
 	}
+}
+
+func TestPromptHelpersAreNotTerminalJobs(t *testing.T) {
+	// ps columns: pid, ppid, pgid, tty, stat. Prompt workers may have
+	// their own foreground groups and even come before the parent.
+	const idle = "21 10 21 ttys004 Ss+\n22 10 22 ttys005 SNs+\n10 1 10 ttys003 Ss+\n"
+	for _, test := range []struct {
+		child string
+		busy  bool
+	}{
+		{"", false}, {"30 10 30 ?? Ss", false}, {"30 10 30 ttys003 Z", false},
+		{"30 10 10 ttys003 S", false}, {"30 11 30 ttys003 S", false},
+		{"30 10 30 ttys003 S", true}, {"30 10 30 ttys003 T", true},
+	} {
+		if got := hasTerminalJobs("10", idle+test.child); got != test.busy {
+			t.Errorf("child %q: busy=%v", test.child, got)
+		}
+	}
+}
+
+func TestBusyIgnoresZshPromptPTY(t *testing.T) {
+	if _, err := os.Stat("/bin/zsh"); err != nil {
+		t.Skip("requires zsh")
+	}
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("ZDOTDIR", dir)
+	if err := os.WriteFile(filepath.Join(dir, ".zshrc"), []byte(
+		"zmodload zsh/zpty && zpty worker /bin/cat && PROMPT=WORKER_READY || exit 1\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Start(dir, "/bin/zsh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		s.Close()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := s.Wait(ctx); err != nil {
+			t.Error(err)
+		}
+	}()
+	var cursor int64
+	var output string
+	for deadline := time.Now().Add(4 * time.Second); time.Now().Before(deadline); {
+		data, next, done := s.Read(cursor)
+		b, _ := base64.StdEncoding.DecodeString(data)
+		output += string(b)
+		cursor = next
+		if done {
+			break
+		}
+		if strings.Contains(output, "WORKER_READY") {
+			if s.Busy() {
+				t.Fatal("zpty prompt worker counted as a job")
+			}
+			return
+		}
+	}
+	t.Fatalf("zpty prompt did not start: %q", output)
 }
