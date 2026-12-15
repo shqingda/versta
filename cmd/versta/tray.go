@@ -100,9 +100,10 @@ func quitDaemonAndApp(w *mygo.Window) error {
 	return nil
 }
 
-// trayIcon is the Stratum mark at 18 pt (36 px for Retina), in its own
-// colors: the menu bar shows the app's icon, and a number beside it only
-// while sessions run or wait.
+// trayIcon is the Stratum mark at 18 pt (36 px for Retina) as a template:
+// the squircle filled, its three bars knocked out, tinted by macOS to match
+// the menu bar like the icons beside it. A number shows beside it only while
+// sessions run or wait.
 //
 //go:embed tray_icon.png
 var trayIcon []byte
@@ -120,7 +121,7 @@ var (
 // rebuilt only when what it shows changes, so an open menu is not replaced
 // under the pointer.
 func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *mygo.Tray {
-	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Icon: trayIcon, ToolTip: "Versta"})
+	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Icon: trayIcon, IconIsTemplate: true, ToolTip: "Versta"})
 	if err != nil {
 		return nil
 	}
