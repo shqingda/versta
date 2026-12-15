@@ -72,20 +72,28 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     // 只在尺寸稳定 150ms 后收到一次，过渡中的极小尺寸直接忽略。
     let cols = 0, rows = 0, sent = "";
     let writing = false;
-    let settle = 0;
+    let settle = 0, fallback = 0;
+    // live：历史已回放完。此后宽度变化时 xterm 先保持旧宽度，等 shell 按新尺寸重画的
+    // 输出到了，按旧宽度写完再改宽度：zsh 的“上移擦除”要落在旧排版上，否则多行提示符
+    // 被先行折行后会留下残片。shell 一直没输出则 400ms 后直接改宽度。
+    let live = false;
     const fitPanel = () => {
       if (!root.clientWidth || !root.clientHeight) return;
       const size = fit.proposeDimensions();
       if (!size || size.cols < 20 || size.rows < 3 || (cols === size.cols && rows === size.rows)) return;
       cols = size.cols;
       rows = size.rows;
-      if (!writing) term.resize(cols, rows);
+      if (!writing && !live) term.resize(cols, rows);
       clearTimeout(settle);
       settle = window.setTimeout(() => {
         const key = `${cols}x${rows}`;
         if (key === sent) return;
         sent = key;
         act(Versta.terminalResize(id, cols, rows));
+        clearTimeout(fallback);
+        fallback = window.setTimeout(() => {
+          if (!writing && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
+        }, 400);
       }, 150);
     };
     const refresh = () => {
@@ -156,7 +164,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     // 跟着来回改列宽，行数会忽多忽少地闪。回放期间画面先藏起来，追上最新输出
     // （后台说后面没有现成数据）再显示。
     root.style.visibility = "hidden";
-    const reveal = () => { root.style.visibility = ""; };
+    const reveal = () => { root.style.visibility = ""; live = true; };
     async function read() {
       while (!closed) {
         const out = await Versta.terminalRead(id, offset);
@@ -166,7 +174,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         if (out.data) {
           // zsh 先用空格填满一行，再回车擦除行尾标记。按更窄的列宽回放会把标记留在上一行。
           writing = true;
-          if (out.cols && out.cols !== term.cols) term.resize(out.cols, term.rows);
+          if (!live && out.cols && out.cols !== term.cols) term.resize(out.cols, term.rows);
           const bytes = Uint8Array.from(atob(out.data), c => c.charCodeAt(0));
           await new Promise<void>(done => term.write(bytes, done));
           if (closed) return;
@@ -191,6 +199,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       media.removeEventListener("change", refresh);
       observer.disconnect();
       clearTimeout(settle);
+      clearTimeout(fallback);
       theme.disconnect();
       term.dispose();
     };
