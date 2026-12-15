@@ -14,7 +14,7 @@ import (
 
 // OpenSettings shows the settings window and reads what it shows.
 func (v *Versta) OpenSettings() error {
-	return v.openSettingsPane("accounts")
+	return v.openSettingsPane("engines")
 }
 
 func (v *Versta) openSettingsPane(pane string) error {

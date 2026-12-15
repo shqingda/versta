@@ -286,13 +286,13 @@ func (msgs Messages) EngineRefresh() string {
 	return Catalog.Format(msgs.locale, "engineRefresh", nil)
 }
 
-// EngineSettings says "接入方式"
+// EngineSettings says "Agent"
 // in the language the app shows.
 func EngineSettings() string {
 	return i18n.Say(func(l string) string { return In(l).EngineSettings() })
 }
 
-// EngineSettings says "接入方式"
+// EngineSettings says "Agent"
 // in the language of msgs.
 func (msgs Messages) EngineSettings() string {
 	return Catalog.Format(msgs.locale, "engineSettings", nil)
@@ -598,13 +598,13 @@ func (msgs Messages) RegistryLoad() string {
 	return Catalog.Format(msgs.locale, "registryLoad", nil)
 }
 
-// RegistryNote says "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。"
+// RegistryNote says "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。"
 // in the language the app shows.
 func RegistryNote() string {
 	return i18n.Say(func(l string) string { return In(l).RegistryNote() })
 }
 
-// RegistryNote says "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。"
+// RegistryNote says "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。"
 // in the language of msgs.
 func (msgs Messages) RegistryNote() string {
 	return Catalog.Format(msgs.locale, "registryNote", nil)
@@ -13544,4 +13544,772 @@ func ExitUnknown() string {
 // in the language of msgs.
 func (msgs Messages) ExitUnknown() string {
 	return Catalog.Format(msgs.locale, "exitUnknown", nil)
+}
+
+// AgentEnvInvalid says "环境变量要写成 KEY=VALUE"
+// in the language the app shows.
+func AgentEnvInvalid() string {
+	return i18n.Say(func(l string) string { return In(l).AgentEnvInvalid() })
+}
+
+// AgentEnvInvalid says "环境变量要写成 KEY=VALUE"
+// in the language of msgs.
+func (msgs Messages) AgentEnvInvalid() string {
+	return Catalog.Format(msgs.locale, "agentEnvInvalid", nil)
+}
+
+// AgentNeedsNameAndPath says "请填写名称和可执行文件"
+// in the language the app shows.
+func AgentNeedsNameAndPath() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNeedsNameAndPath() })
+}
+
+// AgentNeedsNameAndPath says "请填写名称和可执行文件"
+// in the language of msgs.
+func (msgs Messages) AgentNeedsNameAndPath() string {
+	return Catalog.Format(msgs.locale, "agentNeedsNameAndPath", nil)
+}
+
+// AgentNotACP says "这个程序没有按 ACP 协议应答"
+// in the language the app shows.
+func AgentNotACP() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNotACP() })
+}
+
+// AgentNotACP says "这个程序没有按 ACP 协议应答"
+// in the language of msgs.
+func (msgs Messages) AgentNotACP() string {
+	return Catalog.Format(msgs.locale, "agentNotACP", nil)
+}
+
+// AgentNoAnswer says "20 秒内没有应答"
+// in the language the app shows.
+func AgentNoAnswer() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNoAnswer() })
+}
+
+// AgentNoAnswer says "20 秒内没有应答"
+// in the language of msgs.
+func (msgs Messages) AgentNoAnswer() string {
+	return Catalog.Format(msgs.locale, "agentNoAnswer", nil)
+}
+
+// AgentNoVersion says "没有读到版本号"
+// in the language the app shows.
+func AgentNoVersion() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNoVersion() })
+}
+
+// AgentNoVersion says "没有读到版本号"
+// in the language of msgs.
+func (msgs Messages) AgentNoVersion() string {
+	return Catalog.Format(msgs.locale, "agentNoVersion", nil)
+}
+
+// AgentInstalled says "已安装"
+// in the language the app shows.
+func AgentInstalled() string {
+	return i18n.Say(func(l string) string { return In(l).AgentInstalled() })
+}
+
+// AgentInstalled says "已安装"
+// in the language of msgs.
+func (msgs Messages) AgentInstalled() string {
+	return Catalog.Format(msgs.locale, "agentInstalled", nil)
+}
+
+// AgentMissing says "未安装"
+// in the language the app shows.
+func AgentMissing() string {
+	return i18n.Say(func(l string) string { return In(l).AgentMissing() })
+}
+
+// AgentMissing says "未安装"
+// in the language of msgs.
+func (msgs Messages) AgentMissing() string {
+	return Catalog.Format(msgs.locale, "agentMissing", nil)
+}
+
+// AgentMissingHint says "在 PATH 中安装 {binary} 后点刷新即可启用。"
+// in the language the app shows.
+func AgentMissingHint(binary string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentMissingHint(binary) })
+}
+
+// AgentMissingHint says "在 PATH 中安装 {binary} 后点刷新即可启用。"
+// in the language of msgs.
+func (msgs Messages) AgentMissingHint(binary string) string {
+	return Catalog.Format(msgs.locale, "agentMissingHint", map[string]any{"binary": binary})
+}
+
+// AgentInfo says "{name} 详情"
+// in the language the app shows.
+func AgentInfo(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentInfo(name) })
+}
+
+// AgentInfo says "{name} 详情"
+// in the language of msgs.
+func (msgs Messages) AgentInfo(name string) string {
+	return Catalog.Format(msgs.locale, "agentInfo", map[string]any{"name": name})
+}
+
+// AgentExecutable says "可执行文件"
+// in the language the app shows.
+func AgentExecutable() string {
+	return i18n.Say(func(l string) string { return In(l).AgentExecutable() })
+}
+
+// AgentExecutable says "可执行文件"
+// in the language of msgs.
+func (msgs Messages) AgentExecutable() string {
+	return Catalog.Format(msgs.locale, "agentExecutable", nil)
+}
+
+// AgentDetected says "已检测到的可执行文件"
+// in the language the app shows.
+func AgentDetected() string {
+	return i18n.Say(func(l string) string { return In(l).AgentDetected() })
+}
+
+// AgentDetected says "已检测到的可执行文件"
+// in the language of msgs.
+func (msgs Messages) AgentDetected() string {
+	return Catalog.Format(msgs.locale, "agentDetected", nil)
+}
+
+// AgentCopyPath says "拷贝路径"
+// in the language the app shows.
+func AgentCopyPath() string {
+	return i18n.Say(func(l string) string { return In(l).AgentCopyPath() })
+}
+
+// AgentCopyPath says "拷贝路径"
+// in the language of msgs.
+func (msgs Messages) AgentCopyPath() string {
+	return Catalog.Format(msgs.locale, "agentCopyPath", nil)
+}
+
+// AgentReveal says "在 Finder 中显示"
+// in the language the app shows.
+func AgentReveal() string {
+	return i18n.Say(func(l string) string { return In(l).AgentReveal() })
+}
+
+// AgentReveal says "在 Finder 中显示"
+// in the language of msgs.
+func (msgs Messages) AgentReveal() string {
+	return Catalog.Format(msgs.locale, "agentReveal", nil)
+}
+
+// AgentCheckVersion says "查看版本"
+// in the language the app shows.
+func AgentCheckVersion() string {
+	return i18n.Say(func(l string) string { return In(l).AgentCheckVersion() })
+}
+
+// AgentCheckVersion says "查看版本"
+// in the language of msgs.
+func (msgs Messages) AgentCheckVersion() string {
+	return Catalog.Format(msgs.locale, "agentCheckVersion", nil)
+}
+
+// AgentCustomPath says "自定义可执行文件路径"
+// in the language the app shows.
+func AgentCustomPath() string {
+	return i18n.Say(func(l string) string { return In(l).AgentCustomPath() })
+}
+
+// AgentCustomPath says "自定义可执行文件路径"
+// in the language of msgs.
+func (msgs Messages) AgentCustomPath() string {
+	return Catalog.Format(msgs.locale, "agentCustomPath", nil)
+}
+
+// AgentAutoPath says "自动（从 PATH 查找）"
+// in the language the app shows.
+func AgentAutoPath() string {
+	return i18n.Say(func(l string) string { return In(l).AgentAutoPath() })
+}
+
+// AgentAutoPath says "自动（从 PATH 查找）"
+// in the language of msgs.
+func (msgs Messages) AgentAutoPath() string {
+	return Catalog.Format(msgs.locale, "agentAutoPath", nil)
+}
+
+// AgentPathHint says "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。"
+// in the language the app shows.
+func AgentPathHint(binary string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentPathHint(binary) })
+}
+
+// AgentPathHint says "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。"
+// in the language of msgs.
+func (msgs Messages) AgentPathHint(binary string) string {
+	return Catalog.Format(msgs.locale, "agentPathHint", map[string]any{"binary": binary})
+}
+
+// AgentArgs says "参数"
+// in the language the app shows.
+func AgentArgs() string {
+	return i18n.Say(func(l string) string { return In(l).AgentArgs() })
+}
+
+// AgentArgs says "参数"
+// in the language of msgs.
+func (msgs Messages) AgentArgs() string {
+	return Catalog.Format(msgs.locale, "agentArgs", nil)
+}
+
+// AgentArgsHint says "每行一个参数"
+// in the language the app shows.
+func AgentArgsHint() string {
+	return i18n.Say(func(l string) string { return In(l).AgentArgsHint() })
+}
+
+// AgentArgsHint says "每行一个参数"
+// in the language of msgs.
+func (msgs Messages) AgentArgsHint() string {
+	return Catalog.Format(msgs.locale, "agentArgsHint", nil)
+}
+
+// AgentDefaultArgs says "留空使用默认参数：{args}"
+// in the language the app shows.
+func AgentDefaultArgs(args string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentDefaultArgs(args) })
+}
+
+// AgentDefaultArgs says "留空使用默认参数：{args}"
+// in the language of msgs.
+func (msgs Messages) AgentDefaultArgs(args string) string {
+	return Catalog.Format(msgs.locale, "agentDefaultArgs", map[string]any{"args": args})
+}
+
+// AgentEnv says "环境变量"
+// in the language the app shows.
+func AgentEnv() string {
+	return i18n.Say(func(l string) string { return In(l).AgentEnv() })
+}
+
+// AgentEnv says "环境变量"
+// in the language of msgs.
+func (msgs Messages) AgentEnv() string {
+	return Catalog.Format(msgs.locale, "agentEnv", nil)
+}
+
+// AgentEnvHint says "KEY=VALUE（每行一项）"
+// in the language the app shows.
+func AgentEnvHint() string {
+	return i18n.Say(func(l string) string { return In(l).AgentEnvHint() })
+}
+
+// AgentEnvHint says "KEY=VALUE（每行一项）"
+// in the language of msgs.
+func (msgs Messages) AgentEnvHint() string {
+	return Catalog.Format(msgs.locale, "agentEnvHint", nil)
+}
+
+// AgentEnvNote says "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。"
+// in the language the app shows.
+func AgentEnvNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentEnvNote() })
+}
+
+// AgentEnvNote says "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。"
+// in the language of msgs.
+func (msgs Messages) AgentEnvNote() string {
+	return Catalog.Format(msgs.locale, "agentEnvNote", nil)
+}
+
+// AgentTest says "测试连接"
+// in the language the app shows.
+func AgentTest() string {
+	return i18n.Say(func(l string) string { return In(l).AgentTest() })
+}
+
+// AgentTest says "测试连接"
+// in the language of msgs.
+func (msgs Messages) AgentTest() string {
+	return Catalog.Format(msgs.locale, "agentTest", nil)
+}
+
+// AgentTestNote says "运行一次这个程序并完成 ACP initialize 握手，随即结束。"
+// in the language the app shows.
+func AgentTestNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentTestNote() })
+}
+
+// AgentTestNote says "运行一次这个程序并完成 ACP initialize 握手，随即结束。"
+// in the language of msgs.
+func (msgs Messages) AgentTestNote() string {
+	return Catalog.Format(msgs.locale, "agentTestNote", nil)
+}
+
+// AgentTestOk says "连接成功：{name}（ACP v{protocol}）"
+// in the language the app shows.
+func AgentTestOk(name string, protocol string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentTestOk(name, protocol) })
+}
+
+// AgentTestOk says "连接成功：{name}（ACP v{protocol}）"
+// in the language of msgs.
+func (msgs Messages) AgentTestOk(name string, protocol string) string {
+	return Catalog.Format(msgs.locale, "agentTestOk", map[string]any{"name": name, "protocol": protocol})
+}
+
+// AgentInstallLogin says "安装与登录"
+// in the language the app shows.
+func AgentInstallLogin() string {
+	return i18n.Say(func(l string) string { return In(l).AgentInstallLogin() })
+}
+
+// AgentInstallLogin says "安装与登录"
+// in the language of msgs.
+func (msgs Messages) AgentInstallLogin() string {
+	return Catalog.Format(msgs.locale, "agentInstallLogin", nil)
+}
+
+// AgentInstallCmd says "安装命令"
+// in the language the app shows.
+func AgentInstallCmd() string {
+	return i18n.Say(func(l string) string { return In(l).AgentInstallCmd() })
+}
+
+// AgentInstallCmd says "安装命令"
+// in the language of msgs.
+func (msgs Messages) AgentInstallCmd() string {
+	return Catalog.Format(msgs.locale, "agentInstallCmd", nil)
+}
+
+// AgentLoginHint says "在终端中运行一次 `{command}` 完成登录。"
+// in the language the app shows.
+func AgentLoginHint(command string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentLoginHint(command) })
+}
+
+// AgentLoginHint says "在终端中运行一次 `{command}` 完成登录。"
+// in the language of msgs.
+func (msgs Messages) AgentLoginHint(command string) string {
+	return Catalog.Format(msgs.locale, "agentLoginHint", map[string]any{"command": command})
+}
+
+// AgentDocs says "打开官方文档"
+// in the language the app shows.
+func AgentDocs() string {
+	return i18n.Say(func(l string) string { return In(l).AgentDocs() })
+}
+
+// AgentDocs says "打开官方文档"
+// in the language of msgs.
+func (msgs Messages) AgentDocs() string {
+	return Catalog.Format(msgs.locale, "agentDocs", nil)
+}
+
+// AgentCopied says "已复制"
+// in the language the app shows.
+func AgentCopied() string {
+	return i18n.Say(func(l string) string { return In(l).AgentCopied() })
+}
+
+// AgentCopied says "已复制"
+// in the language of msgs.
+func (msgs Messages) AgentCopied() string {
+	return Catalog.Format(msgs.locale, "agentCopied", nil)
+}
+
+// AgentRemove says "删除此 Agent"
+// in the language the app shows.
+func AgentRemove() string {
+	return i18n.Say(func(l string) string { return In(l).AgentRemove() })
+}
+
+// AgentRemove says "删除此 Agent"
+// in the language of msgs.
+func (msgs Messages) AgentRemove() string {
+	return Catalog.Format(msgs.locale, "agentRemove", nil)
+}
+
+// AgentAddCustom says "添加自定义 Agent"
+// in the language the app shows.
+func AgentAddCustom() string {
+	return i18n.Say(func(l string) string { return In(l).AgentAddCustom() })
+}
+
+// AgentAddCustom says "添加自定义 Agent"
+// in the language of msgs.
+func (msgs Messages) AgentAddCustom() string {
+	return Catalog.Format(msgs.locale, "agentAddCustom", nil)
+}
+
+// AgentBrowse says "从 ACP 目录添加"
+// in the language the app shows.
+func AgentBrowse() string {
+	return i18n.Say(func(l string) string { return In(l).AgentBrowse() })
+}
+
+// AgentBrowse says "从 ACP 目录添加"
+// in the language of msgs.
+func (msgs Messages) AgentBrowse() string {
+	return Catalog.Format(msgs.locale, "agentBrowse", nil)
+}
+
+// AgentName says "名称"
+// in the language the app shows.
+func AgentName() string {
+	return i18n.Say(func(l string) string { return In(l).AgentName() })
+}
+
+// AgentName says "名称"
+// in the language of msgs.
+func (msgs Messages) AgentName() string {
+	return Catalog.Format(msgs.locale, "agentName", nil)
+}
+
+// AgentNamePlaceholder says "例如 Gemini CLI、OpenCode"
+// in the language the app shows.
+func AgentNamePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNamePlaceholder() })
+}
+
+// AgentNamePlaceholder says "例如 Gemini CLI、OpenCode"
+// in the language of msgs.
+func (msgs Messages) AgentNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "agentNamePlaceholder", nil)
+}
+
+// AgentPathPlaceholder says "PATH 中的命令或可执行文件的绝对路径"
+// in the language the app shows.
+func AgentPathPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).AgentPathPlaceholder() })
+}
+
+// AgentPathPlaceholder says "PATH 中的命令或可执行文件的绝对路径"
+// in the language of msgs.
+func (msgs Messages) AgentPathPlaceholder() string {
+	return Catalog.Format(msgs.locale, "agentPathPlaceholder", nil)
+}
+
+// AgentAddTitle says "自定义 Agent"
+// in the language the app shows.
+func AgentAddTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AgentAddTitle() })
+}
+
+// AgentAddTitle says "自定义 Agent"
+// in the language of msgs.
+func (msgs Messages) AgentAddTitle() string {
+	return Catalog.Format(msgs.locale, "agentAddTitle", nil)
+}
+
+// AgentAddNote says "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。"
+// in the language the app shows.
+func AgentAddNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentAddNote() })
+}
+
+// AgentAddNote says "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。"
+// in the language of msgs.
+func (msgs Messages) AgentAddNote() string {
+	return Catalog.Format(msgs.locale, "agentAddNote", nil)
+}
+
+// AgentAdd says "添加 Agent"
+// in the language the app shows.
+func AgentAdd() string {
+	return i18n.Say(func(l string) string { return In(l).AgentAdd() })
+}
+
+// AgentAdd says "添加 Agent"
+// in the language of msgs.
+func (msgs Messages) AgentAdd() string {
+	return Catalog.Format(msgs.locale, "agentAdd", nil)
+}
+
+// AgentProtectedTitle says "开启 {name}？"
+// in the language the app shows.
+func AgentProtectedTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentProtectedTitle(name) })
+}
+
+// AgentProtectedTitle says "开启 {name}？"
+// in the language of msgs.
+func (msgs Messages) AgentProtectedTitle(name string) string {
+	return Catalog.Format(msgs.locale, "agentProtectedTitle", map[string]any{"name": name})
+}
+
+// AgentProtectedBody says "将使用官方 {name} 和你自己的登录。"
+// in the language the app shows.
+func AgentProtectedBody(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AgentProtectedBody(name) })
+}
+
+// AgentProtectedBody says "将使用官方 {name} 和你自己的登录。"
+// in the language of msgs.
+func (msgs Messages) AgentProtectedBody(name string) string {
+	return Catalog.Format(msgs.locale, "agentProtectedBody", map[string]any{"name": name})
+}
+
+// AgentProtectedOn says "开启"
+// in the language the app shows.
+func AgentProtectedOn() string {
+	return i18n.Say(func(l string) string { return In(l).AgentProtectedOn() })
+}
+
+// AgentProtectedOn says "开启"
+// in the language of msgs.
+func (msgs Messages) AgentProtectedOn() string {
+	return Catalog.Format(msgs.locale, "agentProtectedOn", nil)
+}
+
+// AgentListNote says "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent …"
+// in the language the app shows.
+func AgentListNote() string {
+	return i18n.Say(func(l string) string { return In(l).AgentListNote() })
+}
+
+// AgentListNote says "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent …"
+// in the language of msgs.
+func (msgs Messages) AgentListNote() string {
+	return Catalog.Format(msgs.locale, "agentListNote", nil)
+}
+
+// AgentNewSession says "新会话"
+// in the language the app shows.
+func AgentNewSession() string {
+	return i18n.Say(func(l string) string { return In(l).AgentNewSession() })
+}
+
+// AgentNewSession says "新会话"
+// in the language of msgs.
+func (msgs Messages) AgentNewSession() string {
+	return Catalog.Format(msgs.locale, "agentNewSession", nil)
+}
+
+// RegistryAll says "全部"
+// in the language the app shows.
+func RegistryAll() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryAll() })
+}
+
+// RegistryAll says "全部"
+// in the language of msgs.
+func (msgs Messages) RegistryAll() string {
+	return Catalog.Format(msgs.locale, "registryAll", nil)
+}
+
+// RegistryAdded says "已添加"
+// in the language the app shows.
+func RegistryAdded() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryAdded() })
+}
+
+// RegistryAdded says "已添加"
+// in the language of msgs.
+func (msgs Messages) RegistryAdded() string {
+	return Catalog.Format(msgs.locale, "registryAdded", nil)
+}
+
+// RegistryBinary says "二进制"
+// in the language the app shows.
+func RegistryBinary() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryBinary() })
+}
+
+// RegistryBinary says "二进制"
+// in the language of msgs.
+func (msgs Messages) RegistryBinary() string {
+	return Catalog.Format(msgs.locale, "registryBinary", nil)
+}
+
+// RegistrySearch says "搜索 Agent…"
+// in the language the app shows.
+func RegistrySearch() string {
+	return i18n.Say(func(l string) string { return In(l).RegistrySearch() })
+}
+
+// RegistrySearch says "搜索 Agent…"
+// in the language of msgs.
+func (msgs Messages) RegistrySearch() string {
+	return Catalog.Format(msgs.locale, "registrySearch", nil)
+}
+
+// RegistryInstalled says "本机已装"
+// in the language the app shows.
+func RegistryInstalled() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryInstalled() })
+}
+
+// RegistryInstalled says "本机已装"
+// in the language of msgs.
+func (msgs Messages) RegistryInstalled() string {
+	return Catalog.Format(msgs.locale, "registryInstalled", nil)
+}
+
+// RegistryUse says "使用"
+// in the language the app shows.
+func RegistryUse() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryUse() })
+}
+
+// RegistryUse says "使用"
+// in the language of msgs.
+func (msgs Messages) RegistryUse() string {
+	return Catalog.Format(msgs.locale, "registryUse", nil)
+}
+
+// RegistryAdd says "添加"
+// in the language the app shows.
+func RegistryAdd() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryAdd() })
+}
+
+// RegistryAdd says "添加"
+// in the language of msgs.
+func (msgs Messages) RegistryAdd() string {
+	return Catalog.Format(msgs.locale, "registryAdd", nil)
+}
+
+// RegistryInstall says "安装说明"
+// in the language the app shows.
+func RegistryInstall() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryInstall() })
+}
+
+// RegistryInstall says "安装说明"
+// in the language of msgs.
+func (msgs Messages) RegistryInstall() string {
+	return Catalog.Format(msgs.locale, "registryInstall", nil)
+}
+
+// RegistryNeeds says "需要先安装 {command}"
+// in the language the app shows.
+func RegistryNeeds(command string) string {
+	return i18n.Say(func(l string) string { return In(l).RegistryNeeds(command) })
+}
+
+// RegistryNeeds says "需要先安装 {command}"
+// in the language of msgs.
+func (msgs Messages) RegistryNeeds(command string) string {
+	return Catalog.Format(msgs.locale, "registryNeeds", map[string]any{"command": command})
+}
+
+// RegistryCount says "共 {count} 个 Agent · {time} 更新"
+// in the language the app shows.
+func RegistryCount(count string, time_ string) string {
+	return i18n.Say(func(l string) string { return In(l).RegistryCount(count, time_) })
+}
+
+// RegistryCount says "共 {count} 个 Agent · {time} 更新"
+// in the language of msgs.
+func (msgs Messages) RegistryCount(count string, time_ string) string {
+	return Catalog.Format(msgs.locale, "registryCount", map[string]any{"count": count, "time": time_})
+}
+
+// RegistryUseTitle says "添加 {name}？"
+// in the language the app shows.
+func RegistryUseTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).RegistryUseTitle(name) })
+}
+
+// RegistryUseTitle says "添加 {name}？"
+// in the language of msgs.
+func (msgs Messages) RegistryUseTitle(name string) string {
+	return Catalog.Format(msgs.locale, "registryUseTitle", map[string]any{"name": name})
+}
+
+// RegistryUseBinary says "将使用本机已安装的程序，以这条命令启动："
+// in the language the app shows.
+func RegistryUseBinary() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryUseBinary() })
+}
+
+// RegistryUseBinary says "将使用本机已安装的程序，以这条命令启动："
+// in the language of msgs.
+func (msgs Messages) RegistryUseBinary() string {
+	return Catalog.Format(msgs.locale, "registryUseBinary", nil)
+}
+
+// RegistryUsePkg says "首次启动时 {runner} 会下载并运行这个第三方软件包，命令如下。请确认你信任它的来源："
+// in the language the app shows.
+func RegistryUsePkg(runner string) string {
+	return i18n.Say(func(l string) string { return In(l).RegistryUsePkg(runner) })
+}
+
+// RegistryUsePkg says "首次启动时 {runner} 会下载并运行这个第三方软件包，命令如下。请确认你信任它的来源："
+// in the language of msgs.
+func (msgs Messages) RegistryUsePkg(runner string) string {
+	return Catalog.Format(msgs.locale, "registryUsePkg", map[string]any{"runner": runner})
+}
+
+// AgentStatus says "状态"
+// in the language the app shows.
+func AgentStatus() string {
+	return i18n.Say(func(l string) string { return In(l).AgentStatus() })
+}
+
+// AgentStatus says "状态"
+// in the language of msgs.
+func (msgs Messages) AgentStatus() string {
+	return Catalog.Format(msgs.locale, "agentStatus", nil)
+}
+
+// AgentTestRun says "测试"
+// in the language the app shows.
+func AgentTestRun() string {
+	return i18n.Say(func(l string) string { return In(l).AgentTestRun() })
+}
+
+// AgentTestRun says "测试"
+// in the language of msgs.
+func (msgs Messages) AgentTestRun() string {
+	return Catalog.Format(msgs.locale, "agentTestRun", nil)
+}
+
+// AgentLoginCmd says "登录命令"
+// in the language the app shows.
+func AgentLoginCmd() string {
+	return i18n.Say(func(l string) string { return In(l).AgentLoginCmd() })
+}
+
+// AgentLoginCmd says "登录命令"
+// in the language of msgs.
+func (msgs Messages) AgentLoginCmd() string {
+	return Catalog.Format(msgs.locale, "agentLoginCmd", nil)
+}
+
+// AgentBuiltin says "内置"
+// in the language the app shows.
+func AgentBuiltin() string {
+	return i18n.Say(func(l string) string { return In(l).AgentBuiltin() })
+}
+
+// AgentBuiltin says "内置"
+// in the language of msgs.
+func (msgs Messages) AgentBuiltin() string {
+	return Catalog.Format(msgs.locale, "agentBuiltin", nil)
+}
+
+// RegistryGet says "获取"
+// in the language the app shows.
+func RegistryGet() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryGet() })
+}
+
+// RegistryGet says "获取"
+// in the language of msgs.
+func (msgs Messages) RegistryGet() string {
+	return Catalog.Format(msgs.locale, "registryGet", nil)
+}
+
+// AgentDecides says "由 Agent 决定"
+// in the language the app shows.
+func AgentDecides() string {
+	return i18n.Say(func(l string) string { return In(l).AgentDecides() })
+}
+
+// AgentDecides says "由 Agent 决定"
+// in the language of msgs.
+func (msgs Messages) AgentDecides() string {
+	return Catalog.Format(msgs.locale, "agentDecides", nil)
 }

@@ -37,6 +37,7 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 	}()
 	cmd := exec.CommandContext(ctx, t.path, args...)
 	cmd.Dir = t.x.Cwd
+	cmd.Env = agentEnv(t.agent.Env)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err

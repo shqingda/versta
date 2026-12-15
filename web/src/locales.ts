@@ -88,7 +88,7 @@ export interface Messages {
    */
   engineRefresh(): string;
   /**
-   * `接入方式`
+   * `Agent`
    */
   engineSettings(): string;
   /**
@@ -192,7 +192,7 @@ export interface Messages {
    */
   registryLoad(): string;
   /**
-   * `仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。`
+   * `官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。`
    */
   registryNote(): string;
   /**
@@ -4507,6 +4507,262 @@ export interface Messages {
    * `可能仍在进行的任务`
    */
   exitUnknown(): string;
+  /**
+   * `环境变量要写成 KEY=VALUE`
+   */
+  agentEnvInvalid(): string;
+  /**
+   * `请填写名称和可执行文件`
+   */
+  agentNeedsNameAndPath(): string;
+  /**
+   * `这个程序没有按 ACP 协议应答`
+   */
+  agentNotACP(): string;
+  /**
+   * `20 秒内没有应答`
+   */
+  agentNoAnswer(): string;
+  /**
+   * `没有读到版本号`
+   */
+  agentNoVersion(): string;
+  /**
+   * `已安装`
+   */
+  agentInstalled(): string;
+  /**
+   * `未安装`
+   */
+  agentMissing(): string;
+  /**
+   * `在 PATH 中安装 {binary} 后点刷新即可启用。`
+   */
+  agentMissingHint(binary: string): string;
+  /**
+   * `{name} 详情`
+   */
+  agentInfo(name: string): string;
+  /**
+   * `可执行文件`
+   */
+  agentExecutable(): string;
+  /**
+   * `已检测到的可执行文件`
+   */
+  agentDetected(): string;
+  /**
+   * `拷贝路径`
+   */
+  agentCopyPath(): string;
+  /**
+   * `在 Finder 中显示`
+   */
+  agentReveal(): string;
+  /**
+   * `查看版本`
+   */
+  agentCheckVersion(): string;
+  /**
+   * `自定义可执行文件路径`
+   */
+  agentCustomPath(): string;
+  /**
+   * `自动（从 PATH 查找）`
+   */
+  agentAutoPath(): string;
+  /**
+   * `留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。`
+   */
+  agentPathHint(binary: string): string;
+  /**
+   * `参数`
+   */
+  agentArgs(): string;
+  /**
+   * `每行一个参数`
+   */
+  agentArgsHint(): string;
+  /**
+   * `留空使用默认参数：{args}`
+   */
+  agentDefaultArgs(args: string): string;
+  /**
+   * `环境变量`
+   */
+  agentEnv(): string;
+  /**
+   * `KEY=VALUE（每行一项）`
+   */
+  agentEnvHint(): string;
+  /**
+   * `以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。`
+   */
+  agentEnvNote(): string;
+  /**
+   * `测试连接`
+   */
+  agentTest(): string;
+  /**
+   * `运行一次这个程序并完成 ACP initialize 握手，随即结束。`
+   */
+  agentTestNote(): string;
+  /**
+   * `连接成功：{name}（ACP v{protocol}）`
+   */
+  agentTestOk(name: string, protocol: string): string;
+  /**
+   * `安装与登录`
+   */
+  agentInstallLogin(): string;
+  /**
+   * `安装命令`
+   */
+  agentInstallCmd(): string;
+  /**
+   * `在终端中运行一次 \`{command}\` 完成登录。`
+   */
+  agentLoginHint(command: string): string;
+  /**
+   * `打开官方文档`
+   */
+  agentDocs(): string;
+  /**
+   * `已复制`
+   */
+  agentCopied(): string;
+  /**
+   * `删除此 Agent`
+   */
+  agentRemove(): string;
+  /**
+   * `添加自定义 Agent`
+   */
+  agentAddCustom(): string;
+  /**
+   * `从 ACP 目录添加`
+   */
+  agentBrowse(): string;
+  /**
+   * `名称`
+   */
+  agentName(): string;
+  /**
+   * `例如 Gemini CLI、OpenCode`
+   */
+  agentNamePlaceholder(): string;
+  /**
+   * `PATH 中的命令或可执行文件的绝对路径`
+   */
+  agentPathPlaceholder(): string;
+  /**
+   * `自定义 Agent`
+   */
+  agentAddTitle(): string;
+  /**
+   * `连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。`
+   */
+  agentAddNote(): string;
+  /**
+   * `添加 Agent`
+   */
+  agentAdd(): string;
+  /**
+   * `开启 {name}？`
+   */
+  agentProtectedTitle(name: string): string;
+  /**
+   * `将使用官方 {name} 和你自己的登录。`
+   */
+  agentProtectedBody(name: string): string;
+  /**
+   * `开启`
+   */
+  agentProtectedOn(): string;
+  /**
+   * `接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent 会出现在新建会话列表中；已有会话始终可以继续。`
+   */
+  agentListNote(): string;
+  /**
+   * `新会话`
+   */
+  agentNewSession(): string;
+  /**
+   * `全部`
+   */
+  registryAll(): string;
+  /**
+   * `已添加`
+   */
+  registryAdded(): string;
+  /**
+   * `二进制`
+   */
+  registryBinary(): string;
+  /**
+   * `搜索 Agent…`
+   */
+  registrySearch(): string;
+  /**
+   * `本机已装`
+   */
+  registryInstalled(): string;
+  /**
+   * `使用`
+   */
+  registryUse(): string;
+  /**
+   * `添加`
+   */
+  registryAdd(): string;
+  /**
+   * `安装说明`
+   */
+  registryInstall(): string;
+  /**
+   * `需要先安装 {command}`
+   */
+  registryNeeds(command: string): string;
+  /**
+   * `共 {count} 个 Agent · {time} 更新`
+   */
+  registryCount(count: string, time: string): string;
+  /**
+   * `添加 {name}？`
+   */
+  registryUseTitle(name: string): string;
+  /**
+   * `将使用本机已安装的程序，以这条命令启动：`
+   */
+  registryUseBinary(): string;
+  /**
+   * `首次启动时 {runner} 会下载并运行这个第三方软件包，命令如下。请确认你信任它的来源：`
+   */
+  registryUsePkg(runner: string): string;
+  /**
+   * `状态`
+   */
+  agentStatus(): string;
+  /**
+   * `测试`
+   */
+  agentTestRun(): string;
+  /**
+   * `登录命令`
+   */
+  agentLoginCmd(): string;
+  /**
+   * `内置`
+   */
+  agentBuiltin(): string;
+  /**
+   * `获取`
+   */
+  registryGet(): string;
+  /**
+   * `由 Agent 决定`
+   */
+  agentDecides(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5643,6 +5899,70 @@ const catalog = createCatalog<Messages>({
     "protocolLogNote": [],
     "protocolLogShow": [],
     "exitUnknown": [],
+    "agentEnvInvalid": [],
+    "agentNeedsNameAndPath": [],
+    "agentNotACP": [],
+    "agentNoAnswer": [],
+    "agentNoVersion": [],
+    "agentInstalled": [],
+    "agentMissing": [],
+    "agentMissingHint": ["binary"],
+    "agentInfo": ["name"],
+    "agentExecutable": [],
+    "agentDetected": [],
+    "agentCopyPath": [],
+    "agentReveal": [],
+    "agentCheckVersion": [],
+    "agentCustomPath": [],
+    "agentAutoPath": [],
+    "agentPathHint": ["binary"],
+    "agentArgs": [],
+    "agentArgsHint": [],
+    "agentDefaultArgs": ["args"],
+    "agentEnv": [],
+    "agentEnvHint": [],
+    "agentEnvNote": [],
+    "agentTest": [],
+    "agentTestNote": [],
+    "agentTestOk": ["name", "protocol"],
+    "agentInstallLogin": [],
+    "agentInstallCmd": [],
+    "agentLoginHint": ["command"],
+    "agentDocs": [],
+    "agentCopied": [],
+    "agentRemove": [],
+    "agentAddCustom": [],
+    "agentBrowse": [],
+    "agentName": [],
+    "agentNamePlaceholder": [],
+    "agentPathPlaceholder": [],
+    "agentAddTitle": [],
+    "agentAddNote": [],
+    "agentAdd": [],
+    "agentProtectedTitle": ["name"],
+    "agentProtectedBody": ["name"],
+    "agentProtectedOn": [],
+    "agentListNote": [],
+    "agentNewSession": [],
+    "registryAll": [],
+    "registryAdded": [],
+    "registryBinary": [],
+    "registrySearch": [],
+    "registryInstalled": [],
+    "registryUse": [],
+    "registryAdd": [],
+    "registryInstall": [],
+    "registryNeeds": ["command"],
+    "registryCount": ["count", "time"],
+    "registryUseTitle": ["name"],
+    "registryUseBinary": [],
+    "registryUsePkg": ["runner"],
+    "agentStatus": [],
+    "agentTestRun": [],
+    "agentLoginCmd": [],
+    "agentBuiltin": [],
+    "registryGet": [],
+    "agentDecides": [],
   },
   messages: {
     "zh-Hans": {
@@ -5667,7 +5987,7 @@ const catalog = createCatalog<Messages>({
       "closeFind": "关闭查找",
       "copyReply": "复制",
       "engineRefresh": "刷新",
-      "engineSettings": "接入方式",
+      "engineSettings": "Agent",
       "engineDefault": "默认 Agent",
       "engineExternal": "外部 Agent",
       "engineMissing": "未找到可执行文件",
@@ -5693,7 +6013,7 @@ const catalog = createCatalog<Messages>({
       "taskModel": "模型",
       "taskModelID": "模型 ID，留空使用默认值",
       "registryLoad": "加载在线目录",
-      "registryNote": "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。",
+      "registryNote": "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。",
       "registrySource": "查看仓库",
       "registryEmpty": "没有匹配的 Agent",
       "registryOffline": "离线演示无法加载在线目录。",
@@ -6772,6 +7092,70 @@ const catalog = createCatalog<Messages>({
       "protocolLogNote": "只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。",
       "protocolLogShow": "在访达中显示",
       "exitUnknown": "可能仍在进行的任务",
+      "agentEnvInvalid": "环境变量要写成 KEY=VALUE",
+      "agentNeedsNameAndPath": "请填写名称和可执行文件",
+      "agentNotACP": "这个程序没有按 ACP 协议应答",
+      "agentNoAnswer": "20 秒内没有应答",
+      "agentNoVersion": "没有读到版本号",
+      "agentInstalled": "已安装",
+      "agentMissing": "未安装",
+      "agentMissingHint": "在 PATH 中安装 {binary} 后点刷新即可启用。",
+      "agentInfo": "{name} 详情",
+      "agentExecutable": "可执行文件",
+      "agentDetected": "已检测到的可执行文件",
+      "agentCopyPath": "拷贝路径",
+      "agentReveal": "在 Finder 中显示",
+      "agentCheckVersion": "查看版本",
+      "agentCustomPath": "自定义可执行文件路径",
+      "agentAutoPath": "自动（从 PATH 查找）",
+      "agentPathHint": "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。",
+      "agentArgs": "参数",
+      "agentArgsHint": "每行一个参数",
+      "agentDefaultArgs": "留空使用默认参数：{args}",
+      "agentEnv": "环境变量",
+      "agentEnvHint": "KEY=VALUE（每行一项）",
+      "agentEnvNote": "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。",
+      "agentTest": "测试连接",
+      "agentTestNote": "运行一次这个程序并完成 ACP initialize 握手，随即结束。",
+      "agentTestOk": "连接成功：{name}（ACP v{protocol}）",
+      "agentInstallLogin": "安装与登录",
+      "agentInstallCmd": "安装命令",
+      "agentLoginHint": "在终端中运行一次 `{command}` 完成登录。",
+      "agentDocs": "打开官方文档",
+      "agentCopied": "已复制",
+      "agentRemove": "删除此 Agent",
+      "agentAddCustom": "添加自定义 Agent",
+      "agentBrowse": "从 ACP 目录添加",
+      "agentName": "名称",
+      "agentNamePlaceholder": "例如 Gemini CLI、OpenCode",
+      "agentPathPlaceholder": "PATH 中的命令或可执行文件的绝对路径",
+      "agentAddTitle": "自定义 Agent",
+      "agentAddNote": "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。",
+      "agentAdd": "添加 Agent",
+      "agentProtectedTitle": "开启 {name}？",
+      "agentProtectedBody": "将使用官方 {name} 和你自己的登录。",
+      "agentProtectedOn": "开启",
+      "agentListNote": "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent 会出现在新建会话列表中；已有会话始终可以继续。",
+      "agentNewSession": "新会话",
+      "registryAll": "全部",
+      "registryAdded": "已添加",
+      "registryBinary": "二进制",
+      "registrySearch": "搜索 Agent…",
+      "registryInstalled": "本机已装",
+      "registryUse": "使用",
+      "registryAdd": "添加",
+      "registryInstall": "安装说明",
+      "registryNeeds": "需要先安装 {command}",
+      "registryCount": "共 {count} 个 Agent · {time} 更新",
+      "registryUseTitle": "添加 {name}？",
+      "registryUseBinary": "将使用本机已安装的程序，以这条命令启动：",
+      "registryUsePkg": "首次启动时 {runner} 会下载并运行这个第三方软件包，命令如下。请确认你信任它的来源：",
+      "agentStatus": "状态",
+      "agentTestRun": "测试",
+      "agentLoginCmd": "登录命令",
+      "agentBuiltin": "内置",
+      "registryGet": "获取",
+      "agentDecides": "由 Agent 决定",
     },
     "en": {
       "cancel": "Cancel",
@@ -6797,7 +7181,7 @@ const catalog = createCatalog<Messages>({
       "engineRefresh": "Refresh",
       "engineSettings": "Agents",
       "engineDefault": "Default agent",
-      "engineExternal": "External agents",
+      "engineExternal": "External Agents",
       "engineMissing": "Executable not found",
       "engineChoose": "Choose file…",
       "engineAdd": "Add ACP v2 agent…",
@@ -6821,7 +7205,7 @@ const catalog = createCatalog<Messages>({
       "taskModel": "Model",
       "taskModelID": "Model ID, blank for default",
       "registryLoad": "Load online registry",
-      "registryNote": "Browse the official registry. Verify ACP v2 compatibility before adding a local executable.",
+      "registryNote": "Local agents published in the official ACP directory. Adding one shows the command it will run first.",
       "registrySource": "Repository",
       "registryEmpty": "No matching agents",
       "registryOffline": "The online registry is unavailable in the offline demo.",
@@ -7900,6 +8284,70 @@ const catalog = createCatalog<Messages>({
       "protocolLogNote": "Keeps only what external agents report about usage, limits and state; conversation, code and commands by name only, tokens, emails and paths blanked. Stays on this Mac; turn off anytime.",
       "protocolLogShow": "Show in Finder",
       "exitUnknown": "work that may still be running",
+      "agentEnvInvalid": "Environment variables must be KEY=VALUE",
+      "agentNeedsNameAndPath": "Enter a name and an executable",
+      "agentNotACP": "This program did not answer as an ACP agent",
+      "agentNoAnswer": "No answer within 20 seconds",
+      "agentNoVersion": "No version number found",
+      "agentInstalled": "Installed",
+      "agentMissing": "Not installed",
+      "agentMissingHint": "Install {binary} on your PATH, then refresh to turn it on.",
+      "agentInfo": "{name} details",
+      "agentExecutable": "Executable",
+      "agentDetected": "Detected executable",
+      "agentCopyPath": "Copy Path",
+      "agentReveal": "Show in Finder",
+      "agentCheckVersion": "Check Version",
+      "agentCustomPath": "Custom executable path",
+      "agentAutoPath": "Automatic (found on PATH)",
+      "agentPathHint": "Leave empty to find {binary} on PATH. With a path set, only that file is used, with no fallback to PATH.",
+      "agentArgs": "Arguments",
+      "agentArgsHint": "One argument per line",
+      "agentDefaultArgs": "Leave empty for the defaults: {args}",
+      "agentEnv": "Environment Variables",
+      "agentEnvHint": "KEY=VALUE (one per line)",
+      "agentEnvNote": "Stored in plain text on this Mac. Don't put API keys or secrets here; sign in with the agent's own CLI instead.",
+      "agentTest": "Test connection",
+      "agentTestNote": "Runs the program once for the ACP initialize handshake, then stops it.",
+      "agentTestOk": "Connected: {name} (ACP v{protocol})",
+      "agentInstallLogin": "Install and Sign In",
+      "agentInstallCmd": "Install command",
+      "agentLoginHint": "Run `{command}` once in a terminal to sign in.",
+      "agentDocs": "Open Official Docs",
+      "agentCopied": "Copied",
+      "agentRemove": "Remove This Agent",
+      "agentAddCustom": "Add Custom Agent",
+      "agentBrowse": "Add from ACP Directory",
+      "agentName": "Name",
+      "agentNamePlaceholder": "e.g. Gemini CLI, OpenCode",
+      "agentPathPlaceholder": "A command on PATH or an absolute path",
+      "agentAddTitle": "Custom Agent",
+      "agentAddNote": "Connect any local agent CLI that speaks the Agent Client Protocol (ACP) over stdio.",
+      "agentAdd": "Add Agent",
+      "agentProtectedTitle": "Turn on {name}?",
+      "agentProtectedBody": "Uses the official {name} with your own sign-in.",
+      "agentProtectedOn": "Turn On",
+      "agentListNote": "Use tools installed on your Mac with their own accounts and models. Only agents that are on appear when you start a session; existing sessions can always continue.",
+      "agentNewSession": "New Sessions",
+      "registryAll": "All",
+      "registryAdded": "Added",
+      "registryBinary": "Binary",
+      "registrySearch": "Search agents…",
+      "registryInstalled": "Installed",
+      "registryUse": "Use",
+      "registryAdd": "Add",
+      "registryInstall": "How to Install",
+      "registryNeeds": "Install {command} first",
+      "registryCount": "{count} agents · updated {time}",
+      "registryUseTitle": "Add {name}?",
+      "registryUseBinary": "Uses the program already installed on this Mac, started with:",
+      "registryUsePkg": "The first time it starts, {runner} downloads and runs this third-party package with the command below. Make sure you trust its source:",
+      "agentStatus": "Status",
+      "agentTestRun": "Test",
+      "agentLoginCmd": "Sign-in command",
+      "agentBuiltin": "Built-in",
+      "registryGet": "Get",
+      "agentDecides": "Set by the agent",
     },
   },
 });

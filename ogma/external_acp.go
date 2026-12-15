@@ -12,6 +12,10 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+// errNotACPv2: the agent answered initialize with another version (v1); the
+// turn is retried over the v1/v2 compatible runner before anything was sent.
+var errNotACPv2 = errors.New("expected ACP v2")
+
 // One executable speaking ACP v2 over stdio. Ignore history replayed on resume.
 type externalACP struct {
 	turn    *externalTurn
@@ -65,8 +69,9 @@ func (c *externalACP) RequestPermission(ctx context.Context, p *acp.RequestPermi
 }
 
 func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Image) error {
-	cmd := exec.CommandContext(ctx, t.path)
+	cmd := exec.CommandContext(ctx, t.path, agentArgs(t.agent)...)
 	cmd.Dir = t.x.Cwd
+	cmd.Env = agentEnv(t.agent.Env)
 	c := &externalACP{turn: t, idle: make(chan error, 1)}
 	agent, err := acp.StartAgent(cmd, c)
 	if err != nil {
@@ -78,7 +83,7 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 		return err
 	}
 	if info.ProtocolVersion != acp.CurrentProtocolVersion {
-		return errors.New("expected ACP v2")
+		return errNotACPv2
 	}
 	cwd := acp.AbsolutePath(t.x.Cwd)
 	id := acp.SessionID(t.x.RemoteID)

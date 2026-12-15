@@ -60,7 +60,7 @@
 .row.search input::placeholder { color: var(--label2); }
 
 /* Adding an account: providers as a list, then a provider's ways in. */
-.addacct .addbody { max-height: 420px; overflow: auto; margin: 0 -4px 14px; padding: 0 4px; }
+.addacct .addbody { max-height: 420px; overflow: auto; margin: -4px -4px 10px; padding: 4px; }
 .addacct .note { font-size: 12px; color: var(--label2); margin: 0 4px 12px; text-align: center; }
 .addacct .plist { margin-bottom: 14px; }
 .addacct .plist .fr { width: 100%; text-align: left; }
@@ -128,3 +128,31 @@
 /* A sheet opened over another sheet: its scrim must cover the one below. */
 .scrim:has(+ .sheet.stacked) { z-index: 26; }
 .sheet.stacked { z-index: 27; }
+.engine-pick { appearance: none; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding-right: 2px; }
+.registry .reg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 0.5px solid var(--sep); }
+.registry .reg-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.registry .reg-head strong { font-size: 13px; }
+.registry .reg-tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 4px; background: var(--fill2); color: var(--label2); }
+.registry .reg-tag.ok { color: var(--green); }
+.registry .reg-desc { margin: 3px 0 0; font-size: 12px; color: var(--label2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.registry .reg-meta { margin: 3px 0 0; font-size: 11px; color: var(--label3); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.registry .reg-meta .link { font-size: 11px; }
+.registry .reg-act { padding-top: 1px; }
+.registry .reg-state { display: inline-flex; align-items: center; height: 26px; font-size: 12px; color: var(--label2); white-space: nowrap; }
+.agent-sheet .agent-field { width: 260px; }
+.agent-sheet .form code { font-size: 11px; overflow-wrap: anywhere; }
+.form .add-row { width: 100%; border: 0; background: none; font: inherit; color: var(--tint); gap: 8px; cursor: default; text-align: left; }
+.form .add-row svg { width: 15px; height: 15px; }
+.form .add-row svg:last-child { color: var(--label3); }
+/* The directory keeps one height whether loading, filtered or empty. */
+.registry .task-scroll { height: min(460px, 60vh); flex: none; }
+.registry .reg-link { font-size: 12px; }
+.amm-btn { min-width: 200px; justify-content: space-between; gap: 6px; }
+.amm-btn svg, .amm-menu .pi svg { width: 13px; height: 13px; flex: none; }
+.amm-menu .pi { gap: 6px; }
+.amm-menu .amm-back { color: var(--label2); border-bottom: 0.5px solid var(--sep); border-radius: 0; margin-bottom: 4px; }
+.amm-menu .amm-list { max-height: 280px; overflow: auto; }
+/* The search row lines up with the list under it. */
+.registry > .fr { padding-left: 0; padding-right: 0; }
+.registry .reg-bone .reg-head { height: 18px; align-items: center; }
+.registry .reg-bone .reg-desc, .registry .reg-bone .reg-meta { height: 16px; display: flex; align-items: center; }

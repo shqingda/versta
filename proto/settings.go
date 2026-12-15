@@ -136,8 +136,18 @@ type BrowserTab struct {
 	Active bool   `json:"active,omitempty"`
 }
 
+// ExternalAgent is a coding agent CLI Versta runs with its own account: a
+// built-in one (codex, claude, agy …) or a custom ACP agent ("acp:…").
+// Path, when set, is used alone: there is no fallback to PATH. Args and Env
+// are given to the process as they are (Env as KEY=VALUE, stored in plain
+// text); built-in agents without Args use their default arguments.
 type ExternalAgent struct {
-	ID      string `json:"id"`
-	Path    string `json:"path,omitempty"`
-	Enabled bool   `json:"enabled"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name,omitempty"`
+	Path    string   `json:"path,omitempty"`
+	Args    []string `json:"args,omitempty"`
+	Env     []string `json:"env,omitempty"`
+	Enabled bool     `json:"enabled"`
+	// Registry is the ACP registry id this agent was added from.
+	Registry string `json:"registry,omitempty"`
 }

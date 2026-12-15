@@ -114,6 +114,10 @@ type fetched struct {
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
+	// engineVersions are versions the user asked agents for (Settings › Agents).
+	engineVersions map[string]string
+	// registry is the last ACP directory listing, by id.
+	registry map[string]RegistryAgent
 	accountsKey string
 	skillsCwd   string
 	fonts       func() []FontRow // nil where the system does not list them

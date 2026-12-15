@@ -35,7 +35,20 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
-  const engineTag = current.external ? <span className="ctx engine-tag">{current.external}</span> : null;
+  // Before the first message the agent can still change: a new session with
+  // the picked agent replaces this empty one. After it, the agent is fixed.
+  const engines = app?.engines ?? [];
+  const engineId = current.external ? engines.find((a) => a.name === current.external)?.id ?? "" : "";
+  const engineTag = fresh && engines.length > 0 ? (
+    <select
+      className="ctx engine-tag engine-pick"
+      aria-label={t.engineDefault()}
+      value={engineId}
+      onChange={(e) => act(Versta.newWithEngine(e.target.value))}
+    >
+      {engines.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+    </select>
+  ) : current.external ? <span className="ctx engine-tag">{current.external}</span> : null;
   const efforts = current.efforts;
   const model = current.models.length > 0 || current.model ? (
     <Picker

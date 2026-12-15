@@ -316,3 +316,25 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - Copilot 学生包的 400 可能仍会出现：Copilot 的聊天和模型接口通常要求 `Editor-Version`、`Copilot-Integration-Id` 等 IDE 请求头；Ogma 现用的是 VS Code 官方插件的 GitHub 客户端 ID（`Iv1.b507a08c87ecfe98`），换令牌时也自称 VS Code。是否补齐请求头（等于加深冒充）待用户决定（§0.1）。
 - 发现一个已有的 §0.1 隐患：`ProviderCatalog.available(provider)` 在已配置的服务商列表超过 1 小时未刷新时，会在后台自动向服务商拉取模型列表（离线开关 `OGMA_OFFLINE=1` 可关），属于隐式请求，尚未修改。
 - 阿里百炼的「获取密钥」链接只指向控制台首页，未核实到具体的密钥页路径。
+
+### 14.12 2026-12-16：§14.10 第 2、3 步（外部 Agent）
+
+用户要求一口气做完第 2、3 步（视为对 §0.2 大交互的确认）。
+- **内置 Agent 目录** `proto/agents.go`：Codex、Pi、OpenCode、Grok Build、Claude Code、Antigravity、DeepSeek Harness，带默认参数、安装命令、登录提示、官方文档链接（只展示，不执行）。`proto.ExternalAgent` 新增 Name、Args、Env、Registry。
+- **Claude Code**（`ogma/claude.go`）：子进程运行未修改的官方 `claude -p --input-format stream-json --output-format stream-json --verbose`，以 `--resume` 续接会话；权限按会话模式映射（ask→default，auto→acceptEdits，full→bypassPermissions，计划模式→plan）。无头模式不能询问，ask 下需要批准的工具会被拒绝。
+- **Antigravity**：官方 `agy acp`（ACP v1）；**DeepSeek Harness**：默认 `dsh --profile acp`（需社区 ACP 插件，参数可改，官方 `@deepseek-ai/dsh-acp` 目前只有 rc 版且无可执行命令）。自定义 ACP Agent、agy、dsh 先走原有的严格 v2 通道，对方报告 v1 时退回兼容 v1/v2 的通道；两条通道都带上参数与环境变量。
+- **受保护 CLI 规则**：扫描只查路径；查版本、额度、模型列表一律不运行 claude/agy；只有用户手动开启（UI 先弹确认说明）后才会为会话运行，且只能以自己的 ID 运行（别的 Agent 指向 claude 二进制仍被拒）。自动化任务仍不列出受保护 Agent。
+- **设置页**：列表显示已安装/未安装与安装提示；ⓘ 详情页：检测到的路径（拷贝、在 Finder 中显示、非受保护可「查看版本」）、自定义路径（不回退 PATH）、参数、环境变量（明文提示）、测试连接（只做一次 ACP initialize）、安装命令与登录提示、官方文档；「+」菜单：浏览 ACP 目录、手动添加自定义 Agent；默认 Agent 移到「新会话」分组。
+- **ACP 市场**：打开即加载，搜索、全部/已添加/npx·uvx/二进制筛选，本机已装识别，共 N 个与更新时间；npx/uvx「添加」与二进制「使用」都先弹确认并显示完整命令；二进制未安装时只给「安装说明」链接，Versta 不下载二进制。包名做白名单校验。
+- **输入框切换 Agent**：新会话发送首条消息前，输入框下方的 Agent 标签可切换（以所选 Agent 新建会话替换），发送后锁定为只读标签。
+- 测试：新增 `ogma/agents_test.go`、`view/agents_test.go`；`view/a0_security_test.go` 按新规则改写（仍断言扫描不执行任何 CLI、受保护 CLI 不会被跑来查版本）。修复了 stderr 采集的数据竞争。
+- **未验证**：设置页与市场未做截图检查（离线预览渲染不出设置窗口）；真实 Claude Code、agy、dsh 未运行（按用户要求不测）。
+
+### 14.13 2026-12-16：设置页按用户逐条反馈返工
+
+- **界面规则（用户定）**：不写任何说明文字（分组脚注、提示句）；按 Apple 设置的分组行样式；改动只做用户要的，不擅自加卡片或入口。
+- **「账号与模型」页**（侧栏原「账号与模型」与「接入方式」合并为一页，名称沿用「账号与模型」，打开设置默认进入此页）。顺序：账号 → 外部 Agent → 新会话 → 后台任务 → 额度用尽时 → 协议日志。
+- **新会话「默认模型」**：一个按钮，弹层内逐级进入：Agent → Ogma 的账号（多账号时）→ 模型，每级顶部有返回行。选外部 Agent 时模型与推理强度显示「由 Agent 决定」。无账号时引导添加账号。
+- **外部 Agent 列表**：状态只写「已安装 · 版本」/「未安装」；末行「＋ 添加 Agent」打开 ACP 目录；打开页面时自动只查路径，无刷新按钮。Agent 详情/自定义窗口改为分组行（名称、状态、可执行文件、参数、环境变量、测试连接、安装与登录）。
+- **ACP 目录**：固定高度、骨架屏、窗口内缓存（10 分钟后后台刷新）；条目显示版本/发布方式/本机已装/内置标签、两行描述、作者与许可证；无运行命令时「安装说明 ↗」优先打开目录给的官网（新解析 `website`，仅 https）。
+- **其它**：连续分组之间补 22px 间距；「切换到其他账号」去掉说明行。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -37,8 +38,13 @@ func isProtectedCLI(id, path string) bool {
 
 var errProtectedCLI = errors.New("protected external agent disabled")
 
-func checkedCLI(id, path string) (string, error) {
-	if isProtectedCLI(id, path) {
+// checkedCLI resolves path for agent id. A protected CLI (Claude Code,
+// Antigravity) is refused unless allowProtected, which only a turn of an
+// agent the user turned on passes; and an agent under another id is never let
+// through to a protected binary (a "grok" path pointing at claude).
+func checkedCLI(id, path string, allowProtected ...bool) (string, error) {
+	allow := len(allowProtected) > 0 && allowProtected[0] && isProtectedCLI(id, "")
+	if !allow && isProtectedCLI(id, path) {
 		return "", errProtectedCLI
 	}
 	bin, err := exec.LookPath(path)
@@ -49,19 +55,25 @@ func checkedCLI(id, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if isProtectedCLI(id, target) {
+	if !allow && isProtectedCLI(id, target) {
 		return "", errProtectedCLI
 	}
 	return bin, nil
 }
 
 func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
+	_, path, err := s.externalAgent(ctx, id)
+	return path, err
+}
+
+// externalAgent is the enabled agent's settings and its resolved executable.
+func (s *Server) externalAgent(ctx context.Context, id string) (proto.ExternalAgent, string, error) {
 	if s.opts.OfflineDemo {
-		return "", errOfflineDemo
+		return proto.ExternalAgent{}, "", errOfflineDemo
 	}
 	set, err := s.host.Settings(ctx)
 	if err != nil {
-		return "", err
+		return proto.ExternalAgent{}, "", err
 	}
 	for _, a := range set.External {
 		if a.ID == id && a.Enabled && isKnownExternal(id, a.Path) {
@@ -69,28 +81,43 @@ func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
 			if path == "" {
 				path = defaultEngineBinary(id)
 			}
-			return checkedCLI(id, path)
+			if path == "" {
+				return a, "", fmt.Errorf("%s: no executable set", id)
+			}
+			bin, err := checkedCLI(id, path, true)
+			return a, bin, err
 		}
 	}
-	return "", fmt.Errorf("%s: external agent disabled", id)
+	return proto.ExternalAgent{}, "", fmt.Errorf("%s: external agent disabled", id)
 }
 
 func isKnownExternal(id, path string) bool {
-	switch id {
-	case "codex", "grok", "pi", "opencode":
+	if _, ok := proto.Builtin(id); ok {
 		return true
-	default:
-		return strings.HasPrefix(id, "acp:") && id == "acp:"+path
 	}
+	// Custom ACP agents: "acp:<path>" (older settings) or "acp:<name>".
+	return strings.HasPrefix(id, "acp:") && len(id) > 4
 }
 
 func defaultEngineBinary(id string) string {
-	switch id {
-	case "codex", "grok", "pi", "opencode":
-		return id
-	default:
-		return ""
+	if b, ok := proto.Builtin(id); ok {
+		return b.Binary
 	}
+	if strings.HasPrefix(id, "acp:/") {
+		return strings.TrimPrefix(id, "acp:")
+	}
+	return ""
+}
+
+// agentArgs are the agent's own arguments, or its built-in defaults.
+func agentArgs(a proto.ExternalAgent) []string {
+	if len(a.Args) > 0 {
+		return a.Args
+	}
+	if b, ok := proto.Builtin(a.ID); ok {
+		return b.Args
+	}
+	return nil
 }
 
 // promptSession 接入会话，是选择接入方式的唯一入口。
@@ -131,6 +158,7 @@ type externalTurn struct {
 	s        *Server
 	x        store.Session
 	path     string
+	agent    proto.ExternalAgent
 	answer   strings.Builder
 	accepted chan error
 	seed     []byte
@@ -154,7 +182,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	if err != nil {
 		return err
 	}
-	path, err := s.externalPath(ctx, x.Engine)
+	agent, path, err := s.externalAgent(ctx, x.Engine)
 	if err != nil {
 		return err
 	}
@@ -163,7 +191,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	ls.stop = cancel
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
-	t := &externalTurn{s: s, x: x, path: path, accepted: accepted, seed: seed}
+	t := &externalTurn{s: s, x: x, path: path, agent: agent, accepted: accepted, seed: seed}
 	go func() {
 		defer cancel()
 		var err error
@@ -176,8 +204,14 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 			err = t.pi(turn, text, images)
 		case "opencode":
 			err = t.opencode(turn, text, images)
+		case "claude":
+			err = t.claude(turn, text, images)
 		default:
-			err = t.acp(turn, text, images)
+			// Antigravity (agy acp), DeepSeek Harness and custom agents speak
+			// ACP v1 or v2 with their own (or default) arguments.
+			if err = t.acp(turn, text, images); errors.Is(err, errNotACPv2) {
+				err = t.runACPCompat(turn, or(agent.Name, x.Engine), agentArgs(agent), text, images)
+			}
 		}
 		s.mu.Lock()
 		ls.stop = nil
@@ -243,4 +277,19 @@ func (t *externalTurn) approve(ctx context.Context, a proto.Approval) bool {
 		s.dropApprovals(func(p *pendingApproval) bool { return p.approval.ID == a.ID }, "cancelled")
 		return false
 	}
+}
+
+// agentEnv is this process's environment with the agent's KEY=VALUE pairs
+// added; malformed entries are skipped.
+func agentEnv(extra []string) []string {
+	if len(extra) == 0 {
+		return nil // inherit
+	}
+	env := os.Environ()
+	for _, kv := range extra {
+		if k, _, ok := strings.Cut(kv, "="); ok && strings.TrimSpace(k) != "" && !strings.ContainsAny(k, " \t") {
+			env = append(env, kv)
+		}
+	}
+	return env
 }

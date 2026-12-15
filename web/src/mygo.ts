@@ -14,6 +14,27 @@ export interface AccountRow {
   active?: boolean;
 }
 
+/** AgentCheck is what testing an agent's connection found. */
+export interface AgentCheck {
+  name?: string;
+  version?: string;
+  protocol: number;
+}
+
+/**
+ * AgentForm is what Settings › Agents edits: a custom agent in full, or a
+ * built-in agent's path, arguments and environment (ID set, Name ignored).
+ */
+export interface AgentForm {
+  id?: string;
+  name: string;
+  path: string;
+  args?: string[];
+  env?: string[];
+  enabled: boolean;
+  registry?: string;
+}
+
 /**
  * AgentRow is an agent: one that leads a session, or a subagent that takes
  * tasks and @name in a message.
@@ -392,6 +413,21 @@ export interface EngineRow {
   caps?: string[];
   found: boolean;
   enabled: boolean;
+  /** Custom is a user-added ACP agent (removable, renameable). */
+  custom?: boolean;
+  /** Protected agents (Claude Code, Antigravity) are never run for versions. */
+  protected?: boolean;
+  /** CustomPath is the path the user set ("" finds Binary on PATH). */
+  customPath?: string;
+  binary?: string;
+  args?: string[];
+  /** DefaultArgs are used when Args is empty. */
+  defaultArgs?: string[];
+  env?: string[];
+  install?: string;
+  login?: string;
+  docs?: string;
+  registry?: string;
 }
 
 /** ErrorCategory classifies user-visible errors for consistent guidance and recovery. */
@@ -903,8 +939,10 @@ export interface QuotaView {
 }
 
 /**
- * RegistryAgent deliberately excludes install commands, environment variables
- * and remote images. Browsing metadata must never launch or install a CLI.
+ * RegistryAgent is one agent of the official ACP registry. Kind says how it
+ * is distributed ("npx", "uvx" or "binary"); Command is what adding it runs.
+ * Browsing never runs or installs anything: only the user's "Use" adds an
+ * agent, after a confirmation that shows Command.
  */
 export interface RegistryAgent {
   id: string;
@@ -912,6 +950,17 @@ export interface RegistryAgent {
   version: string;
   description: string;
   repository: string;
+  website?: string;
+  authors?: string[];
+  license?: string;
+  kind?: string;
+  command?: string[];
+  /**
+   * Installed is a binary agent whose command is already on PATH, or an
+   * npx/uvx agent whose runner is.
+   */
+  installed?: boolean;
+  added?: boolean;
 }
 
 export interface Remark {
@@ -1496,6 +1545,11 @@ export const Versta = {
    */
   addMCP: bind<[string, string, boolean], void>("Versta.AddMCP", (name: string, target: string, project: boolean) => [name, target, project]),
   /**
+   * AgentVersion runs `<agent> --version` when the user asks. Protected agents
+   * (Claude Code, Antigravity) are never run for this.
+   */
+  agentVersion: bind<[string], void>("Versta.AgentVersion", (id: string) => [id]),
+  /**
    * AnswerQuestion answers the question requestID with the choice optionID,
    * or with text when optionID is empty; both empty skip the question.
    */
@@ -1536,6 +1590,10 @@ export const Versta = {
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /** ChooseDownloads asks for the folder the browser saves files to. */
   chooseDownloads: bind<[], void>("Versta.ChooseDownloads", () => []),
+  /**
+   * ChooseEngine asks for an agent's executable: a built-in agent's custom
+   * path, or ("acp") a new custom ACP agent.
+   */
   chooseEngine: bind<[string], void>("Versta.ChooseEngine", (id: string) => [id]),
   /**
    * ChooseFolder asks the user for a folder and starts a session there. It
@@ -1732,6 +1790,8 @@ export const Versta = {
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */
   reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),
+  /** RemoveAgent forgets a custom agent; its sessions keep their history. */
+  removeAgent: bind<[string], void>("Versta.RemoveAgent", (id: string) => [id]),
   /** RemoveMCP removes the MCP server name, the project's or the user's. */
   removeMCP: bind<[string, boolean], void>("Versta.RemoveMCP", (name: string, project: boolean) => [name, project]),
   /** RemovePlugin uninstalls a plugin. */
@@ -1766,6 +1826,8 @@ export const Versta = {
    * when it or a later turn changed any, and sends its prompt again.
    */
   retryTurn: bind<[number], void>("Versta.RetryTurn", (seq: number) => [seq]),
+  /** RevealAgent shows an agent's executable in Finder. */
+  revealAgent: bind<[string], void>("Versta.RevealAgent", (id: string) => [id]),
   /** RevealInFinder reveals relPath inside macOS Finder (`open -R`). */
   revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
   /**
@@ -1798,6 +1860,11 @@ export const Versta = {
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
   /** RunShell runs a command in the open session's folder, as !command does. */
   runShell: bind<[string, string], void>("Versta.RunShell", (sessionID: string, command: string) => [sessionID, command]),
+  /**
+   * SaveAgent adds a custom ACP agent (no ID) or changes an agent's path,
+   * arguments and environment.
+   */
+  saveAgent: bind<[AgentForm], void>("Versta.SaveAgent", (f: AgentForm) => [f]),
   /** SaveAutomation makes the scheduled task of the sheet, or changes it. */
   saveAutomation: bind<[AutomationForm], void>("Versta.SaveAutomation", (f: AutomationForm) => [f]),
   /**
@@ -1928,6 +1995,12 @@ export const Versta = {
    */
   terminalRead: bind<[string, number], TerminalOutput>("Versta.TerminalRead", (id: string, offset: number) => [id, offset]),
   terminalResize: bind<[string, number, number], void>("Versta.TerminalResize", (id: string, cols: number, rows: number) => [id, cols, rows]),
+  /**
+   * TestAgent runs the ACP initialize handshake once with the form's command,
+   * arguments and environment, then stops the process. Only the user's click
+   * calls it; nothing is sent beyond `initialize`.
+   */
+  testAgent: bind<[AgentForm], AgentCheck>("Versta.TestAgent", (f: AgentForm) => [f]),
   testRevision: bind<[string, string], void>("Versta.TestRevision", (head: string, command: string) => [head, command]),
   /** ToggleFavoriteModel pins or unpins a model in the model picker. */
   toggleFavoriteModel: bind<[string], void>("Versta.ToggleFavoriteModel", (modelKey: string) => [modelKey]),
@@ -1948,6 +2021,12 @@ export const Versta = {
   unqueue: bind<[string], void>("Versta.Unqueue", (id: string) => [id]),
   /** UpdateSettings changes the settings of new sessions. */
   updateSettings: bind<[SettingsPatch], void>("Versta.UpdateSettings", (p: SettingsPatch) => [p]),
+  /**
+   * UseRegistryAgent adds an agent from the last directory listing as a custom
+   * ACP agent, turned on. npx and uvx agents are fetched by their runner the
+   * first time they start.
+   */
+  useRegistryAgent: bind<[string], void>("Versta.UseRegistryAgent", (id: string) => [id]),
   /** WebChanged tells what the WebPane shows now. */
   webChanged: bind<[WebState], void>("Versta.WebChanged", (st: WebState) => [st]),
   worktreeAction: bind<[string, string], void>("Versta.WorktreeAction", (action: string, target: string) => [action, target]),

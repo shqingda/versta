@@ -9,58 +9,46 @@ import { type SettingsView, Versta } from "../../mygo";
 import { AddAccount } from "../AddAccount";
 import { Bone } from "../Bones";
 import { Group, save } from "./common";
+import { AgentModelMenu } from "./AgentModelMenu";
 
-export function Accounts({ s }: { s: SettingsView }) {
-  const [adding, setAdding] = useState(false);
+/** NewSession picks who a new session talks to: the agent, then (for Ogma) its account, model and effort. */
+export function NewSession({ s, add }: { s: SettingsView; add: () => void }) {
+  const ogma = !s.defaultEngine;
+  return (
+    <Group head={t.newSessions()}>
+      <Row title={t.defaultModel()}>
+        <AgentModelMenu s={s} add={add} />
+      </Row>
+      <Row title={t.reasoningEffort()}>
+        {ogma && s.accounts.length > 0 ? <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} /> : <span className="s">{t.agentDecides()}</span>}
+      </Row>
+    </Group>
+  );
+}
+
+/** OgmaAccounts lists Ogma's accounts; shown when Ogma's row is opened. */
+export function OgmaAccounts({ s, add }: { s: SettingsView; add: () => void }) {
+  return (
+    <div className="form">
+      {s.accounts.length === 0 && <Row title={s.accountsNote ? <span className="l2">{s.accountsNote}</span> : <Bone w={120} />} sub={s.accountsNote ? undefined : <Bone w={72} />} />}
+      {s.accounts.map((a) => (
+        <Row
+          key={a.id}
+          title={<>{a.name}{a.active && <span className="mini">{t.inUse()}</span>}</>}
+          sub={a.detail || a.quota >= 0 ? <>{a.detail}{a.quota >= 0 && <div className="meter"><i style={{ width: `${a.quota}%` }} /></div>}</> : undefined}
+        >
+          <AccountMenu id={a.id} name={a.name} active={!!a.active} />
+        </Row>
+      ))}
+      <Row title={<button className="link" onClick={add}>{t.addAccount()}</button>} />
+    </div>
+  );
+}
+
+/** OgmaBackground holds what only Ogma does: its side models and quota fallback. */
+export function OgmaBackground({ s }: { s: SettingsView }) {
   return (
     <>
-      <AddAccount open={adding || !!s.signIn} s={s} onClose={() => setAdding(false)} />
-      <Group head={t.accountsHead()}>
-        {s.accounts.length === 0 && <Row title={s.accountsNote ? <span className="l2">{s.accountsNote}</span> : <Bone w={120} />} sub={s.accountsNote ? undefined : <Bone w={72} />} />}
-        {s.accounts.map((a) => (
-          <Row
-            key={a.id}
-            title={
-              <>
-                {a.name}
-                {a.active && <span className="mini">{t.inUse()}</span>}
-              </>
-            }
-            sub={
-              a.detail || a.quota >= 0 ? (
-                <>
-                  {a.detail}
-                  {a.quota >= 0 && (
-                    <div className="meter">
-                      <i style={{ width: `${a.quota}%` }} />
-                    </div>
-                  )}
-                </>
-              ) : undefined
-            }
-          >
-            <AccountMenu id={a.id} name={a.name} active={!!a.active} />
-          </Row>
-        ))}
-        <Row
-          title={
-            <button className="link" onClick={() => setAdding(true)}>
-              {t.addAccount()}
-            </button>
-          }
-        />
-      </Group>
-      {s.accounts.length > 0 && (
-        <Group head={t.newSessions()}>
-          <Row title={t.defaultModel()} sub={t.defaultModelNote()}>
-            {s.accounts.length > 1 && <Select style={{ width: 112 }} value={s.account} options={s.accounts.map((a) => ({ id: a.id, name: a.name }))} onChange={(account) => save({ account })} />}
-            {s.modelsLoading && !s.model ? <Bone w={200} /> : <Select style={{ width: 200 }} value={s.model} options={s.model ? s.models : [{ id: "", name: "—" }, ...s.models]} onChange={(model) => save({ model })} />}
-          </Row>
-          <Row title={t.reasoningEffort()} sub={t.effortNote()}>
-            <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} />
-          </Row>
-        </Group>
-      )}
       <Group head={t.backgroundTasks()}>
         <Row title={t.subtasks()} sub={t.subtasksNote()}>
           <Select value={s.sub} options={s.roles} onChange={(sub) => save({ sub })} />
@@ -70,12 +58,17 @@ export function Accounts({ s }: { s: SettingsView }) {
         </Row>
       </Group>
       <Group head={t.whenQuotaRunsOut()}>
-        <Row title={t.switchAccount()} sub={s.fallbackNote}>
+        <Row title={t.switchAccount()}>
           <Toggle on={s.fallback} disabled={!s.canFallback} label={t.switchAccount()} onChange={(fallback) => save({ fallback })} />
         </Row>
       </Group>
     </>
   );
+}
+
+/** AddAccountHost keeps the sign-in sheet mounted so a sign-in started elsewhere still shows. */
+export function AddAccountHost({ s, open, close }: { s: SettingsView; open: boolean; close: () => void }) {
+  return <AddAccount open={open || !!s.signIn} s={s} onClose={close} />;
 }
 
 function AccountMenu({ id, name, active }: { id: string; name: string; active: boolean }) {

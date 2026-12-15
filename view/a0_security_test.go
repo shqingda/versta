@@ -23,10 +23,10 @@ func TestA0DiscoveryNeverExecutesProtectedOrExternalCLIs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
 	s := NewStore(t.TempDir(), nil, nil)
+	// Only claude was turned on by the user; agy is found but untouched.
 	s.c.Settings = &proto.Settings{
 		External: []proto.ExternalAgent{
 			{ID: "claude", Enabled: true},
-			{ID: "agy", Enabled: true},
 			{ID: "codex", Enabled: false},
 		},
 	}
@@ -35,10 +35,28 @@ func TestA0DiscoveryNeverExecutesProtectedOrExternalCLIs(t *testing.T) {
 	if data, err := os.ReadFile(marker); err == nil {
 		t.Fatalf("A0 violation: CLI discovery executed binaries:\n%s", string(data))
 	}
+	on := map[string]bool{}
 	for _, row := range s.engineRows {
-		if (row.ID == "claude" || row.ID == "agy") && row.Enabled {
-			t.Fatalf("A0 violation: protected CLI %q must not be auto-enabled during discovery", row.ID)
+		on[row.ID] = row.Enabled
+		if (row.ID == "claude" || row.ID == "agy") && !row.Protected {
+			t.Fatalf("%s must be listed as protected", row.ID)
 		}
+	}
+	if on["agy"] {
+		t.Fatal("A0 violation: protected CLI agy enabled without the user turning it on")
+	}
+	if !on["claude"] {
+		t.Fatal("claude, turned on by the user, should stay on")
+	}
+	// Asking for a protected agent's version never runs it.
+	if p := versionablePath(s.engineRows, "claude"); p != "" {
+		t.Fatalf("AgentVersion would run a protected CLI: %s", p)
+	}
+	if p := versionablePath(s.engineRows, "codex"); p == "" {
+		t.Fatal("codex's version may be asked for")
+	}
+	if data, err := os.ReadFile(marker); err == nil {
+		t.Fatalf("A0 violation: protected CLI executed for its version:\n%s", string(data))
 	}
 }
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Cable, Globe, Keyboard, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, SquareTerminal, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, Keyboard, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, SquareTerminal, UserRound } from "lucide-react";
 import { isMyGo } from "mygo-runtime";
 import { useEffect, useState } from "react";
 import { act } from "../../actions";
@@ -7,7 +7,6 @@ import { messages as t } from "../../locales";
 import { events, Versta } from "../../mygo";
 import { FormBones } from "../Bones";
 import { ToolButton, ToolGroup } from "@versta/ui";
-import { Accounts } from "./Accounts";
 import { Browser } from "./Browser";
 import { Engines } from "./Engines";
 import { Extensions } from "./Extensions";
@@ -19,7 +18,7 @@ import { matchSettingsPane, type SettingsPaneId as Pane } from "./search";
 import { TerminalSettings } from "./TerminalSettings";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
-  [{ id: "accounts", icon: UserRound, name: () => t.accountsAndModels() }, { id: "engines", icon: Cable, name: () => t.engineSettings() }],
+  [{ id: "engines", icon: UserRound, name: () => t.accountsAndModels() }],
   [
     { id: "general", icon: Settings2, name: () => t.general() },
     { id: "look", icon: PaletteIcon, name: () => t.appearance() },
@@ -48,9 +47,9 @@ export function Settings() {
     } else if (key === "find") document.querySelector<HTMLInputElement>(".search input")?.focus();
     else if (["larger", "smaller", "reset"].includes(key)) act(Versta.shortcut(key));
   }), []);
-  const [hist, setHist] = useState<Pane[]>(["accounts"]);
+  const [hist, setHist] = useState<Pane[]>(["engines"]);
   const [idx, setIdx] = useState(0);
-  const pane = hist[idx] ?? "accounts";
+  const pane = hist[idx] ?? "engines";
   const navigate = (next: Pane) => {
     if (next === pane) return;
     setHist((h) => [...h.slice(0, idx + 1), next]);
@@ -59,7 +58,9 @@ export function Settings() {
   const canBack = idx > 0;
   const canForward = idx < hist.length - 1;
   const [query, setQuery] = useState("");
-  const all = panes.flat();
+  // Accounts and models live on the Agent page; the old pane id still opens it.
+  const accounts = { id: "accounts" as Pane, icon: UserRound, name: () => t.accountsAndModels() };
+  const all = [...panes.flat(), accounts];
   const shown = all.filter((p) => matchSettingsPane(p.id, p.name(), query));
   useEffect(() => {
     const requested = all.find((p) => p.id === set?.pane);
@@ -68,7 +69,7 @@ export function Settings() {
       navigate(requested.id);
     }
   }, [set?.navigation]);
-  const current = all.find((p) => p.id === pane)!;
+  const current = all.find((p) => p.id === (pane === "accounts" ? "engines" : pane))!;
   return (
     <div className="win swin">
       <aside className="sb lg">
@@ -83,7 +84,7 @@ export function Settings() {
             {g
               .filter((p) => shown.includes(p))
               .map((p) => (
-                <button key={p.id} className={`row ${p.id === pane ? "on" : ""}`} onClick={() => navigate(p.id)}>
+                <button key={p.id} className={`row ${p.id === pane || (p.id === "engines" && pane === "accounts") ? "on" : ""}`} onClick={() => navigate(p.id)}>
                   <p.icon />
                   {p.name()}
                 </button>
@@ -102,8 +103,7 @@ export function Settings() {
         <div className="page">
           {set ? (
             <div className="pcol" key={pane}>
-              {pane === "engines" && <Engines s={set} />}
-              {pane === "accounts" && <Accounts s={set} />}
+              {(pane === "engines" || pane === "accounts") && <Engines s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}
               {pane === "terminal" && <TerminalSettings s={set} />}
