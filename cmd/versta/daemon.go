@@ -63,18 +63,29 @@ func runDaemon(demo string) error {
 	}
 	termHub := daemon.NewTerminalHub()
 	var closeOnce sync.Once
-	cleanup := func() {
+	var residue []string
+	// cleanup ends the terminals, waiting for their processes until ctx,
+	// then the kernel; residue keeps what did not end.
+	cleanup := func(ctx context.Context) []string {
 		closeOnce.Do(func() {
-			termHub.CloseAll()
+			residue = termHub.CloseAll(ctx)
 			closeKernel()
 		})
+		return residue
 	}
-	defer cleanup()
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), daemon.DefaultShutdownTimeout)
+		defer cancel()
+		if left := cleanup(ctx); len(left) > 0 {
+			log.Printf("daemon exit left %v", left)
+		}
+	}()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	srv := daemon.NewServer(daemonSocketPath(demo), daemonVersion, kernel, stop)
+	srv.Terminals = termHub
 	pref := readDaemonModePref(demo)
 	switch {
 	case pref.IdleMinutes < 0:
@@ -98,22 +109,19 @@ func runDaemon(demo string) error {
 				srv.Processes.Register(snap.AgentPID, "ogma")
 			}
 		}
-		srv.Idle.SetActivity(running, approvals, termHub.AliveCount(), automations)
+		srv.Idle.SetActivity(running, approvals, termHub.BusyCount(), automations)
 	}
 
 	// Synchronous shutdown handler: cancels kernel, closes terminals, closes
 	// SQLite, and releases the runtime lock BEFORE returning OK to --quit-daemon.
 	srv.SetShutdownHandler(func(shutCtx context.Context, force bool) []string {
 		syncActivity()
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			cleanup()
-		}()
+		done := make(chan []string, 1)
+		go func() { done <- cleanup(shutCtx) }()
 		select {
-		case <-done:
+		case left := <-done:
 			stop()
-			return nil
+			return left
 		case <-shutCtx.Done():
 			stop()
 			return []string{"kernel_cleanup_timeout"}

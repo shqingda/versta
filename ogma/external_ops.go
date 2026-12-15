@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -134,6 +136,16 @@ func (s *Server) externalContextUsage(ctx context.Context, x store.Session) prot
 }
 
 func (s *Server) compactExternalSession(ctx context.Context, x store.Session, focus string) (retErr error) {
+	// Nothing else may run on the session while its conversation is replaced.
+	_, ls, err := s.promptSession(ctx, x)
+	if err != nil {
+		return err
+	}
+	release, err := s.hold(ls)
+	if err != nil {
+		return err
+	}
+	defer release()
 	_ = s.host.Record(ctx, x.ID, proto.EventTurnStart, proto.TurnStart{Text: "/compact"})
 	defer func() {
 		var end proto.TurnEnd
@@ -142,6 +154,25 @@ func (s *Server) compactExternalSession(ctx context.Context, x store.Session, fo
 		}
 		_ = s.host.Record(context.Background(), x.ID, proto.EventTurnEnd, end)
 	}()
+	// A Codex thread compacts itself: Codex summarises with the model and
+	// the thread goes on, instead of starting over from a cut transcript.
+	// thread/compact/start takes no focus, so a focused /compact still
+	// takes the transcript path.
+	if x.Engine == "codex" && x.RemoteID != "" && strings.TrimSpace(focus) == "" {
+		path, err := s.externalPath(ctx, "codex")
+		if err != nil {
+			return err
+		}
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		if err := CodexCompactThread(cctx, path, x.Cwd, x.RemoteID); err != nil {
+			return err
+		}
+		return s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+			Summary: locales.CodexCompacted(),
+			Asked:   true,
+		})
+	}
 	transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 6000)
 	if count == 0 {
 		return proto.Errorf("bad_request", "nothing to compact yet")

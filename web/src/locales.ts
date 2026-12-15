@@ -4379,6 +4379,10 @@ export interface Messages {
    * `后台未能完全停止`
    */
   quitDaemonFailed(): string;
+  /**
+   * `Codex 已压缩这段对话，线程继续`
+   */
+  codexCompacted(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5483,6 +5487,7 @@ const catalog = createCatalog<Messages>({
     "quitDaemonBody": ["reasons"],
     "quitDaemonOK": [],
     "quitDaemonFailed": [],
+    "codexCompacted": [],
   },
   messages: {
     "zh-Hans": {
@@ -6580,6 +6585,7 @@ const catalog = createCatalog<Messages>({
       "quitDaemonBody": "会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}",
       "quitDaemonOK": "彻底退出",
       "quitDaemonFailed": "后台未能完全停止",
+      "codexCompacted": "Codex 已压缩这段对话，线程继续",
     },
     "en": {
       "cancel": "Cancel",
@@ -7676,6 +7682,7 @@ const catalog = createCatalog<Messages>({
       "quitDaemonBody": "Stops tasks, closes terminals, and reaps every process the background started. {reasons}",
       "quitDaemonOK": "Quit Completely",
       "quitDaemonFailed": "The background did not stop completely",
+      "codexCompacted": "Codex compacted the conversation; the thread goes on",
     },
   },
 });

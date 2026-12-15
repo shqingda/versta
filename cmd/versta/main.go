@@ -10,11 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
+	"github.com/shqingda/versta/daemon"
 	"github.com/shqingda/versta/host/store"
 	offline "github.com/shqingda/versta/internal/demo"
 	"github.com/shqingda/versta/locales"
@@ -111,10 +113,29 @@ func main() {
 			log.Fatal(err)
 		}
 		dir := dataDir(demo)
+		var terms *daemon.TerminalClient
+		if useDaemon {
+			// Terminal tabs run in the background, so closing the window
+			// leaves their programs running and reopening shows them again.
+			terms = &daemon.TerminalClient{SocketPath: daemonSocketPath(demo), Version: daemonVersion, ClientID: "desktop-" + strconv.Itoa(os.Getpid())}
+			store.UseBackgroundShells(func(key, dir, shell string) (view.Shell, error) {
+				sh, _, err := terms.Attach(key, dir, shell)
+				if err != nil {
+					return nil, err
+				}
+				return sh, nil
+			})
+		}
 		store.InitTerminals(filepath.Join(dir, "terminal-tabs.json"))
+		if terms != nil {
+			// Idle shells of tabs this window no longer has (it crashed or
+			// was killed before closing them) end now.
+			go func() { _, _ = terms.Retain(store.TerminalKeys()) }()
+		}
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
-			if !useDaemon {
-				store.CloseTerminals()
+			store.CloseTerminals() // in background mode, keeps the shells
+			if terms != nil {
+				terms.Close()
 			}
 			closeKernel()
 		})

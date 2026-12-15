@@ -75,3 +75,55 @@ done
 		t.Fatalf("plan text not shown exactly once: %q", answer)
 	}
 }
+
+// /compact on a Codex session with a native thread compacts that thread in
+// Codex (thread/resume, then thread/compact/start until thread/compacted)
+// and keeps it, instead of dropping it for a cut transcript.
+func TestCodexCompactUsesNativeThread(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "rpc.log")
+	codexBin := filepath.Join(dir, "codex")
+	script := `#!/bin/sh
+while IFS= read -r line; do
+  echo "$line" >> "` + log + `"
+  case "$line" in
+    *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
+    *'"method":"thread/start"'*) echo '{"id":2,"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
+    *'"method":"thread/resume"'*) echo '{"id":2,"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
+    *'"method":"turn/start"'*)
+      echo '{"id":3,"result":{"turn":{"id":"t1"}}}'
+      echo '{"method":"item/agentMessage/delta","params":{"threadId":"native-1","delta":"ok"}}'
+      echo '{"method":"turn/completed","params":{"threadId":"native-1","turn":{"status":"completed"}}}'
+      ;;
+    *'"method":"thread/compact/start"'*)
+      echo '{"id":3,"result":{}}'
+      sleep 0.2
+      echo '{"method":"thread/compacted","params":{"threadId":"native-1","turnId":"c1"}}'
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(codexBin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	work := t.TempDir()
+	cmd, home := ogmaFixtureEnv(t)
+	h := harnessAt(t, work, cmd, home, filepath.Join(t.TempDir(), "versta.db"))
+	h.call(proto.MethodSetSettings, proto.Settings{External: []proto.ExternalAgent{{ID: "codex", Enabled: true, Path: codexBin}}}, nil)
+	var sess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Engine: "codex"}, &sess)
+	h.answer(sess.ID, "hello")
+	compactions := h.countEvents(sess.ID, proto.EventCompaction)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: "/compact", Compact: true}, nil)
+	if h.countEvents(sess.ID, proto.EventCompaction) != compactions+1 {
+		t.Fatal("no compaction recorded")
+	}
+	raw, _ := os.ReadFile(log)
+	if !strings.Contains(string(raw), `"method":"thread/compact/start"`) || !strings.Contains(string(raw), `"threadId":"native-1"`) {
+		t.Fatalf("native compaction not used:\n%s", raw)
+	}
+	x, err := h.st.GetSession(t.Context(), sess.ID)
+	if err != nil || x.RemoteID != "native-1" {
+		t.Fatalf("native thread dropped after compaction: %+v %v", x.RemoteID, err)
+	}
+}

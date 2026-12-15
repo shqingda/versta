@@ -13161,3 +13161,15 @@ func QuitDaemonFailed() string {
 func (msgs Messages) QuitDaemonFailed() string {
 	return Catalog.Format(msgs.locale, "quitDaemonFailed", nil)
 }
+
+// CodexCompacted says "Codex 已压缩这段对话，线程继续"
+// in the language the app shows.
+func CodexCompacted() string {
+	return i18n.Say(func(l string) string { return In(l).CodexCompacted() })
+}
+
+// CodexCompacted says "Codex 已压缩这段对话，线程继续"
+// in the language of msgs.
+func (msgs Messages) CodexCompacted() string {
+	return Catalog.Format(msgs.locale, "codexCompacted", nil)
+}

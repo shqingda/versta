@@ -1093,5 +1093,6 @@
   "quitDaemonTitle": "Quit the background completely?",
   "quitDaemonBody": "Stops tasks, closes terminals, and reaps every process the background started. {reasons}",
   "quitDaemonOK": "Quit Completely",
-  "quitDaemonFailed": "The background did not stop completely"
+  "quitDaemonFailed": "The background did not stop completely",
+  "codexCompacted": "Codex compacted the conversation; the thread goes on"
 }

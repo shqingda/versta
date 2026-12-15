@@ -105,11 +105,34 @@ type savedPane struct {
 	Dirs   map[string]string `json:"dirs,omitempty"`
 }
 
+// Shell is a terminal tab's shell: a local PTY, or in background mode one
+// the background owns, which outlives the window.
+type Shell interface {
+	ReadSized(offset int64) (data string, next int64, exited bool, cols int)
+	Write(text string) error
+	Resize(cols, rows int) error
+	Busy() bool
+	Directory(ctx context.Context) string
+	Close()
+}
+
+// ShellStarter starts, or finds again, the shell of the tab key ("project
+// folder#tab id") in dir.
+type ShellStarter func(key, dir, shell string) (Shell, error)
+
+func localShell(_, dir, shell string) (Shell, error) {
+	sh, err := terminal.Start(dir, shell)
+	if err != nil {
+		return nil, err
+	}
+	return sh, nil
+}
+
 type closedTerm struct {
 	projectDir string
 	cwd        string
 	tab        Option
-	shell      *terminal.Shell
+	shell      Shell
 }
 
 type terminals struct {
@@ -118,8 +141,40 @@ type terminals struct {
 	path, shell string
 	next        int
 	layouts     map[string]*TerminalPane
-	live        sync.Map // tab ID -> *terminal.Shell, also read outside the view loop
+	live        sync.Map // tab ID -> Shell, also read outside the view loop
 	parked      []closedTerm
+	// starter starts the shells; detached says they belong to the
+	// background and outlive the window.
+	starter  ShellStarter
+	detached bool
+}
+
+func (t *terminals) start(key, dir, shell string) (Shell, error) {
+	if t.starter != nil {
+		return t.starter(key, dir, shell)
+	}
+	return localShell(key, dir, shell)
+}
+
+// UseBackgroundShells makes terminal tabs use the background's shells,
+// started by start, before InitTerminals.
+func (s *Store) UseBackgroundShells(start ShellStarter) {
+	s.terms.starter, s.terms.detached = start, true
+}
+
+// TerminalKeys are the keys of every tab in the saved layout, as given to a
+// ShellStarter: the shells the window can show again.
+func (s *Store) TerminalKeys() []string {
+	t := &s.terms
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var keys []string
+	for dir, p := range t.saved {
+		for _, tab := range p.Tabs {
+			keys = append(keys, dir+"#"+tab.ID)
+		}
+	}
+	return keys
 }
 
 // InitTerminals runs before Serve. Restore the tab strip, never old input or
@@ -158,7 +213,7 @@ func (s *Store) CloseTerminals() {
 	for project, pane := range t.saved {
 		for _, tab := range pane.Tabs {
 			if value, ok := t.live.Load(tab.ID); ok {
-				if dir := value.(*terminal.Shell).Directory(ctx); dir != "" {
+				if dir := value.(Shell).Directory(ctx); dir != "" {
 					if pane.Dirs == nil {
 						pane.Dirs = map[string]string{}
 					}
@@ -172,7 +227,15 @@ func (s *Store) CloseTerminals() {
 	if changed {
 		_ = t.writeLayout()
 	}
-	t.live.Range(func(id, value any) bool { t.live.Delete(id); value.(*terminal.Shell).Close(); return true })
+	// Background shells go on without the window; only the ones parked
+	// for ⌘Z, which no tab will find again, end.
+	t.live.Range(func(id, value any) bool {
+		t.live.Delete(id)
+		if !t.detached {
+			value.(Shell).Close()
+		}
+		return true
+	})
 	for _, ct := range t.parked {
 		if ct.shell != nil {
 			ct.shell.Close()
@@ -294,7 +357,7 @@ func (s *Store) terminalAction(op, id string) error {
 		}
 		// A shell waiting at its prompt has nothing to lose; park it briefly
 		// so ⌘Z can restore its exact working directory and scrollback.
-		if value, ok := t.live.Load(id); ok && value.(*terminal.Shell).Busy() {
+		if value, ok := t.live.Load(id); ok && value.(Shell).Busy() {
 			p.Confirm = id
 			return nil
 		}
@@ -319,9 +382,9 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) err
 	t, tab := &s.terms, p.Tabs[i]
 	id := tab.ID
 	closedDir := dir
-	var parkedShell *terminal.Shell
+	var parkedShell Shell
 	if value, ok := t.live.LoadAndDelete(id); ok {
-		sh := value.(*terminal.Shell)
+		sh := value.(Shell)
 		if d := sh.Directory(context.Background()); d != "" {
 			closedDir = d
 		}
@@ -424,9 +487,10 @@ func (s *Store) startTerminal(dir string, p *TerminalPane) error {
 		if cwd == "" || !filepath.IsAbs(cwd) {
 			cwd = dir
 		}
-		sh, err := terminal.Start(cwd, t.shell)
+		key := dir + "#" + p.Active
+		sh, err := t.start(key, cwd, t.shell)
 		if err != nil && cwd != dir {
-			sh, err = terminal.Start(dir, t.shell)
+			sh, err = t.start(key, dir, t.shell)
 		}
 		if err != nil {
 			p.Error = err.Error()
@@ -444,18 +508,18 @@ func (v *Versta) TerminalRead(id string, offset int64) TerminalOutput {
 	if !ok {
 		return TerminalOutput{Exited: true}
 	}
-	data, next, done, cols := value.(*terminal.Shell).ReadSized(offset)
+	data, next, done, cols := value.(Shell).ReadSized(offset)
 	return TerminalOutput{Cols: cols, Data: data, Offset: next, Exited: done}
 }
 func (v *Versta) TerminalInput(id, text string) error {
 	if value, ok := v.s.terms.live.Load(id); ok {
-		return value.(*terminal.Shell).Write(text)
+		return value.(Shell).Write(text)
 	}
 	return errNoRequest
 }
 func (v *Versta) TerminalResize(id string, cols, rows int) error {
 	if value, ok := v.s.terms.live.Load(id); ok {
-		return value.(*terminal.Shell).Resize(cols, rows)
+		return value.(Shell).Resize(cols, rows)
 	}
 	return errNoRequest
 }
@@ -543,7 +607,7 @@ func (s *Store) busyTerminalsIn(roots []string) int {
 			if !ok {
 				continue
 			}
-			sh := v.(*terminal.Shell)
+			sh := v.(Shell)
 			if !sh.Busy() {
 				continue
 			}
@@ -569,7 +633,7 @@ func (s *Store) closeTerminalsIn(roots []string) error {
 		}
 		for _, tab := range p.Tabs {
 			if v, ok := t.live.LoadAndDelete(tab.ID); ok {
-				v.(*terminal.Shell).Close()
+				v.(Shell).Close()
 			}
 		}
 		delete(t.layouts, dir)

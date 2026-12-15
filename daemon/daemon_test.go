@@ -138,7 +138,7 @@ func TestRotatingLog(t *testing.T) {
 
 func TestTerminalHubScrollbackAndLease(t *testing.T) {
 	hub := NewTerminalHub()
-	defer hub.CloseAll()
+	defer hub.CloseAll(context.Background())
 
 	id, err := hub.Start(t.TempDir(), "/bin/sh", "client-a")
 	if err != nil {

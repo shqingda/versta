@@ -218,3 +218,26 @@ func (s *Shell) Directory(ctx context.Context) string {
 	dir, _ := os.Readlink("/proc/" + pid + "/cwd")
 	return dir
 }
+
+// Exited tells whether the shell has ended.
+func (s *Shell) Exited() bool {
+	select {
+	case <-s.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// Wait waits for the shell to end, or ctx.
+func (s *Shell) Wait(ctx context.Context) error {
+	select {
+	case <-s.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// PID is the shell's process id.
+func (s *Shell) PID() int { return s.cmd.Process.Pid }

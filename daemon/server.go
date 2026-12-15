@@ -40,6 +40,9 @@ type HandshakeReply struct {
 	Error      string          `json:"error,omitempty"`
 	Residue    []string        `json:"residue,omitempty"`
 	Status     *StatusSnapshot `json:"status,omitempty"`
+	// Terminals confirms a "terminal" connection: a daemon from before
+	// terminals answers that role as a kernel stream and leaves it false.
+	Terminals bool `json:"terminals,omitempty"`
 }
 
 // DefaultShutdownTimeout is the graceful shutdown deadline before reporting residue.
@@ -60,6 +63,8 @@ type Server struct {
 
 	Idle      *IdleSupervisor
 	Processes *ProcessTracker
+	// Terminals, when set, are offered to "terminal" connections.
+	Terminals *TerminalHub
 
 	mu           sync.Mutex
 	listener     net.Listener
@@ -239,6 +244,10 @@ func (s *Server) handleConn(ctx context.Context, conn net.Conn) {
 	s.mu.Lock()
 	closing := s.shuttingDown || s.closed
 	s.mu.Unlock()
+	if !closing && hs.Role == "terminal" {
+		s.serveTerminals(ctx, rd, conn)
+		return
+	}
 	if closing {
 		_ = json.NewEncoder(conn).Encode(HandshakeReply{
 			OK:      false,

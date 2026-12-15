@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -65,10 +66,125 @@ func (h *TerminalHub) Start(dir, shellBin, clientID string) (string, error) {
 	return id, nil
 }
 
+// Attach returns the live shell kept under key, taking control for clientID,
+// or starts one in dir when there is none or it has ended. The desktop keys a
+// tab by its project folder and tab id, so a window that reopens finds the
+// same shell, with its scrollback and whatever runs in it.
+func (h *TerminalHub) Attach(key, dir, shellBin, clientID string) (created bool, err error) {
+	if key == "" {
+		return false, errors.New("empty terminal key")
+	}
+	h.mu.Lock()
+	m := h.shells[key]
+	if m != nil && !m.shell.Exited() {
+		if clientID != "" {
+			m.lease = TerminalLease{ClientID: clientID, ExpiresAt: time.Now().Add(h.leaseTTL)}
+		}
+		h.mu.Unlock()
+		return false, nil
+	}
+	delete(h.shells, key)
+	h.mu.Unlock()
+	if m != nil {
+		m.shell.Close()
+	}
+	sh, err := terminal.Start(dir, shellBin)
+	if err != nil {
+		return false, err
+	}
+	var lease TerminalLease
+	if clientID != "" {
+		lease = TerminalLease{ClientID: clientID, ExpiresAt: time.Now().Add(h.leaseTTL)}
+	}
+	h.mu.Lock()
+	if old := h.shells[key]; old != nil { // raced with another Attach: keep the first
+		h.mu.Unlock()
+		sh.Close()
+		return false, nil
+	}
+	h.shells[key] = &managedShell{id: key, dir: dir, shell: sh, lease: lease}
+	h.mu.Unlock()
+	return true, nil
+}
+
+func (h *TerminalHub) get(id string) *terminal.Shell {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if m := h.shells[id]; m != nil {
+		return m.shell
+	}
+	return nil
+}
+
+// Busy says whether the shell runs a program or has jobs.
+func (h *TerminalHub) Busy(id string) bool {
+	if sh := h.get(id); sh != nil {
+		return sh.Busy()
+	}
+	return false
+}
+
+// Directory is the shell's working directory, "" when unknown.
+func (h *TerminalHub) Directory(ctx context.Context, id string) string {
+	if sh := h.get(id); sh != nil {
+		return sh.Directory(ctx)
+	}
+	return ""
+}
+
+// Retain closes the idle shells whose key is not in keys: tabs a desktop that
+// crashed or was killed could not close. A shell still running something is
+// kept; it ends with the background.
+func (h *TerminalHub) Retain(keys []string) (closed int) {
+	keep := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		keep[k] = true
+	}
+	h.mu.Lock()
+	var drop []*managedShell
+	for id, m := range h.shells {
+		if !keep[id] && (m.shell.Exited() || !m.shell.Busy()) {
+			drop = append(drop, m)
+			delete(h.shells, id)
+		}
+	}
+	h.mu.Unlock()
+	for _, m := range drop {
+		m.shell.Close()
+	}
+	return len(drop)
+}
+
+// AliveCount counts the shells that have not ended.
 func (h *TerminalHub) AliveCount() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return len(h.shells)
+	n := 0
+	for _, m := range h.shells {
+		if !m.shell.Exited() {
+			n++
+		}
+	}
+	return n
+}
+
+// BusyCount counts the shells running a program or holding jobs: the work an
+// idle exit would cut off. A shell at its prompt does not keep the
+// background alive.
+func (h *TerminalHub) BusyCount() int {
+	h.mu.Lock()
+	all := make([]*terminal.Shell, 0, len(h.shells))
+	for _, m := range h.shells {
+		all = append(all, m.shell)
+	}
+	h.mu.Unlock()
+	n := 0
+	for _, sh := range all {
+		if sh.Busy() {
+			n++
+		}
+	}
+	return n
 }
 
 func (h *TerminalHub) List() []TerminalSummary {
@@ -178,7 +294,10 @@ func (h *TerminalHub) Close(id string) {
 	}
 }
 
-func (h *TerminalHub) CloseAll() {
+// CloseAll ends every shell and waits, until ctx, for each to exit (a shell
+// that ignores SIGHUP is killed after a second). It returns the shells still
+// running when ctx ended, never reporting a stop that did not happen.
+func (h *TerminalHub) CloseAll(ctx context.Context) (residue []string) {
 	h.mu.Lock()
 	all := make([]*managedShell, 0, len(h.shells))
 	for _, m := range h.shells {
@@ -189,4 +308,10 @@ func (h *TerminalHub) CloseAll() {
 	for _, m := range all {
 		m.shell.Close()
 	}
+	for _, m := range all {
+		if m.shell.Wait(ctx) != nil {
+			residue = append(residue, fmt.Sprintf("terminal %s (pid %d)", m.id, m.shell.PID()))
+		}
+	}
+	return residue
 }
