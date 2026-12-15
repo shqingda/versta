@@ -20,7 +20,17 @@ const (
 
 // AutomationsView is the scheduled tasks page, nil when another page shows.
 // Its rows are the collection "automations".
+type TaskRun struct {
+	ID      string `json:"id"`
+	Started string `json:"started"`
+	Session string `json:"session"`
+	Status  string `json:"status"`
+	Error   string `json:"error"`
+}
 type AutomationsView struct {
+	HistoryID string    `json:"historyId,omitempty"`
+	Runs      []TaskRun `json:"runs,omitempty"`
+	Before    int64     `json:"before,omitempty"`
 	// Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00".
 	Subtitle string `json:"subtitle"`
 	Loading  bool   `json:"loading,omitempty"`
@@ -29,7 +39,11 @@ type AutomationsView struct {
 
 // AutomationRow is a scheduled task, laid out as the Clock app's alarms.
 type AutomationRow struct {
-	ID string `json:"id"`
+	Prompt string `json:"prompt"`
+	Cwd    string `json:"cwd"`
+	Next   string `json:"next"`
+	Notify string `json:"notify"`
+	ID     string `json:"id"`
 	// Time is the big text: "09:00", or "每小时" for what has no time of day.
 	Time    string `json:"time"`
 	Name    string `json:"name"`
@@ -57,14 +71,26 @@ type Trigger struct {
 }
 
 // AutomationForm is the sheet that makes or edits a scheduled task.
+type TaskAgent struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Models  []Option `json:"models"`
+	Efforts []Option `json:"efforts"`
+}
 type AutomationForm struct {
-	ID      string  `json:"id,omitempty"`
-	Name    string  `json:"name"`
-	Prompt  string  `json:"prompt"`
-	Cwd     string  `json:"cwd"`
-	Mode    string  `json:"mode"`
-	Trigger Trigger `json:"trigger"`
-	Enabled bool    `json:"enabled"`
+	Agents      []TaskAgent `json:"agents"`
+	Engine      string      `json:"engine"`
+	Model       string      `json:"model"`
+	Effort      string      `json:"effort"`
+	Notify      string      `json:"notify"`
+	ConfirmFull bool        `json:"confirmFull,omitempty"`
+	ID          string      `json:"id,omitempty"`
+	Name        string      `json:"name"`
+	Prompt      string      `json:"prompt"`
+	Cwd         string      `json:"cwd"`
+	Mode        string      `json:"mode"`
+	Trigger     Trigger     `json:"trigger"`
+	Enabled     bool        `json:"enabled"`
 }
 
 // automationsPage is the page's state in the store.
@@ -78,6 +104,19 @@ func (s *Store) automationsView() (*AutomationsView, []AutomationRow) {
 	if c.Automations == nil {
 		v.Loading = true
 		return v, rows
+	}
+	if history := c.TaskHistory; history != nil {
+		v.HistoryID = c.HistoryQuery.ID
+		v.Before = history.Before
+		runs := history.Items
+		if len(runs) == 0 && c.HistoryQuery.Before == 0 {
+			if a := s.automation(v.HistoryID); a != nil && !a.LastRunAt.IsZero() {
+				runs = []proto.AutomationRun{{ID: a.ID, Started: a.LastRunAt, Session: a.LastSessionID, Status: a.LastStatus, Error: a.LastError}}
+			}
+		}
+		for _, r := range runs {
+			v.Runs = append(v.Runs, TaskRun{ID: r.ID, Started: r.Started.Local().Format("2006-01-02 15:04:05"), Session: r.Session, Status: r.Status, Error: r.Error})
+		}
 	}
 	now := s.now()
 	on := 0
@@ -105,8 +144,21 @@ func (s *Store) automationRow(a proto.Automation, now time.Time) AutomationRow {
 	if r.Time == "" {
 		r.Time, repeat = repeat, ""
 	}
-	r.Meta = joinNonEmpty(" · ", repeat, projectName(a.Cwd), modeLabel(a.Mode))
+	r.Prompt, r.Cwd, r.Notify = a.Prompt, a.Cwd, a.Notify
+	if a.Enabled && !a.NextRunAt.IsZero() {
+		r.Next = locales.NextRunPreview(when(now, a.NextRunAt))
+	}
+	effort := a.Effort
+	for _, e := range efforts {
+		if effort != "" && effort == e.id {
+			effort = e.name.text()
+			break
+		}
+	}
+	r.Meta = joinNonEmpty(" · ", repeat, projectName(a.Cwd), engineName(a.Engine), a.Model, effort, modeLabel(a.Mode))
 	switch {
+	case a.LastStatus == "waiting":
+		r.Bad, r.Running, r.Last = true, true, locales.NotifyWait()
 	case a.LastStatus == "running":
 		r.Running, r.Last = true, locales.RunningNow()
 	case a.LastStatus == "error":
@@ -122,11 +174,24 @@ func (s *Store) automationRow(a proto.Automation, now time.Time) AutomationRow {
 // automationForm is the sheet for the task id, or a new one in the
 // current session's folder.
 func (s *Store) automationForm(id string) AutomationForm {
+	var agents []TaskAgent
+	opts := engineOptions(s.c.Settings)
+	if len(opts) == 0 {
+		opts = []Option{{"", "Ogma"}}
+	}
+	for _, opt := range opts {
+		if isProtectedCLI(opt.ID, "") {
+			continue
+		}
+		var cv CurrentView
+		s.pickers(&cv, proto.Session{Engine: opt.ID})
+		agents = append(agents, TaskAgent{opt.ID, opt.Name, cv.Models, cv.Efforts})
+	}
 	c := s.c
 	if c.Automations != nil {
 		for _, a := range c.Automations.Items {
 			if a.ID == id {
-				return AutomationForm{ID: a.ID, Name: a.Name, Prompt: a.Prompt, Cwd: a.Cwd, Mode: or(a.Mode, "auto"), Trigger: triggerOf(a.Schedule), Enabled: a.Enabled}
+				return AutomationForm{Agents: agents, Engine: a.Engine, Model: a.Model, Effort: a.Effort, Notify: or(a.Notify, "all"), ID: a.ID, Name: a.Name, Prompt: a.Prompt, Cwd: a.Cwd, Mode: or(a.Mode, "auto"), Trigger: triggerOf(a.Schedule), Enabled: a.Enabled}
 			}
 		}
 	}
@@ -134,7 +199,11 @@ func (s *Store) automationForm(id string) AutomationForm {
 	if c.Current != nil && c.Current.Cwd != "" {
 		cwd = c.Current.Cwd
 	}
-	return AutomationForm{Cwd: cwd, Mode: "auto", Trigger: Trigger{Repeat: "daily", At: "09:00", Weekday: 1, Every: "1h"}, Enabled: true}
+	engine := ""
+	if c.Settings != nil && slices.ContainsFunc(agents, func(a TaskAgent) bool { return a.ID == c.Settings.DefaultEngine }) {
+		engine = c.Settings.DefaultEngine
+	}
+	return AutomationForm{Agents: agents, Engine: engine, Notify: "all", Cwd: cwd, Mode: "auto", Trigger: Trigger{Repeat: "daily", At: "09:00", Weekday: 1, Every: "1h"}, Enabled: true}
 }
 
 // saveAutomation checks the sheet and hands it to the kernel.
@@ -150,7 +219,10 @@ func (s *Store) saveAutomation(f AutomationForm) ([]proto.Command, error) {
 	if !slices.Contains([]string{"ask", "auto", "full"}, f.Mode) {
 		f.Mode = "auto"
 	}
-	a := proto.Automation{ID: f.ID, Name: f.Name, Prompt: f.Prompt, Cwd: f.Cwd, Schedule: sched, Mode: f.Mode, Enabled: f.Enabled}
+	if f.Mode == "full" && !f.ConfirmFull {
+		return nil, errorString(locales.ModeFullWarn())
+	}
+	a := proto.Automation{Engine: f.Engine, Model: f.Model, Effort: f.Effort, Notify: f.Notify, ConfirmFull: f.ConfirmFull, ID: f.ID, Name: f.Name, Prompt: f.Prompt, Cwd: f.Cwd, Schedule: sched, Mode: f.Mode, Enabled: f.Enabled}
 	if old := s.automation(f.ID); old != nil {
 		a.LastRunAt, a.LastSessionID, a.LastStatus, a.LastError = old.LastRunAt, old.LastSessionID, old.LastStatus, old.LastError
 	}
@@ -176,11 +248,16 @@ func (s *Store) nextRun(t Trigger) (string, error) {
 		return "", err
 	}
 	now := s.now()
-	next, err := host.NextCronRun(sched, now)
-	if err != nil {
-		return "", errorString(locales.BadSchedule(err.Error()))
+	next := now
+	var times []string
+	for range 3 {
+		next, err = host.NextCronRun(sched, next)
+		if err != nil {
+			return "", errorString(locales.BadSchedule(err.Error()))
+		}
+		times = append(times, when(now, next))
 	}
-	return locales.NextRunPreview(when(now, next)), nil
+	return strings.Join(times, " · "), nil
 }
 
 // schedule writes the trigger as the kernel's schedule: a cron expression,

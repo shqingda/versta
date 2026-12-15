@@ -62,7 +62,11 @@ func (v *Versta) DuplicateAutomation(id string) error {
 		if a == nil {
 			return nil, errNoRequest
 		}
-		return v.s.c.UpsertAutomation(proto.Automation{Name: a.Name + " 2", Prompt: a.Prompt, Cwd: a.Cwd, Schedule: a.Schedule, Mode: a.Mode})
+		mode := a.Mode
+		if mode == "full" {
+			mode = "ask"
+		}
+		return v.s.c.UpsertAutomation(proto.Automation{Name: a.Name + " 2", Prompt: a.Prompt, Cwd: a.Cwd, Schedule: a.Schedule, Mode: mode, Engine: a.Engine, Model: a.Model, Effort: a.Effort, Notify: a.Notify})
 	})
 }
 
@@ -74,4 +78,11 @@ func (v *Versta) RunAutomation(id string) error {
 // DeleteAutomation deletes the scheduled task id.
 func (v *Versta) DeleteAutomation(id string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.DeleteAutomation(id) })
+}
+
+// AutomationHistory opens a page of past runs, newest first.
+func (v *Versta) AutomationHistory(id string, before int64) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.c.ReadAutomationHistory(proto.AutomationQuery{ID: id, Before: before})
+	})
 }

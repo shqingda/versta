@@ -1,0 +1,262 @@
+# Versta 最终收官计划 · 在 Versta 中开发 Versta
+
+2026-12-15 修订及执行交接。**状态为未完成。** 本文件供同一工作区的接手 Agent 独立使用。优先遵守第 0 章，再按交接点继续。
+
+## 0. 全局强制约束
+
+### 0.1 账号安全与网络环境保护
+
+**账号安全优先于功能完整性，尤其是 Claude Pro。此项优先级高于所有功能开发、性能优化和验收指标。** 保持用户已有的固定地区分流。具体网络配置、节点、账号和连接信息不得写入仓库。
+
+- **Claude 和 Antigravity 只开发接入接口及离线模拟测试。**
+- **不启动真实 CLI 进行联网验证，不读取真实登录凭据，不主动查询模型或额度。**
+- **不在启动、后台常驻、自动化任务中擅自发起服务商请求。**
+- **不修改用户的代理配置、系统网络设置或分流规则。**
+- **不自动切换账号、服务商或认证方式。**
+- **即使接口开发完成，也由用户决定何时启用和实测。**
+
+首次启动专用接入默认关闭。CLI 发现只检查路径，未经授权连 --version 也不要执行受保护 CLI。打开设置、浏览模型、后台重连、自动化、CI 和性能测试均不得触发隐式登录、预热、保活、远程模型刷新、额度轮询或读取真实凭据。使用静态目录或模拟数据，标出未经实测。网络异常停止并提示，禁用自动回退到其他账号、网络路径和付费 API。不得提取、复制、中转订阅令牌，不做反代或冒充官方客户端。
+
+隔离 HOME、临时数据库、模拟 CLI、虚拟凭据、禁止外网。A0 覆盖启动、设置、模型列表、退出重连及定时任务，验证未授权网络和凭据访问均为零。模拟超时、断网、认证失败、额度耗尽，验证零自动切换。检查日志、诊断、导出和崩溃报告脱敏。仅在接口和离线测试实际完成后标注「接口完成，真实账号未验证」。本章同样适用于子代理、预览版、Harness 和后续自我迭代。
+
+### 0.2 UI/UX 修改权限
+
+**大交互必须先给方案，经用户确认才能动。小交互自主打磨。** 保留现有 macOS 风格、熟悉的操作和快捷键。字号、间距、对齐、点击区域、反馈、焦点、动效、滚动、输入法、无障碍、空状态及已有交互缺陷可直接修。主布局、导航、会话和输入框核心逻辑、主要快捷键、重要新工作流、审批、提交或版本切换流程变更，须先交现状截图、候选图例、推荐及取舍、键鼠操作差异，必要时做独立原型。未确认前保持原样并继续独立工作。
+
+### 0.3 数据与开发安全
+
+保留用户未提交改动，不重置仓库，不覆盖历史计划和设计稿。不操作用户正在使用的真实客户端、不抢焦点。真实模型测试另行确认账号和预算。未经新授权不推送、不发布、不修改更新密钥。Ogma 提交前先确认。始终可构建、可验证、可回退。
+
+## 1. 本次交接点与目标
+
+用户要求写交接后停下，另已授权提交和推送此前修复。Versta main 从 24ee71f 到 b3cdcdf，已核对远端 main 一致。此次仅提交原有 19 个文件的登录页打开及复制、额度失败重试、输入框文件引用、权限菜单及双语文案和测试。原有 5 个 design HTML 和 5 个历史计划保留在工作区，不能混入后续提交。Ogma 347ff2c，acp-go 914828f，Versta 实际引用 acp-go v0.1.0。接手先重查三仓 HEAD、状态及差异。
+
+**D0、S0–S7 的新实现尚未启动。** 先做 D0 和 A0，再做 S1，平行搭建离线 Harness。每批更新证据、阻塞和交接点。不要把已有修复当成通过 A0，也不要依据旧报告直接勾选完成。
+
+在本机 Mac 完整替代 Codex 桌面开发流程。Ogma、Codex CLI 优先，实际支持时选用 GPT-6.3 Astra、Claude Opus 5.5 等模型。无需 Computer Use、独立云端执行、远程接管、移动端。不设置降低标准的第一版。
+
+## 2. 复评证据
+
+对照[原计划](VERSTA-P0-P7.md)、[原报告](VERSTA-P0-P7-REPORT.md)、[迁移审计](../feature-gaps.md)和[验收记录](../ACCEPTANCE.md)。P0 后端改善，桌面待测。P1 有数据保护基础，异常恢复待验。P2 有可复现缺陷。P3 协议不匹配。P4 多个方法无实际调用路径。P5 桌面未用独立后台。P6 未达标。P7 未通过。原表共 138 项，79 项历史缺口中 66 标记离线通过、9 待做、3 排除、1 沿用设置入口，均须按操作核实。
+
+M3 Pro 隔离测试。ACP 初始化 81.41 ms，实时 Provider 105.09 ms，重复 0.20 ms，离线回复 147.21 ms。2,500 轮 Go 加载 3 ms、跳首条 33 ms，单 Patch 约 935 KiB，未测 WebKit 绘制。Ogma 脚本 RSS 89.84 MiB，打包约 72 MiB。两次 arm64 临时构建 App 122.03 MiB、DMG 38.36–38.37 MiB。两包首次离线回复 708.49 / 1049.48 ms，后续约 155–176 ms。无正式签名，不等于桌面首屏或真实模型延迟。Ogma packages/cli/src/acp-serve.ts 在 600 ms 强制 GC，需排除影响。
+
+复评时同一工作区已通过 Versta 带 VERSTA_E2E_OGMA 的 Go -race、vet、前端类型检查/测试/构建、acp-go -race 和 Ogma 选定 80 项测试。提交前隔离 HOME、阻断外部 IP 后重跑 6 项 Go 定向测试、前端 12 项和类型检查通过。远端 CI 未核验，生成漂移仍在。未授权真实账号测试。
+
+## 3. D0 安全依赖升级
+
+先在隔离副本复现现有 beta.10 下 go tool mygo generate 导致 web/src/mygo.ts、web/src/locales.ts、locales/catalog_gen.go 漂移。审查新增导出及权限边界，尤其不能由前端传入布尔值绕过浏览器授权。保留已有双语修改，独立修复基线，再将 github.com/egoist/mygo 和 mygo-runtime 从 1.0.0-beta.10 精确升到 beta.13。npm mygo-cli 仍为 beta.10，只提供 defineConfig，构建使用 go tool mygo。混合版本尚未验证。
+
+另批升级 go-keyring 0.2.8 → 0.2.9、marked 18.4.1 → 18.4.2、Vite 8.4.2 → 8.4.3、@types/react 19.3.3 → 19.3.4。拒绝无差别更新。审查锁文件和传递依赖，重复生成零差异。验证冻结安装、go mod verify、govulncheck、bun audit、完整构建及性能对照。检查 macOS 13、菜单、窗口、IME、退出及更新。升级与业务改动分开。
+
+## 4. S0 可信验收
+
+逐项补充原迁移表的入口、后端、效果、恢复和证据，修正验收记录，保留历史报告。建立版本化协议样本、假 CLI、UI 自动化、Git 内容完整性和生命周期测试。CI 检查生成一致性、A0、离线 E2E 和正式构建。保留版本、原始样本及截图。确保 VERSTA_E2E_OGMA 指向与源码一致的临时构建，否则会跳过。同步建立 S5 基线。
+
+## 5. S1 独立后台与可靠性
+
+cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接入 daemon.SocketKernel、TerminalHub，启动阶段先决定模式再打开数据库。默认关闭，设置下次启动生效，展示当前模式和下次模式，提供一键重启、安全退出。后台独占 SQLite 写入、会话、任务、审批、队列、Git、工作树、PTY 与调度。桌面及菜单栏同用户 Unix Socket，检查权限、协议、版本和实例身份。调度、恢复、回收每实例一次，任务寿命独立于连接。按需启动及释放 Ogma。
+
+⌘Q 后运行任务、待审批、存活终端、启用的定时任务均阻止退出，显示原因。完全空闲默认 5 分钟退出，可选立即、1/5/15/30 分钟、自定义 1–1440，恢复活动重置。重连恢复进度、审批、滚屏和终端控制权。崩溃后不自动重放未知写操作。手动停止立即生效，不自动拉起。
+
+菜单栏提供任务状态、停止、审批跳转和彻底退出。增加 --daemon-status，完善 --quit-daemon。实测旧握手接受错误版本，退出命令返回成功后锁仍持有约 41–42 ms，未观察到永久残留。停止时关闭任务入口，保存状态，取消任务，关终端，等待并回收子进程，释放数据库锁，确认进程消失。10 秒超时报告残留，显式强停仅限身份核实的本实例托管进程。测试假时钟、多客户端、运行和审批中断线、重复启停、卡住的子进程及无关进程。零僵尸、零遗留、零误杀、零虚假成功。
+
+## 6. S2 Agent 与模型
+
+以本机 Codex CLI 0.177.4 隔离离线生成的稳定及实验 schema 校验 ogma/codex.go、codex_native.go。现有 p3_adapters_test.go 的模拟协议与实际不一致。thread/list 读取 data，历史用 thread/turns/list，压缩用 thread/compact/start 并等事件。Goal 使用 objective、tokenBudget 和确认，插话需要 input、expectedTurnId，停止需要 turnId。review/start 需 threadId 和结构化 target，监听审查事件。effort 放在 turn/start，计划模式按版本协商。不要依赖已移除的 thread/rollback 或不存在的 thread/children/list。参见[官方协议](https://learn.chatgpt.com/docs/app-server)。
+
+贯通 Ogma 和 Codex 的历史恢复、分叉、计划审批、提问、插话、中断、暂停继续、目标预算、独立审查、委派、任务图及权限。按账号核对实际模型、推理、上下文、费用、额度和缓存。ogma/sessions.go 会拒绝外部工作树，需先建工作树再创建线程。external_ops.go 的 code 回撤直接返回成功，必须核验快照，无法恢复时明确拒绝。检查 turn.go 外部历史种子重复注入，确认接收后再消费。Grok、Pi、OpenCode 逐项标明原生、本地、有限、不可用、未验证。
+
+严格执行 0.1。仅离线实现 Anthropic 和 Gemini 正式 API、官方 Claude Code 专用适配及可重连终端、Antigravity agy acp 和 agy -p 委派。禁止复用 Claude Pro 或 Antigravity OAuth。Ultra 第三方授权保留关闭接口。参考[Claude Code](https://code.claude.com/docs/en/legal-and-compliance)、[官方 ACP](https://antigravity.google/docs/cli/acp/)及[试点](https://aistudio.google.com/docs/google-ai-plan-in-other-apps)。
+
+## 7. S3 工作空间
+
+工作树创建、并行、保留、冲突及清理。Git 暂存与取消、分块提交、恢复、合并及内容指纹。GitHub Issue/PR/评论/CI 日志、修复复验。独立行级审查、应用建议和复查。多终端标签、搜索、滚屏、重连、退出状态。文件搜索、引用、图片、大文件预览及外部编辑器。浏览器实际页面读取、导航、截图、标签、下载和授权。MCP 工具、日志、Skills、插件、Hooks、格式化器、LSP、诊断。项目及全局记忆的来源、检索、编辑和清除。定时执行、审批、通知定位和失败恢复。旧历史、草稿、笔记只读安全导入，不迁移凭据及授权。每项验证实际入口。
+
+## 8. S4 自我迭代
+
+需求 → 计划 → 独立工作树并行修改 Versta/Ogma/acp-go → 测试、构建、性能、安全检查 → 独立审查修复 → 隔离预览 → 确认合并、PR 和 CI → 安全切换 → 在新版本继续开发。项目配置支持多仓，绑定真实候选内容及索引，避免只测 HEAD。预览独立应用标识、数据库、Socket、缓存和配置，不继承凭据或更新密钥。保持当前开发客户端可用。切换前检查内容指纹、任务、测试及数据库兼容性。保留旧版和备份，失败自动回退。合并、推送、正式切换保留人工确认。
+
+## 9. S5 Ogma Harness
+
+并行落实[专项](../ogma-harness.md)。已有 bench-harness.mjs 偏重存储性能，补充固定仓库、任务、预算、独立验收的编程评测。覆盖修错、跨文件、测试、UI、协议、并发恢复。记录通过率、首次成功率、人工干预、工具调用、token、耗时和费用。按失败频率单变量优化上下文、压缩、缓存、拆解、子代理及核验。争取通过率和安全性不下降、token 减 20%、非必要干预减 30%。模拟 Provider 不发现真实订阅。真实评测另行确认，遵守 0.1。
+
+## 10. S6 UI/UX
+
+无头复现 A 会话发送后切 B 按 ↑ 串历史、图片不支持仍可点发送、设置搜后台和语言定位错误、双语遗漏。优先修复。逐屏覆盖侧栏、搜索、命令、输入、模型、引用、队列、对话、审批、子代理、Diff、Git、终端、浏览器、PR、设置、账号和后台。检查浅深色、中英文、IME、键盘、缩放、最小窗口、长文本、空态、错误、减少动态效果及无障碍。实际查看截图及授权后的真机验证。执行 0.2。
+
+## 11. S7 性能目标
+
+桌面可交互 ≤500 ms，后台重开 ≤250 ms，Provider 首次/再次/重复 ≤300/100/10 ms，全新包首次及后续离线回复 ≤500/180 ms，2500 轮加载/跳转 ≤5/50 ms。空闲后台 ≤30 MiB，打包 Ogma 自然稳定 RSS ≤78.4 MiB，整体同场景降低 ≥15%。App/DMG ≤115/36 MiB，更新包降低 ≥10%。60 Hz 滚动流式超过 33 ms 的帧低于 1%，交互 P95 ≤50 ms。
+
+分解启动、CLI 探测、回收、增量 Markdown、虚拟列表、Patch 传输、序列化和包体。每组 3–5 次，保留原始数据。改善低于 5% 或在噪声内就换方向。禁止强制 GC、转移等待、超长缓存、牺牲视觉和权限。未达标保留未完成，有技术上限提交证据和方案。
+
+## 12. 最终验收（全部待完整验收）
+
+- [ ] A0 受保护账号零未经授权联网、零凭据读取、零自动切换
+- [ ] A1 Ogma 真实跨文件开发
+- [ ] A2 Codex 计划、开发、审查和交付
+- [ ] A3 多工作树、多 Agent 并行和冲突处理
+- [ ] A4 长会话、附件、搜索、压缩、分叉和恢复
+- [ ] A5 审批、插话、提问、预算、暂停和继续
+- [ ] A6 后台、重连、安全退出及进程完整回收
+- [ ] A7 崩溃、断线、备份和迁移
+- [ ] A8 MCP、Skills、插件、记忆、自动化和浏览器
+- [ ] A9 GitHub PR、CI 失败定位、修复及复验
+- [ ] A10 隔离预览、切换及失败回退
+- [ ] A11 全部核心界面真机验收，大交互已确认
+- [ ] A12 性能、内存及包体达标
+- [ ] A13 连续两次在 Versta 内完成自身迭代，无需回 Codex 桌面端救场
+
+正式分发另需 Apple 签名、公证、更新签名、安装升级、跨机器及回退测试。更新私钥缺失为发布阻塞。无静默丢失、虚假成功、错误授权或遗留进程。每项有实测证据和限制说明，任一必验项未通过均保持未完成。不得用测试数量或主观百分比替代验收，不得冒险操作用户账号。
+
+## 13. 阶段执行交接记录（2026-12-15）
+
+三仓核对：`versta` 从 `b3cdcdf` 推进至 `b82c57d`（本地未推送；原有 5 个 `design/*.html` 与 5 个历史计划原样保留在工作区未混入提交）；`ogma` 保持 `347ff2c`（干净未改）；`acp-go` 保持 `914828f`（干净未改）。
+
+本批已完成并经 `./scripts/verify-s0.sh` 全量离线门禁验证（26s 全绿，零外网、隔离 `HOME`、零真实凭据访问）：
+
+- **D0 安全依赖升级**（`aead285`、`d486749`、`dc94181`）：
+  - 先复现 `beta.10` 下 `go tool mygo generate` 漂移，移除 `*view.Versta` 上暴露前端布尔绕过的 `AgentBrowserAction`，改为 `*view.Store` 后端不透明凭证 `BrowserActionGrant`（`view/browser_extra.go`、`view/browser_extra_test.go`），保留双语修改并修复生成基线。
+  - 精确升级 `github.com/egoist/mygo` 与 `mygo-runtime` 至 `1.0.0-beta.13`（保留 `mygo-cli@1.0.0-beta.10` 混合验证通过），另批升级 `go-keyring@0.2.9`、`marked@18.4.2`、`vite@8.4.3`、`@types/react@19.3.4`。`go mod verify`、`bun install --frozen-lockfile`、`bun audit`（0 漏洞）、重复 `mygo generate` 零差异均通过。
+- **A0 账号安全与网络隔离**（`ffb1aff`）：
+  - CLI 发现改为纯路径检查，彻底移除 `--version` 探测（`view/engines.go`）；增加 `claude` / `agy` / `antigravity` 受保护 CLI 守卫，默认关闭。
+  - 移除 `flush()` 自动额度轮询（`view/store.go`）及失败时静默回退本地 CLI 额度查询（`ogma/extensions.go`）；永久禁用自动账号/服务商回退（`fallbackModels` 恒为空，`view/settings.go` 锁定关闭）。
+  - 新增 `host/redact.go` 敏感凭据脱敏并接入诊断与 Markdown 导出；新增隔离测试 `view/a0_security_test.go`、`ogma/a0_security_test.go`、`host/redact_test.go`。
+- **S1 独立后台与彻底退出**（`52d5f98`、`9b8b0d4`）：
+  - `daemon/server.go` 严格校验 `Protocol`、`Version` 与同用户 Unix Socket UID（`daemon/peer_darwin.go`）；新增 `--daemon-status`；`--quit-daemon` 改为同步等待清理、锁释放与进程退出（超时返回残留列表，零虚假成功）；新增 `--force-quit-daemon`。
+  - 新增假时钟 `IdleSupervisor`（默认 5 分钟、4 类退出阻止项）与 `ProcessTracker`（仅强停核实的本实例子进程，零误杀、零僵尸）；`cmd/versta/main.go` 启动前先读 `daemon-mode.json` 决定模式再开库。
+- **S2 Agent 与协议对齐**（`798e077`）：
+  - 对齐 Codex 0.177+ schema（`thread/list` 读 `data`、`thread/turns/list`、`thread/compact/start`、`turn/steer` `input`/`expectedTurnId`、`turn/interrupt` `turnId`、`review/start` 结构化 `target`、`effort` 置于 `turn/start`、`objective`+`tokenBudget`+`confirmed`），移除不存在的 `thread/children/list`；更新 `ogma/p3_adapters_test.go` 与新增 `ogma/s2_protocol_test.go`。
+  - `ogma/sessions.go` 支持外部智能体先建工作树再建线程；`ogma/external_ops.go` 无快照时明确拒绝 `code`/`both` 回撤。
+  - 新增 `ogma/protected_adapters.go`（Anthropic/Gemini 官方 API、Claude Code、Antigravity `agy acp`/`agy -p` 离线接口与能力矩阵），全部默认关闭、零 OAuth 复用，标注「接口完成，真实账号未验证」。
+- **S6 可复现 UI 缺陷修复**（`7b50ab4`）：
+  - 修复 `Composer.tsx` 跨会话按 `↑` 串历史（改为按 `sessionId` 隔离）及图片不支持时发送按钮仍可点击；修复 `Settings.tsx` 搜「后台」「语言」误定位问题并补充 `web/src/s6_ui_bugs.test.ts`。
+- **S0 / S4 / S5 门禁、自我迭代与离线 Harness**（`b82c57d`）：
+  - 新增多仓内容指纹、去凭据隔离预览环境及切换前门禁（`host/selfiter.go`、`host/selfiter_test.go`）；新增 S5 离线编程 Harness（`scripts/ogma-coding-harness.mjs`，4/4 通过，离线模拟未验证真实模型）与 S0 门禁脚本（`scripts/verify-s0.sh`）。
+
+**待用户确认 / 待继续项（所有 A0–A13 复选框保持未勾选直至真机及完整验收）**：
+1. **大交互 UI/UX 方案确认（§0.2）**：如需调整设置页「当前后台模式 / 下次启动模式 / 一键重启 / 彻底退出」及菜单栏常驻交互布局，将先出图例方案待确认后再改。
+2. **S7 打包体量与真机性能实测**：需在授权下执行正式 `mygo build`、WebKit 60 Hz 滚动帧率与 RSS 采样对照（含排查 Ogma `acp-serve.ts` 600 ms 强制 GC，改 Ogma 前先确认）。
+3. **A1–A13 真机与真实账号验证**：待用户指定允许实测的账号/预算及授权后再执行真实模型测试与连续两次 Versta 自身迭代。
+
+## 14. 交接记录（Claude 接手 Antigravity，2026-12-15 晚）
+
+接手点：Versta `bcbf79e`（S1 方案 A，用户已确认方案 A，并授权**仅在本地**修改 Ogma，不提交不推送）；Ogma `347ff2c` + 本地改动；acp-go `914828f` 未动。原有 5 个 `design/*.html` 与 5 个历史计划仍原样留在暂存区，未混入任何提交。
+
+### 14.1 复核上一批「已完成」结论时发现的问题（已修）
+
+- **S2 compact / review 是假完成**：Antigravity 未提交的 `codexRPCWaitEvent` 只在响应含 `"pending":true` 时才等待，而 Codex 0.177.4 的 `thread/compact/start` 回 `{}`，于是一收到 ack 就杀掉 app-server，压缩被中途打断却报成功；`review/start` 读取不存在的 `reviewId`/`summary` 字段。另外两函数在新的 app-server 进程里未先 `thread/resume`，线程根本没加载。
+  - 修复：`ogma/codex_native.go` 新增 `codexThreadOp`：resume（无线程时起 `ephemeral`、`read-only`、`never` 临时线程）→ 调用 → 等真正的完成事件（compact 等 `thread/compacted`，review 等本 turn 的 `turn/completed` 并收集 `exitedReviewMode.review`）；ack 后进程退出、turn `failed`/`interrupted`、无审查结果、超时均报错，零虚假成功；服务端反向请求一律拒绝。
+  - 注意：这些 `Codex*` 原生函数目前**仍只有测试调用**，生产路径的 Codex 压缩走 `compactExternalSession`（转写摘要），未接到原生 `thread/compact/start`。
+- **Codex 计划模式未生效**：旧代码把字符串 `collaborationMode:"plan"` 放进 `thread/start`（该方法没有此字段，被忽略）。0.177.4 中它是 `turn/start` 的实验字段 `{mode:"plan", settings:{model, reasoning_effort, developer_instructions}}`，需 `initialize.capabilities.experimentalApi=true`。已按此协商，模型取会话设置或 `thread/start` 返回的 `model`；`item/plan/delta` 和 `plan` 条目现在会显示。
+- **Goal 字段错误**：`thread/goal/set` 没有 `confirmed` 字段；表示用户授权的是 `origin:"user"`（schema 原文：缺少来源不构成用户授权）。已改。
+- **A0 违规回退**：`codexAccountQuota` 在 `account/rateLimits/read` 失败后自动再发 `account/usage`（0.177.4 不存在此方法）。已删除，失败即停并返回 unavailable。
+- **⌘Q 拦截 / 菜单栏读错状态**：`ExitBlockers` 拿 `"running"`/`"requires_approval"` 比较 `proto.Session.State`，真实值是 `"run"`/`"wait"`，待审批永远检测不到。已改为结构化 `view.ExitState`（运行中、等你处理、正在执行命令的终端、启用的定时任务；空闲 shell 提示符不算），并补 `view/exit_state_test.go`。
+- **菜单栏 / 退出对话框全是硬编码中文**：改为 `locales` 双语词条（英文用 ICU 复数），新增「停止全部运行中的任务」菜单项；菜单只在内容变化时重建（不再每 3 秒替换已打开的菜单），退出时停止刷新协程。
+- **一键重启会留下两个实例**：旧实现先起新进程再 `Quit`，用户在拦截对话框点取消后两个实例并存，且新实例可能拿不到运行锁。改用 `mygo.App.Relaunch()`（退出真正完成后才启动新实例）。「彻底退出后台」前先列出将被中断的工作并确认，失败如实报错。
+- **用量记账错位（Versta + Ogma）**：Ogma 在 `idle` 之后才发 `usage_update`，Versta 在 `idle` 时结账，所以每轮用量滞后一轮、首轮恒为 0；且 ACP v2 只有上下文占用，没有本轮输入/输出 token。Ogma（本地未提交）改为先发 `usage_update` 再发 `idle`，并在 `_meta["dev.ogma/extensions"].tokens` 带累计 `{input, output}`（规格见 Ogma `docs/specs/acp-ogma-extensions.md`，测试见 `tests/acp-v2.test.ts`）；Versta 按差值记本轮 token（Ogma 重启计数变小时从零计），实时上下文占用显示不变。
+- **S5 Harness 是模拟**：已提交的 `scripts/ogma-coding-harness.mjs` 由脚本自己写出修复再验证（不经任何 Agent）；未提交的改写用错 ACP v2 握手字段（`clientInfo`，应为 `info`），根本跑不起来。已删除，改为 `ogma/s5_harness_test.go`（见 14.3）。
+- **S0 门禁漏测**：`verify-s0.sh` 未设 `VERSTA_E2E_OGMA`，Ogma 端到端测试全部被跳过；生成一致性检查用 `git diff`，工作区有任何合法改动都会失败。已修：自动指向 `../ogma/dist/ogma.mjs`，Ogma 源码比 dist 新则拒绝；生成检查改为生成前后哈希对比。
+
+### 14.2 版本化协议样本
+
+`ogma/testdata/codex-0.177.4/manifest.json`：由本机 Codex CLI 0.177.4 `app-server generate-json-schema --experimental` 在隔离 HOME、代理指向黑洞地址下离线生成（未登录、未联网），保留全部 194 个客户端方法、88 个服务端通知、服务端请求，以及关键参数字段。`TestCodexMethodsExistInSchema` 用 AST 扫描 `codex.go`、`codex_native.go`、`external_models.go` 中所有方法名字面量，任何不存在的方法（如 `thread/rollback`、`thread/children/list`、`account/usage`）都会失败，并校验 goal/turn/steer/interrupt/review/compact 的字段。
+
+### 14.3 S5 离线 Harness（真实链路，fixture 模型）
+
+`TestS5OfflineCodingHarness` 走用户实际路径（Versta `ogma.Server` → Ogma ACP 运行时 → 真实临时 Git 仓库上的工具），独立验收（运行代码、读文件、问 git）。6 类任务：修错、跨文件、写并运行测试、Git 变更隔离、停止后恢复、子代理。结果 6/6 通过，首次成功 6/6，人工干预 6 次（均为 ask 模式下的写入/命令审批），工具调用 8 次，token 22,212（与 fixture 每次调用 1200/34 精确吻合，已加断言防止用量再次丢失）。
+
+**限制**：fixture 模型是脚本，通过率不代表真实模型的编程能力；计划要求的「token 降 20%、非必要干预降 30%」必须用真实模型的基线和复测才有意义，按 §0.1 需用户指定账号与预算后才能开始。
+
+### 14.4 Ogma 600 ms 强制 GC
+
+本地已删除（未提交）。A/B 实测（`bun --smol dist/ogma.mjs --acp`，隔离 HOME，空闲，各 4–6 次，1/3/10 s 采样）：有 GC 87.5–91.5 MiB（均值约 89.3），无 GC 87.8–92.2 MiB（均值约 89.6），差异在噪声内，说明它没有带来可测的稳定内存收益，删除符合 §11。**当前约 89 MiB 仍高于 ≤78.4 MiB 目标，S7 未达标**；正式打包二进制的 RSS 尚未测量。Harness 跑完 6 个任务后约 105 MiB。
+
+### 14.5 仍未完成（按优先级）
+
+1. **S1**：~~终端迁入后台~~（见 14.6，已做）；崩溃后不重放未知写操作缺端到端验证；菜单栏、⌘Q、后台终端未在真机截图核验。
+2. **S2**：Codex 原生 compact / review / steer / interrupt 函数未接入生产路径（steer/interrupt 在新进程里打不到另一个进程的运行中 turn，需要改成常驻 app-server 连接）；`turn.go` 外部历史种子「确认接收后再消费」未复核。
+3. **S3 / S4 / S6**：同 §13 所列，未开始逐项实测。
+4. **S5**：真实模型基线与单变量优化（需授权）。
+5. **S7**：Ogma 空闲 RSS 89 MiB > 78.4 MiB；正式 `.app`/DMG 包体、60 Hz 帧率、交互 P95 未测。
+6. **A0–A13**：全部未勾选。
+
+### 14.6 后续批次（Ogma `98a2994` 已按用户授权本地提交，未推送）
+
+- **额度读不到（用户报告 xAI）**：根因是 A0（`ffb1aff`）删除了 `flush()` 里的自动读取，却没留任何手动触发；未读过的额度没有摘要，也就不显示刷新按钮，所有服务商都受影响。现在打开额度弹窗时读一次（沿用 5 分钟缓存），未读取时显示「还没有读取额度」和刷新按钮；启动、后台、定时仍然从不读取（§0.1）。xAI 由用户触发时经本机 Grok CLI 读取（`111e1e3` 已恢复，Grok 不属受保护 CLI）。Versta `6e710ac`。
+- **终端迁入后台**：后台新增 `terminal` 连接角色（`daemon/terminal_rpc.go`），桌面在后台模式下以「项目目录#标签 id」为稳定键 attach 到后台 `TerminalHub` 的 PTY；关窗 / ⌘Q 只断开连接，程序继续运行，重开窗口按同一键接回滚屏与运行中的程序，新窗口接管控制权。窗口崩溃后遗留的空闲 shell 由启动时 `Retain` 清理（仍在运行的保留到后台退出）。后台空闲判定只计「正在执行命令的终端」。后台退出时 `CloseAll` 等待每个 shell 退出并上报残留（不再只发 SIGHUP 就返回）。已发送的输入在断线后不重发。为兼容旧后台（同版本号却不认识该角色），握手须回 `terminals:true`，否则明确报错。测试：`daemon/terminal_rpc_test.go`（真实 Unix socket：attach、断开、另一客户端重连拿回滚屏与运行中的作业、Retain、关闭后作业进程消失）、`view/terminal_background_test.go`。
+- **S2 Codex 原生压缩接入生产路径**：有原生线程的 Codex 会话执行 `/compact`（不带焦点）时，改由 Codex `thread/compact/start` 压缩并保留线程，等到 `thread/compacted` 才记录完成；失败如实报错，线程不丢。带焦点的 `/compact`（原生接口不收焦点）和其他外部引擎仍走转写种子。外部会话压缩期间现在会占住会话，禁止并发轮次。测试 `TestCodexCompactUsesNativeThread`。原生审查、插话、中断仍未接入（插话/中断需要改成常驻 app-server 连接）。
+- 提交：Versta `6e710ac`（额度）、`5bcfecb`（后台终端 + Codex 原生压缩）；Ogma `98a2994`、`f44bcd8`（全量 `-race` 下偶发 `TestRewindFindsItsPrompt` 超时：把上下文计数的等待移回 `idle` 之后，token/费用仍在 `idle` 之前同步发出；之后门禁连跑两次全绿）。均未推送。
+- **额度慢（用户对比 PopAgent 等）**，Versta `84adda6`：xAI 读取原先先启动 Ogma 等一个 unsupported，再跑按猜测格式解析的 `grok usage`，解析不上再起 `grok acp` 调 Grok 并不存在的 `_x.ai/billing`（二进制中无此方法），最长约 20 秒后失败；账号列表每次刷新都清空已读额度并丢弃进行中的读取；结果不落盘。现在 xAI 直接一次 `grok usage`，按 Grok 内置文档与二进制字符串中的真实行（Weekly/Monthly limit、used/left、Resets …）解析，失败如实给出 Grok 的原因；每个账号/引擎最近一次成功读数存本地 `quota-cache.json`，打开弹窗立即显示并标注读取时间，5 分钟内不重读，更旧的边显示边刷新，刷新失败保留旧值并标注；弹窗内切换服务商会读新服务商。启动和后台仍不读。`grok usage` 的真实耗时未测（需要用户账号联网，按 §0.1 不由 Claude 执行）。
+- **Codex 额度随对话更新**，Versta `884cd45`：Codex 在轮次中推送 `account/rateLimits/updated`（字段按离线生成的 0.177.4 schema：`rateLimits.{planType, primary/secondary.{usedPercent, windowDurationMins, resetsAt}}`），Versta 转成 `quota.updated` 事件，客户端替换显示并落盘，不额外请求。手动读取去掉了内部 2 秒截断。Grok：二进制中有 `x.ai/usageUpdate`、`x.ai/limit` 推送和 `x.ai/account/usage` 方法，但推送内容是否含套餐用量未确认，未接入；pi/opencode 没有自己的套餐额度。
+- 协议日志开关 Versta `4923eca`：设置 › 智能体 › 记录协议日志（默认关）。开启后 Grok/OpenCode/Codex 每轮把用量、额度、状态类通知写到数据目录 `protocol-logs/<engine>.jsonl`（0600，4 MiB 轮换），正文/工具/权限只记名称，敏感字段抹掉。用于确认 Grok `x.ai/usageUpdate` 是否带套餐用量。
+- 输入框边缘光 Versta `aea8d0c`：运行中一道蓝光沿输入框圆角边匀速流动（offset-path，只重绘 1.5px 环），结束再走一圈淡出；减少动态效果时改为静止常亮。用户明确不要运行中的极光渐变底色。在浏览器演示页截图核验过，未在打包后的桌面版里看。
+
+### 14.x 2026-12-15 晚间交接（Claude）
+
+**本轮提交（仅本地，未推送）**
+- `0b08bc4` demo.sh 启动卡死：后台模式下菜单栏在主线程同步等视图循环（循环尚未启动）→ 死锁。改为主线程外读取、最多等 2s，读不到按"可能有任务"处理；`TestExitStateDoesNotWaitForAStoppedLoop`。
+- `033aa07` / `31b61ef` / `5a656da` 应用图标改为 P「立体横条」（黑底三块等距叠板）；源文件 `design/icon/layers.py`、`build-layers.sh`、`tray.swift`，Stratum 源文件保留。菜单栏为模板图标：实心圆角方块镂空三块板。备选方案页 `design/logo-concepts.html`、`design/tray-concepts.html`。
+- `ce09091` 终端尺寸只在稳定 150ms 后发给 PTY，忽略 <20×3 的过渡尺寸。
+- `f0a4753` 终端闪烁、行数忽增忽减：读接口新增 `more`（后面还有现成输出），回放期间隐藏画面、追上后再显示；PTY 列宽与本窗口不同时不再每段输出来回改列宽。
+- 菜单栏图标尺寸经实测与相邻图标同为 32×32 px，属视觉错觉，不改。
+
+**已核验**：verify-s0（0b08bc4 前）、`go test ./host/terminal ./daemon ./view`、`bun run typecheck`、`bun run test`（14）。dev 版（computer use）里切页签、开关面板、展开面板终端无残片。
+**未核验**：f0a4753 尚未在真实窗口里完成"多宽度历史回放 + 切页签"的复现对比（额度不足中止）；需用户重启 demo 后确认。旧 zsh 缓冲里的残片不会消失，新开终端标签即可。
+
+**已知问题 / 待办**
+1. 终端控制租约（`daemon/terminal_hub.go`，30s，按桌面进程号区分）：同一后台连着两个窗口时，非控制窗口的输入和尺寸会被拒绝且前端无提示。应改为"最后操作的窗口接管"或在界面上提示只读。这是 5bcfecb 把终端移入后台时引入的。
+2. dev 版应用启动时触发了一次钥匙串访问对话框（SecurityAgent），用户已拒绝。需查清是哪段代码读钥匙串，demo/离线模式下不应访问真实凭据（§0.1）。
+3. `runACPCompat` 在外部 Agent 永不应答时会一直等待（未修）。
+4. Grok 额度推送：等用户开协议日志跑一轮真实 Grok，确认 `x.ai/usageUpdate` 内容后再接。
+5. 上下文占用环是否移进输入框右下角：未决。
+6. 服务商：建议"精选约 8 家 + 自定义 OpenAI 兼容"，模型列表在测试连接时拉取，能力/上下文用随包离线快照；涉及 Ogma，提交前先问用户。待用户确认范围。
+7. 思考强度：照 Codex 做（弹窗顶部档位名 + 模型名 ›，主体为分档滑条，输入框显示"模型 档位"）；收藏不做，上下文弹窗已有不模仿。待实现。
+8. 自动任务：参考 PopAgent（任务级 Agent/模型/思考强度、接下来 3 次运行预览、"不询问"二次确认、错过运行只补最近一次、通知方式、全部/需处理/已暂停、详情含运行历史）。大交互，先出图例确认。
+9. 新会话选 Agent、插话与排队、权限审批：按 Versta 自己的方案，先出图例。
+10. S1–S7 遗留：S2 常驻 app-server（原生审查/插话/中断进生产路径）；S3/S4/S6 逐项实测；S7 Ogma 空闲内存 ~89 MiB（目标 78.4）、包体积与帧率未测；S5 真实模型基线需授权；菜单栏/⌘Q/后台终端/边缘光需打包后真机截图核验。
+11. 【已修 ebf1ed8，dev 版真机验证：clear 后展开再收起无残片】终端宽→窄时 zsh 两行提示符留下第一行残片（f0a4753 后闪烁已消失，用户 20:55 录屏确认残片仍在）。原因：xterm 回流把过长的首行折成两行，zsh 收到 SIGWINCH 只往上擦一行。方案：后台已有 busy 检测，shell 空闲在提示符时，宽度稳定后清掉提示符区域并让 zsh 重画（不在有程序运行时做）；需真机录屏对比验证。
+
+### 14.7 2026-12-15 晚间续接（Codex，本批未提交、未推送）
+
+接手时 Versta 为 `eb6c34d`，与本地记录的 `origin/main` 一致。Ogma `f44bcd8`、acp-go `914828f` 两仓干净，本批未修改。历史设计、旧计划和未跟踪的 `host/terminal/zz_capture_test.go` 保持原样。前一批已验证 `eb6c34d` 在同一条 demo 历史上回放 8 段宽度变化时目录均只出现一次。输入框光晕的后续修复仅在 `web/src/styles/session.css`，已用 WebKit 原生玻璃层对照尺寸。
+
+- **关闭空闲终端误报**。现场主 zsh 在前台，两个子 zsh 各自占用另一块 PTY。以前只检查父进程和进程组，导致关闭、后台空闲检测都可能误判。现在先看前台组，再检查当前控制终端内的非僵尸作业。macOS 直接查询内核，其他平台和查询失败时用带 tty 列的 ps。真实 zsh/zpty 工作者、前台进程、后台作业和模拟暂停状态分别覆盖。测试清理等待 zsh 退出后再删目录。
+- **S1 终端控制权**。新桌面输入请求带本窗口尺寸和明确的接管标志，后台将恢复尺寸和写入串行处理。被动调整不会抢占有效租约。两个客户端通过 Unix socket 轮流输入并通过 stty 验证尺寸。另测写入已收到但回包丢失，重连只发送下一条操作。旧后台不认识新增字段，需运行新版后台。仍缺普通会话写操作跨后台进程崩溃的整链路验证。
+- **A0 演示环境**。MyGo beta.13 的默认 devSign 路径会执行签名身份查询，未指定 TERM 时 Versta 还可能加载登录脚本。demo 的 --dev 和 --adhoc 统一使用显式 ad hoc 签名，创建示例提交禁用签名，跳过登录脚本探测。未复现原系统弹窗，无法断言触发者。检测旧演示目录是否存在账号索引时只查文件元信息，存在时改用独立的 `.versta-offline`，不迁移账号、会话、设置或任务，保留原项目文件。内置模型进程使用独立 HOME、白名单环境和离线标志。demo 只提供 fixture，拒绝登录、登出、额度、真实外部引擎。保护名单也检查自定义路径和符号链接目标。手动打开的交互式终端仍运行用户自己的 shell。
+- **S2 ACP 兼容链路**。Grok/OpenCode 启动协商 30 秒无响应、轮次 5 分钟无有效进度时停止，审批等待不计时。v2 未收到 idle 就断线会报告失败。恢复或指定模型失败不再静默新建或继续使用其他模型。Codex、Pi、ACP 收下提问后才删除恢复历史，失败后保留历史和未送达的命令输出。假 CLI 测试覆盖沉默、拒绝、断线、审批、持续输出、正常结束。没有使用真实账号。
+
+**验证与边界**。用临时目录和假 go 命令核查两个 dev 入口实际传入 `tool mygo dev -sign -`。限制外部 IP、允许本机回环的进程沙箱下，终端、多窗口、A0 和 ACP 定向测试通过，修复测试清理时序后 zsh 及 Busy 定向竞态测试连跑 15 次通过。全套外层沙箱与 Ogma 命令工具的 macOS 沙箱不能嵌套，改写命令用例返回 `sandbox_apply: Operation not permitted`。保留 Ogma 原生命令沙箱，使用临时 HOME、环境白名单、禁用 Go 下载和 OGMA_OFFLINE 离线模型，`scripts/verify-s0.sh` 六关全部通过，含生成一致性、Go vet 和 -race、前端 17 项测试及构建、桌面二进制和 S5 六项任务。末轮 Harness 6/6、8 次工具调用、6 次审批、22,212 token，任务后 RSS 92.1 MiB。全套验证未做系统级零外联审计，不能据此勾选 A0 或 S7。
+
+**下一步**。继续 S1 普通会话未知写操作在后台进程崩溃后的恢复验证，以及 S2 常驻 Codex app-server 生命周期。保留 §14.x 其他待办和 §0 授权边界。没有操作正在运行的桌面或后台，没有实测真实模型，没有正式打包。A0–A13 仍未完整验收。
+
+### 14.8 2026-12-15 演示启动模式（替代 14.7 的自动选目录逻辑）
+
+按用户要求拆成两个显式入口。执行 `scripts/demo.sh --real` 原位使用旧的 `.versta-data`，保留 Ogma home 路径和钥匙串命名空间，不强制 fixture。执行 `scripts/demo.sh --offline` 或无参数启动只使用 `.versta-offline` 和离线模型。两种模式可加 `--dev`，默认共用原 demo 示例项目，数据库、设置、后台 socket 和终端布局分离。不要加 `--fresh` 来找旧账号。临时目录可能由系统清理，本次没有迁移、复制或删除用户数据。
+
+验证仅使用模拟账号索引、临时数据库、替身启动命令和离线 fixture。已测试两种模式的默认路径、模式冲突、热重载参数、未指定模式时覆盖外部残留变量、双库同时打开和原始文件内容保持不变。仅检查用户目录中文件是否存在，未读取登录凭据、启动真实服务商或验证登录有效性。§0.1 对 Agent 的限制保持有效。
+
+### 14.9 2026-12-15 深夜续接（Claude 接手 Codex 收尾，本批未提交、未推送）
+
+接手时 HEAD 为 `9c2905f`，工作区里有 Codex 未提交的三块改动：PopAgent 借鉴的自动任务全链路、Codex 风格思考强度滑条、ACP 只读目录。5 个 `design/*.html`、5 个历史计划（已暂存）和未跟踪的 `host/terminal/zz_capture_test.go` 原样保留，没有 revert，也不进提交。
+
+**代码审查结论**
+- 自动任务：任务级 Agent/模型/思考强度/通知方式落在 `proto.Automation`。调度与「立即运行」都在 `UpdateAutomations` 事务里先抢占运行号再建会话；错过多次只补最近一次（`@every` 保持原相位）。运行历史单独存 `automation_runs` 表，每页 50 条，删除任务同时清理历史。旧版只有 `LastRunAt` 的记录会补成 `legacy:` 一条。会话审批请求/解决/结束事件把任务状态推进为 waiting/running/ok/error；启动恢复只按已落库的 TurnEnd 定结果，没有结果的记为 Interrupted，**不会重放提示词**。「不询问」需前端二次确认，后端在模式、指令、目录、Agent、模型、思考强度任一变化时要求 `confirmFull`；复制任务时降为「请求批准」。
+- 思考强度滑条：拖动只在本地更新，松手或点档位才写会话偏好；Pi 用 `--thinking` 透传。
+- ACP 目录（§0.1 核查）：只有用户在设置里点「加载在线目录」才发一次 GET 到官方 CDN，不带凭据、不跟随重定向、限 4 MiB、10 s 超时，结果只含名称/版本/简介/https 仓库地址，不含安装命令和环境变量。`OGMA_OFFLINE=1` 或非 real 的 demo 下直接返回「Offline demo」，零外联。自动任务表单的 Agent 列表只读设置和已缓存模型，不探测、不执行 CLI，并排除受保护 CLI。
+
+**截图核验（离线）**：用 vite 加载前端，注入只返回静态 fixture 的假 mygo 桥（不连 Go、不联网，脚本在临时目录，未进仓库），内置浏览器 780×720 下逐项看图：任务列表与全部/需处理/已暂停筛选、新建表单（Agent/模型/思考强度/接下来 3 次/通知/权限、底部按钮）、「不询问」确认弹窗（默认焦点在取消，Esc 只关确认层、不触发保存）、独立详情页与运行历史分页、输入框模型弹窗的滑条（折叠/展开模型列表，4 档中文与 6 档英文）、浅色/深色、中英文。本批修的小交互：
+1. 滑条档位文字原用 `space-between` 排布，6 档英文时与滑块停点错位（如 High 偏左）。改为等宽网格，滑轨两端对齐首末列中心，实测各档中心偏差 0 px（按 16 px 滑块）。
+2. 任务行英文较长时「打开会话 ›」被省略号吞掉：状态文字单独省略，链接不收缩。
+3. 嵌套确认弹窗的遮罩被压在下层表单之下（同为 z-index 24/25），深色下层级不清：确认层加 `stacked`，遮罩与弹窗各抬高一层。
+4. 运行历史翻页后滚动位置留在底部：翻页时回到顶部，「较新/更早」两个按钮并排留间距。
+5. 弹窗里展开模型列表的 `›/⌄` 字符基线不齐，改为图标；触发时间输入框加宽到 92 px（Chromium 带时钟图标时曾截成「09:」）。
+
+**门禁**：改动前后各跑一次 `scripts/verify-s0.sh`，六关全部通过：`mygo generate` 零漂移；A0 定向测试（含 `TestA0Registry`）；`go vet` 与全量 `-race`（含 `host/task_runs_test.go`、`view/task_runs_test.go`、Ogma stage4 运行历史断言）；前端 typecheck、17 项测试和构建；桌面二进制；S5 Harness 6/6、8 次工具调用、6 次审批、22,212 token，RSS 91.7 MiB。本批未改 `locales/*.json` 或 Go 导出方法。
+
+**遗留与限制**
+- 截图来自 Chromium + 假桥，不是 WKWebView 真机：range 滑块尺寸、时间输入框和 `:has()` 遮罩需在 `scripts/demo.sh --offline --dev` 里再看一眼。设置页切到 Agents 标签需要 Go 回写视图，ACP 目录弹窗只核了代码和单测，未截图。
+- 前端始终对「不询问」弹确认（包括未改动的已有任务），比后端要求更严，属有意保守。
+- ACP 目录在非 demo 正式版或 `--real` 下点按钮会真实联网到公共 CDN（无账号数据）；是否保留该按钮由用户决定。
+- §14.x 待办 1–10 中除 7、8 外仍未处理；A0–A13 仍未完整验收，没有实测真实模型，没有打包。

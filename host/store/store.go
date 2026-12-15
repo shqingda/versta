@@ -38,6 +38,11 @@ type Store struct {
 }
 
 const schema = `
+CREATE TABLE IF NOT EXISTS automation_runs (
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ task TEXT NOT NULL, run TEXT NOT NULL UNIQUE, data BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS automation_runs_task ON automation_runs(task,seq);
 CREATE TABLE IF NOT EXISTS sessions (
 	id         TEXT PRIMARY KEY,
 	title      TEXT NOT NULL DEFAULT '',

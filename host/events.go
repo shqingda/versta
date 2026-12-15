@@ -48,6 +48,7 @@ func (h *Host) Record(ctx context.Context, sessionID, typ string, data any) erro
 		return err
 	}
 	h.Publish(ToProto(ev))
+	h.taskEvent(ctx, ev)
 	return nil
 }
 

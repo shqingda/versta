@@ -92,39 +92,40 @@ func Errorf(code, format string, args ...any) *Error {
 
 // Methods.
 const (
-	MethodInitialize       = "initialize"        // → Hello
-	MethodSessionCreate    = "session.create"    // SessionCreate → Session
-	MethodSessionList      = "session.list"      // → []Session
-	MethodSessionGet       = "session.get"       // SessionRef → Snapshot
-	MethodSessionUpdate    = "session.update"    // SessionUpdate → Session
-	MethodSessionDelete    = "session.delete"    // SessionRef → {}
-	MethodSessionFlag      = "session.flag"      // SessionFlag → Session
-	MethodSessionFork      = "session.fork"      // SessionRef → Session
-	MethodSessionRetitle   = "session.retitle"   // SessionRef → Session
-	MethodPrompt           = "prompt"            // Prompt → PromptResult
-	MethodSideAsk          = "side.ask"          // SideAsk → SideAskResult
-	MethodCancel           = "cancel"            // SessionRef → {}
-	MethodEvents           = "events"            // EventsQuery → EventPage
-	MethodApprovalRespond  = "approval.respond"  // ApprovalAnswer → {}
-	MethodQuota            = "accounts.quota"    // AccountRef → AccountQuota
-	MethodAccounts         = "accounts.list"     // → []Account
-	MethodProviders        = "providers.list"    // → []Provider
-	MethodContextUsage     = "context.usage"     // SessionRef → ContextUsage
-	MethodModels           = "models.list"       // ModelsQuery → []Model
-	MethodReceipt          = "receipt.get"       // ReceiptRef → Receipt
-	MethodPreviewOpen      = "preview.open"      // PreviewRequest → PreviewSnapshot
-	MethodPreviewState     = "preview.state"     // {} → PreviewSnapshot
-	MethodAutomationList   = "automation.list"   // {} → AutomationList
-	MethodAutomationUpsert = "automation.upsert" // Automation → Automation
-	MethodAutomationDelete = "automation.delete" // AutomationID → {}
-	MethodAutomationRun    = "automation.run"    // AutomationID → Automation
-	MethodHooksList        = "hooks.list"        // HooksQuery → HooksList
-	MethodHooksSave        = "hooks.save"        // HooksSave → HooksList
-	MethodHooksTrust       = "hooks.trust"       // HookTrust → HooksList
-	MethodPluginList       = "plugin.list"       // HooksQuery → PluginList
-	MethodPluginInstall    = "plugin.install"    // PluginInstall → PluginList
-	MethodPluginToggle     = "plugin.toggle"     // PluginToggle → PluginList
-	MethodPluginRemove     = "plugin.remove"     // PluginRemove → PluginList
+	MethodInitialize        = "initialize"       // → Hello
+	MethodSessionCreate     = "session.create"   // SessionCreate → Session
+	MethodSessionList       = "session.list"     // → []Session
+	MethodSessionGet        = "session.get"      // SessionRef → Snapshot
+	MethodSessionUpdate     = "session.update"   // SessionUpdate → Session
+	MethodSessionDelete     = "session.delete"   // SessionRef → {}
+	MethodSessionFlag       = "session.flag"     // SessionFlag → Session
+	MethodSessionFork       = "session.fork"     // SessionRef → Session
+	MethodSessionRetitle    = "session.retitle"  // SessionRef → Session
+	MethodPrompt            = "prompt"           // Prompt → PromptResult
+	MethodSideAsk           = "side.ask"         // SideAsk → SideAskResult
+	MethodCancel            = "cancel"           // SessionRef → {}
+	MethodEvents            = "events"           // EventsQuery → EventPage
+	MethodApprovalRespond   = "approval.respond" // ApprovalAnswer → {}
+	MethodQuota             = "accounts.quota"   // AccountRef → AccountQuota
+	MethodAccounts          = "accounts.list"    // → []Account
+	MethodProviders         = "providers.list"   // → []Provider
+	MethodContextUsage      = "context.usage"    // SessionRef → ContextUsage
+	MethodModels            = "models.list"      // ModelsQuery → []Model
+	MethodReceipt           = "receipt.get"      // ReceiptRef → Receipt
+	MethodPreviewOpen       = "preview.open"     // PreviewRequest → PreviewSnapshot
+	MethodPreviewState      = "preview.state"    // {} → PreviewSnapshot
+	MethodAutomationHistory = "automation.history"
+	MethodAutomationList    = "automation.list"   // {} → AutomationList
+	MethodAutomationUpsert  = "automation.upsert" // Automation → Automation
+	MethodAutomationDelete  = "automation.delete" // AutomationID → {}
+	MethodAutomationRun     = "automation.run"    // AutomationID → Automation
+	MethodHooksList         = "hooks.list"        // HooksQuery → HooksList
+	MethodHooksSave         = "hooks.save"        // HooksSave → HooksList
+	MethodHooksTrust        = "hooks.trust"       // HookTrust → HooksList
+	MethodPluginList        = "plugin.list"       // HooksQuery → PluginList
+	MethodPluginInstall     = "plugin.install"    // PluginInstall → PluginList
+	MethodPluginToggle      = "plugin.toggle"     // PluginToggle → PluginList
+	MethodPluginRemove      = "plugin.remove"     // PluginRemove → PluginList
 )
 
 // Hello answers initialize.

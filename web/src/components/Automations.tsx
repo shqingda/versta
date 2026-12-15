@@ -1,6 +1,7 @@
 import { useControl } from "../hooks";
-import { Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
-import { useEffect, useState } from "react";
+import { EffortSlider } from "./EffortSlider";
+import { Segmented, Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { useEffect, useRef, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
@@ -17,10 +18,14 @@ export function Automations() {
   const rows = useView((s) => s.automations);
   const [form, setForm] = useState<AutomationForm | null>(null);
   const [deleting, setDeleting] = useState<AutomationRow | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [detail, setDetail] = useState("");
   const edit = async (id: string) => setForm(await Versta.automationForm(id));
   useControl("schedule", () => { void edit(""); });
   if (!page) return null;
   const list = rows ? rows.order.map((id) => rows.byId[id]!).filter(Boolean) : [];
+  const selected = list.find(r => r.id === detail);
+  const visible = list.filter(r => filter === "all" || (filter === "paused" ? !r.enabled : r.bad));
   return (
     <>
       <div className="page">
@@ -35,11 +40,20 @@ export function Automations() {
               </Button>
             </div>
           ) : (
+            <>
+            <div className="task-filters">
+              <Segmented value={filter} options={[
+                { id: "all", name: t.taskAll() }, { id: "attention", name: t.taskAttention() },
+                { id: "paused", name: t.taskPausedFilter() },
+              ]} onChange={setFilter} />
+            </div>
+            {!visible.length && <div className="task-filters">{t.taskEmpty()}</div>}
             <div className="form">
-              {list.map((r) => (
-                <Alarm key={r.id} row={r} onEdit={() => edit(r.id)} onDelete={() => setDeleting(r)} />
+              {visible.map((r) => (
+                <Alarm key={r.id} row={r} onDetail={() => setDetail(r.id)} onEdit={() => edit(r.id)} onDelete={() => setDeleting(r)} />
               ))}
             </div>
+            </>
           )}
         </div>
       </div>
@@ -57,13 +71,15 @@ export function Automations() {
           </ToolGroup>
         </div>
       </div>
+      {selected && <TaskDetail key={selected.id} row={selected} close={() => setDetail("")}
+        edit={() => { setDetail(""); void edit(selected.id); }} />}
       <TaskSheet form={form} onClose={() => setForm(null)} />
       <DeleteSheet row={deleting} onClose={() => setDeleting(null)} />
     </>
   );
 }
 
-function Alarm({ row, onEdit, onDelete }: { row: AutomationRow; onEdit: () => void; onDelete: () => void }) {
+function Alarm({ row, onDetail, onEdit, onDelete }: { row: AutomationRow; onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
   const [menu, setMenu] = useState(false);
   const pop = usePresence(menu ? true : null);
   useDismiss(menu, () => setMenu(false));
@@ -75,9 +91,10 @@ function Alarm({ row, onEdit, onDelete }: { row: AutomationRow; onEdit: () => vo
     <div className={`alarm ${row.enabled ? "" : "off"}`}>
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="tm">{row.time}</div>
-        <div className="nm ell">{row.name}</div>
+        <button className="nm ell" onClick={onDetail}>{row.name} ›</button>
         <div className="s ell">{row.meta}</div>
-        <div className="s ell">
+        <div className="s alarm-last">
+          <span className="ell">
           {row.bad ? (
             <span className="bad">
               <CircleAlert />
@@ -90,9 +107,10 @@ function Alarm({ row, onEdit, onDelete }: { row: AutomationRow; onEdit: () => vo
           ) : (
             row.last
           )}
+          </span>
           {row.session && (
             <>
-              {" · "}
+              <span aria-hidden>·</span>
               <button onClick={() => act(Versta.openSession(row.session!))}>{t.openSessionLink()} ›</button>
             </>
           )}
@@ -138,17 +156,18 @@ const weekdays = () =>
 const modes = () => [
   { id: "ask", name: t.modeAsk() },
   { id: "auto", name: t.modeAuto() },
-  { id: "full", name: t.modeFull() },
+  { id: "full", name: t.taskFull() },
 ];
 const intervals = ["15m", "30m", "1h", "2h", "6h", "12h"];
 
 /** TaskSheet writes a scheduled task: name, instructions, trigger, project, permissions. */
 function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: () => void }) {
   const sheet = usePresence(form);
+  const [confirm, setConfirm] = useState(false);
   const [f, setF] = useState<AutomationForm | null>(form);
   const [hint, setHint] = useState({ text: "", bad: false });
   useEffect(() => {
-    if (form) setF(form);
+    if (form) { setF(form); setConfirm(false); }
   }, [form]);
   const trig = f?.trigger;
   useEffect(() => {
@@ -166,25 +185,30 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
   const set = (p: Partial<AutomationForm>) => setF({ ...f, ...p });
   const setT = (p: Partial<Trigger>) => setF({ ...f, trigger: { ...f.trigger, ...p } });
   const tr = f.trigger;
-  const save = () => act(Versta.saveAutomation(f).then(onClose));
-  const ready = f.name.trim() !== "" && f.prompt.trim() !== "" && !hint.bad;
+  const agent = f.agents.find(a => a.id === f.engine);
+  const commit = () => act(Versta.saveAutomation({ ...f, agents: [], confirmFull: f.mode === "full" }).then(onClose));
+  const save = () => f.mode === "full" ? setConfirm(true) : commit();
+  const ready = f.name.trim() !== "" && f.prompt.trim() !== "" && !hint.bad && !!agent;
   return (
+    <>
     <Sheet
+      className="task-sheet"
       wide
       ref={sheet.ref}
       hidden={sheet.hidden}
       onDismiss={onClose}
       aria-label={f.id ? t.editAutomation() : t.newAutomation()}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.metaKey && ready) save();
+        if (e.key === "Enter" && e.metaKey && !e.nativeEvent.isComposing && ready && !confirm) { e.preventDefault(); save(); }
       }}
     >
       <h4>{f.id ? t.editAutomation() : t.newAutomation()}</h4>
+      <div className="task-scroll">
       <div className="lbl">{t.automationName()}</div>
-      <Field className="name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
+      <Field aria-label={t.automationName()} className="name" autoFocus value={f.name} onChange={(e) => set({ name: e.target.value })} />
       <div className="lbl">{t.automationPrompt()}</div>
       <div className="prompt">
-        <textarea value={f.prompt} onChange={(e) => set({ prompt: e.target.value })} />
+        <textarea aria-label={t.automationPrompt()} value={f.prompt} onChange={(e) => set({ prompt: e.target.value })} />
       </div>
       <div className="form">
         <div className="fr">
@@ -198,6 +222,11 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
           </span>
         </div>
         <div className="fr">
+          <div className={hint.bad ? "bad" : "s"} aria-live="polite">
+            {!hint.bad && <b>{t.taskUpcoming()} · </b>}{hint.text}<br />{t.taskMissed()}
+          </div>
+        </div>
+        <div className="fr">
           <div className="t grow">{t.project()}</div>
           <button className="popup box" title={f.cwd} onClick={async () => {
             const dir = await Versta.pickFolder();
@@ -208,15 +237,34 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
           </button>
         </div>
         <div className="fr">
+          <div className="t grow">Agent</div>
+          <Select label="Agent" value={f.engine} options={agent ? f.agents : [{id: f.engine, name: t.taskUnavailable()}, ...f.agents]}
+            onChange={engine => set({engine, model: "", effort: ""})} />
+        </div>
+        {agent && !agent.id.startsWith("acp:") && <div className="fr">
+          <div className="t grow">{t.taskModel()}</div>
+          <Field small list="task-models" aria-label={t.taskModel()} placeholder={t.taskModelID()}
+            style={{width:"min(290px, 75%)"}} value={f.model} onChange={e => set({model: e.target.value})} />
+          <datalist id="task-models">{agent.models.filter(m => m.id).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</datalist>
+        </div>}
+        {!!agent?.efforts.length && <div className="fr">
+          <div className="t grow">{t.reasoningEffort()}</div>
+          <EffortSlider key={agent.id} options={agent.efforts} value={f.effort} onChange={effort => set({effort})} />
+        </div>}
+        <div className="fr">
+          <div className="t grow">{t.taskNotify()}</div>
+          <Select label={t.taskNotify()} options={notifications()} value={f.notify} onChange={notify => set({notify})} />
+        </div>
+        <div className="fr">
           <div className="grow">
             <div className="t">{t.permissionsLabel()}</div>
             <div className="s">{t.unattendedNote()}</div>
           </div>
-          <Select value={f.mode} options={modes()} onChange={(mode) => set({ mode })} />
+          <Select label={t.permissionsLabel()} value={f.mode} options={modes()} onChange={(mode) => set({ mode })} />
         </div>
       </div>
+      </div>
       <div className="sbtns">
-        <span className={`hint ${hint.bad ? "bad" : ""}`}>{hint.text}</span>
         <Button onClick={onClose}>
           {t.cancel()}
         </Button>
@@ -225,6 +273,15 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
         </Button>
       </div>
     </Sheet>
+    {confirm && <Sheet className="stacked" role="alertdialog" onDismiss={() => setConfirm(false)} aria-label={t.taskConfirm()}>
+      <h3>{t.taskConfirm()}</h3>
+      <p>{f.name} · {f.cwd}</p><p>{t.modeFullWarn()}</p>
+      <div className="sbtns">
+        <Button autoFocus onClick={() => setConfirm(false)}>{t.cancel()}</Button>
+        <Button danger onClick={() => { setConfirm(false); commit(); }}>{t.taskAllow()}</Button>
+      </div>
+    </Sheet>}
+    </>
   );
 }
 
@@ -248,6 +305,57 @@ function DeleteSheet({ row, onClose }: { row: AutomationRow | null; onClose: () 
         >
           {t.delete()}
         </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+const notifications = () => [
+  { id: "all", name: t.taskNotifyAll() },
+  { id: "attention", name: t.taskNotifyAttention() },
+  { id: "off", name: t.taskSilent() },
+];
+
+function TaskDetail({ row, close, edit }: { row: AutomationRow; close: () => void; edit: () => void }) {
+  const page = useView(s => s.autoPage);
+  const [pages, setPages] = useState([0]);
+  const before = pages.at(-1)!;
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    act(Versta.automationHistory(row.id, before));
+    scroll.current?.scrollTo({ top: 0 });
+  }, [row.id, before]);
+  useEffect(() => () => act(Versta.automationHistory("", 0)), []);
+  const status: Record<string, string> = {
+    ok: t.succeeded(), waiting: t.notifyWait(), error: t.failed(), running: t.runningNow(),
+  };
+  return (
+    <Sheet wide className="task-sheet" onDismiss={close} aria-label={row.name}>
+      <h4>{row.name}</h4>
+      <div className="task-scroll" ref={scroll}>
+        <p>{row.time} · {row.meta}</p>
+        <p>{row.next || t.taskPausedFilter()} · {notifications().find(n => n.id === (row.notify || "all"))?.name}</p>
+        <p className="sel">{row.cwd}</p>
+        <p className="sel">{row.prompt}</p>
+        <h3 style={{marginTop: 18}}>{t.taskHistory()}</h3>
+        {page?.historyId !== row.id ? <p>{t.loading()}</p> : <>
+          {!page.runs?.length && <p>{t.neverRun()}</p>}
+          {page.runs?.map(run => (
+            <div className="task-run" key={run.id}>
+              {run.started} · {status[run.status] ?? run.status}
+              {run.session && <> · <button onClick={() => act(Versta.openSession(run.session))}>{t.openSessionLink()} ›</button></>}
+              {run.error && <p className="sel bad">{run.error}</p>}
+            </div>
+          ))}
+          {(pages.length > 1 || !!page.before) && <div className="task-pages">
+            {pages.length > 1 && <Button small onClick={() => setPages(pages.slice(0,-1))}>{t.taskNewer()}</Button>}
+            {!!page.before && <Button small onClick={() => setPages([...pages, page.before!])}>{t.taskOlder()}</Button>}
+          </div>}
+        </>}
+      </div>
+      <div className="sbtns">
+        <Button onClick={edit}>{t.edit()}</Button>
+        <Button primary onClick={close}>{t.close()}</Button>
       </div>
     </Sheet>
   );

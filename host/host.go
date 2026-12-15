@@ -32,10 +32,11 @@ type Host struct {
 	// Running tells whether a session has a turn under way.
 	Running func(sessionID string) bool
 
-	subMu sync.Mutex
-	subs  map[int]func(proto.Event)
-	nextS int
-	wg    sync.WaitGroup // the automations' scheduler
+	taskSessions sync.Map // session ID → running automation
+	subMu        sync.Mutex
+	subs         map[int]func(proto.Event)
+	nextS        int
+	wg           sync.WaitGroup // the automations' scheduler
 }
 
 // Session reads a session, or says there is none.

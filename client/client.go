@@ -135,6 +135,10 @@ type Client struct {
 
 	Automations      *proto.AutomationList
 	AutomationAlerts []proto.Automation
+	HistoryQuery     proto.AutomationQuery
+	TaskHistory      *proto.AutomationHistory
+	historyRev       uint64
+	TaskSessions     map[string]bool
 	// Hits are the messages matching HitsFor, nil before an answer.
 	Hits      []proto.SearchHit
 	HitsFor   string

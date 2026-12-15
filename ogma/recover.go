@@ -25,7 +25,7 @@ func (s *Server) endInterruptedTurns(ctx context.Context) error {
 				return fmt.Errorf("session %s: %w", id, err)
 			}
 		}
-		return nil
+		return s.host.RecoverAutomations(ctx)
 	})
 }
 

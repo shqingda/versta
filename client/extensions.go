@@ -156,3 +156,25 @@ func (c *Client) RemovePlugin(name string) ([]proto.Command, error) {
 		return nil
 	})}, nil
 }
+
+// ReadAutomationHistory keeps only the open page. A late reply cannot
+// replace the history of a different task or a newer run.
+func (c *Client) ReadAutomationHistory(q proto.AutomationQuery) ([]proto.Command, error) {
+	c.historyRev++
+	rev := c.historyRev
+	c.HistoryQuery = q
+	c.TaskHistory = nil
+	if q.ID == "" {
+		return nil, nil
+	}
+	if c.Phase != Ready {
+		return nil, ErrNotReady
+	}
+	return []proto.Command{c.read(proto.MethodAutomationHistory, q, func(r json.RawMessage) []proto.Command {
+		var page proto.AutomationHistory
+		if rev == c.historyRev && json.Unmarshal(r, &page) == nil {
+			c.TaskHistory = &page
+		}
+		return nil
+	})}, nil
+}

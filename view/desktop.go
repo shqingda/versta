@@ -65,6 +65,12 @@ func (s *Store) watch() {
 		}
 		was, known := s.desk.marks[x.ID]
 		s.desk.marks[x.ID] = st
+		if c.TaskSessions[x.ID] {
+			if st != "run" && st != "wait" && was != "" {
+				delete(c.TaskSessions, x.ID)
+			}
+			continue
+		}
 		if first || !known || active || st == was || set.NotifyWhen == "never" {
 			continue
 		}
@@ -78,13 +84,27 @@ func (s *Store) watch() {
 		}
 	}
 	for _, it := range c.AutomationAlerts {
-		if set.NotifyWhen == "never" {
+		if set.NotifyWhen == "never" || active || it.Notify == "off" {
 			continue
 		}
-		body := locales.AutomationDone()
-		if it.LastStatus == "error" && !quiet("fail") {
+		var body string
+		switch it.LastStatus {
+		case "waiting":
+			if quiet("wait") {
+				continue
+			}
+			body = locales.NotifyWait()
+		case "error":
+			if quiet("fail") {
+				continue
+			}
 			body = locales.AutomationFailed(it.LastError)
-		} else if quiet("done") {
+		case "ok":
+			if quiet("done") || it.Notify == "attention" {
+				continue
+			}
+			body = locales.AutomationDone()
+		default:
 			continue
 		}
 		d.Notify("auto:"+it.ID, it.Name, body)

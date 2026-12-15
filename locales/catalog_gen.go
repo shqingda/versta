@@ -358,6 +358,294 @@ func (msgs Messages) EngineAdd() string {
 	return Catalog.Format(msgs.locale, "engineAdd", nil)
 }
 
+// TaskAll says "全部"
+// in the language the app shows.
+func TaskAll() string {
+	return i18n.Say(func(l string) string { return In(l).TaskAll() })
+}
+
+// TaskAll says "全部"
+// in the language of msgs.
+func (msgs Messages) TaskAll() string {
+	return Catalog.Format(msgs.locale, "taskAll", nil)
+}
+
+// TaskAttention says "需处理"
+// in the language the app shows.
+func TaskAttention() string {
+	return i18n.Say(func(l string) string { return In(l).TaskAttention() })
+}
+
+// TaskAttention says "需处理"
+// in the language of msgs.
+func (msgs Messages) TaskAttention() string {
+	return Catalog.Format(msgs.locale, "taskAttention", nil)
+}
+
+// TaskPausedFilter says "已暂停"
+// in the language the app shows.
+func TaskPausedFilter() string {
+	return i18n.Say(func(l string) string { return In(l).TaskPausedFilter() })
+}
+
+// TaskPausedFilter says "已暂停"
+// in the language of msgs.
+func (msgs Messages) TaskPausedFilter() string {
+	return Catalog.Format(msgs.locale, "taskPausedFilter", nil)
+}
+
+// TaskEmpty says "这个分类下没有任务"
+// in the language the app shows.
+func TaskEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).TaskEmpty() })
+}
+
+// TaskEmpty says "这个分类下没有任务"
+// in the language of msgs.
+func (msgs Messages) TaskEmpty() string {
+	return Catalog.Format(msgs.locale, "taskEmpty", nil)
+}
+
+// TaskHistory says "运行历史"
+// in the language the app shows.
+func TaskHistory() string {
+	return i18n.Say(func(l string) string { return In(l).TaskHistory() })
+}
+
+// TaskHistory says "运行历史"
+// in the language of msgs.
+func (msgs Messages) TaskHistory() string {
+	return Catalog.Format(msgs.locale, "taskHistory", nil)
+}
+
+// TaskOlder says "更早记录"
+// in the language the app shows.
+func TaskOlder() string {
+	return i18n.Say(func(l string) string { return In(l).TaskOlder() })
+}
+
+// TaskOlder says "更早记录"
+// in the language of msgs.
+func (msgs Messages) TaskOlder() string {
+	return Catalog.Format(msgs.locale, "taskOlder", nil)
+}
+
+// TaskNewer says "较新记录"
+// in the language the app shows.
+func TaskNewer() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNewer() })
+}
+
+// TaskNewer says "较新记录"
+// in the language of msgs.
+func (msgs Messages) TaskNewer() string {
+	return Catalog.Format(msgs.locale, "taskNewer", nil)
+}
+
+// TaskNotify says "通知方式"
+// in the language the app shows.
+func TaskNotify() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNotify() })
+}
+
+// TaskNotify says "通知方式"
+// in the language of msgs.
+func (msgs Messages) TaskNotify() string {
+	return Catalog.Format(msgs.locale, "taskNotify", nil)
+}
+
+// TaskNotifyAll says "每次运行"
+// in the language the app shows.
+func TaskNotifyAll() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNotifyAll() })
+}
+
+// TaskNotifyAll says "每次运行"
+// in the language of msgs.
+func (msgs Messages) TaskNotifyAll() string {
+	return Catalog.Format(msgs.locale, "taskNotifyAll", nil)
+}
+
+// TaskNotifyAttention says "仅需处理时"
+// in the language the app shows.
+func TaskNotifyAttention() string {
+	return i18n.Say(func(l string) string { return In(l).TaskNotifyAttention() })
+}
+
+// TaskNotifyAttention says "仅需处理时"
+// in the language of msgs.
+func (msgs Messages) TaskNotifyAttention() string {
+	return Catalog.Format(msgs.locale, "taskNotifyAttention", nil)
+}
+
+// TaskSilent says "静默"
+// in the language the app shows.
+func TaskSilent() string {
+	return i18n.Say(func(l string) string { return In(l).TaskSilent() })
+}
+
+// TaskSilent says "静默"
+// in the language of msgs.
+func (msgs Messages) TaskSilent() string {
+	return Catalog.Format(msgs.locale, "taskSilent", nil)
+}
+
+// TaskUpcoming says "接下来 3 次"
+// in the language the app shows.
+func TaskUpcoming() string {
+	return i18n.Say(func(l string) string { return In(l).TaskUpcoming() })
+}
+
+// TaskUpcoming says "接下来 3 次"
+// in the language of msgs.
+func (msgs Messages) TaskUpcoming() string {
+	return Catalog.Format(msgs.locale, "taskUpcoming", nil)
+}
+
+// TaskMissed says "错过多次时只补跑最近一次。"
+// in the language the app shows.
+func TaskMissed() string {
+	return i18n.Say(func(l string) string { return In(l).TaskMissed() })
+}
+
+// TaskMissed says "错过多次时只补跑最近一次。"
+// in the language of msgs.
+func (msgs Messages) TaskMissed() string {
+	return Catalog.Format(msgs.locale, "taskMissed", nil)
+}
+
+// TaskFull says "不询问（完全访问）"
+// in the language the app shows.
+func TaskFull() string {
+	return i18n.Say(func(l string) string { return In(l).TaskFull() })
+}
+
+// TaskFull says "不询问（完全访问）"
+// in the language of msgs.
+func (msgs Messages) TaskFull() string {
+	return Catalog.Format(msgs.locale, "taskFull", nil)
+}
+
+// TaskConfirm says "允许此任务无需询问即可执行？"
+// in the language the app shows.
+func TaskConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).TaskConfirm() })
+}
+
+// TaskConfirm says "允许此任务无需询问即可执行？"
+// in the language of msgs.
+func (msgs Messages) TaskConfirm() string {
+	return Catalog.Format(msgs.locale, "taskConfirm", nil)
+}
+
+// TaskAllow says "允许并保存"
+// in the language the app shows.
+func TaskAllow() string {
+	return i18n.Say(func(l string) string { return In(l).TaskAllow() })
+}
+
+// TaskAllow says "允许并保存"
+// in the language of msgs.
+func (msgs Messages) TaskAllow() string {
+	return Catalog.Format(msgs.locale, "taskAllow", nil)
+}
+
+// TaskUnavailable says "该 Agent 未启用，请重新选择。"
+// in the language the app shows.
+func TaskUnavailable() string {
+	return i18n.Say(func(l string) string { return In(l).TaskUnavailable() })
+}
+
+// TaskUnavailable says "该 Agent 未启用，请重新选择。"
+// in the language of msgs.
+func (msgs Messages) TaskUnavailable() string {
+	return Catalog.Format(msgs.locale, "taskUnavailable", nil)
+}
+
+// TaskModel says "模型"
+// in the language the app shows.
+func TaskModel() string {
+	return i18n.Say(func(l string) string { return In(l).TaskModel() })
+}
+
+// TaskModel says "模型"
+// in the language of msgs.
+func (msgs Messages) TaskModel() string {
+	return Catalog.Format(msgs.locale, "taskModel", nil)
+}
+
+// TaskModelID says "模型 ID，留空使用默认值"
+// in the language the app shows.
+func TaskModelID() string {
+	return i18n.Say(func(l string) string { return In(l).TaskModelID() })
+}
+
+// TaskModelID says "模型 ID，留空使用默认值"
+// in the language of msgs.
+func (msgs Messages) TaskModelID() string {
+	return Catalog.Format(msgs.locale, "taskModelID", nil)
+}
+
+// RegistryLoad says "加载在线目录"
+// in the language the app shows.
+func RegistryLoad() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryLoad() })
+}
+
+// RegistryLoad says "加载在线目录"
+// in the language of msgs.
+func (msgs Messages) RegistryLoad() string {
+	return Catalog.Format(msgs.locale, "registryLoad", nil)
+}
+
+// RegistryNote says "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。"
+// in the language the app shows.
+func RegistryNote() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryNote() })
+}
+
+// RegistryNote says "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。"
+// in the language of msgs.
+func (msgs Messages) RegistryNote() string {
+	return Catalog.Format(msgs.locale, "registryNote", nil)
+}
+
+// RegistrySource says "查看仓库"
+// in the language the app shows.
+func RegistrySource() string {
+	return i18n.Say(func(l string) string { return In(l).RegistrySource() })
+}
+
+// RegistrySource says "查看仓库"
+// in the language of msgs.
+func (msgs Messages) RegistrySource() string {
+	return Catalog.Format(msgs.locale, "registrySource", nil)
+}
+
+// RegistryEmpty says "没有匹配的 Agent"
+// in the language the app shows.
+func RegistryEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryEmpty() })
+}
+
+// RegistryEmpty says "没有匹配的 Agent"
+// in the language of msgs.
+func (msgs Messages) RegistryEmpty() string {
+	return Catalog.Format(msgs.locale, "registryEmpty", nil)
+}
+
+// RegistryOffline says "离线演示无法加载在线目录。"
+// in the language the app shows.
+func RegistryOffline() string {
+	return i18n.Say(func(l string) string { return In(l).RegistryOffline() })
+}
+
+// RegistryOffline says "离线演示无法加载在线目录。"
+// in the language of msgs.
+func (msgs Messages) RegistryOffline() string {
+	return Catalog.Format(msgs.locale, "registryOffline", nil)
+}
+
 // EngineRegistry says "浏览 ACP 目录"
 // in the language the app shows.
 func EngineRegistry() string {

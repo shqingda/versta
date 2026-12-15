@@ -121,6 +121,12 @@ func TestOgmaStage4AccountsModelsShellCommitAutomation(t *testing.T) {
 		return h.countEvents(ran.LastSessionID, proto.EventTurnEnd) >= 1
 	})
 
+	waitUntil(t, 5*time.Second, "automation history committed", func() bool {
+		var history proto.AutomationHistory
+		h.call(proto.MethodAutomationHistory, proto.AutomationQuery{ID: auto.ID}, &history)
+		return len(history.Items) == 1 && history.Items[0].Session == ran.LastSessionID && history.Items[0].Status == "ok"
+	})
+
 	// 6. Host extension queries (hooks.list, plugin.list, mcp.list)
 	var hooks proto.HooksList
 	h.call(proto.MethodHooksList, proto.HooksQuery{Cwd: work}, &hooks)

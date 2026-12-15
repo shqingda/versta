@@ -34,6 +34,8 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.BackupFile) (any, error) { return h.restore(ctx, p) })
 	case proto.MethodSettings:
 		return h.Settings(ctx)
+	case proto.MethodAutomationHistory:
+		return Run(cmd, func(q proto.AutomationQuery) (any, error) { return h.Store.AutomationHistory(ctx, q) })
 	case proto.MethodAutomationList:
 		return h.ListAutomations(ctx)
 	case proto.MethodPreviewState:

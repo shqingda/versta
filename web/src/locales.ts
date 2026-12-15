@@ -112,6 +112,102 @@ export interface Messages {
    */
   engineAdd(): string;
   /**
+   * `全部`
+   */
+  taskAll(): string;
+  /**
+   * `需处理`
+   */
+  taskAttention(): string;
+  /**
+   * `已暂停`
+   */
+  taskPausedFilter(): string;
+  /**
+   * `这个分类下没有任务`
+   */
+  taskEmpty(): string;
+  /**
+   * `运行历史`
+   */
+  taskHistory(): string;
+  /**
+   * `更早记录`
+   */
+  taskOlder(): string;
+  /**
+   * `较新记录`
+   */
+  taskNewer(): string;
+  /**
+   * `通知方式`
+   */
+  taskNotify(): string;
+  /**
+   * `每次运行`
+   */
+  taskNotifyAll(): string;
+  /**
+   * `仅需处理时`
+   */
+  taskNotifyAttention(): string;
+  /**
+   * `静默`
+   */
+  taskSilent(): string;
+  /**
+   * `接下来 3 次`
+   */
+  taskUpcoming(): string;
+  /**
+   * `错过多次时只补跑最近一次。`
+   */
+  taskMissed(): string;
+  /**
+   * `不询问（完全访问）`
+   */
+  taskFull(): string;
+  /**
+   * `允许此任务无需询问即可执行？`
+   */
+  taskConfirm(): string;
+  /**
+   * `允许并保存`
+   */
+  taskAllow(): string;
+  /**
+   * `该 Agent 未启用，请重新选择。`
+   */
+  taskUnavailable(): string;
+  /**
+   * `模型`
+   */
+  taskModel(): string;
+  /**
+   * `模型 ID，留空使用默认值`
+   */
+  taskModelID(): string;
+  /**
+   * `加载在线目录`
+   */
+  registryLoad(): string;
+  /**
+   * `仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。`
+   */
+  registryNote(): string;
+  /**
+   * `查看仓库`
+   */
+  registrySource(): string;
+  /**
+   * `没有匹配的 Agent`
+   */
+  registryEmpty(): string;
+  /**
+   * `离线演示无法加载在线目录。`
+   */
+  registryOffline(): string;
+  /**
    * `浏览 ACP 目录`
    */
   engineRegistry(): string;
@@ -4440,6 +4536,30 @@ const catalog = createCatalog<Messages>({
     "engineMissing": [],
     "engineChoose": [],
     "engineAdd": [],
+    "taskAll": [],
+    "taskAttention": [],
+    "taskPausedFilter": [],
+    "taskEmpty": [],
+    "taskHistory": [],
+    "taskOlder": [],
+    "taskNewer": [],
+    "taskNotify": [],
+    "taskNotifyAll": [],
+    "taskNotifyAttention": [],
+    "taskSilent": [],
+    "taskUpcoming": [],
+    "taskMissed": [],
+    "taskFull": [],
+    "taskConfirm": [],
+    "taskAllow": [],
+    "taskUnavailable": [],
+    "taskModel": [],
+    "taskModelID": [],
+    "registryLoad": [],
+    "registryNote": [],
+    "registrySource": [],
+    "registryEmpty": [],
+    "registryOffline": [],
     "engineRegistry": [],
     "engineNote": [],
     "engineHint": [],
@@ -5543,6 +5663,30 @@ const catalog = createCatalog<Messages>({
       "engineMissing": "未找到可执行文件",
       "engineChoose": "选择文件…",
       "engineAdd": "添加 ACP v2 Agent…",
+      "taskAll": "全部",
+      "taskAttention": "需处理",
+      "taskPausedFilter": "已暂停",
+      "taskEmpty": "这个分类下没有任务",
+      "taskHistory": "运行历史",
+      "taskOlder": "更早记录",
+      "taskNewer": "较新记录",
+      "taskNotify": "通知方式",
+      "taskNotifyAll": "每次运行",
+      "taskNotifyAttention": "仅需处理时",
+      "taskSilent": "静默",
+      "taskUpcoming": "接下来 3 次",
+      "taskMissed": "错过多次时只补跑最近一次。",
+      "taskFull": "不询问（完全访问）",
+      "taskConfirm": "允许此任务无需询问即可执行？",
+      "taskAllow": "允许并保存",
+      "taskUnavailable": "该 Agent 未启用，请重新选择。",
+      "taskModel": "模型",
+      "taskModelID": "模型 ID，留空使用默认值",
+      "registryLoad": "加载在线目录",
+      "registryNote": "仅浏览官方目录。请自行核实 ACP v2 兼容性，再添加本地程序。",
+      "registrySource": "查看仓库",
+      "registryEmpty": "没有匹配的 Agent",
+      "registryOffline": "离线演示无法加载在线目录。",
       "engineRegistry": "浏览 ACP 目录",
       "engineNote": "仅影响新会话。外部 Agent 使用自己的登录和权限。",
       "engineHint": "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。",
@@ -6645,6 +6789,30 @@ const catalog = createCatalog<Messages>({
       "engineMissing": "Executable not found",
       "engineChoose": "Choose file…",
       "engineAdd": "Add ACP v2 agent…",
+      "taskAll": "All",
+      "taskAttention": "Needs attention",
+      "taskPausedFilter": "Paused",
+      "taskEmpty": "No tasks in this category",
+      "taskHistory": "Run history",
+      "taskOlder": "Older runs",
+      "taskNewer": "Newer runs",
+      "taskNotify": "Notifications",
+      "taskNotifyAll": "Every run",
+      "taskNotifyAttention": "Only when attention is needed",
+      "taskSilent": "Silent",
+      "taskUpcoming": "Next three runs",
+      "taskMissed": "Only the most recent missed run will be made up.",
+      "taskFull": "Never ask (full access)",
+      "taskConfirm": "Allow this task to run without asking?",
+      "taskAllow": "Allow and save",
+      "taskUnavailable": "This agent is disabled. Choose another agent.",
+      "taskModel": "Model",
+      "taskModelID": "Model ID, blank for default",
+      "registryLoad": "Load online registry",
+      "registryNote": "Browse the official registry. Verify ACP v2 compatibility before adding a local executable.",
+      "registrySource": "Repository",
+      "registryEmpty": "No matching agents",
+      "registryOffline": "The online registry is unavailable in the offline demo.",
       "engineRegistry": "Browse ACP registry",
       "engineNote": "Applies to new sessions. External agents use their own login and permissions.",
       "engineHint": "Select a local executable that supports ACP v2 over stdio.",

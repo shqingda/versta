@@ -95,3 +95,36 @@
 .work-review h3:not(:first-child) { margin-top: 18px; }
 .work-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .work-row span { flex: 1; overflow-wrap: anywhere; }
+
+.effort-slider { min-width: 0; padding: 6px; font-size: 13px; }
+.effort-slider > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.effort-slider button { color: var(--label2); min-width: 0; }
+.effort-slider button svg { width: 12px; height: 12px; vertical-align: -1px; margin-left: 2px; }
+/* Each label sits in an equal column; the track runs from the first
+   column's centre to the last one's, so every stop lines up with its label.
+   The 8px is about half a thumb, whose centre never reaches the track's ends. */
+.effort-slider input { width: calc(100% - 100% / var(--stops, 2) + 16px); display: block; margin: 10px 0 2px calc(50% / var(--stops, 2) - 8px); accent-color: var(--tint); cursor: pointer; }
+.effort-slider > .effort-stops { display: grid; grid-template-columns: repeat(var(--stops, 2), minmax(0, 1fr)); gap: 0; }
+.effort-stops button { font-size: 11px; min-height: 22px; padding: 0; white-space: nowrap; justify-content: center; text-align: center; overflow: visible; }
+.effort-stops button[aria-pressed=true], .effort-slider button:hover { color: var(--tint); }
+.sheet.wide.task-sheet { top: min(4vh, 40px); width: min(560px, 94vw); margin-left: max(-280px, -47vw); max-height: 92vh; display: flex; flex-direction: column; }
+.task-scroll { overflow: auto; min-height: 0; padding: 2px 4px; overscroll-behavior: contain; }
+.task-scroll .fr { flex-wrap: wrap; min-height: 40px; padding-block: 6px; }
+.task-scroll .effort-slider { width: min(320px, 100%); }
+.task-scroll .prompt textarea { min-height: 68px; }
+.task-sheet h4 { overflow-wrap: anywhere; }
+.task-scroll button.box { max-width: 70%; overflow: hidden; }
+.task-scroll .bad { color: var(--red); }
+.task-scroll .sel { white-space: pre-wrap; }
+.task-scroll .task-run { border-top: .5px solid var(--sep); padding: 10px 0; font-size: 13px; overflow-wrap: anywhere; }
+.task-run button, .alarm button.nm:hover { color: var(--tint); }
+.alarm button.nm { display: block; max-width: 100%; text-align: left; }
+.task-filters { display: flex; justify-content: center; margin-bottom: 16px; }
+.trig input[type=time] { width: 92px; }
+.task-pages { display: flex; gap: 8px; margin-top: 10px; }
+.alarm-last { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.alarm-last > .ell { min-width: 0; }
+.alarm-last > button { flex: none; }
+/* A sheet opened over another sheet: its scrim must cover the one below. */
+.scrim:has(+ .sheet.stacked) { z-index: 26; }
+.sheet.stacked { z-index: 27; }

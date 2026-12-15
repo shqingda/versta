@@ -18,6 +18,9 @@ import (
 // Session continuity uses `--session <sessionFile>` persisted in RemoteID.
 func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image) error {
 	args := []string{"--mode", "rpc"}
+	if t.x.Effort != "" {
+		args = append(args, "--thinking", t.x.Effort)
+	}
 	if t.x.RemoteID != "" {
 		args = append(args, "--session", t.x.RemoteID)
 	}

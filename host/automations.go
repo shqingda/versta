@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -44,21 +46,13 @@ func (h *Host) WaitAutomations() { h.wg.Wait() }
 func (h *Host) loadAutomations(ctx context.Context) ([]proto.Automation, error) {
 	b, err := h.Store.Setting(ctx, automationsKey)
 	if err != nil || len(b) == 0 {
-		return nil, nil
+		return nil, err
 	}
 	var items []proto.Automation
 	if err := json.Unmarshal(b, &items); err != nil {
 		return nil, err
 	}
 	return items, nil
-}
-
-func (h *Host) saveAutomations(ctx context.Context, items []proto.Automation) error {
-	b, err := json.Marshal(items)
-	if err != nil {
-		return err
-	}
-	return h.Store.SetSetting(ctx, automationsKey, b)
 }
 
 // ListAutomations returns all configured background/scheduled automations.
@@ -70,152 +64,241 @@ func (h *Host) ListAutomations(ctx context.Context) (proto.AutomationList, error
 	return proto.AutomationList{Items: items}, nil
 }
 
-// UpsertAutomation creates or updates an automation and computes its next run time.
+func (h *Host) updateTask(ctx context.Context, id string, fn func(*proto.Automation) error) (out proto.Automation, err error) {
+	err = h.Store.UpdateAutomations(ctx, automationsKey, func(items *[]proto.Automation) error {
+		for i := range *items {
+			a := &(*items)[i]
+			if a.ID != id {
+				continue
+			}
+			if err := fn(a); err != nil {
+				return err
+			}
+			out = *a
+			return nil
+		}
+		return proto.Errorf("not_found", "automation %q not found", id)
+	})
+	return
+}
+
+// UpsertAutomation never accepts run state from a client.
 func (h *Host) UpsertAutomation(ctx context.Context, a proto.Automation) (proto.Automation, error) {
 	a.Name = strings.TrimSpace(a.Name)
 	a.Prompt = strings.TrimSpace(a.Prompt)
 	a.Schedule = strings.TrimSpace(a.Schedule)
-	if a.Name == "" {
-		return proto.Automation{}, proto.Errorf("bad_request", "automation name is required")
-	}
-	if a.Prompt == "" {
-		return proto.Automation{}, proto.Errorf("bad_request", "automation prompt is required")
+	a.Model = strings.TrimSpace(a.Model)
+	if a.Name == "" || a.Prompt == "" {
+		return proto.Automation{}, proto.Errorf("bad_request", "name and prompt required")
 	}
 	if a.Schedule == "" {
 		a.Schedule = "@daily"
 	}
-	next, err := NextCronRun(a.Schedule, time.Now())
-	if err != nil {
-		return proto.Automation{}, proto.Errorf("bad_request", "invalid schedule %q: %v", a.Schedule, err)
-	}
 	if a.Mode == "" {
 		a.Mode = "auto"
 	}
-	if a.Cwd == "" {
-		if home, herr := os.UserHomeDir(); herr == nil {
-			a.Cwd = home
-		}
+	if !ValidMode(a.Mode) || a.Engine == "default" || !slices.Contains([]string{"", "all", "attention", "off"}, a.Notify) {
+		return proto.Automation{}, proto.Errorf("bad_request", "invalid automation settings")
 	}
+	if a.Cwd == "" {
+		a.Cwd, _ = os.UserHomeDir()
+	}
+	next, err := NextCronRun(a.Schedule, time.Now())
+	if err != nil {
+		return proto.Automation{}, proto.Errorf("bad_request", "invalid schedule: %v", err)
+	}
+	confirmed := a.ConfirmFull
+	a.ConfirmFull = false
+	a.NextRunAt = time.Time{}
 	if a.Enabled {
 		a.NextRunAt = next
-	} else {
-		a.NextRunAt = time.Time{}
 	}
-
-	items, err := h.loadAutomations(ctx)
-	if err != nil {
-		return proto.Automation{}, err
-	}
-	if a.ID == "" {
-		a.ID = NewID()
-		items = append(items, a)
-	} else {
-		found := false
-		for i := range items {
-			if items[i].ID == a.ID {
-				a.LastRunAt = items[i].LastRunAt
-				a.LastSessionID = items[i].LastSessionID
-				a.LastStatus = items[i].LastStatus
-				a.LastError = items[i].LastError
-				items[i] = a
-				found = true
-				break
+	err = h.Store.UpdateAutomations(ctx, automationsKey, func(items *[]proto.Automation) error {
+		var old proto.Automation
+		i := len(*items)
+		if a.ID == "" {
+			a.ID = NewID()
+			*items = append(*items, proto.Automation{})
+		} else {
+			i = slices.IndexFunc(*items, func(x proto.Automation) bool { return x.ID == a.ID })
+			if i < 0 {
+				return proto.Errorf("not_found", "automation not found")
 			}
+			old = (*items)[i]
 		}
-		if !found {
-			items = append(items, a)
+		if a.Mode == "full" && !confirmed && (old.Mode != "full" || old.Prompt != a.Prompt || old.Cwd != a.Cwd || old.Engine != a.Engine || old.Model != a.Model || old.Effort != a.Effort) {
+			return proto.Errorf("bad_request", "confirm full access before saving")
 		}
-	}
-	if err := h.saveAutomations(ctx, items); err != nil {
-		return proto.Automation{}, err
-	}
-	return a, nil
+		if old.Enabled && a.Enabled && old.Schedule == a.Schedule && !old.NextRunAt.IsZero() {
+			a.NextRunAt = old.NextRunAt
+		}
+		a.RunID, a.LastRunAt, a.LastSessionID, a.LastStatus, a.LastError = old.RunID, old.LastRunAt, old.LastSessionID, old.LastStatus, old.LastError
+		(*items)[i] = a
+		return nil
+	})
+	return a, err
 }
 
-// DeleteAutomation removes an automation by ID.
 func (h *Host) DeleteAutomation(ctx context.Context, id string) error {
-	items, err := h.loadAutomations(ctx)
-	if err != nil {
-		return err
-	}
-	out := items[:0]
-	for _, it := range items {
-		if it.ID != id {
-			out = append(out, it)
-		}
-	}
-	return h.saveAutomations(ctx, out)
+	return h.Store.UpdateAutomations(ctx, automationsKey, func(items *[]proto.Automation) error {
+		*items = slices.DeleteFunc(*items, func(a proto.Automation) bool { return a.ID == id })
+		return nil
+	})
 }
 
-// RunAutomationNow executes an automation immediately in a fresh session.
 func (h *Host) RunAutomationNow(ctx context.Context, id string) (proto.Automation, error) {
-	items, err := h.loadAutomations(ctx)
-	if err != nil {
-		return proto.Automation{}, err
-	}
-	idx := -1
-	for i := range items {
-		if items[i].ID == id {
-			idx = i
-			break
-		}
-	}
-	if idx < 0 {
-		return proto.Automation{}, proto.Errorf("not_found", "automation %q not found", id)
-	}
-	return h.executeAutomation(ctx, items, idx, time.Now())
+	return h.executeAutomation(ctx, id, time.Now(), false)
 }
 
 func (h *Host) tickAutomations(ctx context.Context, now time.Time) {
 	items, err := h.loadAutomations(ctx)
-	if err != nil || len(items) == 0 {
+	if err != nil {
 		return
 	}
-	for i := range items {
-		it := items[i]
-		if !it.Enabled || it.NextRunAt.IsZero() || now.Before(it.NextRunAt) {
-			continue
+	for _, a := range items {
+		if a.Enabled && !a.NextRunAt.IsZero() && !now.Before(a.NextRunAt) && !activeTask(a) {
+			_, _ = h.executeAutomation(ctx, a.ID, now, true)
 		}
-		_, _ = h.executeAutomation(ctx, items, i, now)
 	}
 }
 
-func (h *Host) executeAutomation(ctx context.Context, items []proto.Automation, idx int, now time.Time) (proto.Automation, error) {
-	it := items[idx]
-	it.LastRunAt = now
-	if it.Enabled {
-		if next, err := NextCronRun(it.Schedule, now); err == nil {
-			it.NextRunAt = next
+func activeTask(a proto.Automation) bool {
+	return a.LastStatus == "running" || a.LastStatus == "waiting"
+}
+
+func (h *Host) executeAutomation(ctx context.Context, id string, now time.Time, scheduled bool) (proto.Automation, error) {
+	a, err := h.updateTask(ctx, id, func(a *proto.Automation) error {
+		if activeTask(*a) {
+			return proto.Errorf("busy", "automation is running")
 		}
-	}
-	mode := it.Mode
-	if mode == "" {
-		mode = "auto"
-	}
-	s, err := h.Runner.Create(ctx, proto.SessionCreate{
-		Title: it.Name,
-		Cwd:   it.Cwd,
-		Mode:  mode,
+		if scheduled {
+			if !a.Enabled || a.NextRunAt.IsZero() || now.Before(a.NextRunAt) {
+				return proto.Errorf("busy", "not due")
+			}
+			// Skip missed slots in one step, keeping the interval anchored.
+			next, err := NextCronRun(a.Schedule, now)
+			if err != nil {
+				return err
+			}
+			if strings.HasPrefix(a.Schedule, "@every ") {
+				d := next.Sub(now)
+				next = next.Add(-(now.Sub(a.NextRunAt) % d))
+			}
+			a.NextRunAt = next
+		}
+		a.RunID, a.LastRunAt, a.LastStatus, a.LastError, a.LastSessionID = NewID(), now, "running", "", ""
+		return nil
 	})
 	if err != nil {
-		it.LastStatus = "error"
-		it.LastError = err.Error()
-		items[idx] = it
-		_ = h.saveAutomations(ctx, items)
-		return it, err
+		return a, err
 	}
-	it.LastSessionID = s.ID
-	if _, err := h.Runner.Prompt(ctx, proto.Prompt{SessionID: s.ID, Text: it.Prompt}, ""); err != nil {
-		it.LastStatus = "error"
-		it.LastError = err.Error()
-	} else {
-		it.LastStatus = "ok"
-		it.LastError = ""
+	bg := context.WithoutCancel(ctx)
+	fail := func(cause error) (proto.Automation, error) {
+		return h.transition(bg, a, "error", cause.Error())
 	}
-	items[idx] = it
-	_ = h.saveAutomations(ctx, items)
-	h.Broadcast(proto.EventAutomation, it)
-	return it, nil
+	prompt := a.Prompt
+	s, err := h.Runner.Create(ctx, proto.SessionCreate{Title: a.Name, Cwd: a.Cwd, Mode: a.Mode, Engine: a.Engine, Model: a.Model, Effort: a.Effort})
+	if err != nil {
+		return fail(err)
+	}
+	a, err = h.updateTask(bg, id, func(x *proto.Automation) error {
+		if x.RunID != a.RunID {
+			return proto.Errorf("busy", "automation changed")
+		}
+		x.LastSessionID = s.ID
+		return nil
+	})
+	if err != nil {
+		return a, err
+	}
+	h.taskSessions.Store(s.ID, a)
+	h.Broadcast(proto.EventAutomation, a)
+	if _, err = h.Runner.Prompt(ctx, proto.Prompt{SessionID: s.ID, Text: prompt}, ""); err != nil {
+		return fail(err)
+	}
+	return a, nil
+}
+
+func (h *Host) transition(ctx context.Context, a proto.Automation, status, msg string) (proto.Automation, error) {
+	out, err := h.updateTask(ctx, a.ID, func(x *proto.Automation) error {
+		if x.RunID != a.RunID || !activeTask(*x) {
+			return proto.Errorf("busy", "run already finished")
+		}
+		x.LastStatus, x.LastError = status, RedactSecrets(msg)
+		return nil
+	})
+	if status != "running" && status != "waiting" {
+		h.taskSessions.Delete(a.LastSessionID)
+	}
+	if err == nil {
+		h.Broadcast(proto.EventAutomation, out)
+	}
+	return out, err
+}
+
+func (h *Host) taskEvent(ctx context.Context, e store.Event) {
+	switch e.Type {
+	case proto.EventApprovalRequest, proto.EventApprovalResolved, proto.EventTurnEnd:
+	default:
+		return
+	}
+	v, ok := h.taskSessions.Load(e.SessionID)
+	if !ok {
+		return
+	}
+	a := v.(proto.Automation)
+	status, msg := "waiting", ""
+	switch e.Type {
+	case proto.EventApprovalResolved:
+		status = "running"
+	case proto.EventTurnEnd:
+		status, msg = taskResult(e.Data)
+	}
+	_, _ = h.transition(context.WithoutCancel(ctx), a, status, msg)
+}
+
+func taskResult(data []byte) (string, string) {
+	var end proto.TurnEnd
+	if err := json.Unmarshal(data, &end); err != nil {
+		return "error", err.Error()
+	}
+	switch {
+	case end.Error != "":
+		return "error", end.Error
+	case end.Stopped:
+		return "error", "Stopped"
+	case end.Limit:
+		return "error", "Step limit reached"
+	}
+	return "ok", ""
+}
+
+// RecoverAutomations runs under the exclusive startup lock. Never replay
+// a prompt that may already have produced side effects.
+func (h *Host) RecoverAutomations(ctx context.Context) error {
+	items, err := h.loadAutomations(ctx)
+	if err != nil {
+		return err
+	}
+	for _, a := range items {
+		if !activeTask(a) {
+			continue
+		}
+		status, msg := "error", "Interrupted"
+		if a.LastSessionID != "" {
+			events, err := h.Store.Events(ctx, a.LastSessionID, 0, 1, proto.EventTurnEnd)
+			if err != nil {
+				return err
+			}
+			if len(events) > 0 {
+				status, msg = taskResult(events[0].Data)
+			}
+		}
+		if _, err = h.transition(ctx, a, status, msg); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // NextCronRun computes the next run time strictly after from for a schedule

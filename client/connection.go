@@ -103,7 +103,15 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 		case proto.EventAutomation:
 			var it proto.Automation
 			if json.Unmarshal(f.Event.Data, &it) == nil && it.ID != "" {
-				c.AutomationAlerts = append(c.AutomationAlerts, it)
+				if it.LastSessionID != "" {
+					if c.TaskSessions == nil {
+						c.TaskSessions = map[string]bool{}
+					}
+					c.TaskSessions[it.LastSessionID] = true
+				}
+				if it.LastStatus != "running" {
+					c.AutomationAlerts = append(c.AutomationAlerts, it)
+				}
 				if c.Automations != nil {
 					for i := range c.Automations.Items {
 						if c.Automations.Items[i].ID == it.ID {
@@ -111,6 +119,10 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 							break
 						}
 					}
+				}
+				if c.HistoryQuery.ID == it.ID && c.HistoryQuery.Before == 0 {
+					cmds, _ := c.ReadAutomationHistory(c.HistoryQuery)
+					return cmds
 				}
 			}
 			return nil

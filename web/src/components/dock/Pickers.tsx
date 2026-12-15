@@ -1,9 +1,10 @@
-import { Check, Folder, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { Choices, Menu, MenuItem, usePresence } from "@versta/ui";
+import { EffortSlider } from "../EffortSlider";
+import { Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
 import { bi } from "../../prefs";
 import { ContextPopover } from "./ContextPopover";
@@ -13,27 +14,6 @@ const modes = [
   { id: "auto", name: () => t.modeAuto(), sub: () => t.modeAutoShort() },
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
-
-function shortEffort(id: string, name: string): string {
-  switch (id) {
-    case "":
-      return bi("默认", "Auto");
-    case "minimal":
-      return bi("极低", "Min");
-    case "low":
-      return bi("低", "Low");
-    case "medium":
-      return bi("中", "Med");
-    case "high":
-      return bi("高", "High");
-    case "xhigh":
-      return bi("极高", "XHigh");
-    case "max":
-      return bi("最大", "Max");
-    default:
-      return name;
-  }
-}
 
 /** 输入框下方的一排：模型、权限，新会话还有项目、分支和工作树。 */
 export function Pickers({ tall }: { tall: boolean }) {
@@ -70,29 +50,13 @@ export function Pickers({ tall }: { tall: boolean }) {
       }
       items={current.models.map((m) => ({ id: m.id, name: m.name, on: m.id === current.modelId }))}
       onPick={(id) => act(Versta.setModel(id))}
-      footer={
-        efforts.length > 0 ? (
-          <div className="picker-foot">
-            <div className="ph2">{t.reasoningEffort()}</div>
-            <Choices className="seg plain" aria-label={t.reasoningEffort()} style={{ width: "100%", display: "flex" }}>
-              {efforts.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={e.id === (current.effort ?? "")}
-                  className={e.id === (current.effort ?? "") ? "on" : ""}
-                  style={{ flex: 1, justifyContent: "center", padding: "0 4px", minWidth: 0 }}
-                  title={e.name}
-                  onClick={() => act(Versta.setEffort(e.id))}
-                >
-                  <span className="ell">{shortEffort(e.id, e.name)}</span>
-                </button>
-              ))}
-            </Choices>
-          </div>
-        ) : undefined
-      }
+      footer={efforts.length > 1 ? (toggle, expanded) => (
+        <EffortSlider key={current.id} options={efforts} value={current.effort ?? ""}
+          onChange={id => act(Versta.setEffort(id))}
+          trailing={<button className="ell" aria-expanded={expanded} onClick={toggle}>
+            {current.model || t.defaultModel()}{expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+          </button>} />
+      ) : undefined}
     />
   ) : null;
   const mode = (
@@ -189,7 +153,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   onPick: (id: string) => void;
   right?: boolean;
   width?: number;
-  footer?: ReactNode;
+  footer?: (toggle: () => void, expanded: boolean) => ReactNode;
   danger?: boolean;
   searchable?: boolean;
   className?: string;
@@ -200,10 +164,13 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   const listRef = useRef<HTMLDivElement>(null);
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
-  const showSearch = !!searchable && items.length >= 6;
+  const [expanded, setExpanded] = useState(false);
+  const showList = !footer || expanded;
+  const showSearch = showList && !!searchable && items.length >= 6;
   useEffect(() => {
     if (!open) {
       setQuery("");
+      setExpanded(false);
       return;
     }
     if (showSearch) {
@@ -232,6 +199,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
           onPointerDown={(e) => e.stopPropagation()}
         >
           {heading && <div className="approval-heading">{heading}</div>}
+          {footer && <div className="picker-foot">{footer(() => setExpanded(!expanded), expanded)}</div>}
           {showSearch && (
             <div className="picker-search">
               <Search aria-hidden />
@@ -261,7 +229,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
               )}
             </div>
           )}
-          <div ref={listRef} className={structured ? "picker-list" : undefined}>
+          {showList && <div ref={listRef} className={structured ? "picker-list" : undefined}>
             {visible.map((it) => (
               <MenuItem
                 key={it.id}
@@ -286,8 +254,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
             {visible.length === 0 && (
               <div className="picker-empty">{bi("没有匹配的模型", "No matching models")}</div>
             )}
-          </div>
-          {footer}
+          </div>}
         </Menu>
       )}
     </span>

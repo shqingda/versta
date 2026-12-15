@@ -102,8 +102,13 @@ export interface Attachment {
   preview?: string;
 }
 
-/** AutomationForm is the sheet that makes or edits a scheduled task. */
 export interface AutomationForm {
+  agents: TaskAgent[];
+  engine: string;
+  model: string;
+  effort: string;
+  notify: string;
+  confirmFull?: boolean;
   id?: string;
   name: string;
   prompt: string;
@@ -115,6 +120,10 @@ export interface AutomationForm {
 
 /** AutomationRow is a scheduled task, laid out as the Clock app's alarms. */
 export interface AutomationRow {
+  prompt: string;
+  cwd: string;
+  next: string;
+  notify: string;
   id: string;
   /** Time is the big text: "09:00", or "每小时" for what has no time of day. */
   time: string;
@@ -130,11 +139,10 @@ export interface AutomationRow {
   enabled: boolean;
 }
 
-/**
- * AutomationsView is the scheduled tasks page, nil when another page shows.
- * Its rows are the collection "automations".
- */
 export interface AutomationsView {
+  historyId?: string;
+  runs?: TaskRun[];
+  before?: number;
   /** Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00". */
   subtitle: string;
   loading?: boolean;
@@ -892,6 +900,18 @@ export interface QuotaView {
   percent?: number;
 }
 
+/**
+ * RegistryAgent deliberately excludes install commands, environment variables
+ * and remote images. Browsing metadata must never launch or install a CLI.
+ */
+export interface RegistryAgent {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  repository: string;
+}
+
 export interface Remark {
   file: string;
   path: string;
@@ -1202,6 +1222,14 @@ export interface Subject {
   text?: string;
 }
 
+/** AutomationForm is the sheet that makes or edits a scheduled task. */
+export interface TaskAgent {
+  id: string;
+  name: string;
+  models: Option[];
+  efforts: Option[];
+}
+
 /** ToolCall is a tool call, as ACP v2's tool_call_update. */
 export interface TaskNode {
   id: string;
@@ -1217,6 +1245,18 @@ export interface TaskRow {
   state: string;
   note?: string;
   evidence?: string[];
+}
+
+/**
+ * AutomationsView is the scheduled tasks page, nil when another page shows.
+ * Its rows are the collection "automations".
+ */
+export interface TaskRun {
+  id: string;
+  started: string;
+  session: string;
+  status: string;
+  error: string;
 }
 
 export interface TaskView {
@@ -1443,6 +1483,8 @@ export interface WorktreeReview {
  * method's result.
  */
 export const Versta = {
+  /** ACPRegistry is only called by the explicit online directory action. */
+  acpRegistry: bind<[], RegistryAgent[]>("Versta.ACPRegistry", () => []),
   /** AbortLegacyAdoption safely undoes a verified legacy adoption merge. */
   abortLegacyAdoption: bind<[LegacyAdoption], void>("Versta.AbortLegacyAdoption", (a: LegacyAdoption) => [a]),
   actOnPlan: bind<[string, string], void>("Versta.ActOnPlan", (id: string, action: string) => [id, action]),
@@ -1471,6 +1513,8 @@ export const Versta = {
    * when id is empty.
    */
   automationForm: bind<[string], AutomationForm>("Versta.AutomationForm", (id: string) => [id]),
+  /** AutomationHistory opens a page of past runs, newest first. */
+  automationHistory: bind<[string, number], void>("Versta.AutomationHistory", (id: string, before: number) => [id, before]),
   /**
    * Browse changes the inspector's browser: "go" loads address in the tab
    * in front, "new" opens a tab, "close" and "select" act on tab i.

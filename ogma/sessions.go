@@ -307,7 +307,13 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 		if _, err := s.externalPath(ctx, p.Engine); err != nil {
 			return proto.Session{}, err
 		}
-		x := store.Session{ID: host.NewID(), Cwd: cwd, Title: p.Title, Engine: p.Engine, Mode: "ask"}
+		if p.Mode == "" {
+			p.Mode = "ask"
+		}
+		if !host.ValidMode(p.Mode) {
+			return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", p.Mode)
+		}
+		x := store.Session{ID: host.NewID(), Cwd: cwd, Title: p.Title, Engine: p.Engine, Mode: p.Mode, Model: p.Model, Effort: p.Effort}
 		if p.Worktree {
 			if err := s.host.EnableWorktree(ctx, &x); err != nil {
 				return proto.Session{}, err
