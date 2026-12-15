@@ -89,6 +89,7 @@ export function Composer({ tall }: { tall: boolean }) {
   const images = composer?.attachments ?? [];
   const ready = text.trim() !== "" || images.length > 0;
   const canSend = !!composer?.canSend && !!sessionId;
+  const sendable = ready && canSend && !composer?.imageWarning;
 
   const returnBreaks = useView((s) => s.app.returnKey === "newline");
 
@@ -105,11 +106,11 @@ export function Composer({ tall }: { tall: boolean }) {
   // 两个菜单不同时出现，/ 优先。
   const mentions = useMentions({ text, cursor, place, sessionId, blocked: slash.items.length > 0 });
 
-  const lastSent = useRef("");
+  const lastSentBySession = useRef<Record<string, string>>({});
   const send = (steer = false) => {
-    if (!canSend || !ready || composer?.imageWarning) return;
+    if (!sendable) return;
     const sent = text;
-    if (sent.trim()) lastSent.current = sent;
+    if (sent.trim() && sessionId) lastSentBySession.current[sessionId] = sent;
     setText("");
     setCursor(0);
     slash.reopen();
@@ -138,9 +139,10 @@ export function Composer({ tall }: { tall: boolean }) {
     if (e.key === "Enter" && sends) {
       e.preventDefault();
       send(returnBreaks ? e.shiftKey : e.metaKey);
-    } else if (e.key === "ArrowUp" && !text && lastSent.current) {
+    } else if (e.key === "ArrowUp" && !text && sessionId && lastSentBySession.current[sessionId]) {
       e.preventDefault();
-      place(lastSent.current, lastSent.current.length);
+      const prev = lastSentBySession.current[sessionId];
+      place(prev, prev.length);
     } else if (e.key === "Tab" && !text.trim() && composer?.suggestion) {
       e.preventDefault();
       setText(composer.suggestion);
@@ -245,7 +247,7 @@ export function Composer({ tall }: { tall: boolean }) {
           <Square />
         </button>
       ) : (
-        <button key="send" className={`send m-swap ${ready ? "ready" : ""}`} title={t.send()} disabled={!ready || !canSend} onClick={() => send()}>
+        <button key="send" className={`send m-swap ${sendable ? "ready" : ""}`} title={t.send()} disabled={!sendable} onClick={() => send()}>
           <ArrowUp />
         </button>
       )}

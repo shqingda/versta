@@ -15,9 +15,8 @@ import { General } from "./General";
 import { Keys } from "./Keys";
 import { Look } from "./Look";
 import { Perms } from "./Perms";
+import { matchSettingsPane, type SettingsPaneId as Pane } from "./search";
 import { TerminalSettings } from "./TerminalSettings";
-
-type Pane = "engines" | "accounts" | "general" | "look" | "terminal" | "keys" | "perms" | "browser" | "ext";
 
 const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
   [{ id: "accounts", icon: UserRound, name: () => t.accountsAndModels() }, { id: "engines", icon: Cable, name: () => t.engineSettings() }],
@@ -61,21 +60,7 @@ export function Settings() {
   const canForward = idx < hist.length - 1;
   const [query, setQuery] = useState("");
   const all = panes.flat();
-  const paneKeywords: Record<Pane, string> = {
-    accounts: "账号 模型 默认 推理 额度 切换 收藏 account model quota fallback",
-    engines: "接入 引擎 codex acp cli 外部 engine provider",
-    general: "通用 回车 并发 详略 通知 防休眠 建议 排队 插话 general return concurrent detail notify sleep",
-    look: "外观 主题 浅色 深色 字体 字号 动画 透明 语言 appearance theme font language",
-    terminal: "终端 字体 滚动 光标 主题 terminal scrollback cursor",
-    keys: "快捷键 按键 shortcut keybinding",
-    perms: "权限 审批 规则 permission approval rules",
-    browser: "浏览器 下载 缓存 历史 清理 browser downloads history clear",
-    ext: "扩展 mcp 技能 钩子 插件 extensions skills hooks plugins",
-  };
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? all.filter((p) => p.name().toLowerCase().includes(q) || paneKeywords[p.id].toLowerCase().includes(q))
-    : all;
+  const shown = all.filter((p) => matchSettingsPane(p.id, p.name(), query));
   useEffect(() => {
     const requested = all.find((p) => p.id === set?.pane);
     if (requested) {
