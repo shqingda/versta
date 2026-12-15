@@ -75,3 +75,21 @@ func TestSubscriptionQuotaRetry(t *testing.T) {
 		t.Fatal(v)
 	}
 }
+
+// Nothing reads a quota by itself (§0.1); a quota never read must still offer
+// the refresh button, and opening the popover reads it once.
+func TestUnreadQuotaOffersRefreshAndReadsOnOpen(t *testing.T) {
+	s := composing(t)
+	s.c.Current.Account = "xai"
+	s.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	v := s.appView().Quota
+	if v == nil || v.Summary == "" || v.Loading {
+		t.Fatalf("unread quota shows no refresh: %+v", v)
+	}
+	if len(s.readQuota(false)) != 1 {
+		t.Fatal("opening the popover did not read the quota")
+	}
+	if v := s.appView().Quota; !v.Loading {
+		t.Fatalf("not loading after the read started: %+v", v)
+	}
+}

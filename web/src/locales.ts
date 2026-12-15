@@ -736,6 +736,10 @@ export interface Messages {
    */
   quotaLoading(): string;
   /**
+   * `还没有读取额度`
+   */
+  quotaNotRead(): string;
+  /**
    * `可用余额`
    */
   quotaBalance(): string;
@@ -4568,6 +4572,7 @@ const catalog = createCatalog<Messages>({
     "quotaRefresh": [],
     "quotaVisit": [],
     "quotaLoading": [],
+    "quotaNotRead": [],
     "quotaBalance": [],
     "quotaKeyLimit": [],
     "quotaLeft": [],
@@ -5664,6 +5669,7 @@ const catalog = createCatalog<Messages>({
       "quotaRefresh": "刷新额度",
       "quotaVisit": "查看官方用量",
       "quotaLoading": "正在查询额度…",
+      "quotaNotRead": "还没有读取额度",
       "quotaBalance": "可用余额",
       "quotaKeyLimit": "密钥限额",
       "quotaLeft": "剩余",
@@ -6759,6 +6765,7 @@ const catalog = createCatalog<Messages>({
       "quotaRefresh": "Refresh usage",
       "quotaVisit": "View provider usage",
       "quotaLoading": "Checking usage…",
+      "quotaNotRead": "Usage not checked yet",
       "quotaBalance": "Available balance",
       "quotaKeyLimit": "Key budget",
       "quotaLeft": "Remaining",

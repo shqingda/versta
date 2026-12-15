@@ -190,6 +190,7 @@
   "quotaRefresh": "刷新额度",
   "quotaVisit": "查看官方用量",
   "quotaLoading": "正在查询额度…",
+  "quotaNotRead": "还没有读取额度",
   "quotaBalance": "可用余额",
   "quotaKeyLimit": "密钥限额",
   "quotaLeft": "剩余",

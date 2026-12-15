@@ -72,12 +72,22 @@ func (s *Store) readQuota(force bool) []proto.Command {
 	return s.c.ReadQuota(id)
 }
 
+// QuotaOpened reads the quota when the user opens the usage popover, unless a
+// recent reading is still fresh. Versta never reads quotas on its own at
+// start, in the background or on a timer (VERSTA-FINAL §0.1); opening the
+// popover is the user asking.
+func (v *Versta) QuotaOpened() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.readQuota(false), nil })
+}
+
 func (v *Versta) RefreshQuota() error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.readQuota(true), nil })
 }
 
 func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota) {
 	if q == nil {
+		// Not read yet: say so, which also shows the refresh button.
+		v.Summary = locales.QuotaNotRead()
 		if v.Loading {
 			v.Summary = locales.QuotaLoading()
 		}

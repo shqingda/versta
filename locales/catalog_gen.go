@@ -2230,6 +2230,18 @@ func (msgs Messages) QuotaLoading() string {
 	return Catalog.Format(msgs.locale, "quotaLoading", nil)
 }
 
+// QuotaNotRead says "还没有读取额度"
+// in the language the app shows.
+func QuotaNotRead() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaNotRead() })
+}
+
+// QuotaNotRead says "还没有读取额度"
+// in the language of msgs.
+func (msgs Messages) QuotaNotRead() string {
+	return Catalog.Format(msgs.locale, "quotaNotRead", nil)
+}
+
 // QuotaBalance says "可用余额"
 // in the language the app shows.
 func QuotaBalance() string {

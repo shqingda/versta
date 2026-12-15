@@ -310,7 +310,11 @@ function AccountFooter() {
       <button className="acct-info" aria-expanded={canOpen ? open : undefined}
         title={q ? q.summary || app?.account : title}
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => canOpen ? setOpen(!open) : settings()}>
+        onClick={() => {
+          if (!canOpen) return settings();
+          if (!open) act(Versta.quotaOpened());
+          setOpen(!open);
+        }}>
         <span className="acct-text">
           <span className="nm ell">{app?.account || t.settings()}</span>
           {app?.plan && <span className="pl ell">· {app.plan}</span>}

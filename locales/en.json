@@ -183,6 +183,7 @@
   "quotaRefresh": "Refresh usage",
   "quotaVisit": "View provider usage",
   "quotaLoading": "Checking usage…",
+  "quotaNotRead": "Usage not checked yet",
   "quotaBalance": "Available balance",
   "quotaKeyLimit": "Key budget",
   "quotaLeft": "Remaining",
