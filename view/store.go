@@ -334,7 +334,6 @@ func (s *Store) flush() {
 		s.rewind = nil
 	}
 	s.send(s.c.ReadPlan())
-	s.send(s.readQuota(false))
 	s.send(s.followJump())
 	s.send(s.follow())
 	s.send(s.keepModels())

@@ -250,7 +250,7 @@ func RunDiagnostics(ctx context.Context, cwd string) DiagnosticResult {
 	return DiagnosticResult{
 		Tool:    tool + " " + strings.Join(args, " "),
 		Success: err == nil,
-		Output:  strings.TrimSpace(string(out)),
+		Output:  RedactSecrets(strings.TrimSpace(string(out))),
 	}
 }
 

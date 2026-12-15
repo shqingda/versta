@@ -143,25 +143,8 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 	if err := ag.CallExtension(run, "_ogma/accounts/quota", args, &q); err != nil {
 		q = proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
 	}
-	// If Ogma's direct HTTP quota call was unavailable (e.g. Cloudflare / token
-	// scope on chatgpt.com) and the matching local CLI is signed in, read live
-	// subscription limits from the local CLI cleanly.
-	if q.Status != "" {
-		switch provider {
-		case "openai":
-			if fq := s.fallbackCLIQuota(ctx, "codex"); fq.Status == "" && (fq.RemainingPct >= 0 || fq.Plan != "") {
-				return fq, nil
-			}
-		case "xai":
-			// Ogma itself reports unsupported for xAI. Preserve a failed
-			// CLI read as retryable instead of hiding the refresh control.
-			fq := s.fallbackCLIQuota(ctx, "grok")
-			if fq.Status == "" && (fq.RemainingPct >= 0 || fq.Detail != "") {
-				return fq, nil
-			}
-			return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
-		}
-	}
+	// Never silently fall back to spawning local CLIs or alternative network
+	// paths when a provider quota check is unavailable.
 	return q, nil
 }
 
@@ -212,6 +195,9 @@ func (s *Server) fallbackCLIQuota(ctx context.Context, engine string) proto.Acco
 }
 
 func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.AccountQuota {
+	if isProtectedCLI(engine, "") {
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	}
 	path := s.lookupCLIPath(ctx, engine)
 	if path == "" {
 		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
@@ -466,12 +452,6 @@ func (s *Server) syncSettings(ctx context.Context, ag *acp.AgentProcess) error {
 	if err != nil {
 		return err
 	}
-	var got ogmaProviders
-	if p.Fallback {
-		if err := ag.CallExtension(ctx, "_ogma/accounts/list", map[string]any{}, &got); err != nil {
-			return err
-		}
-	}
 	patch := map[string]any{}
 	if p.Sub != nil && p.Sub.Model != "" {
 		patch["subagentModel"] = formatModelRef(*p.Sub)
@@ -483,15 +463,8 @@ func (s *Server) syncSettings(ctx context.Context, ag *acp.AgentProcess) error {
 	} else {
 		patch["lightModel"] = nil
 	}
-	accounts := got.accounts()
-	if len(accounts) > 1 {
-		models, err := s.agentModels(ctx, ag, "")
-		if err != nil {
-			return err
-		}
-		fillAccountModels(accounts, models, p)
-	}
-	patch["fallback"] = fallbackModels(p, accounts)
+	// Automatic account/provider fallback is permanently disabled for account safety.
+	patch["fallback"] = fallbackModels(p, nil)
 	return ag.CallExtension(ctx, "_ogma/settings/set", patch, nil)
 }
 
@@ -516,14 +489,10 @@ func fillAccountModels(accounts []proto.Account, models []proto.Model, p proto.S
 	}
 }
 
-func fallbackModels(p proto.Settings, accounts []proto.Account) []string {
-	out := []string{}
-	if p.Fallback {
-		for _, a := range proto.BackupAccounts(p.Account, accounts) {
-			out = append(out, formatModelRef(proto.ModelRef{Account: a.ID, Model: a.Model}))
-		}
-	}
-	return out
+// fallbackModels always returns an empty slice: automatic switching across
+// accounts, providers, or auth methods is disabled to protect user accounts.
+func fallbackModels(_ proto.Settings, _ []proto.Account) []string {
+	return []string{}
 }
 
 // formatModelRef names a model as Ogma's settings do: provider/model, or

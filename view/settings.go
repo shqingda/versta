@@ -283,14 +283,10 @@ func (s *Store) settingsView() *SettingsView {
 	}
 	_, read := s.models[v.Account]
 	v.ModelsLoading = v.AccountsNote == "" && !read && (v.Account == "" || c.ModelsFailed != v.Account)
-	switch len(others) {
-	case 0:
-		v.FallbackNote = locales.FallbackNeedsAccount()
-	case 1:
-		v.CanFallback, v.FallbackNote = true, locales.FallbackTo(others[0])
-	default:
-		v.CanFallback, v.FallbackNote = true, locales.FallbackOrder(strings.Join(others, "、"))
-	}
+	v.Fallback = false
+	v.CanFallback = false
+	v.FallbackNote = locales.FallbackNeedsAccount()
+	_ = others
 	{
 		for _, m := range s.models[v.Account] {
 			v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
@@ -477,7 +473,8 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	if p.Light != nil {
 		set.Light = s.refOf(*p.Light)
 	}
-	flag(&set.Fallback, p.Fallback)
+	// Automatic account/provider fallback is permanently disabled for account safety.
+	set.Fallback = false
 	flag(&set.EnterSteers, p.EnterSteers)
 	if p.MaxConcurrent != nil {
 		set.MaxConcurrent = *p.MaxConcurrent

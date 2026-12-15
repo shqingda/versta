@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
@@ -80,18 +79,28 @@ func lookEnginePath(id, customPath string) (string, error) {
 	return "", exec.ErrNotFound
 }
 
-func probeEngineVersion(path string) string {
-	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, path, "--version").CombinedOutput()
-	if err != nil {
-		return ""
+// isProtectedCLI reports whether id or path refers to a protected subscription
+// CLI (Claude Code or Antigravity) that must never be auto-probed or executed
+// without explicit user authorization.
+func isProtectedCLI(id, path string) bool {
+	check := func(s string) bool {
+		base := strings.ToLower(strings.TrimSpace(filepath.Base(s)))
+		switch base {
+		case "claude", "claude-code", "agy", "antigravity":
+			return true
+		}
+		return false
 	}
-	line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-	if len(line) > 64 {
-		line = line[:64]
+	if check(id) {
+		return true
 	}
-	return line
+	if strings.HasPrefix(id, "acp:") && check(strings.TrimPrefix(id, "acp:")) {
+		return true
+	}
+	if path != "" && check(path) {
+		return true
+	}
+	return false
 }
 
 func engineOptions(set *proto.Settings) []Option {
@@ -121,20 +130,18 @@ func (s *Store) scanEngines() {
 	s.engineRows = nil
 	for _, a := range agents {
 		found, err := lookEnginePath(a.ID, a.Path)
-		version := ""
 		if err != nil {
 			found = locales.EngineMissing()
-		} else {
-			version = probeEngineVersion(found)
 		}
+		// CLI discovery checks path existence only; never execute --version or
+		// spawn external/protected CLIs during startup or settings discovery.
 		s.engineRows = append(s.engineRows, EngineRow{
 			ID:      a.ID,
 			Name:    engineName(a.ID),
 			Path:    found,
-			Version: version,
 			Caps:    engineCapabilities(a.ID),
 			Found:   err == nil,
-			Enabled: a.Enabled,
+			Enabled: a.Enabled && !isProtectedCLI(a.ID, found),
 		})
 	}
 }

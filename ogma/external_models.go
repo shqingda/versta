@@ -22,6 +22,10 @@ const extModelCacheTTL = 5 * time.Minute
 // listExternalModels queries an enabled external CLI (codex, grok, pi, opencode)
 // for its live available model list, caching results for 5 minutes.
 func (s *Server) listExternalModels(ctx context.Context, engine string) ([]proto.Model, error) {
+	if isProtectedCLI(engine, "") {
+		// Protected subscription CLIs must never be auto-probed for models.
+		return []proto.Model{}, nil
+	}
 	s.catalogMu.Lock()
 	if c, ok := s.extModels[engine]; ok && time.Since(c.fetchedAt) < extModelCacheTTL {
 		out := slices.Clone(c.models)

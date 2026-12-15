@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/shqingda/acp-go/acp"
@@ -12,6 +13,27 @@ import (
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
+
+// isProtectedCLI reports whether id or path refers to a protected subscription
+// CLI (Claude Code or Antigravity) that must never be auto-probed or executed
+// without explicit user authorization.
+func isProtectedCLI(id, path string) bool {
+	check := func(s string) bool {
+		base := strings.ToLower(strings.TrimSpace(filepath.Base(s)))
+		switch base {
+		case "claude", "claude-code", "agy", "antigravity":
+			return true
+		}
+		return false
+	}
+	if check(id) {
+		return true
+	}
+	if strings.HasPrefix(id, "acp:") && check(strings.TrimPrefix(id, "acp:")) {
+		return true
+	}
+	return path != "" && check(path)
+}
 
 func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
 	set, err := s.host.Settings(ctx)

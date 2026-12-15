@@ -53,10 +53,9 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 
 	ag, pid, info, err := s.startAgent(ctx)
 	if err == nil {
-		// Reconcile pre-existing preferences before the first turn after an upgrade.
-		if pref, e := s.host.Settings(ctx); e == nil && pref.Fallback {
-			_ = s.syncSettings(ctx, ag)
-		}
+		// Ensure fallback is always cleared in Ogma settings on startup without
+		// triggering account/model network calls.
+		_ = s.syncSettings(ctx, ag)
 	}
 
 	s.agentMu.Lock()

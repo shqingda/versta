@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -174,7 +175,7 @@ func (v *Versta) ToolOutput(session string, key int) (string, error) {
 func (v *Versta) SessionMarkdown() string {
 	var md string
 	v.s.call(func() { md = v.s.sessionMarkdown() })
-	return md
+	return host.RedactSecrets(md)
 }
 
 // OpenInEditor opens the open session's folder in the preferred editor.
