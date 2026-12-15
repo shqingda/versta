@@ -559,3 +559,36 @@
   padding: 0;
   flex: none;
 }
+
+/* A turn under way: a light runs round the composer's edge at an even
+   speed, the way the eye catches it while reading the transcript. When the
+   turn ends it goes round once more and fades. Only a 1.5px ring shows it;
+   the text, the buttons and the glass under them are untouched. The light
+   moves by offset-distance, so nothing is repainted but the ring. */
+.composer { position: relative; }
+.composer > .edge {
+  position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 3px light-dark(rgba(59,130,246,.6), rgba(96,165,250,.6)));
+  opacity: 0; transition: opacity .5s var(--ease-out);
+}
+.composer > .edge > i {
+  position: absolute; left: 0; top: 0; width: 220px; height: 28px;
+  offset-path: inset(0 round var(--radius-composer)); offset-anchor: center; offset-rotate: auto;
+  background: radial-gradient(closest-side, light-dark(#9bdcff, #cdeeff), light-dark(#3b82f6, #60a5fa) 45%, transparent);
+}
+.composer.edge-run > .edge { opacity: 1; }
+.composer.edge-run > .edge > i { animation: edge-lap 3.2s linear infinite; }
+.composer.edge-done > .edge { animation: edge-fade 1.6s var(--ease-out) both; }
+.composer.edge-done > .edge > i { animation: edge-lap 1.6s var(--ease-in-out, ease-in-out) both; }
+@keyframes edge-lap { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes edge-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* Reduced motion: the ring stays lit, still, while the turn runs. */
+:root[data-motion="reduce"] .composer > .edge > i { animation: none !important; width: 100%; height: 100%; offset-path: none; background: light-dark(#3b82f6, #60a5fa); opacity: .55; }
+:root[data-motion="reduce"] .composer.edge-done > .edge { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .composer > .edge > i { animation: none !important; width: 100%; height: 100%; offset-path: none; background: light-dark(#3b82f6, #60a5fa); opacity: .55; }
+  :root:not([data-motion="full"]) .composer.edge-done > .edge { animation: none; }
+}

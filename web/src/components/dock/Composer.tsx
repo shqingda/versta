@@ -1,5 +1,5 @@
 import { ArrowUp, FileText, Image, Plus, Square, X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useControl, useView } from "../../hooks";
 import { composing } from "../../keys";
@@ -86,6 +86,19 @@ export function Composer({ tall }: { tall: boolean }) {
   });
 
   const busy = !!composer?.busy;
+  // The edge light: on while the session's turn runs, then one last lap.
+  const running = current?.state === "running";
+  const [lap, setLap] = useState(false);
+  const wasRunning = useRef({ id: sessionId, running });
+  useEffect(() => {
+    const was = wasRunning.current;
+    wasRunning.current = { id: sessionId, running };
+    // Only a turn that ends here laps, not one left behind on switching.
+    if (running || !was.running || was.id !== sessionId) return setLap(false);
+    setLap(true);
+    const id = setTimeout(() => setLap(false), 1600);
+    return () => clearTimeout(id);
+  }, [running, sessionId]);
   const images = composer?.attachments ?? [];
   const ready = text.trim() !== "" || images.length > 0;
   const canSend = !!composer?.canSend && !!sessionId;
@@ -167,7 +180,7 @@ export function Composer({ tall }: { tall: boolean }) {
     <MentionMenu items={mentions.items} sel={mentions.sel} onPick={mentions.pick} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
-      className={`composer lg ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
+      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
@@ -175,6 +188,7 @@ export function Composer({ tall }: { tall: boolean }) {
         if (canSend) attachImages([...e.dataTransfer.files]);
       }}
     >
+      <span className="edge" aria-hidden="true"><i /></span>
       {images.length > 0 && (
         <div className="atts">
           {images.map((a) => (
