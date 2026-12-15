@@ -37,6 +37,12 @@ export function formatMentionToken(raw: string): string {
   return value;
 }
 
+export function mentionFilePath(token: string): string | undefined {
+  const path = token.slice(1);
+  if (!path || path.startsWith("会话:") || path.startsWith("/")) return;
+  return parseMention(path).kind === "file" ? path : undefined;
+}
+
 function parseMention(raw: string): { value: string; kind: "dir" | "session" | "agent" | "mcp" | "file"; label: string; sub: string } {
   const tab = raw.indexOf("\t");
   const value = tab >= 0 ? raw.slice(0, tab) : raw;

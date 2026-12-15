@@ -3,6 +3,7 @@ package view
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/proto"
@@ -48,5 +49,29 @@ func TestQuotaFollowsSession(t *testing.T) {
 	curView := s.current(*s.c.Current)
 	if curView.Usage == nil || curView.Usage.QuotaPct != 99 {
 		t.Fatalf("external current usage mismatch: %+v", curView.Usage)
+	}
+}
+
+func TestSubscriptionQuotaRetry(t *testing.T) {
+	s := composing(t)
+	s.c.Current.Account = "xai"
+	q := &proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	s.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true, Quota: q}}
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	s.quotaAt, s.quotaFor = now, "xai"
+	v := s.appView().Quota
+	if v == nil || v.Summary == "" || v.Percent != nil || v.URL == "" {
+		t.Fatalf("missing retry or dashboard link: %+v", v)
+	}
+	if len(s.readQuota(false)) != 0 {
+		t.Fatal("retried immediately")
+	}
+	now = now.Add(31 * time.Second)
+	if len(s.readQuota(false)) != 1 || len(s.readQuota(true)) != 0 {
+		t.Fatal("expected one retry")
+	}
+	if v := s.appView().Quota; !v.Loading || v.Summary == "" {
+		t.Fatal(v)
 	}
 }

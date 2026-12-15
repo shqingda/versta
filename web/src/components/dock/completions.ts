@@ -117,5 +117,5 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
     return true;
   };
 
-  return { items, sel, pick, onKey, reopen: () => setShut("") };
+  return { items, sel, pick, onKey, dismiss: () => setShut(text), reopen: () => setShut("") };
 }

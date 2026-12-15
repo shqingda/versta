@@ -153,9 +153,13 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 				return fq, nil
 			}
 		case "xai":
-			if fq := s.fallbackCLIQuota(ctx, "grok"); fq.Status == "" && (fq.RemainingPct >= 0 || fq.Plan != "") {
+			// Ogma itself reports unsupported for xAI. Preserve a failed
+			// CLI read as retryable instead of hiding the refresh control.
+			fq := s.fallbackCLIQuota(ctx, "grok")
+			if fq.Status == "" && (fq.RemainingPct >= 0 || fq.Detail != "") {
 				return fq, nil
 			}
+			return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
 		}
 	}
 	return q, nil
@@ -179,12 +183,20 @@ func (s *Server) lookupCLIPath(ctx context.Context, engine string) string {
 	return ""
 }
 
+func cliQuotaTimeout(engine string) time.Duration {
+	// Grok starts a new process and queries the network on each usage read.
+	if engine == "grok" {
+		return 15 * time.Second
+	}
+	return 6 * time.Second
+}
+
 func (s *Server) fallbackCLIQuota(ctx context.Context, engine string) proto.AccountQuota {
 	path := s.lookupCLIPath(ctx, engine)
 	if path == "" {
 		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
 	}
-	qctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	qctx, cancel := context.WithTimeout(ctx, cliQuotaTimeout(engine))
 	defer cancel()
 	switch engine {
 	case "codex":
@@ -204,7 +216,7 @@ func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.A
 	if path == "" {
 		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
 	}
-	qctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	qctx, cancel := context.WithTimeout(ctx, cliQuotaTimeout(engine))
 	defer cancel()
 	switch engine {
 	case "codex":

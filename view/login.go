@@ -88,5 +88,23 @@ func (s *Store) login(provider, method, key string, device bool) ([]proto.Comman
 	} else {
 		q.Method = method
 	}
-	return s.c.Login(q)
+	cmds, err := s.c.Login(q)
+	if err == nil {
+		s.openLoginPage = q.Key == ""
+	}
+	return cmds, err
+}
+
+// Open once per login, even if multiple windows show the same progress.
+func (s *Store) openSignIn(open func(string) error) {
+	in := s.c.SignIn
+	if !s.openLoginPage || in == nil || in.Err != "" {
+		return
+	}
+	if url := or(in.CodeURL, in.URL); url != "" {
+		s.openLoginPage = false
+		if err := open(url); err != nil {
+			s.err = err.Error()
+		}
+	}
 }

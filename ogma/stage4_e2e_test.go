@@ -141,3 +141,33 @@ func TestOgmaQuotaOffline(t *testing.T) {
 	}
 	t.Logf("fixture quota: %s", q.Status)
 }
+
+func TestXAIQuotaRetry(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	grok := filepath.Join(dir, "grok")
+	writeCLI := func(script string) {
+		t.Helper()
+		if err := os.WriteFile(grok, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeCLI("exit 1")
+	h := startHarness(t, t.TempDir())
+	var failed proto.AccountQuota
+	h.call(proto.MethodQuota, proto.AccountRef{Account: "xai"}, &failed)
+	if failed.Status != "unavailable" || failed.RemainingPct != -1 {
+		t.Fatalf("expected a retryable failure, got %+v", failed)
+	}
+
+	// A slow usage read used to exceed the six-second CLI deadline.
+	writeCLI(`[ "$1" = usage ] || exit 1
+sleep 7
+echo 'Plan: Premium'
+echo 'Weekly limit: 2%'`)
+	var q proto.AccountQuota
+	h.call(proto.MethodQuota, proto.AccountRef{Account: "xai"}, &q)
+	if q.Status != "" || q.Plan != "Premium" || q.RemainingPct != 98 || q.Window != "7d" {
+		t.Fatalf("unexpected quota after retry: %+v", q)
+	}
+}

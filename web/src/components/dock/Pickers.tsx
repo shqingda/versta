@@ -97,10 +97,11 @@ export function Pickers({ tall }: { tall: boolean }) {
   ) : null;
   const mode = (
     <Picker
-      width={250}
+      width={306}
+      heading={bi("何时需要你批准？", "When should Versta ask for approval?")}
       danger={current.mode === "full"}
       label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
-      items={modes.map((m) => ({ id: m.id, name: m.name(), sub: m.sub(), on: m.id === current.mode, danger: m.id === "full" }))}
+      items={modes.map((m) => ({ id: m.id, name: m.id === "full" ? t.modeFullAccess() : m.name(), sub: m.sub(), on: m.id === current.mode, danger: m.id === "full" }))}
       onPick={(id) => act(Versta.setMode(id))}
     />
   );
@@ -180,7 +181,8 @@ export function Pickers({ tall }: { tall: boolean }) {
 type Item = { id: string; name: string; sub?: string; on?: boolean; danger?: boolean };
 
 /** 输入框下方的一个弹出按钮和它的菜单。 */
-function Picker({ label, icon, items, onPick, right, width = 220, footer, danger, searchable, className }: {
+function Picker({ heading, label, icon, items, onPick, right, width = 220, footer, danger, searchable, className }: {
+  heading?: string;
   label: ReactNode;
   icon?: ReactNode;
   items: Item[];
@@ -223,12 +225,13 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
       {pop.shown && (
         <Menu
           motion={!showSearch}
-          className={`${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""} ${showSearch ? "has-search" : ""}`}
+          className={`${heading ? "approval-menu" : ""} ${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""} ${showSearch ? "has-search" : ""}`}
           style={{ width }}
           ref={pop.ref}
           hidden={pop.hidden}
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {heading && <div className="approval-heading">{heading}</div>}
           {showSearch && (
             <div className="picker-search">
               <Search aria-hidden />
@@ -263,17 +266,17 @@ function Picker({ label, icon, items, onPick, right, width = 220, footer, danger
               <MenuItem
                 key={it.id}
                 className={`${it.danger ? "danger" : ""}`}
-                style={it.sub ? { height: 40 } : undefined}
+                aria-current={heading && it.on ? "true" : undefined}
                 onClick={() => {
                   setOpen(false);
                   onPick(it.id);
                 }}
               >
                 <span className="ck">{it.on && <Check />}</span>
-                <span className="ell">
+                <span className={heading ? "approval-copy" : "ell"}>
                   {it.name}
                   {it.sub && (
-                    <span className="d" style={{ display: "block", fontSize: 11.5 }}>
+                    <span className="d">
                       {it.sub}
                     </span>
                   )}

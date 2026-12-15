@@ -644,11 +644,11 @@ export interface Messages {
    */
   sandboxOn(): string;
   /**
-   * `手动`
+   * `请求批准`
    */
   modeAsk(): string;
   /**
-   * `自动`
+   * `帮我批准`
    */
   modeAuto(): string;
   /**
@@ -656,15 +656,15 @@ export interface Messages {
    */
   modeFull(): string;
   /**
-   * `写文件和运行命令前问你`
+   * `修改文件或运行命令前，先征得你的同意`
    */
   modeAskShort(): string;
   /**
-   * `沙箱内自动允许`
+   * `在项目内改文件、在沙箱内运行命令时无需批准`
    */
   modeAutoShort(): string;
   /**
-   * `不再询问，慎用`
+   * `可访问项目外的文件和网络，无需逐次批准`
    */
   modeFullShort(): string;
   /**
@@ -1016,7 +1016,7 @@ export interface Messages {
    */
   settingsModelsWords(): string;
   /**
-   * `手动 自动 完全访问 沙盒`
+   * `请求批准 帮我批准 手动 自动 完全访问 沙箱`
    */
   settingsPermissionsWords(): string;
   /**
@@ -1140,19 +1140,19 @@ export interface Messages {
    */
   sameAsDefault(): string;
   /**
-   * `完全访问`
+   * `完全访问权限`
    */
   modeFullAccess(): string;
   /**
-   * `读取文件无需确认，其他操作需要确认`
+   * `修改文件或运行命令前，先征得你的同意`
    */
   modeAskSub(): string;
   /**
-   * `在项目内编辑文件、在沙盒中运行命令无需确认`
+   * `在项目内改文件、在沙箱内运行命令时无需批准`
    */
   modeAutoSub(): string;
   /**
-   * `所有操作均无需确认`
+   * `可访问项目外的文件和网络，无需逐次批准`
    */
   modeFullSub(): string;
   /**
@@ -3576,7 +3576,7 @@ export interface Messages {
    */
   modeFoot(): string;
   /**
-   * `所有操作均无需确认。只在你信任的项目里用`
+   * `可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。`
    */
   modeFullWarn(): string;
   /**
@@ -5551,12 +5551,12 @@ const catalog = createCatalog<Messages>({
       "worktree": "Worktree",
       "worktreeSub": "在独立分支和目录中运行，互不干扰",
       "sandboxOn": "沙箱开启",
-      "modeAsk": "手动",
-      "modeAuto": "自动",
+      "modeAsk": "请求批准",
+      "modeAuto": "帮我批准",
       "modeFull": "完全访问",
-      "modeAskShort": "写文件和运行命令前问你",
-      "modeAutoShort": "沙箱内自动允许",
-      "modeFullShort": "不再询问，慎用",
+      "modeAskShort": "修改文件或运行命令前，先征得你的同意",
+      "modeAutoShort": "在项目内改文件、在沙箱内运行命令时无需批准",
+      "modeFullShort": "可访问项目外的文件和网络，无需逐次批准",
       "noEffortSupport": "这个模型不支持思考强度",
       "modelsLoadFailed": "加载失败，请重新打开菜单",
       "noModels": "这个账号没有可用模型",
@@ -5644,7 +5644,7 @@ const catalog = createCatalog<Messages>({
       "settingsGeneralWords": "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台",
       "settingsAccountsWords": "登录 退出 订阅 密钥",
       "settingsModelsWords": "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号",
-      "settingsPermissionsWords": "手动 自动 完全访问 沙盒",
+      "settingsPermissionsWords": "请求批准 帮我批准 手动 自动 完全访问 沙箱",
       "settingsShortcutsWords": "按键 键盘 快捷键",
       "settingsMcpWords": "服务器 mcp.json 技能",
       "closeSettings": "关闭设置",
@@ -5675,10 +5675,10 @@ const catalog = createCatalog<Messages>({
       "fallbackTo": "切换到 {name}。",
       "fallbackOrder": "按 {names} 的顺序切换。",
       "sameAsDefault": "与默认模型相同",
-      "modeFullAccess": "完全访问",
-      "modeAskSub": "读取文件无需确认，其他操作需要确认",
-      "modeAutoSub": "在项目内编辑文件、在沙盒中运行命令无需确认",
-      "modeFullSub": "所有操作均无需确认",
+      "modeFullAccess": "完全访问权限",
+      "modeAskSub": "修改文件或运行命令前，先征得你的同意",
+      "modeAutoSub": "在项目内改文件、在沙箱内运行命令时无需批准",
+      "modeFullSub": "可访问项目外的文件和网络，无需逐次批准",
       "newSessionPermissions": "新会话的权限",
       "sessionsOneToNine": "第 1–9 个会话",
       "commandPalette": "命令面板",
@@ -6284,7 +6284,7 @@ const catalog = createCatalog<Messages>({
       "running": "运行",
       "alwaysAllowedFoot": "审批时点「总是允许」会存在这里。",
       "modeFoot": "单个会话可以在输入框下方的权限菜单里临时切换。",
-      "modeFullWarn": "所有操作均无需确认。只在你信任的项目里用",
+      "modeFullWarn": "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。",
       "accessibility": "辅助功能",
       "lookFoot": "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。",
       "glassEffect": "玻璃效果",

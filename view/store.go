@@ -62,6 +62,7 @@ type Store struct {
 	err   string // of the user's last action
 
 	// 页面上各处自己的状态，各由同名文件负责。
+	openLoginPage bool
 	page          string
 	control       string
 	controlRev    int
@@ -232,6 +233,9 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 					return
 				}
 				s.send(s.c.Receive(f))
+				if f.Type == proto.FrameEvent && f.Event != nil && f.Event.Type == proto.EventLogin {
+					s.openSignIn(openLink)
+				}
 				s.watch()
 			})
 		}

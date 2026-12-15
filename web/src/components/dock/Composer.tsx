@@ -5,7 +5,7 @@ import { useControl, useView } from "../../hooks";
 import { composing } from "../../keys";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
-import { MentionMenu } from "../MentionMenu";
+import { MentionMenu, mentionFilePath } from "../MentionMenu";
 import { SlashMenu } from "../SlashMenu";
 import { AddMenu } from "./AddMenu";
 import { useMentions, useSlash } from "./completions";
@@ -45,7 +45,7 @@ function renderComposerHighlights(text: string): ReactNode {
     if (tokStart > idx) {
       parts.push(text.slice(idx, tokStart));
     }
-    parts.push(<span key={key++} className="tok-mention">{tok}</span>);
+    parts.push(<span key={key++} className="tok-mention" data-file={mentionFilePath(tok)}>{tok}</span>);
     idx = tokStart + tok.length;
   }
   if (idx < text.length) {
@@ -207,6 +207,21 @@ export function Composer({ tall }: { tall: boolean }) {
             setCursor(typeof pos === "number" && (pos > 0 || val.length === 0) ? pos : val.length);
             slash.reopen();
             mentions.reopen();
+          }}
+          onClick={(e) => {
+            const input = e.currentTarget;
+            if (ime || e.detail !== 1 || input.selectionStart !== input.selectionEnd) return;
+            // 高亮层不接收鼠标事件，按每行的实际范围判断，保留 textarea 的拖选和滚动。
+            for (const span of hlRef.current?.querySelectorAll<HTMLElement>("[data-file]") ?? []) {
+              const hit = Array.from(span.getClientRects()).some((r) =>
+                e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom);
+              const path = span.dataset.file;
+              if (hit && path) {
+                mentions.dismiss();
+                act(Versta.showInspectorTab("files").then(() => Versta.pickFile(path)));
+                break;
+              }
+            }
           }}
           onPaste={(e) => {
             const files = [...e.clipboardData.files];

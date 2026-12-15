@@ -47,25 +47,29 @@ func (s *Store) readQuota(force bool) []proto.Command {
 	if s.c.Phase != client.Ready {
 		return nil
 	}
-	if engID := s.activeEngineQuotaID(); engID != "" {
-		if s.c.QuotaReading == engID {
+	id := s.activeEngineQuotaID()
+	q := s.c.EngineQuotas[id]
+	if id == "" {
+		a := s.activeAccount()
+		if a == nil || a.Provider == "" {
 			return nil
 		}
-		if !force && s.c.EngineQuotas[engID] != nil && s.quotaFor == engID && s.now().Sub(s.quotaAt) < 5*time.Minute {
+		id, q = a.ID, a.Quota
+	}
+	if s.c.QuotaReading == id {
+		return nil
+	}
+	if !force && q != nil && s.quotaFor == id {
+		ttl := 5 * time.Minute
+		if q.Status == "unavailable" {
+			ttl = 30 * time.Second
+		}
+		if s.now().Sub(s.quotaAt) < ttl {
 			return nil
 		}
-		s.quotaAt, s.quotaFor = s.now(), engID
-		return s.c.ReadQuota(engID)
 	}
-	a := s.activeAccount()
-	if a == nil || a.Provider == "" || s.c.QuotaReading == a.ID {
-		return nil
-	}
-	if !force && a.Quota != nil && s.quotaFor == a.ID && s.now().Sub(s.quotaAt) < 5*time.Minute {
-		return nil
-	}
-	s.quotaAt, s.quotaFor = s.now(), a.ID
-	return s.c.ReadQuota(a.ID)
+	s.quotaAt, s.quotaFor = s.now(), id
+	return s.c.ReadQuota(id)
 }
 
 func (v *Versta) RefreshQuota() error {
@@ -87,6 +91,9 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 	}
 	if q.Status != "" {
 		v.Summary = locales.QuotaError()
+		if v.Loading {
+			v.Summary = locales.QuotaLoading()
+		}
 		return
 	}
 	if !q.UpdatedAt.IsZero() {

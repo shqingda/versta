@@ -1954,25 +1954,25 @@ func (msgs Messages) SandboxOn() string {
 	return Catalog.Format(msgs.locale, "sandboxOn", nil)
 }
 
-// ModeAsk says "手动"
+// ModeAsk says "请求批准"
 // in the language the app shows.
 func ModeAsk() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAsk() })
 }
 
-// ModeAsk says "手动"
+// ModeAsk says "请求批准"
 // in the language of msgs.
 func (msgs Messages) ModeAsk() string {
 	return Catalog.Format(msgs.locale, "modeAsk", nil)
 }
 
-// ModeAuto says "自动"
+// ModeAuto says "帮我批准"
 // in the language the app shows.
 func ModeAuto() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAuto() })
 }
 
-// ModeAuto says "自动"
+// ModeAuto says "帮我批准"
 // in the language of msgs.
 func (msgs Messages) ModeAuto() string {
 	return Catalog.Format(msgs.locale, "modeAuto", nil)
@@ -1990,37 +1990,37 @@ func (msgs Messages) ModeFull() string {
 	return Catalog.Format(msgs.locale, "modeFull", nil)
 }
 
-// ModeAskShort says "写文件和运行命令前问你"
+// ModeAskShort says "修改文件或运行命令前，先征得你的同意"
 // in the language the app shows.
 func ModeAskShort() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAskShort() })
 }
 
-// ModeAskShort says "写文件和运行命令前问你"
+// ModeAskShort says "修改文件或运行命令前，先征得你的同意"
 // in the language of msgs.
 func (msgs Messages) ModeAskShort() string {
 	return Catalog.Format(msgs.locale, "modeAskShort", nil)
 }
 
-// ModeAutoShort says "沙箱内自动允许"
+// ModeAutoShort says "在项目内改文件、在沙箱内运行命令时无需批准"
 // in the language the app shows.
 func ModeAutoShort() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAutoShort() })
 }
 
-// ModeAutoShort says "沙箱内自动允许"
+// ModeAutoShort says "在项目内改文件、在沙箱内运行命令时无需批准"
 // in the language of msgs.
 func (msgs Messages) ModeAutoShort() string {
 	return Catalog.Format(msgs.locale, "modeAutoShort", nil)
 }
 
-// ModeFullShort says "不再询问，慎用"
+// ModeFullShort says "可访问项目外的文件和网络，无需逐次批准"
 // in the language the app shows.
 func ModeFullShort() string {
 	return i18n.Say(func(l string) string { return In(l).ModeFullShort() })
 }
 
-// ModeFullShort says "不再询问，慎用"
+// ModeFullShort says "可访问项目外的文件和网络，无需逐次批准"
 // in the language of msgs.
 func (msgs Messages) ModeFullShort() string {
 	return Catalog.Format(msgs.locale, "modeFullShort", nil)
@@ -3070,13 +3070,13 @@ func (msgs Messages) SettingsModelsWords() string {
 	return Catalog.Format(msgs.locale, "settingsModelsWords", nil)
 }
 
-// SettingsPermissionsWords says "手动 自动 完全访问 沙盒"
+// SettingsPermissionsWords says "请求批准 帮我批准 手动 自动 完全访问 沙箱"
 // in the language the app shows.
 func SettingsPermissionsWords() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsPermissionsWords() })
 }
 
-// SettingsPermissionsWords says "手动 自动 完全访问 沙盒"
+// SettingsPermissionsWords says "请求批准 帮我批准 手动 自动 完全访问 沙箱"
 // in the language of msgs.
 func (msgs Messages) SettingsPermissionsWords() string {
 	return Catalog.Format(msgs.locale, "settingsPermissionsWords", nil)
@@ -3442,49 +3442,49 @@ func (msgs Messages) SameAsDefault() string {
 	return Catalog.Format(msgs.locale, "sameAsDefault", nil)
 }
 
-// ModeFullAccess says "完全访问"
+// ModeFullAccess says "完全访问权限"
 // in the language the app shows.
 func ModeFullAccess() string {
 	return i18n.Say(func(l string) string { return In(l).ModeFullAccess() })
 }
 
-// ModeFullAccess says "完全访问"
+// ModeFullAccess says "完全访问权限"
 // in the language of msgs.
 func (msgs Messages) ModeFullAccess() string {
 	return Catalog.Format(msgs.locale, "modeFullAccess", nil)
 }
 
-// ModeAskSub says "读取文件无需确认，其他操作需要确认"
+// ModeAskSub says "修改文件或运行命令前，先征得你的同意"
 // in the language the app shows.
 func ModeAskSub() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAskSub() })
 }
 
-// ModeAskSub says "读取文件无需确认，其他操作需要确认"
+// ModeAskSub says "修改文件或运行命令前，先征得你的同意"
 // in the language of msgs.
 func (msgs Messages) ModeAskSub() string {
 	return Catalog.Format(msgs.locale, "modeAskSub", nil)
 }
 
-// ModeAutoSub says "在项目内编辑文件、在沙盒中运行命令无需确认"
+// ModeAutoSub says "在项目内改文件、在沙箱内运行命令时无需批准"
 // in the language the app shows.
 func ModeAutoSub() string {
 	return i18n.Say(func(l string) string { return In(l).ModeAutoSub() })
 }
 
-// ModeAutoSub says "在项目内编辑文件、在沙盒中运行命令无需确认"
+// ModeAutoSub says "在项目内改文件、在沙箱内运行命令时无需批准"
 // in the language of msgs.
 func (msgs Messages) ModeAutoSub() string {
 	return Catalog.Format(msgs.locale, "modeAutoSub", nil)
 }
 
-// ModeFullSub says "所有操作均无需确认"
+// ModeFullSub says "可访问项目外的文件和网络，无需逐次批准"
 // in the language the app shows.
 func ModeFullSub() string {
 	return i18n.Say(func(l string) string { return In(l).ModeFullSub() })
 }
 
-// ModeFullSub says "所有操作均无需确认"
+// ModeFullSub says "可访问项目外的文件和网络，无需逐次批准"
 // in the language of msgs.
 func (msgs Messages) ModeFullSub() string {
 	return Catalog.Format(msgs.locale, "modeFullSub", nil)
@@ -10750,13 +10750,13 @@ func (msgs Messages) ModeFoot() string {
 	return Catalog.Format(msgs.locale, "modeFoot", nil)
 }
 
-// ModeFullWarn says "所有操作均无需确认。只在你信任的项目里用"
+// ModeFullWarn says "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。"
 // in the language the app shows.
 func ModeFullWarn() string {
 	return i18n.Say(func(l string) string { return In(l).ModeFullWarn() })
 }
 
-// ModeFullWarn says "所有操作均无需确认。只在你信任的项目里用"
+// ModeFullWarn says "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。"
 // in the language of msgs.
 func (msgs Messages) ModeFullWarn() string {
 	return Catalog.Format(msgs.locale, "modeFullWarn", nil)

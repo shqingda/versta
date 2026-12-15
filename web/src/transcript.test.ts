@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/transcript/window";
-import { mentionQuery } from "./components/MentionMenu";
+import { mentionQuery, mentionFilePath } from "./components/MentionMenu";
 import { slashQuery } from "./components/SlashMenu";
 
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => `msg-${i}`);
@@ -72,4 +72,12 @@ describe("slashQuery", () => {
     expect(slashQuery("@go.mod /rev", 12)).toEqual({ start: 8, end: 12, query: "rev" });
     expect(slashQuery("a/b", 3)).toBeNull();
   });
+});
+
+it("only previews file mentions in the composer", () => {
+  expect(mentionFilePath("@AGENTS.md")).toBe("AGENTS.md");
+  expect(mentionFilePath("＠src/main.ts")).toBe("src/main.ts");
+  for (const token of ["@src/", "@session:test", "@会话:测试", "@agent:test", "@mcp://test"]) {
+    expect(mentionFilePath(token)).toBeUndefined();
+  }
 });

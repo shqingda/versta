@@ -73,6 +73,10 @@
 .addacct .signin { text-align: center; padding: 8px 0 4px; }
 .addacct .signin .t { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .addacct .signin .s { font-size: 12.5px; color: var(--label2); margin: 0 0 12px; }
+.addacct .signin .s, .addacct .signin a { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.addacct .signin a { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; color: var(--tint); cursor: pointer; text-decoration: none; -webkit-user-drag: none; }
+.addacct .signin a:is(:hover, :focus-visible, .command) { text-decoration: underline; }
+.addacct .signin-actions { display: flex; justify-content: center; gap: 8px; }
 .addacct .signin .bad { color: var(--red); }
 .addacct .code { font: 600 22px var(--font-mono); letter-spacing: .12em; margin: 0 0 14px; user-select: all; -webkit-user-select: all; }
 .link { color: var(--tint); font-size: 13px; }
