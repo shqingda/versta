@@ -156,3 +156,5 @@
 .registry > .fr { padding-left: 0; padding-right: 0; }
 .registry .reg-bone .reg-head { height: 18px; align-items: center; }
 .registry .reg-bone .reg-desc, .registry .reg-bone .reg-meta { height: 16px; display: flex; align-items: center; }
+/* The directory's scrollbar runs along the sheet's right edge, clear of the buttons. */
+.registry .task-scroll { margin-right: -16px; padding-right: 20px; scrollbar-width: thin; }

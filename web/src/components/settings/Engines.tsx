@@ -187,7 +187,8 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
         ))}
         {matches?.length === 0 && <p className="s">{t.registryEmpty()}</p>}
         {matches?.map(a => {
-          const builtin = engines.some(e => !e.custom && a.name.toLowerCase().includes(e.name.toLowerCase()));
+          // Whole name or its last words ("Google Antigravity"), never a fragment ("Pi" in "Copilot").
+          const builtin = engines.some(e => { const n = e.name.toLowerCase(), m = a.name.toLowerCase(); return !e.custom && (m === n || m.endsWith(" " + n)); });
           return (
             <div key={a.id} className="reg-row">
               <div className="reg-main">
