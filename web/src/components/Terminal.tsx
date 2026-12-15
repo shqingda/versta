@@ -152,11 +152,17 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       }
       return true;
     });
+    // 打开或切回终端时会从头回放历史，历史里每段输出按当时的列宽写入，xterm 要
+    // 跟着来回改列宽，行数会忽多忽少地闪。回放期间画面先藏起来，追上最新输出
+    // （后台说后面没有现成数据）再显示。
+    root.style.visibility = "hidden";
+    const reveal = () => { root.style.visibility = ""; };
     async function read() {
       while (!closed) {
         const out = await Versta.terminalRead(id, offset);
         if (closed) return;
         offset = out.offset;
+        if (!out.data && !out.more) reveal();
         if (out.data) {
           // zsh 先用空格填满一行，再回车擦除行尾标记。按更窄的列宽回放会把标记留在上一行。
           writing = true;
@@ -165,7 +171,10 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
           await new Promise<void>(done => term.write(bytes, done));
           if (closed) return;
           writing = false;
-          if (cols && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
+          // 只有 PTY 已是本窗口的列宽才改回来。另一个窗口占着终端（或尺寸还没生效）时
+          // 保持 PTY 的列宽，否则每段输出都要按两种列宽各折行一次，画面忽多忽少地闪。
+          if (cols && (!out.cols || out.cols === cols) && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
+          if (!out.more) reveal();
         }
         if (out.exited) {
           term.options.disableStdin = true;
@@ -174,8 +183,8 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         }
       }
     }
-    if (import.meta.env.DEV && !isMyGo()) term.write("calc % echo hello\r\nhello\r\ncalc % ");
-    else void read().catch(() => { if (!closed) term.writeln(t.terminalFailed()); });
+    if (import.meta.env.DEV && !isMyGo()) { reveal(); term.write("calc % echo hello\r\nhello\r\ncalc % "); }
+    else void read().catch(() => { reveal(); if (!closed) term.writeln(t.terminalFailed()); });
     return () => {
       closed = true;
       root.removeEventListener("mouseup", copy);

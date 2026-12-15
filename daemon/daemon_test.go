@@ -156,7 +156,7 @@ func TestTerminalHubScrollbackAndLease(t *testing.T) {
 	var off int64
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
-		chunk, next, _, _, err := hub.Read(id, off)
+		chunk, next, _, _, _, err := hub.Read(id, off)
 		if err != nil {
 			t.Fatal(err)
 		}

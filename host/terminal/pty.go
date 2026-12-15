@@ -101,12 +101,13 @@ func (s *Shell) pump() {
 // Read waits for bytes after offset. Base64 preserves split UTF-8 sequences
 // and terminal escape sequences across the JSON bridge.
 func (s *Shell) Read(offset int64) (string, int64, bool) {
-	data, next, done, _ := s.ReadSized(offset)
+	data, next, done, _, _ := s.ReadSized(offset)
 	return data, next, done
 }
 
 // ReadSized 每次只返回同一列宽下的连续输出，offset 始终按原始字节计数。
-func (s *Shell) ReadSized(offset int64) (string, int64, bool, int) {
+// more 表示 next 之后已有输出可读：回放历史时界面据此等追上再显示。
+func (s *Shell) ReadSized(offset int64) (string, int64, bool, int, bool) {
 	s.mu.Lock()
 	if s.end == offset && !s.exited {
 		ch := s.changed
@@ -125,7 +126,7 @@ func (s *Shell) ReadSized(offset int64) (string, int64, bool, int) {
 	if next < len(s.widths) {
 		end = min(end, s.widths[next].offset-first)
 	}
-	return base64.StdEncoding.EncodeToString(s.buf[pos:end]), first + end, s.exited && first+end == s.end, s.widths[next-1].cols
+	return base64.StdEncoding.EncodeToString(s.buf[pos:end]), first + end, s.exited && first+end == s.end, s.widths[next-1].cols, first+end < s.end
 }
 
 func (s *Shell) Write(text string) error {

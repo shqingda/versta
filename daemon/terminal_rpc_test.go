@@ -18,7 +18,7 @@ func readAll(t *testing.T, sh *RemoteShell, want string) string {
 	var off int64
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		data, next, _, _ := sh.ReadSized(off)
+		data, next, _, _, _ := sh.ReadSized(off)
 		if raw, err := base64.StdEncoding.DecodeString(data); err == nil {
 			buf.Write(raw)
 		}

@@ -1237,6 +1237,11 @@ export interface TerminalOutput {
   data: string;
   offset: number;
   exited: boolean;
+  /**
+   * More says output past Offset is already there: the view keeps a
+   * replayed history out of sight until it has caught up.
+   */
+  more?: boolean;
 }
 
 export interface TerminalPane {

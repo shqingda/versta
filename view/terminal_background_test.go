@@ -16,12 +16,14 @@ type fakeShell struct {
 	busy   bool
 }
 
-func (f *fakeShell) ReadSized(o int64) (string, int64, bool, int) { return "", o, false, 80 }
-func (f *fakeShell) Write(string) error                           { return nil }
-func (f *fakeShell) Resize(int, int) error                        { return nil }
-func (f *fakeShell) Busy() bool                                   { f.mu.Lock(); defer f.mu.Unlock(); return f.busy }
-func (f *fakeShell) Directory(context.Context) string             { return "" }
-func (f *fakeShell) Close()                                       { f.mu.Lock(); f.closed = true; f.mu.Unlock() }
+func (f *fakeShell) ReadSized(o int64) (string, int64, bool, int, bool) {
+	return "", o, false, 80, false
+}
+func (f *fakeShell) Write(string) error               { return nil }
+func (f *fakeShell) Resize(int, int) error            { return nil }
+func (f *fakeShell) Busy() bool                       { f.mu.Lock(); defer f.mu.Unlock(); return f.busy }
+func (f *fakeShell) Directory(context.Context) string { return "" }
+func (f *fakeShell) Close()                           { f.mu.Lock(); f.closed = true; f.mu.Unlock() }
 
 // In background mode the tabs' shells belong to the background: closing the
 // window leaves them running (a reopened window attaches by the same key),

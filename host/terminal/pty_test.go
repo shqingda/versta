@@ -77,11 +77,12 @@ func TestReplayWidth(t *testing.T) {
 		text string
 		cols int
 		done bool
-	}{{"80%\r", 80, false}, {"48%", 48, true}} {
-		data, next, done, cols := s.ReadSized(offset)
+		more bool // the view keeps the replay hidden while more is there
+	}{{"80%\r", 80, false, true}, {"48%", 48, true, false}} {
+		data, next, done, cols, more := s.ReadSized(offset)
 		b, err := base64.StdEncoding.DecodeString(data)
-		if err != nil || string(b) != want.text || cols != want.cols || done != want.done {
-			t.Fatalf("offset %d: got %q, cols %d, done %v", offset, b, cols, done)
+		if err != nil || string(b) != want.text || cols != want.cols || done != want.done || more != want.more {
+			t.Fatalf("offset %d: got %q, cols %d, done %v, more %v", offset, b, cols, done, more)
 		}
 		offset = next
 	}

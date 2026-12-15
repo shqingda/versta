@@ -209,15 +209,15 @@ func (h *TerminalHub) List() []TerminalSummary {
 
 // Read returns buffered scrollback from offset without requiring write control,
 // so any reconnected client can inspect terminal output immediately.
-func (h *TerminalHub) Read(id string, offset int64) (data string, next int64, exited bool, cols int, err error) {
+func (h *TerminalHub) Read(id string, offset int64) (data string, next int64, exited bool, cols int, more bool, err error) {
 	h.mu.Lock()
 	m := h.shells[id]
 	h.mu.Unlock()
 	if m == nil {
-		return "", 0, true, 0, errors.New("terminal not found")
+		return "", 0, true, 0, false, errors.New("terminal not found")
 	}
-	data, next, exited, cols = m.shell.ReadSized(offset)
-	return data, next, exited, cols, nil
+	data, next, exited, cols, more = m.shell.ReadSized(offset)
+	return data, next, exited, cols, more, nil
 }
 
 // ClaimControl grants or renews write/resize control for clientID.

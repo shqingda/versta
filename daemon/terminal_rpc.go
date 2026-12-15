@@ -37,6 +37,7 @@ type TerminalReply struct {
 	Next    int64  `json:"next,omitempty"`
 	Exited  bool   `json:"exited,omitempty"`
 	Cols    int    `json:"cols,omitempty"`
+	More    bool   `json:"more,omitempty"`
 	Busy    bool   `json:"busy,omitempty"`
 	Dir     string `json:"dir,omitempty"`
 	Closed  int    `json:"closed,omitempty"`
@@ -67,7 +68,7 @@ func (s *Server) serveTerminals(ctx context.Context, rd *bufio.Reader, conn net.
 			case "attach":
 				rep.Created, err = hub.Attach(req.Key, req.Dir, req.Shell, req.Client)
 			case "read":
-				rep.Data, rep.Next, rep.Exited, rep.Cols, err = hub.Read(req.Key, req.Offset)
+				rep.Data, rep.Next, rep.Exited, rep.Cols, rep.More, err = hub.Read(req.Key, req.Offset)
 			case "write":
 				err = hub.Write(req.Key, req.Client, req.Text)
 			case "resize":
@@ -212,12 +213,12 @@ type RemoteShell struct {
 	key string
 }
 
-func (r *RemoteShell) ReadSized(offset int64) (string, int64, bool, int) {
+func (r *RemoteShell) ReadSized(offset int64) (string, int64, bool, int, bool) {
 	rep, err := r.c.call(TerminalRequest{Op: "read", Key: r.key, Offset: offset})
 	if err != nil {
-		return "", offset, true, 0
+		return "", offset, true, 0, false
 	}
-	return rep.Data, rep.Next, rep.Exited, rep.Cols
+	return rep.Data, rep.Next, rep.Exited, rep.Cols, rep.More
 }
 
 func (r *RemoteShell) Write(text string) error {

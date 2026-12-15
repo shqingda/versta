@@ -95,6 +95,9 @@ type TerminalOutput struct {
 	Data   string `json:"data"`
 	Offset int64  `json:"offset"`
 	Exited bool   `json:"exited"`
+	// More says output past Offset is already there: the view keeps a
+	// replayed history out of sight until it has caught up.
+	More bool `json:"more,omitempty"`
 }
 
 // savedPane keeps paths out of the WebView and remains compatible with
@@ -108,7 +111,7 @@ type savedPane struct {
 // Shell is a terminal tab's shell: a local PTY, or in background mode one
 // the background owns, which outlives the window.
 type Shell interface {
-	ReadSized(offset int64) (data string, next int64, exited bool, cols int)
+	ReadSized(offset int64) (data string, next int64, exited bool, cols int, more bool)
 	Write(text string) error
 	Resize(cols, rows int) error
 	Busy() bool
@@ -508,8 +511,8 @@ func (v *Versta) TerminalRead(id string, offset int64) TerminalOutput {
 	if !ok {
 		return TerminalOutput{Exited: true}
 	}
-	data, next, done, cols := value.(Shell).ReadSized(offset)
-	return TerminalOutput{Cols: cols, Data: data, Offset: next, Exited: done}
+	data, next, done, cols, more := value.(Shell).ReadSized(offset)
+	return TerminalOutput{Cols: cols, Data: data, Offset: next, Exited: done, More: more}
 }
 func (v *Versta) TerminalInput(id, text string) error {
 	if value, ok := v.s.terms.live.Load(id); ok {
