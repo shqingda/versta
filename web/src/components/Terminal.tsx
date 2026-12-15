@@ -85,7 +85,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       rows = size.rows;
       if (!writing && !live) term.resize(cols, rows);
       clearTimeout(settle);
-      settle = window.setTimeout(() => {
+      const send = () => {
         const key = `${cols}x${rows}`;
         if (key === sent) return;
         sent = key;
@@ -94,7 +94,11 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
         fallback = window.setTimeout(() => {
           if (!writing && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
         }, 400);
-      }, 150);
+      };
+      // 第一次立刻发：新 shell 赶在画第一个提示符之前拿到面板尺寸，历史里就不会
+      // 先有一个按默认宽度画、再被重画留下的残片。之后的过渡尺寸合并 60ms 再发。
+      if (!sent) send();
+      else settle = window.setTimeout(send, 60);
     };
     const refresh = () => {
       const css = getComputedStyle(root);
