@@ -111,8 +111,7 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 	if _, err = agent.Prompt(ctx, &acp.PromptRequest{SessionID: id, Prompt: blocks}); err != nil {
 		return err
 	}
-	t.accepted <- nil
-	t.accepted = nil
+	t.acceptPrompt()
 	select {
 	case err := <-c.idle:
 		return err

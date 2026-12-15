@@ -154,8 +154,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				}
 				err = send(3, "turn/start", turnParams)
 			case "3":
-				t.accepted <- nil
-				t.accepted = nil
+				t.acceptPrompt()
 			}
 			if err != nil {
 				return err
@@ -243,10 +242,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			if p.Turn.Status != "completed" {
 				return errors.New("Codex: " + p.Turn.Status)
 			}
-			if t.accepted != nil {
-				t.accepted <- nil
-				t.accepted = nil
-			}
+			t.acceptPrompt()
 			return nil
 		}
 	}

@@ -100,10 +100,7 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 			if ev.Success != nil && !*ev.Success {
 				return errors.New("Pi rejected prompt")
 			}
-			if t.accepted != nil {
-				t.accepted <- nil
-				t.accepted = nil
-			}
+			t.acceptPrompt()
 			continue
 		}
 		switch ev.Type {

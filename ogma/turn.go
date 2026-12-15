@@ -133,7 +133,7 @@ func formatFileAttachment(a proto.Image) string {
 
 // dispatchPrompt 先记下 turn.start 和用户消息，再交给智能体。
 // 顺序不能反，否则回复可能先于提问进入记录。
-func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID, label string) error {
+func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, verstaID, text string, images []proto.Image, cmdID, label string) (err error) {
 	seed, err := s.opts.Store.Setting(ctx, store.HistorySeedKey(verstaID))
 	if err != nil {
 		return err
@@ -150,6 +150,15 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	shells := s.shells[verstaID]
 	delete(s.shells, verstaID)
 	s.mu.Unlock()
+
+	defer func() {
+		if err != nil && len(shells) > 0 {
+			// The output of the user's commands goes with the next prompt instead.
+			s.mu.Lock()
+			s.shells[verstaID] = append(shells, s.shells[verstaID]...)
+			s.mu.Unlock()
+		}
+	}()
 
 	promptText := withShells(shells, text)
 	promptText = s.expandSessionMentions(ctx, verstaID, promptText)
@@ -178,7 +187,7 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
 
 	if ls.engine != "" {
-		return s.beginExternal(ctx, ls, promptText, images)
+		return s.beginExternal(ctx, ls, promptText, images, seed)
 	}
 	err = s.settle(ctx, ag, ls)
 	if err == nil {
@@ -205,12 +214,6 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	}
 	if err == nil && len(seed) > 0 {
 		_ = s.opts.Store.DeleteSetting(context.WithoutCancel(ctx), store.HistorySeedKey(verstaID))
-	}
-	if err != nil && len(shells) > 0 {
-		// The output of the user's commands goes with the next prompt instead.
-		s.mu.Lock()
-		s.shells[verstaID] = append(shells, s.shells[verstaID]...)
-		s.mu.Unlock()
 	}
 	return err
 }

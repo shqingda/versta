@@ -35,7 +35,30 @@ func isProtectedCLI(id, path string) bool {
 	return path != "" && check(path)
 }
 
+var errProtectedCLI = errors.New("protected external agent disabled")
+
+func checkedCLI(id, path string) (string, error) {
+	if isProtectedCLI(id, path) {
+		return "", errProtectedCLI
+	}
+	bin, err := exec.LookPath(path)
+	if err != nil {
+		return "", err
+	}
+	target, err := filepath.EvalSymlinks(bin)
+	if err != nil {
+		return "", err
+	}
+	if isProtectedCLI(id, target) {
+		return "", errProtectedCLI
+	}
+	return bin, nil
+}
+
 func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
+	if s.opts.OfflineDemo {
+		return "", errOfflineDemo
+	}
 	set, err := s.host.Settings(ctx)
 	if err != nil {
 		return "", err
@@ -46,7 +69,7 @@ func (s *Server) externalPath(ctx context.Context, id string) (string, error) {
 			if path == "" {
 				path = defaultEngineBinary(id)
 			}
-			return exec.LookPath(path)
+			return checkedCLI(id, path)
 		}
 	}
 	return "", fmt.Errorf("%s: external agent disabled", id)
@@ -110,9 +133,23 @@ type externalTurn struct {
 	path     string
 	answer   strings.Builder
 	accepted chan error
+	seed     []byte
 }
 
-func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string, images []proto.Image) error {
+// Consume restored context only after the agent acknowledges the prompt,
+// before releasing the caller or allowing another queued turn to begin.
+func (t *externalTurn) acceptPrompt() {
+	if t.accepted == nil {
+		return
+	}
+	if len(t.seed) > 0 {
+		_ = t.s.opts.Store.DeleteSetting(context.Background(), store.HistorySeedKey(t.x.ID))
+	}
+	t.accepted <- nil
+	t.accepted = nil
+}
+
+func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string, images []proto.Image, seed []byte) error {
 	x, err := s.host.Session(ctx, ls.verstaID)
 	if err != nil {
 		return err
@@ -126,7 +163,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	ls.stop = cancel
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
-	t := &externalTurn{s: s, x: x, path: path, accepted: accepted}
+	t := &externalTurn{s: s, x: x, path: path, accepted: accepted, seed: seed}
 	go func() {
 		defer cancel()
 		var err error

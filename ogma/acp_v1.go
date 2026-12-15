@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -16,6 +18,23 @@ import (
 // runACPCompat speaks both ACP v1 (protocolVersion: 1, used by Grok Build CLI
 // and OpenCode CLI) and ACP v2 (protocolVersion: 2) over stdio JSON-RPC.
 func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []string, text string, images []proto.Image) error {
+	return t.runACPTimed(ctx, label, args, text, images, 30*time.Second, 5*time.Minute)
+}
+
+// Bound silence, not total turn duration. A user deciding an approval has no
+// deadline. Cancel the process group and unblock pipes even if a helper
+// inherited stdout and the agent itself has already exited.
+func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []string, text string, images []proto.Image, setup, idle time.Duration) (resultErr error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	timeout := setup
+	timer := time.AfterFunc(timeout, func() { cancel(fmt.Errorf("%s: ACP response timeout: %w", label, context.DeadlineExceeded)) })
+	defer func() {
+		timer.Stop()
+		if cause := context.Cause(ctx); cause != nil {
+			resultErr = cause
+		}
+	}()
 	cmd := exec.CommandContext(ctx, t.path, args...)
 	cmd.Dir = t.x.Cwd
 	in, err := cmd.StdinPipe()
@@ -24,6 +43,13 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
+		return err
+	}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = out.Close()
+		_ = in.Close()
 		return err
 	}
 	if err := cmd.Start(); err != nil {
@@ -63,6 +89,7 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 		} `json:"error"`
 	}
 
+	var prompting bool
 	var sid string
 	var v2Running bool
 	var v2Done bool
@@ -96,8 +123,16 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 			if json.Unmarshal(p.Update, &u) != nil {
 				return nil
 			}
+			// Ignore history replay on resume.
+			if !prompting {
+				return nil
+			}
+			if u.SessionUpdate != "" {
+				timer.Reset(timeout)
+			}
 			switch u.SessionUpdate {
 			case "agent_message_chunk":
+				t.acceptPrompt()
 				if u.Content.Text != "" {
 					t.delta(u.Content.Text)
 				}
@@ -105,6 +140,7 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 				if u.State != nil {
 					switch u.State.State {
 					case "running":
+						t.acceptPrompt()
 						v2Running = true
 					case "idle":
 						if v2Running || u.State.StopReason != nil || u.State.Error != nil {
@@ -127,14 +163,19 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 					Kind     string `json:"kind"`
 				} `json:"options"`
 			}
-			_ = json.Unmarshal(m.Params, &p)
+			if json.Unmarshal(m.Params, &p) != nil || !prompting {
+				return sendResp(m.ID, obj{"outcome": obj{"outcome": "cancelled"}})
+			}
+			t.acceptPrompt()
 			allow := t.x.Mode == "full"
 			if !allow {
 				a := proto.Approval{
 					Tool:    or(p.ToolCall.Kind, "tool"),
 					Command: p.ToolCall.Title,
 				}
+				timer.Stop()
 				allow = t.approve(ctx, a)
+				timer.Reset(timeout)
 			}
 			pick := func(kinds ...string) string {
 				for _, want := range kinds {
@@ -179,6 +220,7 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 				continue
 			}
 			if strings.TrimSpace(string(m.ID)) == want {
+				timer.Reset(timeout)
 				if m.Error != nil {
 					return nil, errors.New(m.Error.Message)
 				}
@@ -212,13 +254,14 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 	protoVer := initRes.ProtocolVersion
 
 	if t.x.RemoteID != "" {
-		resMethod := "session/resume"
-		reqID, err := sendReq(resMethod, obj{"sessionId": t.x.RemoteID, "cwd": t.x.Cwd, "mcpServers": []any{}})
-		if err == nil {
-			if _, rerr := waitResp(reqID); rerr == nil {
-				sid = t.x.RemoteID
-			}
+		reqID, err := sendReq("session/resume", obj{"sessionId": t.x.RemoteID, "cwd": t.x.Cwd, "mcpServers": []any{}})
+		if err != nil {
+			return err
 		}
+		if _, err = waitResp(reqID); err != nil {
+			return err
+		}
+		sid = t.x.RemoteID
 	}
 	if sid == "" {
 		reqID, err := sendReq("session/new", obj{"cwd": t.x.Cwd, "mcpServers": []any{}})
@@ -241,16 +284,18 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 		}
 	}
 
-	// Best-effort model selection for ACP v1/v2 agents.
+	// Do not silently run a different model after explicit selection fails.
 	if m := strings.TrimSpace(t.x.Model); m != "" {
-		if protoVer == 1 {
-			if reqID, err := sendReq("session/set_model", obj{"sessionId": sid, "modelId": m}); err == nil {
-				_, _ = waitResp(reqID)
-			}
-		} else {
-			if reqID, err := sendReq("session/set_config_option", obj{"sessionId": sid, "configId": "model", "value": m}); err == nil {
-				_, _ = waitResp(reqID)
-			}
+		method, params := "session/set_model", obj{"sessionId": sid, "modelId": m}
+		if protoVer == 2 {
+			method, params = "session/set_config_option", obj{"sessionId": sid, "configId": "model", "value": m}
+		}
+		reqID, err := sendReq(method, params)
+		if err != nil {
+			return err
+		}
+		if _, err = waitResp(reqID); err != nil {
+			return err
 		}
 	}
 	// Best-effort mode selection (Plan mode) when supported natively by ACP v1/v2.
@@ -286,16 +331,18 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 		}
 	}
 
+	prompting = true
+	timeout = idle
+	timer.Reset(timeout)
 	promptID, err := sendReq("session/prompt", obj{"sessionId": sid, "prompt": blocks})
 	if err != nil {
 		return err
 	}
-	t.accepted <- nil
-	t.accepted = nil
 
 	if _, err := waitResp(promptID); err != nil {
 		return err
 	}
+	t.acceptPrompt()
 	// In ACP v1, session/prompt returns when the turn finishes.
 	if protoVer == 1 || v2Done {
 		return nil
@@ -320,5 +367,8 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 			}
 		}
 	}
-	return sc.Err()
+	if err := sc.Err(); err != nil {
+		return err
+	}
+	return fmt.Errorf("%s: connection closed before idle", label)
 }
