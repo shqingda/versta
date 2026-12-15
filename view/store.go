@@ -105,11 +105,12 @@ type undo struct {
 
 // fetched 记住已经问过内核或系统的内容，避免每次刷新都重复读取。
 type fetched struct {
-	engineRows []EngineRow
-	quotaAt    time.Time
-	quotaSaved map[string]proto.AccountQuota
-	quotaPath  string
-	quotaFor   string
+	engineRows     []EngineRow
+	quotaAt        time.Time
+	quotaSaved     map[string]proto.AccountQuota
+	quotaPath      string
+	protocolLogDir string
+	quotaFor       string
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool

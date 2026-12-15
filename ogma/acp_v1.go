@@ -29,6 +29,8 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	plog := t.s.protocolLog(ctx, t.x.Engine)
+	defer plog.Close()
 	defer func() {
 		_ = in.Close()
 		_ = cmd.Process.Kill()
@@ -165,6 +167,7 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 			if line == "" {
 				continue
 			}
+			plog.Line([]byte(line))
 			var m rpcMsg
 			if err := json.Unmarshal([]byte(line), &m); err != nil {
 				continue
@@ -303,6 +306,7 @@ func (t *externalTurn) runACPCompat(ctx context.Context, label string, args []st
 		if line == "" {
 			continue
 		}
+		plog.Line([]byte(line))
 		var m rpcMsg
 		if json.Unmarshal([]byte(line), &m) != nil {
 			continue

@@ -49,6 +49,8 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	}
 	sc := bufio.NewScanner(out)
 	sc.Buffer(nil, proto.MaxLine)
+	plog := t.s.protocolLog(ctx, "codex")
+	defer plog.Close()
 	var thread string
 	var emitted bool
 	var resuming bool
@@ -61,6 +63,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		return p
 	}
 	for sc.Scan() {
+		plog.Line(sc.Bytes())
 		var m struct {
 			ID     json.RawMessage
 			Method string

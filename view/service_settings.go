@@ -3,6 +3,8 @@ package view
 import (
 	"context"
 	"errors"
+	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/shqingda/versta/proto"
@@ -160,3 +162,19 @@ func (v *Versta) RetryMCP(name string) error {
 func (v *Versta) LoginMCP(name string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.LoginMCP(name) })
 }
+
+// ShowProtocolLogs opens the protocol logs' folder in Finder.
+func (v *Versta) ShowProtocolLogs() error {
+	var dir string
+	v.s.call(func() { dir = v.s.protocolLogDir })
+	if dir == "" {
+		return errNoRequest
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return exec.Command("open", dir).Start()
+}
+
+// SetProtocolLogDir says where the protocol logs are kept.
+func (s *Store) SetProtocolLogDir(dir string) { s.protocolLogDir = dir }

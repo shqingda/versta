@@ -35,6 +35,12 @@ export function Engines({ s }: { s: SettingsView }) {
           <IconButton title={t.engineRefresh()} onClick={() => act(Versta.refreshEngines())}><RefreshCw /></IconButton>
         </Row>
       </Group>
+      <Group foot={t.protocolLogNote()}>
+        <Row title={t.protocolLog()}>
+          {s.protocolLog && <Button small onClick={() => act(Versta.showProtocolLogs())}>{t.protocolLogShow()}</Button>}
+          <Toggle on={s.protocolLog} label={t.protocolLog()} onChange={(protocolLog) => save({ protocolLog })} />
+        </Row>
+      </Group>
       <button className="popup" onClick={() => act(Versta.openLink("https://agentclientprotocol.com/get-started/registry"))}>{t.engineRegistry()}</button>
     </>
   );

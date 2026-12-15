@@ -39,6 +39,9 @@ type Options struct {
 	Command []string
 	// Home is Ogma's data directory (--home). Defaults to ~/.versta/ogma.
 	Home string
+	// ProtocolLogDir is where external agents' protocol logs go while the
+	// user has them on (Settings.ProtocolLog); none are kept when empty.
+	ProtocolLogDir string
 	// Cwd is Ogma's initial working directory (--cwd). Defaults to user home.
 	Cwd string
 	// ExtraArgs are appended after "--acp --home ... --cwd ...".

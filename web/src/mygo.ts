@@ -975,6 +975,7 @@ export interface SettingsPatch {
   light?: string;
   fallback?: boolean;
   enterSteers?: boolean;
+  protocolLog?: boolean;
   suggestions?: boolean;
   notifyWhen?: string;
   notifyWait?: boolean;
@@ -1058,6 +1059,7 @@ export interface SettingsView {
   canFallback: boolean;
   fallbackNote: string;
   enterSteers: boolean;
+  protocolLog: boolean;
   suggestions: boolean;
   /**
    * NotifyWhen is "", "always" or "never"; Notify* and Badge are the
@@ -1830,6 +1832,8 @@ export const Versta = {
   showMarkdownSource: bind<[string, boolean], void>("Versta.ShowMarkdownSource", (path: string, source: boolean) => [path, source]),
   /** ShowPalette opens ⌘K, or shuts it. */
   showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
+  /** ShowProtocolLogs opens the protocol logs' folder in Finder. */
+  showProtocolLogs: bind<[], void>("Versta.ShowProtocolLogs", () => []),
   /** SignOut signs the account id out. */
   signOut: bind<[string], void>("Versta.SignOut", (id: string) => [id]),
   /**

@@ -128,6 +128,7 @@ func main() {
 		}
 		store.InitTerminals(filepath.Join(dir, "terminal-tabs.json"))
 		store.InitQuotaCache(filepath.Join(dir, "quota-cache.json"))
+		store.SetProtocolLogDir(filepath.Join(dir, "protocol-logs"))
 		if terms != nil {
 			// Idle shells of tabs this window no longer has (it crashed or
 			// was killed before closing them) end now.
@@ -235,6 +236,8 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		IdleTimeout: 5 * time.Minute,
 		MCPFile:     filepath.Join(dir, "mcp.json"),
 		OpenURL:     mygo.Shell.OpenExternal,
+		// Kept only while the user has the protocol log on.
+		ProtocolLogDir: filepath.Join(dir, "protocol-logs"),
 	}
 	if extraBin != "" {
 		opts.ProviderCatalog = filepath.Join(filepath.Dir(cmd[0]), "providers.json")

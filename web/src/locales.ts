@@ -4387,6 +4387,18 @@ export interface Messages {
    * `刷新失败，显示的是上次读取的额度`
    */
   quotaRefreshFailed(): string;
+  /**
+   * `记录协议日志`
+   */
+  protocolLog(): string;
+  /**
+   * `只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。`
+   */
+  protocolLogNote(): string;
+  /**
+   * `在访达中显示`
+   */
+  protocolLogShow(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5493,6 +5505,9 @@ const catalog = createCatalog<Messages>({
     "quitDaemonFailed": [],
     "codexCompacted": [],
     "quotaRefreshFailed": [],
+    "protocolLog": [],
+    "protocolLogNote": [],
+    "protocolLogShow": [],
   },
   messages: {
     "zh-Hans": {
@@ -6592,6 +6607,9 @@ const catalog = createCatalog<Messages>({
       "quitDaemonFailed": "后台未能完全停止",
       "codexCompacted": "Codex 已压缩这段对话，线程继续",
       "quotaRefreshFailed": "刷新失败，显示的是上次读取的额度",
+      "protocolLog": "记录协议日志",
+      "protocolLogNote": "只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。",
+      "protocolLogShow": "在访达中显示",
     },
     "en": {
       "cancel": "Cancel",
@@ -7690,6 +7708,9 @@ const catalog = createCatalog<Messages>({
       "quitDaemonFailed": "The background did not stop completely",
       "codexCompacted": "Codex compacted the conversation; the thread goes on",
       "quotaRefreshFailed": "Refresh failed; showing the last reading",
+      "protocolLog": "Protocol log",
+      "protocolLogNote": "Keeps only what external agents report about usage, limits and state; conversation, code and commands by name only, tokens, emails and paths blanked. Stays on this Mac; turn off anytime.",
+      "protocolLogShow": "Show in Finder",
     },
   },
 });

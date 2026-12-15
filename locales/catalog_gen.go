@@ -13185,3 +13185,39 @@ func QuotaRefreshFailed() string {
 func (msgs Messages) QuotaRefreshFailed() string {
 	return Catalog.Format(msgs.locale, "quotaRefreshFailed", nil)
 }
+
+// ProtocolLog says "记录协议日志"
+// in the language the app shows.
+func ProtocolLog() string {
+	return i18n.Say(func(l string) string { return In(l).ProtocolLog() })
+}
+
+// ProtocolLog says "记录协议日志"
+// in the language of msgs.
+func (msgs Messages) ProtocolLog() string {
+	return Catalog.Format(msgs.locale, "protocolLog", nil)
+}
+
+// ProtocolLogNote says "…"
+// in the language the app shows.
+func ProtocolLogNote() string {
+	return i18n.Say(func(l string) string { return In(l).ProtocolLogNote() })
+}
+
+// ProtocolLogNote says "…"
+// in the language of msgs.
+func (msgs Messages) ProtocolLogNote() string {
+	return Catalog.Format(msgs.locale, "protocolLogNote", nil)
+}
+
+// ProtocolLogShow says "在访达中显示"
+// in the language the app shows.
+func ProtocolLogShow() string {
+	return i18n.Say(func(l string) string { return In(l).ProtocolLogShow() })
+}
+
+// ProtocolLogShow says "在访达中显示"
+// in the language of msgs.
+func (msgs Messages) ProtocolLogShow() string {
+	return Catalog.Format(msgs.locale, "protocolLogShow", nil)
+}

@@ -16,17 +16,17 @@ type SettingsView struct {
 	BackgroundDaemon  bool                `json:"backgroundDaemon,omitempty"`
 	DaemonIdleMinutes int                 `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
 	CurrentDaemonMode bool                `json:"currentDaemonMode,omitempty"`
-	Detail           string              `json:"detail"`
-	Engines        []EngineRow         `json:"engines,omitempty"`
-	DefaultEngine  string              `json:"defaultEngine"`
-	EngineOptions  []Option            `json:"engineOptions"`
-	Terminal       proto.TerminalStyle `json:"terminal"`
-	TerminalThemes []GroupedOption     `json:"terminalThemes"`
-	Pane           string              `json:"pane,omitempty"`
-	Navigation     int                 `json:"navigation,omitempty"`
-	Version        string              `json:"version,omitempty"`
-	UpdateNote     string              `json:"updateNote,omitempty"`
-	Accounts       []AccountRow        `json:"accounts"`
+	Detail            string              `json:"detail"`
+	Engines           []EngineRow         `json:"engines,omitempty"`
+	DefaultEngine     string              `json:"defaultEngine"`
+	EngineOptions     []Option            `json:"engineOptions"`
+	Terminal          proto.TerminalStyle `json:"terminal"`
+	TerminalThemes    []GroupedOption     `json:"terminalThemes"`
+	Pane              string              `json:"pane,omitempty"`
+	Navigation        int                 `json:"navigation,omitempty"`
+	Version           string              `json:"version,omitempty"`
+	UpdateNote        string              `json:"updateNote,omitempty"`
+	Accounts          []AccountRow        `json:"accounts"`
 	// AccountsNote stands in for no accounts: that there are none, or why
 	// they could not be read; "" while they are on their way. ModelsLoading
 	// is the same of Models.
@@ -57,6 +57,7 @@ type SettingsView struct {
 	FallbackNote string `json:"fallbackNote"`
 
 	EnterSteers bool `json:"enterSteers"`
+	ProtocolLog bool `json:"protocolLog"`
 	Suggestions bool `json:"suggestions"`
 	// NotifyWhen is "", "always" or "never"; Notify* and Badge are the
 	// signals that are on.
@@ -183,6 +184,7 @@ type SettingsPatch struct {
 	Light              *string              `json:"light,omitempty"`
 	Fallback           *bool                `json:"fallback,omitempty"`
 	EnterSteers        *bool                `json:"enterSteers,omitempty"`
+	ProtocolLog        *bool                `json:"protocolLog,omitempty"`
 	Suggestions        *bool                `json:"suggestions,omitempty"`
 	NotifyWhen         *string              `json:"notifyWhen,omitempty"`
 	NotifyWait         *bool                `json:"notifyWait,omitempty"`
@@ -243,7 +245,7 @@ func (s *Store) settingsView() *SettingsView {
 	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalThemes: terminalThemes(), Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
-		MaxConcurrent: set.MaxConcurrent, BackgroundDaemon: set.BackgroundDaemon, DaemonIdleMinutes: set.DaemonIdleMinutes, CurrentDaemonMode: s.currentDaemonMode, Detail: set.Detail, Fallback: set.Fallback, EnterSteers: set.EnterSteers, Suggestions: !set.NoSuggestions,
+		MaxConcurrent: set.MaxConcurrent, BackgroundDaemon: set.BackgroundDaemon, DaemonIdleMinutes: set.DaemonIdleMinutes, CurrentDaemonMode: s.currentDaemonMode, Detail: set.Detail, Fallback: set.Fallback, EnterSteers: set.EnterSteers, ProtocolLog: set.ProtocolLog, Suggestions: !set.NoSuggestions,
 		NotifyWhen: set.NotifyWhen, NotifyWait: !slices.Contains(set.Quiet, "wait"), NotifyDone: !slices.Contains(set.Quiet, "done"),
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
 		PreventSleep: set.PreventSleep,
@@ -479,6 +481,7 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	// Automatic account/provider fallback is permanently disabled for account safety.
 	set.Fallback = false
 	flag(&set.EnterSteers, p.EnterSteers)
+	flag(&set.ProtocolLog, p.ProtocolLog)
 	if p.MaxConcurrent != nil {
 		set.MaxConcurrent = *p.MaxConcurrent
 	}

@@ -66,6 +66,9 @@ type Settings struct {
 	// PreventSleep keeps the machine awake while a session is actively
 	// running (not while waiting for approval), as in Codex and Zed.
 	PreventSleep bool `json:"preventSleep,omitempty"`
+	// ProtocolLog keeps what external agents report about usage, limits
+	// and state in local files, never what was said or done.
+	ProtocolLog bool `json:"protocolLog,omitempty"`
 	// NoSuggestions disables post-reply ghost prompt suggestions.
 	NoSuggestions bool `json:"noSuggestions,omitempty"`
 	// ComputerUse offers the agent the computer tool: the screen, the
