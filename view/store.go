@@ -107,6 +107,8 @@ type undo struct {
 type fetched struct {
 	engineRows []EngineRow
 	quotaAt    time.Time
+	quotaSaved map[string]proto.AccountQuota
+	quotaPath  string
 	quotaFor   string
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model

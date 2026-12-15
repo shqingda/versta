@@ -4383,6 +4383,10 @@ export interface Messages {
    * `Codex 已压缩这段对话，线程继续`
    */
   codexCompacted(): string;
+  /**
+   * `刷新失败，显示的是上次读取的额度`
+   */
+  quotaRefreshFailed(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5488,6 +5492,7 @@ const catalog = createCatalog<Messages>({
     "quitDaemonOK": [],
     "quitDaemonFailed": [],
     "codexCompacted": [],
+    "quotaRefreshFailed": [],
   },
   messages: {
     "zh-Hans": {
@@ -6586,6 +6591,7 @@ const catalog = createCatalog<Messages>({
       "quitDaemonOK": "彻底退出",
       "quitDaemonFailed": "后台未能完全停止",
       "codexCompacted": "Codex 已压缩这段对话，线程继续",
+      "quotaRefreshFailed": "刷新失败，显示的是上次读取的额度",
     },
     "en": {
       "cancel": "Cancel",
@@ -7683,6 +7689,7 @@ const catalog = createCatalog<Messages>({
       "quitDaemonOK": "Quit Completely",
       "quitDaemonFailed": "The background did not stop completely",
       "codexCompacted": "Codex compacted the conversation; the thread goes on",
+      "quotaRefreshFailed": "Refresh failed; showing the last reading",
     },
   },
 });

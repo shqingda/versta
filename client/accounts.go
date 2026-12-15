@@ -14,7 +14,21 @@ func (c *Client) keepAccounts(accs []proto.Account) {
 	if accs == nil {
 		accs = []proto.Account{}
 	}
-	c.quotaReq, c.QuotaReading = "", ""
+	// A new list keeps what was read of each account's quota, and a read in
+	// flight still lands: the list is refreshed often (logins, Ogma's start),
+	// and dropping either showed a quota as never read, or a read that
+	// never ended.
+	for i := range accs {
+		if accs[i].Quota != nil {
+			continue
+		}
+		for _, old := range c.Accounts {
+			if old.ID == accs[i].ID {
+				accs[i].Quota = old.Quota
+				break
+			}
+		}
+	}
 	c.Accounts, c.AccountsErr = accs, ""
 }
 

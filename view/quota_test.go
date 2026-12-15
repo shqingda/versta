@@ -1,6 +1,7 @@
 package view
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -91,5 +92,39 @@ func TestUnreadQuotaOffersRefreshAndReadsOnOpen(t *testing.T) {
 	}
 	if v := s.appView().Quota; !v.Loading {
 		t.Fatalf("not loading after the read started: %+v", v)
+	}
+}
+
+// The last good reading is on disk: opening the popover shows it at once.
+// A recent one is not read again; an old one is shown while a read runs.
+func TestSavedQuotaShowsAtOnce(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "quota-cache.json")
+	s := composing(t)
+	s.InitQuotaCache(path)
+	s.c.Current.Account = "xai"
+	s.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	s.c.QuotaRead("xai", proto.AccountQuota{RemainingPct: 64, UpdatedAt: s.now().Add(-time.Minute)})
+
+	s2 := composing(t)
+	s2.InitQuotaCache(path)
+	s2.c.Current.Account = "xai"
+	s2.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	if n := len(s2.readQuota(false)); n != 0 {
+		t.Fatalf("a minute-old reading was read again (%d)", n)
+	}
+	if v := s2.appView().Quota; v == nil || v.Percent == nil || *v.Percent != 64 || v.Updated == "" {
+		t.Fatalf("saved reading not shown: %+v", v)
+	}
+
+	s3 := composing(t)
+	s3.InitQuotaCache(path)
+	s3.now = func() time.Time { return time.Now().Add(time.Hour) }
+	s3.c.Current.Account = "xai"
+	s3.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	if n := len(s3.readQuota(false)); n != 1 {
+		t.Fatalf("an hour-old reading was not refreshed (%d)", n)
+	}
+	if v := s3.appView().Quota; v == nil || v.Percent == nil || *v.Percent != 64 || !v.Loading {
+		t.Fatalf("old reading not shown while reading: %+v", v)
 	}
 }

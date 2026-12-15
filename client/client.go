@@ -239,6 +239,8 @@ type catalog struct {
 	quotaReq     string
 	QuotaReading string
 	EngineQuotas map[string]*proto.AccountQuota
+	// QuotaRead, when set, hears each good quota reading, to keep it.
+	QuotaRead func(id string, q proto.AccountQuota)
 
 	Settings *proto.Settings // of new sessions, once read
 	// settingsRev counts saves of Settings, so a late answer is not kept.

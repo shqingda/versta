@@ -13173,3 +13173,15 @@ func CodexCompacted() string {
 func (msgs Messages) CodexCompacted() string {
 	return Catalog.Format(msgs.locale, "codexCompacted", nil)
 }
+
+// QuotaRefreshFailed says "刷新失败，显示的是上次读取的额度"
+// in the language the app shows.
+func QuotaRefreshFailed() string {
+	return i18n.Say(func(l string) string { return In(l).QuotaRefreshFailed() })
+}
+
+// QuotaRefreshFailed says "刷新失败，显示的是上次读取的额度"
+// in the language of msgs.
+func (msgs Messages) QuotaRefreshFailed() string {
+	return Catalog.Format(msgs.locale, "quotaRefreshFailed", nil)
+}

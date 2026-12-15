@@ -56,6 +56,8 @@ func (s *Store) readQuota(force bool) []proto.Command {
 		}
 		id, q = a.ID, a.Quota
 	}
+	s.restoreQuota(id)
+	q = s.c.Quota(id)
 	if s.c.QuotaReading == id {
 		return nil
 	}
@@ -107,7 +109,20 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 		return
 	}
 	if !q.UpdatedAt.IsZero() {
-		v.Updated = q.UpdatedAt.Local().Format("15:04")
+		at := q.UpdatedAt.Local()
+		if y, m, d := s.now().Date(); at.Year() == y && at.Month() == m && at.Day() == d {
+			v.Updated = at.Format("15:04")
+		} else {
+			v.Updated = at.Format("01-02 15:04")
+		}
+	}
+	if q.RefreshFailed && !v.Loading {
+		defer func() {
+			if v.Detail != "" {
+				v.Detail += " · "
+			}
+			v.Detail += locales.QuotaRefreshFailed()
+		}()
 	}
 	if q.Plan != "" {
 		app.Plan = q.Plan

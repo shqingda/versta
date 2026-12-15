@@ -1508,5 +1508,6 @@
   "quitDaemonBody": "会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}",
   "quitDaemonOK": "彻底退出",
   "quitDaemonFailed": "后台未能完全停止",
-  "codexCompacted": "Codex 已压缩这段对话，线程继续"
+  "codexCompacted": "Codex 已压缩这段对话，线程继续",
+  "quotaRefreshFailed": "刷新失败，显示的是上次读取的额度"
 }

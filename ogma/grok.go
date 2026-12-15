@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -40,9 +39,13 @@ func (t *externalTurn) grok(ctx context.Context, text string, images []proto.Ima
 
 var grokPctRe = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*%`)
 
+// parseGrokUsageOutput reads `grok usage` (no session id): the plan's usage
+// from Grok's background service, as rows such as "Weekly limit  42% used
+// Resets December 20, 10:00". The words around the figure say whether it is
+// used or left; without either it is taken as used, as Grok's /usage shows.
 func parseGrokUsageOutput(out string) (proto.AccountQuota, bool) {
 	q := proto.AccountQuota{RemainingPct: -1, UpdatedAt: time.Now()}
-	var resetLine string
+	var resets []string
 	found := false
 	for _, raw := range strings.Split(out, "\n") {
 		line := strings.TrimSpace(raw)
@@ -54,88 +57,76 @@ func parseGrokUsageOutput(out string) (proto.AccountQuota, bool) {
 		case strings.HasPrefix(low, "plan:"):
 			q.Plan = strings.TrimSpace(line[len("plan:"):])
 			found = true
-		case strings.Contains(low, "weekly limit:") || strings.Contains(low, "daily limit:") || strings.Contains(low, "usage limit:"):
-			if m := grokPctRe.FindStringSubmatch(line); len(m) == 2 {
-				if used, err := strconv.ParseFloat(m[1], 64); err == nil {
-					rem := int(100 - used + 0.5)
-					if rem < 0 {
-						rem = 0
-					} else if rem > 100 {
-						rem = 100
-					}
-					q.RemainingPct = rem
-					if strings.Contains(low, "weekly") {
-						q.Window = "7d"
-					} else if strings.Contains(low, "daily") {
-						q.Window = "24h"
-					}
-					found = true
+		case strings.Contains(low, "managed by your team"):
+			q.Detail = line
+			found = true
+		case strings.Contains(low, "weekly limit") || strings.Contains(low, "monthly limit") ||
+			strings.Contains(low, "daily limit") || strings.Contains(low, "usage limit"):
+			m := grokPctRe.FindStringSubmatch(line)
+			if len(m) != 2 {
+				break
+			}
+			pct, err := strconv.ParseFloat(m[1], 64)
+			if err != nil {
+				break
+			}
+			rem := 100 - pct
+			if strings.Contains(low, "left") || strings.Contains(low, "remaining") {
+				rem = pct
+			}
+			r := max(0, min(100, int(rem+0.5)))
+			// The tightest limit is the one that stops work.
+			if q.RemainingPct < 0 || r < q.RemainingPct {
+				q.RemainingPct = r
+				switch {
+				case strings.Contains(low, "weekly"):
+					q.Window = "7d"
+				case strings.Contains(low, "monthly"):
+					q.Window = "monthly"
+				case strings.Contains(low, "daily"):
+					q.Window = "24h"
 				}
 			}
-		case strings.HasPrefix(low, "next reset:") || strings.HasPrefix(low, "resets"):
-			resetLine = line
+			if i := strings.Index(low, "reset"); i >= 0 {
+				resets = append(resets, strings.TrimSpace(line[i:]))
+			}
+			found = true
+		case strings.HasPrefix(low, "next reset") || strings.HasPrefix(low, "reset"):
+			resets = append(resets, line)
 			found = true
 		}
 	}
-	if resetLine != "" {
-		q.Detail = resetLine
+	if len(resets) > 0 && q.Detail == "" {
+		q.Detail = resets[0]
 	}
 	return q, found
 }
 
+// grokAccountQuota is one `grok usage`. Grok has no other way to read the
+// plan's usage: no ACP method reports it, so a failure is reported as such
+// rather than tried again another way (VERSTA-FINAL §0.1).
 func grokAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota, error) {
 	cmd := exec.CommandContext(ctx, path, "usage")
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
-	if out, err := cmd.Output(); err == nil {
-		if q, ok := parseGrokUsageOutput(string(out)); ok {
-			return q, nil
-		}
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if q, ok := parseGrokUsageOutput(string(out)); ok {
+		return q, nil
 	}
-	// Fallback to ACP _x.ai/billing extension.
-	nq, err := grokACPQuota(ctx, path, cwd)
-	if err != nil {
-		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
+	if msg := strings.TrimSpace(stderr.String()); msg != "" {
+		msg, _, _ = strings.Cut(msg, "\n")
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, fmt.Errorf("grok usage: %s", msg)
 	}
-	return proto.AccountQuota{
-		Plan:         nq.Summary,
-		RemainingPct: nq.RemainingPct,
-		Detail:       nq.Detail,
-		UpdatedAt:    time.Now(),
-	}, nil
+	if err == nil {
+		err = fmt.Errorf("grok usage: unrecognised output")
+	}
+	return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
 }
 
-func grokACPQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
-	cmd := exec.CommandContext(ctx, path, "acp")
-	if cwd != "" {
-		cmd.Dir = cwd
-	}
-	c := &externalACP{idle: make(chan error, 1)}
-	agent, err := acp.StartAgent(cmd, c)
-	if err != nil {
-		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
-	}
-	defer agent.CloseTimeout(time.Second)
-	if _, err := agent.Initialize(ctx, &acp.InitializeRequest{
-		ProtocolVersion: acp.CurrentProtocolVersion,
-		Info:            acp.Implementation{Name: "versta", Version: "1"},
-	}); err != nil {
-		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
-	}
-	var resp struct {
-		Summary      string `json:"summary"`
-		RemainingPct int    `json:"remainingPct"`
-		Detail       string `json:"detail"`
-	}
-	resp.RemainingPct = -1
-	if err := agent.CallExtension(ctx, "_x.ai/billing", map[string]any{}, &resp); err != nil {
-		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
-	}
-	return NativeQuota{Engine: "grok", Summary: resp.Summary, RemainingPct: resp.RemainingPct, Detail: resp.Detail}, nil
-}
-
-// GrokQuota queries Grok Build's usage via `grok usage` or ACP _x.ai/billing.
+// GrokQuota queries Grok Build's plan usage via `grok usage`.
 func GrokQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
 	q, err := grokAccountQuota(ctx, path, cwd)
 	if err != nil {

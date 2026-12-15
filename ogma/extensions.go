@@ -130,11 +130,24 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 		return s.externalEngineQuota(ctx, eng), nil
 	}
 	q := proto.AccountQuota{RemainingPct: -1}
+	provider, label := splitAccount(id)
+	switch provider {
+	case "openai", "openrouter", "deepseek":
+		// The providers whose quota Ogma reads (@ogma/provider/quota).
+	case "xai":
+		// Ogma has no xAI quota: go straight to the Grok CLI rather than
+		// first starting Ogma only to hear "unsupported".
+		if fq := s.fallbackCLIQuota(ctx, "grok"); fq.Status == "" && (fq.RemainingPct >= 0 || fq.Detail != "") {
+			return fq, nil
+		}
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
+	default:
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}, nil
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return q, err
 	}
-	provider, label := splitAccount(id)
 	args := map[string]string{"providerId": provider}
 	if label != "" {
 		args["account"] = label
@@ -143,17 +156,6 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 	defer cancel()
 	if err := ag.CallExtension(run, "_ogma/accounts/quota", args, &q); err != nil {
 		q = proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
-	}
-	// On explicit manual quota refresh for xAI (which Ogma reports as
-	// unsupported), read usage from the local grok CLI if installed and
-	// preserve failures as retryable ("unavailable"). Never auto-switch
-	// accounts or touch protected CLIs (claude/agy).
-	if q.Status != "" && provider == "xai" {
-		fq := s.fallbackCLIQuota(ctx, "grok")
-		if fq.Status == "" && (fq.RemainingPct >= 0 || fq.Detail != "") {
-			return fq, nil
-		}
-		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, nil
 	}
 	return q, nil
 }

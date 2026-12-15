@@ -21,6 +21,18 @@ func (c *Client) ReadQuota(id string) []proto.Command {
 			return nil
 		}
 		c.quotaReq, c.QuotaReading = "", ""
+		if q.Status != "" && q.Status != "unsupported" {
+			// A failed refresh does not wipe a good reading: it stays, as of
+			// when it was read, marked as not refreshed.
+			if old := c.Quota(id); old != nil && old.Status == "" {
+				kept := *old
+				kept.RefreshFailed = true
+				q = kept
+			}
+		}
+		if c.QuotaRead != nil && q.Status == "" && !q.RefreshFailed {
+			c.QuotaRead(id, q)
+		}
 		if strings.HasPrefix(id, "engine:") {
 			if c.EngineQuotas == nil {
 				c.EngineQuotas = map[string]*proto.AccountQuota{}
@@ -47,4 +59,34 @@ func (c *Client) ReadQuota(id string) []proto.Command {
 		return finish(q)
 	}
 	return []proto.Command{cmd}
+}
+
+// Quota is what is known of an account's or engine's quota, or nil.
+func (c *Client) Quota(id string) *proto.AccountQuota {
+	if strings.HasPrefix(id, "engine:") {
+		return c.EngineQuotas[id]
+	}
+	for i := range c.Accounts {
+		if c.Accounts[i].ID == id {
+			return c.Accounts[i].Quota
+		}
+	}
+	return nil
+}
+
+// SetQuota puts a quota read earlier (saved on disk) where a read puts it,
+// unless one is already known.
+func (c *Client) SetQuota(id string, q proto.AccountQuota) {
+	if c.Quota(id) != nil {
+		return
+	}
+	if strings.HasPrefix(id, "engine:") {
+		c.EngineQuotas[id] = &q
+		return
+	}
+	for i := range c.Accounts {
+		if c.Accounts[i].ID == id {
+			c.Accounts[i].Quota = &q
+		}
+	}
 }

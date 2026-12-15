@@ -39,6 +39,9 @@ type AccountQuota struct {
 	Plan         string    `json:"plan,omitempty"`
 	Detail       string    `json:"detail,omitempty"`
 	UpdatedAt    time.Time `json:"updatedAt,omitempty"`
+	// RefreshFailed marks an earlier good reading kept after a later read
+	// failed: the figures are as of UpdatedAt.
+	RefreshFailed bool `json:"refreshFailed,omitempty"`
 }
 
 // ModelsQuery lists an account's models.

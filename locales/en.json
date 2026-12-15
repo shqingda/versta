@@ -1094,5 +1094,6 @@
   "quitDaemonBody": "Stops tasks, closes terminals, and reaps every process the background started. {reasons}",
   "quitDaemonOK": "Quit Completely",
   "quitDaemonFailed": "The background did not stop completely",
-  "codexCompacted": "Codex compacted the conversation; the thread goes on"
+  "codexCompacted": "Codex compacted the conversation; the thread goes on",
+  "quotaRefreshFailed": "Refresh failed; showing the last reading"
 }

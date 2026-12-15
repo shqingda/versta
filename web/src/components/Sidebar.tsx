@@ -303,6 +303,14 @@ function AccountFooter() {
   const accounts = app?.accounts ?? [];
   const canOpen = !!q || accounts.length > 1;
   useDismiss(open, () => setOpen(false));
+  // Switching provider with the popover open reads the new one's quota (the
+  // saved reading shows at once; a fresh one is not read again).
+  const accountId = app?.accountId;
+  const shown = useRef(accountId);
+  useEffect(() => {
+    if (open && shown.current !== accountId) act(Versta.quotaOpened());
+    shown.current = accountId;
+  }, [open, accountId]);
   const settings = () => { setOpen(false); act(Versta.openSettings()); };
   const title = t.openSettings() + " ⌘,";
   return (

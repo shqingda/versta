@@ -127,6 +127,7 @@ func main() {
 			})
 		}
 		store.InitTerminals(filepath.Join(dir, "terminal-tabs.json"))
+		store.InitQuotaCache(filepath.Join(dir, "quota-cache.json"))
 		if terms != nil {
 			// Idle shells of tabs this window no longer has (it crashed or
 			// was killed before closing them) end now.
