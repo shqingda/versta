@@ -159,6 +159,19 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			}
 			continue
 		}
+		if m.Method == "account/rateLimits/updated" {
+			// Codex reports the account's limits as the turn spends them:
+			// the quota stays current without a read of its own.
+			var u struct {
+				RateLimits *codexRateLimits `json:"rateLimits"`
+			}
+			if json.Unmarshal(m.Params, &u) == nil {
+				if q, ok := u.RateLimits.quota(); ok {
+					t.s.host.Broadcast(proto.EventQuota, proto.QuotaUpdate{Account: "engine:codex", Quota: q})
+				}
+			}
+			continue
+		}
 		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/plan/delta" && m.Method != "item/completed" && m.Method != "turn/completed" {
 			continue
 		}

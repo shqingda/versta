@@ -70,6 +70,9 @@ const (
 	EventLogin = "auth.progress" // LoginProgress
 	// EventAccounts pushes refreshed subscription quota data to clients.
 	EventAccounts = "accounts.updated" // []Account
+	// EventQuota is a quota an agent reported on its own during a turn, so
+	// no read was made for it; not kept.
+	EventQuota = "quota.updated" // QuotaUpdate
 	// EventAutomation notifies clients when a scheduled automation finishes or fails.
 	EventAutomation = "automation.done" // Automation
 )
@@ -93,4 +96,11 @@ type LoginProgress struct {
 
 type AccountRef struct {
 	Account string `json:"account"`
+}
+
+// QuotaUpdate is one account's or engine's quota ("engine:codex"), as the
+// agent reported it.
+type QuotaUpdate struct {
+	Account string       `json:"account"`
+	Quota   AccountQuota `json:"quota"`
 }

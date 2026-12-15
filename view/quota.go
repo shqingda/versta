@@ -61,6 +61,11 @@ func (s *Store) readQuota(force bool) []proto.Command {
 	if s.c.QuotaReading == id {
 		return nil
 	}
+	// A good reading is fresh by when it was taken, which also covers one
+	// Codex reported during a turn.
+	if !force && q != nil && q.Status == "" && !q.RefreshFailed && !q.UpdatedAt.IsZero() && s.now().Sub(q.UpdatedAt) < 5*time.Minute {
+		return nil
+	}
 	if !force && q != nil && s.quotaFor == id {
 		ttl := 5 * time.Minute
 		if q.Status == "unavailable" {

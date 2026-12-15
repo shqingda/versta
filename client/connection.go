@@ -94,6 +94,12 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 				c.keepAccounts(accs)
 			}
 			return nil
+		case proto.EventQuota:
+			var u proto.QuotaUpdate
+			if json.Unmarshal(f.Event.Data, &u) == nil {
+				c.quotaPushed(u)
+			}
+			return nil
 		case proto.EventAutomation:
 			var it proto.Automation
 			if json.Unmarshal(f.Event.Data, &it) == nil && it.ID != "" {

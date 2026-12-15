@@ -30,22 +30,7 @@ func (c *Client) ReadQuota(id string) []proto.Command {
 				q = kept
 			}
 		}
-		if c.QuotaRead != nil && q.Status == "" && !q.RefreshFailed {
-			c.QuotaRead(id, q)
-		}
-		if strings.HasPrefix(id, "engine:") {
-			if c.EngineQuotas == nil {
-				c.EngineQuotas = map[string]*proto.AccountQuota{}
-			}
-			c.EngineQuotas[id] = &q
-			return nil
-		}
-		for i := range c.Accounts {
-			if c.Accounts[i].ID == id {
-				c.Accounts[i].Quota = &q
-				break
-			}
-		}
+		c.putQuota(id, q)
 		return nil
 	}
 	p.failed = func(*proto.Error) []proto.Command {
@@ -89,4 +74,34 @@ func (c *Client) SetQuota(id string, q proto.AccountQuota) {
 			c.Accounts[i].Quota = &q
 		}
 	}
+}
+
+// putQuota keeps a quota for id, and hands a good one to QuotaRead to save.
+func (c *Client) putQuota(id string, q proto.AccountQuota) {
+	if c.QuotaRead != nil && q.Status == "" && !q.RefreshFailed {
+		c.QuotaRead(id, q)
+	}
+	if strings.HasPrefix(id, "engine:") {
+		if c.EngineQuotas == nil {
+			c.EngineQuotas = map[string]*proto.AccountQuota{}
+		}
+		c.EngineQuotas[id] = &q
+		return
+	}
+	for i := range c.Accounts {
+		if c.Accounts[i].ID == id {
+			c.Accounts[i].Quota = &q
+			break
+		}
+	}
+}
+
+// quotaPushed takes a quota an agent reported during a turn. It replaces
+// what was known, and a read under way for the same account is left to
+// land, which is at least as new.
+func (c *Client) quotaPushed(u proto.QuotaUpdate) {
+	if u.Account == "" || u.Quota.Status != "" {
+		return
+	}
+	c.putQuota(u.Account, u.Quota)
 }

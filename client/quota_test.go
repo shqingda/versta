@@ -1,8 +1,10 @@
 package client
 
 import (
-	"github.com/shqingda/versta/proto"
+	"encoding/json"
 	"testing"
+
+	"github.com/shqingda/versta/proto"
 )
 
 func TestQuotaLateReply(t *testing.T) {
@@ -43,5 +45,17 @@ func TestQuotaSurvivesAccountRefreshAndFailedRead(t *testing.T) {
 	c.Receive(resp(cmds[0].ID, proto.AccountQuota{Status: "unavailable", RemainingPct: -1}))
 	if q := c.Quota("xai"); q == nil || q.RemainingPct != 70 || !q.RefreshFailed || len(saved) != 1 {
 		t.Fatalf("failed refresh: %+v %v", q, saved)
+	}
+}
+
+func TestPushedQuotaIsKeptAndSaved(t *testing.T) {
+	c := New("")
+	c.Phase = Ready
+	var saved []string
+	c.QuotaRead = func(id string, q proto.AccountQuota) { saved = append(saved, id) }
+	data, _ := json.Marshal(proto.QuotaUpdate{Account: "engine:codex", Quota: proto.AccountQuota{RemainingPct: 63}})
+	c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{Type: proto.EventQuota, Data: data}})
+	if q := c.Quota("engine:codex"); q == nil || q.RemainingPct != 63 || len(saved) != 1 {
+		t.Fatalf("%+v %v", q, saved)
 	}
 }

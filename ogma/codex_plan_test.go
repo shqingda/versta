@@ -1,6 +1,7 @@
 package ogma_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,6 +93,7 @@ while IFS= read -r line; do
     *'"method":"thread/resume"'*) echo '{"id":2,"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
     *'"method":"turn/start"'*)
       echo '{"id":3,"result":{"turn":{"id":"t1"}}}'
+      echo '{"method":"account/rateLimits/updated","params":{"rateLimits":{"planType":"plus","primary":{"usedPercent":37,"windowDurationMins":300,"resetsAt":1900000000},"secondary":{"usedPercent":12,"windowDurationMins":10080,"resetsAt":null}}}}'
       echo '{"method":"item/agentMessage/delta","params":{"threadId":"native-1","delta":"ok"}}'
       echo '{"method":"turn/completed","params":{"threadId":"native-1","turn":{"status":"completed"}}}'
       ;;
@@ -113,6 +115,16 @@ done
 	var sess proto.Session
 	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Engine: "codex"}, &sess)
 	h.answer(sess.ID, "hello")
+	// The limits Codex reported during the turn reach clients, unasked.
+	e, ok := h.lastEvent("", proto.EventQuota)
+	var u proto.QuotaUpdate
+	if !ok || json.Unmarshal(e.Data, &u) != nil || u.Account != "engine:codex" ||
+		u.Quota.RemainingPct != 63 || u.Quota.Window != "5h" || u.Quota.Detail != "7d: 88%" || u.Quota.Plan == "" {
+		t.Fatalf("pushed quota: %v %+v", ok, u)
+	}
+	if strings.Contains(mustRead(t, log), "account/rateLimits/read") {
+		t.Fatal("the quota was read rather than taken from the turn")
+	}
 	compactions := h.countEvents(sess.ID, proto.EventCompaction)
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: "/compact", Compact: true}, nil)
 	if h.countEvents(sess.ID, proto.EventCompaction) != compactions+1 {
@@ -126,4 +138,13 @@ done
 	if err != nil || x.RemoteID != "native-1" {
 		t.Fatalf("native thread dropped after compaction: %+v %v", x.RemoteID, err)
 	}
+}
+
+func mustRead(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }

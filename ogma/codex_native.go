@@ -559,62 +559,60 @@ func titlePlan(plan string) string {
 	return strings.ToUpper(plan[:1]) + strings.ToLower(plan[1:])
 }
 
+// codexRateLimits is Codex's RateLimitSnapshot, as account/rateLimits/read
+// answers it and account/rateLimits/updated pushes it during turns.
+type codexRateLimits struct {
+	PlanType  string           `json:"planType"`
+	Primary   *codexRateWindow `json:"primary"`
+	Secondary *codexRateWindow `json:"secondary"`
+}
+
+type codexRateWindow struct {
+	UsedPercent        float64 `json:"usedPercent"`
+	WindowDurationMins int     `json:"windowDurationMins"`
+	ResetsAt           int64   `json:"resetsAt"`
+}
+
+func codexLeft(used float64) int { return max(0, min(100, int(100-used+0.5))) }
+
+// quota turns a snapshot into Versta's quota; ok is false when it carries no
+// window to show.
+func (rl *codexRateLimits) quota() (proto.AccountQuota, bool) {
+	if rl == nil || rl.Primary == nil {
+		return proto.AccountQuota{}, false
+	}
+	p := rl.Primary
+	q := proto.AccountQuota{
+		Plan:         titlePlan(rl.PlanType),
+		RemainingPct: codexLeft(p.UsedPercent),
+		Window:       formatMinutesWindow(p.WindowDurationMins),
+		UpdatedAt:    time.Now(),
+	}
+	if p.ResetsAt > 0 {
+		q.ResetAt = time.Unix(p.ResetsAt, 0)
+	}
+	if s := rl.Secondary; s != nil {
+		win := formatMinutesWindow(s.WindowDurationMins)
+		if win == "" {
+			win = "7d"
+		}
+		q.Detail = fmt.Sprintf("%s: %d%%", win, codexLeft(s.UsedPercent))
+	}
+	return q, true
+}
+
 func codexAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota, error) {
 	var rl struct {
-		RateLimits *struct {
-			PlanType string `json:"planType"`
-			Primary  *struct {
-				UsedPercent        float64 `json:"usedPercent"`
-				WindowDurationMins int     `json:"windowDurationMins"`
-				ResetsAt           int64   `json:"resetsAt"`
-			} `json:"primary"`
-			Secondary *struct {
-				UsedPercent        float64 `json:"usedPercent"`
-				WindowDurationMins int     `json:"windowDurationMins"`
-				ResetsAt           int64   `json:"resetsAt"`
-			} `json:"secondary"`
-		} `json:"rateLimits"`
+		RateLimits *codexRateLimits `json:"rateLimits"`
 	}
-	rlCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
 	// One manual read, no second request on failure (VERSTA-FINAL §0.1: a
 	// failed account query stops and says so; it does not try another route).
-	// Codex 0.177.4 has no account/usage method; the old fallback to it only
-	// ever reached a fixture.
-	err := codexRPC(rlCtx, path, cwd, "account/rateLimits/read", map[string]any{}, &rl)
-	if err == nil && rl.RateLimits != nil && rl.RateLimits.Primary != nil {
-		p := rl.RateLimits.Primary
-		rem := int(100 - p.UsedPercent + 0.5)
-		if rem < 0 {
-			rem = 0
-		} else if rem > 100 {
-			rem = 100
-		}
-		q := proto.AccountQuota{
-			Plan:         titlePlan(rl.RateLimits.PlanType),
-			RemainingPct: rem,
-			Window:       formatMinutesWindow(p.WindowDurationMins),
-			UpdatedAt:    time.Now(),
-		}
-		if p.ResetsAt > 0 {
-			q.ResetAt = time.Unix(p.ResetsAt, 0)
-		}
-		if s := rl.RateLimits.Secondary; s != nil {
-			srem := int(100 - s.UsedPercent + 0.5)
-			if srem < 0 {
-				srem = 0
-			} else if srem > 100 {
-				srem = 100
-			}
-			win := formatMinutesWindow(s.WindowDurationMins)
-			if win == "" {
-				win = "7d"
-			}
-			q.Detail = fmt.Sprintf("%s: %d%%", win, srem)
-		}
-		return q, nil
-	}
+	// The caller's deadline covers starting the app-server and the read.
+	err := codexRPC(ctx, path, cwd, "account/rateLimits/read", map[string]any{}, &rl)
 	if err == nil {
+		if q, ok := rl.RateLimits.quota(); ok {
+			return q, nil
+		}
 		err = errors.New("codex: no rate limits reported")
 	}
 	return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
