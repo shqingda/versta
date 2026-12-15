@@ -1098,5 +1098,6 @@
   "quotaRefreshFailed": "Refresh failed; showing the last reading",
   "protocolLog": "Protocol log",
   "protocolLogNote": "Keeps only what external agents report about usage, limits and state; conversation, code and commands by name only, tokens, emails and paths blanked. Stays on this Mac; turn off anytime.",
-  "protocolLogShow": "Show in Finder"
+  "protocolLogShow": "Show in Finder",
+  "exitUnknown": "work that may still be running"
 }

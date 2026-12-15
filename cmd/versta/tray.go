@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +29,9 @@ func exitReasons(e view.ExitState) string {
 	}
 	if e.Automations > 0 {
 		r = append(r, locales.ExitAutomations(e.Automations))
+	}
+	if len(r) == 0 && e.Unknown {
+		r = append(r, locales.ExitUnknown())
 	}
 	return strings.Join(r, locales.ListSeparator())
 }
@@ -96,6 +100,13 @@ func quitDaemonAndApp(w *mygo.Window) error {
 	return nil
 }
 
+// trayIcon is the Stratum mark at 18 pt (36 px for Retina), in its own
+// colors: the menu bar shows the app's icon, and a number beside it only
+// while sessions run or wait.
+//
+//go:embed tray_icon.png
+var trayIcon []byte
+
 // daemonDemo is the demo directory the app started with ("" normally), and
 // quittingDaemon says the background was already stopped on purpose.
 var (
@@ -109,27 +120,32 @@ var (
 // rebuilt only when what it shows changes, so an open menu is not replaced
 // under the pointer.
 func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *mygo.Tray {
-	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Title: "Versta", ToolTip: "Versta"})
+	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Icon: trayIcon, ToolTip: "Versta"})
 	if err != nil {
 		return nil
 	}
 	var shown string
+	// rebuild runs off the main thread: it waits on the view loop, which
+	// may be waiting on the main thread or not started yet. Only the menu
+	// itself is touched on the main thread.
 	rebuild := func() {
-		e := store.ExitState()
+		e, ok := store.ExitStateWithin(2 * time.Second)
+		if !ok {
+			return
+		}
 		status := locales.TrayIdle()
-		title := "Versta"
+		title := ""
 		if e.Blocked() {
 			status = locales.TrayBusy(exitReasons(e))
 		}
 		if n := e.Running + e.Waiting; n > 0 {
-			title = "Versta · " + strconv.Itoa(n)
+			title = strconv.Itoa(n)
 		}
 		key := status + "\x00" + title + "\x00" + e.WaitingID + "\x00" + strings.Join(e.RunningIDs, ",")
 		if key == shown {
 			return
 		}
 		shown = key
-		tray.SetTitle(title)
 		items := []*mygo.MenuItem{{Label: status, Disabled: true}, mygo.Separator()}
 		if id := e.WaitingID; id != "" {
 			items = append(items, &mygo.MenuItem{Label: locales.TrayOpenWaiting(), Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -159,9 +175,17 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 				go func() { _ = quitDaemonAndApp(w) }()
 			}},
 		)
-		tray.SetMenu(mygo.NewMenu(items))
+		mygo.RunOnMain(func() {
+			tray.SetTitle(title)
+			tray.SetMenu(mygo.NewMenu(items))
+		})
 	}
-	rebuild()
+	// Until the first state is read the menu offers what needs none.
+	tray.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+		{Label: locales.TrayOpenWindow(), Click: func(*mygo.MenuItem, *mygo.Window) { w.Show(); w.Focus() }},
+		mygo.Separator(),
+		{Label: locales.TrayQuitDaemon(), Click: func(*mygo.MenuItem, *mygo.Window) { go func() { _ = quitDaemonAndApp(w) }() }},
+	}))
 	stop := make(chan struct{})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		select {
@@ -173,6 +197,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 	go func() {
 		t := time.NewTicker(2 * time.Second)
 		defer t.Stop()
+		rebuild()
 		for {
 			select {
 			case <-stop:

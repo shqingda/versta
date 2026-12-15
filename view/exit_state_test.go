@@ -3,6 +3,7 @@ package view
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -27,5 +28,23 @@ func TestExitStateBusyWithoutListedSession(t *testing.T) {
 	s.c.Busy = true
 	if e := s.exitState(); e.Running != 1 || !e.Blocked() {
 		t.Fatalf("%+v", e)
+	}
+}
+
+// Before the view loop runs (or while it is stuck), asking what quitting
+// would interrupt returns in bounded time, as unknown, which counts as
+// blocked; it never hangs the main thread that asked.
+func TestExitStateDoesNotWaitForAStoppedLoop(t *testing.T) {
+	s := NewStore(t.TempDir(), nil, nil)
+	start := time.Now()
+	if _, ok := s.ExitStateWithin(50 * time.Millisecond); ok {
+		t.Fatal("answered without a loop")
+	}
+	e := s.ExitState()
+	if !e.Unknown || !e.Blocked() {
+		t.Fatalf("%+v", e)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("waited %v", d)
 	}
 }

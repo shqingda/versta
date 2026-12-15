@@ -4399,6 +4399,10 @@ export interface Messages {
    * `在访达中显示`
    */
   protocolLogShow(): string;
+  /**
+   * `可能仍在进行的任务`
+   */
+  exitUnknown(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5508,6 +5512,7 @@ const catalog = createCatalog<Messages>({
     "protocolLog": [],
     "protocolLogNote": [],
     "protocolLogShow": [],
+    "exitUnknown": [],
   },
   messages: {
     "zh-Hans": {
@@ -6610,6 +6615,7 @@ const catalog = createCatalog<Messages>({
       "protocolLog": "记录协议日志",
       "protocolLogNote": "只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。",
       "protocolLogShow": "在访达中显示",
+      "exitUnknown": "可能仍在进行的任务",
     },
     "en": {
       "cancel": "Cancel",
@@ -7711,6 +7717,7 @@ const catalog = createCatalog<Messages>({
       "protocolLog": "Protocol log",
       "protocolLogNote": "Keeps only what external agents report about usage, limits and state; conversation, code and commands by name only, tokens, emails and paths blanked. Stays on this Mac; turn off anytime.",
       "protocolLogShow": "Show in Finder",
+      "exitUnknown": "work that may still be running",
     },
   },
 });

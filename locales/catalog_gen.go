@@ -13221,3 +13221,15 @@ func ProtocolLogShow() string {
 func (msgs Messages) ProtocolLogShow() string {
 	return Catalog.Format(msgs.locale, "protocolLogShow", nil)
 }
+
+// ExitUnknown says "可能仍在进行的任务"
+// in the language the app shows.
+func ExitUnknown() string {
+	return i18n.Say(func(l string) string { return In(l).ExitUnknown() })
+}
+
+// ExitUnknown says "可能仍在进行的任务"
+// in the language of msgs.
+func (msgs Messages) ExitUnknown() string {
+	return Catalog.Format(msgs.locale, "exitUnknown", nil)
+}

@@ -155,18 +155,47 @@ type ExitState struct {
 	// first session waiting for the user.
 	RunningIDs []string
 	WaitingID  string
+	// Unknown says the state could not be read in time.
+	Unknown bool
 }
 
 // Blocked says whether anything would be cut off.
 func (e ExitState) Blocked() bool {
-	return e.Running+e.Waiting+e.Terminals+e.Automations > 0
+	return e.Unknown || e.Running+e.Waiting+e.Terminals+e.Automations > 0
 }
 
 // ExitState reports what quitting now would interrupt. proto.Session.State
-// is "run" while a turn runs and "wait" while it waits for the user.
-func (s *Store) ExitState() (e ExitState) {
-	s.call(func() { e = s.exitState() })
+// is "run" while a turn runs and "wait" while it waits for the user. It
+// waits for the view loop at most two seconds: callers are on the main
+// thread (the menu bar, ⌘Q), which the loop may itself be waiting on, or run
+// before the loop has started. A state it could not read is Unknown, which
+// counts as blocked: quitting must not cut work off unasked.
+func (s *Store) ExitState() ExitState {
+	e, ok := s.ExitStateWithin(2 * time.Second)
+	if !ok {
+		return ExitState{Unknown: true}
+	}
 	return e
+}
+
+// ExitStateWithin is ExitState, or false when the view loop does not answer
+// within d. Nothing waits on the loop past d; the question it was asked is
+// answered into a buffer later, or dropped.
+func (s *Store) ExitStateWithin(d time.Duration) (ExitState, bool) {
+	got := make(chan ExitState, 1)
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case s.jobs <- func() { got <- s.exitState() }:
+	case <-timer.C:
+		return ExitState{}, false
+	}
+	select {
+	case e := <-got:
+		return e, true
+	case <-timer.C:
+		return ExitState{}, false
+	}
 }
 
 // exitState is ExitState on the view loop.
