@@ -30,12 +30,6 @@ export interface AgentRow {
 }
 
 /** AppView is the state of the app as a whole. */
-export interface OpenApp {
-  name: string;
-  app: string;
-  kind: "editor" | "terminal" | string;
-}
-
 export interface AppView {
   engines?: Option[];
   openApps?: OpenApp[];
@@ -99,10 +93,11 @@ export interface AppView {
   accent?: string;
 }
 
-/** Attachment is an image waiting to be sent. */
+/** Attachment is an image or file waiting to be sent. */
 export interface Attachment {
   id: string;
   name: string;
+  /** "image" or "file" */
   kind?: string;
   preview?: string;
 }
@@ -207,6 +202,14 @@ export interface ChangedFile {
   binary?: boolean;
   /** Diff is nil until the page asks for it, and while it is read. */
   diff?: FileDiff;
+}
+
+/** CommitSummary is one commit as a list of them shows it. */
+export interface CommitSummary {
+  hash: string;
+  subject: string;
+  /** Unix seconds, the committer's */
+  time: number;
 }
 
 /** ComposerView is the state of the composer: what it holds and offers. */
@@ -354,6 +357,13 @@ export interface CurrentView {
   handoff?: string;
 }
 
+/** DiagnosticResult holds standalone diagnostic command output for a project. */
+export interface DiagnosticResult {
+  tool: string;
+  success: boolean;
+  output: string;
+}
+
 /** DiffLine is a line of a hunk. */
 export interface DiffLine {
   /** Kind is "add", "del" or "ctx". */
@@ -374,6 +384,17 @@ export interface EngineRow {
   caps?: string[];
   found: boolean;
   enabled: boolean;
+}
+
+/** ErrorCategory classifies user-visible errors for consistent guidance and recovery. */
+export type ErrorCategory = "auth" | "quota" | "disconnected" | "uncertain" | "conflict" | "provider" | "permission" | "unknown";
+
+/** ErrorInfo is the classified view of an error, with a safe suggested action. */
+export interface ErrorInfo {
+  category: ErrorCategory;
+  /** "reconnect", "settings", "retry" */
+  action?: string;
+  detail?: string;
 }
 
 /** FileDiff is the change of one file, cut into hunks by Go. */
@@ -466,6 +487,19 @@ export interface FontRow {
   fixed?: boolean;
 }
 
+/**
+ * CommandInfo is a saved prompt the / menu offers; $ARGUMENTS in Body is
+ * where what the user types after it goes.
+ * FormatterInfo is one formatter rule.
+ */
+export interface FormatterInfo {
+  name: string;
+  command: string[];
+  extensions: string[];
+  disabled?: boolean;
+  builtIn?: boolean;
+}
+
 /** GroupedOption is an Option under a heading. */
 export interface GroupedOption {
   id: string;
@@ -554,12 +588,6 @@ export interface InspectorView {
  * Item is an entry of the transcript: a message, a tool call or a notice,
  * as ACP v2's session updates, or a line the view adds to them.
  */
-export interface ErrorInfo {
-  category: string;
-  action?: string;
-  detail?: string;
-}
-
 export interface Item {
   id: string;
   kind: ItemKind;
@@ -592,10 +620,69 @@ export interface Item {
 /** ItemKind is what an Item is. */
 export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
 
+/** LSPServer describes an auto-discovered language server on PATH. */
+export interface LSPServer {
+  name: string;
+  binary: string;
+  path: string;
+  extensions: string[];
+}
+
 export interface Leftover {
   branch: string;
   path?: string;
   safe?: boolean;
+}
+
+/** LegacyAdoption is a retained Electron task-result adoption record (read-only). */
+export interface LegacyAdoption {
+  id: string;
+  projectId?: string;
+  targetPath: string;
+  targetBranch?: string;
+  targetHead?: string;
+  sourceCommit?: string;
+  state: string;
+  createdAt?: number;
+}
+
+/** LegacyAdoptionStatus describes the live Git merge state of a legacy adoption. */
+export interface LegacyAdoptionStatus {
+  adoption: LegacyAdoption;
+  head?: string;
+  mergeHead?: string;
+  conflicts?: string[];
+  canAct: boolean;
+  error?: string;
+}
+
+/** LegacyInspectResult holds read-only records found in a legacy SQLite file. */
+export interface LegacyInspectResult {
+  path: string;
+  sessions?: LegacySession[];
+  notes?: LegacyNote[];
+  adoptions?: LegacyAdoption[];
+}
+
+/** LegacyNote is a read-only rescued project note or draft from SQLite settings. */
+export interface LegacyNote {
+  source: string;
+  key: string;
+  projectId?: string;
+  title: string;
+  text: string;
+  raw: string;
+  malformed?: boolean;
+  updatedAt?: number;
+}
+
+/** LegacySession summarizes a session found in a read-only Stratum SQLite file. */
+export interface LegacySession {
+  id: string;
+  title: string;
+  cwd: string;
+  updated: string;
+  events: number;
 }
 
 /** Location is a file a tool call touches. */
@@ -640,6 +727,14 @@ export interface Op {
 
 /** OpKind is what an op does. */
 export type OpKind = "set" | "upsert" | "remove" | "append" | "order";
+
+/** OpenApp describes a macOS editor or terminal detected on the machine. */
+export interface OpenApp {
+  name: string;
+  app: string;
+  /** "editor" or "terminal" */
+  kind: string;
+}
 
 /** Option is a choice of a pop-up button. */
 export interface Option {
@@ -742,6 +837,18 @@ export interface PluginRow {
   enabled: boolean;
 }
 
+/**
+ * ProjectRemovalInfo summarizes what removing a project's Versta data affects.
+ * Source code files on disk are never deleted.
+ */
+export interface ProjectRemovalInfo {
+  cwd: string;
+  name: string;
+  sessions: number;
+  running?: number;
+  busyTerminals?: number;
+}
+
 /** ProjectRow is a project of the sidebar's filter. */
 export interface ProjectRow {
   name: string;
@@ -754,14 +861,6 @@ export interface ProjectRow {
  * ProviderRow is a provider an account can be added from: by signing in
  * (Logins) or with an API key (Key).
  */
-export interface ProjectRemovalInfo {
-  cwd: string;
-  name: string;
-  sessions: number;
-  running?: number;
-  busyTerminals?: number;
-}
-
 export interface ProviderRow {
   id: string;
   name: string;
@@ -906,7 +1005,7 @@ export interface SettingsPatch {
 export interface SettingsView {
   maxConcurrent: number;
   backgroundDaemon?: boolean;
-  detail?: string;
+  detail: string;
   engines?: EngineRow[];
   defaultEngine: string;
   engineOptions: Option[];
@@ -1075,12 +1174,6 @@ export interface Start {
  * StartView is what a session with nothing in it yet offers: a line on
  * its folder and ways to begin, picked from how the folder stands.
  */
-export interface CommitSummary {
-  hash: string;
-  subject: string;
-  time?: number;
-}
-
 export interface StartView {
   /** Sub is the line under the heading: "main 分支 · 2 个未提交改动". */
   sub?: string;
@@ -1101,6 +1194,15 @@ export interface Subject {
   cwd?: string;
   /** Text shows a subject that is neither: the paths or arguments. */
   text?: string;
+}
+
+/** ToolCall is a tool call, as ACP v2's tool_call_update. */
+export interface TaskNode {
+  id: string;
+  description: string;
+  after?: string[];
+  state?: string;
+  steps?: string[];
 }
 
 export interface TaskRow {
@@ -1191,15 +1293,6 @@ export interface Tok {
 
 /** Tone is how a line reads: good, bad or a warning. */
 export type Tone = "" | "ok" | "bad" | "warn";
-
-/** ToolCall is a tool call, as ACP v2's tool_call_update. */
-export interface TaskNode {
-  id: string;
-  description: string;
-  after?: string[];
-  state?: string;
-  steps?: string[];
-}
 
 export interface ToolCall {
   command?: string;
@@ -1339,6 +1432,8 @@ export interface WorktreeReview {
  * method's result.
  */
 export const Versta = {
+  /** AbortLegacyAdoption safely undoes a verified legacy adoption merge. */
+  abortLegacyAdoption: bind<[LegacyAdoption], void>("Versta.AbortLegacyAdoption", (a: LegacyAdoption) => [a]),
   actOnPlan: bind<[string, string], void>("Versta.ActOnPlan", (id: string, action: string) => [id, action]),
   /**
    * AddMCP adds an MCP server: target is an http(s) address, or a command
@@ -1358,7 +1453,7 @@ export const Versta = {
    * prompt; of the others it returns the paths, for the prompt to mention.
    */
   attachFiles: bind<[], string[]>("Versta.AttachFiles", () => []),
-  /** AttachImage attaches an image pasted or dropped into the page, as base64. */
+  /** AttachImage attaches an image or file pasted or dropped into the page, as base64. */
   attachImage: bind<[string, string], void>("Versta.AttachImage", (name: string, data: string) => [name, data]),
   /**
    * AutomationForm is the sheet for the scheduled task id, or for a new one
@@ -1404,13 +1499,21 @@ export const Versta = {
    * titled with it.
    */
   commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
+  /** CompleteLegacyAdoption finishes a verified legacy adoption merge. */
+  completeLegacyAdoption: bind<[LegacyAdoption], void>("Versta.CompleteLegacyAdoption", (a: LegacyAdoption) => [a]),
   controlShown: bind<[number], void>("Versta.ControlShown", (rev: number) => [rev]),
+  /** CreateSkill writes a SKILL.md file under the project or user skills folder. */
+  createSkill: bind<[boolean, string, string], void>("Versta.CreateSkill", (project: boolean, name: string, body: string) => [project, name, body]),
   /** Delete deletes the session id. */
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
-  /** DeleteProjectData removes Versta sessions and closes terminals for cwd, keeping source files. */
-  deleteProjectData: bind<[string, boolean], void>("Versta.DeleteProjectData", (cwd: string, forceTerminals: boolean) => [cwd, forceTerminals]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
+  /**
+   * DeleteProjectData removes all Versta sessions and metadata for cwd and
+   * closes its terminals, while preserving project source files on disk.
+   * When busy terminals exist, forceTerminals must be true.
+   */
+  deleteProjectData: bind<[string, boolean], void>("Versta.DeleteProjectData", (cwd: string, forceTerminals: boolean) => [cwd, forceTerminals]),
   /** Detach takes an attachment back. */
   detach: bind<[string], void>("Versta.Detach", (id: string) => [id]),
   /**
@@ -1418,6 +1521,7 @@ export const Versta = {
    * commit, deleting it if the commit lacks it; "" takes every file.
    */
   discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
+  discoverLSP: bind<[], LSPServer[]>("Versta.DiscoverLSP", () => []),
   /** DismissSide puts the answer to a question asked aside away. */
   dismissSide: bind<[], void>("Versta.DismissSide", () => []),
   /**
@@ -1437,6 +1541,11 @@ export const Versta = {
   enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
   enableEngine: bind<[string, boolean], void>("Versta.EnableEngine", (id: string, on: boolean) => [id, on]),
   /**
+   * ExportLegacyNotes writes rescued notes/drafts to a user-chosen folder,
+   * splitting large exports into sequential parts when needed.
+   */
+  exportLegacyNotes: bind<[string, string, string], string[]>("Versta.ExportLegacyNotes", (name: string, text: string, ext: string) => [name, text, ext]),
+  /**
    * FilterProject shows the sessions of the folder cwd in the sidebar, or
    * all of them for "".
    */
@@ -1447,6 +1556,13 @@ export const Versta = {
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
+  /** InspectLegacyAdoption checks the live Git merge state of a legacy adoption. */
+  inspectLegacyAdoption: bind<[LegacyAdoption], LegacyAdoptionStatus>("Versta.InspectLegacyAdoption", (a: LegacyAdoption) => [a]),
+  /**
+   * InspectLegacyDB reads Stratum sessions, Electron project notes/drafts, and
+   * unfinished adoption records from dbPath without modifying the database.
+   */
+  inspectLegacyDB: bind<[string], LegacyInspectResult | null>("Versta.InspectLegacyDB", (dbPath: string) => [dbPath]),
   /**
    * InstallPlugin installs a plugin from source: a folder, a git address or
    * a GitHub owner/name.
@@ -1495,15 +1611,24 @@ export const Versta = {
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings window and reads what it shows. */
   openSettings: bind<[], void>("Versta.OpenSettings", () => []),
+  /** OpenTerminalIn opens a new built-in terminal tab rooted at relDir. */
+  openTerminalIn: bind<[string], void>("Versta.OpenTerminalIn", (relDir: string) => [relDir]),
   /**
    * OpenTreeFolder opens or shuts a folder of the files tab (relative to the
    * session's folder).
    */
   openTreeFolder: bind<[string, boolean], void>("Versta.OpenTreeFolder", (path: string, open: boolean) => [path, open]),
+  /** OpenWithApp opens relPath with a chosen macOS application (`open -a`). */
+  openWithApp: bind<[string, string], void>("Versta.OpenWithApp", (relPath: string, appName: string) => [relPath, appName]),
   /** PickFile shows a file of the files tab; "" shows none. */
   pickFile: bind<[string], void>("Versta.PickFile", (path: string) => [path]),
   /** PickFolder asks the user for a folder and returns it, "" when canceled. */
   pickFolder: bind<[], string>("Versta.PickFolder", () => []),
+  /**
+   * PickLegacyDB asks the user for a legacy Stratum/Electron SQLite database and
+   * inspects it read-only without modifying the file.
+   */
+  pickLegacyDB: bind<[], LegacyInspectResult | null>("Versta.PickLegacyDB", () => []),
   /** Pin pins or unpins the session id. */
   pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
@@ -1511,6 +1636,11 @@ export const Versta = {
    * fractions of the window; no width hides it.
    */
   placeBrowser: bind<[number, number, number, number], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number) => [x, y, w, h]),
+  /**
+   * ProjectRemovalInfo inspects sessions and busy terminals under cwd before
+   * removing project data from Versta.
+   */
+  projectRemovalInfo: bind<[string], ProjectRemovalInfo>("Versta.ProjectRemovalInfo", (cwd: string) => [cwd]),
   /**
    * Prompt sends text to the open session. It returns once the kernel has
    * it: the turn runs on, and its progress arrives as patches.
@@ -1521,6 +1651,7 @@ export const Versta = {
   push: bind<[], void>("Versta.Push", () => []),
   /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */
   readDiff: bind<[string], void>("Versta.ReadDiff", (id: string) => [id]),
+  readMemory: bind<[string], string>("Versta.ReadMemory", (scope: string) => [scope]),
   /**
    * Reconnect starts a fresh pipe and handshake. Retire the old queue with
    * its writer; the client checks receipts for pending mutations on ready.
@@ -1528,7 +1659,6 @@ export const Versta = {
   reconnect: bind<[], void>("Versta.Reconnect", () => []),
   /** RedoChange puts back the hunk UndoChange last took out. */
   redoChange: bind<[], void>("Versta.RedoChange", () => []),
-  projectRemovalInfo: bind<[string], ProjectRemovalInfo>("Versta.ProjectRemovalInfo", (cwd: string) => [cwd]),
   refreshEngines: bind<[], void>("Versta.RefreshEngines", () => []),
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
   /** ReloadFiles reads the files tab again. */
@@ -1542,8 +1672,12 @@ export const Versta = {
    * filter restores them; pending approvals and running tasks stay visible.
    */
   removeProject: bind<[string], void>("Versta.RemoveProject", (cwd: string) => [cwd]),
+  /** RemoveSkill deletes a skill directory under the project or user skills folder. */
+  removeSkill: bind<[boolean, string], void>("Versta.RemoveSkill", (project: boolean, name: string) => [project, name]),
   /** Rename gives the session id a title. */
   rename: bind<[string, string], void>("Versta.Rename", (id: string, title: string) => [id, title]),
+  /** ResolveLegacyAdoption resolves one conflicted file ("ours", "theirs", or ""). */
+  resolveLegacyAdoption: bind<[LegacyAdoption, string, string], LegacyAdoptionStatus>("Versta.ResolveLegacyAdoption", (a: LegacyAdoption, relPath: string, side: string) => [a, relPath, side]),
   /**
    * RespondPermission answers the permission request requestID with the
    * option optionID. command, for an editable command, is the command line
@@ -1561,6 +1695,8 @@ export const Versta = {
    * when it or a later turn changed any, and sends its prompt again.
    */
   retryTurn: bind<[number], void>("Versta.RetryTurn", (seq: number) => [seq]),
+  /** RevealInFinder reveals relPath inside macOS Finder (`open -R`). */
+  revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
   /**
    * RevertAll takes back every change of the session's turns not yet taken
    * back, the latest first.
@@ -1586,6 +1722,7 @@ export const Versta = {
    * args, the text after it.
    */
   runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
+  runDiagnostics: bind<[], DiagnosticResult>("Versta.RunDiagnostics", () => []),
   /** RunPalette carries out the row id of ⌘K and shuts it. */
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
   /** RunShell runs a command in the open session's folder, as !command does. */
@@ -1593,15 +1730,25 @@ export const Versta = {
   /** SaveAutomation makes the scheduled task of the sheet, or changes it. */
   saveAutomation: bind<[AutomationForm], void>("Versta.SaveAutomation", (f: AutomationForm) => [f]),
   /**
+   * SaveFileCopy copies a workspace file (such as a previewed image) into a
+   * user-chosen folder.
+   */
+  saveFileCopy: bind<[string], string>("Versta.SaveFileCopy", (relPath: string) => [relPath]),
+  saveFormatters: bind<[FormatterInfo[]], void>("Versta.SaveFormatters", (rules: FormatterInfo[]) => [rules]),
+  /**
    * SaveHook adds a hook (id "") or changes the one id names; an empty
    * command removes it.
    */
   saveHook: bind<[string, string, string, string, boolean], void>("Versta.SaveHook", (id: string, event: string, matcher: string, command: string, project: boolean) => [id, event, matcher, command, project]),
+  /** SaveMarkdown exports the open session's Markdown into a user-chosen folder. */
+  saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),
   /**
    * SearchFiles returns up to 20 relative file paths in the open session's
    * folder matching query (case-insensitive substring) for @ mentions.
    */
   searchFiles: bind<[string], string[]>("Versta.SearchFiles", (query: string) => [query]),
+  /** SearchMore loads the next page of search hits for the current palette query. */
+  searchMore: bind<[], void>("Versta.SearchMore", () => []),
   /**
    * SearchPalette shows what matches query in ⌘K: sessions and commands by
    * name, and messages by content.
@@ -1613,12 +1760,17 @@ export const Versta = {
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */
-  openTerminalIn: bind<[string], void>("Versta.OpenTerminalIn", (relDir: string) => [relDir]),
-  openWithApp: bind<[string, string], void>("Versta.OpenWithApp", (relPath: string, appName: string) => [relPath, appName]),
-  revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
-  saveFileCopy: bind<[string], string>("Versta.SaveFileCopy", (relPath: string) => [relPath]),
-  saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),
   sessionMarkdown: bind<[], string>("Versta.SessionMarkdown", () => []),
+  /**
+   * SetAccount switches the open Ogma session (and default account for new
+   * sessions) to another signed-in provider/account.
+   */
+  setAccount: bind<[string], void>("Versta.SetAccount", (accountID: string) => [accountID]),
+  /**
+   * SetAgent switches the open session's primary agent ("" for build, "plan", or
+   * a named agent from .versta/agents).
+   */
+  setAgent: bind<[string], void>("Versta.SetAgent", (agent: string) => [agent]),
   /**
    * SetDraft keeps what is being written to the session sessionID, so that
    * it is there when the session opens again.
@@ -1626,13 +1778,13 @@ export const Versta = {
   setDraft: bind<[string, string], void>("Versta.SetDraft", (sessionID: string, text: string) => [sessionID, text]),
   setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
-  /** SetModel, SetEffort and SetMode change the open session's settings. */
-  setAccount: bind<[string], void>("Versta.SetAccount", (account: string) => [account]),
+  /**
+   * SetModel, SetEffort and SetMode change the open session's settings and
+   * remember recent choices for new sessions.
+   */
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
   /** SetPlan has the open session read and plan only, or work again. */
   setPlan: bind<[boolean], void>("Versta.SetPlan", (on: boolean) => [on]),
-  /** SetAgent switches the open session's primary agent ("", "plan", or "goal"). */
-  setAgent: bind<[string], void>("Versta.SetAgent", (agent: string) => [agent]),
   /**
    * SetWorktree makes the open session, before its first message, work in
    * a git worktree of its own, or in its folder.
@@ -1704,6 +1856,8 @@ export const Versta = {
   terminalRead: bind<[string, number], TerminalOutput>("Versta.TerminalRead", (id: string, offset: number) => [id, offset]),
   terminalResize: bind<[string, number, number], void>("Versta.TerminalResize", (id: string, cols: number, rows: number) => [id, cols, rows]),
   testRevision: bind<[string, string], void>("Versta.TestRevision", (head: string, command: string) => [head, command]),
+  /** ToggleFavoriteModel pins or unpins a model in the model picker. */
+  toggleFavoriteModel: bind<[string], void>("Versta.ToggleFavoriteModel", (modelKey: string) => [modelKey]),
   toggleFileTree: bind<[], void>("Versta.ToggleFileTree", () => []),
   /** TogglePlugin turns a plugin on or off. */
   togglePlugin: bind<[string, boolean], void>("Versta.TogglePlugin", (name: string, enabled: boolean) => [name, enabled]),
@@ -1724,6 +1878,7 @@ export const Versta = {
   /** WebChanged tells what the WebPane shows now. */
   webChanged: bind<[WebState], void>("Versta.WebChanged", (st: WebState) => [st]),
   worktreeAction: bind<[string, string], void>("Versta.WorktreeAction", (action: string, target: string) => [action, target]),
+  writeMemory: bind<[string, string], void>("Versta.WriteMemory", (scope: string, content: string) => [scope, content]),
 } as const;
 
 // ---- Events ----

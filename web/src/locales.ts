@@ -196,7 +196,7 @@ export interface Messages {
    */
   rewindConflict(paths: string): string;
   /**
-   * `改名`
+   * `重命名`
    */
   rename(): string;
   /**
@@ -720,7 +720,7 @@ export interface Messages {
    */
   quotaOffline(): string;
   /**
-   * `未能读取额度，请检查账号或稍后重试。`
+   * `读取额度失败，请稍后重试`
    */
   quotaError(): string;
   /**
@@ -3324,7 +3324,7 @@ export interface Messages {
    */
   diffUnified(): string;
   /**
-   * `并排`
+   * `拆分`
    */
   diffSplit(): string;
   /**
@@ -6628,12 +6628,12 @@ const catalog = createCatalog<Messages>({
       "worktree": "Worktree",
       "worktreeSub": "Run in an isolated branch and directory",
       "sandboxOn": "Sandbox on",
-      "modeAsk": "Manual",
-      "modeAuto": "Auto",
+      "modeAsk": "Ask for approval",
+      "modeAuto": "Approve for me",
       "modeFull": "Full access",
-      "modeAskShort": "Asks before writing files or running commands",
-      "modeAutoShort": "Allows anything inside the sandbox",
-      "modeFullShort": "Never asks. Use with care",
+      "modeAskShort": "Ask before editing files or running commands",
+      "modeAutoShort": "Allow project edits and sandboxed commands",
+      "modeFullShort": "Allow network and file access beyond the project",
       "noEffortSupport": "This model doesn’t support reasoning effort",
       "modelsLoadFailed": "Couldn’t load. Open the menu again.",
       "noModels": "No models available for this account",
@@ -6753,9 +6753,9 @@ const catalog = createCatalog<Messages>({
       "fallbackOrder": "In order: {names}.",
       "sameAsDefault": "Same as default",
       "modeFullAccess": "Full access",
-      "modeAskSub": "Reading files needs no approval; everything else does",
-      "modeAutoSub": "Editing files in the project and running commands in the sandbox need no approval",
-      "modeFullSub": "Nothing needs approval",
+      "modeAskSub": "Ask before editing files or running commands",
+      "modeAutoSub": "Allow project edits and sandboxed commands",
+      "modeFullSub": "Allow network and file access beyond the project",
       "newSessionPermissions": "Permissions for new sessions",
       "sessionsOneToNine": "Sessions 1–9",
       "commandPalette": "Command palette",
@@ -7361,7 +7361,7 @@ const catalog = createCatalog<Messages>({
       "running": "Running",
       "alwaysAllowedFoot": "Choosing Always Allow in an approval keeps it here.",
       "modeFoot": "A session can switch for itself in the menu under the composer.",
-      "modeFullWarn": "Nothing asks first. Use it only in projects you trust",
+      "modeFullWarn": "Allow network and file access beyond the project. Use only in trusted projects.",
       "accessibility": "Accessibility",
       "lookFoot": "Reduce Transparency and Reduce Motion follow macOS Accessibility unless set here.",
       "glassEffect": "Glass",

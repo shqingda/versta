@@ -610,13 +610,13 @@ func (msgs Messages) RewindConflict(paths string) string {
 	return Catalog.Format(msgs.locale, "rewindConflict", map[string]any{"paths": paths})
 }
 
-// Rename says "改名"
+// Rename says "重命名"
 // in the language the app shows.
 func Rename() string {
 	return i18n.Say(func(l string) string { return In(l).Rename() })
 }
 
-// Rename says "改名"
+// Rename says "重命名"
 // in the language of msgs.
 func (msgs Messages) Rename() string {
 	return Catalog.Format(msgs.locale, "rename", nil)
@@ -2182,13 +2182,13 @@ func (msgs Messages) QuotaOffline() string {
 	return Catalog.Format(msgs.locale, "quotaOffline", nil)
 }
 
-// QuotaError says "未能读取额度，请检查账号或稍后重试。"
+// QuotaError says "读取额度失败，请稍后重试"
 // in the language the app shows.
 func QuotaError() string {
 	return i18n.Say(func(l string) string { return In(l).QuotaError() })
 }
 
-// QuotaError says "未能读取额度，请检查账号或稍后重试。"
+// QuotaError says "读取额度失败，请稍后重试"
 // in the language of msgs.
 func (msgs Messages) QuotaError() string {
 	return Catalog.Format(msgs.locale, "quotaError", nil)
@@ -9994,13 +9994,13 @@ func (msgs Messages) DiffUnified() string {
 	return Catalog.Format(msgs.locale, "diffUnified", nil)
 }
 
-// DiffSplit says "并排"
+// DiffSplit says "拆分"
 // in the language the app shows.
 func DiffSplit() string {
 	return i18n.Say(func(l string) string { return In(l).DiffSplit() })
 }
 
-// DiffSplit says "并排"
+// DiffSplit says "拆分"
 // in the language of msgs.
 func (msgs Messages) DiffSplit() string {
 	return Catalog.Format(msgs.locale, "diffSplit", nil)

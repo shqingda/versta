@@ -160,27 +160,44 @@ func FetchBrowserSnapshot(ctx context.Context, rawURL string) BrowserSnapshot {
 	return snap
 }
 
-// AgentBrowserAction bridges authorized Ogma tool calls to the active in-app
-// browser panel (navigate, read, tabs, switch_tab). Refuses unless authorized.
-func (v *Versta) AgentBrowserAction(ctx context.Context, authorized bool, action, arg string) (any, error) {
-	if !authorized {
-		return nil, errors.New("browser action requires user authorization")
+// BrowserActionGrant is an opaque backend-only authorization token proving that
+// a browser action was approved by the host/user rather than asserted by IPC.
+type BrowserActionGrant struct {
+	approved  bool
+	sessionID string
+}
+
+// NewBrowserActionGrant issues a backend-verified grant for an approved
+// session action. It is intentionally unexposed to the frontend IPC surface.
+func NewBrowserActionGrant(sessionID string) BrowserActionGrant {
+	return BrowserActionGrant{
+		approved:  strings.TrimSpace(sessionID) != "",
+		sessionID: strings.TrimSpace(sessionID),
+	}
+}
+
+// ExecuteAuthorizedBrowserAction bridges backend-approved Ogma tool calls to
+// the active in-app browser panel (navigate, read, tabs). It lives on *Store
+// rather than *Versta so mygo.Bind never exposes a frontend-callable bypass.
+func (s *Store) ExecuteAuthorizedBrowserAction(ctx context.Context, grant BrowserActionGrant, action, arg string) (any, error) {
+	if !grant.approved || grant.sessionID == "" {
+		return nil, errors.New("browser action requires backend authorization grant")
 	}
 	switch action {
 	case "navigate":
 		if arg == "" {
 			return nil, errors.New("missing URL")
 		}
+		v := &Versta{s: s}
 		return map[string]any{"ok": true, "url": arg}, v.Browse("go", 0, arg)
 	case "read":
-		var currentURL string
-		v.s.call(func() {
-			if p := v.s.browserPane(); p != nil {
-				currentURL = p.URL
-			}
-		})
-		if arg != "" {
-			currentURL = arg
+		currentURL := arg
+		if currentURL == "" {
+			s.call(func() {
+				if p := s.browserPane(); p != nil {
+					currentURL = p.URL
+				}
+			})
 		}
 		if currentURL == "" {
 			return nil, errors.New("no active browser URL")
@@ -188,8 +205,8 @@ func (v *Versta) AgentBrowserAction(ctx context.Context, authorized bool, action
 		return FetchBrowserSnapshot(ctx, currentURL), nil
 	case "tabs":
 		var tabs []BrowserTabRow
-		v.s.call(func() {
-			if p := v.s.browserPane(); p != nil {
+		s.call(func() {
+			if p := s.browserPane(); p != nil {
 				tabs = p.Tabs
 			}
 		})
