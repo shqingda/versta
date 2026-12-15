@@ -67,16 +67,26 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     search.current = addon;
     term.open(root);
     // 只有面板实际尺寸改变才通知 PTY。回放时 xterm 的临时列宽不能反过来调整 shell。
-    let cols = 0, rows = 0;
+    // 面板展开、切换页签时有过渡动画，ResizeObserver 会报出一串中间宽度；每个都
+    // 发给 PTY 的话，shell 会按每个宽度重画一次多行提示符，留下残片。所以 PTY
+    // 只在尺寸稳定 150ms 后收到一次，过渡中的极小尺寸直接忽略。
+    let cols = 0, rows = 0, sent = "";
     let writing = false;
+    let settle = 0;
     const fitPanel = () => {
       if (!root.clientWidth || !root.clientHeight) return;
       const size = fit.proposeDimensions();
-      if (!size || (cols === size.cols && rows === size.rows)) return;
+      if (!size || size.cols < 20 || size.rows < 3 || (cols === size.cols && rows === size.rows)) return;
       cols = size.cols;
       rows = size.rows;
       if (!writing) term.resize(cols, rows);
-      act(Versta.terminalResize(id, cols, rows));
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        const key = `${cols}x${rows}`;
+        if (key === sent) return;
+        sent = key;
+        act(Versta.terminalResize(id, cols, rows));
+      }, 150);
     };
     const refresh = () => {
       const css = getComputedStyle(root);
@@ -171,6 +181,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       root.removeEventListener("mouseup", copy);
       media.removeEventListener("change", refresh);
       observer.disconnect();
+      clearTimeout(settle);
       theme.disconnect();
       term.dispose();
     };
