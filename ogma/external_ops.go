@@ -245,10 +245,9 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 	_ = json.Unmarshal(starts[i].Data, &start)
 
 	out := proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}
-	if p.Action == "code" {
-		// External CLI sessions do not record Ogma per-turn edit patches;
-		// keep conversation intact without failing.
-		return out, nil
+	if p.Action == "code" || p.Action == "both" {
+		// Never return fake success when no verifiable code snapshot exists.
+		return proto.RewindResult{}, proto.Errorf("unsupported", "external agent session has no verifiable code snapshot for turn %d", p.TurnSeq)
 	}
 
 	transcript, count := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 12000)

@@ -305,7 +305,15 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 			return proto.Session{}, err
 		}
 		x := store.Session{ID: host.NewID(), Cwd: cwd, Title: p.Title, Engine: p.Engine, Mode: "ask"}
+		if p.Worktree {
+			if err := s.host.EnableWorktree(ctx, &x); err != nil {
+				return proto.Session{}, err
+			}
+		}
 		if err := s.opts.Store.CreateSession(ctx, x); err != nil {
+			if p.Worktree {
+				_ = s.host.DisableWorktree(context.WithoutCancel(ctx), &x, false)
+			}
 			return proto.Session{}, err
 		}
 		return s.host.SessionProto(ctx, x), nil
@@ -381,14 +389,27 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 	if err != nil {
 		return proto.Session{}, err
 	}
-	if x.Engine != "" && ((p.Account != nil && *p.Account != "") || p.Worktree != nil) {
+	if x.Engine != "" && (p.Account != nil && *p.Account != "") {
 		return proto.Session{}, proto.Errorf("unsupported", "managed by external agent")
 	}
 	if p.Mode != nil && !host.ValidMode(*p.Mode) {
 		return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", *p.Mode)
 	}
 	if p.Worktree != nil {
-		if err := s.moveSession(ctx, &x, *p.Worktree); err != nil {
+		if x.Engine != "" {
+			if x.RemoteID != "" || s.isRunning(x.ID) {
+				return proto.Session{}, proto.Errorf("conflict", "worktree must be set before the first external agent turn")
+			}
+			if *p.Worktree {
+				if err := s.host.EnableWorktree(ctx, &x); err != nil {
+					return proto.Session{}, err
+				}
+			} else {
+				if err := s.host.DisableWorktree(ctx, &x, true); err != nil {
+					return proto.Session{}, err
+				}
+			}
+		} else if err := s.moveSession(ctx, &x, *p.Worktree); err != nil {
 			return proto.Session{}, err
 		}
 	}

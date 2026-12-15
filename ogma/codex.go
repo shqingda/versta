@@ -51,9 +51,6 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		if t.x.Model != "" {
 			p["model"] = t.x.Model
 		}
-		if t.x.Effort != "" {
-			p["reasoningEffort"] = t.x.Effort
-		}
 		if t.x.Agent == proto.AgentPlan {
 			p["collaborationMode"] = "plan"
 		}
@@ -111,7 +108,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 					return err
 				}
 				if t.x.Agent == proto.AgentGoal && text != "" {
-					_ = send(0, "thread/goal/set", obj{"threadId": thread, "goal": text})
+					_ = send(0, "thread/goal/set", obj{"threadId": thread, "objective": text, "confirmed": true})
 				}
 				input := []obj{}
 				if text != "" {
@@ -124,7 +121,11 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 						input = append(input, obj{"type": "text", "text": formatFileAttachment(img), "text_elements": []string{}})
 					}
 				}
-				err = send(3, "turn/start", obj{"threadId": thread, "input": input})
+				turnParams := obj{"threadId": thread, "input": input}
+				if t.x.Effort != "" {
+					turnParams["effort"] = t.x.Effort
+				}
+				err = send(3, "turn/start", turnParams)
 			case "3":
 				t.accepted <- nil
 				t.accepted = nil

@@ -17,28 +17,25 @@ func writeMockCodexCLI(t *testing.T) string {
 	bin := filepath.Join(dir, "codex")
 	script := `#!/bin/sh
 if [ "$1" = "--version" ]; then
-  echo "codex 0.160.0"
+  echo "codex 0.177.4"
   exit 0
 fi
 while IFS= read -r line; do
   case "$line" in
     *'"method":"initialize"'*)
-      echo '{"id":1,"result":{"protocolVersion":"1"}}'
+      echo '{"id":1,"result":{"protocolVersion":"1","serverInfo":{"name":"codex","version":"0.177.4"}}}'
       ;;
     *'"method":"thread/list"'*)
-      echo '{"id":2,"result":{"threads":[{"id":"thr_1","title":"Fix parser","cwd":"/tmp/repo","updatedAt":1700000000000}],"nextCursor":"cur_2"}}'
+      echo '{"id":2,"result":{"data":[{"id":"thr_1","title":"Fix parser","cwd":"/tmp/repo","updatedAt":1700000000000},{"id":"child_1","title":"Subtask A","state":"running","parentId":"thr_1"}],"nextCursor":"cur_2"}}'
       ;;
-    *'"method":"thread/read"'*)
-      echo '{"id":2,"result":{"thread":{"id":"thr_1","title":"Fix parser","cwd":"/tmp/repo"},"messages":[{"role":"user","text":"fix it","at":1700000000000},{"role":"assistant","text":"done","at":1700000001000}]}}'
+    *'"method":"thread/turns/list"'*)
+      echo '{"id":2,"result":{"thread":{"id":"thr_1","title":"Fix parser","cwd":"/tmp/repo"},"data":[{"id":"turn_1","items":[{"type":"userMessage","role":"user","text":"fix it"},{"type":"agentMessage","role":"assistant","text":"done"}]}]}}'
       ;;
     *'"method":"thread/fork"'*)
       echo '{"id":2,"result":{"thread":{"id":"thr_fork_1"}}}'
       ;;
-    *'"method":"thread/compact"'*)
+    *'"method":"thread/compact/start"'*)
       echo '{"id":2,"result":{"ok":true}}'
-      ;;
-    *'"method":"thread/children/list"'*)
-      echo '{"id":2,"result":{"threads":[{"id":"child_1","title":"Subtask A","state":"running","parentId":"thr_1"}]}}'
       ;;
     *'"method":"turn/steer"'*|*'"method":"turn/interrupt"'*|*'"method":"thread/goal/set"'*)
       echo '{"id":2,"result":{"ok":true}}'
@@ -67,7 +64,7 @@ func TestCodexNativeRPCAndImportDedup(t *testing.T) {
 	cwd := t.TempDir()
 
 	threads, cursor, err := CodexListThreads(ctx, bin, cwd, "")
-	if err != nil || len(threads) != 1 || threads[0].ID != "thr_1" || cursor != "cur_2" {
+	if err != nil || len(threads) != 2 || threads[0].ID != "thr_1" || cursor != "cur_2" {
 		t.Fatalf("CodexListThreads: %+v cursor=%q err=%v", threads, cursor, err)
 	}
 	detail, err := CodexReadThread(ctx, bin, cwd, "thr_1")

@@ -135,28 +135,65 @@ func CodexListThreads(ctx context.Context, path, cwd, cursor string) ([]NativeTh
 		params["cursor"] = cursor
 	}
 	var resp struct {
+		Data       []NativeThread `json:"data"`
 		Threads    []NativeThread `json:"threads"`
 		NextCursor string         `json:"nextCursor"`
 	}
 	if err := codexRPC(ctx, path, cwd, "thread/list", params, &resp); err != nil {
 		return nil, "", err
 	}
-	for i := range resp.Threads {
-		resp.Threads[i].Engine = "codex"
+	list := resp.Data
+	if len(list) == 0 && len(resp.Threads) > 0 {
+		list = resp.Threads
 	}
-	return resp.Threads, resp.NextCursor, nil
+	for i := range list {
+		list[i].Engine = "codex"
+	}
+	return list, resp.NextCursor, nil
 }
 
 func CodexReadThread(ctx context.Context, path, cwd, threadID string) (NativeThreadDetail, error) {
-	var resp NativeThreadDetail
-	if err := codexRPC(ctx, path, cwd, "thread/read", map[string]any{"threadId": threadID}, &resp); err != nil {
-		return resp, err
+	var resp struct {
+		Thread   NativeThread    `json:"thread"`
+		Messages []NativeMessage `json:"messages"`
+		Data     []struct {
+			ID       string          `json:"id"`
+			Messages []NativeMessage `json:"messages"`
+			Items    []struct {
+				Type string `json:"type"`
+				Role string `json:"role"`
+				Text string `json:"text"`
+			} `json:"items"`
+		} `json:"data"`
 	}
-	resp.Thread.Engine = "codex"
-	if resp.Thread.ID == "" {
-		resp.Thread.ID = threadID
+	if err := codexRPC(ctx, path, cwd, "thread/turns/list", map[string]any{"threadId": threadID}, &resp); err != nil {
+		return NativeThreadDetail{}, err
 	}
-	return resp, nil
+	out := NativeThreadDetail{
+		Thread:   resp.Thread,
+		Messages: resp.Messages,
+	}
+	for _, turn := range resp.Data {
+		out.Messages = append(out.Messages, turn.Messages...)
+		for _, item := range turn.Items {
+			if item.Text != "" {
+				role := item.Role
+				if role == "" {
+					if strings.Contains(strings.ToLower(item.Type), "user") {
+						role = "user"
+					} else {
+						role = "assistant"
+					}
+				}
+				out.Messages = append(out.Messages, NativeMessage{Role: role, Text: item.Text})
+			}
+		}
+	}
+	out.Thread.Engine = "codex"
+	if out.Thread.ID == "" {
+		out.Thread.ID = threadID
+	}
+	return out, nil
 }
 
 func CodexForkThread(ctx context.Context, path, cwd, threadID string) (string, error) {
@@ -175,43 +212,78 @@ func CodexForkThread(ctx context.Context, path, cwd, threadID string) (string, e
 }
 
 func CodexCompactThread(ctx context.Context, path, cwd, threadID string) error {
-	return codexRPC(ctx, path, cwd, "thread/compact", map[string]any{"threadId": threadID}, nil)
+	return codexRPC(ctx, path, cwd, "thread/compact/start", map[string]any{"threadId": threadID}, nil)
 }
 
+// CodexChildThreads derives child threads from thread/list (filtering by parentId)
+// rather than calling a nonexistent thread/children/list RPC.
 func CodexChildThreads(ctx context.Context, path, cwd, parentThreadID string) ([]NativeThread, error) {
-	var resp struct {
-		Threads []NativeThread `json:"threads"`
-	}
-	if err := codexRPC(ctx, path, cwd, "thread/children/list", map[string]any{"threadId": parentThreadID}, &resp); err != nil {
+	all, _, err := CodexListThreads(ctx, path, cwd, "")
+	if err != nil {
 		return nil, err
 	}
-	for i := range resp.Threads {
-		resp.Threads[i].Engine = "codex"
-		if resp.Threads[i].ParentID == "" {
-			resp.Threads[i].ParentID = parentThreadID
+	var children []NativeThread
+	for _, th := range all {
+		if th.ParentID == parentThreadID {
+			th.Engine = "codex"
+			children = append(children, th)
 		}
 	}
-	return resp.Threads, nil
+	return children, nil
 }
 
 func CodexControlChild(ctx context.Context, path, cwd, childID, action, text string) error {
+	return CodexControlTurn(ctx, path, cwd, childID, "", action, text)
+}
+
+// CodexControlTurn steers or interrupts a Codex turn using the Codex 0.177+
+// schema (input + expectedTurnId for steer; turnId for interrupt).
+func CodexControlTurn(ctx context.Context, path, cwd, threadID, turnID, action, text string) error {
 	switch action {
 	case "steer":
 		if strings.TrimSpace(text) == "" {
 			return errors.New("empty steer text")
 		}
-		return codexRPC(ctx, path, cwd, "turn/steer", map[string]any{"threadId": childID, "text": text}, nil)
+		params := map[string]any{
+			"threadId": threadID,
+			"input":    []map[string]any{{"type": "text", "text": text}},
+		}
+		if turnID != "" {
+			params["expectedTurnId"] = turnID
+		}
+		return codexRPC(ctx, path, cwd, "turn/steer", params, nil)
 	case "stop":
-		return codexRPC(ctx, path, cwd, "turn/interrupt", map[string]any{"threadId": childID}, nil)
+		params := map[string]any{"threadId": threadID}
+		if turnID != "" {
+			params["turnId"] = turnID
+		}
+		return codexRPC(ctx, path, cwd, "turn/interrupt", params, nil)
 	default:
 		return fmt.Errorf("unsupported codex child action %q", action)
 	}
 }
 
+// CodexReview starts a structured review via review/start using threadId and a
+// structured target object matching Codex 0.177+ app-server schema.
 func CodexReview(ctx context.Context, path, cwd, target, ref string) (string, error) {
-	params := map[string]any{"cwd": cwd, "target": target}
-	if ref != "" {
-		params["ref"] = ref
+	return CodexReviewThread(ctx, path, cwd, "", target, ref)
+}
+
+func CodexReviewThread(ctx context.Context, path, cwd, threadID, target, ref string) (string, error) {
+	var structuredTarget map[string]any
+	switch strings.ToLower(strings.TrimSpace(target)) {
+	case "", "uncommitted", "uncommittedchanges":
+		structuredTarget = map[string]any{"type": "uncommittedChanges"}
+	case "branch", "basebranch":
+		structuredTarget = map[string]any{"type": "baseBranch", "branch": ref}
+	case "commit":
+		structuredTarget = map[string]any{"type": "commit", "sha": ref}
+	default:
+		structuredTarget = map[string]any{"type": "custom", "instructions": strings.TrimSpace(target + " " + ref)}
+	}
+	params := map[string]any{"target": structuredTarget}
+	if threadID != "" {
+		params["threadId"] = threadID
 	}
 	var resp struct {
 		ReviewID string `json:"reviewId"`
@@ -226,8 +298,12 @@ func CodexReview(ctx context.Context, path, cwd, target, ref string) (string, er
 	return resp.ReviewID, nil
 }
 
-func CodexSetGoal(ctx context.Context, path, cwd, threadID, goal string, tokenBudget int) error {
-	params := map[string]any{"threadId": threadID, "goal": goal}
+func CodexSetGoal(ctx context.Context, path, cwd, threadID, objective string, tokenBudget int) error {
+	params := map[string]any{
+		"threadId":  threadID,
+		"objective": objective,
+		"confirmed": true,
+	}
 	if tokenBudget > 0 {
 		params["tokenBudget"] = tokenBudget
 	}
