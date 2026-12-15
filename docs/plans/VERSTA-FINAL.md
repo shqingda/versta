@@ -295,7 +295,7 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - Antigravity：调用官方未修改的 `agy`（含无头模式）普遍被视为允许；《附加条款》第 6 条禁止在第三方软件中直接使用其提供的凭据（如 OAuth 令牌），提取令牌、代理桥接、把 `agy -p` 包进第三方 agent loop、多账号轮换据称会导致封号；论坛对「第三方工具以子进程启动 agy」意见不一。未能确认 12 月的具体变更，接入前应再读官方 FAQ 与条款。来源：[论坛：子进程调用 agy 的政策澄清](https://discuss.ai.google.dev/t/clarification-on-consumer-plan-policy-for-invoking-official-agy-via-local-subprocess/189905)、[论坛：MCP 包装 agy 是否允许](https://discuss.ai.google.dev/t/is-using-the-official-agy-cli-through-a-local-mcp-server-with-third-party-ai-agents-permitted/184829)、[论坛：附加条款第 6 条](https://discuss.ai.google.dev/t/is-automatically-launching-the-official-agy-cli-from-a-local-ai-orchestrator-allowed-under-additional-terms-6/186954)、[第三方整理：Antigravity 封号规则](https://www.layer3labs.io/guides/antigravity-third-party-tools-ban)。
 - Claude Code：2026 年 1 月起封堵第三方工具用订阅 OAuth 认证，2 月修订条款明确禁止第三方 harness 使用订阅，4 月 4 日起订阅令牌在任何第三方 harness 中失效；官方 Claude Code 本身仍在订阅范围内。经 ACP 使用是否计入订阅尚无定论。来源：[The Register](https://www.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access)、[VentureBeat](https://venturebeat.com/technology/anthropic-cracks-down-on-unauthorized-claude-usage-by-third-party-harnesses)、[yage.ai 关于 ACP 的分析](https://yage.ai/share/claude-p-subscription-workarounds-en-20260615.html)。
 
-### 14.11 2026-12-16：§14.10 第 1 步完成（未提交）
+### 14.11 2026-12-16：§14.10 第 1 步完成（Versta 6c5207d，Ogma 019c91e）
 
 **Ogma**（`/Users/shqingda/Projects/ogma`，工作区改动，未提交）
 - 新增「只列实时模型」的服务商机制：`BuiltinProvider.template`（协议、地址、请求方言）与 `local`（本机服务，密钥可选，无密钥时不发 Authorization）。这类服务商不在 `models.json` 里写死模型，登录或刷新后向服务商拉取。
