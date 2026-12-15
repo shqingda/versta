@@ -93,6 +93,7 @@ func (ls *liveSession) beginTurnLocked() {
 	ls.textBuf.Reset()
 	ls.thinkBuf.Reset()
 	ls.usage = proto.Usage{}
+	ls.turnTokens, ls.haveTokens = proto.Usage{}, false
 }
 
 // withShells 把用户上次提问后自己运行的 ! 命令和输出放在提问前面，让模型看得到。

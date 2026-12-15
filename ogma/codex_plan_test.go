@@ -1,0 +1,77 @@
+package ogma_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/shqingda/versta/proto"
+)
+
+// Codex 0.177.4 takes plan mode per turn: turn/start.collaborationMode =
+// {mode:"plan", settings:{model,...}}, an experimental field that needs
+// initialize.capabilities.experimentalApi. thread/start has no such field.
+func TestCodexPlanModeUsesTurnCollaborationMode(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "rpc.log")
+	codexBin := filepath.Join(dir, "codex")
+	script := `#!/bin/sh
+while IFS= read -r line; do
+  echo "$line" >> "` + log + `"
+  case "$line" in
+    *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
+    *'"method":"thread/start"'*) echo '{"id":2,"result":{"thread":{"id":"plan-thread"},"model":"gpt-6.3-astra","reasoningEffort":"medium"}}' ;;
+    *'"method":"turn/start"'*)
+      echo '{"id":3,"result":{"turn":{"id":"t1"}}}'
+      echo '{"method":"item/plan/delta","params":{"threadId":"plan-thread","delta":"1. read code"}}'
+      echo '{"method":"item/completed","params":{"threadId":"plan-thread","item":{"type":"plan","text":"1. read code"}}}'
+      echo '{"method":"turn/completed","params":{"threadId":"plan-thread","turn":{"status":"completed"}}}'
+      exit 0
+      ;;
+  esac
+done
+`
+	if err := os.WriteFile(codexBin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	work := t.TempDir()
+	cmd, home := ogmaFixtureEnv(t)
+	h := harnessAt(t, work, cmd, home, filepath.Join(t.TempDir(), "versta.db"))
+	h.call(proto.MethodSetSettings, proto.Settings{External: []proto.ExternalAgent{{ID: "codex", Enabled: true, Path: codexBin}}}, nil)
+	var sess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Engine: "codex"}, &sess)
+	agent := proto.AgentPlan
+	h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: sess.ID, Agent: &agent}, nil)
+	answer := h.answer(sess.ID, "plan the refactor")
+
+	raw, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var initLine, startLine, turnLine string
+	for _, l := range strings.Split(string(raw), "\n") {
+		switch {
+		case strings.Contains(l, `"method":"initialize"`):
+			initLine = l
+		case strings.Contains(l, `"method":"thread/start"`):
+			startLine = l
+		case strings.Contains(l, `"method":"turn/start"`):
+			turnLine = l
+		}
+	}
+	if !strings.Contains(initLine, `"experimentalApi":true`) {
+		t.Fatalf("plan turn did not opt into experimentalApi: %s", initLine)
+	}
+	if strings.Contains(startLine, "collaborationMode") {
+		t.Fatalf("collaborationMode sent on thread/start, which has no such field: %s", startLine)
+	}
+	for _, want := range []string{`"collaborationMode":{`, `"mode":"plan"`, `"model":"gpt-6.3-astra"`, `"reasoning_effort":"medium"`} {
+		if !strings.Contains(turnLine, want) {
+			t.Fatalf("turn/start missing %s: %s", want, turnLine)
+		}
+	}
+	if !strings.Contains(answer, "1. read code") || strings.Count(answer, "1. read code") != 1 {
+		t.Fatalf("plan text not shown exactly once: %q", answer)
+	}
+}

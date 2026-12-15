@@ -37,7 +37,14 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		}
 		return enc.Encode(m)
 	}
-	if err = send(1, "initialize", obj{"clientInfo": obj{"name": "versta", "version": "1"}}); err != nil {
+	plan := t.x.Agent == proto.AgentPlan
+	initParams := obj{"clientInfo": obj{"name": "versta", "version": "1"}}
+	if plan {
+		// Codex 0.177.4: turn/start's collaborationMode is an experimental
+		// field, accepted only from a client that opted into experimentalApi.
+		initParams["capabilities"] = obj{"experimentalApi": true}
+	}
+	if err = send(1, "initialize", initParams); err != nil {
 		return err
 	}
 	sc := bufio.NewScanner(out)
@@ -51,16 +58,17 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		if t.x.Model != "" {
 			p["model"] = t.x.Model
 		}
-		if t.x.Agent == proto.AgentPlan {
-			p["collaborationMode"] = "plan"
-		}
 		return p
 	}
 	for sc.Scan() {
 		var m struct {
 			ID     json.RawMessage
 			Method string
-			Result struct{ Thread struct{ ID string } }
+			Result struct {
+				Thread          struct{ ID string }
+				Model           string
+				ReasoningEffort string
+			}
 			Error  *struct{ Message string }
 			Params json.RawMessage
 		}
@@ -108,7 +116,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 					return err
 				}
 				if t.x.Agent == proto.AgentGoal && text != "" {
-					_ = send(0, "thread/goal/set", obj{"threadId": thread, "objective": text, "confirmed": true})
+					_ = send(0, "thread/goal/set", obj{"threadId": thread, "objective": text, "origin": "user"})
 				}
 				input := []obj{}
 				if text != "" {
@@ -125,6 +133,22 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if t.x.Effort != "" {
 					turnParams["effort"] = t.x.Effort
 				}
+				if plan {
+					// Plan mode is per turn: {mode, settings}, where settings
+					// names the model (required) the thread already runs on.
+					model := t.x.Model
+					if model == "" {
+						model = m.Result.Model
+					}
+					if model == "" {
+						return errors.New("Codex: plan mode needs a model, and the thread reported none")
+					}
+					settings := obj{"model": model, "developer_instructions": nil}
+					if effort := firstNonEmpty(t.x.Effort, m.Result.ReasoningEffort); effort != "" {
+						settings["reasoning_effort"] = effort
+					}
+					turnParams["collaborationMode"] = obj{"mode": "plan", "settings": settings}
+				}
 				err = send(3, "turn/start", turnParams)
 			case "3":
 				t.accepted <- nil
@@ -135,7 +159,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			}
 			continue
 		}
-		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/completed" && m.Method != "turn/completed" {
+		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/plan/delta" && m.Method != "item/completed" && m.Method != "turn/completed" {
 			continue
 		}
 		var p struct {
@@ -180,7 +204,16 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		case "item/agentMessage/delta":
 			t.delta(p.Delta)
 			emitted = true
+		case "item/plan/delta":
+			t.delta(p.Delta)
+			emitted = true
 		case "item/completed":
+			if p.Item.Type == "plan" {
+				if !emitted {
+					t.delta(p.Item.Text)
+				}
+				emitted = false
+			}
 			if p.Item.Type == "agentMessage" {
 				if !emitted {
 					t.delta(p.Item.Text)
@@ -208,4 +241,13 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		return sc.Err()
 	}
 	return errors.New("Codex app-server disconnected")
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }

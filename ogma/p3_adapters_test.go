@@ -34,14 +34,25 @@ while IFS= read -r line; do
     *'"method":"thread/fork"'*)
       echo '{"id":2,"result":{"thread":{"id":"thr_fork_1"}}}'
       ;;
+    *'"method":"thread/resume"'*)
+      tid=$(printf '%s' "$line" | sed -n 's/.*"threadId":"\([^"]*\)".*/\1/p')
+      echo '{"id":2,"result":{"thread":{"id":"'"$tid"'"}}}'
+      ;;
+    *'"method":"thread/start"'*)
+      echo '{"id":2,"result":{"thread":{"id":"thr_eph"}}}'
+      ;;
     *'"method":"thread/compact/start"'*)
-      echo '{"id":2,"result":{"ok":true}}'
+      echo '{"id":3,"result":{}}'
+      tid=$(printf '%s' "$line" | sed -n 's/.*"threadId":"\([^"]*\)".*/\1/p')
+      echo '{"method":"thread/compacted","params":{"threadId":"'"$tid"'","turnId":"turn_c"}}'
       ;;
     *'"method":"turn/steer"'*|*'"method":"turn/interrupt"'*|*'"method":"thread/goal/set"'*)
       echo '{"id":2,"result":{"ok":true}}'
       ;;
     *'"method":"review/start"'*)
-      echo '{"id":2,"result":{"reviewId":"rev_1","summary":"Looks clean"}}'
+      echo '{"id":3,"result":{"reviewThreadId":"x","turn":{"id":"turn_rev","items":[],"status":"inProgress"}}}'
+      echo '{"method":"item/completed","params":{"threadId":"x","turnId":"turn_rev","completedAtMs":1,"item":{"type":"exitedReviewMode","id":"r1","review":"Looks clean"}}}'
+      echo '{"method":"turn/completed","params":{"threadId":"x","turn":{"id":"turn_rev","items":[],"status":"completed"}}}'
       ;;
     *'"method":"account/rateLimits/read"'*)
       echo '{"id":2,"result":{"rateLimits":{"planType":"plus","primary":{"usedPercent":25,"windowDurationMins":300,"resetsAt":1797266414}}}}'

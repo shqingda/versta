@@ -133,16 +133,22 @@ type liveSession struct {
 	handoffDir string // second checkout reserved while moving a session
 	state      *state.Session
 
-	running       bool
-	stop          context.CancelFunc // of the user's command under way
-	held          bool               // running, but not a turn: see hold
-	stale         bool               // its settings have yet to reach Ogma; see settle
-	seenRun       bool
-	textBuf       strings.Builder
-	thinkBuf      strings.Builder
-	startedTC     map[acp.ToolCallID]bool
-	endedTC       map[acp.ToolCallID]bool
-	usage         proto.Usage
+	running   bool
+	stop      context.CancelFunc // of the user's command under way
+	held      bool               // running, but not a turn: see hold
+	stale     bool               // its settings have yet to reach Ogma; see settle
+	seenRun   bool
+	textBuf   strings.Builder
+	thinkBuf  strings.Builder
+	startedTC map[acp.ToolCallID]bool
+	endedTC   map[acp.ToolCallID]bool
+	usage     proto.Usage
+	// turnTokens are the input and output tokens of the running turn, from
+	// the cumulative counts Ogma puts in usage_update's _meta; tokensSeen is
+	// the last such count, haveTokens whether Ogma sent any this turn.
+	turnTokens    proto.Usage
+	tokensSeen    proto.Usage
+	haveTokens    bool
 	queue         []queuedPrompt
 	settledSteers map[string]string
 

@@ -28,8 +28,17 @@ while IFS= read -r line; do
     *'"method":"thread/turns/list"'*)
       echo '{"id":2,"result":{"thread":{"id":"t1","title":"Main"},"data":[{"id":"turn-1","items":[{"type":"userMessage","role":"user","text":"hello"},{"type":"agentMessage","role":"assistant","text":"world"}]}]}}'
       ;;
+    *'"method":"thread/resume"'*)
+      tid=$(printf '%s' "$line" | sed -n 's/.*"threadId":"\([^"]*\)".*/\1/p')
+      echo '{"id":2,"result":{"thread":{"id":"'"$tid"'"}}}'
+      ;;
+    *'"method":"thread/start"'*)
+      echo '{"id":2,"result":{"thread":{"id":"thr_eph"}}}'
+      ;;
     *'"method":"thread/compact/start"'*)
-      echo '{"id":2,"result":{"started":true}}'
+      echo '{"id":3,"result":{}}'
+      tid=$(printf '%s' "$line" | sed -n 's/.*"threadId":"\([^"]*\)".*/\1/p')
+      echo '{"method":"thread/compacted","params":{"threadId":"'"$tid"'","turnId":"turn_c"}}'
       ;;
     *'"method":"turn/steer"'*)
       echo '{"id":2,"result":{"ok":true}}'
@@ -38,7 +47,9 @@ while IFS= read -r line; do
       echo '{"id":2,"result":{"ok":true}}'
       ;;
     *'"method":"review/start"'*)
-      echo '{"id":2,"result":{"reviewId":"rev-1","summary":"All clean"}}'
+      echo '{"id":3,"result":{"reviewThreadId":"x","turn":{"id":"turn_rev","items":[],"status":"inProgress"}}}'
+      echo '{"method":"item/completed","params":{"threadId":"x","turnId":"turn_rev","completedAtMs":1,"item":{"type":"exitedReviewMode","id":"r1","review":"All clean"}}}'
+      echo '{"method":"turn/completed","params":{"threadId":"x","turn":{"id":"turn_rev","items":[],"status":"completed"}}}'
       ;;
     *'"method":"thread/goal/set"'*)
       echo '{"id":2,"result":{"ok":true}}'
@@ -93,7 +104,7 @@ done
 		`"type":"uncommittedChanges"`,
 		`"objective":"ship S2"`,
 		`"tokenBudget":50000`,
-		`"confirmed":true`,
+		`"origin":"user"`,
 	} {
 		if !strings.Contains(logged, want) {
 			t.Fatalf("expected %s in Codex RPC log, got:\n%s", want, logged)

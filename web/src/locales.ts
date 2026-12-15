@@ -4303,6 +4303,78 @@ export interface Messages {
    * `{count} 个文件`
    */
   filesCount(count: number): string;
+  /**
+   * `{count} 个运行中的任务`
+   */
+  exitRunning(count: number): string;
+  /**
+   * `{count} 个等你处理的会话`
+   */
+  exitWaiting(count: number): string;
+  /**
+   * `{count} 个正在执行命令的终端`
+   */
+  exitTerminals(count: number): string;
+  /**
+   * `{count} 个启用的定时任务`
+   */
+  exitAutomations(count: number): string;
+  /**
+   * `退出会中断正在进行的工作`
+   */
+  quitInterruptsTitle(): string;
+  /**
+   * `{reasons}。`
+   */
+  quitInterruptsBody(reasons: string): string;
+  /**
+   * `如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。`
+   */
+  quitInterruptsNote(): string;
+  /**
+   * `仍然退出`
+   */
+  quitAnyway(): string;
+  /**
+   * `后台运行中 · 空闲`
+   */
+  trayIdle(): string;
+  /**
+   * `后台运行中 · {reasons}`
+   */
+  trayBusy(reasons: string): string;
+  /**
+   * `前往等你处理的会话…`
+   */
+  trayOpenWaiting(): string;
+  /**
+   * `打开 Versta 窗口`
+   */
+  trayOpenWindow(): string;
+  /**
+   * `停止全部运行中的任务`
+   */
+  trayStopAll(): string;
+  /**
+   * `彻底退出后台…`
+   */
+  trayQuitDaemon(): string;
+  /**
+   * `彻底退出后台？`
+   */
+  quitDaemonTitle(): string;
+  /**
+   * `会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}`
+   */
+  quitDaemonBody(reasons: string): string;
+  /**
+   * `彻底退出`
+   */
+  quitDaemonOK(): string;
+  /**
+   * `后台未能完全停止`
+   */
+  quitDaemonFailed(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5388,6 +5460,24 @@ const catalog = createCatalog<Messages>({
     "redoFile": [],
     "commitAndPush": [],
     "filesCount": ["count"],
+    "exitRunning": ["count"],
+    "exitWaiting": ["count"],
+    "exitTerminals": ["count"],
+    "exitAutomations": ["count"],
+    "quitInterruptsTitle": [],
+    "quitInterruptsBody": ["reasons"],
+    "quitInterruptsNote": [],
+    "quitAnyway": [],
+    "trayIdle": [],
+    "trayBusy": ["reasons"],
+    "trayOpenWaiting": [],
+    "trayOpenWindow": [],
+    "trayStopAll": [],
+    "trayQuitDaemon": [],
+    "quitDaemonTitle": [],
+    "quitDaemonBody": ["reasons"],
+    "quitDaemonOK": [],
+    "quitDaemonFailed": [],
   },
   messages: {
     "zh-Hans": {
@@ -6466,6 +6556,24 @@ const catalog = createCatalog<Messages>({
       "redoFile": "恢复此文件的改动",
       "commitAndPush": "提交并推送",
       "filesCount": "{count} 个文件",
+      "exitRunning": "{count} 个运行中的任务",
+      "exitWaiting": "{count} 个等你处理的会话",
+      "exitTerminals": "{count} 个正在执行命令的终端",
+      "exitAutomations": "{count} 个启用的定时任务",
+      "quitInterruptsTitle": "退出会中断正在进行的工作",
+      "quitInterruptsBody": "{reasons}。",
+      "quitInterruptsNote": "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。",
+      "quitAnyway": "仍然退出",
+      "trayIdle": "后台运行中 · 空闲",
+      "trayBusy": "后台运行中 · {reasons}",
+      "trayOpenWaiting": "前往等你处理的会话…",
+      "trayOpenWindow": "打开 Versta 窗口",
+      "trayStopAll": "停止全部运行中的任务",
+      "trayQuitDaemon": "彻底退出后台…",
+      "quitDaemonTitle": "彻底退出后台？",
+      "quitDaemonBody": "会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}",
+      "quitDaemonOK": "彻底退出",
+      "quitDaemonFailed": "后台未能完全停止",
     },
     "en": {
       "cancel": "Cancel",
@@ -7543,6 +7651,24 @@ const catalog = createCatalog<Messages>({
       "redoFile": "Restore this file",
       "commitAndPush": "Commit and Push",
       "filesCount": "{count, plural, one {1 file} other {# files}}",
+      "exitRunning": "{count, plural, one {1 running task} other {# running tasks}}",
+      "exitWaiting": "{count, plural, one {1 session waiting for you} other {# sessions waiting for you}}",
+      "exitTerminals": "{count, plural, one {1 terminal running a command} other {# terminals running a command}}",
+      "exitAutomations": "{count, plural, one {1 enabled automation} other {# enabled automations}}",
+      "quitInterruptsTitle": "Quitting will interrupt work in progress",
+      "quitInterruptsBody": "{reasons}.",
+      "quitInterruptsNote": "To keep work running after the window closes, turn on Background Daemon in Settings → General.",
+      "quitAnyway": "Quit Anyway",
+      "trayIdle": "Background · Idle",
+      "trayBusy": "Background · {reasons}",
+      "trayOpenWaiting": "Go to Waiting Session…",
+      "trayOpenWindow": "Open Versta Window",
+      "trayStopAll": "Stop All Running Tasks",
+      "trayQuitDaemon": "Quit Background Completely…",
+      "quitDaemonTitle": "Quit the background completely?",
+      "quitDaemonBody": "Stops tasks, closes terminals, and reaps every process the background started. {reasons}",
+      "quitDaemonOK": "Quit Completely",
+      "quitDaemonFailed": "The background did not stop completely",
     },
   },
 });

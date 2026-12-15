@@ -145,6 +145,7 @@ func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID strin
 	s.mu.Lock()
 	ls.held = false
 	ls.usage = proto.Usage{}
+	ls.turnTokens, ls.haveTokens = proto.Usage{}, false
 	s.mu.Unlock()
 	dispatched = true
 	label := locales.TaskApprove()

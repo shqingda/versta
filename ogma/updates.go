@@ -192,6 +192,18 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		if used, ok := u.Used.Get(); ok {
 			ls.usage.Input = int(used)
 		}
+		if meta, ok := u.Meta.Get(); ok {
+			if in, out, ok := ogmaTokens(meta); ok {
+				di, do := in-ls.tokensSeen.Input, out-ls.tokensSeen.Output
+				if di < 0 || do < 0 { // Ogma restarted and counts from zero
+					di, do = in, out
+				}
+				ls.turnTokens.Input += di
+				ls.turnTokens.Output += do
+				ls.tokensSeen = proto.Usage{Input: in, Output: out}
+				ls.haveTokens = true
+			}
+		}
 		usage := ls.usage
 		s.mu.Unlock()
 		s.host.Stream(verstaID, proto.EventUsage, usage)
@@ -308,6 +320,10 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 	ls.seenRun = false
 	parts := flushAssistantParts(ls)
 	usage := ls.usage
+	if ls.haveTokens {
+		// What the turn spent, not how full the context is.
+		usage = ls.turnTokens
+	}
 	ogmaID := ls.ogmaID
 	s.mu.Unlock()
 	if !wasRunning {
@@ -357,4 +373,17 @@ func (s *Server) ownerLocked(id acp.SessionID) (*liveSession, *state.Session) {
 		return link.parent, link.state
 	}
 	return nil, nil
+}
+
+// ogmaTokens reads the cumulative {input, output} token counts Ogma puts in
+// usage_update's _meta (docs/specs/acp-ogma-extensions.md in Ogma).
+func ogmaTokens(meta acp.Meta) (in, out int, ok bool) {
+	ext, _ := meta[OgmaMetaKey].(map[string]any)
+	tok, _ := ext["tokens"].(map[string]any)
+	i, iok := tok["input"].(float64)
+	o, ook := tok["output"].(float64)
+	if !iok || !ook || i < 0 || o < 0 {
+		return 0, 0, false
+	}
+	return int(i), int(o), true
 }

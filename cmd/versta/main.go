@@ -145,9 +145,10 @@ func main() {
 		if pane := newWebPane(w, service.WebChanged, service.DownloadPath); pane != nil {
 			store.UseWebPane(pane)
 		}
+		desktopStore, daemonDemo = store, demo
 		installQuitBlocker(w, store, useDaemon)
 		if useDaemon {
-			setupDaemonTray(w, store, service, demo)
+			setupDaemonTray(w, store, service)
 		}
 		// Start serving after the window is created so Ogma startup never
 		// blocks the first screen.

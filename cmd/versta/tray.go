@@ -1,151 +1,199 @@
 package main
 
 import (
-	"fmt"
-	"os"
-	"os/exec"
+	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/view"
 )
 
-// RestartApp spawns a fresh instance of Versta and cleanly quits the current
-// window so a toggled BackgroundDaemon mode takes effect immediately.
-func (host) RestartApp() error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
+// desktopStore is the window's view store, set once the app is ready; the
+// host's RestartApp and QuitDaemon read from it what a quit would cut off.
+var desktopStore *view.Store
+
+// exitReasons names, in the app's language, what quitting would interrupt.
+func exitReasons(e view.ExitState) string {
+	var r []string
+	if e.Running > 0 {
+		r = append(r, locales.ExitRunning(e.Running))
 	}
-	cmd := exec.Command(exe, os.Args[1:]...)
-	cmd.Env = os.Environ()
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := cmd.Start(); err != nil {
-		return err
+	if e.Waiting > 0 {
+		r = append(r, locales.ExitWaiting(e.Waiting))
 	}
-	_ = cmd.Process.Release()
-	go func() {
-		time.Sleep(150 * time.Millisecond)
-		mygo.App.Quit()
-	}()
-	return nil
+	if e.Terminals > 0 {
+		r = append(r, locales.ExitTerminals(e.Terminals))
+	}
+	if e.Automations > 0 {
+		r = append(r, locales.ExitAutomations(e.Automations))
+	}
+	return strings.Join(r, locales.ListSeparator())
 }
 
-// QuitDaemon cleanly stops the standalone background daemon (synchronously
-// waiting for lock release and process exit) and quits the desktop app.
-func (host) QuitDaemon() error {
-	demo := os.Getenv("VERSTA_DEMO")
-	if err := quitDaemon(demo, false); err != nil {
-		return err
+// confirmInterrupt asks before an action that would cut off e's work; it
+// says yes at once when there is none.
+func confirmInterrupt(w *mygo.Window, e view.ExitState, proceed string) bool {
+	if !e.Blocked() {
+		return true
 	}
-	go func() {
-		time.Sleep(100 * time.Millisecond)
-		mygo.App.Quit()
-	}()
-	return nil
-}
-
-// setupDaemonTray creates the Option A macOS menu bar item when running in
-// standalone background daemon mode, providing live status, approval jump,
-// stop-all, open window, and complete daemon shutdown.
-func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta, demo string) *mygo.Tray {
-	tray, err := mygo.NewTray(mygo.TrayOptions{
-		ID:      "versta-daemon",
-		Title:   "Versta",
-		ToolTip: "Versta Background Daemon",
+	res, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent:             w,
+		Title:              locales.QuitInterruptsTitle(),
+		Message:            locales.QuitInterruptsBody(exitReasons(e)),
+		Detail:             locales.QuitInterruptsNote(),
+		Buttons:            []string{locales.Cancel(), proceed},
+		DefaultButton:      0,
+		CancelButton:       0,
+		DestructiveButtons: []int{1},
 	})
+	return err == nil && res.Button == 1
+}
+
+// RestartApp relaunches Versta so a changed background mode takes effect.
+// mygo's Relaunch quits first and starts the new instance only once the quit
+// went through, so a quit the user cancels leaves exactly one instance.
+func (host) RestartApp() error {
+	mygo.App.Relaunch()
+	return nil
+}
+
+// QuitDaemon stops the background and everything it started, after saying
+// what that interrupts, then quits the window. A stop that times out or
+// leaves processes behind is reported, not passed off as done.
+func (host) QuitDaemon() error {
+	return quitDaemonAndApp(nil)
+}
+
+func quitDaemonAndApp(w *mygo.Window) error {
+	var e view.ExitState
+	if desktopStore != nil {
+		e = desktopStore.ExitState()
+	}
+	res, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent:             w,
+		Title:              locales.QuitDaemonTitle(),
+		Message:            locales.QuitDaemonBody(exitReasons(e)),
+		Buttons:            []string{locales.Cancel(), locales.QuitDaemonOK()},
+		DefaultButton:      0,
+		CancelButton:       0,
+		DestructiveButtons: []int{1},
+	})
+	if err != nil || res.Button != 1 {
+		return nil
+	}
+	if err := quitDaemon(daemonDemo, false); err != nil {
+		_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+			Parent:  w,
+			Title:   locales.QuitDaemonFailed(),
+			Message: err.Error(),
+		})
+		return err
+	}
+	quittingDaemon = true
+	mygo.App.Quit()
+	return nil
+}
+
+// daemonDemo is the demo directory the app started with ("" normally), and
+// quittingDaemon says the background was already stopped on purpose.
+var (
+	daemonDemo     string
+	quittingDaemon bool
+)
+
+// setupDaemonTray adds the menu bar item of background mode (option A): what
+// runs, a jump to the session waiting for the user, stopping every running
+// task, the window, and quitting the background completely. The menu is
+// rebuilt only when what it shows changes, so an open menu is not replaced
+// under the pointer.
+func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *mygo.Tray {
+	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Title: "Versta", ToolTip: "Versta"})
 	if err != nil {
 		return nil
 	}
-
+	var shown string
 	rebuild := func() {
-		blockers, approvalID := store.ExitBlockers()
-		statusText := "后台运行中 · 空闲"
-		if len(blockers) > 0 {
-			statusText = "后台运行中 · " + strings.Join(blockers, " / ")
-			tray.SetTitle(fmt.Sprintf("Versta · %d", len(blockers)))
-		} else {
-			tray.SetTitle("Versta")
+		e := store.ExitState()
+		status := locales.TrayIdle()
+		title := "Versta"
+		if e.Blocked() {
+			status = locales.TrayBusy(exitReasons(e))
 		}
-		items := []*mygo.MenuItem{
-			{Label: statusText, Disabled: true},
-			mygo.Separator(),
+		if n := e.Running + e.Waiting; n > 0 {
+			title = "Versta · " + strconv.Itoa(n)
 		}
-		if approvalID != "" {
-			items = append(items, &mygo.MenuItem{
-				Label: "前往待审批会话…",
-				Click: func(*mygo.MenuItem, *mygo.Window) {
-					go func() {
-						_ = service.OpenSession(approvalID)
-						w.Show()
-						w.Focus()
-					}()
-				},
-			})
+		key := status + "\x00" + title + "\x00" + e.WaitingID + "\x00" + strings.Join(e.RunningIDs, ",")
+		if key == shown {
+			return
 		}
-		items = append(items,
-			&mygo.MenuItem{
-				Label: "打开 Versta 窗口",
-				Click: func(*mygo.MenuItem, *mygo.Window) {
+		shown = key
+		tray.SetTitle(title)
+		items := []*mygo.MenuItem{{Label: status, Disabled: true}, mygo.Separator()}
+		if id := e.WaitingID; id != "" {
+			items = append(items, &mygo.MenuItem{Label: locales.TrayOpenWaiting(), Click: func(*mygo.MenuItem, *mygo.Window) {
+				go func() {
+					_ = service.OpenSession(id)
 					w.Show()
 					w.Focus()
-				},
-			},
+				}()
+			}})
+		}
+		if ids := e.RunningIDs; len(ids) > 0 {
+			items = append(items, &mygo.MenuItem{Label: locales.TrayStopAll(), Click: func(*mygo.MenuItem, *mygo.Window) {
+				go func() {
+					for _, id := range ids {
+						_ = service.Cancel(id)
+					}
+				}()
+			}})
+		}
+		items = append(items,
+			&mygo.MenuItem{Label: locales.TrayOpenWindow(), Click: func(*mygo.MenuItem, *mygo.Window) {
+				w.Show()
+				w.Focus()
+			}},
 			mygo.Separator(),
-			&mygo.MenuItem{
-				Label: "彻底退出后台与全部子进程",
-				Click: func(*mygo.MenuItem, *mygo.Window) {
-					go func() {
-						if err := quitDaemon(demo, false); err != nil {
-							_, _ = mygo.Dialog.Message(mygo.MessageOptions{
-								Parent:  w,
-								Title:   "彻底退出后台失败",
-								Message: "后台停止超时或仍有残留进程",
-								Detail:  err.Error(),
-							})
-							return
-						}
-						mygo.App.Quit()
-					}()
-				},
-			},
+			&mygo.MenuItem{Label: locales.TrayQuitDaemon(), Click: func(*mygo.MenuItem, *mygo.Window) {
+				go func() { _ = quitDaemonAndApp(w) }()
+			}},
 		)
 		tray.SetMenu(mygo.NewMenu(items))
 	}
-
 	rebuild()
+	stop := make(chan struct{})
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+		select {
+		case <-stop:
+		default:
+			close(stop)
+		}
+	})
 	go func() {
-		t := time.NewTicker(3 * time.Second)
+		t := time.NewTicker(2 * time.Second)
 		defer t.Stop()
-		for range t.C {
-			rebuild()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-t.C:
+				rebuild()
+			}
 		}
 	}()
 	return tray
 }
 
-// installQuitBlocker intercepts ⌘Q when active work (running tasks, pending
-// approvals, alive terminals, or enabled automations) would be interrupted in
-// in-process mode, showing the exact blocker reasons before quitting.
+// installQuitBlocker asks before ⌘Q cuts off work in in-process mode, naming
+// it. In background mode quitting closes only the window and work goes on,
+// so nothing is asked; an OS session end is never held up.
 func installQuitBlocker(w *mygo.Window, store *view.Store, useDaemon bool) {
 	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
-		if e.SessionEnding || useDaemon {
+		if e.SessionEnding || useDaemon || quittingDaemon {
 			return
 		}
-		blockers, _ := store.ExitBlockers()
-		if len(blockers) == 0 {
-			return
-		}
-		res, err := mygo.Dialog.Message(mygo.MessageOptions{
-			Parent:  w,
-			Title:   "仍有活动项正在运行",
-			Message: "当前存在以下未结束项，退出将中断它们：" + strings.Join(blockers, "、"),
-			Detail:  "如需关闭窗口后继续运行，可在「设置 → 通用」中开启独立本机后台。",
-			Buttons: []string{"取消", "仍然退出"},
-		})
-		if err != nil || res.Button == 0 {
+		if !confirmInterrupt(w, store.ExitState(), locales.QuitAnyway()) {
 			e.PreventDefault()
 		}
 	})

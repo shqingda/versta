@@ -65,20 +65,20 @@ type Store struct {
 	openLoginPage     bool
 	currentDaemonMode bool
 	page              string
-	control       string
-	controlRev    int
-	desk          desk
-	insp          inspector
-	web           webPane
-	terms         terminals
-	pal           palette
-	find          findState
-	jump          messageJump
-	rewind        *RewindView
-	rewindSession string
-	remarks       map[string][]Remark
-	prefs         prefs
-	version       string
+	control           string
+	controlRev        int
+	desk              desk
+	insp              inspector
+	web               webPane
+	terms             terminals
+	pal               palette
+	find              findState
+	jump              messageJump
+	rewind            *RewindView
+	rewindSession     string
+	remarks           map[string][]Remark
+	prefs             prefs
+	version           string
 }
 
 // outlet 是通向内核的出口。重连时整个换新，旧连接迟到的回应靠 outClosed 认出来丢掉。
@@ -140,54 +140,58 @@ func (s *Store) SetCurrentDaemonMode(on bool) {
 	s.currentDaemonMode = on
 }
 
-// ExitBlockers returns human-readable reasons why quitting right now would
-// interrupt active work (running tasks, pending approvals, alive terminals,
-// or enabled automations), plus the first session ID waiting for approval.
-func (s *Store) ExitBlockers() (blockers []string, approvalSessionID string) {
-	s.call(func() {
-		running := 0
-		approvals := 0
-		for _, sess := range s.c.Sessions {
-			switch sess.State {
-			case "running":
-				running++
-			case "requires_approval", "requires_input":
-				approvals++
-				if approvalSessionID == "" {
-					approvalSessionID = sess.ID
-				}
+// ExitState is the work quitting now would cut off: turns running, turns
+// waiting for an approval or an answer, terminal tabs running a command, and
+// automations that would no longer fire. Idle shell prompts do not count.
+type ExitState struct {
+	Running     int
+	Waiting     int
+	Terminals   int
+	Automations int
+	// RunningIDs are the sessions with a running turn; WaitingID is the
+	// first session waiting for the user.
+	RunningIDs []string
+	WaitingID  string
+}
+
+// Blocked says whether anything would be cut off.
+func (e ExitState) Blocked() bool {
+	return e.Running+e.Waiting+e.Terminals+e.Automations > 0
+}
+
+// ExitState reports what quitting now would interrupt. proto.Session.State
+// is "run" while a turn runs and "wait" while it waits for the user.
+func (s *Store) ExitState() (e ExitState) {
+	s.call(func() { e = s.exitState() })
+	return e
+}
+
+// exitState is ExitState on the view loop.
+func (s *Store) exitState() (e ExitState) {
+	for _, x := range s.c.Sessions {
+		switch x.State {
+		case "run":
+			e.Running++
+			e.RunningIDs = append(e.RunningIDs, x.ID)
+		case "wait":
+			e.Waiting++
+			if e.WaitingID == "" {
+				e.WaitingID = x.ID
 			}
 		}
-		if running == 0 && s.c.Busy {
-			running = 1
-		}
-		aliveTerms := 0
-		s.terms.live.Range(func(_, _ any) bool {
-			aliveTerms++
-			return true
-		})
-		enabledAutos := 0
-		if s.c.Automations != nil {
-			for _, a := range s.c.Automations.Items {
-				if a.Enabled {
-					enabledAutos++
-				}
+	}
+	if e.Running == 0 && s.c.Busy {
+		e.Running = 1
+	}
+	e.Terminals = s.busyTerminalsIn([]string{"/"})
+	if s.c.Automations != nil {
+		for _, a := range s.c.Automations.Items {
+			if a.Enabled {
+				e.Automations++
 			}
 		}
-		if running > 0 {
-			blockers = append(blockers, "运行中的任务")
-		}
-		if approvals > 0 {
-			blockers = append(blockers, "待审批操作")
-		}
-		if aliveTerms > 0 {
-			blockers = append(blockers, "存活的内置终端")
-		}
-		if enabledAutos > 0 {
-			blockers = append(blockers, "启用的定时任务")
-		}
-	})
-	return blockers, approvalSessionID
+	}
+	return e
 }
 
 // Kernel answers the commands of one connection: it reads them from r as

@@ -12933,3 +12933,219 @@ func FilesCount(count int) string {
 func (msgs Messages) FilesCount(count int) string {
 	return Catalog.Format(msgs.locale, "filesCount", map[string]any{"count": count})
 }
+
+// ExitRunning says "{count} 个运行中的任务"
+// in the language the app shows.
+func ExitRunning(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExitRunning(count) })
+}
+
+// ExitRunning says "{count} 个运行中的任务"
+// in the language of msgs.
+func (msgs Messages) ExitRunning(count int) string {
+	return Catalog.Format(msgs.locale, "exitRunning", map[string]any{"count": count})
+}
+
+// ExitWaiting says "{count} 个等你处理的会话"
+// in the language the app shows.
+func ExitWaiting(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExitWaiting(count) })
+}
+
+// ExitWaiting says "{count} 个等你处理的会话"
+// in the language of msgs.
+func (msgs Messages) ExitWaiting(count int) string {
+	return Catalog.Format(msgs.locale, "exitWaiting", map[string]any{"count": count})
+}
+
+// ExitTerminals says "{count} 个正在执行命令的终端"
+// in the language the app shows.
+func ExitTerminals(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExitTerminals(count) })
+}
+
+// ExitTerminals says "{count} 个正在执行命令的终端"
+// in the language of msgs.
+func (msgs Messages) ExitTerminals(count int) string {
+	return Catalog.Format(msgs.locale, "exitTerminals", map[string]any{"count": count})
+}
+
+// ExitAutomations says "{count} 个启用的定时任务"
+// in the language the app shows.
+func ExitAutomations(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExitAutomations(count) })
+}
+
+// ExitAutomations says "{count} 个启用的定时任务"
+// in the language of msgs.
+func (msgs Messages) ExitAutomations(count int) string {
+	return Catalog.Format(msgs.locale, "exitAutomations", map[string]any{"count": count})
+}
+
+// QuitInterruptsTitle says "退出会中断正在进行的工作"
+// in the language the app shows.
+func QuitInterruptsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).QuitInterruptsTitle() })
+}
+
+// QuitInterruptsTitle says "退出会中断正在进行的工作"
+// in the language of msgs.
+func (msgs Messages) QuitInterruptsTitle() string {
+	return Catalog.Format(msgs.locale, "quitInterruptsTitle", nil)
+}
+
+// QuitInterruptsBody says "{reasons}。"
+// in the language the app shows.
+func QuitInterruptsBody(reasons string) string {
+	return i18n.Say(func(l string) string { return In(l).QuitInterruptsBody(reasons) })
+}
+
+// QuitInterruptsBody says "{reasons}。"
+// in the language of msgs.
+func (msgs Messages) QuitInterruptsBody(reasons string) string {
+	return Catalog.Format(msgs.locale, "quitInterruptsBody", map[string]any{"reasons": reasons})
+}
+
+// QuitInterruptsNote says "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。"
+// in the language the app shows.
+func QuitInterruptsNote() string {
+	return i18n.Say(func(l string) string { return In(l).QuitInterruptsNote() })
+}
+
+// QuitInterruptsNote says "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。"
+// in the language of msgs.
+func (msgs Messages) QuitInterruptsNote() string {
+	return Catalog.Format(msgs.locale, "quitInterruptsNote", nil)
+}
+
+// QuitAnyway says "仍然退出"
+// in the language the app shows.
+func QuitAnyway() string {
+	return i18n.Say(func(l string) string { return In(l).QuitAnyway() })
+}
+
+// QuitAnyway says "仍然退出"
+// in the language of msgs.
+func (msgs Messages) QuitAnyway() string {
+	return Catalog.Format(msgs.locale, "quitAnyway", nil)
+}
+
+// TrayIdle says "后台运行中 · 空闲"
+// in the language the app shows.
+func TrayIdle() string {
+	return i18n.Say(func(l string) string { return In(l).TrayIdle() })
+}
+
+// TrayIdle says "后台运行中 · 空闲"
+// in the language of msgs.
+func (msgs Messages) TrayIdle() string {
+	return Catalog.Format(msgs.locale, "trayIdle", nil)
+}
+
+// TrayBusy says "后台运行中 · {reasons}"
+// in the language the app shows.
+func TrayBusy(reasons string) string {
+	return i18n.Say(func(l string) string { return In(l).TrayBusy(reasons) })
+}
+
+// TrayBusy says "后台运行中 · {reasons}"
+// in the language of msgs.
+func (msgs Messages) TrayBusy(reasons string) string {
+	return Catalog.Format(msgs.locale, "trayBusy", map[string]any{"reasons": reasons})
+}
+
+// TrayOpenWaiting says "前往等你处理的会话…"
+// in the language the app shows.
+func TrayOpenWaiting() string {
+	return i18n.Say(func(l string) string { return In(l).TrayOpenWaiting() })
+}
+
+// TrayOpenWaiting says "前往等你处理的会话…"
+// in the language of msgs.
+func (msgs Messages) TrayOpenWaiting() string {
+	return Catalog.Format(msgs.locale, "trayOpenWaiting", nil)
+}
+
+// TrayOpenWindow says "打开 Versta 窗口"
+// in the language the app shows.
+func TrayOpenWindow() string {
+	return i18n.Say(func(l string) string { return In(l).TrayOpenWindow() })
+}
+
+// TrayOpenWindow says "打开 Versta 窗口"
+// in the language of msgs.
+func (msgs Messages) TrayOpenWindow() string {
+	return Catalog.Format(msgs.locale, "trayOpenWindow", nil)
+}
+
+// TrayStopAll says "停止全部运行中的任务"
+// in the language the app shows.
+func TrayStopAll() string {
+	return i18n.Say(func(l string) string { return In(l).TrayStopAll() })
+}
+
+// TrayStopAll says "停止全部运行中的任务"
+// in the language of msgs.
+func (msgs Messages) TrayStopAll() string {
+	return Catalog.Format(msgs.locale, "trayStopAll", nil)
+}
+
+// TrayQuitDaemon says "彻底退出后台…"
+// in the language the app shows.
+func TrayQuitDaemon() string {
+	return i18n.Say(func(l string) string { return In(l).TrayQuitDaemon() })
+}
+
+// TrayQuitDaemon says "彻底退出后台…"
+// in the language of msgs.
+func (msgs Messages) TrayQuitDaemon() string {
+	return Catalog.Format(msgs.locale, "trayQuitDaemon", nil)
+}
+
+// QuitDaemonTitle says "彻底退出后台？"
+// in the language the app shows.
+func QuitDaemonTitle() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDaemonTitle() })
+}
+
+// QuitDaemonTitle says "彻底退出后台？"
+// in the language of msgs.
+func (msgs Messages) QuitDaemonTitle() string {
+	return Catalog.Format(msgs.locale, "quitDaemonTitle", nil)
+}
+
+// QuitDaemonBody says "会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}"
+// in the language the app shows.
+func QuitDaemonBody(reasons string) string {
+	return i18n.Say(func(l string) string { return In(l).QuitDaemonBody(reasons) })
+}
+
+// QuitDaemonBody says "会停止任务、关闭终端、回收后台启动的全部子进程。{reasons}"
+// in the language of msgs.
+func (msgs Messages) QuitDaemonBody(reasons string) string {
+	return Catalog.Format(msgs.locale, "quitDaemonBody", map[string]any{"reasons": reasons})
+}
+
+// QuitDaemonOK says "彻底退出"
+// in the language the app shows.
+func QuitDaemonOK() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDaemonOK() })
+}
+
+// QuitDaemonOK says "彻底退出"
+// in the language of msgs.
+func (msgs Messages) QuitDaemonOK() string {
+	return Catalog.Format(msgs.locale, "quitDaemonOK", nil)
+}
+
+// QuitDaemonFailed says "后台未能完全停止"
+// in the language the app shows.
+func QuitDaemonFailed() string {
+	return i18n.Say(func(l string) string { return In(l).QuitDaemonFailed() })
+}
+
+// QuitDaemonFailed says "后台未能完全停止"
+// in the language of msgs.
+func (msgs Messages) QuitDaemonFailed() string {
+	return Catalog.Format(msgs.locale, "quitDaemonFailed", nil)
+}
