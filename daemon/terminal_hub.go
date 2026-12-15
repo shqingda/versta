@@ -65,6 +65,12 @@ func (h *TerminalHub) Start(dir, shellBin, clientID string) (string, error) {
 	return id, nil
 }
 
+func (h *TerminalHub) AliveCount() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.shells)
+}
+
 func (h *TerminalHub) List() []TerminalSummary {
 	h.mu.Lock()
 	defer h.mu.Unlock()

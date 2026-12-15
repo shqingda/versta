@@ -122,6 +122,30 @@ func (v *Versta) TogglePlugin(name string, enabled bool) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TogglePlugin(name, enabled) })
 }
 
+// DaemonControl is optionally implemented by the desktop host to restart the
+// app (applying a BackgroundDaemon mode switch) or shut down the daemon cleanly.
+type DaemonControl interface {
+	RestartApp() error
+	QuitDaemon() error
+}
+
+// RestartApp relaunches Versta so a changed background daemon mode takes effect.
+func (v *Versta) RestartApp() error {
+	if dc, ok := v.s.host.(DaemonControl); ok {
+		return dc.RestartApp()
+	}
+	return errors.New("restart is unavailable in this environment")
+}
+
+// QuitDaemon shuts down the standalone background daemon and its managed
+// subprocesses cleanly (reporting residue on timeout, never faking success).
+func (v *Versta) QuitDaemon() error {
+	if dc, ok := v.s.host.(DaemonControl); ok {
+		return dc.QuitDaemon()
+	}
+	return errors.New("daemon control is unavailable in this environment")
+}
+
 // RemovePlugin uninstalls a plugin.
 func (v *Versta) RemovePlugin(name string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.RemovePlugin(name) })

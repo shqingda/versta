@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/daemon"
+	"github.com/shqingda/versta/ogma"
 )
 
 const daemonVersion = "1"
@@ -60,8 +61,14 @@ func runDaemon(demo string) error {
 	if err != nil {
 		return err
 	}
+	termHub := daemon.NewTerminalHub()
 	var closeOnce sync.Once
-	cleanup := func() { closeOnce.Do(closeKernel) }
+	cleanup := func() {
+		closeOnce.Do(func() {
+			termHub.CloseAll()
+			closeKernel()
+		})
+	}
 	defer cleanup()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -75,9 +82,29 @@ func runDaemon(demo string) error {
 	case pref.IdleMinutes > 0:
 		srv.Idle.SetIdleMinutes(pref.IdleMinutes)
 	}
-	// Synchronous shutdown handler: cancels kernel, closes SQLite, and releases
-	// the runtime lock BEFORE returning OK to --quit-daemon.
+	// Sync live running tasks, approvals, alive terminals, automations, and
+	// managed Ogma subprocess PID into IdleSupervisor & ProcessTracker.
+	ogmaSrv, _ := kernel.(*ogma.Server)
+	syncActivity := func() {
+		var running, approvals, automations int
+		if ogmaSrv != nil {
+			actCtx, actCancel := context.WithTimeout(context.Background(), 2*time.Second)
+			snap := ogmaSrv.ActivitySnapshot(actCtx)
+			actCancel()
+			running = snap.RunningTasks
+			approvals = snap.PendingApprovals
+			automations = snap.EnabledAutomations
+			if snap.AgentPID > 0 {
+				srv.Processes.Register(snap.AgentPID, "ogma")
+			}
+		}
+		srv.Idle.SetActivity(running, approvals, termHub.AliveCount(), automations)
+	}
+
+	// Synchronous shutdown handler: cancels kernel, closes terminals, closes
+	// SQLite, and releases the runtime lock BEFORE returning OK to --quit-daemon.
 	srv.SetShutdownHandler(func(shutCtx context.Context, force bool) []string {
+		syncActivity()
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
@@ -98,14 +125,16 @@ func runDaemon(demo string) error {
 	}
 	defer srv.Close()
 
-	// Monitor complete idle auto-exit (default 5 min, resets on activity).
-	idleTick := time.NewTicker(10 * time.Second)
+	// Monitor live activity & complete idle auto-exit (default 5 min, resets on activity).
+	syncActivity()
+	idleTick := time.NewTicker(2 * time.Second)
 	defer idleTick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-idleTick.C:
+			syncActivity()
 			if srv.Idle.ShouldExit() {
 				log.Printf("daemon idle timeout reached; exiting cleanly")
 				return nil

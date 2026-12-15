@@ -140,6 +140,56 @@ func (s *Store) SetCurrentDaemonMode(on bool) {
 	s.currentDaemonMode = on
 }
 
+// ExitBlockers returns human-readable reasons why quitting right now would
+// interrupt active work (running tasks, pending approvals, alive terminals,
+// or enabled automations), plus the first session ID waiting for approval.
+func (s *Store) ExitBlockers() (blockers []string, approvalSessionID string) {
+	s.call(func() {
+		running := 0
+		approvals := 0
+		for _, sess := range s.c.Sessions {
+			switch sess.State {
+			case "running":
+				running++
+			case "requires_approval", "requires_input":
+				approvals++
+				if approvalSessionID == "" {
+					approvalSessionID = sess.ID
+				}
+			}
+		}
+		if running == 0 && s.c.Busy {
+			running = 1
+		}
+		aliveTerms := 0
+		s.terms.live.Range(func(_, _ any) bool {
+			aliveTerms++
+			return true
+		})
+		enabledAutos := 0
+		if s.c.Automations != nil {
+			for _, a := range s.c.Automations.Items {
+				if a.Enabled {
+					enabledAutos++
+				}
+			}
+		}
+		if running > 0 {
+			blockers = append(blockers, "运行中的任务")
+		}
+		if approvals > 0 {
+			blockers = append(blockers, "待审批操作")
+		}
+		if aliveTerms > 0 {
+			blockers = append(blockers, "存活的内置终端")
+		}
+		if enabledAutos > 0 {
+			blockers = append(blockers, "启用的定时任务")
+		}
+	})
+	return blockers, approvalSessionID
+}
+
 // Kernel answers the commands of one connection: it reads them from r as
 // JSON lines and writes frames to w, until r ends or ctx does.
 type Kernel interface {

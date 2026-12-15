@@ -1653,6 +1653,11 @@ export const Versta = {
   publishChecked: bind<[string], void>("Versta.PublishChecked", (head: string) => [head]),
   /** Push pushes the session's branch. */
   push: bind<[], void>("Versta.Push", () => []),
+  /**
+   * QuitDaemon shuts down the standalone background daemon and its managed
+   * subprocesses cleanly (reporting residue on timeout, never faking success).
+   */
+  quitDaemon: bind<[], void>("Versta.QuitDaemon", () => []),
   /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */
   readDiff: bind<[string], void>("Versta.ReadDiff", (id: string) => [id]),
   readMemory: bind<[string], string>("Versta.ReadMemory", (scope: string) => [scope]),
@@ -1689,6 +1694,8 @@ export const Versta = {
    * rejected it.
    */
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
+  /** RestartApp relaunches Versta so a changed background daemon mode takes effect. */
+  restartApp: bind<[], void>("Versta.RestartApp", () => []),
   resumeQueue: bind<[string], void>("Versta.ResumeQueue", (sessionID: string) => [sessionID]),
   /** Retitle asks the model for a new title for the session id. */
   retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
