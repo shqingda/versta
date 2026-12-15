@@ -53,7 +53,8 @@ func (s *Server) serveTerminals(ctx context.Context, rd *bufio.Reader, conn net.
 		return
 	}
 	hub := s.Terminals
-	go func() { <-ctx.Done(); _ = conn.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
 	for {
 		line, err := rd.ReadBytes('\n')
 		if err != nil {
@@ -96,25 +97,29 @@ func (s *Server) serveTerminals(ctx context.Context, rd *bufio.Reader, conn net.
 	}
 }
 
-// TerminalClient talks to the background's terminals over one connection,
-// opened on first use and again after it breaks. Calls are serialised.
+// TerminalClient keeps long polls off the connection used for input and resize.
+// Each connection carries one request at a time, with no protocol changes.
 type TerminalClient struct {
 	SocketPath string
 	Version    string
 	// ClientID names this desktop in the terminals' control leases.
 	ClientID string
 
+	control, reader terminalConn
+}
+
+type terminalConn struct {
 	mu   sync.Mutex
 	conn net.Conn
 	rd   *bufio.Reader
 }
 
-func (c *TerminalClient) dial() error {
-	conn, err := net.DialTimeout("unix", c.SocketPath, 2*time.Second)
+func (c *terminalConn) dial(client *TerminalClient) error {
+	conn, err := net.DialTimeout("unix", client.SocketPath, 2*time.Second)
 	if err != nil {
 		return err
 	}
-	if err := json.NewEncoder(conn).Encode(Handshake{Protocol: proto.Version, Version: c.Version, Role: "terminal"}); err != nil {
+	if err := json.NewEncoder(conn).Encode(Handshake{Protocol: proto.Version, Version: client.Version, Role: "terminal"}); err != nil {
 		conn.Close()
 		return err
 	}
@@ -141,13 +146,29 @@ func (c *TerminalClient) dial() error {
 }
 
 func (c *TerminalClient) call(req TerminalRequest) (TerminalReply, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	req.Client = c.ClientID
+	ch := &c.control
+	if req.Op == "read" {
+		ch = &c.reader
+		// A tab switch can leave the previous screen's last read pending.
+		if !ch.mu.TryLock() {
+			ch = &terminalConn{}
+			defer ch.close()
+		} else {
+			defer ch.mu.Unlock()
+		}
+	} else {
+		ch.mu.Lock()
+		defer ch.mu.Unlock()
+	}
+	return ch.exchange(c, req)
+}
+
+func (c *terminalConn) exchange(client *TerminalClient, req TerminalRequest) (TerminalReply, error) {
 	var rep TerminalReply
 	for attempt := 0; attempt < 2; attempt++ {
 		if c.conn == nil {
-			if err := c.dial(); err != nil {
+			if err := c.dial(client); err != nil {
 				return rep, err
 			}
 		}
@@ -180,8 +201,13 @@ func (c *TerminalClient) call(req TerminalRequest) (TerminalReply, error) {
 	return rep, errors.New("background terminals unreachable")
 }
 
-// Close drops the connection; the shells go on in the background.
+// Close drops both connections; the shells go on in the background.
 func (c *TerminalClient) Close() {
+	c.control.close()
+	c.reader.close()
+}
+
+func (c *terminalConn) close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.conn != nil {

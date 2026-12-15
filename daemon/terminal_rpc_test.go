@@ -1,8 +1,11 @@
 package daemon
 
 import (
+	"bufio"
 	"context"
 	"encoding/base64"
+	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -127,5 +130,52 @@ func TestTerminalClientWithoutBackgroundFails(t *testing.T) {
 	c := &TerminalClient{SocketPath: "/nonexistent/sock", Version: "1"}
 	if _, _, err := c.Attach("k", "/", "/bin/sh"); err == nil {
 		t.Fatal("attach to a missing background succeeded")
+	}
+}
+
+// Hold a read reply until both control requests have completed. No dependency
+// on shell startup time or the long poll's exact timeout.
+func TestTerminalControlDuringRead(t *testing.T) {
+	c := &TerminalClient{}
+	defer c.Close()
+	peer := func(ch *terminalConn) net.Conn {
+		client, server := net.Pipe()
+		ch.conn, ch.rd = client, bufio.NewReader(client)
+		server.SetDeadline(time.Now().Add(2 * time.Second))
+		return server
+	}
+	reader, control := peer(&c.reader), peer(&c.control)
+	defer reader.Close()
+	defer control.Close()
+	sh := &RemoteShell{c: c, key: "tab"}
+	done := make(chan bool, 1)
+	go func() {
+		_, _, exited, _, _ := sh.ReadSized(0)
+		done <- exited
+	}()
+	expect := func(conn net.Conn, op string) {
+		t.Helper()
+		var req TerminalRequest
+		if err := json.NewDecoder(conn).Decode(&req); err != nil || req.Op != op {
+			t.Fatalf("waiting for %s: got %q, %v", op, req.Op, err)
+		}
+	}
+	expect(reader, "read")
+	result := make(chan error, 2)
+	go func() {
+		result <- sh.Resize(48, 24)
+		result <- sh.Write("a")
+	}()
+	for _, op := range []string{"resize", "write"} {
+		expect(control, op)
+		if err := json.NewEncoder(control).Encode(TerminalReply{}); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-result; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := json.NewEncoder(reader).Encode(TerminalReply{}); err != nil || <-done {
+		t.Fatalf("pending read failed: %v", err)
 	}
 }

@@ -566,7 +566,11 @@
    the text, the buttons and the glass under them are untouched. The light
    moves by offset-distance, so nothing is repainted but the ring. */
 .composer { position: relative; }
+.composer:not(.edge-run, .edge-done) > .edge { display: none; }
 .composer > .edge {
+  /* Override the toolbar fade's 80px height and keep the moving light
+     inside the ring so it cannot expand WebKit's glass bounds. */
+  height: auto; overflow: hidden;
   position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;

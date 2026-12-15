@@ -22,6 +22,7 @@ import (
 
 const history = 1 << 20
 const initialCols = 80
+const initialRows = 24
 
 // 只记录有输出的列宽变化。回放时，依赖行宽的控制序列必须在原列宽下执行。
 type widthChange struct {
@@ -40,6 +41,7 @@ type Shell struct {
 	widths  []widthChange
 	changed chan struct{}
 	exited  bool
+	rows    int
 }
 
 func Start(dir, path string) (*Shell, error) {
@@ -55,13 +57,13 @@ func Start(dir, path string) (*Shell, error) {
 		}
 		cmd.Env = append(cmd.Env, "LC_CTYPE="+ctype)
 	}
-	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: initialCols})
+	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: initialRows, Cols: initialCols})
 	if err != nil {
 		return nil, err
 	}
 	s := &Shell{
 		file: f, cmd: cmd, done: make(chan struct{}), changed: make(chan struct{}),
-		widths: []widthChange{{cols: initialCols}},
+		rows: initialRows, widths: []widthChange{{cols: initialCols}},
 	}
 	go s.pump()
 	return s, nil
@@ -138,10 +140,15 @@ func (s *Shell) Resize(cols, rows int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cols = min(1000, max(2, cols))
-	if err := pty.Setsize(s.file, &pty.Winsize{Cols: uint16(cols), Rows: uint16(min(1000, max(1, rows)))}); err != nil {
+	rows = min(1000, max(1, rows))
+	last := &s.widths[len(s.widths)-1]
+	if last.cols == cols && s.rows == rows {
+		return nil
+	}
+	if err := pty.Setsize(s.file, &pty.Winsize{Cols: uint16(cols), Rows: uint16(rows)}); err != nil {
 		return err
 	}
-	last := &s.widths[len(s.widths)-1]
+	s.rows = rows
 	if last.offset == s.end {
 		last.cols = cols
 	} else if last.cols != cols {

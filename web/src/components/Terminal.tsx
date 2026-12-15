@@ -11,6 +11,7 @@ import { FormBones } from "./Bones";
 import { terminalFont } from "../fonts";
 import { isMyGo } from "mygo-runtime";
 import { Terminal } from "@xterm/xterm";
+import { terminalOutput } from "../terminalOutput";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
@@ -66,34 +67,24 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     term.loadAddon(addon);
     search.current = addon;
     term.open(root);
-    // 只有面板实际尺寸改变才通知 PTY。回放时 xterm 的临时列宽不能反过来调整 shell。
-    // 面板展开、切换页签时有过渡动画，ResizeObserver 会报出一串中间宽度；每个都
-    // 发给 PTY 的话，shell 会按每个宽度重画一次多行提示符，留下残片。所以 PTY
-    // 只在尺寸稳定 150ms 后收到一次，过渡中的极小尺寸直接忽略。
+    const output = terminalOutput(term);
+    // Only panel measurements drive the PTY. Coalesce animation frames after
+    // the first measurement and let the byte stream drive xterm's width.
     let cols = 0, rows = 0, sent = "";
-    let writing = false;
-    let settle = 0, fallback = 0;
-    // live：历史已回放完。此后宽度变化时 xterm 先保持旧宽度，等 shell 按新尺寸重画的
-    // 输出到了，按旧宽度写完再改宽度：zsh 的“上移擦除”要落在旧排版上，否则多行提示符
-    // 被先行折行后会留下残片。shell 一直没输出则 400ms 后直接改宽度。
-    let live = false;
+    let settle = 0;
     const fitPanel = () => {
       if (!root.clientWidth || !root.clientHeight) return;
       const size = fit.proposeDimensions();
       if (!size || size.cols < 20 || size.rows < 3 || (cols === size.cols && rows === size.rows)) return;
       cols = size.cols;
       rows = size.rows;
-      if (!writing && !live) term.resize(cols, rows);
+      if (!sent) term.resize(cols, rows);
       clearTimeout(settle);
       const send = () => {
         const key = `${cols}x${rows}`;
         if (key === sent) return;
         sent = key;
         act(Versta.terminalResize(id, cols, rows));
-        clearTimeout(fallback);
-        fallback = window.setTimeout(() => {
-          if (!writing && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
-        }, 400);
       };
       // 第一次立刻发：新 shell 赶在画第一个提示符之前拿到面板尺寸，历史里就不会
       // 先有一个按默认宽度画、再被重画留下的残片。之后的过渡尺寸合并 60ms 再发。
@@ -168,26 +159,17 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
     // 跟着来回改列宽，行数会忽多忽少地闪。回放期间画面先藏起来，追上最新输出
     // （后台说后面没有现成数据）再显示。
     root.style.visibility = "hidden";
-    const reveal = () => { root.style.visibility = ""; live = true; };
+    const reveal = () => { root.style.visibility = ""; };
     async function read() {
       while (!closed) {
         const out = await Versta.terminalRead(id, offset);
         if (closed) return;
         offset = out.offset;
-        if (!out.data && !out.more) reveal();
-        if (out.data) {
-          // zsh 先用空格填满一行，再回车擦除行尾标记。按更窄的列宽回放会把标记留在上一行。
-          writing = true;
-          if (!live && out.cols && out.cols !== term.cols) term.resize(out.cols, term.rows);
-          const bytes = Uint8Array.from(atob(out.data), c => c.charCodeAt(0));
-          await new Promise<void>(done => term.write(bytes, done));
-          if (closed) return;
-          writing = false;
-          // 只有 PTY 已是本窗口的列宽才改回来。另一个窗口占着终端（或尺寸还没生效）时
-          // 保持 PTY 的列宽，否则每段输出都要按两种列宽各折行一次，画面忽多忽少地闪。
-          if (cols && (!out.cols || out.cols === cols) && (term.cols !== cols || term.rows !== rows)) term.resize(cols, rows);
-          if (!out.more) reveal();
-        }
+        // An idle read also reports the current PTY width, so programs
+        // that do not repaint on SIGWINCH need no competing resize timer.
+        await output(atob(out.data), out.cols || cols || term.cols, rows || term.rows);
+        if (closed) return;
+        if (!out.more) reveal();
         if (out.exited) {
           term.options.disableStdin = true;
           term.writeln("\r\n[" + t.terminalExited() + "]");
@@ -203,12 +185,13 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       media.removeEventListener("change", refresh);
       observer.disconnect();
       clearTimeout(settle);
-      clearTimeout(fallback);
       theme.disconnect();
       term.dispose();
     };
   }, [id]);
-  useLayoutEffect(() => apply.current(), [style]);
+  useLayoutEffect(() => apply.current(), [
+    style?.theme, style?.cursor, style?.blink, style?.font, style?.size, style?.lineHeight, style?.optionMeta,
+  ]);
   const step = (by: number) => {
     const query = field.current?.value ?? "";
     if (by < 0) search.current?.findPrevious(query);
