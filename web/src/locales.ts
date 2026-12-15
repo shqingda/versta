@@ -1056,6 +1056,14 @@ export interface Messages {
    */
   pasteKey(): string;
   /**
+   * `API 密钥（可选，本机服务一般不需要）`
+   */
+  localKeyOptional(): string;
+  /**
+   * `连接`
+   */
+  connectIt(): string;
+  /**
    * `没存上：{error}`
    */
   keySaveFailed(error: string): string;
@@ -4772,6 +4780,8 @@ const catalog = createCatalog<Messages>({
     "openingBrowser": [],
     "useDeviceCode": [],
     "pasteKey": [],
+    "localKeyOptional": [],
+    "connectIt": [],
     "keySaveFailed": ["error"],
     "keyCreateAt": ["url"],
     "settingsGeneral": [],
@@ -5899,6 +5909,8 @@ const catalog = createCatalog<Messages>({
       "openingBrowser": "正在打开浏览器…",
       "useDeviceCode": "浏览器打不开？用设备码",
       "pasteKey": "粘贴 API 密钥",
+      "localKeyOptional": "API 密钥（可选，本机服务一般不需要）",
+      "connectIt": "连接",
       "keySaveFailed": "没存上：{error}",
       "keyCreateAt": "在 {url} 创建",
       "settingsGeneral": "通用",
@@ -7025,6 +7037,8 @@ const catalog = createCatalog<Messages>({
       "openingBrowser": "Opening your browser…",
       "useDeviceCode": "Browser won’t open? Use a device code",
       "pasteKey": "Paste an API key",
+      "localKeyOptional": "API key (optional, local servers rarely need one)",
+      "connectIt": "Connect",
       "keySaveFailed": "Couldn’t save: {error}",
       "keyCreateAt": "Create one at {url}",
       "settingsGeneral": "General",

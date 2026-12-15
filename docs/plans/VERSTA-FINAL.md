@@ -260,3 +260,59 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 前端始终对「不询问」弹确认（包括未改动的已有任务），比后端要求更严，属有意保守。
 - ACP 目录在非 demo 正式版或 `--real` 下点按钮会真实联网到公共 CDN（无账号数据）；是否保留该按钮由用户决定。
 - §14.x 待办 1–10 中除 7、8 外仍未处理；A0–A13 仍未完整验收，没有实测真实模型，没有打包。
+
+### 14.10 2026-12-15 深夜：服务商与外部 Agent 计划（参考 PopAgent 录屏，仅计划，未开工）
+
+用户给了 4 段 PopAgent 录屏（服务商、外部 Agent、ACP 市场、自定义 Agent），要求学它「缺少的能力」，不学界面。以下为已与用户确认的范围和顺序。**每步只改工作区，Ogma 提交前先给用户看 diff，不推送。**
+
+**现状核对**
+- Ogma 内置可用密钥直连的服务商已有 36 家（`packages/provider/src/providers.ts`：11 家单独定义 + 25 家 OpenAI 兼容），离线目录 `models.json` 1212 个模型，四种通信协议齐全，有自定义 OpenAI 兼容地址和模型发现。PopAgent 列表 42 项中 30 项 Ogma 已有。
+- PopAgent 带 OAuth（订阅登录）标记的只有 OpenAI Codex、xAI Grok、Kimi Coding，Ogma 都已有。
+- Versta 里看到的服务商可能少于 Ogma 实有的 36 家，待第 1 步顺带核实设置页是否全部列出。
+
+**第 1 步 · Ogma 服务商**
+1. 新增 6 个：阿里百炼国际版、阿里百炼国内版、Mistral、Ollama（本机，无密钥）、LM Studio（本机，OpenAI 兼容）、Command Code。接口地址、协议、认证方式以各家公开官方文档为准，动手前先查证，不凭印象写。
+2. 不做：Amazon Bedrock、Azure OpenAI、Google Vertex、Cloudflare AI Gateway、Cloudflare Workers AI（云厂商）；Ollama Cloud（冷门）；Devin（暂不弄）。Ogma 已有的冷门项（Ant Ling、NVIDIA、Zhipu AI 等）不动。
+3. GitHub Copilot（用户为学生包账号，登录后 400 且只有两个已下线模型）：
+   - 删去离线目录里写死的 `gpt-4.1`、`claude-sonnet-4`；
+   - 登录或手动刷新时向 Copilot 拉取该账号的真实模型列表并存本地，启动和后台不请求；
+   - 请求地址改用换令牌时返回的账号专属地址（个人版通常为 `api.individual.githubcopilot.com`），不再写死；
+   - 400 等错误原样展示 Copilot 返回的原因；
+   - 现有冒充 VS Code 的请求头（`Editor-Version: vscode/1.96.0`、`GitHubCopilotChat` UA）**不增不删**，与 §0.1「不冒充官方客户端」冲突，待用户决定。
+4. 只用离线 fixture 和替身服务测试；真实效果由用户自行登录验证。
+
+**第 2 步 · Versta 外部 Agent 能力**
+1. **Claude Code 与 Antigravity**：按主流第三方 Agent（pi、OpenCode 最新版）的方式接入，即**以子进程调用官方未修改的 CLI**，使用其自身账号和登录，Versta 不读取、不提取、不中转其 OAuth 令牌，不做反代、不包进 MCP、不改它的 agent loop、不轮换账号。发现阶段仍只检查路径；仅在用户手动开启后才会执行。**按用户要求不做实测**，只用替身 CLI 做离线测试。政策背景见下方「依据」。
+2. 内置新增 DeepSeek Harness（`dsh`）。
+3. `proto.ExternalAgent` 扩展名称、启动参数、环境变量；自定义 ACP Agent 支持这三项，并提供用户手动触发的「测试连接」（执行一次 ACP initialize 握手）。
+4. 每个 Agent 提供：检测到的路径（复制、在 Finder 中显示）、自定义路径（指定后不回退 PATH，现有逻辑已如此）、安装命令、登录提示、官方文档链接；非受保护 CLI 可显示版本号。**不写隐私与遥测提示**（用户要求）。
+
+**第 3 步 · 大交互（按 §0.2 先出方案，用户确认后再做）**
+1. ACP 市场：全部 / 已添加 / npx·uvx / 二进制筛选，「本机已装」识别与一键使用，更新时间与刷新。「安装」会下载并运行第三方程序，只限官方目录条目，且每次需用户确认。
+2. 新会话输入框顶部切换 Agent、同步默认值、发送首条消息后锁定；设置页默认 Agent 预览。
+
+**依据（政策，2026-12-15 检索，均为二手或社区信息，未见官方原文）**
+- Antigravity：调用官方未修改的 `agy`（含无头模式）普遍被视为允许；《附加条款》第 6 条禁止在第三方软件中直接使用其提供的凭据（如 OAuth 令牌），提取令牌、代理桥接、把 `agy -p` 包进第三方 agent loop、多账号轮换据称会导致封号；论坛对「第三方工具以子进程启动 agy」意见不一。未能确认 12 月的具体变更，接入前应再读官方 FAQ 与条款。来源：[论坛：子进程调用 agy 的政策澄清](https://discuss.ai.google.dev/t/clarification-on-consumer-plan-policy-for-invoking-official-agy-via-local-subprocess/189905)、[论坛：MCP 包装 agy 是否允许](https://discuss.ai.google.dev/t/is-using-the-official-agy-cli-through-a-local-mcp-server-with-third-party-ai-agents-permitted/184829)、[论坛：附加条款第 6 条](https://discuss.ai.google.dev/t/is-automatically-launching-the-official-agy-cli-from-a-local-ai-orchestrator-allowed-under-additional-terms-6/186954)、[第三方整理：Antigravity 封号规则](https://www.layer3labs.io/guides/antigravity-third-party-tools-ban)。
+- Claude Code：2026 年 1 月起封堵第三方工具用订阅 OAuth 认证，2 月修订条款明确禁止第三方 harness 使用订阅，4 月 4 日起订阅令牌在任何第三方 harness 中失效；官方 Claude Code 本身仍在订阅范围内。经 ACP 使用是否计入订阅尚无定论。来源：[The Register](https://www.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access)、[VentureBeat](https://venturebeat.com/technology/anthropic-cracks-down-on-unauthorized-claude-usage-by-third-party-harnesses)、[yage.ai 关于 ACP 的分析](https://yage.ai/share/claude-p-subscription-workarounds-en-20260615.html)。
+
+### 14.11 2026-12-16：§14.10 第 1 步完成（未提交）
+
+**Ogma**（`/Users/shqingda/Projects/ogma`，工作区改动，未提交）
+- 新增「只列实时模型」的服务商机制：`BuiltinProvider.template`（协议、地址、请求方言）与 `local`（本机服务，密钥可选，无密钥时不发 Authorization）。这类服务商不在 `models.json` 里写死模型，登录或刷新后向服务商拉取。
+- 新增 6 家：`alibaba`（新加坡）、`alibaba-cn`（北京）、`mistral`、`command-code`、`ollama`（127.0.0.1:11434）、`lmstudio`（127.0.0.1:1234）。
+  - Command Code：按其 `/models` 返回的 `supported_endpoints`，Claude 等只支持 Messages 的模型走 Anthropic 协议（`https://api.commandcode.ai/provider/v1/messages`），其余走 Chat Completions。
+  - Mistral：工具调用 ID 统一成 9 位字母数字（新 compat `toolCallIdFormat: "mistral"`）。
+  - Qwen3 Coder 系列不再被当成推理模型（官方不支持 thinking）。
+  - 本机服务连不上时提示「先启动再刷新」。
+- GitHub Copilot：删除 `models.json` 里已下线的 `gpt-4.1`、`claude-sonnet-4`；换令牌时记录返回的账号专属地址（只接受 https 的 `*.githubcopilot.com`），聊天和模型列表都发往该地址；模型列表按 Copilot 格式解析（只留聊天模型、跳过禁用项，读取上下文与输出上限、是否支持图片）。冒充 VS Code 的请求头与客户端 ID 未动。
+- 测试：新增 `tests/provider-live-catalog.test.ts`（8 条，替身服务器，离线）；两条 parity 测试改为「带 template 的服务商可以没有表内模型」。全量 `OGMA_OFFLINE=1 vitest run` 189 个文件、1220 条全部通过；`pnpm build` 通过。`pnpm typecheck` 在未改动的 `packages/cli/src/acp-v2-ogma.ts:652/654` 有 2 条原有错误。
+
+**Versta**（工作区改动，未提交）
+- 设置页服务商列表直接来自 Ogma，6 家自动出现。新增 `ProviderRow.local`：Ollama、LM Studio 可不填密钥直接「连接」（Versta 代传占位密钥 `local`）。补充 Mistral、Command Code、阿里百炼国际版和国内版的「获取密钥」链接。新增两条文案 `localKeyOptional`、`connectIt`。
+- `./scripts/verify-s0.sh` 全部通过。
+
+**未做与待定**
+- 在线测试未跑：用户只允许用 grok 4.7（推理 low），但 Ogma 只存有 OpenAI 凭据，环境里也没有 `XAI_API_KEY`。
+- Copilot 学生包的 400 可能仍会出现：Copilot 的聊天和模型接口通常要求 `Editor-Version`、`Copilot-Integration-Id` 等 IDE 请求头；Ogma 现用的是 VS Code 官方插件的 GitHub 客户端 ID（`Iv1.b507a08c87ecfe98`），换令牌时也自称 VS Code。是否补齐请求头（等于加深冒充）待用户决定（§0.1）。
+- 发现一个已有的 §0.1 隐患：`ProviderCatalog.available(provider)` 在已配置的服务商列表超过 1 小时未刷新时，会在后台自动向服务商拉取模型列表（离线开关 `OGMA_OFFLINE=1` 可关），属于隐式请求，尚未修改。
+- 阿里百炼的「获取密钥」链接只指向控制台首页，未核实到具体的密钥页路径。

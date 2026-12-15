@@ -879,6 +879,8 @@ export interface ProviderRow {
   keyUrl?: string;
   /** Device is its sign-in also offering a code to enter on another device. */
   device?: boolean;
+  /** Local is a server on this computer, whose key is optional. */
+  local?: boolean;
 }
 
 /** QueuedPrompt is a prompt waiting for the turn to end. */

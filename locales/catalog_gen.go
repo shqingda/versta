@@ -3190,6 +3190,30 @@ func (msgs Messages) PasteKey() string {
 	return Catalog.Format(msgs.locale, "pasteKey", nil)
 }
 
+// LocalKeyOptional says "API 密钥（可选，本机服务一般不需要）"
+// in the language the app shows.
+func LocalKeyOptional() string {
+	return i18n.Say(func(l string) string { return In(l).LocalKeyOptional() })
+}
+
+// LocalKeyOptional says "API 密钥（可选，本机服务一般不需要）"
+// in the language of msgs.
+func (msgs Messages) LocalKeyOptional() string {
+	return Catalog.Format(msgs.locale, "localKeyOptional", nil)
+}
+
+// ConnectIt says "连接"
+// in the language the app shows.
+func ConnectIt() string {
+	return i18n.Say(func(l string) string { return In(l).ConnectIt() })
+}
+
+// ConnectIt says "连接"
+// in the language of msgs.
+func (msgs Messages) ConnectIt() string {
+	return Catalog.Format(msgs.locale, "connectIt", nil)
+}
+
 // KeySaveFailed says "没存上：{error}"
 // in the language the app shows.
 func KeySaveFailed(error string) string {

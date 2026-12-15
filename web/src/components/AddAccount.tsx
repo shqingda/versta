@@ -78,12 +78,12 @@ export function AddAccount({ open, s, onClose }: { open: boolean; s: LoginEntry 
           className="keyrow"
           onSubmit={(e) => {
             e.preventDefault();
-            if (key.trim()) act(Versta.login(pick.id, "", key, false));
+            if (key.trim() || pick.local) act(Versta.login(pick.id, "", key, false));
           }}
         >
-          <Field type="password" autoComplete="off" placeholder={t.pasteKey()} value={key} onChange={(e) => setKey(e.target.value)} />
-          <Button primary disabled={!key.trim()}>
-            {t.addIt()}
+          <Field type="password" autoComplete="off" placeholder={pick.local ? t.localKeyOptional() : t.pasteKey()} value={key} onChange={(e) => setKey(e.target.value)} />
+          <Button primary disabled={!key.trim() && !pick.local}>
+            {pick.local && !key.trim() ? t.connectIt() : t.addIt()}
           </Button>
           {pick.keyUrl && (
             <button type="button" className="link" onClick={() => act(Versta.openLink(pick.keyUrl ?? ""))}>

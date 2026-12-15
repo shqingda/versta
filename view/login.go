@@ -19,7 +19,13 @@ type ProviderRow struct {
 	KeyURL string `json:"keyUrl,omitempty"`
 	// Device is its sign-in also offering a code to enter on another device.
 	Device bool `json:"device,omitempty"`
+	// Local is a server on this computer, whose key is optional.
+	Local bool `json:"local,omitempty"`
 }
+
+// localProviders are servers on this computer (Ogma's Ollama and LM Studio):
+// they take any key, so connecting without one sends a placeholder.
+var localProviders = map[string]bool{"ollama": true, "lmstudio": true}
 
 // SignInView is a sign-in under way and what the user has to do for it:
 // finish it in the browser at URL, or enter Code at CodeURL.
@@ -47,13 +53,17 @@ var keyURLs = map[string]string{
 	"groq":          "https://console.groq.com/keys",
 	"huggingface":   "https://huggingface.co/settings/tokens",
 	"moonshotai-cn": "https://platform.moonshot.cn/console/api-keys",
+	"mistral":       "https://console.mistral.ai/api-keys",
+	"command-code":  "https://commandcode.ai/settings/keys",
+	"alibaba":       "https://modelstudio.console.alibabacloud.com/",
+	"alibaba-cn":    "https://bailian.console.aliyun.com/",
 }
 
 // providers lists what an account can be added from, sign-ins first.
 func (s *Store) providers() []ProviderRow {
 	signIn, keys := []ProviderRow{}, []ProviderRow{}
 	for _, p := range s.c.Providers {
-		r := ProviderRow{ID: p.ID, Name: p.Name, Logins: []Option{}, Key: p.Key, KeyURL: keyURLs[p.ID]}
+		r := ProviderRow{ID: p.ID, Name: p.Name, Logins: []Option{}, Key: p.Key, KeyURL: keyURLs[p.ID], Local: localProviders[p.ID]}
 		if p.SignIn {
 			r.Logins = append(r.Logins, Option{ID: "oauth", Name: locales.SignInWith(or(signInNames[p.ID], p.Name))})
 			signIn = append(signIn, r)
@@ -83,7 +93,11 @@ func (s *Store) signInView() *SignInView {
 // login adds an account: with key, or by method's sign-in when key is "".
 func (s *Store) login(provider, method, key string, device bool) ([]proto.Command, error) {
 	q := proto.Login{Provider: provider, Device: device}
-	if key = strings.TrimSpace(key); key != "" {
+	key = strings.TrimSpace(key)
+	if key == "" && method == "" && localProviders[provider] {
+		key = "local"
+	}
+	if key != "" {
 		q.Key = key
 	} else {
 		q.Method = method

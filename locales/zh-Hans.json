@@ -312,6 +312,8 @@
   "openingBrowser": "正在打开浏览器…",
   "useDeviceCode": "浏览器打不开？用设备码",
   "pasteKey": "粘贴 API 密钥",
+  "localKeyOptional": "API 密钥（可选，本机服务一般不需要）",
+  "connectIt": "连接",
   "keySaveFailed": "没存上：{error}",
   "keyCreateAt": "在 {url} 创建",
   "settingsGeneral": "通用",

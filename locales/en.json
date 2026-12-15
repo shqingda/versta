@@ -263,6 +263,8 @@
   "openingBrowser": "Opening your browser…",
   "useDeviceCode": "Browser won’t open? Use a device code",
   "pasteKey": "Paste an API key",
+  "localKeyOptional": "API key (optional, local servers rarely need one)",
+  "connectIt": "Connect",
   "keySaveFailed": "Couldn’t save: {error}",
   "keyCreateAt": "Create one at {url}",
   "settingsGeneral": "General",
