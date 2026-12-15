@@ -83,6 +83,9 @@ func splitAccount(id string) (provider, label string) {
 // is left as it is; the error is one it refused. It returns the options as
 // they are then.
 func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.SessionID, opts []acp.SessionConfigOption, x *store.Session) ([]acp.SessionConfigOption, error) {
+	if s.opts.OfflineDemo && ((x.Account != "" && x.Account != "fixture") || (x.Model != "" && x.Model != "fixture/m")) {
+		return opts, errOfflineDemo
+	}
 	var failed error
 	set := func(config acp.SessionConfigID, value string) {
 		current, values, ok := choices(opts, config)

@@ -23,6 +23,8 @@ import (
 
 // Options configures an Ogma-backed Versta kernel.
 type Options struct {
+	// OfflineDemo limits the demo to the bundled fixture, including after reconnect.
+	OfflineDemo bool
 	// ProviderCatalog is generated from the bundled Ogma build, never a user file.
 	ProviderCatalog string
 	// Trace is optional and may be called concurrently. No session data is sent.

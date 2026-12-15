@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +17,8 @@ import (
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/proto"
 )
+
+var errOfflineDemo = errors.New("offline demo: only the bundled fixture is available")
 
 // Create implements host.Runner for scheduled automations.
 func (s *Server) Create(ctx context.Context, p proto.SessionCreate) (proto.Session, error) {
@@ -96,6 +99,9 @@ func (s *Server) ogmaProviders(ctx context.Context) (ogmaProviders, error) {
 
 // listProviders lists what an account can be added from.
 func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
+	if s.opts.OfflineDemo {
+		return []proto.Provider{}, nil
+	}
 	s.mu.Lock()
 	cached := s.providers
 	s.mu.Unlock()
@@ -126,6 +132,9 @@ func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
 // Quota is optional. Supports both built-in Ogma accounts and external engines
 // ("engine:codex", "engine:grok", "engine:opencode", "engine:pi").
 func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuota, error) {
+	if s.opts.OfflineDemo {
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}, nil
+	}
 	if eng, ok := strings.CutPrefix(id, "engine:"); ok && eng != "" {
 		return s.externalEngineQuota(ctx, eng), nil
 	}
@@ -161,17 +170,20 @@ func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuot
 }
 
 func (s *Server) lookupCLIPath(ctx context.Context, engine string) string {
-	if p, err := s.externalPath(ctx, engine); err == nil && p != "" {
+	if s.opts.OfflineDemo {
+		return ""
+	}
+	if p, err := s.externalPath(ctx, engine); err == nil || errors.Is(err, errProtectedCLI) {
 		return p
 	}
-	if p, err := exec.LookPath(engine); err == nil && p != "" {
+	if p, err := checkedCLI(engine, engine); err == nil && p != "" {
 		return p
 	}
 	if home, err := os.UserHomeDir(); err == nil {
 		for _, sub := range []string{".local/bin/" + engine, ".opencode/bin/" + engine} {
 			cand := filepath.Join(home, sub)
-			if st, err := os.Stat(cand); err == nil && !st.IsDir() {
-				return cand
+			if p, err := checkedCLI(engine, cand); err == nil {
+				return p
 			}
 		}
 	}
@@ -251,6 +263,9 @@ func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.A
 }
 
 func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {
+	if s.opts.OfflineDemo {
+		return []proto.Account{{ID: "fixture", Provider: "fixture", Name: "Ogma (offline)", Model: "fixture/m"}}, nil
+	}
 	got, err := s.ogmaProviders(ctx)
 	if err != nil {
 		return nil, err
@@ -290,6 +305,9 @@ func (got ogmaProviders) accounts() []proto.Account {
 type signIn struct{ cancel context.CancelFunc }
 
 func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error) {
+	if s.opts.OfflineDemo {
+		return proto.Account{}, errOfflineDemo
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return proto.Account{}, err
@@ -365,6 +383,9 @@ func (s *Server) cancelLogin() {
 }
 
 func (s *Server) logout(ctx context.Context, account string) error {
+	if s.opts.OfflineDemo {
+		return errOfflineDemo
+	}
 	ag, err := s.ensureAgent(ctx)
 	if err != nil {
 		return err
@@ -382,6 +403,9 @@ func (s *Server) logout(ctx context.Context, account string) error {
 }
 
 func (s *Server) listModels(ctx context.Context, account string) ([]proto.Model, error) {
+	if s.opts.OfflineDemo {
+		return []proto.Model{{ID: "fixture/m", Name: "fixture/m", Default: true}}, nil
+	}
 	if eng, ok := strings.CutPrefix(account, "engine:"); ok && eng != "" {
 		return s.listExternalModels(ctx, eng)
 	}
@@ -476,12 +500,12 @@ func (s *Server) syncSettings(ctx context.Context, ag *acp.AgentProcess) error {
 		return err
 	}
 	patch := map[string]any{}
-	if p.Sub != nil && p.Sub.Model != "" {
+	if !s.opts.OfflineDemo && p.Sub != nil && p.Sub.Model != "" {
 		patch["subagentModel"] = formatModelRef(*p.Sub)
 	} else {
 		patch["subagentModel"] = nil
 	}
-	if p.Light != nil && p.Light.Model != "" {
+	if !s.opts.OfflineDemo && p.Light != nil && p.Light.Model != "" {
 		patch["lightModel"] = formatModelRef(*p.Light)
 	} else {
 		patch["lightModel"] = nil

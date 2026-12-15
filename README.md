@@ -62,12 +62,20 @@ bun install
 ```
 
 ```bash
-scripts/demo.sh
+scripts/demo.sh --offline   # Default, also scripts/demo.sh
+scripts/demo.sh --real      # Original demo accounts and settings, may incur charges
 ```
 
-runs the app against a scripted model in throwaway folders, without real
-accounts; `scripts/demo.sh --dev` runs it through `mygo dev` with live
-reload. `bun run dev` is `mygo dev` on your real data.
+Both modes share the example projects under `${TMPDIR:-/tmp}/versta-demo`.
+Offline mode uses the bundled fixture and `.versta-offline`. Real mode opens
+the original `.versta-data` in place without forcing a model. Each store has
+its own sessions, settings, terminal layout and background socket. Switching
+modes does not migrate or delete data. The system may clean temporary folders.
+Pass an explicit folder to reuse a different project root, or `--fresh` for
+a new temporary root without previous settings.
+
+Add `--dev` (alias `--adhoc`) to either mode for live reload with ad hoc
+signing. `bun run dev` runs the regular app with its own data.
 
 | Command | What it does |
 |---|---|

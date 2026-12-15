@@ -20,11 +20,20 @@ import (
 
 const daemonVersion = "1"
 
+// Only an explicit real demo may open the original account store. Never
+// derive the mode from files that can appear or disappear during login.
+func offlineDemo(demo string) bool {
+	return demo != "" && os.Getenv("VERSTA_DEMO_MODE") != "real"
+}
+
 func dataDir(demo string) string {
-	if demo != "" {
-		return filepath.Join(demo, ".versta-data")
+	if demo == "" {
+		return verstaDir()
 	}
-	return verstaDir()
+	if offlineDemo(demo) {
+		return filepath.Join(demo, ".versta-offline")
+	}
+	return filepath.Join(demo, ".versta-data")
 }
 
 func daemonSocketPath(demo string) string {

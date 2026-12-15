@@ -14,9 +14,9 @@ import (
 // PATH of the user's terminal. An app opened from the Dock or Finder gets
 // only the system's folders, without go, node or what Homebrew installed.
 // extra, the folder of the tools that come with the app, goes last.
-func setPath(extra string) {
+func setPath(extra string, allowLoginShell bool) {
 	path := os.Getenv("PATH")
-	if os.Getenv("TERM") == "" { // not started from a terminal
+	if allowLoginShell && os.Getenv("TERM") == "" { // not started from a terminal
 		path = joinPath(shellPath(os.Getenv("SHELL")), path)
 	}
 	_ = os.Setenv("PATH", joinPath(path, extra))

@@ -12,6 +12,7 @@ import (
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/internal/demo"
 	"github.com/shqingda/versta/ogma"
+	"github.com/shqingda/versta/proto"
 	"github.com/shqingda/versta/view"
 )
 
@@ -256,4 +257,18 @@ func TestOgmaMinimalLoopAndRestart(t *testing.T) {
 		}
 		return false
 	})
+}
+
+func TestOfflineDemoFixtureTurn(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work := t.TempDir()
+	h := harnessAt(t, work, cmd, home, filepath.Join(t.TempDir(), "demo.db"), func(o *ogma.Options) {
+		o.OfflineDemo = true
+		o.Env = []string{"HOME=" + o.UserDir, "PATH=" + os.Getenv("PATH"), "TMPDIR=" + os.TempDir(), "LANG=en_US.UTF-8", "OGMA_OFFLINE=1"}
+	})
+	id := h.session(work).ID
+	h.turn(id, "demo-offline")
+	if ev, ok := h.lastEvent(id, proto.EventMessage); !ok || !strings.Contains(string(ev.Data), "echo: demo-offline") {
+		t.Fatalf("missing fixture reply: %s", ev.Data)
+	}
 }

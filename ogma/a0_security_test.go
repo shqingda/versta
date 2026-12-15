@@ -70,3 +70,74 @@ func TestA0ZeroAutoSwitchAcrossFailureModes(t *testing.T) {
 		})
 	}
 }
+
+func TestA0DemoDoesNotUseAccountsOrExternalAgents(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("PATH", dir)
+	marker := filepath.Join(dir, "ran")
+	bin := filepath.Join(dir, "grok")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\n: > "+marker+"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := New(Options{Store: st, Home: dir, OfflineDemo: true, Command: []string{bin}})
+	defer s.Close()
+	if _, err := s.host.SetSettings(ctx, proto.Settings{External: []proto.ExternalAgent{{ID: "grok", Enabled: true, Path: bin}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.externalPath(ctx, "grok"); err != errOfflineDemo {
+		t.Fatal(err)
+	}
+	if _, err := s.login(ctx, proto.Login{}); err != errOfflineDemo {
+		t.Fatal(err)
+	}
+	if err := s.logout(ctx, "openai"); err != errOfflineDemo {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"xai", "engine:grok", "openai"} {
+		if q, err := s.accountQuota(ctx, id); err != nil || q.Status != "unsupported" {
+			t.Fatal(id, q, err)
+		}
+	}
+	if a, err := s.listAccounts(ctx); err != nil || len(a) != 1 || a[0].ID != "fixture" {
+		t.Fatal(a, err)
+	}
+	if m, err := s.listModels(ctx, ""); err != nil || len(m) != 1 || m[0].ID != "fixture/m" {
+		t.Fatal(m, err)
+	}
+	if _, err := s.listProviders(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "auth-index.json"), []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ensureAgent(ctx); err == nil {
+		t.Fatal("started with existing credential index")
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("executed a CLI")
+	}
+}
+
+func TestA0ProtectedCustomPaths(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "claude")
+	alias := filepath.Join(dir, "grok")
+	if err := os.WriteFile(target, []byte("#!/bin/sh\nexit 1"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{alias, target} {
+		if _, err := checkedCLI("grok", path); err != errProtectedCLI {
+			t.Fatalf("%s: %v", path, err)
+		}
+	}
+}

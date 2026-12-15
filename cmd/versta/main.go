@@ -64,6 +64,7 @@ func main() {
 		}
 	}
 	if demo != "" {
+		log.Printf("demo data: %s", dataDir(demo))
 		if _, err := os.Stat(filepath.Join(demo, "calc")); err == nil {
 			cwd = filepath.Join(demo, "calc")
 		}
@@ -91,7 +92,8 @@ func main() {
 	service = view.NewService(store)
 	mygo.Bind(service)
 	openFromNotifications(service)
-	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
+	// MenuItem and the command palette require the plugin even in dev.
+	mygo.Use(updater.New(updater.Options{DisableAutomaticChecks: demo != ""}))
 
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
 	// app is ready. Decide in-process vs standalone daemon mode BEFORE opening SQLite.
@@ -192,10 +194,7 @@ func verstaDir() string {
 }
 
 func startOgma(demo string) (view.Kernel, func(), error) {
-	dir := verstaDir()
-	if demo != "" {
-		dir = filepath.Join(demo, ".versta-data")
-	}
+	dir := dataDir(demo)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, nil, err
 	}
@@ -206,7 +205,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	}
 	home := filepath.Join(dir, "ogma")
 	var extraArgs []string
-	if demo != "" {
+	if offlineDemo(demo) {
 		if err := offline.Configure(home, os.Getenv("VERSTA_DEMO_FIXTURE")); err != nil {
 			owner.Close()
 			return nil, nil, err
@@ -223,7 +222,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	ready := make(chan struct{})
 	go func() {
 		defer close(ready)
-		setPath(extraBin)
+		setPath(extraBin, demo == "")
 	}()
 	opts := ogma.Options{
 		Store: st,
@@ -243,9 +242,19 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		opts.ProviderCatalog = filepath.Join(filepath.Dir(cmd[0]), "providers.json")
 	}
 	if demo != "" {
-		opts.UserDir = dir // 演示不读用户自己的技能和插件，也不碰钥匙串
+		opts.UserDir = dir
+		opts.Cwd = demo
 	} else {
 		opts.MCPTokens = keychainTokens{}
+	}
+	if offlineDemo(demo) {
+		opts.OfflineDemo = true
+		// Inherit tools, not credentials, login hooks or provider variables.
+		opts.Env = []string{
+			"HOME=" + dir, "PATH=" + joinPath(os.Getenv("PATH"), extraBin),
+			"TMPDIR=" + os.TempDir(), "LANG=en_US.UTF-8", "OGMA_OFFLINE=1",
+		}
+		opts.MCPFile, opts.OpenURL = "", nil
 	}
 	srv := ogma.New(opts)
 	return srv, func() {

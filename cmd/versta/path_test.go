@@ -23,3 +23,18 @@ func TestShellPath(t *testing.T) {
 		t.Errorf("joined %q", got)
 	}
 }
+
+func TestDemoSkipsLoginShell(t *testing.T) {
+	dir := t.TempDir()
+	sh := filepath.Join(dir, "shell")
+	if err := os.WriteFile(sh, []byte("#!/bin/sh\n: > "+dir+"/ran\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TERM", "")
+	t.Setenv("PATH", "/bin")
+	t.Setenv("SHELL", sh)
+	setPath("/demo/bin", false)
+	if _, err := os.Stat(filepath.Join(dir, "ran")); !os.IsNotExist(err) || os.Getenv("PATH") != "/bin:/demo/bin" {
+		t.Fatal("demo executed a login shell or lost PATH")
+	}
+}

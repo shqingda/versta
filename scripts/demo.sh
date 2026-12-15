@@ -1,19 +1,26 @@
 #!/bin/sh
-# 三种启动方式都使用仓库自带的 Ogma 离线模型，数据保存在演示目录。
+# 两种模式共用示例项目，账号、会话、设置和后台各自独立。
 # calc 的 Add 故意写错，site 和 notes 是副本。输入示例见 --help。
 set -e
 
 usage() {
 	cat <<'EOF'
-Usage: scripts/demo.sh [--dev] [--adhoc] [--fast] [--fresh] [folder]
+Usage: scripts/demo.sh [--offline | --real] [--dev | --adhoc | --fast] [--fresh] [folder]
+
+Modes:
+  --offline    Default: bundled fixture, isolated .versta-offline data.
+  --real       Use the original .versta-data accounts and settings. Model
+               requests may use your subscription or incur charges.
 
 Options:
-  --dev        Run via go tool mygo dev (.app bundle, live reload, normal signing).
-  --adhoc      Run via go tool mygo dev -sign - (ad-hoc sign, keeps live reload).
+  --dev        Run via go tool mygo dev -sign - (live reload, no signing identity lookup).
+  --adhoc      Alias for --dev.
   --fast       Default: run via CGO_ENABLED=0 go run ./cmd/versta (skips .app
-               bundle and codesign); defaults folder to ${TMPDIR:-/tmp}/versta-demo.
-  --fresh      Force a new mktemp -d -t versta-demo folder even in fast mode.
+               bundle and codesign).
+  --fresh      Create a new temporary project without previous accounts or settings.
   -h, --help   Show this help message and exit.
+
+Both modes default to ${TMPDIR:-/tmp}/versta-demo and share its project files.
 
 离线模型输入示例（工具会实际操作演示项目）
   hello               分段回复 echo: hello
@@ -24,24 +31,26 @@ Options:
 EOF
 }
 
+mode=
 fast=1
-adhoc=0
 fresh=0
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-	--dev)
+	--real|--offline)
+		if [ -n "$mode" ] && [ "$mode" != "${1#--}" ]; then
+			echo "scripts/demo.sh: choose either --real or --offline" >&2
+			exit 1
+		fi
+		mode=${1#--}
+		shift
+		;;
+	--dev|--adhoc)
 		fast=0
-		adhoc=0
 		shift
 		;;
 	--fast)
 		fast=1
-		shift
-		;;
-	--adhoc)
-		fast=0
-		adhoc=1
 		shift
 		;;
 	--fresh)
@@ -67,6 +76,11 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
+mode=${mode:-offline}
+if [ "$fresh" = 1 ] && [ $# -gt 0 ]; then
+	echo "scripts/demo.sh: --fresh cannot be combined with a folder" >&2
+	exit 1
+fi
 if [ $# -gt 1 ]; then
 	echo "scripts/demo.sh: too many arguments" >&2
 	usage >&2
@@ -76,7 +90,7 @@ fi
 project=$(cd "$(dirname "$0")/.." && pwd)
 if [ $# -eq 1 ]; then
 	root=$1
-elif [ "$fast" = 1 ] && [ "$fresh" = 0 ]; then
+elif [ "$fresh" = 0 ]; then
 	tmp=${TMPDIR:-/tmp}
 	root="${tmp%/}/versta-demo"
 else
@@ -146,12 +160,12 @@ EOF
 coverage.txt
 .DS_Store
 EOF
-	git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
+	git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c commit.gpgsign=false -c user.name=demo -c user.email=demo@example.test commit -qm "calc"
 fi
 for name in site notes; do
 	if repo $name; then
 		cp -R "$root/calc/.gitignore" "$root/calc/go.mod" "$root/calc/add.go" "$root/calc/add_test.go" "$root/calc/docs" "$root/calc/internal" .
-		git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
+		git add .gitignore go.mod add.go add_test.go docs/notes.md internal/ops/sub.go && git -c commit.gpgsign=false -c user.name=demo -c user.email=demo@example.test commit -qm "$name"
 	fi
 done
 
@@ -166,14 +180,19 @@ for name in calc site notes; do
 	done
 done
 
+echo "demo mode: $mode"
 echo "demo folder: $root"
 cd "$project"
-export VERSTA_DEMO="$root" VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"
+export VERSTA_DEMO="$root" VERSTA_DEMO_MODE="$mode"
+if [ "$mode" = real ]; then
+	unset VERSTA_DEMO_FIXTURE
+	echo "Real accounts enabled. Model requests may incur charges."
+else
+	export VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"
+fi
 if [ "$fast" = 1 ]; then
 	bun run build:web >/dev/null
 	VERSTA_FRONTEND="$project/web/dist" CGO_ENABLED=0 exec go run ./cmd/versta
-elif [ "$adhoc" = 1 ]; then
-	exec go tool mygo dev -sign -
 else
-	exec go tool mygo dev
+	exec go tool mygo dev -sign -
 fi
