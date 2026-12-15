@@ -19,4 +19,4 @@ done
 iconutil -c icns "$set_dir" -o Versta.icns
 mkdir -p ../../resources
 render layers-icon.svg 1024 ../../resources/icon.png
-render layers-tray.svg 36 ../../cmd/versta/tray_icon.png
+swift tray.swift ../../cmd/versta/tray_icon.png 36

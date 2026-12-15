@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Versta 菜单栏图标方案</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f5f6f8,#16181d); --card: light-dark(#fff,#1f2229); --fg: light-dark(#1c2028,#e8eaef); --mute: light-dark(#6b7280,#9aa1ad); --line: light-dark(#e5e7eb,#2c3038); }
+  body { margin: 0; padding: 40px; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "PingFang SC", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p.lead { color: var(--mute); margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card h2 { font-size: 16px; margin: 0; } .idea { color: var(--mute); margin: 4px 0 16px; min-height: 42px; }
+  .zoom { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .zoom .z { width: 72px; height: 72px; border-radius: 12px; background: light-dark(#f1f3f6,#272a32); display: grid; place-items: center; color: var(--fg); }
+  .zoom .z svg { width: 64px; height: 64px; }
+  .mb { height: 26px; border-radius: 6px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font-size: 13px; margin-top: 6px; }
+  .mb.light { background: linear-gradient(90deg,#bfe3fb,#d7eefc); color: #111; }
+  .mb.dark { background: linear-gradient(90deg,#1b2a3a,#22364a); color: #fff; }
+  .mb svg { width: 16px; height: 16px; flex: none; } .mb .n { margin-left: -12px; font-variant-numeric: tabular-nums; }
+  .mb .o { opacity: .85; } .st { font-size: 11px; color: var(--mute); margin-top: 10px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: light-dark(#eef2ff,#272d45); color: light-dark(#4338ca,#a5b4fc); margin-left: 6px; vertical-align: 2px; }
+  @keyframes rise { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.1px) } }
+  .run .s1 { animation: rise 1.2s ease-in-out infinite; } .run .s2 { animation: rise 1.2s ease-in-out .2s infinite; } .run .s3 { animation: rise 1.2s ease-in-out .4s infinite; }
+  @media (prefers-reduced-motion: reduce) { .run * { animation: none !important; } }
+</style>
+</head>
+<body>
+<h1>Versta 菜单栏图标方案</h1>
+<p class="lead">都以 P 立体横条为原型，单色模板图标（macOS 自动着色）。每版：放大看、浅色菜单栏、深色菜单栏、运行中（三块板依次轻轻浮起，右侧数字是运行中的会话数）。</p>
+<div class="grid" id="grid"></div>
+
+<script>
+// Each glyph is drawn in a 16×16 box with currentColor.
+const G = {
+  // T1 俯视三菱形（当前）
+  T1: `<g fill="currentColor"><path class="s1" d="M1.7 3.2 7.3 1.1l5.6 2.1-5.6 2.1Z"/><path class="s2" d="M3.1 8 8.7 5.9 14.3 8 8.7 10.1Z"/><path class="s3" d="M1.7 12.8 7.3 10.7l5.6 2.1-5.6 2.1Z"/></g>`,
+  // T2 立体实心：顶面实心，侧面用一道细缝和顶面分开
+  T2: `<g fill="currentColor">
+        <g class="s3"><path d="M1.5 11.4 7 9.2l5.5 2.2L7 13.6Z"/><path d="M1.5 12.4 7 14.6l5.5-2.2v1.1L7 15.7 1.5 13.5Z" opacity=".55"/></g>
+        <g class="s2"><path d="M3.5 6.6 9 4.4l5.5 2.2L9 8.8Z"/><path d="M3.5 7.6 9 9.8l5.5-2.2v1.1L9 10.9 3.5 8.7Z" opacity=".55"/></g>
+        <g class="s1"><path d="M1.5 2.6 7 .4l5.5 2.2L7 4.8Z"/><path d="M1.5 3.6 7 5.8l5.5-2.2v1.1L7 6.9 1.5 4.7Z" opacity=".55"/></g></g>`,
+  // T3 线框：三块板的轮廓，最上面一块实心
+  T3: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+        <path class="s3" d="M1.8 12 7.2 9.8l5.4 2.2-5.4 2.2Z"/>
+        <path class="s2" d="M3.4 7.6 8.8 5.4l5.4 2.2-5.4 2.2Z"/>
+        <path class="s1" d="M1.8 3.2 7.2 1l5.4 2.2-5.4 2.2Z" fill="currentColor"/></g>`,
+  // T4 单块立体 + 两层轮廓：像 SF Symbols 的分层堆叠
+  T4: `<g stroke-linejoin="round">
+        <path class="s3" d="M1.6 10.6 8 13.4l6.4-2.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path class="s2" d="M1.6 7.8 8 10.6l6.4-2.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path class="s1" d="M1.6 4.6 8 1.8l6.4 2.8L8 7.4Z" fill="currentColor" stroke="currentColor" stroke-width=".6"/></g>`,
+  // T5 侧视厚板：三道错开的斜切横条，最接近原来的横条
+  T5: `<g fill="currentColor"><path class="s1" d="M2.6 2.2h7.6l-1.6 3H1Z"/><path class="s2" d="M5.4 6.5H15l-1.6 3H3.8Z"/><path class="s3" d="M2.6 10.8h6.4l-1.6 3H1Z"/></g>`,
+  // T6 圆角方块 + 镂空立体横条：和应用图标同构
+  T6: `<path fill="currentColor" fill-rule="evenodd" d="M4.4 1h7.2A3.4 3.4 0 0 1 15 4.4v7.2a3.4 3.4 0 0 1-3.4 3.4H4.4A3.4 3.4 0 0 1 1 11.6V4.4A3.4 3.4 0 0 1 4.4 1Zm.1 4L7.6 3.6 10.9 5 7.8 6.4Zm1.6 3 3.1-1.4L12.5 8 9.4 9.4Zm-1.6 3 3.1-1.4 3.3 1.4-3.1 1.4Z"/>`,
+};
+const items = [
+  ["T1", "T1 · 俯视三菱形", "从正上方看三块板，三个错开的菱形。最简单，已在用。", "当前"],
+  ["T2", "T2 · 立体实心", "顶面实心，侧面淡一档、留一道细缝。最像应用图标，16pt 下仍能看出厚度。", "推荐"],
+  ["T3", "T3 · 线框 + 顶板实心", "下两块只有轮廓，最上一块实心。轻，和系统图标的线宽一致。", ""],
+  ["T4", "T4 · 一块 + 两层", "一块实心的板，下面两道折线代表下面的两层，接近 SF Symbols 的分层图标。最清楚。", "推荐"],
+  ["T5", "T5 · 侧视厚板", "从侧面看三块板：三道斜切的错位横条。最接近原来的 Stratum 横条。", ""],
+  ["T6", "T6 · 圆角方块镂空", "实心圆角方块，三块板镂空。和应用图标完全同构，但 16pt 下板子偏小。", ""],
+];
+const g = document.getElementById("grid");
+const svg = (id, cls = "") => `<svg viewBox="0 0 16 16" class="${cls}">${G[id]}</svg>`;
+for (const [id, name, idea, tag] of items) {
+  g.insertAdjacentHTML("beforeend", `<div class="card">
+    <h2>${name}${tag ? `<span class="tag">${tag}</span>` : ""}</h2><div class="idea">${idea}</div>
+    <div class="zoom"><div class="z">${svg(id)}</div><div class="z">${svg(id, "run")}</div></div>
+    <div class="mb light"><span class="o">☁︎ -2°C</span>${svg(id)}<span class="o">✱</span><span class="o">◐</span></div>
+    <div class="mb dark"><span class="o">☁︎ -2°C</span>${svg(id)}<span class="o">✱</span><span class="o">◐</span></div>
+    <div class="mb dark"><span class="o">☁︎ -2°C</span>${svg(id, "run")}<span class="n">2</span><span class="o">✱</span><span class="o">◐</span></div>
+    <div class="st">第三行：运行中</div></div>`);
+}
+</script>
+</body>
+</html>

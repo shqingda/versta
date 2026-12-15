@@ -5,7 +5,6 @@ isometric slabs on a black squircle.
   layers-icon.svg       1024 master, Apple's 824 px squircle grid
   layers-icon-32.svg    32 px, simplified edges
   layers-icon-16.svg    16 px
-  layers-tray.svg       menu bar template glyph (black on transparent)
 """
 
 SLAB = "M-22 0 4-13 26-2 0 11Z"
@@ -44,25 +43,12 @@ def icon(size: int, view: str, sides: bool = True, shade: bool = True) -> str:
 '''
 
 
-def tray() -> str:
-    # The three slabs seen from above as flat 2:1 rhombi, 1 pt apart and
-    # staggered like the bars, so they stay three at 16 pt.
-    paths = []
-    for cx, cy in ((7.3, 3.2), (8.7, 8.0), (7.3, 12.8)):
-        paths.append(f"M{cx-5.6:.1f} {cy}L{cx} {cy-2.1:.1f}L{cx+5.6:.1f} {cy}L{cx} {cy+2.1:.1f}Z")
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path fill="#000" stroke="#000" stroke-width=".5" stroke-linejoin="round" d="{''.join(paths)}"/>
-</svg>
-'''
-
-
 def main() -> None:
     # 824 of 1024 px for the 88-unit squircle: 109.36 units wide, centred.
     files = {
         "layers-icon.svg": icon(1024, "-4.68 -4.68 109.36 109.36"),
         "layers-icon-32.svg": icon(32, "4 4 92 92", shade=False),
         "layers-icon-16.svg": icon(16, "5 5 90 90", shade=False),
-        "layers-tray.svg": tray(),
     }
     for name, svg in files.items():
         with open(name, "w") as f:
