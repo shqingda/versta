@@ -100,10 +100,10 @@ func quitDaemonAndApp(w *mygo.Window) error {
 	return nil
 }
 
-// trayIcon is the Stratum mark at 18 pt (36 px for Retina) as a template:
-// the squircle filled, its three bars knocked out, tinted by macOS to match
-// the menu bar like the icons beside it. A number shows beside it only while
-// sessions run or wait.
+// trayIcon is the Versta mark at 18 pt (36 px for Retina) as a template:
+// the three slabs of the app icon seen from above, tinted by macOS to match
+// the menu bar like the icons beside it. design/icon/build-layers.sh draws
+// it. A number shows beside it only while sessions run or wait.
 //
 //go:embed tray_icon.png
 var trayIcon []byte
