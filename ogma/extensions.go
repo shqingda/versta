@@ -429,6 +429,16 @@ func (s *Server) setSettings(ctx context.Context, p proto.Settings) (proto.Setti
 	if err != nil {
 		return proto.Settings{}, err
 	}
+	if s.opts.Home != "" {
+		// Mirror BackgroundDaemon preference next to versta.db so the next
+		// desktop startup can decide its mode BEFORE opening SQLite.
+		prefPath := filepath.Join(filepath.Dir(s.opts.Home), "daemon-mode.json")
+		if raw, mErr := json.Marshal(struct {
+			Enabled bool `json:"enabled"`
+		}{Enabled: saved.BackgroundDaemon}); mErr == nil {
+			_ = os.WriteFile(prefPath, raw, 0o600)
+		}
+	}
 	s.mu.Lock()
 	changed := s.maxConcurrent != saved.MaxConcurrent
 	s.maxConcurrent = saved.MaxConcurrent

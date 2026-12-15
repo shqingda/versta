@@ -42,8 +42,18 @@ func main() {
 				log.Fatal(err)
 			}
 			return
+		case "--daemon-status":
+			if err := daemonStatus(demo); err != nil {
+				log.Fatal(err)
+			}
+			return
 		case "--quit-daemon":
-			if err := quitDaemon(demo); err != nil {
+			if err := quitDaemon(demo, false); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case "--force-quit-daemon":
+			if err := quitDaemon(demo, true); err != nil {
 				log.Fatal(err)
 			}
 			return
@@ -82,18 +92,31 @@ func main() {
 	mygo.Use(updater.Plugin) // checks a day apart; builds without updates never do
 
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
-	// app is ready.
+	// app is ready. Decide in-process vs standalone daemon mode BEFORE opening SQLite.
 	mygo.App.WhenReady(func() {
-		srv, closeKernel, err := startOgma(demo)
+		var (
+			srv         view.Kernel
+			closeKernel func()
+			err         error
+		)
+		useDaemon := readDaemonModePref(demo).Enabled
+		if useDaemon {
+			srv, err = ensureDaemonRunning(demo)
+			closeKernel = func() {} // Desktop disconnect leaves background daemon running
+		} else {
+			srv, closeKernel, err = startOgma(demo)
+		}
 		if err != nil {
 			log.Fatal(err)
 		}
-		dir := verstaDir()
-		if demo != "" {
-			dir = filepath.Join(demo, ".versta-data")
-		}
+		dir := dataDir(demo)
 		store.InitTerminals(filepath.Join(dir, "terminal-tabs.json"))
-		mygo.App.OnWillQuit(func(*mygo.QuitEvent) { store.CloseTerminals(); closeKernel() })
+		mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+			if !useDaemon {
+				store.CloseTerminals()
+			}
+			closeKernel()
+		})
 
 		mygo.App.SetMenu(menu(service))
 		w := mygo.NewWindow(mygo.WindowOptions{

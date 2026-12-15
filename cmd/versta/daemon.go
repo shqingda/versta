@@ -2,29 +2,55 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
+	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"sync"
 	"syscall"
+	"time"
 
 	"github.com/shqingda/versta/daemon"
 )
 
 const daemonVersion = "1"
 
-func daemonSocketPath(demo string) string {
-	dir := verstaDir()
+func dataDir(demo string) string {
 	if demo != "" {
-		dir = filepath.Join(demo, ".versta-data")
+		return filepath.Join(demo, ".versta-data")
 	}
-	return filepath.Join(dir, "daemon.sock")
+	return verstaDir()
+}
+
+func daemonSocketPath(demo string) string {
+	return filepath.Join(dataDir(demo), "daemon.sock")
+}
+
+// daemonModePref is stored in a tiny JSON file next to versta.db so startup
+// can decide between in-process and standalone daemon mode BEFORE opening SQLite.
+type daemonModePref struct {
+	Enabled     bool `json:"enabled"`
+	IdleMinutes int  `json:"idleMinutes,omitempty"`
+}
+
+func readDaemonModePref(demo string) daemonModePref {
+	b, err := os.ReadFile(filepath.Join(dataDir(demo), "daemon-mode.json"))
+	if err != nil {
+		return daemonModePref{Enabled: false, IdleMinutes: 5}
+	}
+	var p daemonModePref
+	if json.Unmarshal(b, &p) != nil {
+		return daemonModePref{Enabled: false, IdleMinutes: 5}
+	}
+	return p
 }
 
 func runDaemon(demo string) error {
-	dir := verstaDir()
-	if demo != "" {
-		dir = filepath.Join(demo, ".versta-data")
-	}
+	dir := dataDir(demo)
 	rotLog, err := daemon.OpenRotatingLog(filepath.Join(dir, "runtime.log"), 5<<20, 3)
 	if err == nil {
 		defer rotLog.Close()
@@ -34,20 +60,113 @@ func runDaemon(demo string) error {
 	if err != nil {
 		return err
 	}
-	defer closeKernel()
+	var closeOnce sync.Once
+	cleanup := func() { closeOnce.Do(closeKernel) }
+	defer cleanup()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	srv := daemon.NewServer(daemonSocketPath(demo), daemonVersion, kernel, stop)
+	pref := readDaemonModePref(demo)
+	if pref.IdleMinutes > 0 {
+		srv.Idle.SetIdleMinutes(pref.IdleMinutes)
+	}
+	// Synchronous shutdown handler: cancels kernel, closes SQLite, and releases
+	// the runtime lock BEFORE returning OK to --quit-daemon.
+	srv.SetShutdownHandler(func(shutCtx context.Context, force bool) []string {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			cleanup()
+		}()
+		select {
+		case <-done:
+			stop()
+			return nil
+		case <-shutCtx.Done():
+			stop()
+			return []string{"kernel_cleanup_timeout"}
+		}
+	})
+
 	if err := srv.Start(ctx); err != nil {
 		return err
 	}
 	defer srv.Close()
-	<-ctx.Done()
-	return nil
+
+	// Monitor complete idle auto-exit (default 5 min, resets on activity).
+	idleTick := time.NewTicker(10 * time.Second)
+	defer idleTick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-idleTick.C:
+			if srv.Idle.ShouldExit() {
+				log.Printf("daemon idle timeout reached; exiting cleanly")
+				return nil
+			}
+		}
+	}
 }
 
-func quitDaemon(demo string) error {
-	return daemon.RequestShutdown(context.Background(), daemonSocketPath(demo), daemonVersion)
+func daemonStatus(demo string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	st, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), daemonVersion)
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(st)
+}
+
+func quitDaemon(demo string, force bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), daemon.DefaultShutdownTimeout+2*time.Second)
+	defer cancel()
+	if force {
+		return daemon.RequestForceShutdown(ctx, daemonSocketPath(demo), daemonVersion)
+	}
+	return daemon.RequestShutdown(ctx, daemonSocketPath(demo), daemonVersion)
+}
+
+// ensureDaemonRunning verifies a compatible daemon is listening on the Unix
+// socket, spawning a detached `versta --daemon` process if needed.
+func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
+	sock := daemonSocketPath(demo)
+	probeCtx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	_, err := daemon.RequestStatus(probeCtx, sock, daemonVersion)
+	cancel()
+	if err == nil {
+		return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion}, nil
+	}
+
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(exe, "--daemon")
+	cmd.Env = os.Environ()
+	if demo != "" {
+		cmd.Env = append(cmd.Env, "VERSTA_DEMO="+demo)
+	}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("start background daemon: %w", err)
+	}
+	_ = cmd.Process.Release()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		pctx, pcancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		_, perr := daemon.RequestStatus(pctx, sock, daemonVersion)
+		pcancel()
+		if perr == nil {
+			return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion}, nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return nil, errors.New("background daemon did not become ready in time")
 }
