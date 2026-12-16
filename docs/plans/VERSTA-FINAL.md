@@ -359,3 +359,16 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 边界：子进程是测试二进制里的同一套 `ogma.Server` + 存储，不是打包后的 `versta --daemon`，未经 Unix Socket；桌面重连后界面上的显示未截图核验。A6/A7 仍未勾选。
 
 **下一环节**：S2 常驻 Codex app-server 连接，把原生审查、插话、中断接入生产路径（只用替身 CLI 与离线 schema 测试，不运行真实 Codex）。
+
+### 14.17 2026-12-16：S2 Codex 原生插话、中断、审查进入生产路径
+
+- **思路修正**：§14.5 认为需要改成跨轮常驻的 app-server。实际上 Codex 每轮的 app-server 进程本就活到这一轮结束，插话与中断只针对运行中的那一轮，所以只需让这一轮的连接对外可用，不必新增常驻进程（也不增加空闲内存和后台联网面）。
+- `ogma/codex.go` 新增 `codexLink`：本轮连接的串行写入、100 起的请求编号与应答分发、从 `turn/start` 应答或 `turn/started` 通知取得 turn id；轮次结束即关闭，等待中的请求报「已断开」，不留悬挂。
+  - **插话**：运行中发送（`Steer`）或在队列里点「插入」时，Codex 会话发 `turn/steer {threadId, input, expectedTurnId}`，Codex 应答后才移出队列并记为用户消息；被拒（例如回合刚结束）则回到队列等下一轮。其余外部引擎仍明确拒绝插话（`engineCapabilities` 对 grok/pi 声称支持 steer，后端未实现，待处理）。
+  - **中断**：停止按钮对 Codex 先发 `turn/interrupt {threadId, turnId}`，回合以 `interrupted` 结束并记为「已停止」，线程保留；Codex 2 秒内不应答或 10 秒内不结束回合，就杀掉本轮进程（原有行为），不会卡住。
+  - **审查**：Codex 会话的 `/review` 与新会话页「审查改动」改发字面量 `/review`（排队也保留语义），Codex 轮次改走 `review/start {threadId, target:{type:uncommittedChanges}, delivery:inline}`，只显示 `exitedReviewMode.review`；没有审查结果视为失败。其他引擎仍发原来的审查提示词。
+- 响应结构按本机 Codex CLI 在隔离 HOME 下离线生成的 schema 核对（`TurnSteerResponse.turnId`、`ReviewStartResponse.turn`、`TurnStatus` 含 `interrupted`），未联网、未读凭据。
+- 测试 `ogma/codex_live_test.go`（替身 app-server）：插话带 `expectedTurnId` 并移出队列、停止走 `turn/interrupt` 且回合为已停止、不应答中断时回退强杀、`/review` 走 `review/start` 不发 `turn/start` 且只显示审查结果；`view/slash_review_test.go`。三处反向变异（停止直接杀进程、不识别 `/review`、Codex 不走插话）各自使测试失败。`./scripts/verify-s0.sh` 六关全部通过。
+- 未验证：真实 Codex 未运行（§0.1）；界面上 Codex 会话的插话按钮与停止反馈未截图核验。
+
+**剩余（按优先级）**：grok/pi 插话能力声明与后端不一致；S3/S4/S6 逐项实测；S7 内存/包体/帧率；真机截图核验；A0–A13 未勾选。
