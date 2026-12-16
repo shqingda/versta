@@ -380,3 +380,9 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 测试：`client/steer_caps_test.go`、`ogma/steer_caps_test.go`、`view/slash_review_test.go` 中的 `TestEngineCapabilitiesSteer`，三处标注互相约束。`./scripts/verify-s0.sh` 六关全部通过。
 - ~~遗留：队列卡片的「发送」按钮对所有会话常显~~：已改，见下条。
 - **队列「发送」按钮按可否发送显示**：`view.QueuedPrompt` 新增 `sendable`（`view/project.go` 的 `sendable`）：会话空闲时可发；运行中只有能插话的 Agent（Ogma、Codex）且不带图片时可发；已在插入中、或在等其他会话的条目不可发。`web/src/components/dock/Cards.tsx` 只在 `sendable` 时显示按钮，于是不再出现未本地化的拒绝提示（后端报错文案仍为英文，但正常操作已到不了）。测试 `view/queue_sendable_test.go` 覆盖 10 种组合；`mygo generate` 已重新生成，门禁六关全部通过。未截图核验。
+
+### 14.19 2026-12-16：可点击引用与文字链接的手形光标（用户反馈）
+
+- 输入框里已落定的 `@文件/文件夹`：高亮层不接收鼠标事件，原点击靠坐标命中判断；现在把命中判断抽成 `fileAt`，鼠标移动时同样判断，落在引用上给 textarea 加 `over-ref`（`cursor: pointer`），按住拖选或输入法组字时保持文本光标，移出恢复。
+- 同类：回复里的链接（`.a a[href]`）、文字样式的链接按钮（`.link`，禁用时仍为箭头）改为手形。普通按钮保持 macOS 箭头不变（`packages/ui` 全局 `cursor: default`）。
+- 核验：内置浏览器打开独立核验页（引用真实 `session.css`/`forms.css`，复刻输入框结构与同一命中逻辑，页面在临时目录未入库），逐点读取计算样式：`@demo/calc.ts`、`@src` 为 pointer，`/review`、普通文字、拖选中、移出后为 text，回复链接与文字链接按钮为 pointer，禁用的为 default。未在桌面 WKWebView 中查看。门禁六关全部通过。
