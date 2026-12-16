@@ -146,7 +146,7 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 	case "init":
 		return c.Prompt(locales.InitPrompt())
 	case "review":
-		return c.Prompt(locales.ReviewPrompt())
+		return c.Prompt(reviewPrompt(c.Current))
 	case "undo":
 		seq, _ := s.lastChange()
 		if seq == 0 {
@@ -337,3 +337,12 @@ func (s *Store) sendPrompt(text string, steer bool) ([]proto.Command, error) {
 type errorString string
 
 func (e errorString) Error() string { return string(e) }
+
+// reviewPrompt is what reviews the uncommitted changes: Codex runs its own
+// review for "/review" (review/start); every other agent is asked in words.
+func reviewPrompt(x *proto.Session) string {
+	if x != nil && x.Engine == "codex" {
+		return "/review"
+	}
+	return locales.ReviewPrompt()
+}

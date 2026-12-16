@@ -78,3 +78,20 @@ func (s *Server) finishSteer(ctx context.Context, verstaID string, item queuedPr
 	s.mu.Unlock()
 	s.emitQueue(verstaID, snap)
 }
+
+// steerCodex puts a queued prompt into the running Codex turn. Codex answers
+// once it has taken the input, so the prompt leaves the queue then; refused,
+// it waits for the next turn like any other.
+func (s *Server) steerCodex(ctx context.Context, link *codexLink, ls *liveSession, item queuedPrompt) error {
+	if err := link.steer(ctx, item.Text); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	removed, snap := s.popQueuedByIDLocked(ls, item.ID)
+	verstaID := ls.verstaID
+	s.mu.Unlock()
+	if removed != nil {
+		s.finishSteer(ctx, verstaID, *removed, "inserted", snap)
+	}
+	return nil
+}

@@ -156,6 +156,7 @@ func (s *Server) promptSession(ctx context.Context, x store.Session) (*acp.Agent
 // 之前失败算没发出去，之后失败才算这一轮出错。
 type externalTurn struct {
 	s        *Server
+	ls       *liveSession
 	x        store.Session
 	path     string
 	agent    proto.ExternalAgent
@@ -191,7 +192,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	ls.stop = cancel
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
-	t := &externalTurn{s: s, x: x, path: path, agent: agent, accepted: accepted, seed: seed}
+	t := &externalTurn{s: s, ls: ls, x: x, path: path, agent: agent, accepted: accepted, seed: seed}
 	go func() {
 		defer cancel()
 		var err error
@@ -233,7 +234,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 				Output: estimateTokens(t.answer.String()),
 			})
 		}
-		end := proto.TurnEnd{Stopped: turn.Err() != nil}
+		end := proto.TurnEnd{Stopped: turn.Err() != nil || errors.Is(err, errCodexInterrupted)}
 		if err != nil && !end.Stopped {
 			end.Error = err.Error()
 		}

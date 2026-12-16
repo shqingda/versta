@@ -119,7 +119,7 @@ func (s *Store) starts() []offer {
 		out = append(out, offer{"tests", locales.StartTests(), locales.StartTestsDetail(cmd), locales.StartTestsPrompt(cmd)})
 	}
 	if ws := c.Workspace; len(ws.Files) > 0 {
-		out = append(out, offer{"review", locales.StartReview(), locales.StartReviewDetail(strconv.Itoa(len(ws.Files)), strconv.Itoa(ws.Added), strconv.Itoa(ws.Removed)), locales.ReviewPrompt()})
+		out = append(out, offer{"review", locales.StartReview(), locales.StartReviewDetail(strconv.Itoa(len(ws.Files)), strconv.Itoa(ws.Added), strconv.Itoa(ws.Removed)), reviewPrompt(c.Current)})
 	}
 	if !exists(filepath.Join(cwd, "AGENTS.md")) && !exists(filepath.Join(cwd, "CLAUDE.md")) {
 		out = append(out, offer{"agents", locales.StartAgents(), locales.StartAgentsDetail(), locales.InitPrompt()})

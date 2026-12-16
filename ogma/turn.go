@@ -44,7 +44,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		item := queuedPrompt{
 			PendingPrompt: store.PendingPrompt{ID: qid, Text: p.Text, Images: p.Images, CommandID: cmdID},
 			order:         s.queueOrder,
-			steer:         ls.engine == "" && ls.running && !ls.held && p.Steer && len(p.Images) == 0,
+			steer:         (ls.engine == "" || ls.codex != nil) && ls.running && !ls.held && p.Steer && len(p.Images) == 0,
 		}
 		if err := s.opts.Store.Enqueue(ctx, x.ID, item.PendingPrompt); err != nil {
 			s.mu.Unlock()
@@ -52,11 +52,17 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		}
 		ls.queue = append(ls.queue, item)
 		snap := s.queueSnapshotLocked(ls)
-		ogmaID := ls.ogmaID
+		ogmaID, link := ls.ogmaID, ls.codex
 		s.mu.Unlock()
 		s.emitQueue(x.ID, snap)
 		if item.steer {
-			if err := s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text); err != nil {
+			var err error
+			if link != nil {
+				err = s.steerCodex(ctx, link, ls, item)
+			} else {
+				err = s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text)
+			}
+			if err != nil {
 				s.unsteer(ls, qid)
 			}
 		}
@@ -223,10 +229,15 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	s.mu.Lock()
 	ls := s.byVersta[sessionID]
 	var stop context.CancelFunc
+	var link *codexLink
 	if ls != nil {
-		stop = ls.stop
+		stop, link = ls.stop, ls.codex
 	}
 	s.mu.Unlock()
+	if stop != nil && link != nil {
+		go stopCodex(link, stop)
+		return nil
+	}
 	if stop != nil {
 		stop()
 		return nil

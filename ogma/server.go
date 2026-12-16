@@ -156,6 +156,7 @@ type liveSession struct {
 	haveTokens    bool
 	queue         []queuedPrompt
 	settledSteers map[string]string
+	codex         *codexLink // the running Codex turn's connection, see codex.go
 
 	// 已经交给 Ogma 的 MCP 服务器，见 resources.go。
 	mcp     sentMCP
