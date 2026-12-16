@@ -99,9 +99,11 @@ export function Queue() {
             <>
               <span className="grow ell">{q.text}</span>
               {q.editable && <IconButton title={t.edit()} onClick={() => setEditing(q.id)}><Pencil /></IconButton>}
-              <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
-                <ArrowUp />
-              </IconButton>
+              {q.sendable && (
+                <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
+                  <ArrowUp />
+                </IconButton>
+              )}
               <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
                 <X />
               </IconButton>

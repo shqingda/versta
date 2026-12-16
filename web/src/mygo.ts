@@ -925,6 +925,11 @@ export interface QueuedPrompt {
   editable: boolean;
   id: string;
   text: string;
+  /**
+   * Sendable is whether Send Now can take it now: into an idle session, or
+   * into the running turn of an agent that takes prompts mid-turn.
+   */
+  sendable: boolean;
 }
 
 export interface QuotaView {

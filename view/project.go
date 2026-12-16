@@ -341,7 +341,7 @@ func (s *Store) composer() ComposerView {
 			}
 		}
 		v.ResumeQueue = v.ResumeQueue || q.Paused
-		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: label, Original: q.Text, Editable: !q.Steer})
+		v.Queued = append(v.Queued, QueuedPrompt{ID: q.ID, Text: label, Original: q.Text, Editable: !q.Steer, Sendable: sendable(c, q)})
 	}
 	if !c.Busy && len(c.Approvals) == 0 {
 		v.Suggestion = strings.TrimSpace(c.Suggestion)
@@ -469,4 +469,14 @@ func (s *Store) modelSupportsImages(account, modelID string) bool {
 		}
 	}
 	return true
+}
+
+// sendable is whether the kernel would take a queued prompt now rather than
+// refuse it: one already going in, or one waiting for another session, it
+// refuses; into a running turn only text, and only where the agent steers.
+func sendable(c *client.Client, q proto.Queued) bool {
+	if q.Steer || q.WaitingFor != "" {
+		return false
+	}
+	return !c.Busy || c.Can(proto.CanSteer) && q.Images == 0
 }

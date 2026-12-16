@@ -325,6 +325,9 @@ type QueuedPrompt struct {
 	Editable bool   `json:"editable"`
 	ID       string `json:"id"`
 	Text     string `json:"text"`
+	// Sendable is whether Send Now can take it now: into an idle session, or
+	// into the running turn of an agent that takes prompts mid-turn.
+	Sendable bool `json:"sendable"`
 }
 
 // SlashCommand is a / command of the composer.
