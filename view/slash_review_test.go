@@ -18,3 +18,16 @@ func TestReviewPromptPerAgent(t *testing.T) {
 		}
 	}
 }
+
+// Settings list steering only for an agent the kernel steers.
+func TestEngineCapabilitiesSteer(t *testing.T) {
+	for _, id := range []string{"codex", "grok", "pi", "opencode", "claude", "acp:x"} {
+		has := false
+		for _, c := range engineCapabilities(id) {
+			has = has || c == "steer"
+		}
+		if has != (id == "codex") {
+			t.Errorf("%s lists steer: %v", id, has)
+		}
+	}
+}

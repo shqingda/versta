@@ -292,6 +292,9 @@ func (c *Client) Can(x proto.Capability) bool {
 		switch x {
 		case proto.CanCompact, proto.CanFork, proto.CanRetitle, proto.CanShell, proto.CanRevert:
 			return true
+		case proto.CanSteer:
+			// Only Codex takes a prompt into its running turn (turn/steer).
+			return c.Current.Engine == "codex"
 		default:
 			return false
 		}
