@@ -371,4 +371,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 测试 `ogma/codex_live_test.go`（替身 app-server）：插话带 `expectedTurnId` 并移出队列、停止走 `turn/interrupt` 且回合为已停止、不应答中断时回退强杀、`/review` 走 `review/start` 不发 `turn/start` 且只显示审查结果；`view/slash_review_test.go`。三处反向变异（停止直接杀进程、不识别 `/review`、Codex 不走插话）各自使测试失败。`./scripts/verify-s0.sh` 六关全部通过。
 - 未验证：真实 Codex 未运行（§0.1）；界面上 Codex 会话的插话按钮与停止反馈未截图核验。
 
-**剩余（按优先级）**：grok/pi 插话能力声明与后端不一致；S3/S4/S6 逐项实测；S7 内存/包体/帧率；真机截图核验；A0–A13 未勾选。
+**剩余（按优先级）**：~~grok/pi 插话能力声明与后端不一致~~（见 §14.18）；S3/S4/S6 逐项实测；S7 内存/包体/帧率；真机截图核验；A0–A13 未勾选。
+
+### 14.18 2026-12-16：插话能力标注与后端一致
+
+- 设置页 Agent 能力列表（`view/engines.go`）去掉 Grok、Pi 的 steer；能力矩阵（`ogma/protected_adapters.go`）Grok、Pi 由「原生」、OpenCode 由「有限」改为「不可用」，只有 Codex 为原生。
+- 客户端 `Client.Can(CanSteer)` 原先对所有外部会话返回 false，§14.17 接好的 Codex 插话在输入框里无法触发；现对 Codex 会话返回 true（与内置 Ogma 相同的 ⌘⏎ / 回车插话设置），其余外部 Agent 仍只能排队。
+- 测试：`client/steer_caps_test.go`、`ogma/steer_caps_test.go`、`view/slash_review_test.go` 中的 `TestEngineCapabilitiesSteer`，三处标注互相约束。`./scripts/verify-s0.sh` 六关全部通过。
+- 遗留：队列卡片的「发送」按钮对所有会话常显，Grok/Pi 运行中点它会收到「this agent takes the prompt in its next turn」报错（英文、未本地化），属小交互，未改。
