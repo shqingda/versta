@@ -342,3 +342,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 ### 14.14 2026-12-16：清理工作区
 
 用户确认后删除了此前要求保留的未提交文件：5 个 `design/*.html`（Stratum 重设计样稿与对比）、5 个历史重构计划（`docs/plans/` 下 CODEX-REFACTOR、FINAL-REFACTOR-PLAN 等，已由本文件取代）和临时测试 `host/terminal/zz_capture_test.go`。此后工作区不再有需要保留的未提交文件，前文「保留在工作区、不得混入提交」的约束随之失效。
+
+### 14.15 2026-12-16：A0 遗留隐患（Ogma `d2ca7f8`）
+
+- **隐式拉取模型列表（§14.11 所记）已修**：Ogma `ProviderCatalog.available()` 在已配置服务商的列表超过 1 小时未刷新时会在后台向服务商拉取模型，浏览模型、打开设置都会触发。已删除这段自动刷新及其计时状态；只有用户登录或手动刷新才会拉取。新增 `tests/provider-catalog-no-implicit-fetch.test.ts`：关闭 `OGMA_OFFLINE` 后对已配置的 mistral/openai/github-copilot 及本机 ollama 调用 `available()`，断言零次 `fetch`；修复前该测试失败。Ogma 全量 190 个文件、1221 条通过，`pnpm build` 通过。
+- **dev 版钥匙串弹窗（§14.x 待办 2）核查结论**：Versta 只有 `cmd/versta/tokens.go` 访问钥匙串（服务名 `versta-mcp`，保存远程 MCP 登录），且只在非演示模式设置；`scripts/demo.sh` 的 `--offline` 与 `--real` 都不会接入。Ogma 凭据为文件存储，不访问钥匙串。结合 §14.7（MyGo 默认 devSign 会查签名身份，已统一改为 ad hoc 签名），判断弹窗来自签名身份查询，演示模式下的代码路径不再读取钥匙串。未在真机复现原弹窗，不能断言触发者，记为「代码核查完成，真机未复现」。
+- `./scripts/verify-s0.sh` 六关全部通过（S5 Harness 6/6，RSS 91.8 MiB）。A0 仍未勾选。
+
+**下一环节**：S1 普通会话的未知写操作在后台进程崩溃后不重放的端到端验证。
