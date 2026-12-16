@@ -350,3 +350,12 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - `./scripts/verify-s0.sh` 六关全部通过（S5 Harness 6/6，RSS 91.8 MiB）。A0 仍未勾选。
 
 **下一环节**：S1 普通会话的未知写操作在后台进程崩溃后不重放的端到端验证。
+
+### 14.16 2026-12-16：S1 后台进程崩溃不重放（Versta 端到端测试）
+
+- 新增 `ogma/host_crash_e2e_test.go`：以子测试进程充当持有会话的进程（后台，或无后台时的窗口），在真实离线 Ogma 上准备三种未完成的写操作：A 会话 `write_file` 等待审批（调用已落库、未执行）、A 会话后面排队的一条写提示、B 会话（另一目录，同目录会话按设计互相排队）已批准并正在执行的 `echo ran >> count.txt; sleep …`。随后对子进程 SIGKILL（不走 Close 与任何清理），再用同一数据库在新进程中打开。
+- 断言：两个会话都只有 1 个 `turn.start` 和 1 个带错误说明的 `turn.end`，不再运行；每个未完成调用都补上失败结果，不留悬空调用；排队消息以「已暂停」恢复，不自动发送；死回合的审批不再询问；`a.txt` 与排队要写的文件都不存在；`count.txt` 只有一次 `ran`（命令没有重跑）；旧 Ogma 进程与它启动的命令在 15 秒内全部消失，无遗留进程。
+- 反向验证：临时去掉 `endInterruptedTurn` 中的 `failOpenCalls` 后该测试失败，恢复后通过。`go test -race -count=5` 通过；`./scripts/verify-s0.sh` 六关全部通过（Harness RSS 93.1 MiB）。
+- 边界：子进程是测试二进制里的同一套 `ogma.Server` + 存储，不是打包后的 `versta --daemon`，未经 Unix Socket；桌面重连后界面上的显示未截图核验。A6/A7 仍未勾选。
+
+**下一环节**：S2 常驻 Codex app-server 连接，把原生审查、插话、中断接入生产路径（只用替身 CLI 与离线 schema 测试，不运行真实 Codex）。
