@@ -68,6 +68,15 @@ export function Composer({ tall }: { tall: boolean }) {
   const lastEscape = useRef(0);
   const area = useRef<HTMLTextAreaElement>(null);
   const hlRef = useRef<HTMLDivElement>(null);
+
+  // 高亮层不接收鼠标事件，按每行的实际范围判断，保留 textarea 的拖选和滚动。
+  const fileAt = (x: number, y: number): string | undefined => {
+    for (const span of hlRef.current?.querySelectorAll<HTMLElement>("[data-file]") ?? []) {
+      const path = span.dataset.file;
+      if (path && Array.from(span.getClientRects()).some((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)) return path;
+    }
+    return undefined;
+  };
   const [text, setText] = useDraft(area);
   const [cursor, setCursor] = useState(0);
   const [ime, setIme] = useState(false);
@@ -227,18 +236,18 @@ export function Composer({ tall }: { tall: boolean }) {
           onClick={(e) => {
             const input = e.currentTarget;
             if (ime || e.detail !== 1 || input.selectionStart !== input.selectionEnd) return;
-            // 高亮层不接收鼠标事件，按每行的实际范围判断，保留 textarea 的拖选和滚动。
-            for (const span of hlRef.current?.querySelectorAll<HTMLElement>("[data-file]") ?? []) {
-              const hit = Array.from(span.getClientRects()).some((r) =>
-                e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom);
-              const path = span.dataset.file;
-              if (hit && path) {
-                mentions.dismiss();
-                act(Versta.showInspectorTab("files").then(() => Versta.pickFile(path)));
-                break;
-              }
+            const path = fileAt(e.clientX, e.clientY);
+            if (path) {
+              mentions.dismiss();
+              act(Versta.showInspectorTab("files").then(() => Versta.pickFile(path)));
             }
           }}
+          onMouseMove={(e) => {
+            // 落在可点开的 @引用上显示手形；按住拖选时保持文本光标。
+            const over = !ime && e.buttons === 0 && fileAt(e.clientX, e.clientY) !== undefined;
+            e.currentTarget.classList.toggle("over-ref", over);
+          }}
+          onMouseLeave={(e) => e.currentTarget.classList.remove("over-ref")}
           onPaste={(e) => {
             const files = [...e.clipboardData.files];
             if (!files.length) return;

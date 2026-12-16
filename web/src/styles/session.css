@@ -47,6 +47,7 @@
 .a pre code { background: none; padding: 0; font-size: inherit; }
 .a ul, .a ol { padding-left: 22px; margin: 0 0 10px; }
 .a a { color: var(--tint); }
+.a a[href] { cursor: pointer; }
 .a h1, .a h2, .a h3 { font-size: var(--text-body); margin: 14px 0 6px; }
 .a table { border-collapse: collapse; font-size: var(--text-md); margin: 0 0 10px; }
 .a th, .a td { padding: 4px 10px 4px 0; box-shadow: inset 0 -.5px 0 var(--sep); text-align: left; }
@@ -192,6 +193,7 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
+.composer textarea.over-ref { cursor: pointer; }
 .composer textarea::placeholder {
   color: var(--label3);
   -webkit-text-fill-color: var(--label3);
