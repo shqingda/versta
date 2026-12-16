@@ -378,4 +378,5 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 设置页 Agent 能力列表（`view/engines.go`）去掉 Grok、Pi 的 steer；能力矩阵（`ogma/protected_adapters.go`）Grok、Pi 由「原生」、OpenCode 由「有限」改为「不可用」，只有 Codex 为原生。
 - 客户端 `Client.Can(CanSteer)` 原先对所有外部会话返回 false，§14.17 接好的 Codex 插话在输入框里无法触发；现对 Codex 会话返回 true（与内置 Ogma 相同的 ⌘⏎ / 回车插话设置），其余外部 Agent 仍只能排队。
 - 测试：`client/steer_caps_test.go`、`ogma/steer_caps_test.go`、`view/slash_review_test.go` 中的 `TestEngineCapabilitiesSteer`，三处标注互相约束。`./scripts/verify-s0.sh` 六关全部通过。
-- 遗留：队列卡片的「发送」按钮对所有会话常显，Grok/Pi 运行中点它会收到「this agent takes the prompt in its next turn」报错（英文、未本地化），属小交互，未改。
+- ~~遗留：队列卡片的「发送」按钮对所有会话常显~~：已改，见下条。
+- **队列「发送」按钮按可否发送显示**：`view.QueuedPrompt` 新增 `sendable`（`view/project.go` 的 `sendable`）：会话空闲时可发；运行中只有能插话的 Agent（Ogma、Codex）且不带图片时可发；已在插入中、或在等其他会话的条目不可发。`web/src/components/dock/Cards.tsx` 只在 `sendable` 时显示按钮，于是不再出现未本地化的拒绝提示（后端报错文案仍为英文，但正常操作已到不了）。测试 `view/queue_sendable_test.go` 覆盖 10 种组合；`mygo generate` 已重新生成，门禁六关全部通过。未截图核验。
