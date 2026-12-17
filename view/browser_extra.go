@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/shqingda/versta/proto"
 )
 
 // BrowserHistoryEntry is one visited URL in the in-app browser.
@@ -135,7 +137,7 @@ func FetchBrowserSnapshot(ctx context.Context, rawURL string) BrowserSnapshot {
 		snap.Error = err.Error()
 		return snap
 	}
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := client.Do(req)
 	if err != nil {
 		snap.Error = err.Error()
@@ -183,34 +185,31 @@ func (s *Store) ExecuteAuthorizedBrowserAction(ctx context.Context, grant Browse
 	if !grant.approved || grant.sessionID == "" {
 		return nil, errors.New("browser action requires backend authorization grant")
 	}
+	// Check the active session on the store loop, together with tab selection.
+	var pane *BrowserPane
+	err := s.act(func() ([]proto.Command, error) {
+		if grant.sessionID != s.currentID() {
+			return nil, errors.New("browser session changed")
+		}
+		if action == "navigate" {
+			return s.browse("go", 0, arg)
+		}
+		pane = s.browserPane()
+		return nil, nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	switch action {
 	case "navigate":
-		if arg == "" {
-			return nil, errors.New("missing URL")
-		}
-		v := &Versta{s: s}
-		return map[string]any{"ok": true, "url": arg}, v.Browse("go", 0, arg)
+		return map[string]any{"ok": true, "url": arg}, nil
 	case "read":
-		currentURL := arg
-		if currentURL == "" {
-			s.call(func() {
-				if p := s.browserPane(); p != nil {
-					currentURL = p.URL
-				}
-			})
+		if pane.URL == "" || (arg != "" && arg != pane.URL) {
+			return nil, errors.New("browser URL changed")
 		}
-		if currentURL == "" {
-			return nil, errors.New("no active browser URL")
-		}
-		return FetchBrowserSnapshot(ctx, currentURL), nil
+		return FetchBrowserSnapshot(ctx, pane.URL), nil
 	case "tabs":
-		var tabs []BrowserTabRow
-		s.call(func() {
-			if p := s.browserPane(); p != nil {
-				tabs = p.Tabs
-			}
-		})
-		return tabs, nil
+		return pane.Tabs, nil
 	default:
 		return nil, errors.New("unsupported browser action: " + action)
 	}

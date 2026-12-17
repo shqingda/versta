@@ -132,12 +132,12 @@ func searchProjectFiles(root, query string, limit int) []string {
 	// Fast path for Git repos: respects .gitignore and skips untracked caches.
 	ctx, cancel := context.WithTimeout(context.Background(), 800*time.Millisecond)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "ls-files", "-co", "--exclude-standard")
+	cmd := exec.CommandContext(ctx, "git", "ls-files", "-co", "-z", "--exclude-standard")
 	cmd.Dir = root
 	if out, err := cmd.Output(); err == nil {
-		raw := strings.TrimRight(string(out), "\n")
+		raw := strings.TrimSuffix(string(out), "\x00")
 		if raw != "" {
-			for _, child := range strings.Split(raw, "\n") {
+			for _, child := range strings.Split(raw, "\x00") {
 				if child == "" || isSearchIgnoredPath(child) {
 					continue
 				}
@@ -319,18 +319,35 @@ func (s *Store) filesPane(root string) *FilesPane {
 // readPreview reads the file rel of root as text.
 func readPreview(root, rel string, source bool) *FilePreview {
 	f := &FilePreview{Path: rel, Lines: []string{}}
-	b, err := readHead(filepath.Join(root, rel), maxFileBytes+1)
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		f.Note = locales.FileUnreadable()
+		return f
+	}
+	defer dir.Close()
+	info, err := dir.Stat(rel)
+	if err != nil || !info.Mode().IsRegular() {
+		f.Note = locales.FileUnreadable()
+		return f
+	}
+	fh, err := dir.Open(rel)
+	if err != nil {
+		f.Note = locales.FileUnreadable()
+		return f
+	}
+	defer fh.Close()
+	b, err := io.ReadAll(io.LimitReader(fh, maxFileBytes+1))
 	if err != nil {
 		f.Note = locales.FileUnreadable()
 		return f
 	}
 	cut := len(b) > maxFileBytes
 	if cut {
-		b = b[:maxFileBytes]
+		b = trimRune(b[:maxFileBytes])
 	}
 	if bytes.IndexByte(b[:min(len(b), 8000)], 0) >= 0 || !utf8.Valid(trimRune(b)) {
 		if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
-			if full, err := os.ReadFile(filepath.Join(root, rel)); err == nil && len(full) <= 10<<20 {
+			if full, err := io.ReadAll(io.NewSectionReader(fh, 0, (10<<20)+1)); err == nil && len(full) <= 10<<20 {
 				f.ImageData = "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(full)
 				return f
 			}
@@ -340,7 +357,9 @@ func readPreview(root, rel string, source bool) *FilePreview {
 	}
 	f.Lines = strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
 	if cut {
-		f.Lines = f.Lines[:len(f.Lines)-1]
+		if len(f.Lines) > 1 && !bytes.HasSuffix(b, []byte("\n")) {
+			f.Lines = f.Lines[:len(f.Lines)-1]
+		}
 		f.Note = locales.FileCut()
 	}
 	switch strings.ToLower(filepath.Ext(rel)) {
@@ -357,15 +376,6 @@ func readPreview(root, rel string, source bool) *FilePreview {
 		}
 	}
 	return f
-}
-
-func readHead(path string, n int) ([]byte, error) {
-	fh, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer fh.Close()
-	return io.ReadAll(io.LimitReader(fh, int64(n)))
 }
 
 // trimRune drops a rune cut at the end of b.

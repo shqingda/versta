@@ -20,7 +20,8 @@ func TestBrowserActionNotExposedOnVerstaIPC(t *testing.T) {
 }
 
 func TestExecuteAuthorizedBrowserActionRequiresGrant(t *testing.T) {
-	s := NewStore("", nil, func(Patch) {})
+	v, dir := s3Service(t)
+	s := v.s
 
 	// Zero-value grant must be rejected.
 	if _, err := s.ExecuteAuthorizedBrowserAction(context.Background(), BrowserActionGrant{}, "tabs", ""); err == nil {
@@ -38,7 +39,28 @@ func TestExecuteAuthorizedBrowserActionRequiresGrant(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	res, err := s.ExecuteAuthorizedBrowserAction(context.Background(), NewBrowserActionGrant("sess-1"), "read", srv.URL)
+	s.UseWebPane(&fakePane{})
+	if err := v.Browse("new", 0, ""); err != nil {
+		t.Fatal(err)
+	}
+	grant := NewBrowserActionGrant("fixture")
+	if _, err := s.ExecuteAuthorizedBrowserAction(t.Context(), grant, "navigate", srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"read", "navigate", "tabs"} {
+		if _, err := s.ExecuteAuthorizedBrowserAction(t.Context(), NewBrowserActionGrant("other"), op, srv.URL); err == nil {
+			t.Fatal("cross-session grant", op)
+		}
+	}
+	if _, err := s.ExecuteAuthorizedBrowserAction(t.Context(), grant, "read", srv.URL+"/other"); err == nil {
+		t.Fatal("off-tab read")
+	}
+	s.c.Settings.BrowserDownloads = dir
+	s3Write(t, dir+"/file.txt", "keep")
+	if v.DownloadPath("../file.txt") != dir+"/file 2.txt" {
+		t.Fatal("download collision")
+	}
+	res, err := s.ExecuteAuthorizedBrowserAction(context.Background(), NewBrowserActionGrant("fixture"), "read", srv.URL)
 	if err != nil {
 		t.Fatalf("ExecuteAuthorizedBrowserAction(read): %v", err)
 	}

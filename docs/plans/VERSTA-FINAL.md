@@ -411,3 +411,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - `host/git_integrity_test.go` 复现暂存、取消暂存误匹配，以及状态码不变时已跟踪二进制、带换行文件名的未跟踪文件、独立暂存内容变动漏检。提交预览和 S4 仓库指纹共用完整索引与改动内容哈希。重跑 TestReviewConflict 验证工作树合并冲突、中止、选择版本、完成和清理。
 - 未在 WKWebView 实点。暂存与取消仅验证 host 函数，现有面板复选框只选择提交范围。合并验证限于已有工作树流程，未添加通用分支合并或暂存入口。涉及提交交互需按 §0.2 另行确认。A0–A13 保持未勾选。下一批 S3 GitHub 仅用替身和 fixture 核对入口及请求边界。
 - `./scripts/verify-s0.sh` 六关全部通过，mygo generate 零漂移。
+
+### 14.23 2026-12-17：S3 PR、行评、终端、文件与浏览器
+
+- 开始前 fetch 核对 Versta 55e4c18、Ogma d2ca7f8、acp-go 914828f，三仓均干净且与各自 origin/main 一致。仅修改 Versta。按用户新节奏，S3 内分批提交推送，阶段末再停。
+- `view/s3_test.go` 以隔离 HOME、临时 Git 裸仓库、替身 gh 和 open 实测 Go 绑定。ReviewLine 新建、替换、删除同行评论。TestRevision 在未提交修复时测试旧 HEAD 失败且 PublishChecked 被拒，提交修复后复验成功，推送的提交与测试对象相同，替身只收到 pr create 和 pr view，混合成功和运行中检查显示 pending。未调用真实 GitHub 服务。未找到 Issue、PR 评论、CI 日志、独立应用建议入口，需另行设计。
+- TerminalAction 两个标签、调整尺寸、隔离 /bin/sh 输入输出与退出标记通过。未验证 xterm 搜索、滚屏画面和数字退出码，后台重连沿用替身测试。文件搜索改用 NUL 分隔，复测中文空格名称、文件内检索、图片、超长单行和替身编辑器。预览用 os.Root 限定目录，阻止越界符号链接，图片读取限长。
+- 浏览器授权在 Store 循环中核对会话，回退读取限定当前地址，不自动跟随跳转。用本地 HTTP、替身 WebPane 和临时下载路径验证导航、标签、跨会话拒绝、快照正文和重名编号。未实测 WKWebView、渲染后 DOM、截图或实际下载，回退读取不等于原生页面读取。未改主交互，A0–A13 保持未勾选。
+- `./scripts/verify-s0.sh` 六关全部通过。
