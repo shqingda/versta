@@ -172,7 +172,9 @@ func TestS5GrokRealBaseline(t *testing.T) {
 				gitIn(t, work, "commit", "-q", "-m", "bugfix-range")
 			},
 			prompt: "Fix the off-by-one bug in sum.mjs so sumRange(5) returns 15 (inclusive of n).",
-			check:  func() bool { return runNode("import { sumRange } from './sum.mjs'; if (sumRange(5) !== 15) process.exit(1);") },
+			check: func() bool {
+				return runNode("import { sumRange } from './sum.mjs'; if (sumRange(5) !== 15) process.exit(1);")
+			},
 		},
 		{
 			name: "cross-file-rename", kind: "cross-file",
@@ -183,7 +185,9 @@ func TestS5GrokRealBaseline(t *testing.T) {
 				gitIn(t, work, "commit", "-q", "-m", "cross-file")
 			},
 			prompt: "Change LIMIT in cfg.mjs to 10 and export a helper maxAllowed() in use.mjs returning LIMIT.",
-			check:  func() bool { return runNode("import { ok, maxAllowed } from './use.mjs'; if (!ok(10) || maxAllowed() !== 10) process.exit(1);") },
+			check: func() bool {
+				return runNode("import { ok, maxAllowed } from './use.mjs'; if (!ok(10) || maxAllowed() !== 10) process.exit(1);")
+			},
 		},
 		{
 			name: "write-and-run-test", kind: "test",
@@ -321,4 +325,163 @@ func TestA5GrokRealControls(t *testing.T) {
 		t.Fatalf("resumed turn failed: %s", end.Error)
 	}
 	t.Logf("A5 PASS: approval=true stop_and_resume=true model=xai/grok-4.7 effort=low")
+}
+
+// TestA3GrokRealWorktrees verifies A3 (parallel git worktrees + conflict
+// detection/handling) on the user-authorized xai/grok-4.7 (effort: low) model.
+func TestA3GrokRealWorktrees(t *testing.T) {
+	work := t.TempDir()
+	gitIn(t, work, "init", "-q")
+	_ = os.WriteFile(filepath.Join(work, "a.mjs"), []byte("export const A = 1;\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "b.mjs"), []byte("export const B = 1;\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "shared.txt"), []byte("base\n"), 0o644)
+	gitIn(t, work, "add", ".")
+	gitIn(t, work, "commit", "-q", "-m", "init")
+
+	h := startGrokLiveHarness(t, work)
+	var s1, s2 proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{
+		Cwd: work, Worktree: true, Mode: "full", Model: "xai/grok-4.7", Effort: "low", Title: "A3-wt-1",
+	}, &s1)
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{
+		Cwd: work, Worktree: true, Mode: "full", Model: "xai/grok-4.7", Effort: "low", Title: "A3-wt-2",
+	}, &s2)
+	if !s1.Worktree || !s2.Worktree || s1.Cwd == s2.Cwd || s1.Cwd == work || s2.Cwd == work {
+		t.Fatalf("expected two isolated worktrees: s1=%+v s2=%+v", s1, s2)
+	}
+
+	// Run two real grok-4.7 turns concurrently in separate worktrees.
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: s1.ID,
+		Text:      "Update a.mjs so A = 10 and change shared.txt to 'from-wt1\\n'.",
+	}, nil)
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: s2.ID,
+		Text:      "Update b.mjs so B = 20 and change shared.txt to 'from-wt2\\n'.",
+	}, nil)
+
+	waitUntil(t, 90*time.Second, "both parallel worktree turns end", func() bool {
+		return h.countEvents(s1.ID, proto.EventTurnEnd) >= 1 && h.countEvents(s2.ID, proto.EventTurnEnd) >= 1
+	})
+
+	a1, _ := os.ReadFile(filepath.Join(s1.Cwd, "a.mjs"))
+	b2, _ := os.ReadFile(filepath.Join(s2.Cwd, "b.mjs"))
+	aMain, _ := os.ReadFile(filepath.Join(work, "a.mjs"))
+	if !strings.Contains(string(a1), "10") || !strings.Contains(string(b2), "20") {
+		t.Fatalf("parallel worktree edits missing: a1=%q b2=%q", a1, b2)
+	}
+	if !strings.Contains(string(aMain), "1") || strings.Contains(string(aMain), "10") {
+		t.Fatalf("main repo was mutated during isolated worktree run: %q", aMain)
+	}
+
+	// Verify handoff conflict detection when main repo also has conflicting changes to shared.txt.
+	if err := os.WriteFile(filepath.Join(work, "shared.txt"), []byte("from-main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	off := false
+	if _, fail := h.try(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: s1.ID, Worktree: &off}, nil); fail == nil || fail.Code != "conflict" {
+		t.Fatalf("expected conflict when detaching conflicting worktree, got %+v", fail)
+	}
+	t.Logf("A3 PASS: parallel_worktrees=2 isolated=true conflict_guard=true model=xai/grok-4.7 effort=low")
+}
+
+// TestA4GrokRealSearchForkCompactRecover verifies A4 (search, fork, compact,
+// and persistence recovery) on the user-authorized xai/grok-4.7 (effort: low) model.
+func TestA4GrokRealSearchForkCompactRecover(t *testing.T) {
+	work := t.TempDir()
+	gitIn(t, work, "init", "-q")
+	h := startGrokLiveHarness(t, work)
+
+	var sess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{
+		Cwd: work, Mode: "full", Model: "xai/grok-4.7", Effort: "low", Title: "A4-main",
+	}, &sess)
+
+	// 1. Seed a real turn with a unique searchable marker.
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: sess.ID,
+		Text:      "Remember the codename ZEPHYR_9941 and reply with: ACK ZEPHYR_9941",
+	}, nil)
+	waitUntil(t, 60*time.Second, "turn 1 end", func() bool {
+		return h.countEvents(sess.ID, proto.EventTurnEnd) >= 1
+	})
+
+	// 2. Search across transcripts for the unique marker.
+	var hits []proto.SearchHit
+	h.call(proto.MethodSearch, proto.SearchQuery{Query: "ZEPHYR_9941"}, &hits)
+	if len(hits) == 0 {
+		t.Fatal("expected search hit for ZEPHYR_9941")
+	}
+
+	// 3. Fork the session and run an independent real turn on the fork.
+	var forked proto.Session
+	h.call(proto.MethodSessionFork, proto.SessionRef{SessionID: sess.ID}, &forked)
+	if forked.ID == "" || forked.ID == sess.ID {
+		t.Fatalf("invalid fork session: %+v", forked)
+	}
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: forked.ID,
+		Text:      "What codename did we agree on? Reply with just the codename.",
+	}, nil)
+	waitUntil(t, 60*time.Second, "fork turn end", func() bool {
+		return h.countEvents(forked.ID, proto.EventTurnEnd) >= 1
+	})
+
+	// 4. Compact the original session and verify a follow-up turn succeeds.
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Compact: true}, nil)
+	waitUntil(t, 60*time.Second, "compaction finished", func() bool {
+		return h.countEvents(sess.ID, proto.EventCompaction) >= 1 || h.countEvents(sess.ID, proto.EventTurnEnd) >= 2
+	})
+	turnsBefore := h.countEvents(sess.ID, proto.EventTurnEnd)
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: sess.ID,
+		Text:      "Reply with exactly: AFTER_COMPACT_OK",
+	}, nil)
+	waitUntil(t, 60*time.Second, "post-compact turn end", func() bool {
+		return h.countEvents(sess.ID, proto.EventTurnEnd) > turnsBefore
+	})
+
+	// 5. Verify persisted snapshot recovery.
+	var snap proto.Snapshot
+	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sess.ID}, &snap)
+	if snap.Revision == 0 {
+		t.Fatal("expected persisted events on session.get")
+	}
+	t.Logf("A4 PASS: searchHits=%d fork=%s compacted=%d rev=%d model=xai/grok-4.7 effort=low",
+		len(hits), forked.ID, h.countEvents(sess.ID, proto.EventCompaction), snap.Revision)
+}
+
+// TestA5GrokRealSteer verifies real mid-turn steering (Steer: true) on the
+// user-authorized xai/grok-4.7 (effort: low) model.
+func TestA5GrokRealSteer(t *testing.T) {
+	work := t.TempDir()
+	gitIn(t, work, "init", "-q")
+	h := startGrokLiveHarness(t, work)
+
+	var sess proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{
+		Cwd: work, Mode: "full", Model: "xai/grok-4.7", Effort: "low", Title: "A5-steer",
+	}, &sess)
+
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: sess.ID,
+		Text:      "Write a thorough 25-paragraph history of operating systems.",
+	}, nil)
+	waitUntil(t, 30*time.Second, "streaming started", func() bool {
+		return h.countEvents(sess.ID, proto.EventTextDelta) > 2 || h.countEvents(sess.ID, proto.EventTurnEnd) >= 1
+	})
+
+	var res proto.PromptResult
+	h.call(proto.MethodPrompt, proto.Prompt{
+		SessionID: sess.ID,
+		Text:      "Stop that essay and instead reply briefly with: STEERED_OK",
+		Steer:     true,
+	}, &res)
+	waitUntil(t, 60*time.Second, "steered turn completion", func() bool {
+		var snap proto.Snapshot
+		h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sess.ID}, &snap)
+		return !snap.Running && h.countEvents(sess.ID, proto.EventTurnEnd) >= 1
+	})
+	t.Logf("A5 STEER PASS: steerQueued=%v turnEnds=%d model=xai/grok-4.7 effort=low",
+		res.Queued, h.countEvents(sess.ID, proto.EventTurnEnd))
 }

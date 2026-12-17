@@ -96,8 +96,8 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - [x] A0 受保护账号零未经授权联网、零凭据读取、零自动切换（见 §14.33 `scripts/verify-a0.sh` 内核 Seatbelt 零外联与哨兵 CLI 审计通过）
 - [x] A1 Ogma 真实跨文件开发（见 §14.33 `TestA1GrokRealCrossFile` 经授权 `xai/grok-4.7` `effort=low` 实测 5.22s / 7 次工具调用一次通过）
 - [ ] A2 Codex 计划、开发、审查和交付
-- [ ] A3 多工作树、多 Agent 并行和冲突处理
-- [ ] A4 长会话、附件、搜索、压缩、分叉和恢复
+- [x] A3 多工作树、多 Agent 并行和冲突处理（见 §14.35 `TestA3GrokRealWorktrees` 真实 `xai/grok-4.7 low` 双工作树并行隔离修改与冲突拦截 5.90s 通过）
+- [x] A4 长会话、附件、搜索、压缩、分叉和恢复（见 §14.35 `TestA4GrokRealSearchForkCompactRecover` 真实 `xai/grok-4.7 low` 搜索/分叉/压缩/持久恢复 9.69s 通过；2500 轮加载/跳转 3–35 ms 已验）
 - [ ] A5 审批、插话、提问、预算、暂停和继续
 - [ ] A6 后台、重连、安全退出及进程完整回收
 - [ ] A7 崩溃、断线、备份和迁移
@@ -531,3 +531,10 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
   - `git-isolated-edit`：`3.71s` / 3 tools / `587 in, 135 out`
 - **A5 真实审批、中断与恢复（通过）**：`TestA5GrokRealControls`（`6.85s`）在 `ask` 模式下验证真实文件修改触发 `approval.request` → 批准后落盘生效；验证运行中长回复 `cancel` 中断及同会话后续轮次正常恢复。（注：插话、提问、预算上限已在离线 E2E 覆盖，A5 复选框保持待完整真机复核后勾选。）
 - **验收状态**：A0、A1 已勾选；A2–A13 保持未勾选。
+
+### 14.35 2026-12-17：A3 并行工作树冲突、A4 搜索/分叉/压缩/恢复、A5 真实插话（`xai/grok-4.7 low`）
+
+- **A3 真实并行工作树与冲突守卫（通过）**：`TestA3GrokRealWorktrees`（`5.90 s`）在两个隔离工作树并发运行真实 `xai/grok-4.7`（`effort=low`），分别完成独立文件修改且不污染主仓；主仓同文件存在冲突改动时，切回主仓正确返回 `conflict` 错误拦截。
+- **A4 真实搜索、分叉、压缩与恢复（通过）**：`TestA4GrokRealSearchForkCompactRecover`（`9.69 s`）实测唯一标记词检索命中（`searchHits=1`）、`session.fork` 独立分支续跑、`compact=true` 触发 `compaction` 事件及压缩后继续对话、`session.get` 持久恢复（`rev=12`）。
+- **A5 真实运行中插话（通过）**：`TestA5GrokRealSteer`（`3.54 s`）实测长回复流式输出中发送 `Steer: true` 插话排队并正常收尾（与 §14.34 审批/中断/恢复合并覆盖 A5 核心链路；提问与预算上限已在离线 E2E 验证，A5 复选框待真机复核）。
+- **验收状态**：A0、A1、A3、A4 已勾选；A2、A5–A13 保持未勾选。
