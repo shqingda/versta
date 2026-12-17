@@ -117,11 +117,12 @@ type process struct {
 	agentInfo *acp.InitializeResponse
 	agentErr  error
 	// agentReady 在启动期间不为空，同时到来的请求都等它，只启动一个进程。
-	agentReady   chan struct{}
-	closed       bool
-	idleStopping bool // 主动退出，watchCrash 不把它当成崩溃
-	lastActive   time.Time
-	crashes      []time.Time
+	agentReady    chan struct{}
+	settingsReady chan struct{}
+	closed        bool
+	idleStopping  bool // 主动退出，watchCrash 不把它当成崩溃
+	lastActive    time.Time
+	crashes       []time.Time
 }
 
 type childLink struct {

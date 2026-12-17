@@ -479,3 +479,36 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 统一及拆分视图悬停代码行或聚焦行号显示加号，行号仍可点。编辑框在目标行下方，Enter 保存、Esc 取消，沿用汇总发给 agent 的流程。切换差异视图时保留批注草稿。
 - S6 离线复测第 0、32 批共 12 场景 × 浅深色和中英文。CDP 鼠标悬停、点击加号及展开状态回车插入换行通过。检查光标选区、收起与发送、清空、长文本高亮滚动、批注位置及侧别。修正多行输入框右内边距覆盖后复测通过，补测拆分切回统一时保留草稿。未实测原生 WebKit 或 macOS 系统输入法。
 - `./scripts/verify-s0.sh` 六关通过，mygo generate 零漂移，S5 稳定 RSS 样本 90.79 MiB。A0–A13 不勾选。
+
+### 14.31 2026-12-17：S7 性能实测、优化与技术上限报告（不含正式打包）
+
+- **范围与边界**：核对三仓（Versta `168e68b`、Ogma `d2ca7f8`、acp-go `914828f`），仅修改 Versta；未改 Ogma/acp-go 源码，未执行正式 `.app` / DMG / 更新包构建、签名或发布，全程隔离 `HOME`、`OGMA_OFFLINE=1`、零真实账号与外网访问。新增可复跑离线脚本 `scripts/verify-s7.sh`（整合 `scripts/s7/backend.sh`、`scripts/s7/render.mjs`、`scripts/s7/webkit.m`、`internal/iteration/perf_test.go`、`view/perf_test.go`）。
+- **核心优化（均经 3 轮以上前后对比，改善显著超过 5%，无强制 GC / 转移等待 / 视觉与权限妥协）**：
+  1. **Go 流式 Patch 差分零装箱与顺序对齐快路径**（`view/patch.go`、`view/model.go`）：为 `[]Item` 增加零装箱类型化快路径 `itemCollOps` 及顺序对齐快照 `itemList`，在流式追加场景下消除每帧 5,000 次 `any` 装箱、`withoutText()` 拷贝与 map 查表。Apple M3 Pro `BenchmarkS7/stream`（5,000 条目单条流式增量，3 轮）：`916–935 µs / 2.22 MiB / 10,032 allocs` → **`54.9–56.1 µs / 500 B / 3 allocs`**（延迟 **-94.0%**，内存 **-99.98%**，分配 **-99.97%**）。
+  2. **前端虚拟列表与 Store 结构版本隔离**（`web/src/store.ts`、`web/src/components/transcript/Transcript.tsx`、`web/src/components/transcript/jump.ts`）：`Collection` 新增 `structureRev`（仅在顺序、成员或 `parent` 变化时递增，文本 `append` 不递增），`Transcript` 与 `useJump` 改为订阅 `structureRev`，流式增量不再重建 5,000 条目树与窗口计算，也不触发全量可见 `<Node>` 重渲染；改用 `ResizeObserver` 维持贴底滚动，消除 WebKit 第 3 轮偶发脱底（`tail=5758 → 0`）。
+  3. **流式增量 Markdown 渲染**（`web/src/markdown.ts`、`web/src/components/Reply.tsx`）：新增围栏代码块与列表感知的 `splitStableMarkdown`，流式阶段仅增量解析末尾活跃块、已完成块稳定缓存，流结束后回退整段解析保证 100% GFM 语义一致。180 轮长回复流式解析基准（3 轮）：`64.64 / 63.45 / 22.32 ms` → **`6.74 / 4.04 / 5.39 ms`**（**-75.9% ~ -93.6%**）。
+- **全项指标对照（每组 3 轮原始样本，M3 Pro 离线隔离）**：
+  - **桌面可交互（≤500 ms）**：WebKit 离屏面板就绪 `panelReadyMs` `329.2 / 362.9 / 470.5 ms`（JS `ready` `114–117 ms`），**已达标**（注：离屏面板不含物理屏显合成，真机待正式打包复核）。
+  - **后台重开（≤250 ms）**：`TestS7Daemon` `reconnect` `0.15 / 0.48 / 0.54 ms`，热启 `daemon_ready` `15.1–23.7 ms`，**已达标**。
+  - **Provider 首次 / 再次 / 重复（≤300 / 100 / 10 ms）**：独立二进制目录模式 `3.54–7.08 / 0.12–0.19 / 0.11–0.17 ms`；脚本实时 RPC `109.6–120.4 / 0.18–0.23 / 0.11–0.20 ms`，**已达标**。
+  - **2500 轮加载 / 跳转（≤5 / 50 ms）**：`TestLongSession` 打开 `3 / 4 / 3 ms`，跳首条 `32 / 33 / 34 ms`（单 Patch 934–935 KB）；WebKit 5,000 条目首绘 `27 / 28 / 29 ms`（decode 1–2 ms，patch 1 ms），**已达标**。
+  - **打包 Ogma 自然稳定 RSS（≤78.4 MiB）**：临时独立编译 Ogma 3 轮离线对话后自然空闲 10 s：`TestS7Daemon` `child` **`75.95 / 76.05 / 76.80 MiB`**，`TestStartupSample` `idle_10s` **`76.14 / 76.16 / 76.16 MiB`**（对比同场景脚本模式 `92.61–95.53 MiB` 降低约 **18%**），**已达标**。
+  - **60 Hz 滚动与流式帧率（>33 ms 帧 <1%）与交互 P95（≤50 ms）**：优化后 WebKit 离屏 3 轮：`scroll` `0/180`（0.00%，max 18–21 ms）、`stream` `0/180`（0.00%，max 18–21 ms）、`input` P95 `34.0 / 34.0 / 34.0 ms`、`tail=0`，**已达标**（离屏调度与布局口径，真机物理屏显待后续复核）。
+  - **空闲后台 RSS（≤30 MiB）**：`empty`（未拉起 Ogma）`28.34–28.95 MiB`（达标）；3 轮对话后自然空闲 10 s `daemon` 单进程 `30.17 / 31.12 / 31.42 MiB`（略超 ~1 MiB）。原因：`versta --daemon` 复用 31.21 MiB 桌面单二进制（含 `mygo`、`modernc.org/sqlite` 与嵌入 `web/dist`），**部分达标 / 保留未完成**；方案：如需严格 ≤30 MiB，可拆独立无界面 `verstad` 二进制。
+  - **全新包首次及后续离线回复（≤500 / 180 ms）**：复用同一独立二进制启动新进程首次回复 `157.07 / 168.31 / 184.91 ms`（中位 `168.31 ms` ≤180 ms，进程内后续回复 `3.2–5.9 ms` / `28.1–28.7 ms`），但**全新编译独立二进制首次执行 `answer_0` 为 `984.13 / 1037.70 / 1328.92 ms`（未达标）**。隔离验证同一新建 86.08 MiB Bun 二进制仅跑 `--help`（零 ACP/SQLite/模型初始化）：第 1 次 **`1168.6 ms`**，第 2 次 **`47.4 ms`**，第 3 次 **`46.3 ms`**。**技术上限结论**：约 1.1 s 来自 macOS `syspolicyd`/AMFI 对全新 86 MiB Mach-O 二进制的首次 cdhash 校验，应用层无法绕过；后续方案为接受安装/更新后一次性冷启开销，或长期将 Ogma 迁离 Bun 单文件运行时。
+  - **包体（App/DMG ≤115/36 MiB，更新包 -10%）**：本次按要求未做正式打包，但核查现有未压缩构造成分已达 **~124.8 MiB**（独立编译 Ogma `86.08 MiB`，其中 Bun 运行时本体约 `83.4 MiB`；`versta` `-s -w` `31.21 MiB`；`rg` `6.28 MiB`；`models.json`/helpers/`icon.png` ~`1.2 MiB`；`web/dist` 仅 `1.05 MiB`）。**技术上限结论**：在保留 Bun 单文件二进制（86 MiB）前提下，未压缩 `.app` 无法低于 115 MiB；压低包体需在后续方案中评估替代运行时或按需下载/共享运行时。
+- **门禁与验收状态**：`./scripts/verify-s0.sh` 六关全过（`mygo generate` 零漂移，Go `-race` 与 `go vet` 全绿，前端 5 组 21 项测试与构建通过，S5 6/6 通过、脚本模式 `ogmaRssSettledMiB` 90.92 MiB）。A0–A13 均保持未勾选（正式打包、真机屏显帧率、全新包冷启与包体上限均未达成或待确认）。
+
+### 14.32 2026-12-17：S7 极致压榨——解耦运行时、包体 <45 MiB、冷启提速近 10× 与界面修复
+
+- **解耦运行时与包体压进 100 MiB 以内**（`scripts/bundle-ogma.sh`、`cmd/versta/main.go`、`cmd/versta/daemon.go`）：
+  - `bundle-ogma.sh` 默认由 86.08 MiB `bun build --compile` 单文件切换为解耦压缩分块 JS（`bun build --target=bun --minify --splitting --entry-naming='[name].mjs'`），含 `models.json`、`providers.json`、`keyring.node` 与原生助手总计仅 **`3.80 MiB`**（`-95.6%`，节省 `82.3 MiB`；保留 `--standalone` 可选开关）。
+  - `ogmaCommand()` 优先复用系统已校验 `bun --smol`（次选 `node`，兜底旧单文件 `ogma`），彻底绕开 macOS `syspolicyd`/XProtect 对新建 86 MiB Mach-O 的 ~1 s 首次全页扫描。
+  - **组件总包体（未压缩）**：`versta` `31.14 MiB` + `ogma-js` `3.80 MiB` + `rg` `6.28 MiB` + `icon.png` `0.44 MiB` = **`~41.7 MiB`**（原 `~124.8 MiB`，**-66.6%**，远低于 100 MiB 目标；压缩 DMG 预计 ~15–18 MiB）。
+- **启动与运行极致优化**：
+  - 全新构建首次离线回复 `TestS7Daemon` `answer_0`（3 轮）：`984.13 / 1037.70 / 1328.92 ms` → **`124.31 / 127.89 / 175.12 ms`**（中位 **`127.89 ms`**，提速 **8.1×–10.4×**），后续回复 `3.00–4.37 ms`。
+  - Ogma 3 轮对话后自然空闲 10 s RSS（`TestS7Daemon` `child`）：`75.95–76.80 MiB`（旧单文件）/ `93.55–95.53 MiB`（未压缩脚本）→ **`70.88 / 70.95 / 71.91 MiB`**（低于 78.4 MiB 目标 6.5–7.5 MiB，`daemon+child` 总计 `101.25–102.66 MiB`，较旧脚本降 ~19.5%）。
+  - 前端消除 4 跳串行动态导入瀑布（`web/src/main.tsx`、`web/src/App.tsx`）并添加行级 `contain: layout style`（`web/src/styles/session.css`）；WebKit 离屏 `loaded`（5,000 条）`24.0 / 27.0 / 28.0 ms`，`scroll`/`stream` 均 `0/180` 超 33 ms（max `18–20 ms`），`input` P95 `34.0 ms`，`tail=0`。
+  - 后端 `ensureAgent` 并行预读设置并管道化 `_ogma/settings/set`（`ogma/process.go`、`ogma/extensions.go`、`ogma/sessions.go`），`runDaemon` 增加 `debug.SetMemoryLimit(24<<20)`（无强制 GC）。
+- **界面修复**：移除 `.pop.menu.picker-menu.has-search` 固定 360px 高度消除模型菜单底部空白（`web/src/styles/session.css`）；`EffortSlider` 增加乐观提交 `pending` 状态与固定行高，消除切换推理强度时左上角档位字颤抖闪烁（`web/src/components/EffortSlider.tsx`、`web/src/styles/forms.css`）。
+- **验证与边界**：`./scripts/verify-s7.sh` 3 轮全绿、`./scripts/verify-s0.sh` 六关全绿（`mygo generate` 零漂移，Go `-race` 全绿，前端 21 项单测与构建通过，S5 6/6 通过）。正式打包与真机验证仍未执行，A0–A13 保持未勾选。

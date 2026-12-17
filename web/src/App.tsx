@@ -14,12 +14,12 @@ import { Dock } from "./components/dock/Dock";
 import { SessionMenu } from "./components/SessionMenu";
 import { shortcutFor, dispatchShortcut } from "./shortcuts";
 import { Find } from "./components/Find";
+import { Transcript } from "./components/transcript/Transcript";
 import { part } from "./part";
 import { Bone, TranscriptBones } from "./components/Bones";
 
 const Rewind = part(() => import("./components/Rewind").then((m) => m.Rewind));
 const AddAccount = part(() => import("./components/AddAccount").then((m) => m.AddAccount));
-const Transcript = part(() => import("./components/transcript/Transcript").then((m) => m.Transcript), TranscriptBones);
 const Inspector = part(() => import("./components/inspector/Inspector").then((m) => m.Inspector));
 const Automations = part(() => import("./components/Automations").then((m) => m.Automations));
 const Palette = part(() => import("./components/Palette").then((m) => m.Palette));
@@ -75,7 +75,7 @@ export function App() {
   // Once the window shows, get what a click or a key opens next.
   useEffect(() => {
     const id = setTimeout(() => {
-      for (const p of [Transcript, Palette, Inspector, Automations]) void p.load().catch(() => {});
+      for (const p of [Palette, Inspector, Automations]) void p.load().catch(() => {});
     }, 100);
     return () => clearTimeout(id);
   }, []);

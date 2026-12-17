@@ -100,7 +100,8 @@
 .work-row span { flex: 1; overflow-wrap: anywhere; }
 
 .effort-slider { min-width: 0; padding: 6px; font-size: 13px; }
-.effort-slider > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.effort-slider > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 20px; }
+.effort-slider > div > strong { line-height: 20px; white-space: nowrap; flex: none; }
 .effort-slider button { color: var(--label2); min-width: 0; }
 .effort-slider button svg { width: 12px; height: 12px; vertical-align: -1px; margin-left: 2px; }
 /* Each label sits in an equal column; the track runs from the first

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/transcript/window";
 import { mentionQuery, mentionFilePath } from "./components/MentionMenu";
 import { slashQuery } from "./components/SlashMenu";
+import { splitStableMarkdown, toHTML } from "./markdown";
 
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => `msg-${i}`);
 
@@ -80,4 +81,27 @@ it("only previews file mentions in the composer", () => {
   for (const token of ["@src/", "@session:test", "@会话:测试", "@agent:test", "@mcp://test"]) {
     expect(mentionFilePath(token)).toBeUndefined();
   }
+});
+
+describe("splitStableMarkdown", () => {
+  it("splits completed paragraphs and closed code fences without splitting open fences", () => {
+    const text = "First paragraph.\n\n```go\nfunc a() {\n\n  return\n}\n```\n\nSecond paragraph streaming";
+    const [stable, tail] = splitStableMarkdown(text);
+    expect(stable).toBe("First paragraph.\n\n```go\nfunc a() {\n\n  return\n}\n```\n\n");
+    expect(tail).toBe("Second paragraph streaming");
+    expect(toHTML(stable) + toHTML(tail)).toBe(toHTML(text));
+
+    // Unclosed fence must stay in tail.
+    const openFence = "Intro\n\n```ts\nconst x = 1;\n\nconst y = 2;";
+    const [s2, t2] = splitStableMarkdown(openFence);
+    expect(s2).toBe("Intro\n\n");
+    expect(t2).toBe("```ts\nconst x = 1;\n\nconst y = 2;");
+  });
+
+  it("does not split before list continuations", () => {
+    const listText = "- item 1\n\n- item 2";
+    const [stable, tail] = splitStableMarkdown(listText);
+    expect(stable).toBe("");
+    expect(tail).toBe(listText);
+  });
 });

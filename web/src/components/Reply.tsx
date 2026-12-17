@@ -3,17 +3,33 @@ import { CopyButton } from "@versta/ui";
 import { messages as t } from "../locales";
 import { useMemo, useState, useCallback } from "react";
 import { Versta } from "../mygo";
-import { toHTML } from "../markdown";
+import { splitStableMarkdown, toHTML } from "../markdown";
 import { act } from "../actions";
 
 /** Reply is the model's text; it streams in without motion. */
 export function Reply({ text, streaming }: { text: string; streaming: boolean }) {
-  const html = useMemo(() => toHTML(text), [text]);
-  const [blocks, setBlocks] = useState<HTMLElement[]>([]);
-  const attach = useCallback((el: HTMLDivElement | null) => {
-    if (el) setBlocks(Array.from(el.querySelectorAll<HTMLElement>("pre > code")));
-  }, [html]);
-  const markup = useMemo(() => <div ref={attach} dangerouslySetInnerHTML={{ __html: html }} />, [html, attach]);
+  const [stable, tail] = useMemo(
+    () => (streaming ? splitStableMarkdown(text) : ["", text]),
+    [text, streaming],
+  );
+  const stableHtml = useMemo(() => (stable ? toHTML(stable) : ""), [stable]);
+  const tailHtml = useMemo(() => (tail ? toHTML(tail) : ""), [tail]);
+  const [stableBlocks, setStableBlocks] = useState<HTMLElement[]>([]);
+  const [tailBlocks, setTailBlocks] = useState<HTMLElement[]>([]);
+  const attachStable = useCallback((el: HTMLDivElement | null) => {
+    setStableBlocks(el ? Array.from(el.querySelectorAll<HTMLElement>("pre > code")) : []);
+  }, [stableHtml]);
+  const attachTail = useCallback((el: HTMLDivElement | null) => {
+    setTailBlocks(el ? Array.from(el.querySelectorAll<HTMLElement>("pre > code")) : []);
+  }, [tailHtml]);
+  const stableMarkup = useMemo(
+    () => (stableHtml ? <div ref={attachStable} dangerouslySetInnerHTML={{ __html: stableHtml }} /> : null),
+    [stableHtml, attachStable],
+  );
+  const tailMarkup = useMemo(
+    () => (tailHtml ? <div ref={attachTail} dangerouslySetInnerHTML={{ __html: tailHtml }} /> : null),
+    [tailHtml, attachTail],
+  );
   return (
     <div
       className="a m-in"
@@ -27,9 +43,13 @@ export function Reply({ text, streaming }: { text: string; streaming: boolean })
         }
       }}
     >
-      {markup}
-      {blocks.map((code, i) => createPortal(
-        <CopyButton title={t.copyCode()} text={code.textContent ?? ""} />, code.parentElement!, i
+      {stableMarkup}
+      {tailMarkup}
+      {stableBlocks.map((code, i) => createPortal(
+        <CopyButton title={t.copyCode()} text={code.textContent ?? ""} />, code.parentElement!, `s-${i}`
+      ))}
+      {tailBlocks.map((code, i) => createPortal(
+        <CopyButton title={t.copyCode()} text={code.textContent ?? ""} />, code.parentElement!, `t-${i}`
       ))}
       {streaming && <span className="caret" />}
     </div>

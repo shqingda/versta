@@ -68,11 +68,13 @@ type differ struct {
 }
 
 type collState struct {
-	order []string
-	enc   map[string][]byte
-	meta  map[string]any    // comparable snapshot for fastTexter items
-	text  map[string]string // the streamed text of members that have one
-	big   map[string]any    // the big part of members that split
+	order    []string
+	enc      map[string][]byte
+	meta     map[string]any    // comparable snapshot for fastTexter items
+	items    map[string]Item   // typed snapshot for Item collections (zero boxing)
+	itemList []Item            // order-aligned snapshot for O(1)-per-item streaming diff
+	text     map[string]string // the streamed text of members that have one
+	big      map[string]any    // the big part of members that split
 }
 
 func newDiffer() *differ {
@@ -109,6 +111,9 @@ type splitter interface{ split() (rest, big any) }
 
 // coll adds the ops that turn what was sent for coll into items.
 func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
+	if slice, ok := any(items).([]Item); ok {
+		return itemCollOps(d, ops, coll, slice)
+	}
 	st := d.colls[coll]
 	if st == nil {
 		st = &collState{enc: map[string][]byte{}, meta: map[string]any{}, text: map[string]string{}, big: map[string]any{}}
@@ -180,6 +185,80 @@ func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 		ops = append(ops, Op{Op: OpOrder, Coll: coll, Value: order})
 		st.order = order
 	}
+	return ops
+}
+
+func itemCollOps(d *differ, ops []Op, coll string, items []Item) []Op {
+	st := d.colls[coll]
+	if st == nil {
+		st = &collState{items: make(map[string]Item, len(items))}
+		d.colls[coll] = st
+	} else if st.items == nil {
+		st.items = make(map[string]Item, len(items))
+	}
+	if len(items) == len(st.itemList) {
+		sameOrder := true
+		for i := range items {
+			if items[i].ID != st.itemList[i].ID {
+				sameOrder = false
+				break
+			}
+		}
+		if sameOrder {
+			for i := range items {
+				it := &items[i]
+				old := &st.itemList[i]
+				if itemEqualRest(it, old) {
+					if it.Text == old.Text {
+						continue
+					}
+					if strings.HasPrefix(it.Text, old.Text) {
+						ops = append(ops, Op{Op: OpAppend, Coll: coll, ID: it.ID, Field: "text", Value: it.Text[len(old.Text):]})
+						st.itemList[i] = *it
+						st.items[it.ID] = *it
+						continue
+					}
+				}
+				st.itemList[i] = *it
+				st.items[it.ID] = *it
+				ops = append(ops, Op{Op: OpUpsert, Coll: coll, ID: it.ID, Value: *it})
+			}
+			return ops
+		}
+	}
+	order := make([]string, len(items))
+	seen := make(map[string]struct{}, len(items))
+	nextList := make([]Item, len(items))
+	for i := range items {
+		it := &items[i]
+		id := it.ID
+		order[i] = id
+		seen[id] = struct{}{}
+		nextList[i] = *it
+		if old, had := st.items[id]; had && itemEqualRest(it, &old) {
+			if it.Text == old.Text {
+				continue
+			}
+			if strings.HasPrefix(it.Text, old.Text) {
+				ops = append(ops, Op{Op: OpAppend, Coll: coll, ID: id, Field: "text", Value: it.Text[len(old.Text):]})
+				st.items[id] = *it
+				continue
+			}
+		}
+		st.items[id] = *it
+		ops = append(ops, Op{Op: OpUpsert, Coll: coll, ID: id, Value: *it})
+	}
+	for _, id := range st.order {
+		if _, ok := seen[id]; !ok {
+			delete(st.items, id)
+			ops = append(ops, Op{Op: OpRemove, Coll: coll, ID: id})
+		}
+	}
+	if !equalStrings(st.order, order) {
+		ops = append(ops, Op{Op: OpOrder, Coll: coll, Value: order})
+		st.order = order
+	}
+	st.itemList = nextList
 	return ops
 }
 

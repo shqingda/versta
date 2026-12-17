@@ -1,6 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useView } from "../../hooks";
+import { getState } from "../../store";
 import { messages as t } from "../../locales";
 import { ToolButton, ToolGroup } from "@versta/ui";
 import { Node } from "./Entries";
@@ -13,14 +14,15 @@ import { computeWindow, ESTIMATE_PX, VIRTUALIZE_THRESHOLD } from "./window";
  * 这里管滚动：贴住底部、跳到指定条目，以及长会话只挂载看得见的部分。
  */
 export function Transcript() {
-  const items = useView((s) => s.items);
-  const order = items?.order ?? [];
-  // 按折叠组归好子条目，顺序不变。
+  const structureRev = useView((s) => s.items.structureRev);
+  const order = useView((s) => s.items.order);
+  // 按折叠组归好子条目，顺序不变。仅在顺序、成员或父子关系变化时重建，流式增量文本不触发重建。
   const tree = useMemo(() => {
+    const items = getState()?.items;
     const kids = new Map<string, string[]>();
     const top: string[] = [];
-    for (const id of order) {
-      const it = items!.byId[id];
+    for (const id of order ?? []) {
+      const it = items?.byId[id];
       if (!it) continue;
       if (it.parent) {
         const list = kids.get(it.parent) ?? [];
@@ -29,13 +31,14 @@ export function Transcript() {
       } else top.push(id);
     }
     return { kids, top };
-  }, [order, items]);
+  }, [order, structureRev]);
 
   const currentId = useView((s) => s.current?.id);
   const jump = useJump();
   const { request } = jump;
   const handled = useRef<number | undefined>(undefined);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
   const stick = useRef(true);
   const heights = useRef(new Map<string, number>());
@@ -94,6 +97,18 @@ export function Transcript() {
     } else if (stick.current) el.scrollTop = el.scrollHeight;
   });
 
+  // 流式增量不重建整个列表时，由内容高度变化维持贴底。
+  useEffect(() => {
+    const inner = content.current;
+    if (!inner || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const el = scroller.current;
+      if (el && stick.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, []);
+
   useMatchHighlight(scroller, jump, win.start, win.end);
 
   const visible = tree.top.slice(win.start, win.end);
@@ -128,7 +143,7 @@ export function Transcript() {
         }
       }}
     >
-      <div className={`col ${!virtualized && live === currentId ? "live" : ""}`}>
+      <div ref={content} className={`col ${!virtualized && live === currentId ? "live" : ""}`}>
         {win.topPad > 0 && <div style={{ height: win.topPad }} aria-hidden />}
         <Jump.Provider value={jump}>
         {visible.map((id) =>

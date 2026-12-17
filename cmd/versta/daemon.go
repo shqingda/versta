@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
@@ -65,6 +66,8 @@ func readDaemonModePref(demo string) daemonModePref {
 }
 
 func runDaemon(demo string) error {
+	// Keep the long-lived background daemon compact without forced GC.
+	debug.SetMemoryLimit(24 << 20)
 	dir := dataDir(demo)
 	rotLog, err := daemon.OpenRotatingLog(filepath.Join(dir, "runtime.log"), 5<<20, 3)
 	if err == nil {

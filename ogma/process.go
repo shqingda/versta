@@ -51,11 +51,37 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 	s.agentReady = ch
 	s.agentMu.Unlock()
 
+	// Prefetch persisted settings in parallel while Ogma boots.
+	type settingsRes struct {
+		p   proto.Settings
+		err error
+	}
+	settingsCh := make(chan settingsRes, 1)
+	go func() {
+		p, err := s.host.Settings(ctx)
+		settingsCh <- settingsRes{p, err}
+	}()
+
 	ag, pid, info, err := s.startAgent(ctx)
+	var settingsDone chan struct{}
 	if err == nil {
-		// Ensure fallback is always cleared in Ogma settings on startup without
-		// triggering account/model network calls.
-		_ = s.syncSettings(ctx, ag)
+		// Pipeline fallback-clearing settings sync over stdio so callers like
+		// accounts/providers do not stall an extra round-trip on startup, while
+		// session/prompt paths wait on settingsReady before running a turn.
+		settingsDone = make(chan struct{})
+		prefetched := <-settingsCh
+		go func() {
+			defer close(settingsDone)
+			if prefetched.err == nil {
+				syncCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				_ = s.syncSettingsWith(syncCtx, ag, prefetched.p)
+			} else {
+				syncCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				_ = s.syncSettings(syncCtx, ag)
+			}
+		}()
 	}
 
 	s.agentMu.Lock()
@@ -70,6 +96,7 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 		s.agentPID = pid
 		s.agentInfo = info
 		s.agentErr = nil
+		s.settingsReady = settingsDone
 		s.idleStopping = false
 		s.lastActive = time.Now()
 	} else {
@@ -82,6 +109,23 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 		go s.watchCrash(ag)
 	}
 	return ag, err
+}
+
+// waitSettingsSynced waits for the startup fallback-clearing settings sync to
+// finish before a prompt runs.
+func (s *Server) waitSettingsSynced(ctx context.Context) error {
+	s.agentMu.Lock()
+	ch := s.settingsReady
+	s.agentMu.Unlock()
+	if ch == nil {
+		return nil
+	}
+	select {
+	case <-ch:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.InitializeResponse, error) {

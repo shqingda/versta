@@ -26,12 +26,12 @@ func TestStartupSample(t *testing.T) {
 	h := harnessAt(t, work, cmd, home, db, func(o *ogma.Options) {
 		o.Trace = trace
 		if os.Getenv("VERSTA_BUNDLED") == "1" {
-			o.ProviderCatalog = filepath.Join(filepath.Dir(cmd[0]), "providers.json")
+			o.ProviderCatalog = filepath.Join(filepath.Dir(cmd[len(cmd)-1]), "providers.json")
 			if path := os.Getenv("VERSTA_PROVIDER_CATALOG"); path != "" {
 				o.ProviderCatalog = path
 			}
 		}
-		o.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "TMPDIR=" + os.TempDir()}
+		o.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "TMPDIR=" + os.TempDir(), "OGMA_OFFLINE=1"}
 		trace("db_open", time.Since(start))
 	})
 	trace("ready", time.Since(start))
@@ -44,6 +44,9 @@ func TestStartupSample(t *testing.T) {
 	again := time.Now()
 	h.call(proto.MethodProviders, nil, nil)
 	trace("repeat", time.Since(again))
+	again = time.Now()
+	h.call(proto.MethodProviders, nil, nil)
+	trace("cached", time.Since(again))
 	h.call(proto.MethodAccounts, nil, nil)
 	trace("accounts", time.Since(start))
 	sid := h.session(work).ID
@@ -52,6 +55,26 @@ func TestStartupSample(t *testing.T) {
 		t.Fatal(got)
 	}
 	trace("reply", time.Since(start))
+	if os.Getenv("VERSTA_S7") == "1" {
+		for i := 1; i <= 2; i++ {
+			at := time.Now()
+			if got := h.answer(sid, "again"); got != "echo: again" {
+				t.Fatal(got)
+			}
+			trace("followup", time.Since(at))
+		}
+		last := 0
+		for _, sec := range []int{1, 3, 10} {
+			time.Sleep(time.Duration(sec-last) * time.Second)
+			last = sec
+			out, err := exec.Command("ps", "-p", strconv.Itoa(h.srv.AgentPID()), "-o", "rss=").Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("idle_%ds=%sKiB", sec, strings.TrimSpace(string(out)))
+		}
+		return
+	}
 	time.Sleep(time.Second)
 	for name, pid := range map[string]int{"go_test": os.Getpid(), "ogma": h.srv.AgentPID()} {
 		if pid <= 0 {

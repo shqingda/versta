@@ -10,6 +10,8 @@ type Listener = () => void;
 export interface Collection<T> {
   order: string[];
   byId: Record<string, T>;
+  /** Increments only when order, membership, or parent links change (not text-only appends). */
+  structureRev: number;
 }
 
 /** The view as the page holds it. */
@@ -43,7 +45,7 @@ function collection<T>(list: T[] | null | undefined, key: (it: T) => string): Co
     byId[key(it)] = it;
     order.push(key(it));
   }
-  return { order, byId };
+  return { order, byId, structureRev: 0 };
 }
 
 const byId = <T extends { id: string }>(it: T) => it.id;
@@ -91,17 +93,24 @@ function applyOp(s: State, op: Op, touched: Set<CollName>) {
   if (!touched.has(name)) {
     // Copy a collection once per patch, before its first change.
     const c = s[name] as Collection<unknown>;
-    (s[name] as Collection<unknown>) = { order: c.order, byId: { ...c.byId } };
+    (s[name] as Collection<unknown>) = { order: c.order, byId: { ...c.byId }, structureRev: c.structureRev };
     touched.add(name);
   }
   const c = s[name] as unknown as Collection<Record<string, unknown>>;
   const id = op.id ?? "";
   switch (op.op) {
-    case "upsert":
-      c.byId[id] = op.value as Record<string, unknown>;
+    case "upsert": {
+      const prev = c.byId[id];
+      const next = op.value as Record<string, unknown>;
+      c.byId[id] = next;
+      if (!prev || prev.parent !== next?.parent) c.structureRev++;
       break;
+    }
     case "remove":
-      delete c.byId[id];
+      if (id in c.byId) {
+        delete c.byId[id];
+        c.structureRev++;
+      }
       break;
     case "append": {
       const field = op.field ?? "text";
@@ -111,6 +120,7 @@ function applyOp(s: State, op: Op, touched: Set<CollName>) {
     }
     case "order":
       c.order = (op.value as string[] | null) ?? [];
+      c.structureRev++;
       break;
   }
 }

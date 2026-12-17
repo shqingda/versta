@@ -395,11 +395,8 @@ type Item struct {
 func (it Item) key() string        { return it.ID }
 func (it Item) streamText() string { return it.Text }
 func (it Item) withoutText() any   { it.Text = ""; return it }
-func (it Item) equalRest(other any) bool {
-	o, ok := other.(Item)
-	if !ok {
-		return false
-	}
+
+func itemEqualRest(it, o *Item) bool {
 	if it.ID != o.ID || it.Kind != o.Kind || it.Parent != o.Parent ||
 		it.Streaming != o.Streaming || it.Images != o.Images ||
 		it.Detail != o.Detail || it.Tone != o.Tone || it.TurnSeq != o.TurnSeq {
@@ -411,16 +408,25 @@ func (it Item) equalRest(other any) bool {
 	if !slices.Equal(it.Files, o.Files) || !slices.Equal(it.SentImages, o.SentImages) {
 		return false
 	}
+	if it.Tool == o.Tool && it.Summary == o.Summary && it.Error == o.Error {
+		return true
+	}
 	if (it.Tool == nil) != (o.Tool == nil) || (it.Summary == nil) != (o.Summary == nil) || (it.Error == nil) != (o.Error == nil) {
 		return false
 	}
-	if it.Tool == nil && it.Summary == nil && it.Error == nil {
-		return true
-	}
-	it.Text, o.Text = "", ""
-	a, _ := json.Marshal(it)
-	b, _ := json.Marshal(o)
+	aCopy, bCopy := *it, *o
+	aCopy.Text, bCopy.Text = "", ""
+	a, _ := json.Marshal(aCopy)
+	b, _ := json.Marshal(bCopy)
 	return bytes.Equal(a, b)
+}
+
+func (it Item) equalRest(other any) bool {
+	o, ok := other.(Item)
+	if !ok {
+		return false
+	}
+	return itemEqualRest(&it, &o)
 }
 
 // Tone is how a line reads: good, bad or a warning.

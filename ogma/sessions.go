@@ -256,6 +256,9 @@ func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentPro
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.waitSettingsSynced(ctx); err != nil {
+		return nil, nil, err
+	}
 	if ls := s.live(x.ID); ls != nil {
 		return ag, ls, nil
 	}

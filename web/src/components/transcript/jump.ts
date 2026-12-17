@@ -1,28 +1,33 @@
 import { createContext, useLayoutEffect, useMemo, type RefObject } from "react";
 import { useView } from "../../hooks";
+import { getState } from "../../store";
 
 type Target = { id?: string; request?: number; ancestors: Set<string>; top?: string };
 
+const EMPTY_TARGET: Target = { ancestors: new Set() };
+
 /** 正在跳往的条目。折叠组据此决定要不要自动展开。 */
-export const Jump = createContext<Target>({ ancestors: new Set() });
+export const Jump = createContext<Target>(EMPTY_TARGET);
 
 /**
  * 搜索会话内容时，Go 指定跳到哪一条。request 每次都不同，
  * 因此连续两次跳到同一条也能分清。top 是它所在的最外层条目，长会话要先把它挂载出来。
  */
 export function useJump(): Target {
-  const items = useView((s) => s.items);
+  const structureRev = useView((s) => s.items.structureRev);
   const id = useView((s) => s.current?.jumpId);
   const request = useView((s) => s.current?.jumpRequest);
   return useMemo(() => {
+    if (!id) return EMPTY_TARGET;
+    const items = getState()?.items;
     const ancestors = new Set<string>();
-    let top = id;
+    let top: string | undefined = id;
     while (top && items?.byId[top]?.parent) {
       top = items.byId[top]!.parent!;
       ancestors.add(top);
     }
     return { id, request, ancestors, top };
-  }, [id, request, items]);
+  }, [id, request, structureRev]);
 }
 
 /** 标出跳到的那一条里的搜索词。用浏览器的高亮接口，不改动 DOM。 */

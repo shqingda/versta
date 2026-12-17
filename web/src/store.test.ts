@@ -64,4 +64,22 @@ describe("applyPatch", () => {
       if (!last.ops?.some((o) => o.coll === coll)) expect(next[coll]).toBe(s[coll]);
     }
   });
+
+  it("keeps items.structureRev stable on streaming append ops", () => {
+    let s = fromView({
+      ...empty,
+      items: [{ id: "m1", kind: "agent_message", text: "hello", streaming: true } as View["items"][number]],
+    });
+    const rev0 = s.items.structureRev;
+    s = applyPatch(s, { rev: 1, ops: [{ op: "append", coll: "items", id: "m1", field: "text", value: " world" }] })!;
+    expect(s.items.byId["m1"]?.text).toBe("hello world");
+    expect(s.items.structureRev).toBe(rev0);
+
+    // Upsert that adds a new item increments structureRev.
+    s = applyPatch(s, {
+      rev: 2,
+      ops: [{ op: "upsert", coll: "items", id: "m2", value: { id: "m2", kind: "user_message", text: "next" } }],
+    })!;
+    expect(s.items.structureRev).toBe(rev0 + 1);
+  });
 });

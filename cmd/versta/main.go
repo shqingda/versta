@@ -217,7 +217,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		owner.Close()
 		return nil, nil, err
 	}
-	cmd, extraBin := ogmaCommand()
+	cmd, extraBin, catalog := ogmaCommand()
 	// Asking the shell takes a moment, which the window need not wait for.
 	ready := make(chan struct{})
 	go func() {
@@ -238,8 +238,8 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		// Kept only while the user has the protocol log on.
 		ProtocolLogDir: filepath.Join(dir, "protocol-logs"),
 	}
-	if extraBin != "" {
-		opts.ProviderCatalog = filepath.Join(filepath.Dir(cmd[0]), "providers.json")
+	if catalog != "" {
+		opts.ProviderCatalog = catalog
 	}
 	if demo != "" {
 		opts.UserDir = dir
@@ -264,19 +264,78 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	}, nil
 }
 
-func ogmaCommand() (cmd []string, extraBin string) {
+func findJSRuntime(name string, extra []string) string {
+	if p, err := exec.LookPath(name); err == nil {
+		return p
+	}
+	for _, p := range extra {
+		if p != "" {
+			if st, err := os.Stat(p); err == nil && !st.IsDir() && st.Mode()&0o111 != 0 {
+				return p
+			}
+		}
+	}
+	return ""
+}
+
+func jsRuntimeFor(script string) []string {
+	home, _ := os.UserHomeDir()
+	bunPaths := []string{
+		filepath.Join(home, ".bun", "bin", "bun"),
+		"/opt/homebrew/bin/bun",
+		"/usr/local/bin/bun",
+	}
+	if bun := findJSRuntime("bun", bunPaths); bun != "" {
+		return []string{bun, "--smol", script}
+	}
+	nodePaths := []string{
+		"/opt/homebrew/bin/node",
+		"/usr/local/bin/node",
+	}
+	if node := findJSRuntime("node", nodePaths); node != "" {
+		return []string{node, "--max-semi-space-size=1", script}
+	}
+	return nil
+}
+
+func ogmaCommand() (cmd []string, extraBin string, catalog string) {
 	if raw := strings.TrimSpace(os.Getenv("VERSTA_OGMA_CMD")); raw != "" {
-		return strings.Fields(raw), ""
+		return strings.Fields(raw), "", ""
 	}
 	if exe, err := os.Executable(); err == nil {
 		resOgma := filepath.Join(filepath.Dir(exe), "..", "Resources", "ogma")
+		binDir := filepath.Join(resOgma, "bin")
+		if _, err := os.Stat(binDir); err != nil {
+			binDir = ""
+		}
+		cat := filepath.Join(resOgma, "providers.json")
+		if _, err := os.Stat(cat); err != nil {
+			cat = ""
+		}
+		// Prefer minified code-split ogma.mjs: reuse system bun when already
+		// verified by macOS for instant cold start, otherwise fall back to the
+		// bundled bin/bun so plain Macs work with zero external dependencies.
+		bundledJS := filepath.Join(resOgma, "ogma.mjs")
+		if _, err := os.Stat(bundledJS); err == nil {
+			home, _ := os.UserHomeDir()
+			if sysBun := findJSRuntime("bun", []string{
+				filepath.Join(home, ".bun", "bin", "bun"),
+				"/opt/homebrew/bin/bun",
+				"/usr/local/bin/bun",
+			}); sysBun != "" {
+				return []string{sysBun, "--smol", bundledJS}, binDir, cat
+			}
+			bundledBun := filepath.Join(resOgma, "bin", "bun")
+			if st, err := os.Stat(bundledBun); err == nil && !st.IsDir() {
+				return []string{bundledBun, "--smol", bundledJS}, binDir, cat
+			}
+			if rt := jsRuntimeFor(bundledJS); len(rt) > 0 {
+				return rt, binDir, cat
+			}
+		}
 		bundled := filepath.Join(resOgma, "ogma")
 		if _, err := os.Stat(bundled); err == nil {
-			binDir := filepath.Join(resOgma, "bin")
-			if _, err := os.Stat(binDir); err != nil {
-				binDir = ""
-			}
-			return []string{bundled}, binDir
+			return []string{bundled}, binDir, cat
 		}
 	}
 	script := os.Getenv("VERSTA_E2E_OGMA")
@@ -285,10 +344,10 @@ func ogmaCommand() (cmd []string, extraBin string) {
 			script = filepath.Join(home, "Projects", "ogma", "dist", "ogma.mjs")
 		}
 	}
-	if bun, err := exec.LookPath("bun"); err == nil {
-		return []string{bun, "--smol", script}, ""
+	if rt := jsRuntimeFor(script); len(rt) > 0 {
+		return rt, "", ""
 	}
-	return []string{"node", "--max-semi-space-size=1", script}, ""
+	return []string{"node", "--max-semi-space-size=1", script}, "", ""
 }
 
 func (host) ChooseFolder(ctx context.Context) (string, error) {

@@ -503,6 +503,16 @@ func (s *Server) syncSettings(ctx context.Context, ag *acp.AgentProcess) error {
 	if err != nil {
 		return err
 	}
+	return s.sendSettingsPatch(ctx, ag, p)
+}
+
+func (s *Server) syncSettingsWith(ctx context.Context, ag *acp.AgentProcess, p proto.Settings) error {
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	return s.sendSettingsPatch(ctx, ag, p)
+}
+
+func (s *Server) sendSettingsPatch(ctx context.Context, ag *acp.AgentProcess, p proto.Settings) error {
 	patch := map[string]any{}
 	if !s.opts.OfflineDemo && p.Sub != nil && p.Sub.Model != "" {
 		patch["subagentModel"] = formatModelRef(*p.Sub)

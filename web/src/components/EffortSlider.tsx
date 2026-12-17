@@ -2,18 +2,25 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { messages as t } from "../locales";
 import type { Option } from "../mygo";
 
-// Keep dragging local. Only the final stop should write session preferences.
+// Keep dragging local. Only the final stop should write session preferences,
+// and keep the committed stop visible until the updated prop arrives so the
+// header label and thumb never flash back to the previous effort level.
 export function EffortSlider({ options, value, onChange, trailing }: {
   options: Option[]; value: string; onChange: (id: string) => void; trailing?: ReactNode;
 }) {
   const [drag, setDrag] = useState<number | null>(null);
-  const index = drag ?? Math.max(0, options.findIndex(o => o.id === value));
+  const [pending, setPending] = useState<{ id: string; base: string } | null>(null);
+  const effectiveValue = pending && value === pending.base ? pending.id : value;
+  const index = drag ?? Math.max(0, options.findIndex(o => o.id === effectiveValue));
   const selected = options[index];
   if (!selected || options.length < 2) return null;
   const commit = (i: number) => {
     setDrag(null);
     const item = options[i];
-    if (item && item.id !== value) onChange(item.id);
+    if (item && item.id !== effectiveValue) {
+      setPending({ id: item.id, base: value });
+      onChange(item.id);
+    }
   };
   return (
     <div className="effort-slider" style={{ "--stops": options.length } as CSSProperties}>
