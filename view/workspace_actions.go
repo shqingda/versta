@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/skills"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -165,11 +166,12 @@ func (v *Versta) SaveFileCopy(ctx context.Context, relPath string) (string, erro
 	return dst, nil
 }
 
-// CreateSkill writes a SKILL.md file under the project or user skills folder.
-func (v *Versta) CreateSkill(project bool, name, body string) error {
-	name = strings.TrimSpace(name)
-	if name == "" || strings.ContainsAny(name, `/\..`) {
-		return errors.New("invalid skill name")
+func (v *Versta) skillBase(project bool, name string) (string, error) {
+	if name == "" || strings.ContainsAny(name, `/\.`) {
+		return "", errors.New("invalid skill name")
+	}
+	if !project {
+		return os.UserHomeDir()
 	}
 	var root string
 	v.s.call(func() {
@@ -177,51 +179,30 @@ func (v *Versta) CreateSkill(project bool, name, body string) error {
 			root = v.s.c.Current.Cwd
 		}
 	})
-	var base string
-	if project {
-		if root == "" {
-			return errNoSession
-		}
-		base = filepath.Join(root, ".versta", "skills", name)
-	} else {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		base = filepath.Join(home, ".versta", "skills", name)
+	if root == "" {
+		return "", errNoSession
 	}
-	if err := os.MkdirAll(base, 0o700); err != nil {
+	return root, nil
+}
+
+// CreateSkill writes a SKILL.md file under the project or user skills folder.
+func (v *Versta) CreateSkill(project bool, name, body string) error {
+	name = strings.TrimSpace(name)
+	root, err := v.skillBase(project, name)
+	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(base, "SKILL.md"), []byte(body), 0o600)
+	return skills.WriteConfig(root, "SKILL.md", []byte(body), "skills", name)
 }
 
 // RemoveSkill deletes a skill directory under the project or user skills folder.
 func (v *Versta) RemoveSkill(project bool, name string) error {
 	name = strings.TrimSpace(name)
-	if name == "" || strings.ContainsAny(name, `/\..`) {
-		return errors.New("invalid skill name")
+	root, err := v.skillBase(project, name)
+	if err != nil {
+		return err
 	}
-	var root string
-	v.s.call(func() {
-		if v.s.c.Current != nil {
-			root = v.s.c.Current.Cwd
-		}
-	})
-	var target string
-	if project {
-		if root == "" {
-			return errNoSession
-		}
-		target = filepath.Join(root, ".versta", "skills", name)
-	} else {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		target = filepath.Join(home, ".versta", "skills", name)
-	}
-	return os.RemoveAll(target)
+	return skills.RemoveSkill(root, name)
 }
 
 func (v *Versta) DiscoverLSP() []host.LSPServer { return host.DiscoverLSPServers() }

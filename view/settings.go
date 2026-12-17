@@ -143,6 +143,7 @@ type RuleRow struct {
 
 // MCPRow is an MCP server; Tone is "", "warn" or "bad".
 type MCPRow struct {
+	Idle    bool   `json:"idle,omitempty"`
 	Name    string `json:"name"`
 	Scope   string `json:"scope"`
 	Target  string `json:"target"`
@@ -324,6 +325,8 @@ func (s *Store) settingsView() *SettingsView {
 		for _, m := range c.MCP.Servers {
 			r := MCPRow{Name: m.Name, Scope: scope(m.Project), Target: m.Target, Project: m.Project}
 			switch m.State {
+			case "idle":
+				r.Status, r.Idle = locales.NotConnected(), true
 			case "ok":
 				r.Status = locales.ToolsCount(len(m.Tools))
 			case "untrusted":

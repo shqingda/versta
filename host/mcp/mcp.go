@@ -71,6 +71,10 @@ func Load(userFile, cwd string) ([]Entry, error) {
 		if f.path == "" {
 			continue
 		}
+		if info, err := os.Lstat(f.path); err == nil && !info.Mode().IsRegular() {
+			errs = append(errs, fmt.Errorf("not a regular MCP config: %s", f.path))
+			continue
+		}
 		b, err := os.ReadFile(f.path)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -284,7 +288,7 @@ func (h *Hub) connect(cwd string, e Entry, l *login) *conn {
 	return c
 }
 
-// drop forgets a connection that broke, so the next turn dials again.
+// drop forgets an old connection before an explicit retry.
 func (h *Hub) drop(cwd string, e Entry, c *conn) {
 	h.mu.Lock()
 	if h.conns[key(cwd, e)] == c {
@@ -447,15 +451,25 @@ func (h *Hub) Retry(cwd, name string) bool {
 	return true
 }
 
-// Status says how each configured server is for cwd, without waiting:
-// servers not tried yet start connecting.
+// existing never dials or looks up credentials. Only Retry and Login start connections.
+func (h *Hub) existing(cwd string, e Entry) *conn {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.conns[key(cwd, e)]
+}
+
 func (h *Hub) Status(cwd string) ([]Status, error) {
 	all, err := h.loadAll(cwd)
 	out := make([]Status, 0, len(all))
 	for _, e := range all {
 		st := Status{Entry: e, State: "untrusted"}
 		if !e.Project || h.Trusted != nil && h.Trusted(cwd, e) {
-			c := h.conn(cwd, e)
+			c := h.existing(cwd, e)
+			if c == nil {
+				st.State = "idle"
+				out = append(out, st)
+				continue
+			}
 			select {
 			case <-c.ready:
 				st.State = "ok"
@@ -487,7 +501,10 @@ func (h *Hub) Resources(cwd string) []proto.MCPResource {
 	es, _ := h.entries(cwd)
 	var out []proto.MCPResource
 	for _, e := range es {
-		c := h.conn(cwd, e)
+		c := h.existing(cwd, e)
+		if c == nil {
+			continue
+		}
 		select {
 		case <-c.ready:
 		default:
@@ -515,7 +532,10 @@ func (h *Hub) ReadResource(ctx context.Context, cwd, server, uri string) (string
 		if e.Name != server {
 			continue
 		}
-		c := h.conn(cwd, e)
+		c := h.existing(cwd, e)
+		if c == nil {
+			continue
+		}
 		select {
 		case <-c.ready:
 		case <-ctx.Done():
@@ -558,7 +578,10 @@ func (h *Hub) Prompts(cwd string) []proto.MCPPrompt {
 	es, _ := h.entries(cwd)
 	var out []proto.MCPPrompt
 	for _, e := range es {
-		c := h.conn(cwd, e)
+		c := h.existing(cwd, e)
+		if c == nil {
+			continue
+		}
 		select {
 		case <-c.ready:
 		default:
@@ -586,7 +609,10 @@ func (h *Hub) GetPrompt(ctx context.Context, cwd, server, name string, args []st
 		if e.Name != server {
 			continue
 		}
-		c := h.conn(cwd, e)
+		c := h.existing(cwd, e)
+		if c == nil {
+			continue
+		}
 		select {
 		case <-c.ready:
 		case <-ctx.Done():
@@ -654,16 +680,33 @@ func promptText(res *sdk.GetPromptResult) string {
 	return strings.Join(parts, "\n")
 }
 
-// Reset drops every cached connection so the next status or turn reconnects.
-func (h *Hub) Reset() { h.Close() }
+// Disconnect drops only the changed configuration, preserving other user connections.
+func (h *Hub) Disconnect(cwd, name string, project bool) {
+	if !project {
+		cwd = ""
+	}
+	prefix := cwd + "\x00" + name + "\x00"
+	h.mu.Lock()
+	removed := map[string]*conn{}
+	for k, c := range h.conns {
+		if strings.HasPrefix(k, prefix) {
+			removed[k] = c
+			delete(h.conns, k)
+		}
+	}
+	h.mu.Unlock()
+	closeConns(removed)
+}
 
-// Close stops every server. One still connecting, or waiting for a sign-in,
-// is stopped once it is done, without holding up the caller.
 func (h *Hub) Close() {
 	h.mu.Lock()
 	conns := h.conns
 	h.conns = nil
 	h.mu.Unlock()
+	closeConns(conns)
+}
+
+func closeConns(conns map[string]*conn) {
 	for _, c := range conns {
 		stop := func() {
 			<-c.ready

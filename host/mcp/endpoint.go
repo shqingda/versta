@@ -34,6 +34,18 @@ func (h *Hub) Endpoints(cwd string) []Endpoint {
 	entries, _ := h.entries(cwd)
 	var out []Endpoint
 	for _, e := range entries {
+		c := h.existing(cwd, e)
+		if c == nil {
+			continue
+		}
+		select {
+		case <-c.ready:
+			if c.err != nil {
+				continue
+			}
+		default:
+			continue
+		}
 		s := e.Server
 		switch {
 		case s.Command != "":

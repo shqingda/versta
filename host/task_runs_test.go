@@ -50,6 +50,7 @@ func TestAutomationLifecycle(t *testing.T) {
 		t.Fatal("unconfirmed full access")
 	}
 	a.ConfirmFull = true
+	a.ScheduleApproved = true
 	a, err := h.UpsertAutomation(ctx, a)
 	if err != nil || a.ConfirmFull {
 		t.Fatal(a, err)
@@ -146,5 +147,31 @@ func TestAutomationLegacyHistoryAndRecovery(t *testing.T) {
 	}
 	if page, err := h.Store.AutomationHistory(ctx, q); err != nil || len(page.Items) != 0 {
 		t.Fatal(page, err)
+	}
+}
+
+func TestA0LegacyAutomationNeedsOptIn(t *testing.T) {
+	h, r := taskHost(t)
+	a := proto.Automation{ID: "legacy", Name: "old", Prompt: "fixture", Schedule: "@hourly", Engine: "codex", Enabled: true, NextRunAt: time.Now().Add(-time.Hour)}
+	raw, _ := json.Marshal([]proto.Automation{a})
+	if err := h.Store.SetSetting(t.Context(), automationsKey, raw); err != nil {
+		t.Fatal(err)
+	}
+	h.tickAutomations(t.Context(), time.Now())
+	if _, err := h.executeAutomation(t.Context(), a.ID, time.Now(), true); err == nil {
+		t.Fatal("unapproved run claimed")
+	}
+	list, err := h.ListAutomations(t.Context())
+	if err != nil || len(list.Items) != 1 || list.Items[0].Enabled || len(r.created) != 0 {
+		t.Fatal(list, err)
+	}
+	a.ScheduleApproved = true
+	enabled, err := h.UpsertAutomation(t.Context(), a)
+	if err != nil || !enabled.Enabled || !enabled.NextRunAt.After(time.Now()) {
+		t.Fatal(enabled, err)
+	}
+	h.tickAutomations(t.Context(), enabled.NextRunAt)
+	if len(r.created) != 1 {
+		t.Fatal("approved run missing")
 	}
 }

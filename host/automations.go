@@ -52,6 +52,14 @@ func (h *Host) loadAutomations(ctx context.Context) ([]proto.Automation, error) 
 	if err := json.Unmarshal(b, &items); err != nil {
 		return nil, err
 	}
+	// Older forms silently enabled schedules. Do not run those records until
+	// the user explicitly enables them with the existing task switch.
+	for i := range items {
+		if !items[i].ScheduleApproved {
+			items[i].Enabled = false
+			items[i].NextRunAt = time.Time{}
+		}
+	}
 	return items, nil
 }
 
@@ -109,6 +117,8 @@ func (h *Host) UpsertAutomation(ctx context.Context, a proto.Automation) (proto.
 	}
 	confirmed := a.ConfirmFull
 	a.ConfirmFull = false
+	a.Enabled = a.Enabled && a.ScheduleApproved
+	a.ScheduleApproved = a.Enabled
 	a.NextRunAt = time.Time{}
 	if a.Enabled {
 		a.NextRunAt = next
@@ -129,7 +139,7 @@ func (h *Host) UpsertAutomation(ctx context.Context, a proto.Automation) (proto.
 		if a.Mode == "full" && !confirmed && (old.Mode != "full" || old.Prompt != a.Prompt || old.Cwd != a.Cwd || old.Engine != a.Engine || old.Model != a.Model || old.Effort != a.Effort) {
 			return proto.Errorf("bad_request", "confirm full access before saving")
 		}
-		if old.Enabled && a.Enabled && old.Schedule == a.Schedule && !old.NextRunAt.IsZero() {
+		if old.ScheduleApproved && old.Enabled && a.Enabled && old.Schedule == a.Schedule && !old.NextRunAt.IsZero() {
 			a.NextRunAt = old.NextRunAt
 		}
 		a.RunID, a.LastRunAt, a.LastSessionID, a.LastStatus, a.LastError = old.RunID, old.LastRunAt, old.LastSessionID, old.LastStatus, old.LastError
@@ -172,7 +182,7 @@ func (h *Host) executeAutomation(ctx context.Context, id string, now time.Time, 
 			return proto.Errorf("busy", "automation is running")
 		}
 		if scheduled {
-			if !a.Enabled || a.NextRunAt.IsZero() || now.Before(a.NextRunAt) {
+			if !a.ScheduleApproved || !a.Enabled || a.NextRunAt.IsZero() || now.Before(a.NextRunAt) {
 				return proto.Errorf("busy", "not due")
 			}
 			// Skip missed slots in one step, keeping the interval anchored.

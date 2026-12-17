@@ -742,6 +742,7 @@ export interface LoginEntry {
 
 /** MCPRow is an MCP server; Tone is "", "warn" or "bad". */
 export interface MCPRow {
+  idle?: boolean;
   name: string;
   scope: string;
   target: string;

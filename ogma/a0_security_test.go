@@ -141,3 +141,11 @@ func TestA0ProtectedCustomPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestA0AutomationRejectsProtectedEngine(t *testing.T) {
+	for _, id := range []string{"claude", "agy", "acp:/fixture/claude", "acp:/fixture/antigravity"} {
+		if _, err := (&Server{}).Create(t.Context(), proto.SessionCreate{Engine: id}); err != errProtectedCLI {
+			t.Fatal(id, err)
+		}
+	}
+}

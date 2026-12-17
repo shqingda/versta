@@ -56,9 +56,9 @@ export function Extensions({ s }: { s: SettingsView }) {
                   {t.openSignInPage()}
                 </Button>
               )}
-              {m.failed && (
+              {(m.idle || m.failed) && (
                 <Button small onClick={() => act(Versta.retryMCP(m.name))}>
-                  {t.retry()}
+                  {m.idle ? t.connectIt() : t.retry()}
                 </Button>
               )}
               {m.untrusted ? (

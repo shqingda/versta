@@ -231,6 +231,9 @@ func ReadLegacyNotesFromDB(ctx context.Context, dbPath string) ([]LegacyNote, er
 // For JSON, each part is wrapped in a versta-legacy-notes-part envelope whose text
 // fields concatenate back to the original export.
 func ChunkLegacyNoteExport(name, text, ext string, limit int) ([]ExportedPart, error) {
+	if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
+		return nil, errors.New("invalid export name")
+	}
 	if ext != "json" && ext != "md" {
 		return nil, fmt.Errorf("unsupported export extension %q", ext)
 	}

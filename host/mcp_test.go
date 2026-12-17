@@ -42,3 +42,26 @@ func TestTrustPluginMCPServer(t *testing.T) {
 		t.Errorf("no longer trusted, it is %s", got)
 	}
 }
+
+func TestPluginFailedInstallPreservesPrevious(t *testing.T) {
+	h, x := hooksHost(t)
+	fake := t.TempDir()
+	t.Setenv("PATH", fake)
+	if err := os.WriteFile(filepath.Join(fake, "git"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(x.Cwd, ".versta", "plugins", "fixture")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(dir, "plugin.json")
+	if err := os.WriteFile(file, []byte(`{"name":"fixture"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.InstallPlugin(t.Context(), proto.PluginInstall{Cwd: x.Cwd, Project: true, Source: "https://example.invalid/fixture.git"}); err == nil {
+		t.Fatal("failed clone accepted")
+	}
+	if data, err := os.ReadFile(file); err != nil || string(data) != `{"name":"fixture"}` {
+		t.Fatal("previous installation lost")
+	}
+}

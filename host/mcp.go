@@ -144,6 +144,9 @@ func (h *Host) MCPTrust(ctx context.Context, t proto.MCPTrust) (proto.MCPList, e
 	if err := h.Store.SetSetting(ctx, trustKey, b); err != nil {
 		return proto.MCPList{}, err
 	}
+	if !t.Trust {
+		h.MCP.Disconnect(t.Cwd, t.Name, true)
+	}
 	return h.MCPList(ctx, proto.MCPQuery{Cwd: t.Cwd})
 }
 
@@ -176,6 +179,9 @@ func (h *Host) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, err
 		return proto.MCPList{}, err
 	}
 	doc := map[string]any{}
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return proto.MCPList{}, proto.Errorf("bad_request", "invalid MCP configuration file")
+	}
 	if b, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(b, &doc); err != nil {
 			return proto.MCPList{}, proto.Errorf("bad_request", "%s: %v", path, err)
@@ -206,7 +212,7 @@ func (h *Host) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, err
 	if err != nil {
 		return proto.MCPList{}, err
 	}
-	if err := os.WriteFile(path, append(outBytes, '\n'), 0o600); err != nil {
+	if err := skills.WriteLocalFile(filepath.Dir(path), filepath.Base(path), append(outBytes, '\n')); err != nil {
 		return proto.MCPList{}, err
 	}
 	if s.Project {
@@ -218,7 +224,7 @@ func (h *Host) MCPSave(ctx context.Context, s proto.MCPSave) (proto.MCPList, err
 			_ = h.Store.SetSetting(ctx, trustKey, tb)
 		}
 	}
-	h.MCP.Reset()
+	h.MCP.Disconnect(s.Cwd, name, s.Project)
 	h.Broadcast(proto.EventMCP, struct{}{})
 	return h.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
 }
@@ -233,6 +239,9 @@ func (h *Host) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList,
 		return proto.MCPList{}, err
 	}
 	doc := map[string]any{}
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return proto.MCPList{}, proto.Errorf("bad_request", "invalid MCP configuration file")
+	}
 	if b, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(b, &doc); err != nil {
 			return proto.MCPList{}, proto.Errorf("bad_request", "%s: %v", path, err)
@@ -252,7 +261,7 @@ func (h *Host) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList,
 		if err != nil {
 			return proto.MCPList{}, err
 		}
-		if err := os.WriteFile(path, append(outBytes, '\n'), 0o600); err != nil {
+		if err := skills.WriteLocalFile(filepath.Dir(path), filepath.Base(path), append(outBytes, '\n')); err != nil {
 			return proto.MCPList{}, err
 		}
 	}
@@ -261,7 +270,7 @@ func (h *Host) MCPRemove(ctx context.Context, r proto.MCPRemove) (proto.MCPList,
 		tb, _ := json.Marshal(ids)
 		_ = h.Store.SetSetting(ctx, trustKey, tb)
 	}
-	h.MCP.Reset()
+	h.MCP.Disconnect(r.Cwd, r.Name, r.Project)
 	h.Broadcast(proto.EventMCP, struct{}{})
 	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})
 }
@@ -323,11 +332,16 @@ func (h *Host) SkillSave(ctx context.Context, s proto.SkillSave) (proto.MCPList,
 	if !validSkillName(name) || desc == "" {
 		return proto.MCPList{}, proto.Errorf("bad_request", "skill name and description are required")
 	}
-	dir := filepath.Join(root, name)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return proto.MCPList{}, err
+	data := []byte(formatSkillDoc(name, desc, s.Body))
+	if s.Project {
+		err = skills.WriteConfig(s.Cwd, "SKILL.md", data, "skills", name)
+	} else {
+		dir := filepath.Join(root, name)
+		if err = os.MkdirAll(dir, 0700); err == nil {
+			err = skills.WriteLocalFile(dir, "SKILL.md", data)
+		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(formatSkillDoc(name, desc, s.Body)), 0o644); err != nil {
+	if err != nil {
 		return proto.MCPList{}, err
 	}
 	return h.MCPList(ctx, proto.MCPQuery{Cwd: s.Cwd})
@@ -343,7 +357,12 @@ func (h *Host) SkillRemove(ctx context.Context, r proto.SkillRemove) (proto.MCPL
 	if err != nil {
 		return proto.MCPList{}, err
 	}
-	if err := os.RemoveAll(filepath.Join(root, name)); err != nil {
+	if r.Project {
+		err = skills.RemoveSkill(r.Cwd, name)
+	} else {
+		err = os.RemoveAll(filepath.Join(root, name))
+	}
+	if err != nil {
 		return proto.MCPList{}, err
 	}
 	return h.MCPList(ctx, proto.MCPQuery{Cwd: r.Cwd})

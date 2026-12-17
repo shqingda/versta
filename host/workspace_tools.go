@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/shqingda/versta/host/skills"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -229,6 +230,7 @@ func RunDiagnostics(ctx context.Context, cwd string) DiagnosticResult {
 	}
 	cmd := exec.CommandContext(ctx, tool, args...)
 	cmd.Dir = cwd
+	cmd.Env = append(cmd.Environ(), "GOPROXY=off", "GOTOOLCHAIN=local", "CARGO_NET_OFFLINE=true", "npm_config_offline=true", "npm_config_audit=false")
 	out, err := cmd.CombinedOutput()
 	return DiagnosticResult{
 		Tool:    tool + " " + strings.Join(args, " "),
@@ -250,6 +252,9 @@ func MemoryPath(scope, cwd string) (string, error) {
 		}
 		return filepath.Join(cwd, ".versta", "MEMORY.md"), nil
 	}
+	if scope != "global" {
+		return "", errors.New("invalid memory scope")
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
@@ -262,11 +267,11 @@ func ReadMemory(scope, cwd string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	b, err := os.ReadFile(p)
+	b, err := skills.ReadMemory(filepath.Dir(filepath.Dir(p)))
 	if os.IsNotExist(err) {
 		return "", nil
 	}
-	return string(b), err
+	return b, err
 }
 
 func WriteMemory(scope, cwd, content string) error {
@@ -274,10 +279,7 @@ func WriteMemory(scope, cwd, content string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(p, []byte(content), 0o600)
+	return skills.WriteConfig(filepath.Dir(filepath.Dir(p)), "MEMORY.md", []byte(content))
 }
 
 // SaveProjectFormatters writes .versta/formatters.json for a project.
@@ -285,13 +287,9 @@ func SaveProjectFormatters(cwd string, rules []proto.FormatterInfo) error {
 	if cwd == "" {
 		return errors.New("missing project directory")
 	}
-	dir := filepath.Join(cwd, ".versta")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
 	b, err := json.MarshalIndent(rules, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "formatters.json"), append(b, '\n'), 0o600)
+	return skills.WriteConfig(cwd, "formatters.json", append(b, '\n'))
 }

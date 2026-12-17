@@ -140,8 +140,11 @@ func TestLogin(t *testing.T) {
 		t.Fatalf("waiting for %s: %+v", want, st[0])
 		return Status{}
 	}
+	if !h.Retry(dir, "locked") {
+		t.Fatal("connect")
+	}
 	wait("auth")
-	if es := h.Endpoints(dir); len(es) != 1 || es[0].Headers["Authorization"] != "" {
+	if es := h.Endpoints(dir); len(es) != 0 {
 		t.Fatalf("endpoints before the sign-in: %+v", es)
 	}
 	select {
@@ -172,8 +175,54 @@ func TestLogin(t *testing.T) {
 	h2 := &Hub{UserFile: file, Tokens: tokens, OpenURL: func(string) error { t.Error("browser opened"); return nil }}
 	defer h2.Close()
 	h = h2
+	wait("idle")
+	if !h.Retry(dir, "locked") {
+		t.Fatal("reconnect")
+	}
 	wait("ok")
 	if es := h.Endpoints(dir); len(es) != 1 || es[0].Headers["Authorization"] != "Bearer secret-token" {
 		t.Fatal("the agent does not get the sign-in")
+	}
+}
+
+type noTokenReads struct {
+	memTokens
+	t *testing.T
+}
+
+func (n *noTokenReads) Get(string) ([]byte, error) {
+	n.t.Error("passive MCP read requested a token")
+	return nil, os.ErrNotExist
+}
+
+func TestA0MCPPassiveReads(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "mcp.json")
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("implicit MCP request") }))
+	defer srv.Close()
+	if err := os.WriteFile(file, []byte(fmt.Sprintf(`{"mcpServers":{"remote":{"url":%q},"local":{"command":"/usr/bin/false"}}}`, srv.URL)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	h := &Hub{UserFile: file, Tokens: &noTokenReads{t: t}}
+	defer h.Close()
+	for range 2 {
+		sts, err := h.Status(dir)
+		if err != nil || len(sts) != 2 || sts[0].State != "idle" || sts[1].State != "idle" {
+			t.Fatal(sts, err)
+		}
+		if len(h.Resources(dir))+len(h.Prompts(dir))+len(h.Endpoints(dir)) != 0 {
+			t.Fatal("unconnected server exposed")
+		}
+		if _, err := h.ReadResource(t.Context(), dir, "remote", "fixture"); err == nil {
+			t.Fatal("inactive resource")
+		}
+		if _, err := h.GetPrompt(t.Context(), dir, "remote", "fixture", nil); err == nil {
+			t.Fatal("inactive prompt")
+		}
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.conns) != 0 {
+		t.Fatal("implicit connection")
 	}
 }

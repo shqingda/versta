@@ -159,6 +159,9 @@ func (h *Host) scanPluginDirs(cwd string) []struct {
 		project bool
 	}
 	for _, r := range roots {
+		if !pluginRootSafe(r.dir) {
+			continue
+		}
 		entries, err := os.ReadDir(r.dir)
 		if err != nil {
 			continue
@@ -322,46 +325,93 @@ func (h *Host) InstallPlugin(ctx context.Context, p proto.PluginInstall) (proto.
 	if baseDir == "" {
 		return proto.PluginList{}, proto.Errorf("internal", "cannot determine plugins directory")
 	}
-	if err := os.MkdirAll(baseDir, 0o755); err != nil {
+	if !pluginRootSafe(baseDir) {
+		return proto.PluginList{}, proto.Errorf("bad_request", "invalid plugin directory")
+	}
+	if err := os.MkdirAll(baseDir, 0700); err != nil {
 		return proto.PluginList{}, err
 	}
-
 	isGit := strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") || strings.HasPrefix(src, "git@") || strings.HasSuffix(src, ".git")
-	if isGit {
-		name := strings.TrimSuffix(filepath.Base(strings.TrimRight(src, "/")), ".git")
-		if name == "" || name == "." {
-			name = "plugin"
+	name := strings.TrimSuffix(filepath.Base(strings.TrimRight(src, "/")), ".git")
+	if !isGit {
+		var err error
+		src, err = filepath.EvalSymlinks(src)
+		if err != nil {
+			return proto.PluginList{}, err
 		}
-		dst := filepath.Join(baseDir, name)
-		_ = os.RemoveAll(dst)
-		cmd := exec.CommandContext(ctx, "git", "clone", "--depth", "1", src, dst)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			return proto.PluginList{}, proto.Errorf("internal", "git clone plugin: %s", strings.TrimSpace(string(out)))
+		src, err = filepath.Abs(src)
+		if err != nil {
+			return proto.PluginList{}, err
 		}
-		return h.ListPlugins(ctx, p.Cwd)
+		if info, err := os.Stat(src); err != nil || !info.IsDir() {
+			return proto.PluginList{}, proto.Errorf("bad_request", "plugin source is not a directory")
+		}
+		base, err := filepath.EvalSymlinks(baseDir)
+		if err != nil {
+			return proto.PluginList{}, err
+		}
+		if rel, err := filepath.Rel(src, base); err == nil && filepath.IsLocal(rel) {
+			return proto.PluginList{}, proto.Errorf("bad_request", "plugin source contains the installation folder")
+		}
+		name = filepath.Base(src)
+		if man, ok := readPluginManifest(src); ok && man.Name != "" {
+			name = man.Name
+		}
 	}
-
-	absSrc, err := filepath.Abs(src)
-	if err != nil {
-		return proto.PluginList{}, err
-	}
-	info, err := os.Stat(absSrc)
-	if err != nil || !info.IsDir() {
-		return proto.PluginList{}, proto.Errorf("bad_request", "plugin source %q is not a directory", src)
-	}
-	name := filepath.Base(absSrc)
-	if man, ok := readPluginManifest(absSrc); ok && man.Name != "" {
-		name = man.Name
-	}
-	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) || filepath.Clean(name) != name {
+	if !filepath.IsLocal(name) || name == "." || filepath.Base(name) != name || strings.ContainsAny(name, `/\`) {
 		return proto.PluginList{}, proto.Errorf("bad_request", "invalid plugin name %q", name)
 	}
 	dst := filepath.Join(baseDir, name)
-	_ = os.RemoveAll(dst)
-	if err := copyTree(absSrc, dst); err != nil {
+	// Never remove the installed copy before a clone or local copy succeeds.
+	tmp, err := os.MkdirTemp(baseDir, ".install-")
+	if err != nil {
 		return proto.PluginList{}, err
 	}
+	defer os.RemoveAll(tmp)
+	next := filepath.Join(tmp, "next")
+	if isGit {
+		cmd := exec.CommandContext(ctx, "git", "clone", "--depth", "1", "--", src, next)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return proto.PluginList{}, proto.Errorf("internal", "git clone plugin: %s", strings.TrimSpace(string(out)))
+		}
+	} else if err := copyTree(src, next); err != nil {
+		return proto.PluginList{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return proto.PluginList{}, err
+	}
+	old := filepath.Join(baseDir, ".previous-"+NewID())
+	moved := false
+	if err := os.Rename(dst, old); err == nil {
+		moved = true
+	} else if !os.IsNotExist(err) {
+		return proto.PluginList{}, err
+	}
+	if err := os.Rename(next, dst); err != nil {
+		if moved {
+			if rollback := os.Rename(old, dst); rollback != nil {
+				return proto.PluginList{}, proto.Errorf("internal", "plugin restore failed; original saved at %s", old)
+			}
+		}
+		return proto.PluginList{}, err
+	}
+	if moved {
+		_ = os.RemoveAll(old)
+	}
 	return h.ListPlugins(ctx, p.Cwd)
+}
+
+func pluginRootSafe(dir string) bool {
+	for _, p := range []string{filepath.Dir(dir), dir} {
+		if info, err := os.Lstat(p); err == nil {
+			if !info.IsDir() {
+				return false
+			}
+		} else if !os.IsNotExist(err) {
+			return false
+		}
+	}
+	return true
 }
 
 // TogglePlugin enables or disables an installed plugin.

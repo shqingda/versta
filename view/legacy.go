@@ -2,8 +2,8 @@ package view
 
 import (
 	"context"
+	"errors"
 	"os"
-	"path/filepath"
 
 	"github.com/shqingda/versta/host"
 )
@@ -33,14 +33,12 @@ func (v *Versta) PickLegacyDB(ctx context.Context) (*LegacyInspectResult, error)
 // unfinished adoption records from dbPath without modifying the database.
 func (v *Versta) InspectLegacyDB(ctx context.Context, dbPath string) (*LegacyInspectResult, error) {
 	res := &LegacyInspectResult{Path: dbPath}
-	if sessions, err := host.ListStratumSessions(ctx, dbPath); err == nil {
-		res.Sessions = sessions
-	}
-	if notes, err := host.ReadLegacyNotesFromDB(ctx, dbPath); err == nil {
-		res.Notes = notes
-	}
-	if adoptions, err := host.ReadLegacyAdoptionsFromDB(ctx, dbPath); err == nil {
-		res.Adoptions = adoptions
+	var sessionsErr, notesErr, adoptionsErr error
+	res.Sessions, sessionsErr = host.ListStratumSessions(ctx, dbPath)
+	res.Notes, notesErr = host.ReadLegacyNotesFromDB(ctx, dbPath)
+	res.Adoptions, adoptionsErr = host.ReadLegacyAdoptionsFromDB(ctx, dbPath)
+	if sessionsErr != nil && notesErr != nil && adoptionsErr != nil {
+		return nil, errors.Join(sessionsErr, notesErr, adoptionsErr)
 	}
 	return res, nil
 }
@@ -61,8 +59,14 @@ func (v *Versta) ExportLegacyNotes(ctx context.Context, name, text, ext string) 
 	}
 	written := make([]string, 0, len(parts))
 	for _, p := range parts {
-		target := filepath.Join(dir, p.Name)
-		if err := os.WriteFile(target, []byte(p.Text), 0o600); err != nil {
+		target := freePath(dir, p.Name)
+		f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return written, err
+		}
+		_, writeErr := f.WriteString(p.Text)
+		if err := errors.Join(writeErr, f.Close()); err != nil {
+			_ = os.Remove(target)
 			return written, err
 		}
 		written = append(written, target)

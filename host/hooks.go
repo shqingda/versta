@@ -187,7 +187,12 @@ func (h *Host) SaveHooks(ctx context.Context, s proto.HooksSave) (proto.HooksLis
 	if err != nil {
 		return proto.HooksList{}, err
 	}
-	if err := os.WriteFile(target, append(b, '\n'), 0o644); err != nil {
+	if s.Project {
+		err = skills.WriteConfig(s.Cwd, "hooks.json", append(b, '\n'))
+	} else {
+		err = skills.WriteLocalFile(filepath.Dir(target), "hooks.json", append(b, '\n'))
+	}
+	if err != nil {
 		return proto.HooksList{}, err
 	}
 	if s.Project {

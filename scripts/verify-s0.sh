@@ -47,7 +47,7 @@ echo "Ogma under test: $VERSTA_E2E_OGMA ($(git -C "$OGMA_DIR" rev-parse --short 
 echo "=== S0 Gate 2: A0 isolated security & redaction tests ==="
 isolated go test -race -timeout 60s ./view -run 'TestA0|TestBrowserAction|TestExecuteAuthorizedBrowserAction'
 isolated go test -race -timeout 60s ./ogma -run 'TestA0|TestOfflineDemo|TestACPCompat|TestFallbackModelsAlwaysDisabled|TestS2|TestCodex'
-isolated go test -race -timeout 60s ./host -run 'TestRedactSecrets|TestS4'
+isolated go test -race -timeout 60s ./host ./host/mcp -run 'TestA0|TestRedactSecrets|TestS4'
 
 echo "=== S0 Gate 3: Full offline Go -race test suite & vet ==="
 isolated go vet ./...

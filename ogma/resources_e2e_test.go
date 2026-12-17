@@ -76,10 +76,14 @@ func TestMCPServersReachOgma(t *testing.T) {
 	}
 	var list proto.MCPList
 	h.call(proto.MethodMCPSave, proto.MCPSave{Cwd: work, Name: "where am i", Command: exe, Project: true}, &list)
-	waitUntil(t, 20*time.Second, "the server to connect", func() bool {
-		h.call(proto.MethodMCPList, proto.MCPQuery{Cwd: work}, &list)
-		return len(list.Servers) == 1 && list.Servers[0].State == "ok"
-	})
+	connect := func() {
+		h.call(proto.MethodMCPRetry, proto.MCPRef{Cwd: work, Name: "where am i"}, nil)
+		waitUntil(t, 20*time.Second, "the server to connect", func() bool {
+			h.call(proto.MethodMCPList, proto.MCPQuery{Cwd: work}, &list)
+			return len(list.Servers) == 1 && list.Servers[0].State == "ok"
+		})
+	}
+	connect()
 
 	// 先允许这个会话一直用，之后 Ogma 换了编号也不该再问。
 	first := "call mcp1_where_am_i_folder {}"
@@ -101,6 +105,7 @@ func TestMCPServersReachOgma(t *testing.T) {
 	}
 
 	h.call(proto.MethodMCPSave, proto.MCPSave{Cwd: work, Name: "where am i", Command: exe, Args: []string{"again"}, Project: true}, nil)
+	connect()
 	if got := h.answer(sess.ID, "call mcp2_where_am_i_folder {}"); got != want {
 		t.Fatalf("after a change the tool answered %q, want %q", got, want)
 	}

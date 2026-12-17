@@ -107,7 +107,12 @@ func (s *Store) watch() {
 		default:
 			continue
 		}
-		d.Notify("auto:"+it.ID, it.Name, body)
+		// Use the session from this run, even if another run finishes before the click.
+		id := it.LastSessionID
+		if id == "" {
+			id = "auto:" + it.ID
+		}
+		d.Notify(id, it.Name, body)
 	}
 	c.AutomationAlerts = nil
 	if quiet("badge") {

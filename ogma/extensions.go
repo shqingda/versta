@@ -22,6 +22,10 @@ var errOfflineDemo = errors.New("offline demo: only the bundled fixture is avail
 
 // Create implements host.Runner for scheduled automations.
 func (s *Server) Create(ctx context.Context, p proto.SessionCreate) (proto.Session, error) {
+	// Old or imported schedules must not bypass the task agent picker.
+	if isProtectedCLI(p.Engine, "") {
+		return proto.Session{}, errProtectedCLI
+	}
 	return s.createSession(ctx, p)
 }
 

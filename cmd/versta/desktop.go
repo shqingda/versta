@@ -54,10 +54,14 @@ func (host) Notify(id, title, body string) {
 func openFromNotifications(v *view.Versta) {
 	mygo.App.OnNotificationClick(func(id string) {
 		sid, ok := strings.CutPrefix(id, notePrefix)
-		if !ok || strings.HasPrefix(sid, "auto:") {
+		if !ok || sid == "" {
 			return
 		}
 		mygo.App.Focus()
+		if strings.HasPrefix(sid, "auto:") {
+			go v.ShowAutomations(true)
+			return
+		}
 		go v.OpenSession(sid)
 	})
 }

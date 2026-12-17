@@ -203,7 +203,7 @@ func (s *Store) automationForm(id string) AutomationForm {
 	if c.Settings != nil && slices.ContainsFunc(agents, func(a TaskAgent) bool { return a.ID == c.Settings.DefaultEngine }) {
 		engine = c.Settings.DefaultEngine
 	}
-	return AutomationForm{Agents: agents, Engine: engine, Notify: "all", Cwd: cwd, Mode: "auto", Trigger: Trigger{Repeat: "daily", At: "09:00", Weekday: 1, Every: "1h"}, Enabled: true}
+	return AutomationForm{Agents: agents, Engine: engine, Notify: "all", Cwd: cwd, Mode: "auto", Trigger: Trigger{Repeat: "daily", At: "09:00", Weekday: 1, Every: "1h"}, Enabled: false}
 }
 
 // saveAutomation checks the sheet and hands it to the kernel.
@@ -222,8 +222,11 @@ func (s *Store) saveAutomation(f AutomationForm) ([]proto.Command, error) {
 	if f.Mode == "full" && !f.ConfirmFull {
 		return nil, errorString(locales.ModeFullWarn())
 	}
-	a := proto.Automation{Engine: f.Engine, Model: f.Model, Effort: f.Effort, Notify: f.Notify, ConfirmFull: f.ConfirmFull, ID: f.ID, Name: f.Name, Prompt: f.Prompt, Cwd: f.Cwd, Schedule: sched, Mode: f.Mode, Enabled: f.Enabled}
+	a := proto.Automation{Engine: f.Engine, Model: f.Model, Effort: f.Effort, Notify: f.Notify, ConfirmFull: f.ConfirmFull, ID: f.ID, Name: f.Name, Prompt: f.Prompt, Cwd: f.Cwd, Schedule: sched, Mode: f.Mode}
+	// Saving a form never enables a schedule. Only the row switch can do so.
 	if old := s.automation(f.ID); old != nil {
+		a.Enabled = old.Enabled && old.Engine == a.Engine && old.Model == a.Model && old.Cwd == a.Cwd && old.Prompt == a.Prompt && old.Mode == a.Mode && old.Schedule == a.Schedule && old.Effort == a.Effort
+		a.ScheduleApproved = a.Enabled && old.ScheduleApproved
 		a.LastRunAt, a.LastSessionID, a.LastStatus, a.LastError = old.LastRunAt, old.LastSessionID, old.LastStatus, old.LastError
 	}
 	return s.c.UpsertAutomation(a)

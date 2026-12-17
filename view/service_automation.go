@@ -50,7 +50,7 @@ func (v *Versta) EnableAutomation(id string, on bool) error {
 			return nil, errNoRequest
 		}
 		b := *a
-		b.Enabled = on
+		b.Enabled, b.ScheduleApproved = on, on
 		return v.s.c.UpsertAutomation(b)
 	})
 }

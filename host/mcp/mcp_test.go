@@ -87,6 +87,9 @@ func TestHub(t *testing.T) {
 		return nil
 	}
 
+	if !h.Retry(cwd, "echo") {
+		t.Fatal("connect echo")
+	}
 	sts := waitStatus(1)
 	if len(sts) != 2 || sts[0].State != "ok" || sts[0].Tools[0] != "echo" || sts[1].Name != "repo" || sts[1].State != "untrusted" {
 		t.Fatalf("%+v", sts)
@@ -96,10 +99,13 @@ func TestHub(t *testing.T) {
 		t.Fatalf("endpoints before trust: %+v", es)
 	}
 	trusted = true
+	if !h.Retry(cwd, "repo") {
+		t.Fatal("connect repo")
+	}
+	sts = waitStatus(2)
 	if es := h.Endpoints(cwd); len(es) != 2 {
 		t.Fatalf("endpoints after trust: %+v", es)
 	}
-	sts = waitStatus(2)
 	if len(sts) != 2 || sts[1].State != "ok" {
 		t.Fatalf("trusted %+v", sts)
 	}
@@ -146,6 +152,9 @@ func TestRetry(t *testing.T) {
 		}
 		t.Fatal("still connecting")
 		return Status{}
+	}
+	if !h.Retry(dir, "broken") {
+		t.Fatal("connect broken")
 	}
 	if st := wait(); st.State != "fail" {
 		t.Fatalf("status %+v", st)
