@@ -521,3 +521,13 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - **S4 隔离自我迭代演练（通过）**：`./scripts/verify-s4.sh`（`TestOfflineIteration`）全绿（125.7 s），覆盖三仓内容指纹、候选 `verify-s0.sh` 六关、隔离预览启动与恢复（887 ms）、异常自动回退基线与切换后续跑。
 - **A1 真实模型跨文件开发（通过）**：经用户授权完成 xAI（X Subscription）OAuth 设备码登录并写入 `~/.versta/ogma` 钥匙串；按需测试 `ogma/a1_grok_live_test.go`（`VERSTA_LIVE_GROK=1`，离线默认跳过）直连真实 `xai/grok-4.7`（`effort=low`）一次通过：`elapsed=5.22s`、`toolCalls=7`、`in=5220`、`out=357`，独立运行 `node test.mjs` 校验跨文件修复通过。
 - **剩余需用户/发布环境项**：真机屏显与输入法验收（A11）、其余真实模型场景（A2 Codex/A5/A9/S5 真实基线）、正式 Apple 签名/公证与 `mygo-update.key` 更新包、以及连续两次在 Versta 内完成自身迭代（A13）。A0、A1 已勾选，A2–A13 保持未勾选。
+
+### 14.34 2026-12-17：S5 真实模型基线与 A5 审批/中断/恢复实测（`xai/grok-4.7 low`）
+
+- **S5 真实模型 4 任务基线（4/4 一次通过）**：`TestS5GrokRealBaseline`（`VERSTA_LIVE_GROK=1`，离线默认跳过）在真实 `xai/grok-4.7`（`effort=low`，X Subscription）下全部一次通过，总耗时 `19.73s`，共 `16` 次工具调用、`7,716` input / `950` output token，任务后 Ogma RSS `106.60 MiB`（脚本模式）：
+  - `bugfix-range`：`6.59s` / 4 tools / `5367 in, 280 out`
+  - `cross-file-rename`：`4.64s` / 5 tools / `668 in, 251 out`
+  - `write-and-run-test`：`4.49s` / 4 tools / `1094 in, 284 out`
+  - `git-isolated-edit`：`3.71s` / 3 tools / `587 in, 135 out`
+- **A5 真实审批、中断与恢复（通过）**：`TestA5GrokRealControls`（`6.85s`）在 `ask` 模式下验证真实文件修改触发 `approval.request` → 批准后落盘生效；验证运行中长回复 `cancel` 中断及同会话后续轮次正常恢复。（注：插话、提问、预算上限已在离线 E2E 覆盖，A5 复选框保持待完整真机复核后勾选。）
+- **验收状态**：A0、A1 已勾选；A2–A13 保持未勾选。
