@@ -28,6 +28,7 @@ export const scenes = [
   ]),
   ["background", "settings", "general"],
   ["font", "settings", "terminal"],
+  ["changes-menu", "inspector-commit"],
 ];
 
 // Evaluated inside the renderer. Only the bridge and synthetic view state are fake.
@@ -147,10 +148,16 @@ export async function exercise({ name, pane, language, small, action }) {
     if (name === "task-edit") await click(".tb-end button");
     if (name === "rename") get(".tb .tt b").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     if (name === "mention" || name === "slash") await type(box, name === "mention" ? "@src" : "/");
-    if (name === "history") await type(box, "S6 测试 " + "long-message".repeat(28));
+    if (name === "history") await type(box, "@src/main.ts S6 测试 " + "long-message".repeat(85));
     if (name === "diff") {
       await click(".idiff button.n:enabled");
       await type(field, "review");
+    }
+    if (name === "changes-menu") {
+      updateView((v) => { v.inspector.revision = "aaace7ca"; });
+      await wait();
+      await click(".scope .more-menu > button");
+      assert(get(".changes-actions .mono").textContent === "aaace7ca", "revision missing");
     }
     if (name === "pr") await click(".pfoot .popup[aria-haspopup]");
     if (name === "terminal") {
@@ -259,10 +266,17 @@ export async function exercise({ name, pane, language, small, action }) {
     );
   }
   if (name === "settings-ext") {
+    assert(get(".mcp-failure summary").textContent === (language === "zh-Hans" ? "连接失败" : "Connection failed"), "MCP status");
     await click(".mcp-failure summary");
     assert(get(".mcp-failure").open && get(".mcp-failure div").innerText.length > 0, "MCP error detail");
   }
   if (name === "history") {
+    const mirror = get(".composer-hl");
+    assert(target.clientWidth === mirror.clientWidth && target.scrollHeight === mirror.scrollHeight, "composer mirror wrapping");
+    assert(parseFloat(getComputedStyle(target).paddingRight) >= 12, "composer scrollbar clearance");
+    target.scrollTop = target.scrollHeight;
+    await wait();
+    assert(target.scrollTop > 0 && mirror.scrollTop === target.scrollTop, "composer mirror scroll");
     await key(target, "Enter");
     assert(sent().length === 1, "send A");
     const id = sent()[0][1];

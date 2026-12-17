@@ -141,7 +141,7 @@
   width: 100%;
   min-width: 0;
   min-height: 32px;
-  max-height: 240px;
+  max-height: 232px; /* 11 lines plus vertical padding */
   padding: 6px 2px;
   margin: 0;
   box-sizing: border-box;
@@ -201,7 +201,21 @@
 .composer.tall { flex-wrap: wrap; padding: 12px 8px 8px 10px; }
 .composer.tall .composer-field { flex-basis: 100%; order: -1; }
 .composer.tall .composer-field > .composer-hl,
-.composer.tall .composer-field > textarea { min-height: 52px; padding: 0 6px; }
+.composer.tall .composer-field > textarea { min-height: 52px; max-height: 240px; padding: 0 6px; }
+/* Keep the mirror and textarea wrapping together with both overlay and inset scrollbars. */
+.composer .composer-field > :is(.composer-hl, textarea) {
+  scrollbar-gutter: stable;
+  padding-inline-end: 12px;
+}
+.composer-field > :is(.composer-hl, textarea)::-webkit-scrollbar { width: 5px; }
+.composer-field textarea::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
+.composer-field textarea::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--label) 20%, transparent);
+  border-radius: 5px;
+}
+.composer-field textarea::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--label) 38%, transparent);
+}
 .composer.tall .send { margin-left: auto; }
 .composer.dis { opacity: .55; }
 .send {

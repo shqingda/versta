@@ -1,4 +1,4 @@
-import { Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, Ellipsis, FileDiff, PanelRight, RefreshCw, Search, X } from "lucide-react";
+import { ArrowUpFromLine, Columns2, FlaskConical, Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, Ellipsis, FileDiff, PanelRight, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
@@ -154,25 +154,30 @@ export function Changes() {
             <Ellipsis />
           </IconButton>
           {more.shown && (
-            <Menu motion className="menu" ref={more.ref} hidden={more.hidden}>
+            <Menu motion className="menu changes-actions" ref={more.ref} hidden={more.hidden}>
               {files.length > 0 && (
-                <MenuItem className="scope-split-item" onClick={() => { setMoreMenu(false); setSplit((v) => !v); }}>
-                  <span className="ck">{split && <Check />}</span>
-                  {t.diffSplit()}
+                <MenuItem className="scope-split-item" role="menuitemcheckbox" aria-checked={split} onClick={() => { setMoreMenu(false); setSplit((v) => !v); }}>
+                  <Columns2 />
+                  {bi("拆分视图", "Split view")}
+                  {split && <span className="r ck"><Check /></span>}
                 </MenuItem>
               )}
               <MenuItem onClick={() => { setMoreMenu(false); act(Versta.showInspector(true, insp.scope)); }}>
                 <RefreshCw />
-                {t.reload()}
+                {bi("刷新改动", "Refresh changes")}
               </MenuItem>
               {insp.revision && (
                 <MenuItem onClick={() => { setMoreMenu(false); setShowRevision((v) => !v); }}>
-                  {t.checkRevision()} · {insp.revision.slice(0, 8)}
+                  <FlaskConical />
+                  {t.checkRevision()}
+                  <span className="r mono">{insp.revision.slice(0, 8)}</span>
                 </MenuItem>
               )}
               {insp.canPush && (
                 <MenuItem disabled={insp.pushing} onClick={() => { setMoreMenu(false); act(Versta.push()); }}>
-                  {t.push()}{insp.ahead ? ` (${insp.ahead})` : ""}
+                  <ArrowUpFromLine />
+                  {t.push()}
+                  {!!insp.ahead && <span className="r">{insp.ahead}</span>}
                 </MenuItem>
               )}
             </Menu>

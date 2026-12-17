@@ -1,3 +1,4 @@
+import { bi } from "../../prefs";
 import { Ellipsis, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { act } from "../../actions";
@@ -47,7 +48,7 @@ export function Extensions({ s }: { s: SettingsView }) {
             <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
               {m.failed ? (
                 <details className="mcp-failure">
-                  <summary>{t.failed()}</summary>
+                  <summary>{bi("连接失败", "Connection failed")}</summary>
                   <div>{m.status}</div>
                 </details>
               ) : <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>}
