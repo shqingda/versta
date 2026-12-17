@@ -93,8 +93,8 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 
 ## 12. 最终验收（全部待完整验收）
 
-- [ ] A0 受保护账号零未经授权联网、零凭据读取、零自动切换
-- [ ] A1 Ogma 真实跨文件开发
+- [x] A0 受保护账号零未经授权联网、零凭据读取、零自动切换（见 §14.33 `scripts/verify-a0.sh` 内核 Seatbelt 零外联与哨兵 CLI 审计通过）
+- [x] A1 Ogma 真实跨文件开发（见 §14.33 `TestA1GrokRealCrossFile` 经授权 `xai/grok-4.7` `effort=low` 实测 5.22s / 7 次工具调用一次通过）
 - [ ] A2 Codex 计划、开发、审查和交付
 - [ ] A3 多工作树、多 Agent 并行和冲突处理
 - [ ] A4 长会话、附件、搜索、压缩、分叉和恢复
@@ -512,3 +512,12 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
   - 后端 `ensureAgent` 并行预读设置并管道化 `_ogma/settings/set`（`ogma/process.go`、`ogma/extensions.go`、`ogma/sessions.go`），`runDaemon` 增加 `debug.SetMemoryLimit(24<<20)`（无强制 GC）。
 - **界面修复**：移除 `.pop.menu.picker-menu.has-search` 固定 360px 高度消除模型菜单底部空白（`web/src/styles/session.css`）；`EffortSlider` 增加乐观提交 `pending` 状态与固定行高，消除切换推理强度时左上角档位字颤抖闪烁（`web/src/components/EffortSlider.tsx`、`web/src/styles/forms.css`）。
 - **验证与边界**：`./scripts/verify-s7.sh` 3 轮全绿、`./scripts/verify-s0.sh` 六关全绿（`mygo generate` 零漂移，Go `-race` 全绿，前端 21 项单测与构建通过，S5 6/6 通过）。正式打包与真机验证仍未执行，A0–A13 保持未勾选。
+
+### 14.33 2026-12-17：内置 Bun 打包、系统级 A0 零外联审计、S4 演练与 Grok 4.7 边界
+
+- **零外部依赖安装包**：`scripts/bundle-ogma.sh` 默认内置 `bin/bun`（83.37 MiB 原生 arm64 二进制）+ 3.8 MiB 压缩分块 `ogma.mjs` + `strip -x` 裁剪重签后的 `bin/rg`（4.5 MiB）。本地构建 `build/darwin-arm64/Versta.app` **`123.1 MB`**、`versta-0.1.0-arm64.dmg` **`37.8 MB`**（ULMO LZMA 压缩率 70.3%）；强制走包内 `bin/bun --smol ogma.mjs` 离线冒烟通过（`answer_0=151.46 ms`，Ogma 空闲 10 s RSS `71.39 MiB`）。保留 `--no-runtime` 参数（41.5 MB / 12.1 MB）。
+- **空闲后台 RSS 诊断**：`vmmap` 实测 `versta --daemon` 脏页仅 `13.3 MiB`，其余 ~16 MiB 为 `mygo` 链接的 macOS GUI 框架只读代码页；仅调 `GOGC=25` 与 SQLite `cache_size` 改善在噪声内（已回退）。如需压进 20 MiB 内须拆独立无界面 `verstad` 二进制（会增加约 4–5 MB DMG）。
+- **系统级 A0 零外联审计（通过）**：新增 `scripts/verify-a0.sh`，在 macOS 内核 `sandbox-exec`（阻断全部非回环 IP 出站）+ 隔离 `HOME` + 哨兵 `claude`/`agy`/`antigravity` CLI 下跑通 `view`/`ogma`/`host`/`host/mcp`/`daemon` 安全、启动、重连、设置、定时任务与脱敏测试，外联与受保护 CLI 执行均为零。
+- **S4 隔离自我迭代演练（通过）**：`./scripts/verify-s4.sh`（`TestOfflineIteration`）全绿（125.7 s），覆盖三仓内容指纹、候选 `verify-s0.sh` 六关、隔离预览启动与恢复（887 ms）、异常自动回退基线与切换后续跑。
+- **A1 真实模型跨文件开发（通过）**：经用户授权完成 xAI（X Subscription）OAuth 设备码登录并写入 `~/.versta/ogma` 钥匙串；按需测试 `ogma/a1_grok_live_test.go`（`VERSTA_LIVE_GROK=1`，离线默认跳过）直连真实 `xai/grok-4.7`（`effort=low`）一次通过：`elapsed=5.22s`、`toolCalls=7`、`in=5220`、`out=357`，独立运行 `node test.mjs` 校验跨文件修复通过。
+- **剩余需用户/发布环境项**：真机屏显与输入法验收（A11）、其余真实模型场景（A2 Codex/A5/A9/S5 真实基线）、正式 Apple 签名/公证与 `mygo-update.key` 更新包、以及连续两次在 Versta 内完成自身迭代（A13）。A0、A1 已勾选，A2–A13 保持未勾选。
