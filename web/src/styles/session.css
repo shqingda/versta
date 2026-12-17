@@ -209,6 +209,11 @@
 }
 .composer-field > :is(.composer-hl, textarea)::-webkit-scrollbar { width: 5px; }
 .composer-field textarea::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
+/* Run the track along the right edge, ending above the send/stop button.
+   Tall mode already places that button on its own row. */
+.composer:not(.tall) > .send { position: absolute; right: 8px; bottom: 8px; }
+.composer:not(.tall) .composer-field > :is(.composer-hl, textarea) { padding-inline-end: 50px; }
+.composer:not(.tall) textarea::-webkit-scrollbar-track { margin-block: 10px 40px; }
 .composer-field textarea::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--label) 20%, transparent);
   border-radius: 5px;

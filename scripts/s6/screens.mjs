@@ -274,6 +274,11 @@ export async function exercise({ name, pane, language, small, action }) {
     const mirror = get(".composer-hl");
     assert(target.clientWidth === mirror.clientWidth && target.scrollHeight === mirror.scrollHeight, "composer mirror wrapping");
     assert(parseFloat(getComputedStyle(target).paddingRight) >= 12, "composer scrollbar clearance");
+    const edge = get(".composer").getBoundingClientRect().right - target.getBoundingClientRect().right;
+    assert(edge >= 0 && edge <= 12, "composer scrollbar too far from edge");
+    const send = get(".composer .send");
+    const rect = send.getBoundingClientRect();
+    assert(send.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)), "blocked send");
     target.scrollTop = target.scrollHeight;
     await wait();
     assert(target.scrollTop > 0 && mirror.scrollTop === target.scrollTop, "composer mirror scroll");
