@@ -34,9 +34,10 @@ type ChangeTurn struct {
 
 // Nil text denotes an absent file; a pointer to an empty string is an empty file.
 type ChangeDiff struct {
-	Path   string  `json:"path,omitempty"`
-	Before *string `json:"before,omitempty"`
-	After  *string `json:"after,omitempty"`
+	Fingerprint string  `json:"fingerprint,omitempty"`
+	Path        string  `json:"path,omitempty"`
+	Before      *string `json:"before,omitempty"`
+	After       *string `json:"after,omitempty"`
 	// Binary and Large say why the texts are left out, as empty ones.
 	Binary bool `json:"binary,omitempty"`
 	Large  bool `json:"large,omitempty"`

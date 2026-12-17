@@ -2,8 +2,6 @@ package host
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -171,7 +169,7 @@ func GitStage(ctx context.Context, repoDir string, relPaths []string) error {
 	if err != nil {
 		return err
 	}
-	args := append([]string{"add", "--"}, relPaths...)
+	args := append([]string{"--literal-pathspecs", "add", "--"}, relPaths...)
 	_, err = gitExec(ctx, top, args...)
 	return err
 }
@@ -185,30 +183,15 @@ func GitUnstage(ctx context.Context, repoDir string, relPaths []string) error {
 	if err != nil {
 		return err
 	}
-	args := append([]string{"reset", "HEAD", "--"}, relPaths...)
+	args := append([]string{"--literal-pathspecs", "reset", "--"}, relPaths...)
 	_, err = gitExec(ctx, top, args...)
 	return err
 }
 
-// CommitPreviewFingerprint captures HEAD, staged index diff hash, and full
-// status hash so commit/merge execution can verify nothing drifted since preview.
+// CommitPreviewFingerprint captures HEAD, the index and changed file contents.
 func CommitPreviewFingerprint(ctx context.Context, repoDir string) (CommitFingerprint, error) {
-	top, err := repoTop(ctx, repoDir)
-	if err != nil {
-		return CommitFingerprint{}, err
-	}
-	head, _ := gitExec(ctx, top, "rev-parse", "--verify", "HEAD")
-	idxDiff, _ := gitExec(ctx, top, "diff", "--cached", "--raw")
-	st, _ := gitExec(ctx, top, "status", "--porcelain")
-	hash := func(s string) string {
-		sum := sha256.Sum256([]byte(s))
-		return hex.EncodeToString(sum[:8])
-	}
-	return CommitFingerprint{
-		Head:       strings.TrimSpace(head),
-		IndexHash:  hash(idxDiff),
-		StatusHash: hash(st),
-	}, nil
+	fp, _, err := repoSnapshot(ctx, repoDir)
+	return fp, err
 }
 
 // DiscoverLSPServers checks PATH for common language servers.

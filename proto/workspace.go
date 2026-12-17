@@ -25,8 +25,10 @@ const (
 // Discard names the files to take back to HEAD, by absolute path; none
 // means every file not committed.
 type Discard struct {
-	Cwd   string   `json:"cwd"`
-	Paths []string `json:"paths,omitempty"`
+	Reviewed map[string]string `json:"reviewed,omitempty"`
+	Head     string            `json:"head,omitempty"`
+	Cwd      string            `json:"cwd"`
+	Paths    []string          `json:"paths,omitempty"`
 }
 
 // CommitMessageQuery asks for a commit message for Cwd, written by the
@@ -115,11 +117,12 @@ type PartialFile struct {
 }
 
 type Commit struct {
-	Partial map[string]PartialFile `json:"partial,omitempty"`
-	Head    string                 `json:"head,omitempty"`
-	Paths   []string               `json:"paths"` // absolute file paths; nil for legacy whole-repository commits
-	Cwd     string                 `json:"cwd"`
-	Message string                 `json:"message"`
+	Reviewed map[string]string      `json:"reviewed,omitempty"`
+	Partial  map[string]PartialFile `json:"partial,omitempty"`
+	Head     string                 `json:"head,omitempty"`
+	Paths    []string               `json:"paths"` // absolute file paths; nil for legacy whole-repository commits
+	Cwd      string                 `json:"cwd"`
+	Message  string                 `json:"message"`
 }
 
 const MethodTestCommit = "workspace.testCommit"

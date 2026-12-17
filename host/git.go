@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -264,6 +263,9 @@ func numstat(ctx context.Context, cwd, since string) map[string]lines {
 // countLines counts a file's lines without keeping it in memory, and only
 // looks at the start of one that is binary.
 func countLines(path string) lines {
+	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+		return lines{}
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return lines{}
@@ -372,7 +374,7 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
 		return proto.ChangeDiff{}, proto.Errorf("bad_request", "%s is outside the repository", q.Path)
 	}
-	var before, after *string
+	var before *string
 	from := "HEAD"
 	if q.Base {
 		if from, _ = branchBase(ctx, q.Cwd); from == "" {
@@ -383,16 +385,13 @@ func workspaceDiff(ctx context.Context, q proto.WorkspaceQuery) (proto.ChangeDif
 		s := string(b)
 		before = &s
 	}
-	// One byte more than is shown tells that it is too long.
-	if f, err := os.Open(q.Path); err == nil {
-		b, err := io.ReadAll(io.LimitReader(f, maxDiffBytes+1))
-		f.Close()
-		if err == nil {
-			s := string(b)
-			after = &s
-		}
+	fingerprint, after, err := reviewedFile(ctx, top, rel, true)
+	if err != nil {
+		return proto.ChangeDiff{}, err
 	}
-	return TextDiff(q.Path, before, after), nil
+	d := TextDiff(q.Path, before, after)
+	d.Fingerprint = fingerprint
+	return d, nil
 }
 
 // commit preserves the legacy whole-folder action for callers without a selection.
@@ -503,45 +502,55 @@ func discard(ctx context.Context, p proto.Discard) (proto.Workspace, error) {
 	}
 	run, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	root := p.Cwd
-	if top, err := gitExec(run, p.Cwd, "rev-parse", "--show-toplevel"); err == nil && top != "" {
-		root = top
+	root, err := repoTop(run, p.Cwd)
+	if err != nil {
+		return proto.Workspace{}, err
 	}
+	if p.Head != "" {
+		if head, err := gitExec(run, root, "rev-parse", "--verify", "HEAD"); err != nil || head != p.Head {
+			return proto.Workspace{}, proto.Errorf("conflict", "HEAD changed")
+		}
+	}
+	tree, err := os.OpenRoot(root)
+	if err != nil {
+		return proto.Workspace{}, err
+	}
+	defer tree.Close()
+	// Validate the whole selection before restoring any file.
+	var rels []string
 	for _, path := range paths {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(p.Cwd, path)
 		}
 		rel, err := filepath.Rel(root, path)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			if r, e := filepath.Rel(realPath(root), realPath(path)); e == nil && !strings.HasPrefix(r, "..") {
-				rel = r
-			} else {
-				return proto.Workspace{}, proto.Errorf("bad_request", "%s is outside the folder", path)
-			}
+		if err != nil || !filepath.IsLocal(rel) || rel == "." || strings.EqualFold(strings.SplitN(filepath.ToSlash(rel), "/", 2)[0], ".git") {
+			return proto.Workspace{}, proto.Errorf("bad_request", "%s is outside the folder", path)
 		}
+		if info, err := tree.Lstat(rel); err != nil && !os.IsNotExist(err) {
+			return proto.Workspace{}, err
+		} else if err == nil && info.IsDir() {
+			return proto.Workspace{}, proto.Errorf("bad_request", "directories cannot be discarded")
+		}
+		if err := checkReviewed(run, root, rel, p.Reviewed[path]); err != nil {
+			return proto.Workspace{}, err
+		}
+		rels = append(rels, rel)
+	}
+	for _, rel := range rels {
 		if _, err := gitExec(run, root, "cat-file", "-e", "HEAD:"+filepath.ToSlash(rel)); err == nil {
-			if out, err := gitExec(run, root, "restore", "--source=HEAD", "--staged", "--worktree", "--", rel); err != nil {
+			if out, err := gitExec(run, root, "--literal-pathspecs", "restore", "--source=HEAD", "--staged", "--worktree", "--", rel); err != nil {
 				return proto.Workspace{}, proto.Errorf("internal", "git restore: %s", out)
 			}
 			continue
 		}
-		gitExec(run, root, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel)
-		if err := os.Remove(filepath.Join(root, rel)); err != nil && !os.IsNotExist(err) {
+		if out, err := gitExec(run, root, "--literal-pathspecs", "rm", "-q", "--cached", "--ignore-unmatch", "--", rel); err != nil {
+			return proto.Workspace{}, proto.Errorf("conflict", "git rm: %s", out)
+		}
+		if err := tree.Remove(rel); err != nil && !os.IsNotExist(err) {
 			return proto.Workspace{}, err
 		}
 	}
 	return workspace(ctx, p.Cwd)
-}
-
-// realPath is path with its links followed, as far as it exists.
-func realPath(path string) string {
-	if r, err := filepath.EvalSymlinks(path); err == nil {
-		return r
-	}
-	if r, err := filepath.EvalSymlinks(filepath.Dir(path)); err == nil {
-		return filepath.Join(r, filepath.Base(path))
-	}
-	return path
 }
 
 // Uncommitted 为提交说明收集变更。统计和新增文件名也计入总字节数，

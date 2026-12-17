@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,39 +27,12 @@ func ComputeRepoFingerprint(ctx context.Context, name, dir string) (RepoFingerpr
 	if strings.TrimSpace(dir) == "" {
 		return RepoFingerprint{}, errors.New("empty repo path")
 	}
-	runGit := func(args ...string) (string, error) {
-		cmd := exec.CommandContext(ctx, "git", args...)
-		cmd.Dir = dir
-		out, err := cmd.Output()
-		if err != nil {
-			return "", err
-		}
-		return string(out), nil
-	}
-	head, err := runGit("rev-parse", "HEAD")
-	if err != nil {
-		return RepoFingerprint{}, fmt.Errorf("git rev-parse HEAD in %s: %w", dir, err)
-	}
-	status, err := runGit("status", "--porcelain")
+	fp, dirty, err := repoSnapshot(ctx, dir)
 	if err != nil {
 		return RepoFingerprint{}, err
 	}
-	diff, _ := runGit("diff", "HEAD")
-
-	h := sha256.New()
-	h.Write([]byte(strings.TrimSpace(head)))
-	h.Write([]byte("\n---\n"))
-	h.Write([]byte(status))
-	h.Write([]byte("\n---\n"))
-	h.Write([]byte(diff))
-
-	return RepoFingerprint{
-		Name:        name,
-		Path:        dir,
-		Head:        strings.TrimSpace(head),
-		Dirty:       strings.TrimSpace(status) != "",
-		ContentHash: hex.EncodeToString(h.Sum(nil)),
-	}, nil
+	sum := sha256.Sum256([]byte(fp.Head + "\x00" + fp.IndexHash + "\x00" + fp.StatusHash))
+	return RepoFingerprint{Name: name, Path: dir, Head: fp.Head, Dirty: dirty, ContentHash: hex.EncodeToString(sum[:])}, nil
 }
 
 // IsolatedPreviewConfig describes an isolated self-iteration preview instance
@@ -131,13 +103,13 @@ func BuildIsolatedPreviewConfig(baseDir, candidateID string, baseEnv []string) (
 
 // SwitchPrecheck verifies safety gates before switching to a newly built version.
 type SwitchPrecheck struct {
-	ExpectedHash   string
-	ActualHash     string
-	RunningTasks   int
-	TestsPassed    bool
-	DBCompatible   bool
-	BackupPath     string
-	UserConfirmed  bool
+	ExpectedHash  string
+	ActualHash    string
+	RunningTasks  int
+	TestsPassed   bool
+	DBCompatible  bool
+	BackupPath    string
+	UserConfirmed bool
 }
 
 // ValidateSwitchPrecheck ensures fingerprint match, zero active tasks, passing

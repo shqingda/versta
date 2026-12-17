@@ -402,3 +402,12 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 删除自动起草调用，保留手填提交信息和底层接口。workspace 不再调用 gh，只有显式创建 PR 成功且分支与 HEAD 仍匹配时才读回 PR。`host/git_test.go` 用本地远端与替身确认普通读取和推送都不启动 gh，创建 PR 后能读回编号与检查状态。刷新不再自动获取已有 PR 或 CI 状态，后续 GitHub 环节需核对显式查询入口。
 - 本批优先处理账号安全，未启动真实服务商 CLI 或真实 gh，未在 WKWebView 实点。A0–A13 仍未勾选。下批继续 S3 Git：暂存与取消目前仅见 host 函数，提交复选框只控制选择范围。重点验证含通配符的文件名、分块提交、恢复、合并及同状态内容漂移。涉及提交流程变更先按 §0.2 确认。
 - `./scripts/verify-s0.sh` 六关全部通过。
+
+### 14.22 2026-12-17：S3 Git 文件选择、分块提交、恢复与内容指纹
+
+- 开始前 fetch 核对 Versta 38e282c、Ogma d2ca7f8、acp-go 914828f，三仓均干净且与各自 origin/main 一致。仅调整 Versta，使用隔离 HOME、OGMA_OFFLINE=1 和临时本地仓库。
+- `view/git_actions_test.go` 从 ShowInspector、ReadDiff、SelectCommitHunk、Commit、Discard 经客户端命令到 Host.Handle 并回填响应。分块提交只写入第一块，第二块留在工作目录。原先恢复 `a[1].txt` 会同时恢复 `a1.txt`，实测后者从 working 变成 base。恢复、暂存和取消暂存改按字面路径执行，复测旁边文件的暂存版本 staged 和工作版本 working 均保留。
+- 现有改动面板加载的差异携带 SHA-256 指纹，绑定工作内容、文件模式和 Git 索引条目。选定提交和恢复前校验已加载文件，预览后再改会拒绝执行，实测 HEAD 和新内容保持不变。全部恢复只传面板已列路径，实测新出现的文件留存。未加载差异的文件没有逐文件指纹，校验与 Git 写入也不是原子操作。读取符号链接时取链接文本，不展开目标。
+- `host/git_integrity_test.go` 复现暂存、取消暂存误匹配，以及状态码不变时已跟踪二进制、带换行文件名的未跟踪文件、独立暂存内容变动漏检。提交预览和 S4 仓库指纹共用完整索引与改动内容哈希。重跑 TestReviewConflict 验证工作树合并冲突、中止、选择版本、完成和清理。
+- 未在 WKWebView 实点。暂存与取消仅验证 host 函数，现有面板复选框只选择提交范围。合并验证限于已有工作树流程，未添加通用分支合并或暂存入口。涉及提交交互需按 §0.2 另行确认。A0–A13 保持未勾选。下一批 S3 GitHub 仅用替身和 fixture 核对入口及请求边界。
+- `./scripts/verify-s0.sh` 六关全部通过，mygo generate 零漂移。

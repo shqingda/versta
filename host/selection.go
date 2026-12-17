@@ -33,6 +33,9 @@ func commitSelected(ctx context.Context, p proto.Commit) error {
 		if info, err := os.Lstat(path); err == nil && info.IsDir() {
 			return proto.Errorf("bad_request", "directories cannot be selected")
 		}
+		if err := checkReviewed(ctx, dir, rel, p.Reviewed[path]); err != nil {
+			return err
+		}
 		paths = append(paths, rel)
 	}
 	clean := func() bool {

@@ -61,6 +61,16 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 // Commit commits everything in the current session's folder.
 func (c *Client) Commit(message string) ([]proto.Command, error) { return c.commit(message, nil, "") }
 
+func (w *Workspace) reviewed() map[string]string {
+	reviewed := map[string]string{}
+	for path, d := range w.Diffs {
+		if d.Fingerprint != "" {
+			reviewed[path] = d.Fingerprint
+		}
+	}
+	return reviewed
+}
+
 func (w *Workspace) SelectedPaths() []string {
 	paths := []string{}
 	for _, f := range w.Files {
@@ -83,7 +93,7 @@ func (c *Client) commit(message string, paths []string, then string) ([]proto.Co
 	if c.Current == nil {
 		return nil, ErrNotReady
 	}
-	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Cwd: c.Current.Cwd, Message: message, Paths: paths, Partial: c.Workspace.Partial, Head: c.Workspace.Head}, locales.CommitFailed)
+	cmds, err := c.workspaceAction(proto.MethodCommit, proto.Commit{Reviewed: c.Workspace.reviewed(), Cwd: c.Current.Cwd, Message: message, Paths: paths, Partial: c.Workspace.Partial, Head: c.Workspace.Head}, locales.CommitFailed)
 	if err == nil {
 		c.Workspace.Committing = true
 		session := c.Current.ID
@@ -150,7 +160,16 @@ func (c *Client) Discard(paths []string) ([]proto.Command, error) {
 	if c.Current == nil {
 		return nil, ErrNotReady
 	}
-	return c.workspaceAction(proto.MethodDiscard, proto.Discard{Cwd: c.Current.Cwd, Paths: paths}, locales.DiscardFailed)
+	// Never expand "all" on the host: new files may have appeared since review.
+	if len(paths) == 0 {
+		for _, f := range c.Workspace.Files {
+			paths = append(paths, f.Path)
+		}
+		if len(paths) == 0 {
+			return nil, ErrNotReady
+		}
+	}
+	return c.workspaceAction(proto.MethodDiscard, proto.Discard{Reviewed: c.Workspace.reviewed(), Head: c.Workspace.Head, Cwd: c.Current.Cwd, Paths: paths}, locales.DiscardFailed)
 }
 
 // DraftCommitMessage asks the model for a commit message for what the
