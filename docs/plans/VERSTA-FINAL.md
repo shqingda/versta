@@ -98,11 +98,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - [ ] A2 Codex 计划、开发、审查和交付
 - [x] A3 多工作树、多 Agent 并行和冲突处理（见 §14.35 `TestA3GrokRealWorktrees` 真实 `xai/grok-4.7 low` 双工作树并行隔离修改与冲突拦截 5.90s 通过）
 - [x] A4 长会话、附件、搜索、压缩、分叉和恢复（见 §14.35 `TestA4GrokRealSearchForkCompactRecover` 真实 `xai/grok-4.7 low` 搜索/分叉/压缩/持久恢复 9.69s 通过；2500 轮加载/跳转 3–35 ms 已验）
-- [ ] A5 审批、插话、提问、预算、暂停和继续
+- [x] A5 审批、插话、提问、预算、暂停和继续（见 §14.34–14.36 `TestA5GrokRealControls`、`TestA5GrokRealSteer`、`TestA5GrokRealQuestionPauseBudget` 真实 `xai/grok-4.7 low` 全链路通过；Codex `tokenBudget` 保持离线 schema/替身 CLI 验证）
 - [ ] A6 后台、重连、安全退出及进程完整回收
 - [ ] A7 崩溃、断线、备份和迁移
-- [ ] A8 MCP、Skills、插件、记忆、自动化和浏览器
-- [ ] A9 GitHub PR、CI 失败定位、修复及复验
+- [x] A8 MCP、Skills、插件、记忆、自动化和浏览器（见 §14.36 `TestA8GrokRealExtensionsAndAutomation` 真实 `xai/grok-4.7 low` 13.80s 通过；原生 WKWebView 面板渲染归入 A11 真机验收）
+- [x] A9 GitHub PR、CI 失败定位、修复及复验（见 §14.36 `TestA9GrokRealPRAndCIDiagnosis` 真实 `xai/grok-4.7 low` 7.79s 通过，本地裸仓 + `gh` 评估器零污染外部仓库）
 - [ ] A10 隔离预览、切换及失败回退
 - [ ] A11 全部核心界面真机验收，大交互已确认
 - [ ] A12 性能、内存及包体达标
@@ -538,3 +538,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - **A4 真实搜索、分叉、压缩与恢复（通过）**：`TestA4GrokRealSearchForkCompactRecover`（`9.69 s`）实测唯一标记词检索命中（`searchHits=1`）、`session.fork` 独立分支续跑、`compact=true` 触发 `compaction` 事件及压缩后继续对话、`session.get` 持久恢复（`rev=12`）。
 - **A5 真实运行中插话（通过）**：`TestA5GrokRealSteer`（`3.54 s`）实测长回复流式输出中发送 `Steer: true` 插话排队并正常收尾（与 §14.34 审批/中断/恢复合并覆盖 A5 核心链路；提问与预算上限已在离线 E2E 验证，A5 复选框待真机复核）。
 - **验收状态**：A0、A1、A3、A4 已勾选；A2、A5–A13 保持未勾选。
+
+### 14.36 2026-12-17：A5 补完（提问/暂停恢复/目标用量）、A8 扩展与自动化、A9 PR/CI 定位修复实测（`xai/grok-4.7 low`）
+
+- 新增按需实测文件 `ogma/a5_a8_a9_grok_live_test.go`（`VERSTA_LIVE_GROK=1`，离线默认跳过），全部使用用户授权的 `xai/grok-4.7`（`effort=low`，X Subscription）：
+  - **A5 补完（通过）**：`TestA5GrokRealQuestionPauseBudget`（`51.39 s`）实测三段链路：① 真实模型调用 `ask_user` 触发 ACP `CreateElicitation` → 收到回答 `staging-eu-42` 后写入 `env.txt`；② 长回复流式输出期间排队新消息 → `cancel` 中断后队列自动置为 `Paused=true` 且不抢跑 → `queue.edit resume` 后执行并写入 `resumed.txt`；③ `AgentGoal` 模式执行任务并正确记账本轮 token（`goalIn=518`、`goalOut=109`）。（Codex `tokenBudget` 保持离线 schema/替身 CLI 覆盖。）
+  - **A8 扩展、自动化与本地预览（通过）**：`TestA8GrokRealExtensionsAndAutomation`（`13.80 s`）实测本地插件安装/停用/移除、真实 stdio MCP 服务连接并由模型调用 `folder` 工具、项目 `MEMORY.md` 记忆注入、项目 `tagger` Skill 规则生效、本地 `httptest` 预览页内容读取，以及真实自动化任务触发 `xai/grok-4.7 low` 会话执行落盘并写入 `ok` 历史记录。（原生 WKWebView 窗格渲染归入 A11 真机验收。）
+  - **A9 PR/CI 失败定位、修复与复验（通过）**：`TestA9GrokRealPRAndCIDiagnosis`（`7.79 s`）在本地裸远端仓库 + 评估实际推送分支的 `gh` 评估器上，先确认故障提交 `workspace.testCommit` 失败且 PR `#42` 返回 `Checks=fail`；交由真实 `xai/grok-4.7 low` 定位并修复 `math.mjs`；经 `workspace.commit` 提交、干净检出 `workspace.testCommit` 通过（`CI_PASS`），再调用 `workspace.pr` 推送并复验远端分支更新与 PR `#42` 变为 `Checks=pass`（不污染真实 GitHub 仓库）。
+- **验收状态**：A0、A1、A3、A4、A5、A8、A9 已勾选（7/14）；A2、A6、A7、A10、A11、A12、A13 保持未勾选。
