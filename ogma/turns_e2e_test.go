@@ -483,3 +483,110 @@ func TestPlanReviewAndResume(t *testing.T) {
 		t.Fatal("acceptance lost")
 	}
 }
+
+func TestWorktreeHandoffSafety(t *testing.T) {
+	work, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	git := func(dir string, args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s", args, out)
+		}
+		return string(out)
+	}
+	write := func(dir, name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git(work, "init", "-q", "-b", "main")
+	git(work, "config", "user.name", "fixture")
+	git(work, "config", "user.email", "fixture@example.invalid")
+	write(work, ".gitignore", "ignored\n")
+	write(work, "file", "base\n")
+	git(work, "add", ".")
+	git(work, "commit", "-qm", "base")
+	h := startHarness(t, work)
+	create := func() proto.Session {
+		var x proto.Session
+		h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &x)
+		return x
+	}
+	off := false
+	x := create()
+	write(x.Cwd, "ignored", "unique")
+	if _, fail := h.try(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: x.ID, Worktree: &off}, nil); fail == nil || fail.Code != "conflict" {
+		t.Fatalf("expected conflict for ignored work, got %v", fail)
+	} else {
+		holds(t, filepath.Join(x.Cwd, "ignored"), "unique")
+	}
+	h.call(proto.MethodSessionDelete, proto.SessionRef{SessionID: x.ID}, nil)
+	local := h.session(work)
+	manage := func(action, target string) []proto.Leftover {
+		t.Helper()
+		var review proto.WorktreeReview
+		h.call(proto.MethodWorktrees, proto.WorktreeAction{SessionID: local.ID, Action: action, Target: target}, &review)
+		return review.Leftovers
+	}
+	rows := manage("preview", "")
+	if len(rows) != 1 || rows[0].Safe || rows[0].Path != x.Cwd {
+		t.Fatalf("expected protected worktree: %+v", rows)
+	}
+	branch := rows[0].Branch
+	if _, fail := h.try(proto.MethodWorktrees, proto.WorktreeAction{SessionID: local.ID, Action: "clean", Target: branch}, nil); fail == nil || fail.Code != "conflict" {
+		t.Fatalf("unsafe clean: %v", fail)
+	}
+	holds(t, filepath.Join(x.Cwd, "ignored"), "unique")
+	if err := os.Remove(filepath.Join(x.Cwd, "ignored")); err != nil {
+		t.Fatal(err)
+	}
+	if rows := manage("preview", ""); len(rows) != 1 || !rows[0].Safe {
+		t.Fatalf("expected cleanable worktree: %+v", rows)
+	}
+	if len(manage("clean", branch)) != 0 || len(manage("preview", "")) != 0 {
+		t.Fatal("leftover still listed")
+	}
+	if _, err := os.Stat(x.Cwd); !os.IsNotExist(err) || git(work, "branch", "--list", branch) != "" {
+		t.Fatal("cleanup left directory or branch")
+	}
+
+	// Resolve a real divergence through the same actions as SessionMenu.
+	z := create()
+	for dir, value := range map[string]string{work: "local", z.Cwd: "session"} {
+		write(dir, "file", value+"\n")
+		git(dir, "commit", "-qam", value)
+	}
+	review := func(action, target string) proto.WorktreeReview {
+		t.Helper()
+		var result proto.WorktreeReview
+		h.call(proto.MethodWorktrees, proto.WorktreeAction{SessionID: z.ID, Action: action, Target: target}, &result)
+		return result
+	}
+	if !review("preview", "").Diverged || !slices.Equal(review("merge", "").Conflicts, []string{"file"}) {
+		t.Fatal("missing conflict")
+	}
+	if review("abort", "").Merging {
+		t.Fatal("merge did not abort")
+	}
+	holds(t, filepath.Join(z.Cwd, "file"), "session\n")
+	review("merge", "")
+	if len(review("session", "file").Conflicts) != 0 || review("finish", "").Merging {
+		t.Fatal("merge did not finish")
+	}
+	h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: z.ID, Worktree: &off}, nil)
+	holds(t, filepath.Join(work, "file"), "session\n")
+
+	y := create()
+	write(y.Cwd, "file", "index\n")
+	git(y.Cwd, "add", "file")
+	write(y.Cwd, "file", "working\n")
+	h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: y.ID, Worktree: &off}, nil)
+	holds(t, filepath.Join(work, "file"), "working\n")
+	if got := git(work, "show", ":file"); got != "index\n" {
+		t.Errorf("lost staged version: %q", got)
+	}
+}

@@ -386,3 +386,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 输入框里已落定的 `@文件/文件夹`：高亮层不接收鼠标事件，原点击靠坐标命中判断；现在把命中判断抽成 `fileAt`，鼠标移动时同样判断，落在引用上给 textarea 加 `over-ref`（`cursor: pointer`），按住拖选或输入法组字时保持文本光标，移出恢复。
 - 同类：回复里的链接（`.a a[href]`）、文字样式的链接按钮（`.link`，禁用时仍为箭头）改为手形。普通按钮保持 macOS 箭头不变（`packages/ui` 全局 `cursor: default`）。
 - 核验：内置浏览器打开独立核验页（引用真实 `session.css`/`forms.css`，复刻输入框结构与同一命中逻辑，页面在临时目录未入库），逐点读取计算样式：`@demo/calc.ts`、`@src` 为 pointer，`/review`、普通文字、拖选中、移出后为 text，回复链接与文字链接按钮为 pointer，禁用的为 default。未在桌面 WKWebView 中查看。门禁六关全部通过。
+
+### 14.20 2026-12-17：S3 工作树交接与清理
+
+- 开始前 fetch 核对 Versta 9f9bf27、Ogma d2ca7f8、acp-go 914828f，三仓均干净且与各自 origin/main 一致。仅修改 Versta。
+- 在隔离 HOME、OGMA_OFFLINE=1、临时 Git 仓库和 fixture 模型下，通过会话更新 RPC 复现两处问题。原实现允许带独有忽略文件的工作树切回后被强制删除，同一文件暂存后再次编辑时，本地索引只剩 base。修复后先检查忽略文件，存在时返回 conflict，保留原目录。迁移分别应用暂存和未暂存补丁，实测本地索引为 index、工作文件为 working。被忽略的构建产物也会阻止切回，拒绝消息仍为英文。
+- 入口分层核验：`view/worktree_test.go` 从会话菜单绑定的 SetWorktree、WorktreeAction 检查发出的命令。`ogma/turns_e2e_test.go` 的 TestWorktreeSessions 和 TestWorktreeHandoffSafety 经生产 RPC 验证独立工作树并行、删除保留、拒绝不安全清理、移走独有文件后清除目录和分支，以及分叉提交冲突、中止、重新合并、选会话版本、完成并切回本地。
+- 未在桌面 WKWebView 实点菜单，未验证真实多 Agent。A0–A13 保持未勾选。下一环节为 S3 Git 暂存与取消、分块提交、恢复、合并和内容指纹。
+- `./scripts/verify-s0.sh` 六关全部通过。S5 本轮 ogmaRssSettledMiB 为 91.07，仍高于 S7 目标。

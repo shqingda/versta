@@ -263,17 +263,25 @@ func copySingleFile(src, dst string, mode fs.FileMode) error {
 	return closeErr
 }
 
-// migrateWorkingTree 用二进制补丁复制已跟踪的改动，再复制未被忽略的未跟踪文件。
-// 交接只复制内容，源目录保留原样。
+// Copy the index and working files separately. A single diff against HEAD
+// loses staged content when the same file was edited again after staging.
 func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
-	diffCmd := gitCommand(ctx, srcDir, "diff", "--binary", "HEAD")
-	diffOut, err := diffCmd.Output()
-	if err != nil {
-		return fmt.Errorf("git diff failed during handoff: %w", err)
-	}
-	if len(bytes.TrimSpace(diffOut)) > 0 {
-		apply := gitCommand(ctx, dstDir, "apply", "--whitespace=nowarn", "-")
-		apply.Stdin = bytes.NewReader(diffOut)
+	for _, staged := range []bool{true, false} {
+		diffArgs := []string{"diff", "--binary", "--no-ext-diff", "--no-textconv", "--no-color"}
+		applyArgs := []string{"apply", "--whitespace=nowarn"}
+		if staged {
+			diffArgs = append(diffArgs, "--cached", "HEAD")
+			applyArgs = append(applyArgs, "--index")
+		}
+		patch, err := gitCommand(ctx, srcDir, diffArgs...).Output()
+		if err != nil {
+			return fmt.Errorf("git diff failed during handoff: %w", err)
+		}
+		if len(patch) == 0 {
+			continue
+		}
+		apply := gitCommand(ctx, dstDir, append(applyArgs, "-")...)
+		apply.Stdin = bytes.NewReader(patch)
 		if out, err := apply.CombinedOutput(); err != nil {
 			return proto.Errorf("conflict", "handoff diff apply failed: %s", strings.TrimSpace(string(out)))
 		}
@@ -310,6 +318,15 @@ func handoffWorktreeToLocal(ctx context.Context, meta worktreeMeta) error {
 	}
 	if mergeHead(ctx, meta.Path) != "" || mergeHead(ctx, meta.Repo) != "" {
 		return proto.Errorf("conflict", "finish or abort the merge first")
+	}
+	// Forced removal after handoff would discard ignored files, which are
+	// deliberately excluded from migration. Check before changing local HEAD.
+	ignored, err := gitExec(ctx, meta.Path, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")
+	if err != nil {
+		return err
+	}
+	if ignored != "" {
+		return proto.Errorf("conflict", "worktree contains ignored files")
 	}
 	status, err := gitExec(ctx, meta.Repo, "status", "--porcelain", "-uall")
 	if err != nil {
