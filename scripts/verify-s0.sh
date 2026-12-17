@@ -42,7 +42,11 @@ if [ -n "$STALE" ]; then
   exit 1
 fi
 export VERSTA_E2E_OGMA
-echo "Ogma under test: $VERSTA_E2E_OGMA ($(git -C "$OGMA_DIR" rev-parse --short HEAD)$(git -C "$OGMA_DIR" diff --quiet || echo '+local changes'))"
+revision=$(git -C "$OGMA_DIR" rev-parse --short HEAD 2>/dev/null || echo snapshot)
+if [ "$revision" != snapshot ] && ! git -C "$OGMA_DIR" diff --quiet; then
+  revision="$revision+local changes"
+fi
+echo "Ogma under test: $VERSTA_E2E_OGMA ($revision)"
 
 echo "=== S0 Gate 2: A0 isolated security & redaction tests ==="
 isolated go test -race -timeout 60s ./view -run 'TestA0|TestBrowserAction|TestExecuteAuthorizedBrowserAction'

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
+	"regexp"
 	"strings"
 )
 
@@ -49,46 +49,35 @@ type IsolatedPreviewConfig struct {
 	Env        map[string]string `json:"env"`
 }
 
-var strippedPreviewEnvPrefixes = []string{
-	"ANTHROPIC_", "OPENAI_", "GEMINI_", "GOOGLE_API_", "XAI_", "CLAUDE_", "AGY_",
-	"VERSTA_UPDATE_KEY", "VERSTA_SIGNING_",
-}
+var previewID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9-]{0,39}$`)
 
-// BuildIsolatedPreviewConfig creates isolated directories under baseDir and
-// constructs a sanitized environment without inheriting credentials or update keys.
-func BuildIsolatedPreviewConfig(baseDir, candidateID string, baseEnv []string) (IsolatedPreviewConfig, error) {
-	if strings.TrimSpace(candidateID) == "" {
-		return IsolatedPreviewConfig{}, errors.New("empty candidate ID")
+// Never merge the caller environment. Even PATH and runtime preload hooks
+// can redirect an offline child to a login wrapper.
+func BuildIsolatedPreviewConfig(baseDir, candidateID string, _ []string) (IsolatedPreviewConfig, error) {
+	if !filepath.IsAbs(baseDir) || !previewID.MatchString(candidateID) {
+		return IsolatedPreviewConfig{}, errors.New("invalid preview root or candidate ID")
 	}
-	root := filepath.Join(baseDir, "preview-"+candidateID)
+	root, err := os.MkdirTemp(baseDir, "p-")
+	if err != nil {
+		return IsolatedPreviewConfig{}, err
+	}
 	home := filepath.Join(root, "home")
-	data := filepath.Join(root, "data")
+	data := filepath.Join(root, ".versta-offline")
 	cache := filepath.Join(root, "cache")
-	for _, d := range []string{home, data, cache} {
-		if err := os.MkdirAll(d, 0o700); err != nil {
+	config := filepath.Join(root, "config")
+	tmp := filepath.Join(root, "tmp")
+	for _, d := range []string{home, data, cache, config, tmp} {
+		if err := os.Mkdir(d, 0700); err != nil {
+			os.RemoveAll(root)
 			return IsolatedPreviewConfig{}, err
 		}
 	}
-	env := make(map[string]string)
-	for _, kv := range baseEnv {
-		k, v, ok := strings.Cut(kv, "=")
-		if !ok {
-			continue
-		}
-		upper := strings.ToUpper(k)
-		blocked := slices.ContainsFunc(strippedPreviewEnvPrefixes, func(p string) bool {
-			return strings.HasPrefix(upper, p)
-		})
-		if blocked {
-			continue
-		}
-		env[k] = v
+	env := map[string]string{
+		"HOME": home, "TMPDIR": tmp, "XDG_CACHE_HOME": cache, "XDG_CONFIG_HOME": config,
+		"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "LANG": "en_US.UTF-8",
+		"VERSTA_PREVIEW_APP_ID": "com.versta.preview." + candidateID,
+		"VERSTA_DEMO":           root, "VERSTA_DEMO_MODE": "offline", "OGMA_OFFLINE": "1",
 	}
-	env["HOME"] = home
-	env["XDG_CACHE_HOME"] = cache
-	env["VERSTA_PREVIEW_APP_ID"] = "com.versta.preview." + candidateID
-	env["VERSTA_DATA_DIR"] = data
-
 	return IsolatedPreviewConfig{
 		AppID:      "com.versta.preview." + candidateID,
 		RootDir:    root,
@@ -115,10 +104,21 @@ type SwitchPrecheck struct {
 // ValidateSwitchPrecheck ensures fingerprint match, zero active tasks, passing
 // tests, compatible DB, backup presence, and explicit user confirmation.
 func ValidateSwitchPrecheck(c SwitchPrecheck) error {
+	if err := ValidateRehearsal(c); err != nil {
+		return err
+	}
+	if !c.UserConfirmed {
+		return errors.New("official version switch requires explicit user confirmation")
+	}
+	return nil
+}
+
+// ValidateRehearsal checks technical prerequisites only. It never grants consent.
+func ValidateRehearsal(c SwitchPrecheck) error {
 	if c.ExpectedHash == "" || c.ExpectedHash != c.ActualHash {
 		return errors.New("candidate content fingerprint mismatch")
 	}
-	if c.RunningTasks > 0 {
+	if c.RunningTasks != 0 {
 		return fmt.Errorf("cannot switch while %d task(s) are running", c.RunningTasks)
 	}
 	if !c.TestsPassed {
@@ -127,11 +127,9 @@ func ValidateSwitchPrecheck(c SwitchPrecheck) error {
 	if !c.DBCompatible {
 		return errors.New("database schema compatibility check failed")
 	}
-	if strings.TrimSpace(c.BackupPath) == "" {
-		return errors.New("missing backup path for rollback")
-	}
-	if !c.UserConfirmed {
-		return errors.New("official version switch requires explicit user confirmation")
+	info, err := os.Lstat(c.BackupPath)
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+		return errors.New("missing or invalid rollback backup")
 	}
 	return nil
 }

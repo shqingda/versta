@@ -2,9 +2,12 @@ package ogma
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
@@ -147,5 +150,35 @@ func TestA0AutomationRejectsProtectedEngine(t *testing.T) {
 		if _, err := (&Server{}).Create(t.Context(), proto.SessionCreate{Engine: id}); err != errProtectedCLI {
 			t.Fatal(id, err)
 		}
+	}
+}
+
+func TestA0ReconnectWithoutWarmup(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	marker := filepath.Join(dir, "invoked")
+	s := New(Options{Store: st, Home: dir, UserDir: dir, Command: []string{"/bin/sh", "-c", `touch "$1"`, "fixture", marker}})
+	defer s.Close()
+	for range 2 {
+		done := make(chan error, 1)
+		go func() { done <- s.Serve(t.Context(), strings.NewReader(""), io.Discard) }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("disconnect blocked on scheduler")
+		}
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("connection started an agent")
 	}
 }

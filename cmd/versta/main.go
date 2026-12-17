@@ -119,7 +119,7 @@ func main() {
 		if useDaemon {
 			// Terminal tabs run in the background, so closing the window
 			// leaves their programs running and reopening shows them again.
-			terms = &daemon.TerminalClient{SocketPath: daemonSocketPath(demo), Version: daemonVersion, ClientID: "desktop-" + strconv.Itoa(os.Getpid())}
+			terms = &daemon.TerminalClient{SocketPath: daemonSocketPath(demo), Version: daemonVersion(demo), ClientID: "desktop-" + strconv.Itoa(os.Getpid())}
 			store.UseBackgroundShells(func(key, dir, shell string) (view.Shell, error) {
 				sh, _, err := terms.Attach(key, dir, shell)
 				if err != nil {

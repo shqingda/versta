@@ -18,7 +18,12 @@ import (
 	"github.com/shqingda/versta/ogma"
 )
 
-const daemonVersion = "1"
+func daemonVersion(demo string) string {
+	if id := os.Getenv("VERSTA_PREVIEW_APP_ID"); offlineDemo(demo) && id != "" {
+		return "1/" + id
+	}
+	return "1"
+}
 
 // Only an explicit real demo may open the original account store. Never
 // derive the mode from files that can appear or disappear during login.
@@ -93,7 +98,7 @@ func runDaemon(demo string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	srv := daemon.NewServer(daemonSocketPath(demo), daemonVersion, kernel, stop)
+	srv := daemon.NewServer(daemonSocketPath(demo), daemonVersion(demo), kernel, stop)
 	srv.Terminals = termHub
 	pref := readDaemonModePref(demo)
 	switch {
@@ -163,7 +168,7 @@ func runDaemon(demo string) error {
 func daemonStatus(demo string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	st, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), daemonVersion)
+	st, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), daemonVersion(demo))
 	if err != nil {
 		return err
 	}
@@ -176,9 +181,9 @@ func quitDaemon(demo string, force bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), daemon.DefaultShutdownTimeout+2*time.Second)
 	defer cancel()
 	if force {
-		return daemon.RequestForceShutdown(ctx, daemonSocketPath(demo), daemonVersion)
+		return daemon.RequestForceShutdown(ctx, daemonSocketPath(demo), daemonVersion(demo))
 	}
-	return daemon.RequestShutdown(ctx, daemonSocketPath(demo), daemonVersion)
+	return daemon.RequestShutdown(ctx, daemonSocketPath(demo), daemonVersion(demo))
 }
 
 // ensureDaemonRunning verifies a compatible daemon is listening on the Unix
@@ -186,10 +191,10 @@ func quitDaemon(demo string, force bool) error {
 func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 	sock := daemonSocketPath(demo)
 	probeCtx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
-	_, err := daemon.RequestStatus(probeCtx, sock, daemonVersion)
+	_, err := daemon.RequestStatus(probeCtx, sock, daemonVersion(demo))
 	cancel()
 	if err == nil {
-		return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion}, nil
+		return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion(demo)}, nil
 	}
 
 	exe, err := os.Executable()
@@ -210,10 +215,10 @@ func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		pctx, pcancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-		_, perr := daemon.RequestStatus(pctx, sock, daemonVersion)
+		_, perr := daemon.RequestStatus(pctx, sock, daemonVersion(demo))
 		pcancel()
 		if perr == nil {
-			return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion}, nil
+			return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion(demo)}, nil
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

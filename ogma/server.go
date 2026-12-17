@@ -72,11 +72,13 @@ type Server struct {
 	opts Options
 	host *host.Host
 
-	maxConcurrent int
-	queueOrder    uint64
-	instance      string
-	instOnce      sync.Once
-	recovered     sync.Once // 见 endInterruptedTurns
+	maxConcurrent  int
+	queueOrder     uint64
+	instance       string
+	instOnce       sync.Once
+	background     sync.Once
+	stopBackground context.CancelFunc
+	recovered      sync.Once // 见 endInterruptedTurns
 
 	process
 
@@ -217,6 +219,11 @@ func (s *Server) Instance() string {
 
 // Close shuts down the Ogma subprocess if it was started.
 func (s *Server) Close() error {
+	s.background.Do(func() {}) // prevent late startup during shutdown
+	if s.stopBackground != nil {
+		s.stopBackground()
+		s.host.WaitAutomations()
+	}
 	s.agentMu.Lock()
 	s.closed = true
 	ag := s.agent
@@ -266,16 +273,16 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		Capabilities: s.Capabilities(),
 	})
 
-	// Warm up Ogma in the background after FrameReady is sent so the window
-	// never waits on subprocess startup.
-	go func() {
-		_, _ = s.ensureAgent(ctx)
-	}()
-	if s.opts.IdleTimeout > 0 {
-		go s.idleLoop(ctx)
-	}
-	s.host.StartAutomations(ctx)
-	defer s.host.WaitAutomations()
+	// A socket disconnect must neither stop the scheduler nor wait for it.
+	// Start Ogma lazily on demand, never just for a connection.
+	s.background.Do(func() {
+		bg, cancel := context.WithCancel(context.Background())
+		s.stopBackground = cancel
+		if s.opts.IdleTimeout > 0 {
+			go s.idleLoop(bg)
+		}
+		s.host.StartAutomations(bg)
+	})
 
 	unsub := s.host.Subscribe(func(e proto.Event) {
 		out.send(proto.Frame{Type: proto.FrameEvent, Event: &e})
