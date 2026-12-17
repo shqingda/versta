@@ -323,7 +323,7 @@ func (s *Store) composer() ComposerView {
 		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name, Kind: kind, Preview: preview})
 	}
 	if hasImage && c.Current.Engine == "" && !s.modelSupportsImages(c.Current.Account, c.Current.Model) {
-		v.ImageWarning = "当前模型不支持图片，请切换支持图片的模型或移除图片后再发送。"
+		v.ImageWarning = locales.NoImageSupport()
 	}
 	if c.SideQuestion != "" && c.SideSession == c.Current.ID {
 		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}

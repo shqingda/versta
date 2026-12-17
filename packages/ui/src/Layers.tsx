@@ -52,6 +52,8 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
     )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
     if (!root.contains(document.activeElement)) (controls()[0] ?? root).focus({ preventScroll: true });
     const keys = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if ((e.key === "Home" || e.key === "End") && e.target instanceof HTMLInputElement) return;
       const items = controls();
       if (!items.length) return;
       const i = items.indexOf(document.activeElement as HTMLElement);

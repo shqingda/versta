@@ -1,3 +1,4 @@
+import { composing } from "../keys";
 import { useControl } from "../hooks";
 import { EffortSlider } from "./EffortSlider";
 import { Segmented, Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
@@ -199,7 +200,7 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
       onDismiss={onClose}
       aria-label={f.id ? t.editAutomation() : t.newAutomation()}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.metaKey && !e.nativeEvent.isComposing && ready && !confirm) { e.preventDefault(); save(); }
+        if (e.key === "Enter" && e.metaKey && !composing(e.nativeEvent) && ready && !confirm) { e.preventDefault(); save(); }
       }}
     >
       <h4>{f.id ? t.editAutomation() : t.newAutomation()}</h4>
@@ -215,9 +216,9 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
           <div className="t grow">{t.trigger()}</div>
           <span className="trig">
             <Select label={t.trigger()} value={tr.repeat} options={repeats()} onChange={(repeat) => setT({ repeat })} />
-            {tr.repeat === "weekly" && <Select value={String(tr.weekday ?? 1)} options={weekdays()} onChange={(d) => setT({ weekday: Number(d) })} />}
-            {["daily", "weekdays", "weekly"].includes(tr.repeat) && <Field small type="time" value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
-            {tr.repeat === "every" && <Select value={tr.every ?? "1h"} options={intervals.map((i) => ({ id: i, name: t.repeatEvery(i) }))} onChange={(every) => setT({ every })} />}
+            {tr.repeat === "weekly" && <Select label={t.repeatWeeklyMenu()} value={String(tr.weekday ?? 1)} options={weekdays()} onChange={(d) => setT({ weekday: Number(d) })} />}
+            {["daily", "weekdays", "weekly"].includes(tr.repeat) && <Field small type="time" aria-label={t.trigger()} value={tr.at ?? "09:00"} onChange={(e) => setT({ at: e.target.value })} />}
+            {tr.repeat === "every" && <Select label={t.triggerEvery()} value={tr.every ?? "1h"} options={intervals.map((i) => ({ id: i, name: t.repeatEvery(i) }))} onChange={(every) => setT({ every })} />}
             {tr.repeat === "cron" && <Field className="mono" style={{ width: 150, height: 26 }} placeholder="0 9 * * 1-5" aria-label={t.cronExpression()} value={tr.cron ?? ""} onChange={(e) => setT({ cron: e.target.value })} />}
           </span>
         </div>

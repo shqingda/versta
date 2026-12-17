@@ -1,0 +1,294 @@
+export const scenes = [
+  ["commit", "inspector-commit"],
+  ["diff", "inspector-commit"],
+  ["pr", "inspector-commit"],
+  ["model", "new"],
+  ["history", "new"],
+  ["image", "new"],
+  ["queue", "new"],
+  ["mention", "new"],
+  ["slash", "new"],
+  ["rename", "new"],
+  ["empty", "empty"],
+  ["search", "palette"],
+  ["find", "palette"],
+  ["chat", "palette"],
+  ["child", "palette"],
+  ["question", "question"],
+  ["approval", "question"],
+  ["tasks", "automations"],
+  ["task-edit", "automations"],
+  ["files", "inspector-files"],
+  ["terminal", "inspector-terminal"],
+  ["browser", "inspector-browser"],
+  ...["engines", "general", "look", "terminal", "keys", "perms", "browser", "ext"].map((p) => [
+    "settings-" + p,
+    p === "ext" ? "extensions" : "settings",
+    p,
+  ]),
+  ["background", "settings", "general"],
+  ["font", "settings", "terminal"],
+];
+
+// Evaluated inside the renderer. Only the bridge and synthetic view state are fake.
+export async function exercise({ name, pane, language, small, action }) {
+  const wait = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+  const assert = (ok, detail) => {
+    if (!ok) throw Error(name + ": " + detail);
+  };
+  const $ = (s) => document.querySelector(s);
+  const get = (s) => {
+    const el = $(s);
+    assert(el, "missing " + s);
+    return el;
+  };
+  const click = async (s) => {
+    const el = get(s);
+    el.focus();
+    el.click();
+    await wait();
+  };
+  const type = async (s, value) => {
+    const el = get(s);
+    el.focus();
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, value);
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: value }));
+    await wait();
+  };
+  const key = async (el, key, options = {}) => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+    await wait(20);
+  };
+  const box = ".composer textarea";
+  const field =
+    {
+      files: ".ftab .file-find input",
+      font: ".fontpick input",
+      "task-edit": ".task-sheet textarea",
+      pr: ".pfoot [role=menuitem]",
+      model: ".picker-search input",
+      commit: ".pmsg textarea",
+      diff: ".fileblk input:not([type=checkbox])",
+      queue: ".queue textarea",
+      rename: ".rename",
+      search: ".pal input",
+      find: ".find input",
+      terminal: ".ttab .file-find input",
+      browser: ".where input",
+    }[name] || (pane ? ".sb .search input" : null);
+  if (action === "prepare") {
+    await wait(100);
+    if (pane) {
+      updateView((v) => {
+        v.settings.pane = pane;
+        v.settings.navigation = 123;
+        v.settings.backgroundDaemon = true;
+      });
+    }
+    if (["chat", "child", "find"].includes(name))
+      updateView((v) => {
+        v.palette = null;
+        if (name === "find") v.current.find = { query: "test", count: 2, index: 1 };
+        if (name === "child") {
+          const item = Object.values(v.items.byId).find((i) => i.tool);
+          delete item.parent;
+          Object.assign(item.tool, {
+            kind: "other",
+            name: "task",
+            title: "Agent",
+            status: "in_progress",
+            steps: ["go test ./..."],
+          });
+        }
+      });
+    if (name === "approval")
+      updateView((v) => {
+        const r = Object.values(v.permissions.byId)[0];
+        delete r.question;
+        r.title = "Fixture";
+        r.label = "Shell";
+        r.description = "go test ./...";
+        r.options[1].kind = "reject_once";
+      });
+    if (name === "model") {
+      updateView((v) => {
+        v.current.models = Array.from({ length: 10 }, (_, i) => ({ id: "m" + i, name: "Fixture " + i }));
+        v.current.efforts = [];
+      });
+      await wait();
+      await click(".pk-model button");
+    }
+    if (name === "image")
+      updateView((v) => {
+        v.composer.imageWarning = window.imageWarning;
+        v.composer.attachments = [{ id: "img", name: "image.png", kind: "image" }];
+      });
+    if (name === "queue") {
+      updateView((v) => {
+        v.composer.queued = [
+          { id: "q", text: "待办".repeat(100), original: "编辑", editable: true, sendable: true },
+        ];
+      });
+      await wait();
+      await click(".qi button");
+    }
+    if (name === "files") {
+      const f = get(".fview");
+      f.focus();
+      await key(f, "f", { code: "KeyF", metaKey: true });
+      await wait();
+    }
+    if (name === "font") {
+      await wait(120);
+      await click(".fontpick button");
+    }
+    if (name === "task-edit") await click(".tb-end button");
+    if (name === "rename") get(".tb .tt b").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    if (name === "mention" || name === "slash") await type(box, name === "mention" ? "@src" : "/");
+    if (name === "history") await type(box, "S6 测试 " + "long-message".repeat(28));
+    if (name === "diff") {
+      await click(".idiff button.n:enabled");
+      await type(field, "review");
+    }
+    if (name === "pr") await click(".pfoot .popup[aria-haspopup]");
+    if (name === "terminal") {
+      await wait(180);
+      await click(".ttab .tab-tools > button:last-child");
+    }
+    if (name === "browser" && !$(field)) await click(".btab [role=tab]");
+    await wait(small ? 90 : 250);
+    if (name === "background") {
+      const row = [...document.querySelectorAll(".gh")].find((x) =>
+        /本机后台|Background Daemon/.test(x.textContent),
+      );
+      assert(row, "daemon section");
+      row.scrollIntoView({ block: "center" });
+      await wait();
+    }
+    if (field) get(field);
+    if (name === "task-edit")
+      assert(get(".task-sheet .sbtns").getBoundingClientRect().bottom <= innerHeight, "clipped task actions");
+    if (name === "settings-ext")
+      for (const row of document.querySelectorAll(".fr"))
+        assert(row.scrollWidth <= row.clientWidth + 1, "clipped server actions");
+    if (small)
+      assert(
+        document.documentElement.dataset.motion === "reduce" && document.documentElement.style.zoom === "1.1",
+        "zoom and motion preferences",
+      );
+    assert(document.documentElement.lang === language, "language");
+    const visible = (el) => el.getClientRects().length && !el.closest("[hidden],[inert]");
+    const describe = (el) => el.tagName + "." + el.className + " " + el.innerText.slice(0, 28);
+    return {
+      body: document.body.innerText.slice(0, 900),
+      overflow: [...document.querySelectorAll("button,label,.fr,.pcol,.cfoot,.tb,.sheet,.pop")]
+        .filter((el) => visible(el) && el.scrollWidth > el.clientWidth + 3 && el.clientWidth > 0)
+        .map(describe),
+      unnamed: [...document.querySelectorAll("button,input,textarea,select")]
+        .filter(
+          (el) =>
+            visible(el) &&
+            !(
+              el.innerText.trim() ||
+              el.title ||
+              el.placeholder ||
+              el.getAttribute("aria-label") ||
+              el.getAttribute("aria-labelledby") ||
+              el.labels?.length
+            ),
+        )
+        .map(describe),
+    };
+  }
+  const target = field ? get(field) : $(".composer textarea:enabled") || $("button:enabled");
+  assert(target, "key target");
+  target.focus();
+  const sent = () =>
+    calls.filter(([k]) =>
+      /^(submit|commit|commitAndPR|setModel|reviewLine|browse|answerQuestion|respondPermission|saveAutomation|rename|cancel|runCommand)$/.test(
+        k,
+      ),
+    );
+  for (const opt of [{ isComposing: true }, { keyCode: 229 }]) {
+    const before = sent().length;
+    for (const k of ["ArrowDown", "Enter", "Escape", "1"]) {
+      await key(target, k, { ...opt, metaKey: k === "Enter" && ["commit", "task-edit"].includes(name) });
+      assert(before === sent().length, "IME " + k + " dispatched " + sent().at(-1)?.[0]);
+      assert(target.isConnected && document.activeElement === target, "IME " + k + " lost focus");
+    }
+  }
+  if (["files", "font", "terminal", "rename", "queue"].includes(name)) {
+    await key(target, "Escape");
+    await wait(220);
+    assert(!$(field), "Escape did not close editor");
+  }
+  if (name === "history") {
+    await key(target, "Enter");
+    assert(sent().length === 1, "send A");
+    const id = sent()[0][1];
+    const swap = async (id) => {
+      updateView((v) => {
+        v.current.id = id;
+        v.composer.draftFor = id;
+        v.composer.draft = "";
+      });
+      await wait();
+    };
+    await swap("B");
+    await key(get(box), "ArrowUp");
+    assert(!get(box).value, "history leaked to B");
+    await swap(id);
+    await key(get(box), "ArrowUp");
+    await wait();
+    assert(get(box).value === sent()[0][2], "missing A history");
+  }
+  if (name === "image") {
+    await type(box, "test");
+    await key(target, "Enter");
+    assert(get(".composer .send").disabled && !sent().length, "unsupported image sent");
+  }
+  if (name === "task-edit") {
+    await key(target, "Enter", { metaKey: true });
+    assert(sent().length === 1, "task save");
+  }
+  if (name === "pr") {
+    await key(target, "End");
+    assert(
+      document.activeElement === document.querySelector(".pfoot [role=menuitem]:last-child"),
+      "PR menu navigation",
+    );
+  }
+  if (name === "commit" || name === "diff") {
+    await key(target, "Enter", { metaKey: name === "commit" });
+    assert(sent().length === 1, "normal Enter");
+  }
+  if (name === "question" || name === "approval") {
+    await key(target, "1");
+    assert(sent().length === 1, "keyboard answer");
+  }
+  if (name === "model") {
+    await type(field, "Fix");
+    await key(target, "Escape");
+    assert(target.isConnected && !target.value, "Escape should clear first");
+    await key(target, "Escape");
+    await wait();
+    assert(!$(field), "Escape should close");
+  }
+  if (name === "mention" || name === "slash") {
+    get(".slash [role=option]");
+    await key(target, "ArrowDown");
+    await key(target, "Tab");
+    await wait();
+    assert(target.value.endsWith(" "), "completion");
+  }
+  if (name === "settings-general") {
+    for (const q of ["后台", "语言", "daemon", "language", "推理", "quota"]) {
+      await type(field, q);
+      const rows = document.querySelectorAll(".sb button.row");
+      assert(rows.length === 1, "search " + q + " found " + rows.length);
+      rows[0].click();
+      await wait();
+      assert(rows[0].classList.contains("on"), "wrong pane " + q);
+    }
+  }
+}

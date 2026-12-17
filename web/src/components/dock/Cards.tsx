@@ -1,3 +1,4 @@
+import { composing } from "../../keys";
 import { ArrowUp, Check, ChevronDown, ListChecks, Pencil, Play, X } from "lucide-react";
 import { useState } from "react";
 import { act } from "../../actions";
@@ -91,7 +92,7 @@ export function Queue() {
               act(Versta.changeQueued(q.id, String(new FormData(e.currentTarget).get("message"))).then(() => setEditing("")));
             }}>
               <textarea autoFocus className="grow" rows={2} aria-label={t.edit()} name="message" defaultValue={q.original}
-                onKeyDown={(e) => { if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.stopPropagation(); setEditing(""); } }} />
+                onKeyDown={(e) => { if (e.key === "Escape" && !composing(e.nativeEvent)) { e.stopPropagation(); setEditing(""); } }} />
               <IconButton title={t.save()} type="submit"><Check /></IconButton>
               <IconButton title={t.cancel()} type="button" onClick={() => setEditing("")}><X /></IconButton>
             </form>

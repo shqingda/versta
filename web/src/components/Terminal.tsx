@@ -142,6 +142,7 @@ function Screen({ id, finding, setFinding }: { id: string; finding: boolean; set
       writes = writes.then(() => Versta.terminalInput(id,text)).catch(() => {});
     });
     term.attachCustomKeyEventHandler(e => {
+      if (composing(e)) return true;
       if (e.metaKey && !e.ctrlKey && !e.altKey) {
         const k = e.key.toLowerCase();
         if (k === "f") {

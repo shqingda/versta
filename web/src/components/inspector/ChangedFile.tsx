@@ -1,3 +1,4 @@
+import { composing } from "../../keys";
 import { ChevronDown, RotateCcw, RotateCw } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
@@ -81,8 +82,9 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
           {draw ? <div ref={body}>
             {line && <Field key={line.side + line.n} autoFocus placeholder={line.n + " · " + t.remarkPlaceholder()}
               onKeyDown={e => {
+                if (composing(e.nativeEvent)) return;
                 if (e.key === "Escape") setLine(undefined);
-                if (e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) {
+                if (e.key === "Enter" && e.currentTarget.value.trim()) {
                   act(Versta.reviewLine(file.id, line.side, line.n, e.currentTarget.value));
                   setLine(undefined);
                 }

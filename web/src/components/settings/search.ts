@@ -15,5 +15,6 @@ export const SETTINGS_PANE_KEYWORDS: Record<SettingsPaneId, string> = {
 export function matchSettingsPane(id: SettingsPaneId, name: string, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
+  if (id === "engines" && SETTINGS_PANE_KEYWORDS.accounts.includes(q)) return true;
   return name.toLowerCase().includes(q) || SETTINGS_PANE_KEYWORDS[id].toLowerCase().includes(q);
 }

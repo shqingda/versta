@@ -1,3 +1,4 @@
+import { composing } from "./keys";
 import { Versta } from "./mygo";
 import { act } from "./actions";
 import { createContext, useRef, useEffect, useSyncExternalStore } from "react";
@@ -35,7 +36,8 @@ export function useDismiss(open: boolean, close: () => void) {
     closeOpen?.();
     closeOpen = close;
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !composing(e) && !e.defaultPrevented) {
+        if (e.target instanceof HTMLInputElement && e.target.hasAttribute("data-handles-escape")) return;
         e.stopPropagation();
         close();
       }

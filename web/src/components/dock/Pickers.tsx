@@ -1,3 +1,4 @@
+import { composing } from "../../keys";
 import { Check, ChevronDown, ChevronRight, Folder, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
@@ -218,12 +219,14 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
               <Search aria-hidden />
               <input
                 ref={searchRef}
+                data-handles-escape=""
                 type="text"
                 value={query}
                 placeholder={bi("搜索模型…", "Search models…")}
                 aria-label={bi("搜索模型", "Search models")}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
+                  if (composing(e.nativeEvent)) return;
                   if (e.key === "Escape") {
                     e.stopPropagation();
                     if (query) setQuery("");

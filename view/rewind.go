@@ -48,7 +48,7 @@ func (s *Store) rewindView(seq int64) *RewindView {
 	if c.Can(proto.CanCompact) {
 		r.Actions = append(r.Actions,
 			Option{"summarize", locales.RewindSummarize()},
-			Option{"summarize_before", "摘要此处之前"},
+			Option{"summarize_before", locales.RewindSummarizeBefore()},
 		)
 	}
 	r.Actions = append(r.Actions, Option{"edit", locales.EditAndResend()})

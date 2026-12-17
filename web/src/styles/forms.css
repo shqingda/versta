@@ -50,7 +50,9 @@
 .rm { width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); background: var(--fill2); }
 .rm svg { width: 13px; height: 13px; }
 .stat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--label2); white-space: nowrap; }
-.stat::before { content: ""; width: 7px; height: 7px; border-radius: 4px; background: var(--green-dot); }
+.fr > .stat { min-width: 0; max-width: 48%; white-space: normal; overflow-wrap: anywhere; }
+.fr:has(> .stat) .t { overflow-wrap: anywhere; }
+.stat::before { flex: none; content: ""; width: 7px; height: 7px; border-radius: 4px; background: var(--green-dot); }
 .stat.warn { color: var(--orange); } .stat.warn::before { background: var(--orange); }
 .stat.bad { color: var(--red); } .stat.bad::before { background: var(--red); }
 .tog:disabled { opacity: .45; }
@@ -108,7 +110,7 @@
 .effort-slider > .effort-stops { display: grid; grid-template-columns: repeat(var(--stops, 2), minmax(0, 1fr)); gap: 0; }
 .effort-stops button { font-size: 11px; min-height: 22px; padding: 0; white-space: nowrap; justify-content: center; text-align: center; overflow: visible; }
 .effort-stops button[aria-pressed=true], .effort-slider button:hover { color: var(--tint); }
-.sheet.wide.task-sheet { top: min(4vh, 40px); width: min(560px, 94vw); margin-left: max(-280px, -47vw); max-height: 92vh; display: flex; flex-direction: column; }
+.sheet.wide.task-sheet { top: min(4vh, 40px); width: min(560px, 94vw); margin-left: max(-280px, -47vw); max-height: calc(92vh / var(--zoom, 1)); display: flex; flex-direction: column; }
 .task-scroll { overflow: auto; min-height: 0; padding: 2px 4px; overscroll-behavior: contain; }
 .task-scroll .fr { flex-wrap: wrap; min-height: 40px; padding-block: 6px; }
 .task-scroll .effort-slider { width: min(320px, 100%); }

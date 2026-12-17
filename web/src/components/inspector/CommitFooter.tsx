@@ -1,3 +1,4 @@
+import { composing } from "../../keys";
 import { ArrowUp, Check, ChevronsUpDown } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
@@ -76,7 +77,7 @@ export function CommitFooter() {
               setOwn(true);
             }}
             onKeyDown={(e) => {
-              if (e.metaKey && !e.shiftKey && e.key === "Enter" && ready) {
+              if (!composing(e.nativeEvent) && e.metaKey && !e.shiftKey && e.key === "Enter" && ready) {
                 e.preventDefault();
                 commit(mode);
               }

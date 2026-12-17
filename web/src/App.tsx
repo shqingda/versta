@@ -237,6 +237,7 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
         {renaming && current ? (
           <input
             className="rename"
+            aria-label={t.rename()}
             autoFocus
             defaultValue={current.title}
             onFocus={(e) => e.currentTarget.select()}
@@ -245,7 +246,7 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
               if (e.key === "Enter" && !composing(e.nativeEvent)) {
                 act(Versta.rename(current.id, e.currentTarget.value));
                 setRenaming(false);
-              } else if (e.key === "Escape") setRenaming(false);
+              } else if (e.key === "Escape" && !composing(e.nativeEvent)) setRenaming(false);
             }}
           />
         ) : (

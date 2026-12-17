@@ -16,6 +16,12 @@ describe("S6 settings search targeting", () => {
 
   const find = (q: string) => panes.filter((p) => matchSettingsPane(p.id, p.name, q)).map((p) => p.id);
 
+  it("keeps the visible account page searchable by legacy keywords", () => {
+    for (const q of ["推理", "额度", "quota", "fallback"]) {
+      expect(matchSettingsPane("engines", "Agents", q)).toBe(true);
+    }
+  });
+
   it("locates general pane for 后台 / daemon / background", () => {
     expect(find("后台")).toEqual(["general"]);
     expect(find("daemon")).toEqual(["general"]);
