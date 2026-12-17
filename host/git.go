@@ -47,6 +47,7 @@ func gitOut(ctx context.Context, cwd string, args ...string) string {
 	return string(out)
 }
 
+// workspace 也由后台自动调用，只能读取本地状态，不得启动 gh。
 // workspace 读取分支和未提交的改动。目录不在仓库内或找不到 Git 时，分支为空。
 func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	if !filepath.IsAbs(cwd) {
@@ -105,7 +106,6 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 		w.Head = head
 	}
 	w.Commits = recentCommits(ctx, cwd, overviewLen)
-	w.PR = readPR(ctx, cwd, w.Branch, w.Base)
 	return w, nil
 }
 
@@ -461,7 +461,12 @@ func createPR(ctx context.Context, p proto.CreatePR) (proto.Workspace, error) {
 	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", p.Body, "--head", branch); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "gh pr create: %s", strings.TrimSpace(string(out)))
 	}
-	return workspace(ctx, p.Cwd)
+	// Read back the PR only as part of the explicit creation request.
+	w, err := workspace(ctx, p.Cwd)
+	if err == nil && w.Branch == branch && w.Head == head {
+		w.PR = readPR(run, p.Cwd, branch, w.Base)
+	}
+	return w, err
 }
 
 func checkout(ctx context.Context, p proto.Checkout) (proto.Workspace, error) {

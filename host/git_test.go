@@ -166,6 +166,9 @@ func TestPushCreatePRAndChecks(t *testing.T) {
 	if err != nil || !result.Passed || result.Head != head {
 		t.Fatal(err, result)
 	}
+	if len(ghCalls) != 0 {
+		t.Fatalf("workspace refresh or push launched gh: %v", ghCalls)
+	}
 	run("restore", "a.txt")
 	w, err = createPR(ctx, proto.CreatePR{Cwd: dir, Title: "Add feature", Head: result.Head, Branch: "feat"})
 	if err != nil || !prCreated || w.Ahead != 0 || w.PR == nil || w.PR.Number != 42 || w.PR.Checks != "fail" {

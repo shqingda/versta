@@ -317,14 +317,8 @@ func (s *Store) follow() []proto.Command {
 	if !s.insp.open {
 		return out
 	}
-	switch {
-	case s.insp.scope == ScopeBase:
-	case s.insp.scope == ScopeUncommitted:
-		// A commit message for what is there, once per reading.
-		if len(c.Workspace.Files) > 0 && c.Workspace.MessageRead != c.Workspace.Read && !c.Busy {
-			add(c.DraftCommitMessage())
-		}
-	case c.Changes.Stale && !c.Changes.Loading:
+	// Opening or refreshing the inspector must not send the diff to a model.
+	if s.insp.scope != ScopeBase && s.insp.scope != ScopeUncommitted && c.Changes.Stale && !c.Changes.Loading {
 		add(c.ListChanges())
 	}
 	return out

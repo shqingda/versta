@@ -394,3 +394,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 入口分层核验：`view/worktree_test.go` 从会话菜单绑定的 SetWorktree、WorktreeAction 检查发出的命令。`ogma/turns_e2e_test.go` 的 TestWorktreeSessions 和 TestWorktreeHandoffSafety 经生产 RPC 验证独立工作树并行、删除保留、拒绝不安全清理、移走独有文件后清除目录和分支，以及分叉提交冲突、中止、重新合并、选会话版本、完成并切回本地。
 - 未在桌面 WKWebView 实点菜单，未验证真实多 Agent。A0–A13 保持未勾选。下一环节为 S3 Git 暂存与取消、分块提交、恢复、合并和内容指纹。
 - `./scripts/verify-s0.sh` 六关全部通过。S5 本轮 ogmaRssSettledMiB 为 91.07，仍高于 S7 目标。
+
+### 14.21 2026-12-17：A0 修复 S3 Git 入口的隐式请求
+
+- 开始前 fetch 核对 Versta 09eb1e8、Ogma d2ca7f8、acp-go 914828f，三仓均干净且与各自 origin/main 一致。只改 Versta。
+- `view/git_safety_test.go` 在隔离 HOME、OGMA_OFFLINE=1、本地 origin、临时分支和替身 gh 下，从后台 BranchStale 及 ShowInspector 经过客户端、Host.Handle 和响应回填。修复前两次读取都启动了替身 gh，改动面板还排入 workspace.message。测试未派发模型请求。该命令原本会把未提交内容交给 Ogma 生成提交信息。
+- 删除自动起草调用，保留手填提交信息和底层接口。workspace 不再调用 gh，只有显式创建 PR 成功且分支与 HEAD 仍匹配时才读回 PR。`host/git_test.go` 用本地远端与替身确认普通读取和推送都不启动 gh，创建 PR 后能读回编号与检查状态。刷新不再自动获取已有 PR 或 CI 状态，后续 GitHub 环节需核对显式查询入口。
+- 本批优先处理账号安全，未启动真实服务商 CLI 或真实 gh，未在 WKWebView 实点。A0–A13 仍未勾选。下批继续 S3 Git：暂存与取消目前仅见 host 函数，提交复选框只控制选择范围。重点验证含通配符的文件名、分块提交、恢复、合并及同状态内容漂移。涉及提交流程变更先按 §0.2 确认。
+- `./scripts/verify-s0.sh` 六关全部通过。
