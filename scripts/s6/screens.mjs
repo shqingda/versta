@@ -5,7 +5,7 @@ export const scenes = [
   ["model", "new"],
   ["history", "new"],
   ["image", "new"],
-  ["queue", "new"],
+  ["queue", "palette"],
   ["mention", "new"],
   ["slash", "new"],
   ["rename", "new"],
@@ -125,9 +125,11 @@ export async function exercise({ name, pane, language, small, action }) {
       });
     if (name === "queue") {
       updateView((v) => {
-        v.composer.queued = [
-          { id: "q", text: "待办".repeat(100), original: "编辑", editable: true, sendable: true },
-        ];
+        v.palette = null;
+        v.current.state = "running";
+        v.composer.busy = true;
+        const text = language === "en" ? "Run the tests after this change" : "改完后跑一次测试";
+        v.composer.queued = [{ id: "q", text, original: text, editable: true, sendable: true }];
       });
       await wait();
       await click(".qi button");
@@ -221,6 +223,44 @@ export async function exercise({ name, pane, language, small, action }) {
     await key(target, "Escape");
     await wait(220);
     assert(!$(field), "Escape did not close editor");
+  }
+  if (name === "chat") {
+    await click(".tb-end button[aria-expanded]");
+    await click(".tb-end [role=menuitem]");
+    await type(".rename", "Edited from menu");
+    get(".rename").blur();
+    await wait();
+    assert(sent().length === 1 && sent()[0][2] === "Edited from menu", "menu rename on blur");
+  }
+  if (name === "rename") {
+    assert(sent().length === 0, "Escape saved a title");
+    const title = get(".session-name b");
+    assert(getComputedStyle(title).getPropertyValue("--app-region").trim() === "no-drag", "draggable title");
+    await click(".session-name button");
+    await type(field, "S6 title");
+    await key(get(field), "Enter");
+    assert(sent().length === 1 && sent()[0][2] === "S6 title", "title not saved");
+  }
+  if (name === "queue") {
+    await click(".qi button");
+    await type(field, "S6 queued");
+    await click(".queue-edit button[type=submit]");
+    assert(
+      calls.some(([k, id, text]) => k === "changeQueued" && id === "q" && text === "S6 queued"),
+      "queue update",
+    );
+  }
+  if (name === "find") {
+    const count = get(".find .l2").getBoundingClientRect();
+    const input = target.getBoundingClientRect();
+    assert(
+      count.left - input.right >= 8 && Math.abs(count.top + count.height / 2 - input.top - input.height / 2) < 2,
+      "find alignment",
+    );
+  }
+  if (name === "settings-ext") {
+    await click(".mcp-failure summary");
+    assert(get(".mcp-failure").open && get(".mcp-failure div").innerText.length > 0, "MCP error detail");
   }
   if (name === "history") {
     await key(target, "Enter");

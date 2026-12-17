@@ -243,3 +243,9 @@
 
 .sidebar-menu { position: absolute; min-width: var(--size-sidebarMin); }
 .sb .list .tf { width: 100%; }
+
+.session-name { display: flex; align-items: center; gap: 4px; min-width: 0; width: fit-content; max-width: 100%; --app-region: no-drag; }
+.session-name b { cursor: text; --app-region: no-drag; }
+.session-name .ib { flex: none; width: 22px; height: 22px; opacity: 0; cursor: pointer; }
+.session-name .ib svg { width: 13px; height: 13px; }
+.session-name:hover .ib, .session-name .ib:focus-visible { opacity: 1; }

@@ -2,7 +2,7 @@ import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button, ToolButton, ToolGroup } from "@versta/ui";
 import { type CSSProperties, useEffectEvent, useEffect, useState } from "react";
-import { ChevronRight, SquarePen } from "lucide-react";
+import { ChevronRight, Pencil, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
 import { events, Versta } from "./mygo";
@@ -225,34 +225,42 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
   const filled = useView((s) => s.items.order.length > 0); // else placeholders say it is loading
-  const [renaming, setRenaming] = useState(false);
+  const [renameId, setRenameId] = useState("");
+  const beginRename = () => setRenameId(current?.id ?? "");
   const running = current?.state === "running";
-  useControl("rename", () => setRenaming(true));
+  useControl("rename", beginRename);
   const changes = current?.changes;
   // A session with nothing in it yet shows only its title.
   const fresh = !!current?.start;
   return (
     <div className="tb">
       {current?.find ? <Find find={current.find} /> : <div className="tt">
-        {renaming && current ? (
+        {current && renameId === current.id ? (
           <input
             className="rename"
             aria-label={t.rename()}
             autoFocus
             defaultValue={current.title}
             onFocus={(e) => e.currentTarget.select()}
-            onBlur={() => setRenaming(false)}
+            onBlur={(e) => {
+              setRenameId("");
+              const next = e.currentTarget.value.trim();
+              if (next && next !== current.title) act(Versta.rename(current.id, next));
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !composing(e.nativeEvent)) {
-                act(Versta.rename(current.id, e.currentTarget.value));
-                setRenaming(false);
-              } else if (e.key === "Escape" && !composing(e.nativeEvent)) setRenaming(false);
+              if (composing(e.nativeEvent)) return;
+              if (e.key === "Escape") e.currentTarget.value = current.title;
+              if (e.key === "Enter" || e.key === "Escape") {
+                e.stopPropagation();
+                e.currentTarget.blur();
+              }
             }}
           />
         ) : (
-          <b className="ell" onDoubleClick={() => current && setRenaming(true)}>
-            {title || <Bone w={140} />}
-          </b>
+          <div className="session-name">
+            <b className="ell" onDoubleClick={beginRename}>{title || <Bone w={140} />}</b>
+            {current && <button className="ib" title={t.rename()} aria-label={t.rename()} onClick={beginRename}><Pencil /></button>}
+          </div>
         )}
         {current && !fresh && (
           <span>
@@ -286,7 +294,7 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
                 </ToolButton>
               </ToolGroup>
             )}
-            <SessionMenu current={current} onRename={() => setRenaming(true)}>
+            <SessionMenu current={current} onRename={beginRename}>
               <ToolButton
                 className={inspector ? "on" : ""}
                 title={t.toggleInspector() + " ⇧⌘B"}

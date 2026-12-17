@@ -45,7 +45,12 @@ export function Extensions({ s }: { s: SettingsView }) {
           {s.mcp.length === 0 && <Row title={<span className="l2">{t.noServers()}</span>} />}
           {s.mcp.map((m) => (
             <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
-              <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>
+              {m.failed ? (
+                <details className="mcp-failure">
+                  <summary>{t.failed()}</summary>
+                  <div>{m.status}</div>
+                </details>
+              ) : <span className={`stat ${m.tone ?? ""}`}>{m.status}</span>}
               {m.login && (
                 <Button small onClick={() => act(Versta.loginMCP(m.name))}>
                   {t.mcpSignIn()}

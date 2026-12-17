@@ -161,3 +161,8 @@
 .registry .reg-bone .reg-desc, .registry .reg-bone .reg-meta { height: 16px; display: flex; align-items: center; }
 /* The directory's scrollbar runs along the sheet's right edge, clear of the buttons. */
 .registry .task-scroll { margin-right: -16px; padding-right: 20px; scrollbar-width: thin; }
+
+.mcp-failure { max-width: 46%; min-width: 0; font-size: var(--text-sm); }
+.mcp-failure summary { cursor: pointer; color: var(--red); white-space: nowrap; }
+.mcp-failure div { margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere; color: var(--label2); user-select: text; }
+.fr:has(.mcp-failure) .t { overflow-wrap: anywhere; }

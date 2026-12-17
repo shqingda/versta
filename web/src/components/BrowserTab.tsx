@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Plus, RotateCw, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Globe, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
 import { PanelContent, useDismiss } from "../hooks";
 import { composing } from "../keys";
@@ -32,7 +32,11 @@ export function BrowserTab() {
         <More native={!!b.native} />
       </div>
       {empty ? null
-        : b.err ? <div className="sbempty" role="alert">{t.pageFailed()}<br />{b.err}</div>
+        : b.err ? <div className="browser-error" role="alert">
+            <Globe aria-hidden />
+            <strong>{t.pageFailed()}</strong>
+            <span>{b.err}</span>
+          </div>
         : b.native ? <Room />
         : <iframe key={`${b.tab}:${b.url}:${reloads}`} className="bframe" src={b.url} title={b.url} allow="local-network; loopback-network; clipboard-write" />}
     </div>

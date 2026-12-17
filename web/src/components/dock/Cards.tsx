@@ -91,7 +91,7 @@ export function Queue() {
               e.preventDefault();
               act(Versta.changeQueued(q.id, String(new FormData(e.currentTarget).get("message"))).then(() => setEditing("")));
             }}>
-              <textarea autoFocus className="grow" rows={2} aria-label={t.edit()} name="message" defaultValue={q.original}
+              <textarea autoFocus className="grow" rows={1} aria-label={t.edit()} name="message" defaultValue={q.original}
                 onKeyDown={(e) => { if (e.key === "Escape" && !composing(e.nativeEvent)) { e.stopPropagation(); setEditing(""); } }} />
               <IconButton title={t.save()} type="submit"><Check /></IconButton>
               <IconButton title={t.cancel()} type="button" onClick={() => setEditing("")}><X /></IconButton>

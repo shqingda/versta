@@ -13,7 +13,7 @@ export function Find({ find }: { find: FindView }) {
   const close = () => act(Versta.find("", true));
   const step = (previous: boolean) => act(Versta.shortcut(previous ? "find-previous" : "find-next"));
   return (
-    <div className="baddr find">
+    <div className="find" role="search" aria-label={t.findInSession()}>
       <Field ref={field} autoFocus defaultValue={find.query} placeholder={t.findInSession()}
         onChange={e => act(Versta.find(e.currentTarget.value, false))}
         onKeyDown={e => {
