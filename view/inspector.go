@@ -67,6 +67,12 @@ func (s *Store) readDiff(id string) ([]proto.Command, error) {
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
 type InspectorView struct {
+	JumpPath    string            `json:"jumpPath,omitempty"`
+	JumpTurn    int64             `json:"jumpTurn,omitempty"`
+	JumpRev     int               `json:"jumpRev,omitempty"`
+	MergeHead   string            `json:"mergeHead,omitempty"`
+	PRState     string            `json:"prState,omitempty"`
+	Merging     bool              `json:"merging,omitempty"`
 	Revision    string            `json:"revision,omitempty"`
 	TestCommand string            `json:"testCommand,omitempty"`
 	Testing     bool              `json:"testing,omitempty"`
@@ -145,21 +151,24 @@ func (f ChangedFile) split() (rest, big any) {
 
 // inspector is the inspector's state in the store.
 type inspector struct {
-	sourceFiles map[string]bool
-	history     bool
-	maximized   bool
-	open        bool
-	scope       string
-	made        map[string]madeDiff // the diffs shown, by ChangedFile.ID
+	jumpPath, jumpSession string
+	jumpTurn              int64
+	jumpRev               int
+	sourceFiles           map[string]bool
+	history               bool
+	maximized             bool
+	open                  bool
+	scope                 string
+	made                  map[string]madeDiff // the diffs shown, by ChangedFile.ID
 
-	tab        string
-	opened     map[string]bool // folders open in the tree
-	fileRoot   string
+	tab         string
+	opened      map[string]bool // folders open in the tree
+	fileRoot    string
 	fileTabs    []string
 	closedFiles []string
 	closedURLs  []string
-	treeHidden bool
-	picked     string // the file shown
+	treeHidden  bool
+	picked      string // the file shown
 	// files is the tree as last read, for filesFor; it is read again
 	// after actions, and when a turn ends (wasBusy).
 	files    *FilesPane
@@ -181,6 +190,11 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	}
 	if pr := c.Workspace.PR; pr != nil {
 		v.PRLink = pr.URL
+		v.PRState = pr.State
+		v.Merging = c.Workspace.Merging
+		if pr.State == "open" && !c.Busy && !c.Workspace.Pushing && !c.Workspace.Committing {
+			v.MergeHead = c.Workspace.Head
+		}
 		v.PRLabel = "PR #" + strconv.Itoa(pr.Number)
 		switch pr.Checks {
 		case "pass":
@@ -261,6 +275,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing
 	} else {
 		v.Loading, v.Error, v.Read = c.Changes.Loading, c.Changes.Err, c.Changes.Read
+		if s.insp.scope == ScopeSession && s.insp.jumpSession == s.currentID() {
+			v.JumpPath, v.JumpTurn, v.JumpRev = rel(s.insp.jumpPath), s.insp.jumpTurn, s.insp.jumpRev
+		}
 		turns := c.Changes.Turns
 		for i := len(turns) - 1; i >= 0; i-- {
 			t := turns[i]
@@ -337,6 +354,7 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 	if !slices.Contains([]string{ScopeSession, ScopeUncommitted, ScopeTurn, ScopeBase}, scope) {
 		scope = ScopeSession
 	}
+	s.insp.jumpSession = ""
 	reopen := open && (!s.insp.open || s.insp.scope != scope)
 	if !open || !s.insp.open {
 		s.insp.maximized = false

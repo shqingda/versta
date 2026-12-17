@@ -365,6 +365,9 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 			break
 		}
 		it.Kind = ItemToolCall
+		if e.Turn >= 0 && e.Turn < len(t.c.Turns) {
+			it.TurnSeq = t.c.Turns[e.Turn].Seq
+		}
 		if e.CallID != "" {
 			it.ID = "t:" + e.CallID
 		}
@@ -485,12 +488,24 @@ func editDiff(e *client.Entry) *FileDiff {
 	if e.Failed || (e.Text != "edit_file" && e.Text != "write_file") {
 		return nil
 	}
+	type editSpec struct {
+		OldText    *string `json:"old_text"`
+		OldTextAlt *string `json:"oldText"`
+		NewText    *string `json:"new_text"`
+		NewTextAlt *string `json:"newText"`
+		ReplaceAll bool    `json:"replace_all"`
+		ReplaceAlt bool    `json:"replaceAll"`
+	}
 	var args struct {
 		Path       string
 		OldText    *string `json:"old_text"`
+		OldTextAlt *string `json:"oldText"`
 		NewText    *string `json:"new_text"`
+		NewTextAlt *string `json:"newText"`
 		Content    *string
-		ReplaceAll bool `json:"replace_all"`
+		ReplaceAll bool       `json:"replace_all"`
+		ReplaceAlt bool       `json:"replaceAll"`
+		Edits      []editSpec `json:"edits"`
 	}
 	if json.Unmarshal(e.Args, &args) != nil || args.Path == "" {
 		return nil
@@ -499,33 +514,136 @@ func editDiff(e *client.Entry) *FileDiff {
 		if args.Content == nil {
 			return nil
 		}
-		suffix := fmt.Sprintf(" %s (%d lines)", args.Path, strings.Count(*args.Content, "\n")+1)
-		if e.Output != "Created"+suffix && e.Output != "Wrote"+suffix {
+		if !writeOutputMatches(e.Output, args.Path, *args.Content) {
 			return nil
 		}
 		d := textDiff(args.Path, "", *args.Content, 1)
 		d.Operation, d.Note = "add", locales.NewFile()
 		return d
 	}
-	if args.OldText == nil || *args.OldText == "" || args.NewText == nil {
+
+	type pair struct {
+		old, new   string
+		replaceAll bool
+	}
+	var pairs []pair
+	if len(args.Edits) > 0 {
+		for _, ed := range args.Edits {
+			oldP := ed.OldText
+			if oldP == nil {
+				oldP = ed.OldTextAlt
+			}
+			newP := ed.NewText
+			if newP == nil {
+				newP = ed.NewTextAlt
+			}
+			if oldP != nil && *oldP != "" && newP != nil {
+				pairs = append(pairs, pair{old: *oldP, new: *newP, replaceAll: ed.ReplaceAll || ed.ReplaceAlt})
+			}
+		}
+	} else {
+		oldP := args.OldText
+		if oldP == nil {
+			oldP = args.OldTextAlt
+		}
+		newP := args.NewText
+		if newP == nil {
+			newP = args.NewTextAlt
+		}
+		if oldP != nil && *oldP != "" && newP != nil {
+			pairs = append(pairs, pair{old: *oldP, new: *newP, replaceAll: args.ReplaceAll || args.ReplaceAlt})
+		}
+	}
+	if len(pairs) == 0 {
 		return nil
 	}
 	n, line := editReplacements(e.Output, args.Path)
-	if n != 1 && (n <= 1 || !args.ReplaceAll) {
+	if n < 1 {
 		return nil
 	}
-	d := textDiff(args.Path, *args.OldText, *args.NewText, max(line, 1))
-	if n > 1 {
-		d.Note = locales.ReplacedTimes(n)
+	if len(pairs) == 1 {
+		if n > 1 && !pairs[0].replaceAll {
+			return nil
+		}
+		d := textDiff(args.Path, pairs[0].old, pairs[0].new, max(line, 1))
+		if n > 1 {
+			d.Note = locales.ReplacedTimes(n)
+		}
+		return d
 	}
-	return d
+	combined := &FileDiff{Path: args.Path, Operation: "modify", Hunks: []Hunk{}}
+	for _, p := range pairs {
+		sub := textDiff(args.Path, p.old, p.new, 1)
+		combined.Hunks = append(combined.Hunks, sub.Hunks...)
+		combined.Added += sub.Added
+		combined.Removed += sub.Removed
+		combined.Truncated += sub.Truncated
+	}
+	if n > len(pairs) {
+		combined.Note = locales.ReplacedTimes(n)
+	}
+	return combined
+}
+
+func writeOutputMatches(output, path, content string) bool {
+	if output == "" {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(output, "Created "); ok {
+		return pathPrefixMatches(rest, path)
+	}
+	if rest, ok := strings.CutPrefix(output, "Wrote "); ok {
+		return pathPrefixMatches(rest, path)
+	}
+	_ = content
+	return false
+}
+
+func pathPrefixMatches(rest, path string) bool {
+	if strings.HasPrefix(rest, path) {
+		after := rest[len(path):]
+		return after == "" || after[0] == ' '
+	}
+	// Ogma reports paths relative to cwd (e.g. "apps/api/package.json") even when
+	// tool args used an absolute path ("/Users/.../apps/api/package.json").
+	outPath := rest
+	if i := strings.IndexByte(rest, ' '); i >= 0 {
+		outPath = rest[:i]
+	}
+	if outPath == "" {
+		return false
+	}
+	cleanOut := strings.TrimPrefix(filepath.ToSlash(outPath), "./")
+	cleanPath := filepath.ToSlash(path)
+	return cleanPath == cleanOut || strings.HasSuffix(cleanPath, "/"+cleanOut)
 }
 
 // editReplacements reads edit_file's output: how many places it changed
 // and, for one, the line the change starts at (0 when it does not say).
 func editReplacements(output, path string) (n, line int) {
-	rest, ok := strings.CutPrefix(output, "Edited "+path+" (")
-	if !ok {
+	var rest string
+	switch {
+	case strings.HasPrefix(output, "Updated "):
+		body := strings.TrimPrefix(output, "Updated ")
+		if !pathPrefixMatches(body, path) {
+			return 0, 0
+		}
+		if i := strings.Index(body, " ("); i >= 0 {
+			rest = body[i+2:]
+		} else {
+			return 1, 0
+		}
+	case strings.HasPrefix(output, "Edited "):
+		body := strings.TrimPrefix(output, "Edited ")
+		if !pathPrefixMatches(body, path) {
+			return 0, 0
+		}
+		if i := strings.Index(body, " ("); i >= 0 {
+			rest = body[i+2:]
+		} else {
+			return 1, 0
+		}
+	default:
 		return 0, 0
 	}
 	if _, err := fmt.Sscanf(rest, "%d replacement", &n); err != nil || n < 1 {

@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Columns2, FlaskConical, Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, Ellipsis, FileDiff, PanelRight, RefreshCw, Search, X } from "lucide-react";
+import { ArrowUpFromLine, Columns2, FlaskConical, GitPullRequest, Check, ChevronsDownUp, ChevronsUpDown, ChevronsUpDown as Expand, Ellipsis, FileDiff, PanelRight, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
@@ -83,15 +83,30 @@ export function Changes() {
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }, [drawn]);
+  const jumped = useRef(0);
+  useEffect(() => {
+    if (!insp?.jumpRev || !insp.jumpPath || insp.loading || jumped.current === insp.jumpRev) return;
+    const idx = files.findIndex(f => (!insp.jumpTurn || f.turnSeq === insp.jumpTurn) &&
+      (f.path === insp.jumpPath || f.abs === insp.jumpPath));
+    if (idx < 0) return;
+    jumped.current = insp.jumpRev;
+    setFilter("");
+    jumpTo(files[idx]!.id, idx);
+  }, [insp, files, jumpTo]);
   if (!insp) return null;
+  const missingJump = insp.jumpPath && !insp.loading && !files.some(f =>
+    (!insp.jumpTurn || f.turnSeq === insp.jumpTurn) && (f.path === insp.jumpPath || f.abs === insp.jumpPath));
   const largeSet = files.length > largeSetThreshold;
   const showList = files.length > 0 && (listOverride ?? maximized);
   const revisionOpen = !!insp.revision && (showRevision || !!insp.testing || !!insp.result);
+  const onBaseBranch = !!(insp.branch && insp.base && insp.branch === insp.base);
   const scopes = [
-    { id: "turn", name: t.thisTurn() },
-    { id: "session", name: t.scopeSession() },
-    { id: "uncommitted", name: t.scopeUncommitted() },
-    { id: "base", name: insp.base ? t.againstBase(insp.base) : t.againstBranch() },
+    { id: "turn", name: t.thisTurn(), group: "ai" },
+    { id: "session", name: t.scopeSession(), group: "ai" },
+    { id: "uncommitted", name: t.scopeUncommitted(), group: "git" },
+    ...(!onBaseBranch
+      ? [{ id: "base", name: insp.base ? bi(`相对 ${insp.base} 分支`, `vs. ${insp.base}`) : bi("相对基准分支", "vs. base branch"), group: "git" }]
+      : []),
   ];
   return (
     <>
@@ -103,17 +118,19 @@ export function Changes() {
         </button>
         {menu.shown && (
           <Menu motion className="menu" style={{ top: 34, left: 10, transformOrigin: "0 0" }} ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
-            {scopes.map((s) => (
-              <MenuItem
-                key={s.id}
-                onClick={() => {
-                  setScopeMenu(false);
-                  act(Versta.showInspector(true, s.id));
-                }}
-              >
-                <span className="ck">{s.id === insp.scope && <Check />}</span>
-                {s.name}
-              </MenuItem>
+            {scopes.map((s, idx) => (
+              <div key={s.id}>
+                {idx > 0 && scopes[idx - 1]!.group !== s.group && <hr />}
+                <MenuItem
+                  onClick={() => {
+                    setScopeMenu(false);
+                    act(Versta.showInspector(true, s.id));
+                  }}
+                >
+                  <span className="ck">{s.id === insp.scope && <Check />}</span>
+                  {s.name}
+                </MenuItem>
+              </div>
             ))}
           </Menu>
         )}
@@ -127,7 +144,7 @@ export function Changes() {
         ) : null}
         {insp.prLabel && (
           <button className="popup l2" disabled={!insp.prLink} onClick={() => act(Versta.openLink(insp.prLink!))}>
-            {insp.prLabel}
+            {insp.prLabel}{insp.prState === "merged" && bi(" · 已合并", " · Merged")}
           </button>
         )}
         <span className="grow" />
@@ -166,6 +183,12 @@ export function Changes() {
                 <RefreshCw />
                 {bi("刷新改动", "Refresh changes")}
               </MenuItem>
+              {insp.branch && !onBaseBranch && (
+                <MenuItem disabled={insp.merging || insp.pushing || insp.committing} onClick={() => { setMoreMenu(false); act(Versta.lookupPR()); }}>
+                  <GitPullRequest />
+                  {bi("从 GitHub 查询 PR", "Look up PR on GitHub")}
+                </MenuItem>
+              )}
               {insp.revision && (
                 <MenuItem onClick={() => { setMoreMenu(false); setShowRevision((v) => !v); }}>
                   <FlaskConical />
@@ -215,16 +238,30 @@ export function Changes() {
                 </div>}
               </div>
             )}
+            {insp.mergeHead && insp.prLink && (
+              <div className="pr-merge">
+                <span className="grow ell" title={insp.prLink}>{insp.branch}</span>
+                <Button small disabled={insp.merging} onClick={() => act(Versta.mergePR(insp.prLink!, insp.mergeHead!, "merge"))}>
+                  {bi("合并", "Merge")}
+                </Button>
+                <Button small disabled={insp.merging} onClick={() => act(Versta.mergePR(insp.prLink!, insp.mergeHead!, "squash"))}>
+                  {bi("压缩合并", "Squash Merge")}
+                </Button>
+              </div>
+            )}
+            {missingJump && <div className="notice">{bi("本回合暂无此文件的改动", "No diff for this file in this turn")} · {insp.jumpPath}</div>}
             {insp.error && <div className="notice bad">{insp.error}</div>}
             {insp.loading && files.length === 0 && <FormBones />}
             {!insp.loading && files.length === 0 && (
               <div className="changes-empty">
-                <FileDiff aria-hidden />
-                <span>{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</span>
-                {insp.ahead && <span className="l2" style={{ fontSize: 12 }}>{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</span>}
+                <div className="changes-empty-icon">
+                  <FileDiff aria-hidden />
+                </div>
+                <div className="changes-empty-title">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
+                {insp.ahead && <div className="changes-empty-sub">{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</div>}
                 {insp.canPush && (
-                  <Button small disabled={insp.pushing} onClick={() => act(Versta.push())}>
-                    {insp.pushing ? <span className="spin" /> : t.push()}
+                  <Button primary className="changes-empty-btn" disabled={insp.pushing} onClick={() => act(Versta.push())}>
+                    {insp.pushing ? <span className="spin" /> : <><ArrowUpFromLine size={14} />{bi("推送到远端", "Push to remote")}</>}
                   </Button>
                 )}
               </div>

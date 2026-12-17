@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"os/exec"
@@ -39,6 +40,9 @@ func main() {
 	demo := os.Getenv("VERSTA_DEMO")
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
+		case "-h", "--help", "-help":
+			fmt.Println("Usage: versta [directory | --daemon | --daemon-status | --quit-daemon | --force-quit-daemon]")
+			return
 		case "--daemon":
 			if err := runDaemon(demo); err != nil {
 				log.Fatal(err)
@@ -60,7 +64,7 @@ func main() {
 			}
 			return
 		default:
-			cwd, _ = filepath.Abs(os.Args[1])
+			cwd = resolveArgCwd(os.Args[1], cwd)
 		}
 	}
 	if demo != "" {
@@ -262,6 +266,21 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		_ = st.Close()
 		_ = owner.Close()
 	}, nil
+}
+
+func resolveArgCwd(arg, fallback string) string {
+	if arg == "" || strings.HasPrefix(arg, "-") {
+		return fallback
+	}
+	abs, err := filepath.Abs(arg)
+	if err != nil {
+		return fallback
+	}
+	st, err := os.Stat(abs)
+	if err != nil || !st.IsDir() {
+		return fallback
+	}
+	return abs
 }
 
 func findJSRuntime(name string, extra []string) string {

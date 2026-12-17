@@ -64,8 +64,9 @@ type PullRequest struct {
 }
 
 type WorkspaceQuery struct {
-	Cwd  string `json:"cwd"`
-	Path string `json:"path,omitempty"`
+	LookupPR bool   `json:"lookupPR,omitempty"` // Only on explicit user request.
+	Cwd      string `json:"cwd"`
+	Path     string `json:"path,omitempty"`
 	// Base reads the file as the branch's base has it, not HEAD.
 	Base bool `json:"base,omitempty"`
 }
@@ -138,4 +139,19 @@ type TestResult struct {
 	Command string `json:"command"`
 	Passed  bool   `json:"passed"`
 	Output  string `json:"output,omitempty"`
+}
+
+const MethodMergePR = "workspace.mergePR"
+
+type MergePR struct {
+	SessionID string `json:"sessionId"`
+	URL       string `json:"url"`
+	Head      string `json:"head"`
+	Branch    string `json:"branch"`
+	Strategy  string `json:"strategy"`
+}
+
+type MergeResult struct {
+	Session Session `json:"session"`
+	Warning string  `json:"warning,omitempty"`
 }

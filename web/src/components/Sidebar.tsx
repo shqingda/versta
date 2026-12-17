@@ -2,7 +2,7 @@ import { composing } from "../keys";
 import { Field, IconButton, Menu, MenuItem, Popover, ToolButton, ToolGroup, UndoNote, transition, usePresence, vtName } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronDown, ChevronRight, ChevronUp, Ellipsis, ExternalLink, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronDown, ChevronRight, ChevronUp, Ellipsis, ExternalLink, Folder, FolderPlus, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
@@ -45,8 +45,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const app = useView((s) => s.app);
   const rows = sessions ? sessions.order.map((id) => sessions.byId[id]!).filter(Boolean) : [];
   const waiting = rows.filter((r) => r.group === "waiting");
-  const running = rows.filter((r) => r.group === "running");
-  const recent = rows.filter((r) => r.group === "recent");
+  const recent = rows.filter((r) => r.group === "recent" || r.group === "running");
   const archived = rows.filter((r) => r.group === "archived");
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
   const [editing, edit] = useState("");
@@ -94,9 +93,11 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
     <Session key={r.id} row={r} single={single} menu={row?.id === r.id} context={e => context(e, r.cwd, r)} />;
   const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
-  // Recent sessions are listed under their project unless one is picked.
+  // No-project conversations live in their own clean section; project sessions are grouped by folder.
+  const general = recent.filter((r) => !r.project);
   const byProject: { project: string; cwd: string; rows: SessionRow[] }[] = [];
   for (const r of recent) {
+    if (!r.project) continue;
     const at = byProject.find((g) => g.cwd === r.cwd);
     if (at) at.rows.push(r);
     else byProject.push({ project: r.project, cwd: r.cwd, rows: [r] });
@@ -147,25 +148,29 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
             {waiting.map(renderSession)}
           </>
         )}
-        {running.length > 0 && (
-          <>
-            <div className="sec">{t.groupRunning()}</div>
-            {running.map(renderSession)}
-          </>
+        {general.length > 0 && !app?.filter && (
+          <div>
+            <div className="sec project-sec">
+              <span className="grow ell">{bi("无项目对话", "Conversations")}</span>
+              <IconButton title={t.newSession()} onClick={() => act(Versta.newSession("__no_project__"))}><Plus /></IconButton>
+            </div>
+            {general.map(renderSession)}
+          </div>
         )}
         {byProject.map((g) => {
           const isCollapsed = !single && !!collapsed[g.cwd];
           return (
             <div key={g.cwd}>
-              {!single ? <div className="sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
-                <button type="button" className="grow ell" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, color: "inherit", font: "inherit", padding: 0, textAlign: "left", cursor: "pointer" }}
+              {!single ? <div className="sec project-sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
+                <button type="button" className="grow ell" style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: 0, color: "inherit", font: "inherit", padding: 0, textAlign: "left", cursor: "pointer" }}
                   aria-expanded={!isCollapsed} onClick={() => toggleProject(g.cwd)}>
-                  {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                  {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                  <Folder size={14} style={{ flex: "none", opacity: 0.72 }} />
                   <span className="ell">{g.project}</span>
                   {isCollapsed && <span className="c">{g.rows.length}</span>}
                 </button>
                 <IconButton title={t.newSession()} onClick={() => act(Versta.newSession(g.cwd))}><Plus /></IconButton>
-              </div> : (waiting.length > 0 || running.length > 0) && <div className="sec">{t.groupRecent()}</div>}
+              </div> : waiting.length > 0 && <div className="sec">{t.groupRecent()}</div>}
               {!isCollapsed && g.rows.map(renderSession)}
             </div>
           );
@@ -195,6 +200,8 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <MenuItem danger onClick={() => setDeleting(row)}>{t.deleteSession()}</MenuItem>
       </> : <>
         <MenuItem onClick={() => act(Versta.newSession(menu.cwd))}>{t.newSession()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.revealInFinder(menu.cwd))}>{t.revealInFinder()}</MenuItem>
+        <hr />
         <MenuItem onClick={() => act(Versta.projectRemovalInfo(menu.cwd).then((info) => { if (info) setRemovingProject(info); }))}>{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
@@ -252,6 +259,9 @@ function ProjectFilter() {
         <span className="ell">{current?.name ?? t.allProjects()}</span>
         <ChevronsUpDown className="ud" />
       </button>
+      <IconButton className="pfilter-add" title={t.chooseFolder()} onClick={() => act(Versta.chooseFolder())}>
+        <FolderPlus size={15} />
+      </IconButton>
       {menu.shown && (
         <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>
           <MenuItem onClick={() => pick("")}>

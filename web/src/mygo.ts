@@ -578,6 +578,12 @@ export interface Hunk {
  * Its files are the collection "changes".
  */
 export interface InspectorView {
+  jumpPath?: string;
+  jumpTurn?: number;
+  jumpRev?: number;
+  mergeHead?: string;
+  prState?: string;
+  merging?: boolean;
   revision?: string;
   testCommand?: string;
   testing?: boolean;
@@ -1700,9 +1706,11 @@ export const Versta = {
   login: bind<[string, string, string, boolean], void>("Versta.Login", (provider: string, method: string, key: string, device: boolean) => [provider, method, key, device]),
   /** LoginMCP signs in to a remote MCP server in the browser. */
   loginMCP: bind<[string], void>("Versta.LoginMCP", (name: string) => [name]),
+  lookupPR: bind<[], void>("Versta.LookupPR", () => []),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
   maximizeInspector: bind<[boolean], void>("Versta.MaximizeInspector", (full: boolean) => [full]),
+  mergePR: bind<[string, string, string], void>("Versta.MergePR", (url: string, head: string, strategy: string) => [url, head, strategy]),
   /**
    * MoveNewSession moves the open session, while it has nothing in it, to
    * the folder cwd; otherwise it starts a session there.
@@ -1710,7 +1718,8 @@ export const Versta = {
   moveNewSession: bind<[string], void>("Versta.MoveNewSession", (cwd: string) => [cwd]),
   /**
    * NewSession starts a session in the folder cwd, or the app's folder when
-   * cwd is empty, and opens it.
+   * cwd is empty (falling back to a scratch folder when no project is open), and opens it.
+   * Pass "__no_project__" to explicitly start a conversation without a project.
    */
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
   newWithEngine: bind<[string], void>("Versta.NewWithEngine", (id: string) => [id]),
@@ -1834,7 +1843,7 @@ export const Versta = {
   retryTurn: bind<[number], void>("Versta.RetryTurn", (seq: number) => [seq]),
   /** RevealAgent shows an agent's executable in Finder. */
   revealAgent: bind<[string], void>("Versta.RevealAgent", (id: string) => [id]),
-  /** RevealInFinder reveals relPath inside macOS Finder (`open -R`). */
+  /** RevealInFinder reveals relPath (or a known project directory) inside macOS Finder (`open -R`). */
   revealInFinder: bind<[string], void>("Versta.RevealInFinder", (relPath: string) => [relPath]),
   /**
    * RevertAll takes back every change of the session's turns not yet taken
@@ -1942,6 +1951,7 @@ export const Versta = {
    * or goes back to the session.
    */
   showAutomations: bind<[boolean], void>("Versta.ShowAutomations", (open: boolean) => [open]),
+  showEditDiff: bind<[string, string, number], void>("Versta.ShowEditDiff", (session: string, path: string, turn: number) => [session, path, turn]),
   /**
    * ShowInspector opens the inspector beside the session on scope
    * ("session" or "uncommitted"; "" for uncommitted in a git folder, else

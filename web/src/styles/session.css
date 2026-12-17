@@ -539,6 +539,11 @@
 }
 .nhero h3 { margin: 0; font-size: var(--text-hero-lg); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-family: var(--font-display); }
 .nhero .sub { margin: 8px 0 26px; font-size: var(--text-lg); color: var(--label2); }
+.session-stage, .empty-stage { position: absolute; inset: 0; }
+.empty-stage .nhero { bottom: 52%; justify-content: flex-end; padding-bottom: 24px; }
+.empty-stage .dock { bottom: auto; top: 48%; }
+.empty-stage .dcol::before { display: none; }
+.empty-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .nhero .starts { width: 100%; max-width: 460px; text-align: left; }
 .starts .h { font-size: var(--text-sm); font-weight: 600; color: var(--label2); margin: 0 10px 6px; }
 .starts .form { border-radius: 14px; background: var(--group); box-shadow: inset 0 0 0 .5px var(--sep); overflow: hidden; }
@@ -557,10 +562,11 @@
 ::highlight(session-match) { background-color: var(--tint); color: var(--bg); }
 
 .tool-line { display: flex; align-items: center; }
-.tool-line .lrow { flex: 1; min-width: 0; }
+.tool-line .lrow { position: relative; flex: 1; min-width: 0; }
 .a pre, .out:has(> .ib) { position: relative; }
 .a pre, .out:has(> .ib) pre { padding-right: var(--size-glass-button); }
-.a pre > .ib, .out > .ib { position: absolute; top: 2px; right: 2px; }
+.a pre > .ib, .out > .ib { position: absolute; top: 4px; right: 4px; opacity: 0; pointer-events: none; transition: opacity .14s var(--ease); }
+.a pre:hover > .ib, .a pre:focus-within > .ib, .out:hover > .ib, .out:focus-within > .ib { opacity: 1; pointer-events: auto; }
 
 .to-bottom {
   position: absolute;
@@ -651,3 +657,7 @@
   :root:not([data-motion="full"]) .composer > .edge > i { animation: none !important; width: 100%; height: 100%; offset-path: none; background: light-dark(#3b82f6, #60a5fa); opacity: .55; }
   :root:not([data-motion="full"]) .composer.edge-done > .edge { animation: none; }
 }
+
+.tool-toggle { position: absolute; inset: 0; width: 100%; }
+.tool-path { position: relative; text-align: left; }
+.tool-path:hover, .tool-path:focus-visible { text-decoration: underline; text-underline-offset: 3px; }

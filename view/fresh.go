@@ -423,10 +423,18 @@ func (s *Store) moveFresh(cwd string) ([]proto.Command, error) {
 	if s.fresh() {
 		old = c.Current.ID
 	}
-	cmds, err := c.NewSessionIn(cwd)
-	if err != nil || old == "" {
-		return cmds, err
+	var cmds []proto.Command
+	if old != "" {
+		// Delete must be queued before NewSessionIn transitions Phase to Syncing.
+		del, err := c.Delete(old)
+		if err != nil {
+			return nil, err
+		}
+		cmds = append(cmds, del...)
 	}
-	more, err := c.Delete(old)
-	return append(cmds, more...), err
+	created, err := c.NewSessionIn(cwd)
+	if err != nil {
+		return nil, err
+	}
+	return append(cmds, created...), nil
 }

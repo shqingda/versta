@@ -15,15 +15,47 @@ import (
 // 会话本身：新建、打开、整理、分叉和回退。
 
 // NewSession starts a session in the folder cwd, or the app's folder when
-// cwd is empty, and opens it.
+// cwd is empty (falling back to a scratch folder when no project is open), and opens it.
+// Pass "__no_project__" to explicitly start a conversation without a project.
 func (v *Versta) NewSession(cwd string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.page = PageSession
+		if cwd == noProjectSentinel || (cwd == "" && v.s.c.Cwd == "") {
+			if dir, err := noProjectDir(); err == nil {
+				return v.s.c.NewSessionIn(dir)
+			}
+		}
 		if cwd == "" {
 			return v.s.c.NewSession()
 		}
 		return v.s.c.NewSessionIn(cwd)
 	})
+}
+
+const noProjectSentinel = "__no_project__"
+
+func noProjectPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".versta", "scratch")
+}
+
+func isNoProject(cwd string) bool {
+	p := noProjectPath()
+	return p != "" && cwd != "" && filepath.Clean(cwd) == filepath.Clean(p)
+}
+
+func noProjectDir() (string, error) {
+	dir := noProjectPath()
+	if dir == "" {
+		return "", os.ErrNotExist
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	return dir, nil
 }
 
 // ChooseFolder asks the user for a folder and starts a session there. It
@@ -136,6 +168,13 @@ func (v *Versta) StartWith(id string) error {
 func (v *Versta) MoveNewSession(cwd string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.page = PageSession
+		if cwd == "" || cwd == noProjectSentinel {
+			dir, err := noProjectDir()
+			if err != nil {
+				return nil, err
+			}
+			cwd = dir
+		}
 		return v.s.moveFresh(cwd)
 	})
 }

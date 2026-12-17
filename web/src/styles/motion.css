@@ -56,4 +56,8 @@
 .spin { animation: spin .9s linear infinite; }
 :root[data-motion="reduce"] .spin { animation-duration: 2.4s; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .spin { animation-duration: 2.4s; } }
-.win:has(.divider:active) :is(.main, .m-side) { transition: none; }
+.win:has(.divider:active) :is(.main, .m-side),
+:root:is([data-resizing="true"], [data-dragging]) *,
+:root:is([data-resizing="true"], [data-dragging]) *::before,
+:root:is([data-resizing="true"], [data-dragging]) *::after { transition: none !important; }
+:root:is([data-resizing="true"], [data-dragging]) { user-select: none; -webkit-user-select: none; cursor: col-resize !important; }

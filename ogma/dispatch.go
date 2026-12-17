@@ -103,6 +103,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 			}
 			return s.host.ReviewWorktrees(ctx, x, a)
 		})
+	case proto.MethodMergePR:
+		return host.Run(cmd, func(p proto.MergePR) (any, error) { return s.mergePR(ctx, p) })
 	case proto.MethodSessionUpdate:
 		return host.Run(cmd, func(p proto.SessionUpdate) (any, error) { return s.updateSession(ctx, p) })
 	case proto.MethodSessionDelete:

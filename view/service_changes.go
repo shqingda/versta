@@ -1,6 +1,7 @@
 package view
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -129,5 +130,37 @@ func (v *Versta) PublishChecked(head string) error {
 			return nil, errNoRequest
 		}
 		return v.s.c.CreatePR(w.Commits[0].Subject, "Tests passed on "+head+".")
+	})
+}
+
+func (v *Versta) LookupPR() error {
+	return v.s.act(v.s.c.LookupPR)
+}
+
+func (v *Versta) MergePR(url, head, strategy string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		c := v.s.c
+		w := &c.Workspace
+		if c.Busy || w.Pushing || w.Committing || w.PR == nil || w.PR.State != "open" || w.PR.URL != url || head == "" || w.Head != head || (strategy != "merge" && strategy != "squash") {
+			return nil, errNoRequest
+		}
+		return c.MergePR(proto.MergePR{URL: url, Head: head, Strategy: strategy})
+	})
+}
+
+func (v *Versta) ShowEditDiff(session, path string, turn int64) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		s := v.s
+		if session == "" || session != s.currentID() || path == "" {
+			return nil, errNoRequest
+		}
+		s.insp.tab = TabChanges
+		cmds, err := s.showInspector(true, ScopeSession)
+		s.insp.jumpSession, s.insp.jumpPath, s.insp.jumpTurn = session, filepath.Clean(path), turn
+		s.insp.jumpRev++
+		if err == nil && len(cmds) == 0 && !s.c.Changes.Loading {
+			return s.c.ListChanges()
+		}
+		return cmds, err
 	})
 }

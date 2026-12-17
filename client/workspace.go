@@ -10,6 +10,7 @@ import (
 // Workspace is what the current session's folder is in git, read on
 // request: the app asks while BranchStale is set.
 type Workspace struct {
+	Merging  bool
 	Test     *proto.TestResult
 	Testing  bool
 	Partial  map[string]proto.PartialFile
@@ -35,10 +36,18 @@ type Workspace struct {
 // ReadWorkspace reads the current session's folder again; only the
 // latest request's answer is kept, and a failure leaves no branch.
 func (c *Client) ReadWorkspace() ([]proto.Command, error) {
+	return c.readWorkspace(false)
+}
+
+func (c *Client) LookupPR() ([]proto.Command, error) {
+	return c.readWorkspace(true)
+}
+
+func (c *Client) readWorkspace(lookup bool) ([]proto.Command, error) {
 	if !c.CanAct() {
 		return nil, ErrNotReady
 	}
-	cmd := c.read(proto.MethodWorkspace, proto.WorkspaceQuery{Cwd: c.Current.Cwd}, nil)
+	cmd := c.read(proto.MethodWorkspace, proto.WorkspaceQuery{Cwd: c.Current.Cwd, LookupPR: lookup}, nil)
 	c.keepWorkspace(cmd.ID)
 	return []proto.Command{cmd}, nil
 }
@@ -278,6 +287,45 @@ func (c *Client) TestRevision(head, command string) ([]proto.Command, error) {
 	})
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
 		return finish(proto.TestResult{Head: head, Command: command, Output: e.Message})
+	}
+	return []proto.Command{cmd}, nil
+}
+
+func (c *Client) MergePR(p proto.MergePR) ([]proto.Command, error) {
+	if !c.CanAct() || c.Workspace.Merging {
+		return nil, ErrNotReady
+	}
+	p.SessionID = c.Current.ID
+	p.Branch = c.Workspace.Branch
+	c.Workspace.Merging = true
+	cmd := c.mutate(proto.MethodMergePR, p, func(raw json.RawMessage) []proto.Command {
+		var r proto.MergeResult
+		if c.Current == nil || c.Current.ID != p.SessionID {
+			return nil
+		}
+		c.Workspace.Merging = false
+		if json.Unmarshal(raw, &r) != nil || r.Session.ID != p.SessionID {
+			c.Workspace.BranchStale = true
+			return nil
+		}
+		data, _ := json.Marshal(r.Session)
+		c.sessionUpdated(proto.Event{Data: data})
+		if pr := c.Workspace.PR; pr != nil && pr.URL == p.URL {
+			pr.State = "merged"
+		}
+		if r.Warning != "" {
+			c.notice("warn", "PR merged · %s", r.Warning)
+		} else {
+			c.notice("info", "PR merged")
+		}
+		return nil
+	})
+	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
+		if c.Current != nil && c.Current.ID == p.SessionID {
+			c.Workspace.Merging = false
+			c.notice("fail", "%s", e.Message)
+		}
+		return nil
 	}
 	return []proto.Command{cmd}, nil
 }

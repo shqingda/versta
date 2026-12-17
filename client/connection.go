@@ -268,6 +268,8 @@ func actionName(method string) string {
 		return locales.Commit()
 	case proto.MethodPush:
 		return locales.Push()
+	case proto.MethodMergePR:
+		return "Merge PR"
 	case proto.MethodCreatePR:
 		return locales.CreatePR()
 	case proto.MethodDiscard:

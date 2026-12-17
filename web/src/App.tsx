@@ -1,10 +1,12 @@
+import { flushSync } from "react-dom";
 import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button, ToolButton, ToolGroup } from "@versta/ui";
 import { type CSSProperties, useEffectEvent, useEffect, useState } from "react";
-import { ChevronRight, Pencil, SquarePen } from "lucide-react";
+import { Pencil, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
+import { bi } from "./prefs";
 import { events, Versta } from "./mygo";
 import { useView } from "./hooks";
 import { act } from "./actions";
@@ -31,6 +33,26 @@ function useEver(flag: boolean | undefined): boolean {
   return seen;
 }
 
+// Settings travel back through a view patch independently of the RPC.
+// Keep the released width until that patch arrives, even across another drag.
+function usePanelWidth(key: "sidebarWidth" | "inspectorWidth") {
+  const saved = useView(s => s.app[key]) ?? 0;
+  const [pending, setPending] = useState<{ width: number }>();
+  useEffect(() => {
+    if (pending?.width === saved) setPending(undefined);
+  }, [pending, saved]);
+
+  function save(width: number) {
+    const request = { width };
+    setPending(request);
+    act(Versta.updateSettings({ [key]: width }).catch(error => {
+      setPending(current => current === request ? undefined : current);
+      throw error;
+    }));
+  }
+  return [pending?.width ?? saved, save] as const;
+}
+
 /**
  * App is the window: the sidebar, and the open session (or the page that
  * starts one) beside it. All it decides itself is what only changes the
@@ -38,19 +60,31 @@ function useEver(flag: boolean | undefined): boolean {
  */
 export function App() {
   const [visible, setSidebar] = useState(true);
-  const left = useView(s => s.app.sidebarWidth);
-  const right = useView(s => s.app.inspectorWidth);
+  const [left, saveLeft] = usePanelWidth("sidebarWidth");
+  const [right, saveRight] = usePanelWidth("inspectorWidth");
   const full = useView(s => s.inspector?.maximized);
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const el = document.querySelector<HTMLElement>(".win")!;
+    const css = getComputedStyle(el);
+    const min = (name: string) => parseFloat(css.getPropertyValue("--size-" + name));
+    const threshold = min("sidebarMin") + min("sessionMin") + min("inspectorMin") + 2 * min("inset");
     const observer = new ResizeObserver(([entry]) => {
-      const css = getComputedStyle(el);
-      const min = (name: string) => parseFloat(css.getPropertyValue("--size-" + name));
-      setNarrow(entry!.contentRect.width < min("sidebarMin") + min("sessionMin") + min("inspectorMin") + 2 * min("inset"));
+      setNarrow(entry!.contentRect.width < threshold);
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    let timer: number | undefined;
+    const onResize = () => {
+      document.documentElement.dataset.resizing = "true";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { delete document.documentElement.dataset.resizing; }, 180);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(timer);
+    };
   }, []);
   const rewind = useView(s => s.current?.rewind);
   const sessionId = useView(s => s.current?.id);
@@ -95,8 +129,8 @@ export function App() {
   return (
     <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""}`}
       style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
-      {sidebar && !full && <Divider side="left" />}
-      {inspector && !full && <Divider side="right" />}
+      {sidebar && !full && <Divider side="left" save={saveLeft} />}
+      {inspector && !full && <Divider side="right" save={saveRight} />}
       <Sidebar open={sidebar} onToggle={toggle} />
       <WindowTools shown={!sidebar} onToggle={toggle} />
       <section className={`main ${inspector ? "with-insp" : ""}`}>
@@ -139,74 +173,33 @@ function Session({ onLogin }: { onLogin: () => void }) {
 
   if (app && !app.cwd && !current) {
     return (
-      <>
+      <div className="empty-stage">
         <Toolbar onLogin={onLogin} title={t.newSession()} />
-        <div className="empty">
-          <h3>{t.pickProject()}</h3>
-          <p>{t.pickProjectBody()}</p>
-          <Button primary onClick={() => act(Versta.chooseFolder())}>
-            {t.chooseFolder()}
-          </Button>
-          <div className="drop">{t.dropFolder()}</div>
+        <div className="nhero">
+          <h3>{bi("有什么我可以帮你的？", "What can I help you with?")}</h3>
+          <div className="empty-actions">
+            <Button small onClick={() => act(Versta.chooseFolder())}>
+              {t.chooseFolder()}
+            </Button>
+            <Button small primary onClick={() => act(Versta.newSession(""))}>
+              {bi("直接开始对话", "Start without project")}
+            </Button>
+          </div>
         </div>
-        <Dock tall />
-      </>
+        <Dock />
+      </div>
     );
   }
   // Until the session's log is read, nothing says whether it has messages.
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
+  const centered = !loading && (!current || empty);
   return (
-    <>
+    <div className={centered ? "empty-stage" : "session-stage"}>
       {loading ? (
         <TranscriptBones />
-      ) : !current || empty ? (
+      ) : centered ? (
         <div className="nhero">
-          <h3>{t.askInProject(current?.project ?? app?.project ?? "")}</h3>
-          {current?.start?.sub && <div className="sub">{current.start.sub}</div>}
-          {!!current?.start?.starts.length && (
-            <div className="starts">
-              <div className="h">{t.startHere()}</div>
-              <div className="form">
-                {current.start.starts.map((st) => (
-                  <button key={st.id} className="st" onClick={() => act(Versta.startWith(st.id))}>
-                    <div>
-                      <div className="t">{st.title}</div>
-                      <div className="s">{st.detail}</div>
-                    </div>
-                    <ChevronRight className="chev" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {!!current?.start?.commits?.length && (
-            <div className="starts">
-              <div className="h">{t.recentCommits()}</div>
-              <div className="form">
-                {current.start.commits.map((c) => (
-                  <div key={c.hash} className="st" style={{ cursor: "default" }}>
-                    <div className="ell">
-                      <span className="t" style={{ fontFamily: "var(--mono)", marginRight: 8 }}>{c.hash.slice(0, 7)}</span>
-                      <span className="s">{c.subject}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {!!current?.start?.recent?.length && (
-            <div className="starts">
-              <div className="h">{t.tabFiles()}</div>
-              <div className="form">
-                {current.start.recent.map((p) => (
-                  <button key={p} className="st" onClick={() => act(Versta.pickFile(p))}>
-                    <div className="t ell" style={{ fontFamily: "var(--mono)" }}>{p}</div>
-                    <ChevronRight className="chev" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <h3>{current?.project ? t.askInProject(current.project) : bi("有什么我可以帮你的？", "What can I help you with?")}</h3>
         </div>
       ) : (
         <>
@@ -216,7 +209,7 @@ function Session({ onLogin }: { onLogin: () => void }) {
       )}
       <Toolbar onLogin={onLogin} title={current?.title ?? (loading ? "" : t.newSession())} />
       <Dock />
-    </>
+    </div>
   );
 }
 
@@ -284,7 +277,7 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
             {app.connection === "disconnected" ? <Button small title={t.disconnectedNote()} onClick={() => act(Versta.reconnect())}>{t.reconnect()}</Button> : <span className="spin" />}
           </span>
         )}
-        {current && !fresh && (
+        {current && (
           <>
             {changes && (
               <ToolGroup>
@@ -323,27 +316,61 @@ function Elapsed({ since }: { since: number }) {
   return <span className="tnum"> · {clock}</span>;
 }
 
-function Divider({ side }: { side: "left" | "right" }) {
+function Divider({ side, save }: { side: "left" | "right"; save: (width: number) => void }) {
   const left = side === "left";
   const prop = left ? "--left-preview" : "--right-preview";
-  const save = (width: number) => act(Versta.updateSettings(left ? {sidebarWidth: width} : {inspectorWidth: width}));
   return <div className={`divider ${side}`} onDoubleClick={() => save(0)} onPointerDown={e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return;
+    e.preventDefault();
     const handle = e.currentTarget;
     const win = handle.parentElement!;
-    const panel = win.querySelector<HTMLElement>(left ? ".sb" : ".insp")!;
-    const start = e.clientX;
-    const width = panel.offsetWidth;
-    const scale = win.offsetWidth / win.getBoundingClientRect().width;
-    handle.setPointerCapture(e.pointerId);
-    handle.onpointermove = ev => {
-      win.style.setProperty(prop, width + (ev.clientX - start) * scale * (left ? 1 : -1) + "px");
+    const root = document.documentElement;
+    const panel = win.querySelector<HTMLElement>(left ? ".sb" : ".insp");
+    if (!panel || root.dataset.dragging) return;
+    const css = getComputedStyle(win);
+    const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
+    const winW = win.offsetWidth;
+    const sbGap = px("--sb-gap");
+    const minW = left ? px("--size-sidebarMin") : px("--size-inspectorMin");
+    const sessionMin = px("--size-sessionMin");
+    const sbCur = win.classList.contains("nosb") ? 0 : (win.querySelector<HTMLElement>(".sb")?.offsetWidth ?? 0) + 2 * sbGap;
+    const inspOpen = !!win.querySelector(".main.with-insp");
+    const maxW = left
+      ? Math.min(px("--size-sidebarMax"), inspOpen ? winW - sessionMin - px("--size-inspectorMin") - 2 * sbGap : winW - sessionMin - 2 * sbGap)
+      : Math.min(2000, winW - sbCur - sessionMin);
+    const startX = e.clientX;
+    const startWidth = panel.offsetWidth;
+    const scale = winW / win.getBoundingClientRect().width;
+    let latest = startWidth;
+    const id = e.pointerId;
+    handle.setPointerCapture(id);
+    root.dataset.dragging = side;
+
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      const raw = startWidth + (ev.clientX - startX) * scale * (left ? 1 : -1);
+      const width = Math.round(Math.max(minW, Math.min(maxW, raw)));
+      if (width === latest) return;
+      latest = width;
+      win.style.setProperty(prop, width + "px");
     };
-    handle.onlostpointercapture = ev => {
-      handle.onpointermove = handle.onlostpointercapture = null;
-      const next = panel.offsetWidth;
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      handle.removeEventListener("lostpointercapture", onEnd);
+      if (ev.type === "pointerup") {
+        onMove(ev);
+        // Commit the preference before removing the drag override.
+        if (latest !== startWidth) flushSync(() => save(latest));
+      }
       win.style.removeProperty(prop);
-      if (ev.type === "lostpointercapture" && next !== width) save(next);
+      delete root.dataset.dragging;
     };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    handle.addEventListener("lostpointercapture", onEnd);
   }} />;
 }

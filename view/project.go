@@ -275,7 +275,7 @@ func (s *Store) projectRows() []ProjectRow {
 	names := s.projectNames()
 	for _, x := range s.c.Sessions {
 		dir := projectDir(x)
-		if dir == "" || x.Archived && !s.showArchived {
+		if dir == "" || isNoProject(dir) || x.Archived && !s.showArchived {
 			continue
 		}
 		i, ok := at[dir]
@@ -446,7 +446,7 @@ func (s *Store) projectNames() map[string]string {
 }
 
 func projectName(cwd string) string {
-	if cwd == "" {
+	if cwd == "" || isNoProject(cwd) {
 		return ""
 	}
 	return filepath.Base(cwd)

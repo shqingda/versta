@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
+import { act } from "../../actions";
+import { bi } from "../../prefs";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type ToolCall, Versta } from "../../mygo";
 import { Diff } from "../Code";
 import { CopyButton } from "@versta/ui";
 
-export function ToolEntry({ tool }: { tool: ToolCall }) {
+export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const live = tool.status === "in_progress" || tool.status === "pending";
   const session = useView(s => s.current?.id);
   const body = tool.content ?? [];
+  const path = body.find(c => c.diff)?.diff?.path ?? (tool.kind === "edit" && tool.status === "completed" ? tool.path : undefined);
   const tone = tool.resultTone === "ok" ? "ok" : tool.resultTone === "bad" ? "bad" : "";
   const toggle = () => {
     if (!body.length) return;
@@ -20,20 +23,22 @@ export function ToolEntry({ tool }: { tool: ToolCall }) {
   return (
     <div className="m-in">
       <div className="tool-line">
-      <button className={`lrow ${live ? "live" : ""}`} onClick={toggle} aria-expanded={body.length ? open : undefined}>
-        {live && <span className="spin" />}
-        <span className="v">{tool.title}</span>
-        {tool.target && <span className="o ell">{tool.target}</span>}
-        {live && tool.since ? <Seconds since={tool.since} /> : null}
-        {/* 转圈结束后原位换成结果。 */}
-        {!live && (
-          <span key={tool.status} className={`r m-swap ${tone}`}>
-            {result(tool)}
-          </span>
-        )}
-      </button>
-      {tool.command && <CopyButton title={t.copyCommand()} text={tool.command} />}
-      {tool.path && <CopyButton title={t.copyPath()} text={tool.path} />}
+        <div className={`lrow ${live ? "live" : ""}`}>
+          {!!body.length && <button className="tool-toggle" aria-label={[tool.title, tool.target].join(" ")} onClick={toggle} aria-expanded={open} />}
+          {live && <span className="spin" />}
+          <span className="v">{tool.title}</span>
+          {path && session ? (
+            <button className="o ell tool-path" title={bi("查看改动", "Show diff") + " · " + path}
+              onClick={() => act(Versta.showEditDiff(session, path, turn))}>{tool.target || path}</button>
+          ) : tool.target && <span className="o ell">{tool.target}</span>}
+          {live && tool.since ? <Seconds since={tool.since} /> : null}
+          {/* 转圈结束后原位换成结果。 */}
+          {!live && (
+            <span key={tool.status} className={`r m-swap ${tone}`}>
+              {result(tool)}
+            </span>
+          )}
+        </div>
       </div>
       {live && tool.steps && tool.steps.length > 0 && <div className="steps">{tool.steps[tool.steps.length - 1]}</div>}
       {!!tool.tasks?.length && (

@@ -13,7 +13,12 @@ import (
 // ("session" or "uncommitted"; "" for uncommitted in a git folder, else
 // session), or shuts it.
 func (v *Versta) ShowInspector(open bool, scope string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.showInspector(open, scope) })
+	return v.s.act(func() ([]proto.Command, error) {
+		if open && scope != "" {
+			v.s.insp.tab = TabChanges
+		}
+		return v.s.showInspector(open, scope)
+	})
 }
 
 func (v *Versta) MaximizeInspector(full bool) error {

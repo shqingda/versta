@@ -188,9 +188,10 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	var reviewText string
 	plan := t.x.Agent == proto.AgentPlan
 	initParams := obj{"clientInfo": obj{"name": "versta", "version": "1"}}
-	if plan {
-		// Codex 0.177.4: turn/start's collaborationMode is an experimental
+	if plan || t.x.RemoteID != "" {
+		// Codex 0.177.4+: turn/start's collaborationMode is an experimental
 		// field, accepted only from a client that opted into experimentalApi.
+		// Opt in on resumed turns too so switching out of plan mode resets to "default".
 		initParams["capabilities"] = obj{"experimentalApi": true}
 	}
 	if err = send(1, "initialize", initParams); err != nil {
@@ -201,6 +202,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	plog := t.s.protocolLog(ctx, "codex")
 	defer plog.Close()
 	var thread string
+	var rootTurn string
 	var emitted bool
 	var resuming bool
 	buildThreadParams := func() obj {
@@ -236,6 +238,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		}
 		var res struct {
 			Thread          struct{ ID string }
+			ReviewThreadID  string
 			Turn            struct{ ID string }
 			Model           string
 			ReasoningEffort string
@@ -308,24 +311,31 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if t.x.Effort != "" {
 					turnParams["effort"] = t.x.Effort
 				}
-				if plan {
-					// Plan mode is per turn: {mode, settings}, where settings
-					// names the model (required) the thread already runs on.
-					model := t.x.Model
-					if model == "" {
-						model = res.Model
-					}
-					if model == "" {
+				if plan || resuming {
+					// Plan/default collaborationMode is per turn: {mode, settings},
+					// where settings names the model (required) the thread runs on.
+					model := firstNonEmpty(t.x.Model, res.Model)
+					if plan && model == "" {
 						return errors.New("Codex: plan mode needs a model, and the thread reported none")
 					}
-					settings := obj{"model": model, "developer_instructions": nil}
-					if effort := firstNonEmpty(t.x.Effort, res.ReasoningEffort); effort != "" {
-						settings["reasoning_effort"] = effort
+					if model != "" {
+						modeName := "default"
+						if plan {
+							modeName = "plan"
+						}
+						settings := obj{"model": model, "developer_instructions": nil}
+						if effort := firstNonEmpty(t.x.Effort, res.ReasoningEffort); effort != "" {
+							settings["reasoning_effort"] = effort
+						}
+						turnParams["collaborationMode"] = obj{"mode": modeName, "settings": settings}
 					}
-					turnParams["collaborationMode"] = obj{"mode": "plan", "settings": settings}
 				}
 				err = send(3, "turn/start", turnParams)
 			case "3":
+				if review && res.ReviewThreadID != "" {
+					thread = res.ReviewThreadID
+				}
+				rootTurn = res.Turn.ID
 				link.setTurn(thread, res.Turn.ID)
 				t.acceptPrompt()
 			}
@@ -419,7 +429,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				emitted = false
 			}
 		case "turn/completed":
-			if _, turn, ok := link.running(); ok && p.Turn.ID != "" && p.Turn.ID != turn {
+			if _, turn, ok := link.running(); ok && p.Turn.ID != "" && p.Turn.ID != turn && (rootTurn == "" || p.Turn.ID != rootTurn) {
 				continue // not this turn
 			}
 			if p.Turn.Status == "interrupted" && link.stopped() {

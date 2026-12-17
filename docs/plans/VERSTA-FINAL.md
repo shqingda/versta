@@ -95,7 +95,7 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 
 - [x] A0 受保护账号零未经授权联网、零凭据读取、零自动切换（见 §14.33 `scripts/verify-a0.sh` 内核 Seatbelt 零外联与哨兵 CLI 审计通过）
 - [x] A1 Ogma 真实跨文件开发（见 §14.33 `TestA1GrokRealCrossFile` 经授权 `xai/grok-4.7` `effort=low` 实测 5.22s / 7 次工具调用一次通过）
-- [ ] A2 Codex 计划、开发、审查和交付
+- [x] A2 Codex 计划、开发、审查和交付（见 §14.37 `TestA2CodexRealPlanDevReviewDeliver` 真实 `codex-cli 0.178.0` 39.36s 全链路通过，含 Plan→Dev `collaborationMode=default` 切换与 `review/start` 根 turn 完成修复）
 - [x] A3 多工作树、多 Agent 并行和冲突处理（见 §14.35 `TestA3GrokRealWorktrees` 真实 `xai/grok-4.7 low` 双工作树并行隔离修改与冲突拦截 5.90s 通过）
 - [x] A4 长会话、附件、搜索、压缩、分叉和恢复（见 §14.35 `TestA4GrokRealSearchForkCompactRecover` 真实 `xai/grok-4.7 low` 搜索/分叉/压缩/持久恢复 9.69s 通过；2500 轮加载/跳转 3–35 ms 已验）
 - [x] A5 审批、插话、提问、预算、暂停和继续（见 §14.34–14.36 `TestA5GrokRealControls`、`TestA5GrokRealSteer`、`TestA5GrokRealQuestionPauseBudget` 真实 `xai/grok-4.7 low` 全链路通过；Codex `tokenBudget` 保持离线 schema/替身 CLI 验证）
@@ -546,3 +546,30 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
   - **A8 扩展、自动化与本地预览（通过）**：`TestA8GrokRealExtensionsAndAutomation`（`13.80 s`）实测本地插件安装/停用/移除、真实 stdio MCP 服务连接并由模型调用 `folder` 工具、项目 `MEMORY.md` 记忆注入、项目 `tagger` Skill 规则生效、本地 `httptest` 预览页内容读取，以及真实自动化任务触发 `xai/grok-4.7 low` 会话执行落盘并写入 `ok` 历史记录。（原生 WKWebView 窗格渲染归入 A11 真机验收。）
   - **A9 PR/CI 失败定位、修复与复验（通过）**：`TestA9GrokRealPRAndCIDiagnosis`（`7.79 s`）在本地裸远端仓库 + 评估实际推送分支的 `gh` 评估器上，先确认故障提交 `workspace.testCommit` 失败且 PR `#42` 返回 `Checks=fail`；交由真实 `xai/grok-4.7 low` 定位并修复 `math.mjs`；经 `workspace.commit` 提交、干净检出 `workspace.testCommit` 通过（`CI_PASS`），再调用 `workspace.pr` 推送并复验远端分支更新与 PR `#42` 变为 `Checks=pass`（不污染真实 GitHub 仓库）。
 - **验收状态**：A0、A1、A3、A4、A5、A8、A9 已勾选（7/14）；A2、A6、A7、A10、A11、A12、A13 保持未勾选。
+
+### 14.37 2026-12-17：A2 Codex 真实全链路验收通过与真机 UI/UX 批量修复
+
+- **A2 真实 Codex 计划/开发/审查/交付（通过）**：`TestA2CodexRealPlanDevReviewDeliver`（`ogma/a2_codex_live_test.go`，`VERSTA_LIVE_CODEX=1`，离线默认跳过）在真实 `/Users/shqingda/.local/bin/codex`（`codex-cli 0.178.0`）上完整跑通 Plan → Dev → 原生 `/review` → `workspace.commit` + 干净检出 `workspace.testCommit` + 本地裸仓 `workspace.pr`（`39.36s`，`planLen=293`、`reviewLen=132`、`pr=#101`）。
+  - 实测同步修复两处真实 Codex 0.178 协议缺陷（`ogma/codex.go`）：① 从 Plan 模式切回普通模式续跑线程时显式下发 `collaborationMode: {mode: "default"}`，防止线程滞留只读 Plan 模式；② `review/start` 期间同时记录 `rootTurn` 与 `ReviewThreadID`，避免 `turn/started` 子 turn ID 覆盖导致丢弃 `turn/completed`。
+- **真机实测 UI/UX 与稳定性修复**：
+  - `cmd/versta/main.go` + `main_test.go`：处理 `-h`/`--help`，忽略 `-` 开头参数（含 macOS `-psn_...`）并校验目录存在性，杜绝无效目录导致 `posix_spawn ENOENT`。
+  - `view/transcript.go` + `transcript_test.go`：修复 `editDiff` 兼容 Ogma `Updated <rel>`（单段与多段 `edits[]`）及 `Wrote <rel> (N bytes)`，恢复内联代码 diff 与 `+N −M` 统计。
+  - `web/src/components/transcript/ToolEntry.tsx` + `session.css`：移除工具行右侧常驻复制图标，展开输出框复制按钮改为 hover/focus 显示。
+  - `web/src/App.tsx` + `session.css` + `view/service_session.go`：精简新会话空屏（移除冗余卡片与 `main 分支` 字样，标题与输入框整体居中）；支持无项目直接对话（落入 `~/.versta/scratch`）。
+  - `web/src/components/Sidebar.tsx` + `layout.css` + `view/workspace_actions.go`：去掉独立的「运行中」侧栏分组（保留在项目内转圈）、添加常驻「添加项目」按钮、增大项目标题行字号并加文件夹图标、项目右键支持「在访达中显示」。
+  - `web/src/App.tsx` + `motion.css`：左右侧栏拖拽加 `data-resizing="true"` 禁过渡、`requestAnimationFrame` 节流并延后清理预览宽，消除拖拽抖动与残影。
+  - `view/inspector.go` + `web/src/components/inspector/Changes.tsx` + `panels.css`：点击「审查改动」自动切回改动页签；`对 main` 改为 `相对 <base> 分支` 且在基准分支自动隐藏并用分隔线区分 AI/Git 范围；重设计空态推送卡片。
+  - `web/src/main.tsx`：屏蔽 WKWebView 空白区域默认浏览器右键菜单（保留输入框与选中文本原生菜单）。
+- **验收状态**：A0、A1、A2、A3、A4、A5、A8、A9 已勾选（8/14）；A6、A7、A10、A11、A12、A13 保持未勾选。
+- **后续/未来计划（已登记）**：
+  - 下一轮小改动：① 对话中文件修改一键跳右侧对应 Diff 行；② PR 一键 Merge / Squash Merge 与合并后自动清理 worktree。
+  - 未来架构级演进：「让英雄管英雄」——多 Agent 编排 / 主管 Agent 自动调度与审批代理。
+
+### 14.38 2026-12-17：对话定位 Diff、PR 合并与工作树清理
+
+- 接手时 Versta `04bd3b7` 与本地 `origin/main` 一致，保留全部未提交改动。侧栏与窗口缩放修复随本轮打包。外部 Ogma `d2ca7f8` 和 acp-go `914828f` 工作区保持干净。
+- 点击编辑或写入步骤的文件名，打开检查器「改动」的会话范围，按回合与路径展开对应文件，复用列表分页定位。点击行内其余区域仍可展开工具输出。
+- 已有 PR 可从改动页「…」手动查询，普通刷新不查询 GitHub。打开的 GitHub.com PR 提供合并、压缩合并，提交前核对 URL、分支及 HEAD，通过 GitHub API 的 sha 条件提交。仅在明确返回 merged 后尝试清理当前 Ogma 会话托管的干净工作树，保留分支，不向主仓重放改动。脏目录、忽略文件、忙碌或外部引擎绑定的工作树保留并提示。
+- 离线验证通过。改动前后 `./scripts/verify-s0.sh` 六关全绿，前端 21 项，S5 首次通过率 100%。`./scripts/verify-a0.sh` 内核零外联与受保护 CLI 零调用通过。`TestShowEditDiff`、`TestMergePRWorktree` 和单独运行的 `TestInspectorMergePR` 通过。使用临时 Git 仓库、模拟 gh 和离线 Ogma，未实际合并远端 PR，未操作桌面客户端。
+- 在临时副本中省略 updates 后生成本地 arm64 ad-hoc App（123.1 MB）与 ULMO DMG（37.8 MB），签名及镜像校验通过。DMG SHA-256 为 `5b364ca5f7588f83285ed0050d022863163506ddde5efcdb928f61e814c2c3d5`。原仓更新配置不变，未公证、上传或推送。
+- §12 仍为 8/14，A6、A7、A10、A11、A12、A13 待验收。正式签名、公证与更新私钥仍待发布环境提供。长期方向「让英雄管英雄」（多 Agent 编排、主管 Agent 调度与审批代理）仅留档。

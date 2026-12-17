@@ -235,3 +235,68 @@ func TestS3Terminal(t *testing.T) {
 	}
 	t.Fatal("missing terminal exit")
 }
+
+func TestShowEditDiff(t *testing.T) {
+	v, dir := s3Service(t)
+	s := v.s
+	s.page = PageSession
+	s.insp.tab = TabFiles
+	if v.ShowEditDiff("previous", "a", 1) == nil {
+		t.Fatal("stale session")
+	}
+	for i := 1; i <= 2; i++ {
+		if err := v.ShowEditDiff("fixture", filepath.Join(dir, "a"), 42); err != nil {
+			t.Fatal(err)
+		}
+		cmd := (<-s.out)[0]
+		if cmd.Method != proto.MethodChangesList {
+			t.Fatal(cmd.Method)
+		}
+		raw, _ := json.Marshal([]proto.ChangeTurn{{TurnSeq: 42, Files: []proto.ChangeFile{{Path: filepath.Join(dir, "a")}}}})
+		s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
+		insp, files := s.inspectorView()
+		if insp == nil || insp.Tab != TabChanges || insp.Scope != ScopeSession || insp.JumpRev != i || insp.JumpTurn != 42 || insp.JumpPath != "a" || len(files) != 1 || files[0].Path != insp.JumpPath {
+			t.Fatal(insp, files)
+		}
+	}
+}
+
+func TestInspectorMergePR(t *testing.T) {
+	v, _ := s3Service(t)
+	s := v.s
+	s.page = PageSession
+	s.insp.open = true
+	s.insp.scope = ScopeUncommitted
+	if err := v.LookupPR(); err != nil {
+		t.Fatal(err)
+	}
+	cmd := (<-s.out)[0]
+	var q proto.WorkspaceQuery
+	if cmd.Method != proto.MethodWorkspace || json.Unmarshal(cmd.Params, &q) != nil || !q.LookupPR {
+		t.Fatal(cmd)
+	}
+	const url = "https://github.com/example/demo/pull/7"
+	raw, _ := json.Marshal(proto.Workspace{Branch: "feature", Head: "abc", PR: &proto.PullRequest{Number: 7, URL: url, State: "open"}})
+	s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
+	insp, _ := s.inspectorView()
+	if insp.MergeHead != "abc" || v.MergePR(url, "old", "merge") == nil || v.MergePR(url, "abc", "other") == nil {
+		t.Fatal(insp)
+	}
+	if err := v.MergePR(url, "abc", "squash"); err != nil {
+		t.Fatal(err)
+	}
+	cmd = (<-s.out)[0]
+	var p proto.MergePR
+	if cmd.Method != proto.MethodMergePR || json.Unmarshal(cmd.Params, &p) != nil || p.URL != url || p.Head != "abc" || p.Branch != "feature" || p.SessionID != "fixture" || p.Strategy != "squash" {
+		t.Fatal(p)
+	}
+	if v.MergePR(url, "abc", "merge") == nil {
+		t.Fatal("duplicate merge")
+	}
+	raw, _ = json.Marshal(proto.MergeResult{Session: *s.c.Current})
+	s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
+	insp, _ = s.inspectorView()
+	if insp.MergeHead != "" || insp.Merging || insp.PRState != "merged" {
+		t.Fatal(insp)
+	}
+}

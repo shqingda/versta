@@ -89,11 +89,26 @@ func (s *Store) resolveWorkspacePath(rel string) (string, error) {
 	return target, nil
 }
 
-// RevealInFinder reveals relPath inside macOS Finder (`open -R`).
+// RevealInFinder reveals relPath (or a known project directory) inside macOS Finder (`open -R`).
 func (v *Versta) RevealInFinder(relPath string) error {
 	var target string
 	var err error
-	v.s.call(func() { target, err = v.s.resolveWorkspacePath(relPath) })
+	v.s.call(func() {
+		if filepath.IsAbs(relPath) {
+			clean := filepath.Clean(relPath)
+			if v.s.c.Cwd == clean {
+				target = clean
+				return
+			}
+			for _, ses := range v.s.c.Sessions {
+				if filepath.Clean(ses.Cwd) == clean {
+					target = clean
+					return
+				}
+			}
+		}
+		target, err = v.s.resolveWorkspacePath(relPath)
+	})
 	if err != nil {
 		return err
 	}

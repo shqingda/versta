@@ -421,7 +421,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 					return proto.Session{}, err
 				}
 			}
-		} else if err := s.moveSession(ctx, &x, *p.Worktree); err != nil {
+		} else if err := s.moveSession(ctx, &x, *p.Worktree, nil); err != nil {
 			return proto.Session{}, err
 		}
 	}
@@ -471,7 +471,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 // moveSession moves x into a git worktree of its own, or back to its
 // folder, and its conversation with it: Ogma's sessions stay in the folder
 // they were made in, so it goes on in a branch of its own there.
-func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree bool) error {
+func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree bool, merged *proto.MergePR) error {
 	repo, in := s.host.WorktreeRepo(ctx, x.ID)
 	if in == worktree {
 		return nil
@@ -490,6 +490,8 @@ func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree boo
 	defer release()
 	if worktree {
 		err = s.host.EnableWorktree(ctx, x)
+	} else if merged != nil {
+		err = s.host.FinishMergedWorktree(ctx, x, *merged)
 	} else {
 		err = s.host.DisableWorktree(ctx, x, true)
 	}
@@ -567,4 +569,32 @@ func (s *Server) deleteSession(ctx context.Context, id string) error {
 	_ = s.host.DisableWorktree(ctx, &x, false)
 	_ = s.opts.Store.DeleteSetting(ctx, pastKey(id))
 	return s.opts.Store.DeleteSession(ctx, id)
+}
+
+func (s *Server) mergePR(ctx context.Context, p proto.MergePR) (proto.MergeResult, error) {
+	var result proto.MergeResult
+	x, err := s.host.Session(ctx, p.SessionID)
+	if err != nil {
+		return result, err
+	}
+	if s.isRunning(x.ID) {
+		return result, errTurnRunning
+	}
+	if err := host.MergePR(ctx, x.Cwd, p); err != nil {
+		return result, err
+	}
+	if _, in := s.host.WorktreeRepo(ctx, x.ID); in {
+		// External threads are bound to the original cwd.
+		if x.Engine != "" {
+			result.Warning = "external agent session still uses this worktree"
+		} else if err := s.moveSession(ctx, &x, false, &p); err != nil {
+			result.Warning = err.Error()
+		}
+		if current, err := s.host.Session(ctx, x.ID); err == nil {
+			x = current
+		}
+		_ = s.host.Record(ctx, x.ID, proto.EventSession, s.host.SessionProto(ctx, x))
+	}
+	result.Session = s.host.SessionProto(ctx, x)
+	return result, nil
 }

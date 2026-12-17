@@ -1,5 +1,5 @@
 import { composing } from "../../keys";
-import { Check, ChevronDown, ChevronRight, Folder, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, FolderX, GitBranch, ListChecks, Search, Target, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
@@ -110,11 +110,19 @@ export function Pickers({ tall }: { tall: boolean }) {
         <Picker
           right
           className="pk-ctx"
-          icon={<Folder />}
-          label={composer.project}
-          items={[...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir })), { id: "", name: t.otherFolder() }]}
-          onPick={async (cwd) => {
-            const dir = cwd || (await Versta.pickFolder());
+          icon={composer.project ? <Folder /> : <FolderX />}
+          label={composer.project || bi("无项目", "No Project")}
+          items={[
+            ...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir })),
+            { id: "__other__", name: t.otherFolder() },
+            { id: "__no_project__", name: bi("无项目", "No Project"), on: !composer.project },
+          ]}
+          onPick={async (id) => {
+            if (id === "__no_project__") {
+              if (composer.project) act(Versta.moveNewSession("__no_project__"));
+              return;
+            }
+            const dir = id === "__other__" ? await Versta.pickFolder() : id;
             if (dir && dir !== current.projectDir) act(Versta.moveNewSession(dir));
           }}
         />

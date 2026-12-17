@@ -4,7 +4,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-html { background: transparent; }
+html, body { background: var(--bg); }
 body {
   margin: 0;
   overflow: hidden;

@@ -20,6 +20,13 @@
   /* Tinted glass: a fill over the material. */
   :root[data-glass="tinted"] .lg:not(.sb, .sheet, .pal, .slash) { background: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
 
+  /* Stop macOS Liquid Glass from spring-animating and ghosting during live resize. */
+  :root:is([data-resizing="true"], [data-dragging]) .lg:not(.sb, .sheet, .pal, .slash) {
+    -apple-visual-effect: none;
+    background: var(--glass);
+    box-shadow: var(--glass-shadow);
+  }
+
   /* Reduce Transparency: solid, as drawn. */
   :root[data-transparency="reduce"] .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

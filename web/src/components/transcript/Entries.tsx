@@ -62,7 +62,7 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
     case "agent_thought":
       return <Thought item={item} />;
     case "tool_call":
-      return item.tool ? <ToolEntry tool={item.tool} /> : null;
+      return item.tool ? <ToolEntry tool={item.tool} turn={item.turnSeq ?? 0} /> : null;
     case "notice":
       return <NoticeEntry item={item} />;
     case "turn_summary":
