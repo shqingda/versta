@@ -29,6 +29,9 @@ export const scenes = [
   ["background", "settings", "general"],
   ["font", "settings", "terminal"],
   ["changes-menu", "inspector-commit"],
+  ["composer-size", "new"],
+  ["composer-expanded", "new"],
+  ["split-remark", "inspector-commit"],
 ];
 
 // Evaluated inside the renderer. Only the bridge and synthetic view state are fake.
@@ -69,6 +72,7 @@ export async function exercise({ name, pane, language, small, action }) {
       pr: ".pfoot [role=menuitem]",
       model: ".picker-search input",
       commit: ".pmsg textarea",
+      "split-remark": ".idiff .tf",
       diff: ".fileblk input:not([type=checkbox])",
       queue: ".queue textarea",
       rename: ".rename",
@@ -149,8 +153,29 @@ export async function exercise({ name, pane, language, small, action }) {
     if (name === "rename") get(".tb .tt b").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     if (name === "mention" || name === "slash") await type(box, name === "mention" ? "@src" : "/");
     if (name === "history") await type(box, "@src/main.ts S6 测试 " + "long-message".repeat(85));
+    if (name.startsWith("composer-")) {
+      assert(!$(".composer-size"), "expand visible on empty draft");
+      await type(box, "第一行");
+      const btn = get(".composer-size");
+      assert(get(".composer").offsetHeight <= 51, "single-line height");
+      assert(get(".composer .send").getBoundingClientRect().left - btn.getBoundingClientRect().right >= 7, "button gap");
+      if (name === "composer-expanded") {
+        get(box).setSelectionRange(1, 2);
+        await click(".composer-size");
+        assert(get(box).selectionStart === 1 && get(box).selectionEnd === 2, "lost selection");
+        get(box).setSelectionRange(3, 3);
+      }
+    }
+    if (name === "split-remark") {
+      await click(".scope .more-menu > button");
+      await click(".scope-split-item");
+      await click(".beside .dl.a2 button.n");
+      await type(field, "review");
+      assert(get(field).previousElementSibling.matches(".srow"), "split editor position");
+    }
     if (name === "diff") {
-      await click(".idiff button.n:enabled");
+      await click(".idiff .dl.a2 button.n");
+      assert(get(field).previousElementSibling.matches(".dl.a2"), "unified editor position");
       await type(field, "review");
     }
     if (name === "changes-menu") {
@@ -317,7 +342,35 @@ export async function exercise({ name, pane, language, small, action }) {
       "PR menu navigation",
     );
   }
-  if (name === "commit" || name === "diff") {
+  if (name === "composer-expanded") {
+    await key(target, "Enter");
+    assert(!sent().length && target.value.includes("\n"), "expanded Enter must break line");
+    await type(box, "");
+    assert(get(".composer-size").getAttribute("aria-expanded") === "true", "lost collapse button");
+    await type(box, "send");
+    await key(target, "Enter", { metaKey: true });
+    assert(sent().length === 1 && !$(".composer-size") && !$(".composer.expanded"), "expanded submit");
+  }
+  if (name === "composer-size") {
+    await click(".composer-size");
+    await click(".composer-size");
+    assert(target.value === "第一行", "draft lost on collapse");
+    await key(target, "Enter");
+    assert(sent().length === 1, "compact submit");
+  }
+  if (name === "diff" || name === "split-remark") {
+    if (name === "split-remark") {
+      await click(".scope .more-menu > button");
+      await click(".scope-split-item");
+      assert(get(field).value === "review" && get(field).previousElementSibling.matches(".dl.a2"), "draft after switching view");
+    }
+    await key(get(field), "Enter");
+    assert(sent().length === 1 && sent()[0][2] === "new" && sent()[0][3] === 1, "wrong comment side");
+    await click(".idiff .dl.d2 button.n");
+    await key(get(field), "Escape");
+    assert(!$(field) && sent().length === 1, "comment cancel");
+  }
+  if (name === "commit") {
     await key(target, "Enter", { metaKey: name === "commit" });
     assert(sent().length === 1, "normal Enter");
   }

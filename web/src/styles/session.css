@@ -201,7 +201,7 @@
 .composer.tall { flex-wrap: wrap; padding: 12px 8px 8px 10px; }
 .composer.tall .composer-field { flex-basis: 100%; order: -1; }
 .composer.tall .composer-field > .composer-hl,
-.composer.tall .composer-field > textarea { min-height: 52px; max-height: 240px; padding: 0 6px; }
+.composer.tall .composer-field > textarea { min-height: 52px; max-height: 240px; padding: 0 12px 0 6px; }
 /* Keep the mirror and textarea wrapping together with both overlay and inset scrollbars. */
 .composer .composer-field > :is(.composer-hl, textarea) {
   scrollbar-gutter: stable;
@@ -221,7 +221,40 @@
 .composer-field textarea::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--label) 38%, transparent);
 }
-.composer.tall .send { margin-left: auto; }
+/* Compact row reserves the button widths when the first character is typed. */
+.composer-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  width: calc(100% - 153px);
+  max-height: 40px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font: var(--text-body)/20px var(--font-ui);
+}
+.composer-size {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--label2);
+  flex: none;
+}
+.composer-size svg { width: 15px; height: 15px; }
+.composer-size:hover, .composer-size[aria-expanded=true] { background: var(--fill2); color: var(--label); }
+.composer:not(.tall) > .composer-size { position: absolute; bottom: 8px; right: 48px; }
+.composer.resizable:not(.tall) .composer-field > :is(.composer-hl, textarea) { padding-inline-end: 90px; }
+.composer.tall .send, .composer.tall .composer-size { margin-left: auto; }
+.composer.tall .composer-size + .send { margin-left: 2px; }
+.composer.resizable.tall .composer-field > :is(.composer-hl, textarea) { min-height: 40px; max-height: 100px; }
+.composer.expanded.tall .composer-field > :is(.composer-hl, textarea) {
+  min-height: min(140px, 35vh);
+  max-height: 46vh;
+}
 .composer.dis { opacity: .55; }
 .send {
   width: 32px;

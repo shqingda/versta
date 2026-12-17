@@ -1,9 +1,10 @@
-import { ArrowUp, FileText, Image, Plus, Square, X } from "lucide-react";
+import { ArrowUp, FileText, Image, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useControl, useView } from "../../hooks";
 import { composing } from "../../keys";
 import { messages as t } from "../../locales";
+import { bi } from "../../prefs";
 import { Versta } from "../../mygo";
 import { MentionMenu, mentionFilePath } from "../MentionMenu";
 import { SlashMenu } from "../SlashMenu";
@@ -86,7 +87,6 @@ export function Composer({ tall }: { tall: boolean }) {
       hlRef.current.scrollTop = area.current.scrollTop;
     }
   };
-  useLayoutEffect(syncScroll, [text, tall]);
 
   useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
@@ -113,7 +113,24 @@ export function Composer({ tall }: { tall: boolean }) {
   const canSend = !!composer?.canSend && !!sessionId;
   const sendable = ready && canSend && !composer?.imageWarning;
 
-  const returnBreaks = useView((s) => s.app.returnKey === "newline");
+  const [expanded, setExpanded] = useState(false);
+  useLayoutEffect(() => setExpanded(false), [sessionId]);
+  const returnBreaks = useView((s) => s.app.returnKey === "newline") || expanded;
+  const showSize = expanded || (sendable && !!text.trim());
+  const measure = useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = useState(false);
+  // Measure at the single-row width even after moving the buttons below the text.
+  // Otherwise the extra space can unwrap the last word and oscillate between layouts.
+  useLayoutEffect(() => {
+    const probe = measure.current!;
+    const check = () => setWrapped(probe.offsetHeight > 20);
+    const observer = new ResizeObserver(check);
+    observer.observe(probe);
+    check();
+    return () => observer.disconnect();
+  }, []);
+  const stacked = tall || expanded || text.includes("\n") || (wrapped && !!text);
+  useLayoutEffect(syncScroll, [text, stacked, expanded]);
 
   /** 换掉内容并放好光标。光标要等 React 写完输入框再放，否则会被重置到末尾。 */
   const place = (next: string, pos: number) => {
@@ -133,6 +150,7 @@ export function Composer({ tall }: { tall: boolean }) {
     if (!sendable) return;
     const sent = text;
     if (sent.trim() && sessionId) lastSentBySession.current[sessionId] = sent;
+    setExpanded(false);
     setText("");
     setCursor(0);
     slash.reopen();
@@ -189,7 +207,7 @@ export function Composer({ tall }: { tall: boolean }) {
     <MentionMenu items={mentions.items} sel={mentions.sel} onPick={mentions.pick} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
-      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${tall ? "tall" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
+      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
@@ -197,6 +215,7 @@ export function Composer({ tall }: { tall: boolean }) {
         if (canSend) attachImages([...e.dataTransfer.files]);
       }}
     >
+      <div ref={measure} className="composer-measure" aria-hidden="true">{text.slice(0, 512)}</div>
       <span className="edge" aria-hidden="true"><i /></span>
       {images.length > 0 && (
         <div className="atts">
@@ -265,6 +284,20 @@ export function Composer({ tall }: { tall: boolean }) {
           onKeyDown={onKeyDown}
         />
       </div>
+      {showSize && (
+        <button
+          className="composer-size"
+          aria-label={expanded ? bi("收起输入框", "Collapse composer") : bi("展开输入框", "Expand composer")}
+          aria-expanded={expanded}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setExpanded(!expanded);
+            area.current?.focus();
+          }}
+        >
+          {expanded ? <Minimize2 /> : <Maximize2 />}
+        </button>
+      )}
       {current?.state === "running" && !ready ? (
         <button key="stop" className="send stop m-swap" title={t.stopEsc()} onClick={() => act(Versta.cancel(sessionId))}>
           <Square />

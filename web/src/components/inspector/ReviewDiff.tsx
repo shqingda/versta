@@ -1,16 +1,47 @@
-import { RotateCcw } from "lucide-react";
-import { createContext, useContext } from "react";
+import { Plus, RotateCcw } from "lucide-react";
+import { createContext, Fragment, useContext } from "react";
 import { act } from "../../actions";
 import { PanelContent } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type ChangedFile, type DiffLine, type FileDiff, Versta } from "../../mygo";
 import { Code } from "../Code";
-import { IconButton } from "@versta/ui";
+import { composing } from "../../keys";
+import { Field, IconButton } from "@versta/ui";
 
 /** 当前审查的文件和写意见的方法。差异里的行号和撤销按钮藏得很深，用 context 免去逐层传递。 */
-export const Review = createContext<{ file: ChangedFile; comment: (side: string, line: number) => void } | null>(null);
+export const Review = createContext<{
+  file: ChangedFile;
+  comment: (side: string, line: number) => void;
+  line?: { side: string; n: number; draft?: string };
+  remember: (draft: string) => void;
+  close: () => void;
+} | null>(null);
+
+function useRemark() {
+  const review = useContext(Review);
+  const line = review?.line;
+  return (oldLine?: number, newLine?: number) => review && line && line.n === (line.side === "old" ? oldLine : newLine) && (
+    <Field
+      key={line.side + line.n}
+      autoFocus
+      defaultValue={line.draft}
+      onBlur={(e) => review.remember(e.currentTarget.value)}
+      aria-label={t.addRemark() + " " + line.n}
+      placeholder={line.n + " · " + t.remarkPlaceholder()}
+      onKeyDown={(e) => {
+        if (composing(e.nativeEvent)) return;
+        if (e.key === "Escape") review.close();
+        if (e.key === "Enter" && e.currentTarget.value.trim()) {
+          act(Versta.reviewLine(review.file.id, line.side, line.n, e.currentTarget.value));
+          review.close();
+        }
+      }}
+    />
+  );
+}
 
 export function Unified({ diff }: { diff: FileDiff }) {
+  const remark = useRemark();
   return (
     <div className="idiff">
       {diff.hunks.map((h, i) => (
@@ -18,7 +49,10 @@ export function Unified({ diff }: { diff: FileDiff }) {
           {i > 0 && <div className="gap" />}
           <HunkBar header={h.header} />
           {h.lines.map((l, j) => (
-            <Line key={j} l={l} />
+            <Fragment key={j}>
+              <Line l={l} />
+              {remark(l.old, l.new)}
+            </Fragment>
           ))}
         </div>
       ))}
@@ -28,6 +62,7 @@ export function Unified({ diff }: { diff: FileDiff }) {
 
 /** 左右对照：删除的行对着替换它的新增行，数量不等时另一侧留空。 */
 export function SplitDiff({ diff }: { diff: FileDiff }) {
+  const remark = useRemark();
   return (
     <div className="idiff beside">
       {diff.hunks.map((h, i) => {
@@ -51,12 +86,15 @@ export function SplitDiff({ diff }: { diff: FileDiff }) {
         return (
           <div key={i}>
             {i > 0 && <div className="gap" />}
-          <HunkBar header={h.header} />
+            <HunkBar header={h.header} />
             {rows.map(([a, b], j) => (
-              <div key={j} className="srow">
-                <Half l={a} side="old" />
-                <Half l={b} side="new" />
-              </div>
+              <Fragment key={j}>
+                <div className="srow">
+                  <Half l={a} side="old" />
+                  <Half l={b} side="new" />
+                </div>
+                {remark(a?.old, b?.new)}
+              </Fragment>
             ))}
           </div>
         );
@@ -111,5 +149,12 @@ function HunkBar({ header }: { header: string }) {
 
 function NumberButton({ side, line }: { side: string; line?: number }) {
   const review = useContext(Review);
-  return <button className="n" disabled={!line} title={t.addRemark()} aria-label={line ? t.addRemark() + " " + line : undefined} onClick={() => line && review?.comment(side, line)}>{line || ""}</button>;
+  return (
+    <button className="n" disabled={!line} title={t.addRemark()}
+      aria-label={line ? t.addRemark() + " " + line : undefined}
+      aria-expanded={review?.line?.side === side && review.line.n === line}
+      onClick={() => line && review?.comment(side, line)}>
+      {!!line && <><Plus aria-hidden />{line}</>}
+    </button>
+  );
 }

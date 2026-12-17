@@ -195,6 +195,27 @@ try {
             throw Error("composition");
           await cdp("Input.insertText", { text: "拼音" });
         }
+        if (name === "commit") {
+          const point = await evaluate(`(() => {
+            const icon = document.querySelector(".idiff .dl.a2 button.n svg");
+            const r = icon.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          })()`);
+          await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x + 60, y: point.y });
+          await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+          if (!await evaluate('getComputedStyle(document.querySelector(".idiff .dl.a2 button.n svg")).opacity === "1"'))
+            throw Error("missing hover plus");
+          for (const type of ["mousePressed", "mouseReleased"])
+            await cdp("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+          await evaluate("new Promise(r => requestAnimationFrame(r))");
+          if (!await evaluate('document.activeElement.matches(".idiff .tf")')) throw Error("plus click");
+          await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+          await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        }
+        if (name === "composer-expanded") {
+          await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+          await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+        }
         await run("keys");
         await cdp("Input.dispatchKeyEvent", {
           type: "rawKeyDown",

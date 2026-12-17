@@ -1,10 +1,9 @@
-import { composing } from "../../keys";
 import { ChevronDown, RotateCcw, RotateCw } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type ChangedFile as FileChange, Versta } from "../../mygo";
-import { CopyButton, Field, IconButton } from "@versta/ui";
+import { CopyButton, IconButton } from "@versta/ui";
 import { Review, SplitDiff, Unified } from "./ReviewDiff";
 import { useNear } from "./useNear";
 
@@ -21,7 +20,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
   useEffect(() => {
     if (expandRev) setOpen(true);
   }, [expandRev]);
-  const [line, setLine] = useState<{ side: string; n: number }>();
+  const [line, setLine] = useState<{ side: string; n: number; draft?: string }>();
   const block = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const near = useNear(block);
@@ -80,16 +79,12 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
           {draw ? <div ref={body}>
-            {line && <Field key={line.side + line.n} autoFocus placeholder={line.n + " · " + t.remarkPlaceholder()}
-              onKeyDown={e => {
-                if (composing(e.nativeEvent)) return;
-                if (e.key === "Escape") setLine(undefined);
-                if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                  act(Versta.reviewLine(file.id, line.side, line.n, e.currentTarget.value));
-                  setLine(undefined);
-                }
-              }} />}
-            <Review.Provider value={{ file, comment: (side, n) => setLine({ side, n }) }}>
+            <Review.Provider value={{
+              file, line,
+              comment: (side, n) => setLine({ side, n }),
+              remember: (draft) => setLine((prev) => prev && { ...prev, draft }),
+              close: () => setLine(undefined),
+            }}>
               {!diff ? <div className="dl l3"><span className="spin" /></div>
                 : diff.note ? <div className="dnote">{diff.note}</div>
                 : split ? <SplitDiff diff={diff} /> : <Unified diff={diff} />}
