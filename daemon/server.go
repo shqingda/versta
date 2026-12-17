@@ -184,7 +184,7 @@ func (s *Server) handleConn(ctx context.Context, conn net.Conn) {
 		_ = json.NewEncoder(conn).Encode(HandshakeReply{OK: false, Version: s.version, Error: err.Error()})
 		return
 	}
-	rd := bufio.NewReaderSize(conn, 64<<10)
+	rd := bufio.NewReader(conn)
 	line, err := rd.ReadBytes('\n')
 	if err != nil {
 		return
@@ -363,7 +363,7 @@ func (k *SocketKernel) Serve(ctx context.Context, in io.Reader, out io.Writer) e
 	if err := json.NewEncoder(conn).Encode(Handshake{Protocol: proto.Version, Version: k.Version, Role: "desktop"}); err != nil {
 		return err
 	}
-	rd := bufio.NewReaderSize(conn, 64<<10)
+	rd := bufio.NewReader(conn)
 	line, err := rd.ReadBytes('\n')
 	if err != nil {
 		return err

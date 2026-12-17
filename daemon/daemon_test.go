@@ -24,6 +24,7 @@ type echoKernel struct {
 func (e *echoKernel) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	e.connections.Add(1)
 	sc := bufio.NewScanner(in)
+	sc.Buffer(nil, proto.MaxLine)
 	for sc.Scan() {
 		if _, err := out.Write(append(sc.Bytes(), '\n')); err != nil {
 			return err
@@ -92,10 +93,14 @@ func TestDaemonSocketReconnectVersionAndShutdown(t *testing.T) {
 		rOut, wOut := io.Pipe()
 		cctx, ccancel := context.WithCancel(ctx)
 		go func() { _ = sk.Serve(cctx, rIn, wOut) }()
-		_, _ = wIn.Write([]byte(`{"ping":true}` + "\n"))
+		want := `{"ping":true}`
+		if i == 1 {
+			want = `{"ping":"` + strings.Repeat("x", 96<<10) + `"}`
+		}
+		_, _ = wIn.Write([]byte(want + "\n"))
 		line, err := bufio.NewReader(rOut).ReadString('\n')
-		if err != nil || strings.TrimSpace(line) != `{"ping":true}` {
-			t.Fatalf("round %d: got %q err=%v", i, line, err)
+		if err != nil || line != want+"\n" {
+			t.Fatalf("round %d: received %d bytes, want %d, err=%v", i, len(line), len(want)+1, err)
 		}
 		ccancel()
 		_ = wIn.Close()

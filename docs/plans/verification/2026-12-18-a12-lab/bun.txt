@@ -1,0 +1,18 @@
+runtime/bin 87421952
+1.4.5
+      cmd LC_CODE_SIGNATURE
+  cmdsize 16
+  dataoff 86744128
+ datasize 677824
+resigned 86913840
+1.4.5
+      cmd LC_CODE_SIGNATURE
+  cmdsize 16
+  dataoff 86744128
+ datasize 169712
+stripped 86913984
+1.4.5
+      cmd LC_CODE_SIGNATURE
+  cmdsize 16
+  dataoff 86744272
+ datasize 169712

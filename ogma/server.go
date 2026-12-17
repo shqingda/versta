@@ -291,7 +291,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 	defer unsub()
 
 	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 64<<10), proto.MaxLine)
+	sc.Buffer(nil, proto.MaxLine)
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	for sc.Scan() {

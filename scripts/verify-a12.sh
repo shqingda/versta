@@ -41,6 +41,10 @@ offline() {
     VERSTA_BUNDLED=1 VERSTA_E2E_OGMA="$home/agent" VERSTA_PROVIDER_CATALOG="$home/runtime/providers.json" \
     VERSTA_S7=1 VERSTA_MEASURE=1 S7_DESKTOP="$app/Contents/MacOS/Versta" S7_AGENT="$home/agent" "$@"
 }
+if [ "${A12_LAB:-0}" = 1 ]; then
+  . ./scripts/a12-lab.sh
+  exit 0
+fi
 python3 - "$app" > "$out/size.txt" <<'PY'
 from pathlib import Path
 import sys

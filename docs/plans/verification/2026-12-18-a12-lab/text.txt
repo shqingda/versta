@@ -1,0 +1,15 @@
+3378000 github.com/egoist
+1702032 modernc.org/sqlite
+1550560 github.com/shqingda
+958368 crypto
+762064 net
+510768 encoding
+493840 runtime
+351648 github.com/modelcontextprotocol
+294032 github.com/alecthomas
+238688 github.com/dlclark
+237840 slices
+191312 internal
+165888 reflect
+151392 math
+146208 go

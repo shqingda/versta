@@ -1,0 +1,13 @@
+--- PASS: TestLongSession (1.19s)
+--- PASS: TestOgmaCrashDuringRunAndApproval (0.48s)
+    startup_test.go:74: idle_10s=73728KiB
+--- PASS: TestStartupSample (10.32s)
+--- PASS: TestLongSession (1.20s)
+--- PASS: TestOgmaCrashDuringRunAndApproval (0.48s)
+    startup_test.go:74: idle_10s=73344KiB
+--- PASS: TestStartupSample (10.23s)
+--- PASS: TestLongSession (1.21s)
+--- PASS: TestOgmaCrashDuringRunAndApproval (0.49s)
+    startup_test.go:74: idle_10s=73328KiB
+--- PASS: TestStartupSample (10.22s)
+ok  	github.com/shqingda/versta/ogma	36.084s
