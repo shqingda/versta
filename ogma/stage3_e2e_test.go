@@ -649,7 +649,14 @@ func TestElectronBackup(t *testing.T) {
 	work := t.TempDir()
 	h := startHarness(t, work)
 	file := filepath.Join(t.TempDir(), "old.json")
-	data := `{"format":"versta-session","version":1,"session":{"title":"old","draft":"continue","mode":"full"},"messages":[{"kind":"user","text":"research","state":"done"},{"kind":"assistant","text":"found","state":"done"},{"kind":"approval","text":"not granted","state":"pending"}],"queuedInputs":[{"text":"never run"}],"assets":[]}`
+	data := `{"format":"versta-session","version":1,"session":{"title":"old","draft":"continue","mode":"full"},
+ "messages":[
+  {"kind":"user","text":"research","state":"done"},
+  {"kind":"assistant","text":"found","state":"done"},
+  {"kind":"approval","text":"not granted","state":"pending"},
+  {"kind":"user","text":"unconfirmed request","state":"pending"},
+  {"kind":"tool","text":"interrupted tool","state":"running"}
+ ],"queuedInputs":[{"text":"never run"}],"assets":[]}`
 	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -661,8 +668,13 @@ func TestElectronBackup(t *testing.T) {
 		t.Fatalf("unsafe restore %+v", snap)
 	}
 	reply := h.answer(x.ID, "next")
-	if !strings.Contains(reply, "found") || strings.Contains(reply, "never run") || strings.Contains(reply, "not granted") {
+	if !strings.Contains(reply, "found") {
 		t.Fatal(reply)
+	}
+	for _, omitted := range []string{"never run", "not granted", "unconfirmed request", "interrupted tool"} {
+		if strings.Contains(reply, omitted) {
+			t.Fatalf("sent expired history %q to model", omitted)
+		}
 	}
 	if got := h.answer(x.ID, "again"); got != "echo: again" {
 		t.Fatal(got)

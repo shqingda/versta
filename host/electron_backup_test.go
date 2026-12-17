@@ -70,3 +70,18 @@ func TestDecodeElectronBackupWithFiles(t *testing.T) {
 		t.Fatal("expected non-empty HistorySeed")
 	}
 }
+
+func TestElectronOnlyCompletedHistorySeedsNextTurn(t *testing.T) {
+	b, err := decodeBackup([]byte(`{"format":"versta-session","version":1,"session":{"title":"import"},"messages":[
+ {"kind":"user","state":"done","text":"kept"},
+ {"kind":"user","state":"pending","text":"unsent"},
+ {"kind":"tool","state":"running","text":"unfinished"},
+ {"kind":"assistant","state":"done","delivery":{"status":"failed"},"text":"lost"}
+ ],"queuedInputs":[],"assets":[]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Events) != 4 || b.HistorySeed != "user: kept\n" {
+		t.Fatalf("display events=%d seed=%q", len(b.Events), b.HistorySeed)
+	}
+}

@@ -23,6 +23,11 @@ type client struct {
 }
 
 func (c client) call(method string, params, result any) error {
+	return c.request(method, params, result, method == proto.MethodPrompt)
+}
+
+// A crash probe needs the prompt receipt while the turn is still active.
+func (c client) request(method string, params, result any, waitForEcho bool) error {
 	data, err := json.Marshal(params)
 	if err != nil {
 		return err
@@ -32,7 +37,7 @@ func (c client) call(method string, params, result any) error {
 		return err
 	}
 	var replied, echo bool
-	done := method != proto.MethodPrompt
+	done := !waitForEcho
 	for !replied || !done {
 		var f proto.Frame
 		if err := c.in.Decode(&f); err != nil {
@@ -49,7 +54,7 @@ func (c client) call(method string, params, result any) error {
 			}
 			replied = true
 		}
-		if p, ok := params.(proto.Prompt); ok && f.Event != nil && f.Event.SessionID == p.SessionID {
+		if p, ok := params.(proto.Prompt); waitForEcho && ok && f.Event != nil && f.Event.SessionID == p.SessionID {
 			switch f.Event.Type {
 			case proto.EventMessage:
 				echo = echo || bytes.Contains(f.Event.Data, []byte("echo: "+p.Text))

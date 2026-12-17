@@ -1,0 +1,84 @@
+#!/bin/sh
+# Sample the packaged arm64 runtime, never a signed-in desktop.
+set -eu
+cd "$(dirname "$0")/.."
+app="$PWD/build/darwin-arm64/Versta.app"
+test -x "$app/Contents/MacOS/Versta"
+out=${1:-$(mktemp -d /tmp/versta-perf.XXXXXX)}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+echo "$out"
+home=$(mktemp -d /tmp/v12.XXXXXX)
+trap 'rm -r "$home"' EXIT
+ln -s "$app/Contents/Resources/ogma" "$home/runtime"
+test -x "$home/runtime/bin/bun"
+cat > "$home/agent" <<EOF2
+#!/bin/sh
+exec "$home/runtime/bin/bun" --smol "$home/runtime/ogma.mjs" "\$@"
+EOF2
+chmod +x "$home/agent"
+# The system ps is setuid and cannot run under Seatbelt. Supply just the
+# ps -p PID -o rss= query used by the two existing measurement harnesses.
+mkdir "$home/bin"
+clang -O2 -x c - -o "$home/bin/ps" <<'C'
+#include <libproc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+int main(int argc, char **argv) {
+  struct proc_taskinfo t;
+  if (argc!=5 || strcmp(argv[1],"-p") || strcmp(argv[3],"-o") || strcmp(argv[4],"rss=")) return 2;
+  if (proc_pidinfo(atoi(argv[2]), PROC_PIDTASKINFO, 0, &t, sizeof(t)) != sizeof(t)) return 1;
+  printf("%llu\n", (unsigned long long)t.pti_resident_size/1024);
+}
+C
+modules=$(go env GOMODCACHE)
+cache=$(go env GOCACHE)
+offline() {
+  sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))(allow network-outbound (remote ip "localhost:*"))' \
+    env -i PATH="$home/bin:$PATH" HOME="$home" TMPDIR="$home/" SHELL=/bin/sh LANG=en_US.UTF-8 \
+    GOPROXY=off GOTOOLCHAIN=local GOMODCACHE="$modules" GOCACHE="$cache" OGMA_OFFLINE=1 \
+    VERSTA_BUNDLED=1 VERSTA_E2E_OGMA="$home/agent" VERSTA_PROVIDER_CATALOG="$home/runtime/providers.json" \
+    VERSTA_S7=1 VERSTA_MEASURE=1 S7_DESKTOP="$app/Contents/MacOS/Versta" S7_AGENT="$home/agent" "$@"
+}
+python3 - "$app" > "$out/size.txt" <<'PY'
+from pathlib import Path
+import sys
+app=Path(sys.argv[1])
+for p in [app, *app.parent.glob('*.dmg'), *sorted((app/'Contents/MacOS').iterdir()), *sorted((app/'Contents/Resources/ogma/bin').iterdir())]:
+    n=sum(f.stat().st_size for f in p.rglob('*') if f.is_file() and not f.is_symlink()) if p.is_dir() else p.stat().st_size
+    print(p.name,n,round(n/1048576,3),'MiB')
+PY
+cat "$out/size.txt"
+# Each round uses a new copy of the signed binaries, with separate inodes.
+# OS security caches remain in place, as on an ordinary reinstall.
+original="$app"
+for i in 1 2 3; do
+  app="$home/$i.app"
+  cp -R "$original" "$app"
+  codesign --verify --deep --strict "$app"
+  ln -sfn "$app/Contents/Resources/ogma" "$home/runtime"
+  offline go test -count=1 -v -run '^TestS7Daemon$' ./internal/iteration > "$out/daemon-$i.log"
+done
+# Optional comparison changes only the JS distribution. Keep the same
+# executable, Bun flags, fixture and natural 10-second settling interval.
+if [ "${A12_COMPARE:-0}" = 1 ]; then
+  test -f "$PWD/../ogma/dist/ogma.mjs"
+  ln -s "$PWD/../ogma/dist" "$home/baseline"
+  offline env S7_AGENT="$home/runtime/bin/bun --smol $home/baseline/ogma.mjs" \
+    go test -count=3 -v -run '^TestS7Daemon$' ./internal/iteration > "$out/baseline.log"
+fi
+offline go test -count=3 -v -run '^Test(StartupSample|LongSession)$' ./ogma > "$out/startup.log"
+offline clang -O2 -fobjc-arc -framework Cocoa -framework WebKit scripts/s7/webkit.m -o "$home/webkit"
+offline node scripts/s7/render.mjs > "$out/webkit.jsonl" 2>"$out/webkit.err"
+python3 - "$out" <<'PY'
+import json,sys,math
+from pathlib import Path
+p=Path(sys.argv[1])
+for f in sorted(p.glob("daemon-*.log")):
+    print(f.name,*(s.split()[-1] for s in f.read_text().splitlines() if "perf_test.go:" in s))
+for row in (p/"webkit.jsonl").read_text().splitlines():
+    r=json.loads(row)
+    print("panel_ms",round(r["panelReadyMs"],1),"input_p95_ms",sorted(r["input"])[math.ceil(.95*len(r["input"]))-1],
+          *(f"{k}_slow={sum(v>33 for v in r[k])}/{len(r[k])}" for k in ("scroll","stream")))
+PY

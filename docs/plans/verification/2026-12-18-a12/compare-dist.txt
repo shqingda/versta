@@ -1,0 +1,35 @@
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=23.50ms
+    perf_test.go:79: empty=28.22MiB
+    perf_test.go:69: reconnect=0.16ms
+    perf_test.go:69: answer_0=120.52ms
+    perf_test.go:69: answer_1=4.50ms
+    perf_test.go:69: answer_2=3.16ms
+    perf_test.go:102: daemon=30.19MiB
+    perf_test.go:107: child=94.00MiB
+    perf_test.go:110: sum=124.19MiB
+--- PASS: TestS7Daemon (11.53s)
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=20.74ms
+    perf_test.go:79: empty=28.09MiB
+    perf_test.go:69: reconnect=0.46ms
+    perf_test.go:69: answer_0=142.65ms
+    perf_test.go:69: answer_1=3.87ms
+    perf_test.go:69: answer_2=2.93ms
+    perf_test.go:102: daemon=30.02MiB
+    perf_test.go:107: child=93.19MiB
+    perf_test.go:110: sum=123.20MiB
+--- PASS: TestS7Daemon (11.27s)
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=18.93ms
+    perf_test.go:79: empty=27.86MiB
+    perf_test.go:69: reconnect=0.18ms
+    perf_test.go:69: answer_0=133.08ms
+    perf_test.go:69: answer_1=3.96ms
+    perf_test.go:69: answer_2=3.08ms
+    perf_test.go:102: daemon=31.12MiB
+    perf_test.go:107: child=92.98MiB
+    perf_test.go:110: sum=124.11MiB
+--- PASS: TestS7Daemon (11.25s)
+PASS
+ok  	github.com/shqingda/versta/internal/iteration	34.235s

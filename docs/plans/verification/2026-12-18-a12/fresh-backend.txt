@@ -1,0 +1,127 @@
+Versta.app 129048779 123.071 MiB
+versta-0.1.0-arm64.dmg 39672320 37.834 MiB
+Versta 32362848 30.864 MiB
+bun 87421952 83.372 MiB
+rg 4669584 4.453 MiB
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=927.20ms
+    perf_test.go:79: empty=28.22MiB
+    perf_test.go:69: reconnect=0.22ms
+    perf_test.go:69: answer_0=436.97ms
+    perf_test.go:69: answer_1=7.39ms
+    perf_test.go:69: answer_2=5.28ms
+    perf_test.go:102: daemon=31.03MiB
+    perf_test.go:107: child=72.25MiB
+    perf_test.go:110: sum=103.28MiB
+--- PASS: TestS7Daemon (12.52s)
+PASS
+ok  	github.com/shqingda/versta/internal/iteration	12.931s
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=670.95ms
+    perf_test.go:79: empty=28.02MiB
+    perf_test.go:69: reconnect=0.64ms
+    perf_test.go:69: answer_0=145.12ms
+    perf_test.go:69: answer_1=3.84ms
+    perf_test.go:69: answer_2=3.02ms
+    perf_test.go:102: daemon=30.28MiB
+    perf_test.go:107: child=72.36MiB
+    perf_test.go:110: sum=102.64MiB
+--- PASS: TestS7Daemon (11.92s)
+PASS
+ok  	github.com/shqingda/versta/internal/iteration	12.099s
+=== RUN   TestS7Daemon
+    perf_test.go:69: daemon_ready=690.54ms
+    perf_test.go:79: empty=28.03MiB
+    perf_test.go:69: reconnect=0.41ms
+    perf_test.go:69: answer_0=157.77ms
+    perf_test.go:69: answer_1=4.30ms
+    perf_test.go:69: answer_2=3.86ms
+    perf_test.go:102: daemon=30.09MiB
+    perf_test.go:107: child=71.50MiB
+    perf_test.go:110: sum=101.59MiB
+--- PASS: TestS7Daemon (11.95s)
+PASS
+ok  	github.com/shqingda/versta/internal/iteration	12.364s
+=== RUN   TestLongSession
+    long_session_test.go:87: short: 1ms, 3 patches of 16 KB
+    long_session_test.go:88: long: 3ms, 4 patches of 48 KB
+    long_session_test.go:89: back to short: 1ms, 3 patches of 17 KB
+    long_session_test.go:90: long again: 4ms, 4 patches of 48 KB
+    long_session_test.go:91: first message: 32ms, 1 patches of 935 KB
+--- PASS: TestLongSession (1.21s)
+=== RUN   TestStartupSample
+    startup_test.go:24: db_open=2.43ms
+    startup_test.go:24: ready=2.95ms
+    startup_test.go:24: providers=3.18ms
+    startup_test.go:24: repeat=0.14ms
+    startup_test.go:24: cached=0.12ms
+    startup_test.go:24: path_wait=0.00ms
+    startup_test.go:24: spawn=1.92ms
+    startup_test.go:24: acp_init=72.03ms
+    startup_test.go:24: accounts_rpc=19.33ms
+    startup_test.go:24: accounts=97.16ms
+    startup_test.go:24: accounts_rpc=0.32ms
+    startup_test.go:24: session=102.55ms
+    startup_test.go:24: reply=138.01ms
+    startup_test.go:24: followup=28.68ms
+    startup_test.go:24: followup=28.29ms
+    startup_test.go:74: idle_1s=73008KiB
+    startup_test.go:74: idle_3s=73008KiB
+    startup_test.go:74: idle_10s=73040KiB
+--- PASS: TestStartupSample (10.25s)
+=== RUN   TestLongSession
+    long_session_test.go:87: short: 1ms, 2 patches of 12 KB
+    long_session_test.go:88: long: 3ms, 4 patches of 48 KB
+    long_session_test.go:89: back to short: 1ms, 3 patches of 17 KB
+    long_session_test.go:90: long again: 3ms, 4 patches of 48 KB
+    long_session_test.go:91: first message: 32ms, 1 patches of 935 KB
+--- PASS: TestLongSession (1.21s)
+=== RUN   TestStartupSample
+    startup_test.go:24: db_open=2.51ms
+    startup_test.go:24: ready=3.00ms
+    startup_test.go:24: providers=3.21ms
+    startup_test.go:24: repeat=0.14ms
+    startup_test.go:24: cached=0.12ms
+    startup_test.go:24: path_wait=0.00ms
+    startup_test.go:24: spawn=1.30ms
+    startup_test.go:24: acp_init=65.92ms
+    startup_test.go:24: accounts_rpc=17.54ms
+    startup_test.go:24: accounts=88.58ms
+    startup_test.go:24: accounts_rpc=0.27ms
+    startup_test.go:24: session=93.56ms
+    startup_test.go:24: reply=126.13ms
+    startup_test.go:24: followup=27.84ms
+    startup_test.go:24: followup=27.62ms
+    startup_test.go:74: idle_1s=73296KiB
+    startup_test.go:74: idle_3s=73296KiB
+    startup_test.go:74: idle_10s=73328KiB
+--- PASS: TestStartupSample (10.24s)
+=== RUN   TestLongSession
+    long_session_test.go:87: short: 2ms, 2 patches of 12 KB
+    long_session_test.go:88: long: 3ms, 4 patches of 48 KB
+    long_session_test.go:89: back to short: 1ms, 3 patches of 17 KB
+    long_session_test.go:90: long again: 3ms, 4 patches of 48 KB
+    long_session_test.go:91: first message: 32ms, 1 patches of 935 KB
+--- PASS: TestLongSession (1.22s)
+=== RUN   TestStartupSample
+    startup_test.go:24: db_open=2.55ms
+    startup_test.go:24: ready=3.20ms
+    startup_test.go:24: providers=3.43ms
+    startup_test.go:24: repeat=0.15ms
+    startup_test.go:24: cached=0.12ms
+    startup_test.go:24: path_wait=0.00ms
+    startup_test.go:24: spawn=1.90ms
+    startup_test.go:24: acp_init=78.00ms
+    startup_test.go:24: accounts_rpc=18.43ms
+    startup_test.go:24: accounts=102.46ms
+    startup_test.go:24: accounts_rpc=0.27ms
+    startup_test.go:24: session=108.44ms
+    startup_test.go:24: reply=144.05ms
+    startup_test.go:24: followup=28.42ms
+    startup_test.go:24: followup=28.25ms
+    startup_test.go:74: idle_1s=72880KiB
+    startup_test.go:74: idle_3s=72880KiB
+    startup_test.go:74: idle_10s=73040KiB
+--- PASS: TestStartupSample (10.24s)
+PASS
+ok  	github.com/shqingda/versta/ogma	34.862s

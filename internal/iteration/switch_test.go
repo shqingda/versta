@@ -105,8 +105,7 @@ func switchOffline(ctx context.Context, root string, old, next slot, pre host.Sw
 var errRestored = errors.New("baseline restored")
 
 func rehearse(t *testing.T, root, fixture, want string, verify func() string) {
-	ctx := t.Context()
-	create := func(id, build string) slot {
+	rehearseWith(t, root, want, verify, func(id, build string) slot {
 		cfg, err := host.BuildIsolatedPreviewConfig(root, id, nil)
 		check(t, err)
 		cfg.Env["VERSTA_DEMO_FIXTURE"] = fixture
@@ -114,7 +113,11 @@ func rehearse(t *testing.T, root, fixture, want string, verify func() string) {
 		bin := filepath.Join(cfg.RootDir, "versta")
 		check(t, os.Link(filepath.Join(root, build), bin))
 		return slot{cfg, bin}
-	}
+	})
+}
+
+func rehearseWith(t *testing.T, root, want string, verify func() string, create func(string, string) slot) {
+	ctx := t.Context()
 	old := create("baseline", "baseline")
 	check(t, activate(root, old))
 	var session proto.Session
@@ -205,4 +208,39 @@ func TestS4DatabaseAndActivityGates(t *testing.T) {
 			t.Fatal("ignored activity", st)
 		}
 	}
+}
+
+// TestA10PackagedSwitch exercises the actual .app executables and their own
+// embedded runtimes. The active symlink exists only in this temporary root.
+func TestA10PackagedSwitch(t *testing.T) {
+	builds := os.Getenv("A10_ROOT")
+	if builds == "" {
+		t.Skip("use scripts/verify-a10.sh")
+	}
+	if os.Getenv("OGMA_OFFLINE") != "1" {
+		t.Fatal("offline only")
+	}
+	root, err := os.MkdirTemp(os.TempDir(), "a10-")
+	check(t, err)
+	defer os.RemoveAll(root)
+	check(t, os.Mkdir(filepath.Join(root, "versta"), 0700))
+	app := func(name string) string { return filepath.Join(builds, name, "build", "darwin-arm64", "Versta.app") }
+	fixture := filepath.Join(builds, "candidate", "ogma", "testdata", "fixture.mjs")
+	verify := func() string {
+		hash, err := digest(app("baseline"), app("candidate"), fixture)
+		check(t, err)
+		return hash
+	}
+	hash := verify()
+	t.Log("two bundles and fixture", hash)
+	rehearseWith(t, root, hash, verify, func(id, build string) slot {
+		cfg, err := host.BuildIsolatedPreviewConfig(root, id, nil)
+		check(t, err)
+		bin := filepath.Join(cfg.RootDir, "versta")
+		check(t, os.Symlink(filepath.Join(app(build), "Contents", "MacOS", "Versta"), bin))
+		runtime := filepath.Join(app(build), "Contents", "Resources", "ogma")
+		cfg.Env["VERSTA_OGMA_CMD"] = filepath.Join(runtime, "bin", "bun") + " --smol " + filepath.Join(runtime, "ogma.mjs")
+		cfg.Env["VERSTA_DEMO_FIXTURE"] = fixture
+		return slot{cfg, bin}
+	})
 }

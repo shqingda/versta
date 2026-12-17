@@ -138,7 +138,9 @@ func decodeBackup(data []byte) (store.Backup, error) {
 			return result, err
 		}
 		result.Events = append(result.Events, store.Event{Type: store.MessageEvent, Data: raw, At: time.UnixMilli(m.CreatedAt)})
-		if accepted && (m.Kind == "user" || m.Kind == "assistant" || m.Kind == "tool") {
+		// Keep expired and undelivered messages visible, but never send them
+		// back to the agent as instructions or completed tool output.
+		if accepted && m.State == "done" && (m.Kind == "user" || m.Kind == "assistant" || m.Kind == "tool") {
 			fmt.Fprintf(&history, "%s: %s\n", m.Kind, m.Text)
 		}
 	}
