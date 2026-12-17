@@ -99,7 +99,7 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - [x] A3 多工作树、多 Agent 并行和冲突处理（见 §14.35 `TestA3GrokRealWorktrees` 真实 `xai/grok-4.7 low` 双工作树并行隔离修改与冲突拦截 5.90s 通过）
 - [x] A4 长会话、附件、搜索、压缩、分叉和恢复（见 §14.35 `TestA4GrokRealSearchForkCompactRecover` 真实 `xai/grok-4.7 low` 搜索/分叉/压缩/持久恢复 9.69s 通过；2500 轮加载/跳转 3–35 ms 已验）
 - [x] A5 审批、插话、提问、预算、暂停和继续（见 §14.34–14.36 `TestA5GrokRealControls`、`TestA5GrokRealSteer`、`TestA5GrokRealQuestionPauseBudget` 真实 `xai/grok-4.7 low` 全链路通过；Codex `tokenBudget` 保持离线 schema/替身 CLI 验证）
-- [ ] A6 后台、重连、安全退出及进程完整回收
+- [ ] A6 后台、重连、安全退出及进程完整回收（§14.39 隔离实测通过，完整桌面交互待验）
 - [ ] A7 崩溃、断线、备份和迁移
 - [x] A8 MCP、Skills、插件、记忆、自动化和浏览器（见 §14.36 `TestA8GrokRealExtensionsAndAutomation` 真实 `xai/grok-4.7 low` 13.80s 通过；原生 WKWebView 面板渲染归入 A11 真机验收）
 - [x] A9 GitHub PR、CI 失败定位、修复及复验（见 §14.36 `TestA9GrokRealPRAndCIDiagnosis` 真实 `xai/grok-4.7 low` 7.79s 通过，本地裸仓 + `gh` 评估器零污染外部仓库）
@@ -573,3 +573,11 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - 离线验证通过。改动前后 `./scripts/verify-s0.sh` 六关全绿，前端 21 项，S5 首次通过率 100%。`./scripts/verify-a0.sh` 内核零外联与受保护 CLI 零调用通过。`TestShowEditDiff`、`TestMergePRWorktree` 和单独运行的 `TestInspectorMergePR` 通过。使用临时 Git 仓库、模拟 gh 和离线 Ogma，未实际合并远端 PR，未操作桌面客户端。
 - 在临时副本中省略 updates 后生成本地 arm64 ad-hoc App（123.1 MB）与 ULMO DMG（37.8 MB），签名及镜像校验通过。DMG SHA-256 为 `5b364ca5f7588f83285ed0050d022863163506ddde5efcdb928f61e814c2c3d5`。原仓更新配置不变，未公证、上传或推送。
 - §12 仍为 8/14，A6、A7、A10、A11、A12、A13 待验收。正式签名、公证与更新私钥仍待发布环境提供。长期方向「让英雄管英雄」（多 Agent 编排、主管 Agent 调度与审批代理）仅留档。
+
+### 14.39 2026-12-18：A6 后台与原生菜单隔离验收
+
+- 新增 `./scripts/verify-a6.sh` 和 `cmd/versta/a6_darwin_test.go`（仅 `versta_a6` 构建标签）。使用本地 `fefc5e1` 对应的 arm64 App 内 Versta 命令行入口、内置 Bun 与 Ogma、离线 fixture。脚本需要已打包的 App 和 macOS 图形会话。每次使用临时 HOME、数据库、Unix Socket、独立版本标识、受保护 CLI 哨兵和禁止 IP 外联的 Seatbelt 配置。全程未打开日常客户端，未发送键鼠事件。
+- 最终一轮耗时 14.62 s。无窗口 AppKit 测试进程接入已启动的后台，使用生产菜单栏及退出钩子。运行 1 个慢任务、另 1 个会话等审批，原生状态栏按钮可见且计数为 2。测试进程在自身应用菜单里查找绑定 ⌘Q 的菜单项并直接执行，触发 OnWillQuit。桌面连接数归零后，后台 PID 和实例 ID 保持不变。重连读回运行状态与同一审批 ID，重新接入原 PTY，滚屏、忙碌状态及调整尺寸通过。
+- 活动期间执行隔离实例的 `--quit-daemon`，约 56 ms 后确认后台、Ogma、PTY Shell、sleep 子任务 4 个 PID 全部消失，Socket 移除，数据库运行锁可立即重新获取。独立对照进程存活。额外测试只有定时任务启用时后台常驻，删除该任务后按立即空闲策略自动退出。复用同一数据目录再启动并主动停止 20 次，逐次检查实例身份、退出、Socket 和锁，状态查询未拉起后台。
+- `./scripts/verify-s0.sh` 六关与 `./scripts/verify-a0.sh` 零外联审计通过。另用隔离 HOME 与 Seatbelt 跑过 view、daemon 的 11 项定向 `-race -count=1` 测试，覆盖默认 5 分钟假时钟、错误版本、退出超时残留报告、卡住的子进程与无关进程保护、EOF 重连和终端重接。
+- 边界：本轮使用无窗口测试进程和打包后台，未验证完整桌面窗口的物理快捷键、菜单栏下拉菜单的停止任务、跳转审批及彻底退出确认框。A6 隔离部分通过，§12 暂保留 8/14。未修改生产代码或另外两仓。
