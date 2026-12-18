@@ -258,7 +258,7 @@ func (v *Versta) RetryTurn(seq int64) error {
 func (v *Versta) DropFolder(paths []string) (bool, error) {
 	var cwd string
 	v.s.call(func() { cwd = v.s.c.Cwd })
-	if cwd != "" {
+	if cwd != "" && !isNoProject(cwd) {
 		return false, nil
 	}
 	for _, p := range paths {

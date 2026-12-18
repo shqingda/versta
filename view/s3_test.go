@@ -300,3 +300,25 @@ func TestInspectorMergePR(t *testing.T) {
 		t.Fatal(insp)
 	}
 }
+
+func TestDropFolderFromNoProject(t *testing.T) {
+	v, project := s3Service(t)
+	dir, err := noProjectDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.s.c.Cwd, v.s.c.Current.Cwd = dir, dir
+	file := filepath.Join(project, "中文文档.txt")
+	if err := os.WriteFile(file, []byte("内容"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := v.DropFolder([]string{file}); err != nil || ok {
+		t.Fatalf("file changed project: %v %v", ok, err)
+	}
+	if ok, err := v.DropFolder([]string{file, project}); err != nil || !ok || v.s.c.Cwd != project {
+		t.Fatalf("drop from scratch: %v %v cwd=%q", ok, err, v.s.c.Cwd)
+	}
+	if ok, err := v.DropFolder([]string{t.TempDir()}); err != nil || ok || v.s.c.Cwd != project {
+		t.Fatalf("replaced active project: %v %v", ok, err)
+	}
+}
