@@ -36,11 +36,12 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
-  // Before the first message the agent can still change: a new session with
-  // the picked agent replaces this empty one. After it, the agent is fixed.
+  // Before the first message another agent can still replace this empty
+  // session. The built-in one is not labeled, so a new session starts at the
+  // model, the same as an Ogma session already in progress.
   const engines = app?.engines ?? [];
   const engineId = current.external ? engines.find((a) => a.name === current.external)?.id ?? "" : "";
-  const engineTag = fresh && engines.length > 0 ? (
+  const engineTag = fresh && engineId !== "" ? (
     <select
       className="ctx engine-tag engine-pick"
       aria-label={t.engineDefault()}
