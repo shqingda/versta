@@ -1,0 +1,23 @@
+A11 desktop, source a0b1cf16f33a3d7815880a803db87f2426244420
+macOS arm64, two guarded preview apps, separate temporary projects, fixture/m.
+Desktop tests before the WebKit CSS correction. Test app sandbox allowed local HTTP fixture port only.
+
+Pinyin (physical keyboard, user-assisted)
+- Targeted synthetic keystrokes produced literal nihao and a space. Excluded from IME pass.
+- User confirmed nihao -> 你好, then ceshi -> Escape cancelled the candidate, no submit.
+- Accessibility readback in the original test window: A11 拼音验收｜你好
+- Composer still contained the draft, Send enabled. No second candidate text.
+- The candidate popup itself was observed by the user.
+
+Browser and terminal
+- Option+Cmd+B focused the address field. Enter opened the loopback fixture.
+- A11 本地浏览 -> 下一页 -> A11 第二页. HTTP logs showed 200 for both paths.
+- Cmd+T opened a blank tab, closing it restored page two. Back restored page one, Forward enabled.
+- Terminal input produced the exact test marker A11-PTY-OK in the temporary directory.
+
+Project and conversation
+- Changes: codex/a11, calc.ts +1 -0, file selection 1 -> 0 -> 1.
+- Demo denied gh. PR controls were tested separately with simulated bridge calls.
+- Cmd+Shift+M listed only fixture/m. Escape closed picker.
+- @说明 -> Return completed @说明.md without sending. Second Return produced echo: @说明.md.
+- The desktop control environment changed after the reference test. No final process audit of the second window was available.

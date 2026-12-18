@@ -32,6 +32,7 @@ export const scenes = [
   ["composer-size", "new"],
   ["composer-expanded", "new"],
   ["split-remark", "inspector-commit"],
+  ["pr-merge", "inspector-commit"],
 ];
 
 // Evaluated inside the renderer. Only the bridge and synthetic view state are fake.
@@ -185,6 +186,12 @@ export async function exercise({ name, pane, language, small, action }) {
       assert(get(".changes-actions .mono").textContent === "aaace7ca", "revision missing");
     }
     if (name === "pr") await click(".pfoot .popup[aria-haspopup]");
+    if (name === "pr-merge") {
+      updateView((v) => Object.assign(v.inspector, {
+        prLink: "https://fixture.invalid/pull/11", prLabel: "PR #11", prState: "open",
+        branch: "feature/search", mergeHead: "a".repeat(40),
+      }));
+    }
     if (name === "terminal") {
       await wait(180);
       await click(".ttab .tab-tools > button:last-child");
@@ -289,6 +296,34 @@ export async function exercise({ name, pane, language, small, action }) {
       count.left - input.right >= 8 && Math.abs(count.top + count.height / 2 - input.top - input.height / 2) < 2,
       "find alignment",
     );
+    const action = ".find input + button";
+    const clear = get(action).getAttribute("aria-label");
+    assert(clear && !calls.some(([k]) => k === "find" || k === "shortcut"), "IME triggered find");
+    await click(action);
+    assert(!target.value && document.activeElement === target, "clear lost focus");
+    assert(get(action).getAttribute("aria-label") !== clear, "missing undo");
+    await click(action);
+    assert(target.value === "test" && document.activeElement === target, "undo lost query or focus");
+    const queries = calls.filter(([k]) => k === "find").map(([, q, close]) => [q, close]);
+    assert(JSON.stringify(queries) === JSON.stringify([["", false], ["test", false]]), "find bridge calls");
+    await click(action);
+    await type(field, "新词");
+    await type(field, "");
+    assert(!$(action), "stale undo after new query");
+  }
+  if (name === "pr-merge") {
+    const buttons = ".pr-merge button";
+    assert(document.querySelectorAll(buttons).length === 2, "missing merge choices");
+    for (const [i, strategy] of ["merge", "squash"].entries()) {
+      await click(buttons + ":nth-of-type(" + (i + 1) + ")");
+      const requests = calls.filter(([k]) => k === "mergePR");
+      const [, url, head, method] = requests.at(-1) ?? [];
+      assert(requests.length === i + 1 && url === "https://fixture.invalid/pull/11" &&
+        head === "a".repeat(40) && method === strategy, "wrong PR target or strategy");
+    }
+    updateView((v) => { v.inspector.merging = true; });
+    await wait();
+    assert(document.querySelectorAll(buttons + ":disabled").length === 2, "duplicate merge possible");
   }
   if (name === "settings-ext") {
     assert(get(".mcp-failure summary").textContent === (language === "zh-Hans" ? "连接失败" : "Connection failed"), "MCP status");

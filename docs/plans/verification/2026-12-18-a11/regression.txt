@@ -1,0 +1,29 @@
+A11 regression | a0b1cf1 + working-tree WebKit gutter fix and S6 checks
+./scripts/verify-s6.sh <output> webkit
+Offscreen macOS WKWebView, nonpersistent storage, local fixtures and mock bridge.
+Long draft before correction: textarea clientWidth 657, mirror clientWidth 662.
+After correction: equal clientWidth and scrollHeight, synchronized scroll and history isolation.
+14 PASS: model, history, queue, mention, find, chat, child, question, approval, terminal, browser, settings-general, settings-ext, pr-merge
+
+./scripts/verify-s6.sh <output> full
+Chromium screenshots and interactions, 37 scenes x 4 variants = 148 PASS.
+Variants: light-zh-Hans, dark-zh-Hans, light-en, dark-en
+No failures, overflow or unnamed controls reported by S6.
+Scenes: approval, background, browser, changes-menu, chat, child, commit, composer-expanded, composer-size, diff, empty, files, find, font, history, image, mention, model, pr, pr-merge, question, queue, rename, search, settings-browser, settings-engines, settings-ext, settings-general, settings-keys, settings-look, settings-perms, settings-terminal, slash, split-remark, task-edit, tasks, terminal
+
+Targeted offline Go checks
+TestMergePRWorktree (2.01s)
+TestOgmaStage3SessionFeatures (0.34s)
+TestQueueSurvivesStopAndCrash (0.48s)
+TestQueueAfterRestart (0.34s)
+TestQueueAcrossSessions (0.16s)
+TestDirectoryAndConcurrencyQueue (0.19s)
+TestFindInSession (0.00s)
+TestQueuedSendable (0.00s)
+TestInspectorMergePR (0.00s)
+TestDropFolderFromNoProject (0.00s)
+TestQueuedPrompt (0.00s)
+
+./scripts/verify-a0.sh: PASS
+./scripts/verify-s0.sh: all six gates passed
+First S0 run timed out in TestOgmaStage4AccountsModelsShellCommitAutomation. Two targeted -race reruns and a fresh full S0 run passed without timeout changes.

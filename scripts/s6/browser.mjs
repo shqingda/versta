@@ -60,6 +60,37 @@ const server = await createServer({
 });
 await server.listen();
 const origin = server.resolvedUrls.local[0];
+if (process.argv[3] === "webkit") {
+  // The Chromium run additionally exercises CDP-only input and visual variants.
+  const names = new Set(["model", "history", "queue", "mention", "find", "chat", "child",
+    "question", "approval", "terminal", "browser", "settings-general", "settings-ext", "pr-merge"]);
+  const cases = scenes.filter(([name]) => names.has(name)).map(([name, view, pane]) => ({
+    name, pane: pane || "", url: origin + "?view=" + view + "&lang=zh-Hans" + (pane ? "&window=settings" : ""),
+  }));
+  const script = `
+    const exercise = ${exercise};
+    for (let n = 0; n < 100; n++) {
+      if (window.updateView && document.querySelector(".win:not(.boot-main), .pcol")) break;
+      await new Promise(r => setTimeout(r, 40));
+    }
+    const opts = { name, pane, language: "zh-Hans", small: false };
+    const audit = await exercise({...opts, action: "prepare"});
+    if (audit.overflow.length || audit.unnamed.length)
+      throw Error(JSON.stringify([audit.overflow, audit.unnamed]));
+    if (name === "child" && !document.body.innerText.includes("go test ./..."))
+      throw Error("missing subagent progress");
+    await exercise({...opts, action: "keys"});
+    return true;`;
+  try {
+    const child = spawn(process.env.HOME + "/webkit", [], { stdio: ["pipe", "inherit", "inherit"] });
+    child.stdin.end(JSON.stringify({ cases, script }));
+    const [code] = await once(child, "exit");
+    process.exitCode = code ?? 1;
+  } finally {
+    await server.close();
+  }
+  process.exit(process.exitCode);
+}
 const browser = spawn(
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   [
