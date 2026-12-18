@@ -205,7 +205,8 @@ func (s *Store) ExitStateWithin(d time.Duration) (ExitState, bool) {
 // exitState is ExitState on the view loop.
 func (s *Store) exitState() (e ExitState) {
 	for _, x := range s.c.Sessions {
-		switch x.State {
+		// The list snapshot can predate a turn or approval event.
+		switch s.mark(x) {
 		case "run":
 			e.Running++
 			e.RunningIDs = append(e.RunningIDs, x.ID)
@@ -216,8 +217,11 @@ func (s *Store) exitState() (e ExitState) {
 			}
 		}
 	}
-	if e.Running == 0 && s.c.Busy {
+	if e.Running == 0 && s.c.Busy && len(s.c.Approvals) == 0 {
 		e.Running = 1
+		if id := s.currentID(); id != "" {
+			e.RunningIDs = []string{id}
+		}
 	}
 	e.Terminals = s.busyTerminalsIn([]string{"/"})
 	if s.c.Automations != nil {
@@ -228,6 +232,11 @@ func (s *Store) exitState() (e ExitState) {
 		}
 	}
 	return e
+}
+
+// StopRunning is for the native tray. Composer cancellation stays scoped to the current session.
+func (s *Store) StopRunning(id string) error {
+	return s.act(func() ([]proto.Command, error) { return s.c.CancelRunning(id) })
 }
 
 // Kernel answers the commands of one connection: it reads them from r as

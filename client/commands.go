@@ -308,6 +308,22 @@ func (c *Client) Cancel() ([]proto.Command, error) {
 	return c.mutation(proto.MethodCancel, proto.SessionRef{SessionID: sessionID(c.Current)}, nil)
 }
 
+// CancelRunning targets a tray task without changing the open conversation.
+// A task may have finished or moved to approval while the menu was open.
+func (c *Client) CancelRunning(id string) ([]proto.Command, error) {
+	if c.Phase != Ready {
+		return nil, ErrNotReady
+	}
+	if c.Current != nil && c.Current.ID == id {
+		if !c.Busy || len(c.Approvals) != 0 {
+			return nil, nil
+		}
+	} else if c.Marks[id] != "run" {
+		return nil, nil
+	}
+	return []proto.Command{c.mutate(proto.MethodCancel, proto.SessionRef{SessionID: id}, nil)}, nil
+}
+
 // Answer allows or denies an approval request; always allows the tool for
 // the rest of the session.
 func (c *Client) Answer(id string, allow, always bool) ([]proto.Command, error) {

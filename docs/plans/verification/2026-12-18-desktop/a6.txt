@@ -1,0 +1,35 @@
+=== RUN   TestA6Packaged
+    a6_darwin_test.go:168: daemon 9499 aa12aec272dbfa9e
+    a6_darwin_test.go:251: before disconnect &{PID:9499 InstanceID:aa12aec272dbfa9e Version:1/versta-a6.dvJ95I StartedAt:1797576186 ActiveClients:1 RunningTasks:2 PendingApprovals:1 AliveTerminals:1 EnabledAutomations:0 ExitBlockers:[running_tasks:2 pending_approvals:1 alive_terminals:1] IdleTimeoutSec:0 IdleSince:0 ManagedPIDs:[9500]}
+    a6_darwin_test.go:272: A6 tray 1 个运行中的任务、1 个等你处理的会话
+        tray visible true bounds {892 0 49 33}
+        A6 tray count 2
+        A6 Cmd+Q 退出probe
+        A6 will quit
+
+    a6_darwin_test.go:279: after Cmd+Q &{PID:9499 InstanceID:aa12aec272dbfa9e Version:1/versta-a6.dvJ95I StartedAt:1797576186 ActiveClients:0 RunningTasks:2 PendingApprovals:1 AliveTerminals:1 EnabledAutomations:0 ExitBlockers:[running_tasks:2 pending_approvals:1 alive_terminals:1] IdleTimeoutSec:0 IdleSince:0 ManagedPIDs:[9500]}
+    a6_darwin_test.go:322: reaped [9500 9508 9509] 9499 in 57.415958ms
+    a6_darwin_test.go:365: automation alone prevented idle exit
+    a6_darwin_test.go:387: restart 0 pid 9576 idle exit true
+    a6_darwin_test.go:387: restart 1 pid 9603 idle exit false
+    a6_darwin_test.go:387: restart 2 pid 9606 idle exit false
+    a6_darwin_test.go:387: restart 3 pid 9609 idle exit false
+    a6_darwin_test.go:387: restart 4 pid 9615 idle exit false
+    a6_darwin_test.go:387: restart 5 pid 9618 idle exit false
+    a6_darwin_test.go:387: restart 6 pid 9621 idle exit false
+    a6_darwin_test.go:387: restart 7 pid 9625 idle exit false
+    a6_darwin_test.go:387: restart 8 pid 9628 idle exit false
+    a6_darwin_test.go:387: restart 9 pid 9631 idle exit false
+    a6_darwin_test.go:387: restart 10 pid 9634 idle exit false
+    a6_darwin_test.go:387: restart 11 pid 9637 idle exit false
+    a6_darwin_test.go:387: restart 12 pid 9640 idle exit false
+    a6_darwin_test.go:387: restart 13 pid 9643 idle exit false
+    a6_darwin_test.go:387: restart 14 pid 9646 idle exit false
+    a6_darwin_test.go:387: restart 15 pid 9649 idle exit false
+    a6_darwin_test.go:387: restart 16 pid 9652 idle exit false
+    a6_darwin_test.go:387: restart 17 pid 9655 idle exit false
+    a6_darwin_test.go:387: restart 18 pid 9658 idle exit false
+    a6_darwin_test.go:387: restart 19 pid 9661 idle exit false
+    a6_darwin_test.go:387: restart 20 pid 9664 idle exit false
+--- PASS: TestA6Packaged (14.62s)
+PASS

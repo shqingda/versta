@@ -162,7 +162,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 			items = append(items, &mygo.MenuItem{Label: locales.TrayStopAll(), Click: func(*mygo.MenuItem, *mygo.Window) {
 				go func() {
 					for _, id := range ids {
-						_ = service.Cancel(id)
+						_ = store.StopRunning(id)
 					}
 				}()
 			}})
