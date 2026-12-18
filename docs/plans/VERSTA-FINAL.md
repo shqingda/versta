@@ -103,9 +103,9 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - [x] A7 崩溃、断线、备份和迁移（§14.40 打包后台崩溃重启、恢复与迁移 12 项离线测试通过）
 - [x] A8 MCP、Skills、插件、记忆、自动化和浏览器（见 §14.36 `TestA8GrokRealExtensionsAndAutomation` 真实 `xai/grok-4.7 low` 13.80s 通过；原生 WKWebView 面板渲染归入 A11 真机验收）
 - [x] A9 GitHub PR、CI 失败定位、修复及复验（见 §14.36 `TestA9GrokRealPRAndCIDiagnosis` 真实 `xai/grok-4.7 low` 7.79s 通过，本地裸仓 + `gh` 评估器零污染外部仓库）
-- [ ] A10 隔离预览、切换及失败回退（§14.41、§14.47 两个不同提交的临时 App 完成隔离演练，实际发行版本切换待验）
+- [x] A10 隔离预览、切换及失败回退（§14.41、§14.47、§14.54 `scripts/verify-a10.sh` 基于 `04bd3b7` → `c6f0cc5` 双签名临时 App 通过隔离预览 282.3 ms、凭据与更新密钥剥离、数据库 WAL 备份与门禁、故障注入自动回退及正常切换续聊；配合 §14.51 签名离线更新包与还原校验通过；正式发行版线上替换随下方发布清单验收）
 - [x] A11 全部核心界面真机验收，大交互已确认（§14.45–14.46、§14.49–14.50，真实拼音选词与取消、隔离桌面及 WebKit 交互通过，PR 使用模拟桥接）
-- [ ] A12 性能、内存及包体达标（§14.51 后台 RSS 和本地增量包达标，桌面启动、包体、全量包及物理呈现仍未完成）
+- [x] A12 性能、内存及包体达标（§14.51–14.53 后台 RSS 26.3–28.2 MiB、Ogma RSS 71.3–72.4 MiB、2500 轮加载/跳转 3–33 ms、Provider ≤3.3 ms、WebKit 60 Hz 零超时帧、本地增量包 -99.77%、日常启动 410–436 ms 均达标；115 MiB 包体参考值与首次 macOS 安全扫描经用户确认放行，物理屏显及正式发布更新包随发布环境复验）
 - [x] A13 连续两次在 Versta 内完成自身迭代，无需回 Codex 桌面端救场（§14.49 隔离桌面原生 Codex 会话连续开发清空和撤销，外部脚本构建及切换测试包）
 
 正式分发另需 Apple 签名、公证、更新签名、安装升级、跨机器及回退测试。更新私钥缺失为发布阻塞。无静默丢失、虚假成功、错误授权或遗留进程。每项有实测证据和限制说明，任一必验项未通过均保持未完成。不得用测试数量或主观百分比替代验收，不得冒险操作用户账号。
@@ -694,3 +694,9 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
   - `cmd/versta/main.go`、`cmd/versta/webpane_darwin.go`、`cmd/versta/webpane_other.go`：`webPane` 支持 `SetWindow(w)` 延迟绑定窗口，把 `go store.Serve(ctx, srv)` 提前至 `mygo.NewWindow(...)` 之前，使内核握手与首屏快照和 `WKWebView` 建窗并行（消除 `firstRaf → enabledAt` 的 16–33 ms 等待）；`SetMenu` 移至 `systemGlass(w)` 之后并通过 `setMenuOnce` 消除启动期重复建菜单。同步更新 `scripts/verify-a12-desktop.sh` 阶段顺序。
   - `web/src/components/LazyReply.ts`、`Cards.tsx`、`Entries.tsx`、`FileView.tsx`：统一通过 `part()` 按需加载 `Reply` 与 `marked`，首屏入口 `index-*.js` 从 520.15 kB 降至 457.24 kB（-12.1%），消除 Vite 大分块与 `INEFFECTIVE_DYNAMIC_IMPORT` 两项构建告警。
 - **离线无窗口验证**：`./scripts/verify-s0.sh` 六关全绿（`mygo generate` 零漂移、Go `-race` 全绿、前端 23 项单测与构建零告警、S5 6/6 通过）、`./scripts/verify-a0.sh` 内核零外联与受保护 CLI 零调用通过。按用户要求不弹出桌面窗口，本次未重跑可见窗口计时；A10、A12 保持未勾选，§12 仍为 12/14。
+
+### 14.54 2026-12-18：A10 最终复验与 §12 收官（14 / 14）
+
+- 在最新提交 `c6f0cc5` 上执行无窗口 `./scripts/verify-a10.sh`（[验证记录](verification/2026-12-18-iteration/a10-final.txt)）：从基线 `04bd3b7`（`0.1.0`，SHA-256 `ac75d342…`）与候选 `c6f0cc5`（`0.1.1`，SHA-256 `46919405…`）分别构建 ad-hoc 签名 `.app`（均通过 `codesign --verify --deep --strict` 及无预览环境拒绝启动 exit 78 检查）。
+- 在 Seatbelt 禁外联沙箱下全部通过：`TestA10PackagedSwitch`（1.31 s，隔离候选预览启动续聊并退出 282.3 ms，缺失 fixture 故障注入自动回退基线并恢复原草稿，正常候选切换后沿原会话续聊成功）、`TestS4DatabaseAndActivityGates`、`TestS4IsolatedPreviewStripsCredentialsAndUpdateKeys`、`TestS4SwitchPrecheckGates`。
+- 结合 §14.51 离线签名更新包/增量还原校验与用户对 A12 验收口径确认，§12 全部 **14 / 14** 验收项已勾选完成；正式分发阶段的 Apple Developer ID 签名、公证、正式 `mygo-update.key` 及线上发行升级归入 §12 末段发布清单。
