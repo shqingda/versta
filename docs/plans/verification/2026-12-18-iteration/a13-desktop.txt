@@ -1,0 +1,43 @@
+A13 desktop | source 8b3939e648c2eeb9d5e2f672ab05a64f20669adf
+macOS arm64 | offline fixture/m | sandbox-exec deny outbound IP | disposable archive
+Observed AX button labels and selected build log lines. Database counts are cumulative.
+
+r0 | AX 按钮 切换审阅面板 ⇧⌘B
+ok  	github.com/shqingda/versta/cmd/versta	1.958s
+$ tsc --noEmit
+✓ Built Versta 0.1.0 in 5.5s
+PASS com.versta.preview.a13mxejj1.r0
+binary SHA256 6b334d467d6ee47949ef0ca444903f9e2cf05effe5f61568f33753d3b013d8e8
+after quit | SQLite integrity_check ok | prior events unchanged | session SHA256 prefix 972ab7fa44cd | events 18 | approvals allowed 2 | turns ended 2
+
+r1 | AX 按钮 切换改动面板 ⇧⌘B
+-  "toggleInspector": "切换审阅面板",
++  "toggleInspector": "切换改动面板",
+ok  	github.com/shqingda/versta/cmd/versta	1.332s
+$ tsc --noEmit
+✓ Built Versta 0.1.1 in 6.5s
+PASS com.versta.preview.a13mxejj1.r1
+binary SHA256 adf8ccc1b92d90ecdcb1d33b9f629dc78319390c6d72182d63b698245b3e0536
+after quit | SQLite integrity_check ok | prior events unchanged | session SHA256 prefix 972ab7fa44cd | events 34 | approvals allowed 4 | turns ended 4
+
+r2 | AX 按钮 切换项目检查器 ⇧⌘B
+-  "toggleInspector": "切换改动面板",
++  "toggleInspector": "切换项目检查器",
+ok  	github.com/shqingda/versta/cmd/versta	1.276s
+$ tsc --noEmit
+✓ Built Versta 0.1.2 in 6.6s
+PASS com.versta.preview.a13mxejj1.r2
+binary SHA256 c810d2062dac86ac6de02de28d7c3f6da8a155f810b2058483f939d61b2a9876
+after quit | SQLite integrity_check ok | prior events unchanged | session SHA256 prefix 972ab7fa44cd | events 38 | approvals allowed 4 | turns ended 5
+
+Final UI reply: echo: A13-resume-ok
+No protected CLI sentinel hit. No remaining preview or bundled Bun processes.
+<preview>/r0/Versta.app/Contents/MacOS/Versta: OK
+starting 0
+quit 0 backup OK
+<preview>/r1/Versta.app/Contents/MacOS/Versta: OK
+starting 1
+quit 1 backup OK
+<preview>/r2/Versta.app/Contents/MacOS/Versta: OK
+starting 2
+quit 2 backup OK
