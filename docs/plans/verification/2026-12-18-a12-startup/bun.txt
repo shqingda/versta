@@ -1,0 +1,26 @@
+Bun v1.4.5 source checksum verified
+error: Could not find clang (version >=23.1.0 <23.1.99)
+  hint: Install with: brew install llvm@23
+Found but rejected:
+  /usr/bin/clang: version 21.0.0 does not satisfy >=23.1.0 <23.1.99
+Full configuration failed. Only measuring independent objects.
+Apple clang version 21.0.0 (clang-2100.5.3.3)
+O3
+__TEXT	__DATA	__OBJC	others	dec	hex
+8207	688	0	1856	10751	29ff	api.o
+840	0	0	160	1000	3e8	http.o
+8091	1136	0	384	9611	258b	image.o
+38351	0	0	1984	40335	9d8f	llhttp.o
+Os
+__TEXT	__DATA	__OBJC	others	dec	hex
+7571	688	0	1856	10115	2783	api.o
+564	0	0	160	724	2d4	http.o
+5839	1208	0	416	7463	1d27	image.o
+27655	0	0	2016	29671	73e7	llhttp.o
+Oz
+__TEXT	__DATA	__OBJC	others	dec	hex
+7147	688	0	2016	9851	267b	api.o
+564	0	0	160	724	2d4	http.o
+5459	1208	0	864	7531	1d6b	image.o
+24085	0	0	3488	27573	6bb5	llhttp.o
+All HTTP parser smoke tests passed. No Bun executable produced.

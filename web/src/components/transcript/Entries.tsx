@@ -5,7 +5,7 @@ import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type Item, Versta } from "../../mygo";
 import { bi } from "../../prefs";
-import { Reply } from "../Reply";
+import { Reply } from "../LazyReply";
 import { Button, IconButton } from "@versta/ui";
 import { ToolEntry } from "./ToolEntry";
 import { Jump } from "./jump";

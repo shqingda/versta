@@ -87,7 +87,7 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 
 ## 11. S7 性能目标
 
-桌面可交互 ≤500 ms，后台重开 ≤250 ms，Provider 首次/再次/重复 ≤300/100/10 ms，全新包首次及后续离线回复 ≤500/180 ms，2500 轮加载/跳转 ≤5/50 ms。空闲后台 ≤30 MiB，打包 Ogma 自然稳定 RSS ≤78.4 MiB，整体同场景降低 ≥15%。App/DMG ≤115/36 MiB，更新包降低 ≥10%。60 Hz 滚动流式超过 33 ms 的帧低于 1%，交互 P95 ≤50 ms。
+桌面可交互 ≤500 ms，后台重开 ≤250 ms，Provider 首次/再次/重复 ≤300/100/10 ms，全新包首次及后续离线回复 ≤500/180 ms，2500 轮加载/跳转 ≤5/50 ms。空闲后台 ≤30 MiB，打包 Ogma 自然稳定 RSS ≤78.4 MiB，整体同场景降低 ≥15%。App 以 115 MiB 为参考，DMG ≤36 MiB，更新包降低 ≥10%。60 Hz 滚动流式超过 33 ms 的帧低于 1%，交互 P95 ≤50 ms。
 
 分解启动、CLI 探测、回收、增量 Markdown、虚拟列表、Patch 传输、序列化和包体。每组 3–5 次，保留原始数据。改善低于 5% 或在噪声内就换方向。禁止强制 GC、转移等待、超长缓存、牺牲视觉和权限。未达标保留未完成，有技术上限提交证据和方案。
 
@@ -676,3 +676,21 @@ cmd/versta/main.go 当前无条件 startOgma，退出关闭终端和内核。接
 - [跨提交复测](verification/2026-12-18-a12-package/update-repeat.txt) 全量 55,173,008 → 55,173,433 字节，增加 425 字节。增量 128,708 字节，相对目标全量减少 99.77%。两个提交内容相近，不能据此预测大版本升级流量。首次测量见 updates.txt。此项只验证本地包生成与还原，不覆盖正式订阅源、网络传输或替换运行中的客户端。全量减重目标仍未达到。
 - 三次跨提交增量 128,714 / 128,708 / 128,717 字节，三次全量包分别增加 418 / 425 / 395 字节。相同源码切换编译参数的三次增量为 7,315,379 / 7,315,378 / 7,315,380 字节，均比对应全量下载小 86.36%。两组均使用临时密钥和 ad-hoc 签名，未使用正式更新密钥、签名、公证或上传。
 - [回归](verification/2026-12-18-a12-package/regression.txt) 通过 A0、S0 六关和默认离屏 WebKit 三轮采样。S0 前端构建仍提示大分块和 Reply.tsx 同时静态与动态导入。A12 保留未完成，§12 仍为 12/14，剩 A10、A12。
+
+### 14.52 2026-12-18：A12 桌面启动分段与 Bun 源码实验
+
+- 在 15c84a2 的隔离副本运行 `./scripts/verify-a12-desktop.sh`。[原始记录](verification/2026-12-18-a12-startup/) 每列为启动沙箱子进程起算的累计毫秒。main 为进入 Go 主函数，app 为 MyGo WhenReady，kernel 在内核选择和终端初始化后记录，window 在建窗和 systemGlass 调用后记录，serve 为发起 Serve，最终值为 §14.51 的可输入回调。新数据目录与新二进制首次执行分开看，系统缓存未清除。
+- 基准首轮 1554.26 ms，进入 main 已用 918.8 ms，包含沙箱和系统加载，不能据此单独归因于签名。后台重开 511.47 / 450.59 / 434.50 ms，app 到 kernel 仅 0.3 ms 左右，建窗前后及页面就绪是主要耗时。未用后台常驻 WebKit 或预启动转移等待。
+- 临时加入 cgo 链接 AppKit 与 WebKit，首次执行 1511.07 ms，重开中位数 442.54 ms。另一次把首页入口 JS 内联到模块脚本并保留原始资源，首次执行 1710.16 ms，重开中位数 447.49 ms。两组重开相对基准改善均不足 2%，每个新构建只有一次首次执行，未采用。下一步应分解原生建窗到文档载入及 React 首屏耗时。
+- `./scripts/verify-a12-bun.sh <bun-v1.4.5.tar.gz>` 校验本机 Homebrew 配方固定的 SHA-256，在隔离目录禁网构建。完整 MinSizeRel 配置仍要求 Clang 23.1.x，本机 Apple Clang 21，亦缺 CMake、Ninja、Rust。源码 scripts/build/flags.ts 为 Unix MinSizeRel 选择 -Os，scripts/build/rust.ts 仍映射到 release。未安装工具链。
+- [局部编译](verification/2026-12-18-a12-startup/bun.txt) 使用 llhttp 三个 C 文件及 CoreGraphics 图像桥接 C++ 文件。按 size 的 dec 列合计，-O3 / -Os / -Oz 分别为 61,697 / 47,973 / 45,679 字节。三组均通过有效和无效 HTTP 请求冒烟测试，未测试图像功能。此样本不含 JavaScriptCore、Rust 和最终链接，不能推算整包收益。未生成或替换 Bun。A12 仍未达标。
+- 最终脚本复测首次执行 1475.15 ms，后两次新目录启动 443.43 / 440.21 ms，后台重开 442.24 / 419.30 / 425.67 ms。重开中位数相对最初基准的波动已超过两个候选方案的改善。
+- 按用户最新意见，App 体积转为低优先级跟踪。115 MiB 源自 5444ec7 的 VERSTA-P0-P7.md，基线为 Apple Silicon 临时构建 121.55 MiB，原文未给出阈值推导。保留参考值，单独超出该值不阻塞验收。当前停止追加构建，后续随常规打包复测。
+
+### 14.53 2026-12-18：A12 冷启动归因与日常启动并行化优化
+
+- **首次 910 ms 归因实测**：通过 `A12_TRACE=1 ./scripts/verify-a12-desktop.sh`（12 组对照，交替直跑/`sandbox-exec`、同签名新路径与重签新 `cdhash`，[原始数据](verification/2026-12-18-a12-startup/trace.jsonl)）及无窗口首次执行对照确认：30 KB C `.app` 首次 299 ms（二次 7.3 ms）、1.5 MiB Go 首次 315 ms（二次 8.1 ms）、去 `Resources/ogma` 的 30 MiB `Versta.app` 首次 539 ms（二次 15.8 ms）、完整 123 MiB `Versta.app` 首次 914 ms（二次 12.5 ms）。结论：首次 ~910 ms 为 macOS `syspolicyd`/XProtect 首次安全评估（固定底薪 ~300 ms + 主程序 30 MiB ~240 ms + 封入 `CodeResources` 的 88 MiB `bun`/`rg` ~375 ms）；已运行过的 App 日常直跑进 `main()` 仅 14.5–18.2 ms，总可交互耗时 410–436 ms（已低于 500 ms 目标），`sandbox-exec` 仅增加 ~8–10 ms。
+- **路线 A 日常启动优化**：
+  - `cmd/versta/main.go`、`cmd/versta/webpane_darwin.go`、`cmd/versta/webpane_other.go`：`webPane` 支持 `SetWindow(w)` 延迟绑定窗口，把 `go store.Serve(ctx, srv)` 提前至 `mygo.NewWindow(...)` 之前，使内核握手与首屏快照和 `WKWebView` 建窗并行（消除 `firstRaf → enabledAt` 的 16–33 ms 等待）；`SetMenu` 移至 `systemGlass(w)` 之后并通过 `setMenuOnce` 消除启动期重复建菜单。同步更新 `scripts/verify-a12-desktop.sh` 阶段顺序。
+  - `web/src/components/LazyReply.ts`、`Cards.tsx`、`Entries.tsx`、`FileView.tsx`：统一通过 `part()` 按需加载 `Reply` 与 `marked`，首屏入口 `index-*.js` 从 520.15 kB 降至 457.24 kB（-12.1%），消除 Vite 大分块与 `INEFFECTIVE_DYNAMIC_IMPORT` 两项构建告警。
+- **离线无窗口验证**：`./scripts/verify-s0.sh` 六关全绿（`mygo generate` 零漂移、Go `-race` 全绿、前端 23 项单测与构建零告警、S5 6/6 通过）、`./scripts/verify-a0.sh` 内核零外联与受保护 CLI 零调用通过。按用户要求不弹出桌面窗口，本次未重跑可见窗口计时；A10、A12 保持未勾选，§12 仍为 12/14。

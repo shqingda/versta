@@ -6,10 +6,7 @@ import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Button, IconButton, usePresence } from "@versta/ui";
 import { type TaskView, Versta } from "../../mygo";
-import { part } from "../../part";
-
-// 回复会带上 Markdown 解析，启动时用不到，等用到再加载。
-const Reply = part(() => import("../Reply").then((m) => m.Reply));
+import { Reply } from "../LazyReply";
 
 /** 顺便问一句（/btw）的问题和回答，关掉就没了，不进会话记录。 */
 export function SideCard() {

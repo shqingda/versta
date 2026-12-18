@@ -7,4 +7,9 @@ import (
 	"github.com/shqingda/versta/view"
 )
 
-func newWebPane(*mygo.Window, func(view.WebState), func(string) string) view.WebPane { return nil }
+type desktopWebPane interface {
+	view.WebPane
+	SetWindow(*mygo.Window)
+}
+
+func newWebPane(*mygo.Window, func(view.WebState), func(string) string) desktopWebPane { return nil }

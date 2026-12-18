@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -80,12 +81,26 @@ func main() {
 		mygo.SetFrontend(os.DirFS(dir))
 	}
 	var service *view.Versta
+	var menuMu sync.Mutex
 	var menuLanguage string
+	var menuInstalled bool
+	setMenuOnce := func(lang string) {
+		menuMu.Lock()
+		if menuInstalled && (lang == "" || lang == menuLanguage) {
+			menuMu.Unlock()
+			return
+		}
+		if lang != "" {
+			menuLanguage = lang
+		}
+		menuInstalled = true
+		menuMu.Unlock()
+		mygo.App.SetMenu(menu(service))
+	}
 	store := view.NewStore(cwd, newHost(), func(p view.Patch) {
 		for _, op := range p.Ops {
-			if app, ok := op.Value.(view.AppView); ok && app.Language != menuLanguage {
-				menuLanguage = app.Language
-				mygo.App.SetMenu(menu(service))
+			if app, ok := op.Value.(view.AppView); ok {
+				setMenuOnce(app.Language)
 			}
 		}
 		Changed.Broadcast(p)
@@ -148,7 +163,16 @@ func main() {
 			closeKernel()
 		})
 
-		mygo.App.SetMenu(menu(service))
+		pane := newWebPane(nil, service.WebChanged, service.DownloadPath)
+		if pane != nil {
+			store.UseWebPane(pane)
+		}
+		desktopStore, daemonDemo = store, demo
+		// Start serving before creating the window so the kernel handshake and
+		// initial snapshot complete in parallel with WKWebView startup; Ogma
+		// itself spawns lazily on the first turn.
+		go store.Serve(ctx, srv)
+
 		w := mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Versta",
 			URL:             "/",
@@ -165,23 +189,20 @@ func main() {
 			TrafficLightPosition: trafficLights,
 		})
 		systemGlass(w)
+		if pane != nil {
+			pane.SetWindow(w)
+		}
 		// A folder dropped on the window before there is a project opens it.
 		w.OnFileDrop(func(e *mygo.FileDropEvent) { service.DropFolder(e.Paths) })
 		// The inspector's browser saves files where the settings say.
 		w.Page().OnWillDownload(func(e *mygo.DownloadEvent) {
 			e.Path = service.DownloadPath(e.SuggestedName)
 		})
-		if pane := newWebPane(w, service.WebChanged, service.DownloadPath); pane != nil {
-			store.UseWebPane(pane)
-		}
-		desktopStore, daemonDemo = store, demo
 		installQuitBlocker(w, store, useDaemon)
+		setMenuOnce("")
 		if useDaemon {
 			setupDaemonTray(w, store, service)
 		}
-		// Start serving after the window is created so Ogma startup never
-		// blocks the first screen.
-		go store.Serve(ctx, srv)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

@@ -58,7 +58,12 @@ type webTab struct {
 // thePane is whom the delegate, of which there is one, tells.
 var thePane *webPane
 
-func newWebPane(w *mygo.Window, changed func(view.WebState), download func(string) string) view.WebPane {
+type desktopWebPane interface {
+	view.WebPane
+	SetWindow(*mygo.Window)
+}
+
+func newWebPane(w *mygo.Window, changed func(view.WebState), download func(string) string) desktopWebPane {
 	p := &webPane{w: w, download: download, ops: make(chan func(), 256), tabs: map[int]*webTab{}, latest: map[int]view.WebState{}, news: make(chan struct{}, 1)}
 	thePane = p
 	go func() {
@@ -79,6 +84,9 @@ func newWebPane(w *mygo.Window, changed func(view.WebState), download func(strin
 	}()
 	return p
 }
+
+// SetWindow attaches the host window on the main thread once NewWindow returns.
+func (p *webPane) SetWindow(w *mygo.Window) { p.w = w }
 
 func (p *webPane) Show(tab int, address string) {
 	p.ops <- func() {
@@ -202,6 +210,9 @@ var watched = []string{"URL", "title", "loading", "canGoBack", "canGoForward"}
 func (p *webPane) find() bool {
 	if p.main != 0 {
 		return true
+	}
+	if p.w == nil {
+		return false
 	}
 	h := p.w.NativeHandle()
 	if h == 0 {

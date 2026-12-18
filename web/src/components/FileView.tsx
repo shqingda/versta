@@ -7,7 +7,7 @@ import { type FileMatch, type FileMatches, type FilePreview, type Tok, Versta } 
 import { bi } from "../prefs";
 import { findInFile } from "../shortcuts";
 import { Code, marked } from "./Code";
-import { Reply } from "./Reply";
+import { Reply } from "./LazyReply";
 import { Field, IconButton } from "@versta/ui";
 
 const none: FileMatches = { matches: [] };
