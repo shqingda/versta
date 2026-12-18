@@ -1,0 +1,20 @@
+baseline 04bd3b72c54cac21089198448dbc5f91b328c0e9 0.1.0
+d6ba8e8259c7b36a644b031d04aa0c83a6c9edf283c95e3a7a0511da1575887a  <stage>/baseline/build/darwin-arm64/Versta.app/Contents/MacOS/Versta
+candidate 5424b1132c403d253bfa07dce35411f0c5cebad2 0.1.1
+71b69a42392aca258a5e0cb9aebeb979ae77c59cc5bab5e67af0f956ecb61707  <stage>/candidate/build/darwin-arm64/Versta.app/Contents/MacOS/Versta
+=== RUN   TestS4DatabaseAndActivityGates
+--- PASS: TestS4DatabaseAndActivityGates (0.00s)
+=== RUN   TestA10PackagedSwitch
+    switch_test.go:235: two bundles and fixture 52c02c4dc546ec412a199c47938d2a8caca4446e9098525d24ace1be97a8eb3a
+    switch_test.go:148: isolated candidate startup, resumed fixture turn and shutdown 233.76575ms
+    switch_test.go:164: baseline restored: unexpected exit: exit status 1
+    switch_test.go:175: resumed original session and sent a new fixture turn on the candidate
+--- PASS: TestA10PackagedSwitch (1.22s)
+PASS
+ok  	github.com/shqingda/versta/internal/iteration	1.406s
+=== RUN   TestS4IsolatedPreviewStripsCredentialsAndUpdateKeys
+--- PASS: TestS4IsolatedPreviewStripsCredentialsAndUpdateKeys (0.00s)
+=== RUN   TestS4SwitchPrecheckGates
+--- PASS: TestS4SwitchPrecheckGates (0.00s)
+PASS
+ok  	github.com/shqingda/versta/host	0.175s

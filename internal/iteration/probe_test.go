@@ -28,6 +28,15 @@ func (c client) call(method string, params, result any) error {
 
 // A crash probe needs the prompt receipt while the turn is still active.
 func (c client) request(method string, params, result any, waitForEcho bool) error {
+	expected := ""
+	if waitForEcho {
+		expected = "echo: " + params.(proto.Prompt).Text
+	}
+	return c.exchange(method, params, result, expected)
+}
+
+// With a reply marker, require the matching session's successful turn end as well as its receipt.
+func (c client) exchange(method string, params, result any, expected string) error {
 	data, err := json.Marshal(params)
 	if err != nil {
 		return err
@@ -36,8 +45,8 @@ func (c client) request(method string, params, result any, waitForEcho bool) err
 	if err := c.out.Encode(proto.Command{ID: id, Method: method, Params: data}); err != nil {
 		return err
 	}
-	var replied, echo bool
-	done := !waitForEcho
+	var replied, matched bool
+	done := expected == ""
 	for !replied || !done {
 		var f proto.Frame
 		if err := c.in.Decode(&f); err != nil {
@@ -54,16 +63,16 @@ func (c client) request(method string, params, result any, waitForEcho bool) err
 			}
 			replied = true
 		}
-		if p, ok := params.(proto.Prompt); waitForEcho && ok && f.Event != nil && f.Event.SessionID == p.SessionID {
+		if p, ok := params.(proto.Prompt); !done && ok && f.Event != nil && f.Event.SessionID == p.SessionID {
 			switch f.Event.Type {
 			case proto.EventMessage:
-				echo = echo || bytes.Contains(f.Event.Data, []byte("echo: "+p.Text))
+				matched = matched || bytes.Contains(f.Event.Data, []byte(expected))
 			case proto.EventTurnEnd:
 				var end proto.TurnEnd
 				if err := json.Unmarshal(f.Event.Data, &end); err != nil {
 					return err
 				}
-				if end.Error != "" || end.Stopped || end.Limit || !echo {
+				if end.Error != "" || end.Stopped || end.Limit || !matched {
 					return fmt.Errorf("offline continuation failed: %s", end.Error)
 				}
 				done = true

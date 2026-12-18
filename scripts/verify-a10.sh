@@ -18,6 +18,7 @@ build() {
   local slot=$1 rev=$2 version=$3 dest="$root/$1"
   mkdir "$dest"
   git archive "$rev" | tar -xf - -C "$dest"
+  python3 scripts/guard-preview.py "$root" "$dest"
   cp -cR node_modules "$dest/"
   cp -cR resources/darwin-arm64 "$dest/resources/"
   # Only staging copies receive test identifiers and synthetic version numbers.
@@ -29,6 +30,9 @@ build() {
   codesign --verify --deep --strict "$app"
   test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "com.versta.preview.$slot"
   test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
+  local rc=0
+  env -i HOME="$root/home" "$app/Contents/MacOS/Versta" --help || rc=$?
+  test "$rc" = 78 || { echo "unguarded preview: $slot"; return 1; }
   echo "$slot $rev $version"
   shasum -a 256 "$app/Contents/MacOS/Versta"
 }
