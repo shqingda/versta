@@ -1,0 +1,57 @@
+A13 | native Codex app-server via Versta desktop | 9d82b9d32574ae4ea7dec92d475665a8e18b4bcd
+Isolated Versta profile + local archive. Only the Codex CLI uses its existing login.
+Tests and builds: sandbox-exec outbound IP denied except loopback.
+Model wrote Find.tsx and signaled readiness. External scripts built and switched local candidates after quit.
+
+r0 | Find.tsx SHA256 ea65b596c7a40e5864081b500bb08b9061913660ec4809ee82ee79a74825e0c7
+ok  	github.com/shqingda/versta/cmd/versta	0.945s
+ok  	github.com/shqingda/versta/view	6.513s
+$ tsc --noEmit
+✓ Built Versta 0.2.0 in 4.3s
+PASS com.versta.preview.livekjj9zc.r0
+binary SHA256 9285bce0efc37ca58f279a90035809a449006c0ffe83c1b0b9f63d559b5ee7df
+after quit | SQLite integrity_check ok | same session and Codex thread | prior events unchanged | turns completed 1
+
+r1 | Find.tsx SHA256 7d20920f07bf2091c558f569797e680eeec60f56d4892aa4c755b31cfbc1d7a8
+ok  	github.com/shqingda/versta/cmd/versta	0.970s
+ok  	github.com/shqingda/versta/view	7.357s
+$ tsc --noEmit
+✓ Built Versta 0.2.1 in 4.5s
+PASS com.versta.preview.livekjj9zc.r1
+binary SHA256 5ef89144c098c25fc2761f941d960d1a51df11b69d3bb18696751474e93b533d
+after quit | SQLite integrity_check ok | same session and Codex thread | prior events unchanged | turns completed 2
+
+r2 | Find.tsx SHA256 205fd83f2c88e2f7b9c1f7c3e0443bbd2c6852d96a3ed16bbaca25840d999a1d
+ok  	github.com/shqingda/versta/cmd/versta	1.084s
+ok  	github.com/shqingda/versta/view	7.892s
+$ tsc --noEmit
+✓ Built Versta 0.2.2 in 5.3s
+PASS com.versta.preview.livekjj9zc.r2
+binary SHA256 80815581e8232dee4736e1652c986f5d84c83e3ae2253e404dc8d1a214379059
+after quit | SQLite integrity_check ok | same session and Codex thread | prior events unchanged | turns completed 2
+
+Desktop observations (accessibility tree)
+r1: A13Find 1/2 -> clear 0/0, field focused, navigation disabled.
+r2: A13Find 1/4 -> clear 0/0 -> undo 1/4, field focused.
+r2: replacement 第二轮 1/2 -> Enter 2/2 -> Shift+Enter 1/2 -> clear -> undo 第二轮 1/2.
+r2: clear -> Escape -> Cmd+F: empty field, 0/0, no undo.
+No protected CLI sentinel hit. No preview processes remained.
+<preview>/r0/Versta.app/Contents/MacOS/Versta: OK
+starting 0
+quit 0 backup OK
+<preview>/r1/Versta.app/Contents/MacOS/Versta: OK
+starting 1
+quit 1 backup OK
+<preview>/r2/Versta.app/Contents/MacOS/Versta: OK
+starting 2
+quit 2 backup OK
+
+Final workspace verification
+=== S0 Gate 1: mygo generate consistency ===
+=== S0 Gate 2: A0 isolated security & redaction tests ===
+=== S0 Gate 3: Full offline Go -race test suite & vet ===
+=== S0 Gate 4: Frontend typecheck, unit tests & production build ===
+=== S0 Gate 5: Desktop binary build ===
+=== S0 Gate 6: S5 offline coding harness (Versta -> real Ogma runtime, fixture model) ===
+ALL S0 GATES PASSED
+OK: zero external egress (kernel Seatbelt enforced) and zero protected CLI executions
