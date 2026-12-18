@@ -485,12 +485,12 @@ var codexInterruptWait = 2 * time.Second
 // stopCodex has Codex interrupt its running turn, so the thread records the
 // stop; when Codex cannot, or does not end the turn in time, the turn's
 // process is killed as before.
-func stopCodex(link *codexLink, kill context.CancelFunc) {
-	ctx, cancel := context.WithTimeout(context.Background(), codexInterruptWait)
+func stopCodex(link *codexLink, kill context.CancelFunc, wait, grace time.Duration) {
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	if err := link.interrupt(ctx); err != nil {
 		kill()
 		return
 	}
-	time.AfterFunc(codexStopGrace, kill)
+	time.AfterFunc(grace, kill)
 }

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/shqingda/versta/internal/lexers"
 )
 
 // Tok is a run of a line in one syntax color: K is the kind, "" for plain

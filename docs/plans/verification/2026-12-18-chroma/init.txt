@@ -1,0 +1,12 @@
+init github.com/shqingda/versta/internal/lexers @10 ms, 0.82 ms clock, 386784 bytes, 2202 allocs
+init encoding/gob @5.2 ms, 0.63 ms clock, 248736 bytes, 368 allocs
+init github.com/shqingda/versta/host @14 ms, 0.23 ms clock, 107528 bytes, 1009 allocs
+init github.com/google/jsonschema-go/jsonschema @13 ms, 0.21 ms clock, 81240 bytes, 296 allocs
+init github.com/shqingda/versta/view @15 ms, 0.080 ms clock, 50224 bytes, 360 allocs
+init github.com/ebitengine/purego/objc @9.1 ms, 0.43 ms clock, 43416 bytes, 775 allocs
+init github.com/dlclark/regexp2/v2/syntax @6.1 ms, 0.086 ms clock, 37664 bytes, 74 allocs
+init github.com/shqingda/versta/ogma @15 ms, 0.099 ms clock, 36536 bytes, 245 allocs
+init github.com/shqingda/versta/client @9.8 ms, 0.068 ms clock, 35656 bytes, 359 allocs
+init github.com/shqingda/versta/host/workspace @9.9 ms, 0.16 ms clock, 20776 bytes, 131 allocs
+init encoding/xml @6.0 ms, 0.018 ms clock, 18776 bytes, 6 allocs
+init github.com/egoist/mygo/internal/darwin @14 ms, 0.055 ms clock, 17176 bytes, 70 allocs

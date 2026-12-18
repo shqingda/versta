@@ -10,38 +10,26 @@ awk '$3=="T" {
 offline env GODEBUG=inittrace=1 "$home/probe" --help 2>"$home/init" >/dev/null
 sort -nrk8 "$home/init" | head -12 > "$out/init.txt"
 
-# Counterfactual only. Leave the three XML lexers used in Go init functions.
-# The resulting daemon lacks the full registry and must never be distributed.
-sourcefile=$(offline go list -f '{{.Dir}}' github.com/alecthomas/chroma/v2/lexers)/lexers.go
-cp -R "${sourcefile%/lexers/lexers.go}" "$home/chroma"
-chmod -R u+w "$home/chroma"
-cp go.mod "$home/lab.mod"
-cp go.sum "$home/lab.sum"
-offline go mod edit -modfile="$home/lab.mod" -replace="github.com/alecthomas/chroma/v2=$home/chroma"
-python3 - "$sourcefile" "$home" <<'PY'
+# Compare the production matcher with upstream's eager registry. Only
+# override the view import for the control build, never a module cache file.
+python3 - "$home" <<'PYTHON'
 from pathlib import Path
-import hashlib, sys
-src, home = map(Path, sys.argv[1:])
-data = src.read_bytes()
-if hashlib.sha256(data).hexdigest() != 'c77fe8ccf12a296451235e9f1e78adfcf2432268d31ad2b25c80bd1c05b4bf9e':
-    sys.exit('Chroma changed, review the experimental patch')
-target = home / 'chroma/lexers/lexers.go'
-target.write_text(data.decode().replace('"embed"', '"embed"\n\t"os"').replace(
-    'reg.Register(chroma.MustNewXMLLexer', '''
-    if len(os.Args)>1 && os.Args[1]=="--daemon" {
-        switch path {
-        case "embedded/dns.xml", "embedded/mysql.xml", "embedded/zed.xml":
-        default: continue
-        }
-    }
-    reg.Register(chroma.MustNewXMLLexer'''))
-PY
+import json, sys
+src = Path("view/highlight.go").resolve()
+control = Path(sys.argv[1]) / "highlight.go"
+local = '"github.com/shqingda/versta/internal/lexers"'
+data = src.read_text()
+if data.count(local) != 1:
+    sys.exit("Review the Chroma control build after changes to view/highlight.go")
+control.write_text(data.replace(local, '"github.com/alecthomas/chroma/v2/lexers"'))
+(control.parent / "control.json").write_text(json.dumps({"Replace": {str(src):str(control)}}))
+PYTHON
 offline go build -trimpath -ldflags='-s -w' -o "$home/current" ./cmd/versta
-offline go build -trimpath -ldflags='-s -w' -modfile="$home/lab.mod" -o "$home/lean" ./cmd/versta
+offline go build -trimpath -ldflags='-s -w' -overlay="$home/control.json" -o "$home/eager" ./cmd/versta
 offline go test -c -o "$home/perf" ./internal/iteration
 (
   cd internal/iteration
-  for sample in current-1 lean-1 lean-2 current-2 current-3 lean-3; do
+  for sample in eager-1 current-1 current-2 eager-2 eager-3 current-3; do
     offline env S7_DESKTOP="$home/${sample%-*}" "$home/perf" -test.run '^TestS7Daemon$' -test.v > "$out/$sample.log"
     grep 'daemon=' "$out/$sample.log"
   done

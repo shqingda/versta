@@ -235,7 +235,8 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	}
 	s.mu.Unlock()
 	if stop != nil && link != nil {
-		go stopCodex(link, stop)
+		// Snapshot both deadlines before the asynchronous interrupt can outlive its caller.
+		go stopCodex(link, stop, codexInterruptWait, codexStopGrace)
 		return nil
 	}
 	if stop != nil {

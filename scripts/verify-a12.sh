@@ -57,13 +57,33 @@ cat "$out/size.txt"
 # Each round uses a new copy of the signed binaries, with separate inodes.
 # OS security caches remain in place, as on an ordinary reinstall.
 original="$app"
-for i in 1 2 3; do
+set -- 1 2 3
+if [ "${A12_DAEMON_ONLY:-0}" = 1 ]; then set -- 1 2 3 4 5; fi
+for i do
   app="$home/$i.app"
   cp -R "$original" "$app"
   codesign --verify --deep --strict "$app"
   ln -sfn "$app/Contents/Resources/ogma" "$home/runtime"
   offline go test -count=1 -v -run '^TestS7Daemon$' ./internal/iteration > "$out/daemon-$i.log"
 done
+# Enforce the daemon budget on every sample, independent of the child RSS.
+if [ "${A12_DAEMON_ONLY:-0}" = 1 ]; then
+  python3 - "$out" <<'PYTHON'
+from pathlib import Path
+import re, statistics, sys
+samples = []
+for i in range(1, 6):
+    log = (Path(sys.argv[1]) / f"daemon-{i}.log").read_text()
+    match = re.search(r"\bdaemon=(\d+\.\d+)MiB", log)
+    if not match:
+        sys.exit(f"Missing daemon RSS in sample {i}")
+    samples.append(float(match[1]))
+print("Daemon RSS (MiB)", samples, "median", statistics.median(samples))
+if max(samples) > 28.5:
+    sys.exit("Daemon exceeded 28.5 MiB after 10 seconds idle")
+PYTHON
+  exit 0
+fi
 # Optional comparison changes only the JS distribution. Keep the same
 # executable, Bun flags, fixture and natural 10-second settling interval.
 if [ "${A12_COMPARE:-0}" = 1 ]; then
