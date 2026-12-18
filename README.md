@@ -6,6 +6,14 @@ TypeScript, rendered in the system's web view.
 
 [产品](docs/PRODUCT.md) · [路线图](docs/ROADMAP.md) · [架构](docs/ARCHITECTURE.md) · [验收](docs/ACCEPTANCE.md)
 
+## Install
+
+- **Versta Desktop (macOS Apple Silicon)**: download `versta-*-arm64.dmg` from [GitHub Releases](https://github.com/shqingda/versta/releases), drag `Versta.app` to `Applications`. (Ad-hoc signed builds: allow once in *System Settings → Privacy & Security* on first open.)
+- **Ogma TUI / CLI (macOS Apple Silicon)**:
+  ```sh
+  curl -fsSL https://github.com/shqingda/ogma/releases/latest/download/install.sh | sh
+  ```
+
 ## Agent connections
 
 Ogma is the default. In Settings → Agents, enable Codex CLI or choose a local ACP v2 executable. Codex uses [app-server](https://developers.openai.com/codex/app-server/). Custom executables must speak ACP v2 on stdio without arguments and support session resume. The [ACP registry](https://agentclientprotocol.com/get-started/registry) is a directory, not a compatibility guarantee.

@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (e.g. 0.1.0); defaults to tag or mygo.config.ts"
+        required: false
+        default: ""
+      ogma_ref:
+        description: "Ogma tag or commit SHA to bundle (defaults to main)"
+        required: false
+        default: "main"
+
+permissions:
+  contents: write
+
+jobs:
+  darwin-arm64:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: versta
+      - uses: actions/checkout@v4
+        with:
+          repository: shqingda/ogma
+          ref: ${{ inputs.ogma_ref || 'main' }}
+          path: ogma
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: versta/go.mod
+          cache-dependency-path: versta/go.sum
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.12.1"
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ogma/package.json
+
+      - name: Install ripgrep and dependencies
+        run: |
+          command -v rg || brew install ripgrep
+          (cd ogma && pnpm install --frozen-lockfile)
+          (cd versta && bun install --frozen-lockfile)
+
+      - name: Bundle Ogma into Versta resources
+        working-directory: versta
+        env:
+          OGMA_DIR: ${{ github.workspace }}/ogma
+        run: ./scripts/bundle-ogma.sh
+
+      - name: Build, sign, and upload Draft Release
+        working-directory: versta
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MYGO_UPDATER_PRIVATE_KEY:-}" ]; then
+            echo "Missing GitHub Secret MYGO_UPDATER_PRIVATE_KEY" >&2
+            exit 1
+          fi
+          key_dir="$HOME/Library/Application Support/mygo/update-keys"
+          mkdir -p "$key_dir"
+          trap 'rm -f "$key_dir/mygo-update.key"' EXIT
+          printf '%s' "$MYGO_UPDATER_PRIVATE_KEY" > "$key_dir/mygo-update.key"
+          chmod 600 "$key_dir/mygo-update.key"
+
+          ver="${{ inputs.version }}"
+          if [ -z "$ver" ] && [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            ver="${GITHUB_REF_NAME#v}"
+          fi
+          sign_id="${APPLE_SIGNING_IDENTITY:--}"
+
+          args=(-platform darwin/arm64 -sign "$sign_id" -upload)
+          if [ -n "$ver" ]; then
+            args+=(-version "$ver")
+          fi
+          go tool mygo build "${args[@]}"
+
+          codesign --verify --deep --strict build/darwin-arm64/Versta.app
+          hdiutil verify build/darwin-arm64/*.dmg

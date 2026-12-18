@@ -22,7 +22,7 @@ export default defineConfig({
     infoPlist: { LSApplicationCategoryType: "public.app-category.developer-tools" },
   },
   updates: {
-    publicKey: "TRLJA+/611JIjHwoz9R0DWsIdhtWCqcbwCOG9ITf6Q0=",
+    publicKey: "k0vnJausv7E9x7jKfkcSZkyPRsWiRirhhdCntJb2bJ8=",
     github: "shqingda/versta",
     privateKey: "~/Library/Application Support/mygo/update-keys/mygo-update.key",
   },
