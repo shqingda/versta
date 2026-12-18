@@ -1,5 +1,7 @@
 # Versta 接手卡 · 2026-12-13
 
+待修、与下面进度无关：长会话报 context budget，自动压缩没接住。说明在 [context-budget.md](context-budget.md)。
+
 ## 进度
 
 - 六阶段，P0 到 P4 已推送（Versta `41d41e5`，Ogma `bc26e9e`）。P5 见 [ROADMAP](ROADMAP.md) 和 [ACCEPTANCE](ACCEPTANCE.md)，旧 handoff 的待办有些已完成。
