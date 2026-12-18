@@ -6,6 +6,8 @@ async function sample(set, get, apply) {
   while(!document.querySelector(".composer textarea") || !document.querySelector(".scroll")) await frame();
   await paint();
   const result = { ready: now(), visibility: document.visibilityState, width: innerWidth };
+  result.visibilityChanges=0;
+  document.addEventListener("visibilitychange", () => result.visibilityChanges++);
   out.postMessage("ready");
   const scroll = document.querySelector(".scroll");
   const patch = ops => set(apply(get(),{rev:get().rev+1,ops}));
@@ -31,6 +33,7 @@ async function sample(set, get, apply) {
   const input=document.querySelector(".composer textarea");
   result.input=[];
   for(let i=0;i<24;i++){
+    window.phase="input "+i;
     at=now();
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(input,"测试输入 "+i);
     input.dispatchEvent(new InputEvent("input",{bubbles:true}));
@@ -43,6 +46,7 @@ async function sample(set, get, apply) {
     const samples=[];
     let last=await frame();
     for(let i=0;i<(phase==="idle"?30:180);i++){
+      window.phase=phase+" "+i;
       if(phase==="scroll")scroll.scrollTop-=24;
       if(phase==="stream")patch([{coll:"items",op:"append",id:"row-4999",value:i%12?" 测试":"\n\n**标题**\n\n"}]);
       const stamp=await frame();

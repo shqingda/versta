@@ -2,7 +2,8 @@
 # Sample the packaged arm64 runtime, never a signed-in desktop.
 set -eu
 cd "$(dirname "$0")/.."
-app="$PWD/build/darwin-arm64/Versta.app"
+app=${A12_APP:-"$PWD/build/darwin-arm64/Versta.app"}
+app=$(cd "$app" && pwd -P)
 test -x "$app/Contents/MacOS/Versta"
 out=${1:-$(mktemp -d /tmp/versta-perf.XXXXXX)}
 mkdir -p "$out"
@@ -49,7 +50,7 @@ python3 - "$app" > "$out/size.txt" <<'PY'
 from pathlib import Path
 import sys
 app=Path(sys.argv[1])
-for p in [app, *app.parent.glob('*.dmg'), *sorted((app/'Contents/MacOS').iterdir()), *sorted((app/'Contents/Resources/ogma/bin').iterdir())]:
+for p in [app, *app.parent.glob('*.dmg'), *app.parent.glob('*.tar.gz'), *sorted((app/'Contents/MacOS').iterdir()), *sorted((app/'Contents/Resources/ogma/bin').iterdir())]:
     n=sum(f.stat().st_size for f in p.rglob('*') if f.is_file() and not f.is_symlink()) if p.is_dir() else p.stat().st_size
     print(p.name,n,round(n/1048576,3),'MiB')
 PY
@@ -94,15 +95,22 @@ if [ "${A12_COMPARE:-0}" = 1 ]; then
 fi
 offline go test -count=3 -v -run '^Test(StartupSample|LongSession)$' ./ogma > "$out/startup.log"
 offline clang -O2 -fobjc-arc -framework Cocoa -framework WebKit scripts/s7/webkit.m -o "$home/webkit"
-offline node scripts/s7/render.mjs > "$out/webkit.jsonl" 2>"$out/webkit.err"
+offline env A12_VISIBLE="${A12_VISIBLE:-0}" node scripts/s7/render.mjs > "$out/webkit.jsonl" 2>"$out/webkit.err"
 python3 - "$out" <<'PY'
 import json,sys,math
 from pathlib import Path
 p=Path(sys.argv[1])
 for f in sorted(p.glob("daemon-*.log")):
     print(f.name,*(s.split()[-1] for s in f.read_text().splitlines() if "perf_test.go:" in s))
-for row in (p/"webkit.jsonl").read_text().splitlines():
+rows=(p/"webkit.jsonl").read_text().splitlines()
+if len(rows)!=3:
+    sys.exit("Missing WebKit samples")
+for row in rows:
     r=json.loads(row)
+    if any(len(r[k])!=n for k,n in [("input",24),("idle",30),("scroll",180),("stream",180)]):
+        sys.exit("Incomplete frame series")
+    if r["onscreen"] and (r["visibility"]!="visible" or r["visibilityChanges"]):
+        sys.exit("Panel was hidden during sampling. Repeat the visible run.")
     print("panel_ms",round(r["panelReadyMs"],1),"input_p95_ms",sorted(r["input"])[math.ceil(.95*len(r["input"]))-1],
           *(f"{k}_slow={sum(v>33 for v in r[k])}/{len(r[k])}" for k in ("scroll","stream")))
 PY

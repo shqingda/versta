@@ -1,0 +1,12 @@
+standard
+__text 12611204 12.027
+__rodata 2552633 2.434
+__gopclntab 10723011 10.226
+__rodata 274880 0.262
+__go_type 3149720 3.004
+lean
+__text 12103124 11.542
+__rodata 2569849 2.451
+__gopclntab 8964874 8.55
+__rodata 292992 0.279
+__go_type 3235784 3.086

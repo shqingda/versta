@@ -1,0 +1,7 @@
+source=d54f950eeb02270e9b502f810278804242409b89
+1 new_profile 1410.94 ms
+1 reopen 393.32 ms
+2 new_profile 406.33 ms
+2 reopen 388.18 ms
+3 new_profile 391.91 ms
+3 reopen 383.79 ms

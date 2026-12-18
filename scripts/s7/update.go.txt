@@ -1,0 +1,88 @@
+// Built in a disposable module by verify-a12-update.sh against the pinned MyGo library.
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/egoist/mygo/internal/update"
+)
+
+func check(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+
+func read(p string) []byte {
+	b, e := os.ReadFile(p)
+	check(e)
+	return b
+}
+
+func main() {
+	pub, e := update.ParsePublicKey(string(read("keys/mygo-update.pub")))
+	check(e)
+	priv, e := update.ParsePrivateKey(string(read("keys/mygo-update.key")))
+	check(e)
+	file := update.File{App: "com.versta.preview.a12size", Target: "darwin-arm64", Kind: "archive"}
+	extract := func(slot string) update.Manifest {
+		var m update.Manifest
+		check(json.Unmarshal(read(filepath.Join(slot, "update-darwin-arm64.json")), &m))
+		archive := read(filepath.Join(slot, filepath.Base(m.URL)))
+		if int64(len(archive)) != m.Size {
+			panic("archive size mismatch")
+		}
+		sum := sha256.Sum256(archive)
+		file.Version = m.Version
+		check(update.Verify(pub, sum[:], m.Signature))
+		check(update.VerifyFile(pub, file, sum[:], m.Signature2))
+		check(update.ExtractArchive(bytes.NewReader(archive), slot+"-extracted"))
+		fmt.Printf("%s %s signed archive %d bytes verified\n", slot, m.Version, m.Size)
+		return m
+	}
+	a, b := extract("base"), extract("candidate")
+	if update.Compare(a.Version, b.Version) >= 0 {
+		panic("expected a newer candidate")
+	}
+	file.Kind, file.From = "delta", a.Version
+	var patch bytes.Buffer
+	old := "base-extracted/Versta.app"
+	check(update.WriteDelta(&patch, a.Version, b.Version, old, "candidate-extracted/Versta.app", nil))
+	sum := sha256.Sum256(patch.Bytes())
+	b.Deltas = []update.Delta{{
+		From: a.Version, Size: int64(patch.Len()), URL: "https://fixture.invalid/local.delta",
+		Signature: update.Sign(priv, sum[:]), Signature2: update.SignFile(priv, file, sum[:]),
+	}}
+	manifest, e := json.Marshal(b)
+	check(e)
+	var received update.Manifest
+	check(json.Unmarshal(manifest, &received))
+	delta := received.Delta(a.Version)
+	if delta == nil || received.Delta(b.Version) != nil || delta.Size != int64(patch.Len()) {
+		panic("delta selection failed")
+	}
+	check(update.Verify(pub, sum[:], delta.Signature))
+	sig := delta.Signature2
+	check(update.VerifyFile(pub, file, sum[:], sig))
+	wrong := file
+	wrong.From = b.Version
+	if update.VerifyFile(pub, wrong, sum[:], sig) == nil {
+		panic("wrong base accepted")
+	}
+	bad := sum
+	bad[0] ^= 1
+	if update.VerifyFile(pub, file, bad[:], sig) == nil {
+		panic("wrong digest accepted")
+	}
+	check(update.ApplyDelta(bytes.NewReader(patch.Bytes()), int64(patch.Len()), a.Version, b.Version, old, "restored.app"))
+	fmt.Printf("delta %d bytes, %.2f%% smaller than target archive, full archive change %+.2f%%\n", patch.Len(), 100*(1-float64(patch.Len())/float64(b.Size)), 100*(float64(b.Size)/float64(a.Size)-1))
+	fmt.Println("delta selection and both signatures verified, wrong base and digest rejected")
+	if int64(patch.Len())*10 > b.Size*9 {
+		panic("delta reduction below 10%")
+	}
+}
