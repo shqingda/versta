@@ -51,8 +51,20 @@ type PromptResult struct {
 // SideAsk asks a quick read-only side question (/btw) against a session
 // without interrupting its main turn or saving to its transcript.
 type SideAsk struct {
+	SessionID  string `json:"sessionId"`
+	Text       string `json:"text"`
+	QuestionID string `json:"questionId,omitempty"`
+}
+
+// SideCancel cancels an in-flight /btw side question for a session.
+type SideCancel struct {
 	SessionID string `json:"sessionId"`
-	Text      string `json:"text"`
+}
+
+// SideChunk streams a text fragment of a /btw side question answer.
+type SideChunk struct {
+	QuestionID string `json:"questionId,omitempty"`
+	Text       string `json:"text"`
 }
 
 type SideAskResult struct {

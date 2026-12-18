@@ -69,11 +69,11 @@ func (v *Versta) Steer(sessionID, text string) error {
 	})
 }
 
-// DismissSide puts the answer to a question asked aside away.
+// DismissSide puts the answer to a question asked aside away and cancels any
+// in-flight side question.
 func (v *Versta) DismissSide() error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.c.ClearSide()
-		return nil, nil
+		return v.s.c.DismissSide(), nil
 	})
 }
 

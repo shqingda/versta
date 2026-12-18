@@ -103,6 +103,7 @@ const (
 	MethodSessionRetitle    = "session.retitle"  // SessionRef → Session
 	MethodPrompt            = "prompt"           // Prompt → PromptResult
 	MethodSideAsk           = "side.ask"         // SideAsk → SideAskResult
+	MethodSideCancel        = "side.cancel"      // SideCancel → {}
 	MethodCancel            = "cancel"           // SessionRef → {}
 	MethodEvents            = "events"           // EventsQuery → EventPage
 	MethodApprovalRespond   = "approval.respond" // ApprovalAnswer → {}
@@ -166,6 +167,7 @@ const (
 	EventTurnStart        = "turn.start"        // durable; TurnStart
 	EventTurnEnd          = "turn.end"          // durable; TurnEnd
 	EventSuggestion       = "turn.suggestion"   // live; Suggestion
+	EventSideChunk        = "side.chunk"        // live; SideChunk
 	EventMessage          = "message"           // durable; Message
 	EventApprovalRequest  = "approval.request"  // durable; Approval
 	EventApprovalResolved = "approval.resolved" // durable; ApprovalAnswer

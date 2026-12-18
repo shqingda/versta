@@ -119,7 +119,24 @@ func (c *Client) ReadContext() ([]proto.Command, error) {
 
 // ClearSide resets the ephemeral /btw side-question state.
 func (c *Client) ClearSide() {
-	c.SideSession, c.SideQuestion, c.SideAnswer, c.SideErr, c.SidePending = "", "", "", "", false
+	c.SideSession, c.SideID, c.SideQuestion, c.SideAnswer, c.SideErr, c.SidePending = "", "", "", "", "", false
+}
+
+// DismissSide clears the ephemeral /btw state and cancels any in-flight side
+// question on the kernel so the model stops generating immediately.
+func (c *Client) DismissSide() []proto.Command {
+	sid := c.SideSession
+	pending := c.SidePending
+	c.ClearSide()
+	if !pending || sid == "" {
+		return nil
+	}
+	cmds, err := c.mutation(proto.MethodSideCancel, proto.SideCancel{SessionID: sid}, nil)
+	if err != nil {
+		return nil
+	}
+	c.pending[cmds[0].ID].mutation = false
+	return cmds
 }
 
 // SideAsk asks a one-off read-only side question (/btw) against the current
@@ -133,21 +150,24 @@ func (c *Client) SideAsk(text string) ([]proto.Command, error) {
 	if sid == "" {
 		return nil, ErrNotReady
 	}
+	c.sideSeq++
+	qid := "side-" + strconv.Itoa(c.sideSeq)
 	c.SideSession = sid
+	c.SideID = qid
 	c.SideQuestion = q
 	c.SideAnswer = ""
 	c.SideErr = ""
 	c.SidePending = true
-	cmds, err := c.mutation(proto.MethodSideAsk, proto.SideAsk{SessionID: sid, Text: q}, func(r json.RawMessage) []proto.Command {
+	cmds, err := c.mutation(proto.MethodSideAsk, proto.SideAsk{SessionID: sid, Text: q, QuestionID: qid}, func(r json.RawMessage) []proto.Command {
 		var res proto.SideAskResult
 		if err := json.Unmarshal(r, &res); err != nil {
-			if c.SideSession == sid && c.SideQuestion == q {
+			if c.SideSession == sid && c.SideID == qid {
 				c.SidePending = false
 				c.SideErr = err.Error()
 			}
 			return nil
 		}
-		if c.SideSession == sid && c.SideQuestion == q {
+		if c.SideSession == sid && c.SideID == qid {
 			c.SidePending = false
 			c.SideAnswer = res.Answer
 		}
@@ -160,7 +180,7 @@ func (c *Client) SideAsk(text string) ([]proto.Command, error) {
 	}
 	c.pending[cmds[0].ID].mutation = false // a disconnect ends it, see Disconnected
 	c.pending[cmds[0].ID].failed = func(e *proto.Error) []proto.Command {
-		if c.SideSession == sid && c.SideQuestion == q {
+		if c.SideSession == sid && c.SideID == qid {
 			c.SidePending = false
 			c.SideErr = e.Message
 		}

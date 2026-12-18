@@ -94,6 +94,7 @@ type Server struct {
 	skills      sentSkills
 	rules       map[string][]proto.Rule // what the user allowed for the rest of a session, by session
 	opening     map[string]*sync.Mutex  // held while a session is opened in Ogma, by session
+	sideCancel  map[string]context.CancelFunc // cancels in-flight /btw side question, by session
 
 	settingsMu sync.Mutex
 	catalogMu  sync.Mutex
@@ -162,8 +163,9 @@ type liveSession struct {
 	codex         *codexLink // the running Codex turn's connection, see codex.go
 
 	// 已经交给 Ogma 的 MCP 服务器，见 resources.go。
-	mcp     sentMCP
-	resumed chan struct{} // 不为空时，下一条状态通知来自 resume，不属于回合
+	mcp      sentMCP
+	resumed  chan struct{} // 不为空时，下一条状态通知来自 resume，不属于回合
+	lastUsed time.Time
 }
 
 var (
@@ -191,6 +193,7 @@ func New(opts Options) *Server {
 		shells:      map[string][]proto.Shell{},
 		rules:       map[string][]proto.Rule{},
 		opening:     map[string]*sync.Mutex{},
+		sideCancel:  map[string]context.CancelFunc{},
 	}
 	if opts.ProviderCatalog != "" {
 		if data, err := os.ReadFile(opts.ProviderCatalog); err == nil {

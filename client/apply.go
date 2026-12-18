@@ -203,6 +203,13 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if !c.Busy && json.Unmarshal(e.Data, &s) == nil {
 			c.Suggestion = strings.TrimSpace(s.Text)
 		}
+	case proto.EventSideChunk:
+		var ch proto.SideChunk
+		if c.SidePending && c.SideSession == e.SessionID && json.Unmarshal(e.Data, &ch) == nil {
+			if ch.QuestionID == "" || c.SideID == "" || ch.QuestionID == c.SideID {
+				c.SideAnswer += ch.Text
+			}
+		}
 	}
 	return nil
 }

@@ -226,10 +226,12 @@ type planState struct {
 // 它跟着提问时的会话，重读同一会话不会清掉，所以不在 sessionState 里。
 type sideState struct {
 	SideSession  string
+	SideID       string
 	SideQuestion string
 	SideAnswer   string
 	SideErr      string
 	SidePending  bool
+	sideSeq      int
 }
 
 // catalog 是账号、模型、设置和扩展，与打开哪个会话无关。断线后仍保留（登录过程 SignIn 除外），重连时重新读取。

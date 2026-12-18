@@ -49,6 +49,66 @@ func (s *Server) drop(ag *acp.AgentProcess, id acp.SessionID) {
 	_, _ = ag.DeleteSession(ctx, &acp.DeleteSessionRequest{SessionID: id})
 }
 
+// closeOgma closes an idle Ogma session in memory while keeping its history on disk.
+func (s *Server) closeOgma(ag *acp.AgentProcess, id acp.SessionID) {
+	if ag == nil || id == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, _ = ag.CloseSession(ctx, &acp.CloseSessionRequest{SessionID: id})
+}
+
+const maxOpenOgmaSessions = 8
+
+func (s *Server) evictIdleOgmaLocked(keepVerstaID string) []acp.SessionID {
+	var toClose []acp.SessionID
+	for len(s.byVersta) > maxOpenOgmaSessions {
+		var victim *liveSession
+		for id, ls := range s.byVersta {
+			if id == keepVerstaID || ls.engine != "" || ls.running || ls.held || len(ls.queue) > 0 {
+				continue
+			}
+			hasApproval := false
+			for _, ap := range s.approvals {
+				if ap.sessionID == id {
+					hasApproval = true
+					break
+				}
+			}
+			if hasApproval {
+				continue
+			}
+			if victim == nil || ls.lastUsed.Before(victim.lastUsed) {
+				victim = ls
+			}
+		}
+		if victim == nil {
+			break
+		}
+		delete(s.byVersta, victim.verstaID)
+		delete(s.byOgma, victim.ogmaID)
+		if victim.ogmaID != "" {
+			toClose = append(toClose, victim.ogmaID)
+		}
+	}
+	return toClose
+}
+
+// evictIdleOgmaSessions closes the least-recently-used idle Ogma sessions when
+// more than maxOpenOgmaSessions are kept open simultaneously.
+func (s *Server) evictIdleOgmaSessions(ag *acp.AgentProcess, keepVerstaID string) {
+	if ag == nil {
+		return
+	}
+	s.mu.Lock()
+	toClose := s.evictIdleOgmaLocked(keepVerstaID)
+	s.mu.Unlock()
+	for _, id := range toClose {
+		go s.closeOgma(ag, id)
+	}
+}
+
 // choices are the current value of a config option and the values it takes;
 // ok is false when Ogma does not offer the option.
 func choices(opts []acp.SessionConfigOption, id acp.SessionConfigID) (current string, values []string, ok bool) {
@@ -221,6 +281,7 @@ func (s *Server) registerLive(x store.Session, ogmaID acp.SessionID, opts []acp.
 		startedTC:     map[acp.ToolCallID]bool{},
 		endedTC:       map[acp.ToolCallID]bool{},
 		settledSteers: map[string]string{},
+		lastUsed:      time.Now(),
 	}
 	ls.state.ConfigOptions = opts
 	s.byVersta[x.ID] = ls
@@ -260,6 +321,9 @@ func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentPro
 		return nil, nil, err
 	}
 	if ls := s.live(x.ID); ls != nil {
+		s.mu.Lock()
+		ls.lastUsed = time.Now()
+		s.mu.Unlock()
 		return ag, ls, nil
 	}
 	lock := s.openLock(x.ID)
@@ -288,6 +352,7 @@ func (s *Server) ensureLive(ctx context.Context, x store.Session) (*acp.AgentPro
 	}
 	ls := s.registerLive(x, id, opts, queue)
 	ls.stale = failed != nil
+	s.evictIdleOgmaSessions(ag, x.ID)
 	return ag, ls, nil
 }
 

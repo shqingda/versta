@@ -1649,7 +1649,10 @@ export const Versta = {
    */
   discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
   discoverLSP: bind<[], LSPServer[]>("Versta.DiscoverLSP", () => []),
-  /** DismissSide puts the answer to a question asked aside away. */
+  /**
+   * DismissSide puts the answer to a question asked aside away and cancels any
+   * in-flight side question.
+   */
   dismissSide: bind<[], void>("Versta.DismissSide", () => []),
   /**
    * DownloadPath is where a download named name goes: the chosen folder,

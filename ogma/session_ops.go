@@ -60,13 +60,17 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 		return err
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	delete(s.byOgma, old)
 	s.byOgma[next] = ls
 	ls.ogmaID, ls.state = next, state.New(next)
 	ls.state.ConfigOptions = opts
 	ls.stale = failed != nil
+	ls.lastUsed = time.Now()
 	ls.startedTC, ls.endedTC = map[acp.ToolCallID]bool{}, map[acp.ToolCallID]bool{}
+	s.mu.Unlock()
+	if old != "" && old != next {
+		go s.closeOgma(ag, old)
+	}
 	return nil
 }
 
@@ -200,6 +204,16 @@ func (s *Server) retitleSession(ctx context.Context, id string) (proto.Session, 
 	return ps, nil
 }
 
+func (s *Server) cancelSideAsk(sessionID string) {
+	s.mu.Lock()
+	cancel := s.sideCancel[sessionID]
+	delete(s.sideCancel, sessionID)
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
 func (s *Server) sideAsk(ctx context.Context, p proto.SideAsk) (proto.SideAskResult, error) {
 	x, err := s.host.Session(ctx, p.SessionID)
 	if err != nil {
@@ -209,12 +223,30 @@ func (s *Server) sideAsk(ctx context.Context, p proto.SideAsk) (proto.SideAskRes
 	if err != nil {
 		return proto.SideAskResult{}, err
 	}
+	runCtx, cancel := context.WithCancel(ctx)
+	s.mu.Lock()
+	if prev := s.sideCancel[p.SessionID]; prev != nil {
+		prev()
+	}
+	s.sideCancel[p.SessionID] = cancel
+	s.mu.Unlock()
+	defer func() {
+		cancel()
+		s.mu.Lock()
+		delete(s.sideCancel, p.SessionID)
+		s.mu.Unlock()
+	}()
+	qid := p.QuestionID
+	if qid == "" {
+		qid = host.NewID()
+	}
 	var resp struct {
 		Answer string `json:"answer"`
 	}
-	if err := ag.CallExtension(ctx, "_ogma/session/side_question", map[string]any{
-		"sessionId": string(ls.ogmaID),
-		"question":  p.Text,
+	if err := ag.CallExtension(runCtx, "_ogma/session/side_question", map[string]any{
+		"sessionId":  string(ls.ogmaID),
+		"question":   p.Text,
+		"questionId": qid,
 	}, &resp); err != nil {
 		return proto.SideAskResult{}, err
 	}
@@ -272,42 +304,46 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if err != nil {
 		return proto.RewindResult{}, err
 	}
-	if p.Action == "summarize_before" {
-		events, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
-		if err != nil {
-			return proto.RewindResult{}, err
-		}
-		var sb strings.Builder
-		count := 0
-		for _, ev := range events {
-			if ev.Seq >= p.TurnSeq || ev.Type != store.MessageEvent {
-				continue
+	if x.Engine != "" {
+		if p.Action == "summarize_before" {
+			events, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
+			if err != nil {
+				return proto.RewindResult{}, err
 			}
-			var m proto.Message
-			if json.Unmarshal(ev.Data, &m) == nil {
-				if plain := strings.TrimSpace(m.PlainText()); plain != "" {
-					count++
-					if sb.Len() < 4000 {
-						sb.WriteString(string(m.Role))
-						sb.WriteString(": ")
-						sb.WriteString(plain)
-						sb.WriteByte('\n')
+			var sb strings.Builder
+			count := 0
+			for _, ev := range events {
+				if ev.Seq >= p.TurnSeq || ev.Type != store.MessageEvent {
+					continue
+				}
+				var m proto.Message
+				if json.Unmarshal(ev.Data, &m) == nil {
+					if plain := strings.TrimSpace(m.PlainText()); plain != "" {
+						count++
+						if sb.Len() < 4000 {
+							sb.WriteString(string(m.Role))
+							sb.WriteString(": ")
+							sb.WriteString(plain)
+							sb.WriteByte('\n')
+						}
 					}
 				}
 			}
+			summary := "Summarized earlier messages before rewind point."
+			if count > 0 {
+				summary = strings.TrimSpace(sb.String())
+			}
+			_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
+				Summary: summary,
+				Partial: true,
+			})
+			return proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}, nil
 		}
-		summary := "Summarized earlier messages before rewind point."
-		if count > 0 {
-			summary = strings.TrimSpace(sb.String())
-		}
-		_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
-			Summary: summary,
-			Partial: true,
-		})
-		return proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}, nil
-	}
-	if x.Engine != "" {
 		return s.rewindExternalSession(ctx, x, p)
+	}
+	ogmaAction := p.Action
+	if ogmaAction == "summarize_before" {
+		ogmaAction = "summarize"
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
@@ -364,7 +400,7 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if err := ag.CallExtension(ctx, "_ogma/session/rewind", map[string]any{
 		"sessionId": string(ls.ogmaID),
 		"beforeSeq": beforeSeq,
-		"action":    p.Action,
+		"action":    ogmaAction,
 	}, &resp); err != nil {
 		return proto.RewindResult{}, err
 	}
@@ -383,7 +419,7 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 		return out, nil
 	}
 	until := began
-	if p.Action == "summarize" {
+	if ogmaAction == "summarize" {
 		until = 0 // the turns are summed up, not undone
 	}
 	if err := s.goOn(ctx, ag, ls, x, resp.SessionID, until); err != nil {
@@ -392,7 +428,7 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if err := s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq); err != nil {
 		return proto.RewindResult{}, err
 	}
-	if p.Action == "summarize" {
+	if ogmaAction == "summarize" {
 		_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
 			Summary: "Conversation summarized from rewind point",
 			Partial: true,

@@ -3,6 +3,7 @@ package ogma
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/acp-go/state"
@@ -41,6 +42,26 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 		}
 		s.mu.Unlock()
 		s.finishSteer(ctx, verstaID, *removed, ev.State, snap)
+		return nil, nil
+
+	case "_ogma/session/side_question_chunk":
+		var ev struct {
+			SessionID  string `json:"sessionId"`
+			QuestionID string `json:"questionId"`
+			Text       string `json:"text"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil || ev.Text == "" {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		s.mu.Unlock()
+		if ls != nil {
+			s.host.Stream(ls.verstaID, proto.EventSideChunk, proto.SideChunk{
+				QuestionID: ev.QuestionID,
+				Text:       ev.Text,
+			})
+		}
 		return nil, nil
 
 	case "_ogma/session/fallback":
@@ -189,18 +210,24 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		return nil
 
 	case *acp.UsageUpdate:
+		ls.lastUsed = time.Now()
 		if used, ok := u.Used.Get(); ok {
 			ls.usage.Input = int(used)
 		}
 		if meta, ok := u.Meta.Get(); ok {
-			if in, out, ok := ogmaTokens(meta); ok {
-				di, do := in-ls.tokensSeen.Input, out-ls.tokensSeen.Output
-				if di < 0 || do < 0 { // Ogma restarted and counts from zero
-					di, do = in, out
+			if tok, ok := ogmaTokens(meta); ok {
+				di := tok.Input - ls.tokensSeen.Input
+				do := tok.Output - ls.tokensSeen.Output
+				dcr := tok.CacheRead - ls.tokensSeen.CacheRead
+				dcw := tok.CacheWrite - ls.tokensSeen.CacheWrite
+				if di < 0 || do < 0 || dcr < 0 || dcw < 0 { // Ogma restarted and counts from zero
+					di, do, dcr, dcw = tok.Input, tok.Output, tok.CacheRead, tok.CacheWrite
 				}
 				ls.turnTokens.Input += di
 				ls.turnTokens.Output += do
-				ls.tokensSeen = proto.Usage{Input: in, Output: out}
+				ls.turnTokens.CacheRead += dcr
+				ls.turnTokens.CacheWrite += dcw
+				ls.tokensSeen = tok
 				ls.haveTokens = true
 			}
 		}
@@ -375,15 +402,22 @@ func (s *Server) ownerLocked(id acp.SessionID) (*liveSession, *state.Session) {
 	return nil, nil
 }
 
-// ogmaTokens reads the cumulative {input, output} token counts Ogma puts in
-// usage_update's _meta (docs/specs/acp-ogma-extensions.md in Ogma).
-func ogmaTokens(meta acp.Meta) (in, out int, ok bool) {
+// ogmaTokens reads the cumulative {input, output, cacheRead?, cacheWrite?}
+// token counts Ogma puts in usage_update's _meta (docs/specs/acp-ogma-extensions.md in Ogma).
+func ogmaTokens(meta acp.Meta) (proto.Usage, bool) {
 	ext, _ := meta[OgmaMetaKey].(map[string]any)
 	tok, _ := ext["tokens"].(map[string]any)
 	i, iok := tok["input"].(float64)
 	o, ook := tok["output"].(float64)
 	if !iok || !ook || i < 0 || o < 0 {
-		return 0, 0, false
+		return proto.Usage{}, false
 	}
-	return int(i), int(o), true
+	u := proto.Usage{Input: int(i), Output: int(o)}
+	if cr, ok := tok["cacheRead"].(float64); ok && cr > 0 {
+		u.CacheRead = int(cr)
+	}
+	if cw, ok := tok["cacheWrite"].(float64); ok && cw > 0 {
+		u.CacheWrite = int(cw)
+	}
+	return u, true
 }
