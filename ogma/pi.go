@@ -34,6 +34,8 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 	if err != nil {
 		return err
 	}
+	// Only a stop kills the whole group, as in codex.
+	killsGroup(cmd, out)
 	if err = cmd.Start(); err != nil {
 		return err
 	}
