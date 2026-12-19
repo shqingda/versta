@@ -26,9 +26,12 @@ func (host) CloseWindow() {
 	}
 }
 func (host) CheckForUpdates()   { updater.CheckForUpdates() }
-func (host) Active() bool       { return mygo.App.IsActive() }
 func (host) Badge(n int)        { mygo.App.SetBadgeCount(n) }
 func (h host) SetAwake(on bool) { h.awake.Set(on) }
+
+// Active is false once the window is closed, though the app may still be
+// the one in front.
+func (host) Active() bool { return !windowHidden.Load() && mygo.App.IsActive() }
 
 func (host) Appearance(theme string) {
 	src := mygo.ThemeSystem
@@ -51,18 +54,15 @@ func (host) Notify(id, title, body string) {
 }
 
 // openFromNotifications opens a notification's session when it is clicked.
-func openFromNotifications(v *view.Versta) {
+func openFromNotifications(s *view.Store) {
 	mygo.App.OnNotificationClick(func(id string) {
 		sid, ok := strings.CutPrefix(id, notePrefix)
 		if !ok || sid == "" {
 			return
 		}
 		mygo.App.Focus()
-		if strings.HasPrefix(sid, "auto:") {
-			go v.ShowAutomations(true)
-			return
-		}
-		go v.OpenSession(sid)
+		showWindow()
+		go s.OpenNotice(sid)
 	})
 }
 

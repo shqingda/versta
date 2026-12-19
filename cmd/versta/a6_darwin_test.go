@@ -45,7 +45,7 @@ func TestMain(m *testing.M) {
 		v := view.NewService(s)
 		mygo.App.SetMenu(menu(v))
 		installQuitBlocker(nil, s, true)
-		tray := setupDaemonTray(nil, s, v)
+		tray := setupDaemonTray(nil, s, func(string) {})
 		if tray == nil {
 			log.Fatal("no tray")
 		}

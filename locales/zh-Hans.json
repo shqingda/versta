@@ -1523,6 +1523,7 @@
   "quitInterruptsTitle": "退出会中断正在进行的工作",
   "quitInterruptsBody": "{reasons}。",
   "quitInterruptsNote": "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。",
+  "quitApp": "退出 Versta",
   "quitAnyway": "仍然退出",
   "trayIdle": "后台运行中 · 空闲",
   "trayBusy": "后台运行中 · {reasons}",

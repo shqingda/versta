@@ -39,6 +39,7 @@ func main() {
 		cwd = ""
 	}
 	demo := os.Getenv("VERSTA_DEMO")
+	var opening string
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "-h", "--help", "-help":
@@ -64,6 +65,16 @@ func main() {
 				log.Fatal(err)
 			}
 			return
+		case menuBarArg:
+			if err := runMenuBar(demo, os.Args[2:]); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case openArg:
+			if len(os.Args) > 2 {
+				opening = os.Args[2]
+			}
+			os.Args = os.Args[:1] // a relaunch does not open it again
 		default:
 			cwd = resolveArgCwd(os.Args[1], cwd)
 		}
@@ -110,7 +121,10 @@ func main() {
 	}
 	service = view.NewService(store)
 	mygo.Bind(service)
-	openFromNotifications(service)
+	openFromNotifications(store)
+	if opening != "" {
+		go store.OpenNotice(opening)
+	}
 	// MenuItem and the command palette require the plugin even in dev.
 	mygo.Use(updater.New(updater.Options{DisableAutomaticChecks: demo != ""}))
 
@@ -125,10 +139,25 @@ func main() {
 			backgroundVersion string
 		)
 		useDaemon := readDaemonModePref(demo).Enabled
+		// Held until the process ends. Without it the app still works.
+		desktop, lerr := lockDesktop(demo, "window", 3*time.Second)
+		if lerr != nil {
+			log.Printf("desktop lock: %v", lerr)
+		}
+		var running *daemon.SocketKernel
+		if !useDaemon {
+			running, err = leftBackground(demo)
+			useDaemon = running != nil
+		}
+		inBackgroundMode.Store(useDaemon)
 		store.SetCurrentDaemonMode(useDaemon)
+		if err != nil {
+			log.Fatal(err)
+		}
 		if useDaemon {
-			var running *daemon.SocketKernel
-			running, err = ensureDaemonRunning(demo)
+			if running == nil {
+				running, err = ensureDaemonRunning(demo)
+			}
 			if err == nil {
 				srv, backgroundVersion = running, running.Version
 			}
@@ -167,6 +196,9 @@ func main() {
 				terms.Close()
 			}
 			closeKernel()
+			if desktop != nil {
+				desktop.Close()
+			}
 		})
 
 		pane := newWebPane(nil, service.WebChanged, service.DownloadPath)
@@ -194,6 +226,7 @@ func main() {
 
 			TrafficLightPosition: trafficLights,
 		})
+		mainWindow.Store(w)
 		systemGlass(w)
 		if pane != nil {
 			pane.SetWindow(w)
@@ -207,7 +240,13 @@ func main() {
 		installQuitBlocker(w, store, useDaemon)
 		setMenuOnce("")
 		if useDaemon {
-			setupDaemonTray(w, store, service)
+			keepOnClose(w)
+			setupDaemonTray(w, store, func(id string) {
+				if id != "" {
+					go store.OpenNotice(id)
+				}
+				showWindow()
+			})
 		}
 	})
 	if err := mygo.App.Run(); err != nil {
@@ -427,7 +466,7 @@ func menu(v *view.Versta) *mygo.Menu {
 			{Role: mygo.RoleHideOthers},
 			{Role: mygo.RoleUnhide},
 			mygo.Separator(),
-			{Role: mygo.RoleQuit},
+			quitItem(),
 		}},
 		{Role: mygo.RoleEditMenu},
 		sessionMenu(), displayMenu(),

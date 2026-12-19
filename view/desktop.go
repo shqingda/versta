@@ -2,6 +2,7 @@ package view
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
@@ -32,11 +33,56 @@ type desk struct {
 	theme string
 }
 
+// Watch has the store only follow the sessions for the Desktop, opening none.
+// What became of those running, which ran when the app quit, is told even if
+// it happened before the store connected. Call it before Serve.
+func (s *Store) Watch(running []string) {
+	s.c.Watching = true
+	if len(running) == 0 {
+		return
+	}
+	s.desk.marks = map[string]string{}
+	for _, id := range running {
+		s.desk.marks[id] = "run"
+	}
+}
+
+// OpenNotice opens what the notification id is about, once the kernel is
+// ready: a click on it can start the app.
+func (s *Store) OpenNotice(id string) {
+	s.call(func() {
+		s.notice = id
+		s.dirty = true
+	})
+}
+
+// followNotice opens what OpenNotice asked for.
+func (s *Store) followNotice() []proto.Command {
+	if s.notice == "" || s.c.Phase != client.Ready {
+		return nil
+	}
+	id := s.notice
+	s.notice = ""
+	var cmds []proto.Command
+	var err error
+	if strings.HasPrefix(id, "auto:") {
+		s.page = PageAutomations
+		cmds, err = s.c.ReadAutomations()
+	} else {
+		s.page = PageSession
+		cmds, err = s.c.Open(id)
+	}
+	if err != nil {
+		s.err = err.Error()
+	}
+	return cmds
+}
+
 // watch compares the sessions' states with those last seen and tells the
 // Desktop what changed. It runs on the loop, after frames from the kernel.
 func (s *Store) watch() {
 	d, ok := s.host.(Desktop)
-	if !ok || s.c.Phase != client.Ready {
+	if !ok || s.c.Phase != client.Ready || s.c.Watching && s.c.Settings == nil {
 		return
 	}
 	c := s.c
@@ -70,6 +116,13 @@ func (s *Store) watch() {
 				delete(c.TaskSessions, x.ID)
 			}
 			continue
+		}
+		if c.Watching && (was == "run" || was == "wait") && st != "run" && st != "wait" {
+			mark := "unread"
+			if st == "fail" {
+				mark = st
+			}
+			s.send(c.KeepMark(x.ID, mark))
 		}
 		if first || !known || active || st == was || set.NotifyWhen == "never" {
 			continue

@@ -79,8 +79,10 @@ type Store struct {
 	rewindSession     string
 	remarks           map[string][]Remark
 	calls             map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
-	prefs             prefs
-	version           string
+	// notice is what OpenNotice waits to open.
+	notice  string
+	prefs   prefs
+	version string
 }
 
 // outlet 是通向内核的出口。重连时整个换新，旧连接迟到的回应靠 outClosed 认出来丢掉。
@@ -455,6 +457,7 @@ func (s *Store) flush() {
 	if s.rewindSession != s.currentID() || s.c.Busy {
 		s.rewind = nil
 	}
+	s.send(s.followNotice())
 	s.send(s.c.ReadPlan())
 	s.send(s.followJump())
 	s.send(s.follow())

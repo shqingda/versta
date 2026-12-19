@@ -1109,6 +1109,7 @@
   "quitInterruptsTitle": "Quitting will interrupt work in progress",
   "quitInterruptsBody": "{reasons}.",
   "quitInterruptsNote": "To keep work running after the window closes, turn on Background Daemon in Settings → General.",
+  "quitApp": "Quit Versta",
   "quitAnyway": "Quit Anyway",
   "trayIdle": "Background · Idle",
   "trayBusy": "Background · {reasons}",

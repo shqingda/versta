@@ -13,6 +13,10 @@ var MenuAction = mygo.NewEvent[string]("menuAction")
 
 func actionItem(key, title, accelerator string) *mygo.MenuItem {
 	return &mygo.MenuItem{ID: key, Label: title, Accelerator: accelerator, Click: func(_ *mygo.MenuItem, w *mygo.Window) {
+		if w == nil && key == "new" && windowHidden.Load() {
+			showWindow()
+			w = mainWindow.Load()
+		}
 		if w != nil {
 			_ = MenuAction.Emit(w, key)
 		}

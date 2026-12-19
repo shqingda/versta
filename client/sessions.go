@@ -29,6 +29,10 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 		if !bind {
 			return nil
 		}
+		if c.Watching {
+			c.Phase = Ready
+			return nil
+		}
 		if c.want != "" {
 			return []proto.Command{c.bind(c.want)}
 		}

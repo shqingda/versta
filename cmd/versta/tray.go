@@ -75,6 +75,12 @@ func quitDaemonAndApp(w *mygo.Window) error {
 	if desktopStore != nil {
 		e = desktopStore.ExitState()
 	}
+	if windowHidden.Load() {
+		w = nil // a sheet of it would not show
+	}
+	if w == nil {
+		mygo.App.Focus()
+	}
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:             w,
 		Title:              locales.QuitDaemonTitle(),
@@ -118,10 +124,11 @@ var (
 
 // setupDaemonTray adds the menu bar item of background mode (option A): what
 // runs, a jump to the session waiting for the user, stopping every running
-// task, the window, and quitting the background completely. The menu is
+// task, the window, and quitting the background completely. open shows the
+// window, on the session id when there is one. The menu is
 // rebuilt only when what it shows changes, so an open menu is not replaced
 // under the pointer.
-func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *mygo.Tray {
+func setupDaemonTray(w *mygo.Window, store *view.Store, open func(id string)) *mygo.Tray {
 	tray, err := mygo.NewTray(mygo.TrayOptions{ID: "versta-daemon", Icon: trayIcon, IconIsTemplate: true, ToolTip: "Versta"})
 	if err != nil {
 		return nil
@@ -151,11 +158,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 		items := []*mygo.MenuItem{{Label: status, Disabled: true}, mygo.Separator()}
 		if id := e.WaitingID; id != "" {
 			items = append(items, &mygo.MenuItem{Label: locales.TrayOpenWaiting(), Click: func(*mygo.MenuItem, *mygo.Window) {
-				go func() {
-					_ = service.OpenSession(id)
-					w.Show()
-					w.Focus()
-				}()
+				open(id)
 			}})
 		}
 		if ids := e.RunningIDs; len(ids) > 0 {
@@ -169,8 +172,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 		}
 		items = append(items,
 			&mygo.MenuItem{Label: locales.TrayOpenWindow(), Click: func(*mygo.MenuItem, *mygo.Window) {
-				w.Show()
-				w.Focus()
+				open("")
 			}},
 			mygo.Separator(),
 			&mygo.MenuItem{Label: locales.TrayQuitDaemon(), Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -184,7 +186,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 	}
 	// Until the first state is read the menu offers what needs none.
 	tray.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
-		{Label: locales.TrayOpenWindow(), Click: func(*mygo.MenuItem, *mygo.Window) { w.Show(); w.Focus() }},
+		{Label: locales.TrayOpenWindow(), Click: func(*mygo.MenuItem, *mygo.Window) { open("") }},
 		mygo.Separator(),
 		{Label: locales.TrayQuitDaemon(), Click: func(*mygo.MenuItem, *mygo.Window) { go func() { _ = quitDaemonAndApp(w) }() }},
 	}))
@@ -213,7 +215,7 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, service *view.Versta) *m
 }
 
 // installQuitBlocker asks before ⌘Q cuts off work in in-process mode, naming
-// it. In background mode quitting closes only the window and work goes on,
+// it. In background mode the work goes on without the desktop,
 // so nothing is asked; an OS session end is never held up.
 func installQuitBlocker(w *mygo.Window, store *view.Store, useDaemon bool) {
 	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {

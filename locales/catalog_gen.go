@@ -13342,6 +13342,18 @@ func (msgs Messages) QuitInterruptsNote() string {
 	return Catalog.Format(msgs.locale, "quitInterruptsNote", nil)
 }
 
+// QuitApp says "退出 Versta"
+// in the language the app shows.
+func QuitApp() string {
+	return i18n.Say(func(l string) string { return In(l).QuitApp() })
+}
+
+// QuitApp says "退出 Versta"
+// in the language of msgs.
+func (msgs Messages) QuitApp() string {
+	return Catalog.Format(msgs.locale, "quitApp", nil)
+}
+
 // QuitAnyway says "仍然退出"
 // in the language the app shows.
 func QuitAnyway() string {

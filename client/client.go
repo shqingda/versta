@@ -113,6 +113,7 @@ type Client struct {
 	catalog
 
 	Cwd       string
+	Watching  bool            // follow the sessions, opening and making none
 	Sessions  []proto.Session // all of them, newest first
 	Worktrees *proto.WorktreeReview
 	// Marks is what the list shows by sessions other than Current: "run",

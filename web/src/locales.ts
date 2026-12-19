@@ -4440,6 +4440,10 @@ export interface Messages {
    */
   quitInterruptsNote(): string;
   /**
+   * `退出 Versta`
+   */
+  quitApp(): string;
+  /**
    * `仍然退出`
    */
   quitAnyway(): string;
@@ -5882,6 +5886,7 @@ const catalog = createCatalog<Messages>({
     "quitInterruptsTitle": [],
     "quitInterruptsBody": ["reasons"],
     "quitInterruptsNote": [],
+    "quitApp": [],
     "quitAnyway": [],
     "trayIdle": [],
     "trayBusy": ["reasons"],
@@ -7075,6 +7080,7 @@ const catalog = createCatalog<Messages>({
       "quitInterruptsTitle": "退出会中断正在进行的工作",
       "quitInterruptsBody": "{reasons}。",
       "quitInterruptsNote": "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。",
+      "quitApp": "退出 Versta",
       "quitAnyway": "仍然退出",
       "trayIdle": "后台运行中 · 空闲",
       "trayBusy": "后台运行中 · {reasons}",
@@ -8267,6 +8273,7 @@ const catalog = createCatalog<Messages>({
       "quitInterruptsTitle": "Quitting will interrupt work in progress",
       "quitInterruptsBody": "{reasons}.",
       "quitInterruptsNote": "To keep work running after the window closes, turn on Background Daemon in Settings → General.",
+      "quitApp": "Quit Versta",
       "quitAnyway": "Quit Anyway",
       "trayIdle": "Background · Idle",
       "trayBusy": "Background · {reasons}",

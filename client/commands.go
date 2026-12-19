@@ -50,6 +50,12 @@ func (c *Client) Retitle(id string) ([]proto.Command, error) {
 	})
 }
 
+// KeepMark saves the mark of a session whose turn ended with no window to
+// show it.
+func (c *Client) KeepMark(id, mark string) []proto.Command {
+	return []proto.Command{c.read(proto.MethodSessionFlag, proto.SessionFlag{SessionID: id, Mark: &mark}, nil)}
+}
+
 // Seen clears the mark of a session whose ended turn the user has now
 // seen.
 func (c *Client) Seen(id string) []proto.Command {
