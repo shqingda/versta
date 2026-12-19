@@ -299,7 +299,8 @@ func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start background daemon: %w", err)
 	}
-	_ = cmd.Process.Release()
+	// Reaped when it ends: until then it would pass for still running.
+	go func() { _ = cmd.Wait() }()
 
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
