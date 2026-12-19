@@ -18,7 +18,36 @@ permissions:
   contents: write
 
 jobs:
+  # Publishing a draft made by scripts/release.sh creates its tag, which starts
+  # this workflow: building again would replace the files already published.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.release.outputs.build }}
+    steps:
+      - name: Skip a version that is already published
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            # Finds published releases only; a draft is a 404 too.
+            if err=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --silent 2>&1); then
+              build=false
+              echo "::notice::$GITHUB_REF_NAME is already published; not building it again."
+            elif [[ "$err" != *"HTTP 404"* ]]; then
+              echo "$err" >&2
+              exit 1
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   darwin-arm64:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
