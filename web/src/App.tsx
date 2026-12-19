@@ -3,7 +3,7 @@ import { isMyGo } from "mygo-runtime";
 import { useControl } from "./hooks";
 import { Button, ToolButton, ToolGroup } from "@versta/ui";
 import { type CSSProperties, useEffectEvent, useEffect, useState } from "react";
-import { Pencil, SquarePen } from "lucide-react";
+import { ListTree, Pencil, SquarePen } from "lucide-react";
 import { PanelLeft, PanelRight } from "./components/Icons";
 import { messages as t } from "./locales";
 import { bi } from "./prefs";
@@ -289,9 +289,16 @@ function Toolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
             )}
             <SessionMenu current={current} onRename={beginRename}>
               <ToolButton
-                className={inspector ? "on" : ""}
+                className={inspector?.tab === "summary" ? "on" : ""}
+                title={bi("会话摘要", "Session summary")}
+                onClick={() => act(inspector?.tab === "summary" ? Versta.showInspector(false, "") : Versta.showInspectorTab("summary"))}
+              >
+                <ListTree />
+              </ToolButton>
+              <ToolButton
+                className={inspector && inspector.tab !== "summary" ? "on" : ""}
                 title={t.toggleInspector() + " ⇧⌘B"}
-                onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
+                onClick={() => act(inspector?.tab === "summary" ? Versta.showInspectorTab("changes") : Versta.showInspector(!inspector, inspector?.scope ?? ""))}
               >
                 <PanelRight />
               </ToolButton>

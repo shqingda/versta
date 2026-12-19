@@ -412,7 +412,20 @@ func (s *Store) rowAgo(now time.Time, x proto.Session) string {
 	if c := s.c; c.Current != nil && c.Current.ID == x.ID && s.fresh() {
 		return ""
 	}
-	return ago(now, x.Updated)
+	if x.Updated.IsZero() {
+		return ""
+	}
+	elapsed := now.Sub(x.Updated)
+	switch {
+	case elapsed < time.Minute:
+		return locales.JustNow()
+	case elapsed < time.Hour:
+		return strconv.Itoa(int(elapsed/time.Minute)) + "m"
+	case elapsed < 24*time.Hour:
+		return strconv.Itoa(int(elapsed/time.Hour)) + "h"
+	default:
+		return strconv.Itoa(int(elapsed/(24*time.Hour))) + "d"
+	}
 }
 
 // moveFresh moves the open session, while it has nothing in it, to the
@@ -436,5 +449,6 @@ func (s *Store) moveFresh(cwd string) ([]proto.Command, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.movingFresh = old != ""
 	return append(cmds, created...), nil
 }

@@ -142,7 +142,7 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 		s.requestControl("find")
 		return s.findMessages(args, false)
 	case "new":
-		return c.NewSession()
+		return s.newChat("", "")
 	case "init":
 		return c.Prompt(locales.InitPrompt())
 	case "review":

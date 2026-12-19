@@ -368,7 +368,10 @@ func (s *Store) updateExternal(id string, change func(*proto.ExternalAgent)) err
 
 func (v *Versta) NewWithEngine(id string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.page = PageSession
-		return v.s.c.NewWithEngine(id)
+		cwd := ""
+		if v.s.fresh() {
+			cwd = v.s.c.Current.Cwd
+		}
+		return v.s.newChat(cwd, id)
 	})
 }

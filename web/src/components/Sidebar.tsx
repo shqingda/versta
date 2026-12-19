@@ -2,7 +2,7 @@ import { composing } from "../keys";
 import { Field, IconButton, Menu, MenuItem, Popover, ToolButton, ToolGroup, UndoNote, transition, usePresence, vtName } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Check, ChevronDown, ChevronRight, ChevronUp, Ellipsis, ExternalLink, Folder, FolderPlus, Plus, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
+import { AlarmClock, Check, ChevronUp, Ellipsis, ExternalLink, Folder, FolderOpen, Plus, X, RefreshCw, Settings, ChevronsUpDown, CircleAlert, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
@@ -67,18 +67,22 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   };
   useDismiss(!!menu, () => setMenu(undefined));
   const row = menu?.row;
+  const projectMenu = !!menu && !row && !menu.engines;
+  const revealProject = (cwd: string) => {
+    setMenu(undefined);
+    act(Versta.revealInFinder(cwd));
+  };
   const projects = useView(s => s.projects);
   function context(e: React.MouseEvent | React.KeyboardEvent, cwd: string, row?: SessionRow) {
     e.preventDefault();
-    if (e.type === "click" && menu?.row && menu.row.id === row?.id) return setMenu(undefined);
+    if (e.type === "click" && menu?.cwd === cwd && menu.row?.id === row?.id) return setMenu(undefined);
     const root = e.currentTarget.closest(".win")! as HTMLElement;
     const scale = root.offsetWidth / root.getBoundingClientRect().width;
     const rect = e.currentTarget.getBoundingClientRect();
     const [x, y] = "clientX" in e && e.type !== "click" ? [e.clientX, e.clientY] : [rect.left, rect.bottom];
     setMenu({x: x * scale, y: y * scale, cwd, row});
   }
-  // With one project to show, its name is the list's title.
-  const single = !!app?.filter || projects?.order.length === 1;
+  const single = !!app?.filter;
   const renderSession = (r: SessionRow) => editing === r.id ?
     <Field key={r.id} small className="sb-rename" autoFocus defaultValue={r.title} aria-label={t.rename()} onFocus={e => e.target.select()}
       onBlur={e => {
@@ -113,8 +117,9 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           </ToolButton>
         </ToolGroup>
       </div>
-      <button className="row" aria-haspopup={app?.engines ? "menu" : undefined} onClick={e => {
-        if (!app?.engines) return act(Versta.newSession(""));
+      <button className="row" onClick={() => act(Versta.newSession(""))} onContextMenu={e => {
+        if (!app?.engines) return;
+        e.preventDefault();
         const rect = e.currentTarget.getBoundingClientRect();
         const root = e.currentTarget.closest(".win") as HTMLElement;
         const scale = root.offsetWidth / root.getBoundingClientRect().width;
@@ -148,39 +153,53 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
             {waiting.map(renderSession)}
           </>
         )}
-        {general.length > 0 && !app?.filter && (
-          <div>
-            <div className="sec project-sec">
-              <span className="grow ell">{bi("无项目对话", "Conversations")}</span>
-              <IconButton title={t.newSession()} onClick={() => act(Versta.newSession("__no_project__"))}><Plus /></IconButton>
-            </div>
-            {general.map(renderSession)}
-          </div>
-        )}
         {byProject.map((g) => {
+          const menuOpen = menu?.cwd === g.cwd && !menu.row;
           const isCollapsed = !single && !!collapsed[g.cwd];
+          const FolderIcon = isCollapsed ? Folder : FolderOpen;
           return (
-            <div key={g.cwd}>
-              {!single ? <div className="sec project-sec" title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
-                <button type="button" className="grow ell" style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: 0, color: "inherit", font: "inherit", padding: 0, textAlign: "left", cursor: "pointer" }}
+            <div key={g.cwd} className={single ? undefined : "project-group"}>
+              {!single ? <div className="sec project-sec" data-menu-open={menuOpen || undefined} title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
+                <button type="button" className="grow ell project-toggle"
                   aria-expanded={!isCollapsed} onClick={() => toggleProject(g.cwd)}>
-                  {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                  <Folder size={14} style={{ flex: "none", opacity: 0.72 }} />
+                  <FolderIcon size={16} />
                   <span className="ell">{g.project}</span>
-                  {isCollapsed && <span className="c">{g.rows.length}</span>}
                 </button>
-                <IconButton title={t.newSession()} onClick={() => act(Versta.newSession(g.cwd))}><Plus /></IconButton>
+                <IconButton className="project-more" title={bi("项目菜单", "Project menu")}
+                  aria-haspopup="menu" aria-expanded={menuOpen} onPointerDown={e => e.stopPropagation()}
+                  onClick={e => context(e, g.cwd)}><Ellipsis /></IconButton>
+                <IconButton title={t.newSession()} onClick={() => {
+                  setMenu(undefined);
+                  if (isCollapsed) toggleProject(g.cwd);
+                  act(Versta.newSession(g.cwd));
+                }}><SquarePen /></IconButton>
               </div> : waiting.length > 0 && <div className="sec">{t.groupRecent()}</div>}
               {!isCollapsed && g.rows.map(renderSession)}
             </div>
           );
         })}
+        {general.length > 0 && !app?.filter && (
+          <div>
+            <div className="sec conversations-sec">
+              <span className="grow ell">{bi("对话", "Conversations")}</span>
+              <IconButton title={t.newSession()} onClick={() => act(Versta.newSession("__no_project__"))}><Plus /></IconButton>
+            </div>
+            {general.map(renderSession)}
+          </div>
+        )}
         {archived.length > 0 && <div className="sec">{t.archived()}</div>}
         {archived.map(renderSession)}
       </div>
       <AccountFooter />
     </aside>
-    {menu && <Menu className="menu sidebar-menu" style={{left: menu.x, top: menu.y}}
+    {menu && <Menu className={`menu sidebar-menu${projectMenu ? " project-menu" : ""}`}
+      onKeyDown={e => {
+        if (!projectMenu || e.nativeEvent.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "o") return;
+        e.preventDefault();
+        e.stopPropagation();
+        revealProject(menu.cwd);
+      }}
+      style={{left: menu.x, top: menu.y}}
       ref={el => {
         if (!el) return;
         const parent = el.offsetParent as HTMLElement;
@@ -199,10 +218,15 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         <hr />
         <MenuItem danger onClick={() => setDeleting(row)}>{t.deleteSession()}</MenuItem>
       </> : <>
-        <MenuItem onClick={() => act(Versta.newSession(menu.cwd))}>{t.newSession()}</MenuItem>
-        <MenuItem onClick={() => act(Versta.revealInFinder(menu.cwd))}>{t.revealInFinder()}</MenuItem>
+        <MenuItem onClick={() => {
+          if (collapsed[menu.cwd]) toggleProject(menu.cwd);
+          act(Versta.newSession(menu.cwd));
+        }}><SquarePen />{t.newSession()}</MenuItem>
+        <MenuItem aria-keyshortcuts="O" onClick={() => revealProject(menu.cwd)}>
+          <FolderOpen />{t.revealInFinder()}<span className="r">O</span>
+        </MenuItem>
         <hr />
-        <MenuItem onClick={() => act(Versta.projectRemovalInfo(menu.cwd).then((info) => { if (info) setRemovingProject(info); }))}>{t.removeProject()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.projectRemovalInfo(menu.cwd).then((info) => { if (info) setRemovingProject(info); }))}><X />{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
     <DeleteSession session={deleting} onClose={() => setDeleting(null)} />
@@ -219,13 +243,13 @@ function Session({ row, single, menu, context }: { row: SessionRow; single: bool
   return (
     <div className={`ses mrow ${two ? "two" : ""} ${row.selected ? "on" : ""} ${row.archived ? "away" : ""} ${menu ? "menued" : ""}`}
       style={{ viewTransitionName: vtName("ses", row.id) } as React.CSSProperties} onContextMenu={context}>
-      <button className="open" aria-current={row.selected} aria-haspopup="menu" title={row.archived ? `${row.title} · ${row.project}` : row.title}
+      <button className="open" aria-current={row.selected} aria-haspopup="menu" title={[row.title, row.archived && row.project, row.ago].filter(Boolean).join(" · ")}
         onClick={() => act(Versta.openSession(row.id))}
         onKeyDown={(e) => { if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) context(e); }}>
         {two ? (
           <span className="tx">
             <span className="ell">{row.title}</span>
-            <span className="s ell">{!single && `${row.project} · `}<b>{row.waiting}</b></span>
+            <span className="s ell">{!single && row.project && `${row.project} · `}<b>{row.waiting}</b></span>
           </span>
         ) : <>
           <span className="ell">{row.title}</span>
@@ -247,7 +271,7 @@ function ProjectFilter() {
   const projects = useView((s) => s.projects);
   const [open, setOpen] = useState(false);
   const menu = usePresence(open ? true : null);
-  const current = projects?.byId[app?.filter || (projects.order.length === 1 ? projects.order[0]! : "")];
+  const current = projects?.byId[app?.filter || ""];
   const pick = (cwd: string) => {
     setOpen(false);
     act(Versta.filterProject(cwd));
@@ -256,11 +280,11 @@ function ProjectFilter() {
   return (
     <div className="pfilter">
       <button className={`popup ${open ? "open" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="ell">{current?.name ?? t.allProjects()}</span>
+        <span className="ell">{current?.name ?? bi("项目", "Projects")}</span>
         <ChevronsUpDown className="ud" />
       </button>
       <IconButton className="pfilter-add" title={t.chooseFolder()} onClick={() => act(Versta.chooseFolder())}>
-        <FolderPlus size={15} />
+        <Plus size={15} />
       </IconButton>
       {menu.shown && (
         <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden} onPointerDown={(e) => e.stopPropagation()}>

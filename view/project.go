@@ -210,7 +210,7 @@ func (s *Store) sessionRows() []SessionRow {
 	names := s.projectNames()
 	for _, x := range c.Sessions {
 		dir := projectDir(x)
-		if x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
+		if x.Empty || x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
 			continue
 		}
 		r := SessionRow{
@@ -282,7 +282,7 @@ func (s *Store) projectRows() []ProjectRow {
 		if !ok {
 			i = len(rows)
 			at[dir] = i
-			rows = append(rows, ProjectRow{Name: names[dir], Cwd: dir, Selected: dir == s.filter})
+			rows = append(rows, ProjectRow{Omitted: s.folderOmitted(dir), Name: names[dir], Cwd: dir, Selected: dir == s.filter})
 		}
 		rows[i].Sessions++
 	}
@@ -310,8 +310,8 @@ func (s *Store) composer() ComposerView {
 	v.Goal = c.Current.Agent == proto.AgentGoal
 	v.Task = s.taskView()
 	hasImage := false
-	for _, a := range c.DraftImages {
-		kind := "file"
+	for i, a := range c.DraftImages {
+		kind := attachmentKind(a)
 		preview := ""
 		if a.IsImage() {
 			kind = "image"
@@ -320,7 +320,7 @@ func (s *Store) composer() ComposerView {
 				preview = "data:" + a.MediaType + ";base64," + base64.StdEncoding.EncodeToString(a.Data)
 			}
 		}
-		v.Attachments = append(v.Attachments, Attachment{ID: a.ID, Name: a.Name, Kind: kind, Preview: preview})
+		v.Attachments = append(v.Attachments, Attachment{DownloadKey: attachmentKey(s.currentID(), -1, i, a), ID: a.ID, Name: a.Name, Kind: kind, Preview: preview})
 	}
 	if hasImage && c.Current.Engine == "" && !s.modelSupportsImages(c.Current.Account, c.Current.Model) {
 		v.ImageWarning = locales.NoImageSupport()

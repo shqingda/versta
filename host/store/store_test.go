@@ -75,3 +75,24 @@ func TestStore(t *testing.T) {
 		t.Error(r)
 	}
 }
+
+func TestDraftVisibilityFromHistory(t *testing.T) {
+	ctx := context.Background()
+	db, err := Open(filepath.Join(t.TempDir(), "draft.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = db.CreateSession(ctx, Session{ID: "draft"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, typ := range []string{proto.EventSession, proto.EventTurnStart} {
+		if _, err = db.Append(ctx, "draft", typ, struct{}{}); err != nil {
+			t.Fatal(err)
+		}
+		list, err := db.Sessions(ctx)
+		if err != nil || len(list) != 1 || list[0].Empty != (typ == proto.EventSession) {
+			t.Fatalf("%s: %+v %v", typ, list, err)
+		}
+	}
+}

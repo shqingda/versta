@@ -356,6 +356,9 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 	}
 	s.insp.jumpSession = ""
 	reopen := open && (!s.insp.open || s.insp.scope != scope)
+	if !open && s.insp.tab == TabSummary {
+		s.insp.tab = TabChanges
+	}
 	if !open || !s.insp.open {
 		s.insp.maximized = false
 	}
@@ -400,6 +403,10 @@ func tabName(tab string) string {
 
 // showTab puts tab in front, opening the inspector.
 func (s *Store) showTab(tab string) ([]proto.Command, error) {
+	if tab == TabSummary {
+		s.insp.tab = tab
+		return s.showInspector(true, ScopeSession)
+	}
 	if !slices.Contains(inspectorTabs, tab) {
 		return nil, errNoRequest
 	}

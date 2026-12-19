@@ -55,11 +55,12 @@ type Store struct {
 	emit func(Patch)
 	now  func() time.Time
 
-	jobs  chan func()
-	diff  *differ
-	view  View
-	dirty bool
-	err   string // of the user's last action
+	jobs        chan func()
+	diff        *differ
+	view        View
+	dirty       bool
+	movingFresh bool
+	err         string // of the user's last action
 
 	// 页面上各处自己的状态，各由同名文件负责。
 	openLoginPage     bool
@@ -117,7 +118,7 @@ type fetched struct {
 	// engineVersions are versions the user asked agents for (Settings › Agents).
 	engineVersions map[string]string
 	// registry is the last ACP directory listing, by id.
-	registry map[string]RegistryAgent
+	registry    map[string]RegistryAgent
 	accountsKey string
 	skillsCwd   string
 	fonts       func() []FontRow // nil where the system does not list them
@@ -358,6 +359,8 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 }
 
 func (s *Store) loop(ctx context.Context) {
+	sidebarTick := time.NewTicker(time.Minute)
+	defer sidebarTick.Stop()
 	tick := time.NewTicker(frameInterval)
 	defer tick.Stop()
 	for {
@@ -365,6 +368,10 @@ func (s *Store) loop(ctx context.Context) {
 		case fn := <-s.jobs:
 			fn()
 			s.dirty = true
+		case <-sidebarTick.C:
+			if len(s.c.Sessions) > 0 {
+				s.dirty = true
+			}
 		case <-tick.C:
 			if s.undoArchive != "" && !s.now().Before(s.undoUntil) {
 				s.undoArchive = ""
@@ -433,6 +440,14 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 // flush projects the client and sends what changed.
 func (s *Store) flush() {
 	s.dirty = false
+	// A project change replaces the empty session. Keep the centered composer
+	// mounted until the replacement is ready, without hiding failures.
+	if s.movingFresh {
+		if s.c.Phase == client.Syncing && s.err == "" && s.page == PageSession {
+			return
+		}
+		s.movingFresh = false
+	}
 	if s.find.session != "" && s.currentID() != s.find.session {
 		s.closeFind()
 	}

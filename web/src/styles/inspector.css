@@ -15,3 +15,20 @@
 }
 .insp .itb { height: var(--bar); display: flex; align-items: center; justify-content: center; gap: var(--size-inset); flex: none; --app-region: drag; }
 .insp .itb .gcap, .insp .itb button { --app-region: no-drag; }
+
+.session-summary { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 20px; font-size: var(--text-md); }
+.session-summary :is(.summary-head, h3) { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px; }
+.session-summary .summary-head { height: var(--bar); font-size: var(--text-lg); font-weight: 600; --app-region: drag; }
+.session-summary button { --app-region: no-drag; }
+.session-summary h3 { height: 28px; margin: 16px 0 2px; font-size: var(--text-sm); font-weight: 500; color: var(--label2); }
+.session-summary .summary-head + h3 { margin-top: 0; }
+.session-summary .summary-status { flex: none; color: var(--label2); font-size: var(--text-sm); }
+.session-summary .source-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 10px; border-radius: 7px; text-align: left; font-variant-numeric: tabular-nums; }
+.session-summary .source-row:enabled:hover { background: var(--hover); }
+.session-summary .source-row:disabled { opacity: 1; color: var(--label2); cursor: default; }
+.session-summary .source-row :is(img, svg) { flex: none; width: 20px; height: 20px; }
+.session-summary .source-row svg { padding: 2px; color: var(--label2); stroke-width: 1.6; }
+.session-summary .source-row img { object-fit: cover; border-radius: 4px; outline: 1px solid var(--sep); outline-offset: -1px; }
+.session-summary p { padding: 0 10px; margin: 6px 0; }
+.session-summary .add { color: var(--green); }
+.session-summary .del { color: var(--red); }

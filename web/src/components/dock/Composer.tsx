@@ -1,5 +1,5 @@
 import { ArrowUp, FileText, Image, Maximize2, Minimize2, Plus, Square, X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type SyntheticEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useControl, useView } from "../../hooks";
 import { composing } from "../../keys";
@@ -157,6 +157,17 @@ export function Composer({ tall }: { tall: boolean }) {
     mentions.reopen();
     act(steer && busy ? Versta.steer(sessionId, sent) : Versta.submit(sessionId, sent));
   };
+
+  const attachSource = useEffectEvent(async () => {
+    const paths = await Versta.attachFiles().catch(() => []);
+    if (paths.length) mention(paths);
+    area.current?.focus();
+  });
+  useEffect(() => {
+    const attach = () => void attachSource();
+    window.addEventListener("versta:attach-source", attach);
+    return () => window.removeEventListener("versta:attach-source", attach);
+  }, []);
 
   const [adding, setAdding] = useState(false);
   /** 在光标处插入选中的文件，前面没有空白就补一个空格。 */

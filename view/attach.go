@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -88,4 +89,73 @@ func (v *Versta) attachPaths(paths []string) ([]string, error) {
 		}
 		return v.s.c.SetDraftImages(attachments)
 	})
+}
+
+func attachmentKind(a proto.Image) string {
+	if strings.HasPrefix(a.MediaType, "video/") {
+		return "video"
+	}
+	return "file"
+}
+
+func attachmentKey(session string, entry, index int, a proto.Image) string {
+	if len(a.Data) == 0 || session == "" {
+		return ""
+	}
+	if a.ID != "" {
+		return session + ":" + a.ID
+	}
+	return session + ":" + strconv.Itoa(entry) + ":" + strconv.Itoa(index)
+}
+
+// DownloadAttachment saves an available original from the current session.
+func (v *Versta) DownloadAttachment(key string) (string, error) {
+	var file proto.Image
+	v.s.call(func() {
+		id := v.s.currentID()
+		find := func(entry int, files []proto.Image) bool {
+			for i, a := range files {
+				if key != "" && key == attachmentKey(id, entry, i, a) {
+					file = a
+					return true
+				}
+			}
+			return false
+		}
+		if find(-1, v.s.c.DraftImages) {
+			return
+		}
+		for _, e := range v.s.c.Entries {
+			if e.Role == client.User && find(e.Key, e.Images) {
+				return
+			}
+		}
+	})
+	if len(file.Data) == 0 {
+		return "", nil
+	}
+	name := filepath.Base(file.Name)
+	if name == "" || name == "." || name == "/" || name == ".." {
+		name = "attachment"
+		if exts, _ := mime.ExtensionsByType(file.MediaType); len(exts) > 0 {
+			name += exts[0]
+		}
+	}
+	path := v.DownloadPath(name)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return "", err
+	}
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0600)
+	if err != nil {
+		return "", err
+	}
+	_, err = out.Write(file.Data)
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	return path, nil
 }

@@ -14,22 +14,67 @@ import (
 
 // 会话本身：新建、打开、整理、分叉和回退。
 
-// NewSession starts a session in the folder cwd, or the app's folder when
-// cwd is empty (falling back to a scratch folder when no project is open), and opens it.
-// Pass "__no_project__" to explicitly start a conversation without a project.
+// NewSession opens the composer in the last active project unless explicitly targeted.
 func (v *Versta) NewSession(cwd string) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		v.s.page = PageSession
-		if cwd == noProjectSentinel || (cwd == "" && v.s.c.Cwd == "") {
-			if dir, err := noProjectDir(); err == nil {
-				return v.s.c.NewSessionIn(dir)
-			}
+	return v.s.act(func() ([]proto.Command, error) { return v.s.newChat(cwd, "") })
+}
+
+func (s *Store) recentProject() string {
+	if s.filter != "" && !s.folderOmitted(s.filter) {
+		return s.filter
+	}
+	var latest *proto.Session
+	for i := range s.c.Sessions {
+		x := &s.c.Sessions[i]
+		dir := projectDir(*x)
+		if x.Archived || x.Empty || dir == "" || isNoProject(dir) || s.folderOmitted(dir) {
+			continue
 		}
-		if cwd == "" {
-			return v.s.c.NewSession()
+		if latest == nil || x.Updated.After(latest.Updated) {
+			latest = x
 		}
-		return v.s.c.NewSessionIn(cwd)
-	})
+	}
+	if latest != nil {
+		return projectDir(*latest)
+	}
+	if s.c.Cwd != "" && !isNoProject(s.c.Cwd) && !s.folderOmitted(s.c.Cwd) {
+		return s.c.Cwd
+	}
+	for _, x := range s.c.Sessions {
+		if dir := projectDir(x); !x.Archived && dir != "" && !isNoProject(dir) && !s.folderOmitted(dir) {
+			return dir
+		}
+	}
+	return noProjectSentinel
+}
+
+func (s *Store) newChat(cwd, engine string) ([]proto.Command, error) {
+	s.page = PageSession
+	if cwd == "" {
+		cwd = s.recentProject()
+	}
+	if cwd == noProjectSentinel {
+		dir, err := noProjectDir()
+		if err != nil {
+			return nil, err
+		}
+		cwd = dir
+	}
+	if s.filter != cwd {
+		s.filter = ""
+	}
+	c := s.c
+	if s.fresh() && c.Current.Empty && c.Current.Cwd == cwd && (engine == "" || engine == c.Current.Engine) {
+		return nil, nil
+	}
+	if engine != "" {
+		if c.Phase != client.Ready {
+			return nil, client.ErrNotReady
+		}
+		c.Cwd = cwd
+		return c.NewWithEngine(engine)
+	}
+	return c.NewSessionIn(cwd)
 }
 
 const noProjectSentinel = "__no_project__"
@@ -175,7 +220,18 @@ func (v *Versta) MoveNewSession(cwd string) error {
 			}
 			cwd = dir
 		}
-		return v.s.moveFresh(cwd)
+		if v.s.filter != cwd {
+			v.s.filter = ""
+		}
+		restore, err := v.s.setFolderOmitted(cwd, false)
+		if err != nil {
+			return nil, err
+		}
+		if v.s.fresh() && projectDir(*v.s.c.Current) == cwd {
+			return restore, nil
+		}
+		cmds, err := v.s.moveFresh(cwd)
+		return append(restore, cmds...), err
 	})
 }
 
@@ -308,4 +364,49 @@ func (v *Versta) SaveMarkdown(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+func (s *Store) folderOmitted(cwd string) bool {
+	return s.c.Settings != nil && slices.Contains(s.c.Settings.OmittedFolders, cwd)
+}
+
+func (s *Store) setFolderOmitted(cwd string, omit bool) ([]proto.Command, error) {
+	if s.folderOmitted(cwd) == omit {
+		return nil, nil
+	}
+	if s.c.Settings == nil || cwd == "" || isNoProject(cwd) {
+		return nil, errNoRequest
+	}
+	set := *s.c.Settings
+	dirs := slices.Clone(set.OmittedFolders)
+	if omit {
+		dirs = append(dirs, cwd)
+	} else {
+		dirs = slices.DeleteFunc(dirs, func(dir string) bool { return dir == cwd })
+	}
+	set.OmittedFolders = dirs
+	return s.c.SaveSettings(set)
+}
+
+// OmitFolder removes a folder only from the new chat picker.
+func (v *Versta) OmitFolder(cwd string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		s := v.s
+		active := s.fresh() && projectDir(*s.c.Current) == cwd
+		var dir string
+		if active {
+			var err error
+			dir, err = noProjectDir()
+			if err != nil {
+				return nil, err
+			}
+		}
+		cmds, err := s.setFolderOmitted(cwd, true)
+		if err != nil || !active {
+			return cmds, err
+		}
+		next, err := s.newChat(dir, "")
+		s.movingFresh = err == nil
+		return append(cmds, next...), err
+	})
 }

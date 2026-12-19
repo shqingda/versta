@@ -26,17 +26,17 @@ type TerminalStyle struct {
 // Settings are what a new session starts with; empty fields take the
 // kernel's defaults.
 type Settings struct {
-	MaxConcurrent     int             `json:"maxConcurrent,omitempty"`     // zero means unlimited
-	BackgroundDaemon  bool            `json:"backgroundDaemon,omitempty"`  // default false (in-process)
-	DaemonIdleMinutes int             `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
-	DefaultEngine    string          `json:"defaultEngine,omitempty"`
-	External      []ExternalAgent `json:"external,omitempty"`
-	Terminal      TerminalStyle   `json:"terminal,omitzero"`
-	Account        string            `json:"account,omitempty"`
-	Model          string            `json:"model,omitempty"`
-	Effort         string            `json:"effort,omitempty"`
-	AccountEfforts map[string]string `json:"accountEfforts,omitempty"`
-	Mode           string            `json:"mode,omitempty"`
+	MaxConcurrent     int               `json:"maxConcurrent,omitempty"`     // zero means unlimited
+	BackgroundDaemon  bool              `json:"backgroundDaemon,omitempty"`  // default false (in-process)
+	DaemonIdleMinutes int               `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
+	DefaultEngine     string            `json:"defaultEngine,omitempty"`
+	External          []ExternalAgent   `json:"external,omitempty"`
+	Terminal          TerminalStyle     `json:"terminal,omitzero"`
+	Account           string            `json:"account,omitempty"`
+	Model             string            `json:"model,omitempty"`
+	Effort            string            `json:"effort,omitempty"`
+	AccountEfforts    map[string]string `json:"accountEfforts,omitempty"`
+	Mode              string            `json:"mode,omitempty"`
 	// Sub runs sub-agents, Light writes titles and summaries; nil means
 	// the session's own model (and, for titles, its first words).
 	Sub   *ModelRef `json:"sub,omitempty"`
@@ -97,6 +97,7 @@ type Settings struct {
 	// Accent is the tint's color: "" for blue, or "violet", "rose",
 	// "amber", "green", "graphite".
 	Accent         string   `json:"accent,omitempty"`
+	OmittedFolders []string `json:"omittedFolders,omitempty"`
 	HiddenProjects []string `json:"hiddenProjects,omitempty"`
 	// CollapsedProjects lists workspace cwds collapsed in the sidebar.
 	CollapsedProjects []string `json:"collapsedProjects,omitempty"`

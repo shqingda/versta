@@ -75,7 +75,7 @@
   align-items: center;
   gap: 9px;
   padding: 0 8px;
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
   color: var(--label);
   flex: none;
   width: 100%;
@@ -88,33 +88,46 @@
 /* The list's title, then one kind of heading: what waits, what runs, each
    project, what is archived. All text starts where the rows' does. */
 .pfilter { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 14px 0 2px; flex: none; position: relative; }
-.pfilter .popup { max-width: calc(100% - 30px); height: var(--size-row-sm); padding: 0 8px; font-weight: 600; }
+.pfilter .popup { max-width: calc(100% - 30px); height: var(--size-row-sm); padding: 0 8px; font-size: var(--text-md); color: var(--label2); font-weight: 500; }
 .pfilter .popup.open { background: var(--hover); }
 .pfilter .pfilter-add { flex: none; width: 26px; height: 26px; color: var(--label2); }
+@media (hover: hover) {
+  .pfilter:not(:hover, :focus-within) .pfilter-add,
+  .sec:not(:hover, :has(:focus-visible), [data-menu-open]) > .ib { opacity: 0; pointer-events: none; }
+}
 .pfilter .pfilter-add:hover { color: var(--label); }
 .pfilter .menu { left: 0; top: 30px; transform-origin: 0 0; }
 .list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-block: 4px 16px; mask-image: linear-gradient(transparent, black 4px calc(100% - 16px), transparent); }
 .sec { position: relative; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; margin-top: 12px; font-size: var(--text-xs); font-weight: 600; color: var(--label2); }
-.sec.project-sec { height: 30px; font-size: 13px; font-weight: 500; color: var(--label2); margin-top: 10px; }
+.pfilter .popup:not(:hover, :focus-visible, .open) .ud { opacity: 0; }
+.sec.project-sec { height: 31px; font-size: var(--text-lg); font-weight: 400; color: light-dark(#48494c, #cacace); margin-top: 3px; }
+.project-toggle { display: flex; align-items: center; gap: 8px; font: inherit; color: inherit; text-align: left; padding-right: 50px; height: 100%; }
+.project-toggle svg { flex: none; stroke-width: 1.4; }
+.project-group .ses > .open { padding-left: 32px; }
+.sec.conversations-sec { height: 31px; font-size: var(--text-md); font-weight: 500; margin-top: 19px; }
+.pfilter .popup, .sec.conversations-sec { color: light-dark(#858585, #aaaab2); }
 .list > :first-child.sec, .list > :first-child > .sec:first-child { margin-top: 0; }
 .sec .c { font-weight: 500; }
 .ses {
+  color: light-dark(#101012, #fafafa);
   position: relative;
   min-height: var(--size-row);
   border-radius: var(--radius-row);
   display: flex;
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
 }
 .ses > .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: inherit; text-align: left; }
 .ses:is(:hover, .menued) { background: var(--hover); }
-.ses.on { background: var(--sidesel); box-shadow: var(--sidesel-shadow); font-weight: 500; }
+.ses.on { background: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 9%)); box-shadow: none; }
 .ses.away { color: var(--label2); }
-.ses .tr { margin-left: auto; flex: none; min-width: 20px; justify-content: flex-end; gap: 6px; font-size: var(--text-xs); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
+.ses .tr { font-variant-numeric: tabular-nums; margin-left: auto; flex: none; min-width: 20px; justify-content: flex-end; gap: 6px; font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
 .ses .tr svg { width: 14px; height: 14px; color: var(--red-dot); }
 /* A row's button takes the place of its time, a heading's is at its end. */
-.ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; visibility: hidden; }
+.ses > .more { visibility: hidden; }
+.ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; }
+.sec > .project-more { right: 30px; }
 .ses > .more svg, .sec > .ib svg { width: 15px; height: 15px; }
-.ses:is(:hover, .menued) > .more, .sec:hover > .ib, .sec > .ib:focus-visible { visibility: visible; }
+.ses:is(:hover, .menued) > .more { visibility: visible; }
 .ses:is(:hover, .menued) .tr { visibility: hidden; }
 .ses:is(:hover, .menued).two > .open { padding-right: 32px; }
 .ses.two { min-height: var(--size-row-lg); }
@@ -251,3 +264,17 @@
 .session-name .ib { flex: none; width: 22px; height: 22px; opacity: 0; cursor: pointer; }
 .session-name .ib svg { width: 13px; height: 13px; }
 .session-name:hover .ib, .session-name .ib:focus-visible { opacity: 1; }
+
+.project-sec[data-menu-open] .project-more { background: var(--fill); border-radius: 50%; }
+.sidebar-menu.project-menu {
+  min-width: 178px;
+  width: max-content;
+  padding: 6px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  box-shadow: 0 0 0 .5px var(--sep), 0 6px 18px rgb(0 0 0 / 12%);
+}
+.project-menu .pi { height: 29px; padding: 0 9px; gap: 8px; border-radius: 9px; font-size: 13px; }
+.project-menu .pi > svg { color: inherit; flex: none; }
+.project-menu .pi .r { padding-left: 18px; color: var(--label2); font-size: 11px; }
+.project-menu hr { margin: 4px 8px; }

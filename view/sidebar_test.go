@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -58,5 +60,111 @@ func TestDeleteProjectDataPreservesSourceFiles(t *testing.T) {
 	}
 	if data, err := os.ReadFile(srcFile); err != nil || string(data) != "package main\n" {
 		t.Fatalf("project source file must be preserved: %v %q", err, data)
+	}
+}
+
+func TestDraftSidebarLifecycle(t *testing.T) {
+	s := composing(t)
+	now := time.Now()
+	draft := proto.Session{ID: "draft", Cwd: "/recent", Empty: true}
+	s.c.Current = &draft
+	s.c.Sessions = []proto.Session{
+		draft,
+		{ID: "general", Cwd: noProjectPath(), Updated: now},
+		{ID: "older", Cwd: "/old", Updated: now.Add(-2 * time.Hour)},
+		{ID: "project", Cwd: "/recent", Updated: now.Add(-time.Hour)},
+	}
+	if dir := s.recentProject(); dir != "/recent" {
+		t.Fatalf("default project: %s", dir)
+	}
+	if cmds, err := s.newChat("", ""); err != nil || len(cmds) != 0 {
+		t.Fatalf("repeat new chat: %v %v", cmds, err)
+	}
+	if rows := s.sessionRows(); len(rows) != 3 || rows[0].Project != "" {
+		t.Fatalf("before send: %+v", rows)
+	}
+	ids := s.visibleSessions()
+	if ids[len(ids)-1] != "general" {
+		t.Fatalf("conversation order: %v", ids)
+	}
+	s.c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{Type: proto.EventTurnStart, SessionID: draft.ID, At: now}})
+	if rows := s.sessionRows(); len(rows) != 4 || rows[0].ID != "draft" || rows[0].Project != "recent" {
+		t.Fatalf("after send: %+v", rows)
+	}
+}
+
+func TestSummaryUsesSessionChanges(t *testing.T) {
+	s := composing(t)
+	s.page = PageSession
+	s.insp.scope = ScopeUncommitted
+	if _, err := s.showTab(TabSummary); err != nil {
+		t.Fatal(err)
+	}
+	panel, _ := s.inspectorView()
+	if panel == nil || panel.Tab != TabSummary || panel.Scope != ScopeSession {
+		t.Fatalf("summary: %+v", panel)
+	}
+	if _, err := s.showTab(TabChanges); err != nil || s.insp.tab != TabChanges || s.insp.scope != ScopeSession {
+		t.Fatalf("review: %v", err)
+	}
+}
+
+func TestSidebarShortTime(t *testing.T) {
+	s := composing(t)
+	now := time.Now()
+	for elapsed, want := range map[time.Duration]string{2 * time.Minute: "2m", 59 * time.Minute: "59m", time.Hour: "1h", 24 * time.Hour: "1d", 72 * time.Hour: "3d"} {
+		if got := s.rowAgo(now, proto.Session{ID: "older", Updated: now.Add(-elapsed)}); got != want {
+			t.Errorf("%v: got %q, want %q", elapsed, got, want)
+		}
+	}
+}
+
+func TestProjectSwitchKeepsCenteredComposer(t *testing.T) {
+	s := composing(t)
+	s.page = PageSession
+	s.flush()
+	before := s.view
+	if before.Current == nil || before.Current.Start == nil {
+		t.Fatal("expected start page")
+	}
+	target := t.TempDir()
+	if _, err := s.moveFresh(target); err != nil {
+		t.Fatal(err)
+	}
+	s.flush()
+	if s.view.Rev != before.Rev || s.view.Current == nil {
+		t.Fatal("published blank intermediate session")
+	}
+	s.c.Current = &proto.Session{ID: "new", Cwd: target}
+	s.flush()
+	if s.view.Rev != before.Rev {
+		t.Fatal("published incomplete session")
+	}
+	s.c.Phase = client.Ready
+	s.flush()
+	if s.view.Current == nil || s.view.Current.ID != "new" || s.view.Current.Start == nil || s.movingFresh {
+		t.Fatal("new project not displayed")
+	}
+}
+
+func TestOmitFolderOnlyAffectsNewChat(t *testing.T) {
+	v, dir := s3Service(t)
+	c := v.s.c
+	c.Sessions = []proto.Session{{ID: "history", Cwd: dir}}
+	if err := v.OmitFolder(dir); err != nil {
+		t.Fatal(err)
+	}
+	if c.Cwd != noProjectPath() || !v.s.projectRows()[0].Omitted || v.s.recentProject() != noProjectSentinel {
+		t.Fatal("removed folder still selected")
+	}
+	if rows := v.s.sessionRows(); len(rows) != 1 || rows[0].ID != "history" {
+		t.Fatal("history hidden")
+	}
+	c.Phase = client.Ready
+	if err := v.MoveNewSession(dir); err != nil {
+		t.Fatal(err)
+	}
+	if v.s.projectRows()[0].Omitted || v.s.recentProject() != dir {
+		t.Fatal("folder not restored")
 	}
 }

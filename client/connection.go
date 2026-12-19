@@ -132,6 +132,18 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 			}
 			return nil
 		}
+		if f.Event.Type == proto.EventTurnStart {
+			for i := range c.Sessions {
+				if c.Sessions[i].ID == f.Event.SessionID {
+					c.Sessions[i].Empty = false
+					c.Sessions[i].Updated = f.Event.At
+					break
+				}
+			}
+			if c.Current != nil && c.Current.ID == f.Event.SessionID {
+				c.Current.Empty = false
+			}
+		}
 		if f.Event.Type == proto.EventSession {
 			c.sessionUpdated(*f.Event) // any session's: the list shows them all
 		}

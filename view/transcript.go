@@ -313,20 +313,22 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 	switch e.Role {
 	case client.User:
 		it.Kind, it.Text = ItemUserMessage, e.Text
-		for _, a := range e.Images {
+		for i, a := range e.Images {
+			key := attachmentKey(t.s.currentID(), e.Key, i, a)
 			if a.IsImage() {
 				it.Images++
 				preview := ""
 				if len(a.Data) > 0 && len(a.Data) <= 512<<10 {
 					preview = "data:" + a.MediaType + ";base64," + base64.StdEncoding.EncodeToString(a.Data)
 				}
-				it.SentImages = append(it.SentImages, Attachment{ID: a.ID, Name: a.Name, Kind: "image", Preview: preview})
+				it.SentImages = append(it.SentImages, Attachment{DownloadKey: key, ID: a.ID, Name: a.Name, Kind: "image", Preview: preview})
 			} else {
 				name := a.Name
 				if name == "" {
 					name = "file"
 				}
 				it.Files = append(it.Files, name)
+				it.SentFiles = append(it.SentFiles, Attachment{ID: a.ID, Name: name, Kind: attachmentKind(a), DownloadKey: key})
 			}
 		}
 		if e.Turn >= 0 && e.Turn < len(t.c.Turns) {

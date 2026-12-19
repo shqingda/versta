@@ -10,6 +10,7 @@ import (
 
 // Session is a conversation in a workspace.
 type Session struct {
+	Empty   bool   `json:"empty,omitempty"`
 	Engine  string `json:"engine,omitempty"`
 	ID      string `json:"id"`
 	Title   string `json:"title"`

@@ -116,6 +116,7 @@ export interface AppView {
 
 /** Attachment is an image or file waiting to be sent. */
 export interface Attachment {
+  downloadKey?: string;
   id: string;
   name: string;
   /** "image" or "file" */
@@ -649,6 +650,7 @@ export interface Item {
   streaming?: boolean;
   /** Images counts the images of a user message. */
   images?: number;
+  sentFiles?: Attachment[];
   /** SentImages holds thumbnails for sent images in a user message. */
   sentImages?: Attachment[];
   /** Files names the non-image file attachments of a user message. */
@@ -902,6 +904,7 @@ export interface ProjectRemovalInfo {
 
 /** ProjectRow is a project of the sidebar's filter. */
 export interface ProjectRow {
+  omitted?: boolean;
   name: string;
   cwd: string;
   sessions: number;
@@ -1654,6 +1657,8 @@ export const Versta = {
    * in-flight side question.
    */
   dismissSide: bind<[], void>("Versta.DismissSide", () => []),
+  /** DownloadAttachment saves an available original from the current session. */
+  downloadAttachment: bind<[string], string>("Versta.DownloadAttachment", (key: string) => [key]),
   /**
    * DownloadPath is where a download named name goes: the chosen folder,
    * numbered when a file has that name. The app's download listener asks it.
@@ -1719,15 +1724,13 @@ export const Versta = {
    * the folder cwd; otherwise it starts a session there.
    */
   moveNewSession: bind<[string], void>("Versta.MoveNewSession", (cwd: string) => [cwd]),
-  /**
-   * NewSession starts a session in the folder cwd, or the app's folder when
-   * cwd is empty (falling back to a scratch folder when no project is open), and opens it.
-   * Pass "__no_project__" to explicitly start a conversation without a project.
-   */
+  /** NewSession opens the composer in the last active project unless explicitly targeted. */
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
   newWithEngine: bind<[string], void>("Versta.NewWithEngine", (id: string) => [id]),
   /** NextRun tells when the trigger would next run, or why it cannot. */
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
+  /** OmitFolder removes a folder only from the new chat picker. */
+  omitFolder: bind<[string], void>("Versta.OmitFolder", (cwd: string) => [cwd]),
   /**
    * OpenFileInEditor opens a file of the session's folder (relative to it)
    * in the editor the toolbar offers.

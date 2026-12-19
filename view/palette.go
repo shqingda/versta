@@ -91,7 +91,7 @@ func sidebarCommand(id, style string, name label) paletteCommand {
 }
 
 var paletteCommands = append([]paletteCommand{
-	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.c.NewSession() }},
+	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.newChat("", "") }},
 	{id: "model", aliases: "models 模型", icon: "cpu", name: locales.Messages.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "models"}
 		return nil, nil
@@ -233,7 +233,7 @@ func (s *Store) paletteView() *PaletteView {
 	names := s.projectNames()
 	for _, x := range c.Sessions {
 		titles[x.ID] = sessionTitle(x)
-		if n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), names[projectDir(x)]) {
+		if x.Empty || n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), names[projectDir(x)]) {
 			continue
 		}
 		detail, icon := names[projectDir(x)], "session"

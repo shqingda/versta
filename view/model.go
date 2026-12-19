@@ -164,6 +164,7 @@ func (r SessionRow) key() string { return r.ID }
 
 // ProjectRow is a project of the sidebar's filter.
 type ProjectRow struct {
+	Omitted  bool   `json:"omitted,omitempty"`
 	Name     string `json:"name"`
 	Cwd      string `json:"cwd"`
 	Sessions int    `json:"sessions"`
@@ -305,10 +306,11 @@ type ComposerView struct {
 
 // Attachment is an image or file waiting to be sent.
 type Attachment struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Kind    string `json:"kind,omitempty"` // "image" or "file"
-	Preview string `json:"preview,omitempty"`
+	DownloadKey string `json:"downloadKey,omitempty"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Kind        string `json:"kind,omitempty"` // "image" or "file"
+	Preview     string `json:"preview,omitempty"`
 }
 
 // SideView is a question asked aside; Answer and Err are "" until it is
@@ -373,7 +375,8 @@ type Item struct {
 	// Streaming is a message still arriving.
 	Streaming bool `json:"streaming,omitempty"`
 	// Images counts the images of a user message.
-	Images int `json:"images,omitempty"`
+	Images    int          `json:"images,omitempty"`
+	SentFiles []Attachment `json:"sentFiles,omitempty"`
 	// SentImages holds thumbnails for sent images in a user message.
 	SentImages []Attachment `json:"sentImages,omitempty"`
 	// Files names the non-image file attachments of a user message.
@@ -405,7 +408,7 @@ func itemEqualRest(it, o *Item) bool {
 	if len(it.Files) != len(o.Files) || len(it.SentImages) != len(o.SentImages) {
 		return false
 	}
-	if !slices.Equal(it.Files, o.Files) || !slices.Equal(it.SentImages, o.SentImages) {
+	if !slices.Equal(it.SentFiles, o.SentFiles) || !slices.Equal(it.Files, o.Files) || !slices.Equal(it.SentImages, o.SentImages) {
 		return false
 	}
 	if it.Tool == o.Tool && it.Summary == o.Summary && it.Error == o.Error {

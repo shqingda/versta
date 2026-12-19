@@ -78,9 +78,9 @@ export function Pickers({ tall }: { tall: boolean }) {
     <Picker
       width={306}
       heading={bi("何时需要你批准？", "When should Versta ask for approval?")}
-      danger={current.mode === "full"}
+      className="approval-picker"
       label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
-      items={modes.map((m) => ({ id: m.id, name: m.id === "full" ? t.modeFullAccess() : m.name(), sub: m.sub(), on: m.id === current.mode, danger: m.id === "full" }))}
+      items={modes.map((m) => ({ id: m.id, name: m.id === "full" ? t.modeFullAccess() : m.name(), sub: m.sub(), on: m.id === current.mode }))}
       onPick={(id) => act(Versta.setMode(id))}
     />
   );
@@ -108,13 +108,15 @@ export function Pickers({ tall }: { tall: boolean }) {
         {plan}
         {goal}
         <span className="grow" />
+        {/* Drop the fading menu before branch controls move its anchor. */}
         <Picker
+          key={current.projectDir}
           right
           className="pk-ctx"
           icon={composer.project ? <Folder /> : <FolderX />}
           label={composer.project || bi("无项目", "No Project")}
           items={[
-            ...folders.map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir })),
+            ...folders.filter(p => !p.omitted).map((p) => ({ id: p.cwd, name: p.name, on: p.cwd === current.projectDir, remove: () => act(Versta.omitFolder(p.cwd)) })),
             { id: "__other__", name: t.otherFolder() },
             { id: "__no_project__", name: bi("无项目", "No Project"), on: !composer.project },
           ]}
@@ -124,7 +126,7 @@ export function Pickers({ tall }: { tall: boolean }) {
               return;
             }
             const dir = id === "__other__" ? await Versta.pickFolder() : id;
-            if (dir && dir !== current.projectDir) act(Versta.moveNewSession(dir));
+            if (dir && (dir !== current.projectDir || id === "__other__")) act(Versta.moveNewSession(dir));
           }}
         />
         {composer.branch && (
@@ -165,10 +167,10 @@ export function Pickers({ tall }: { tall: boolean }) {
   );
 }
 
-type Item = { id: string; name: string; sub?: string; on?: boolean; danger?: boolean };
+type Item = { id: string; name: string; sub?: string; on?: boolean; remove?: () => void };
 
 /** 输入框下方的一个弹出按钮和它的菜单。 */
-function Picker({ heading, label, icon, items, onPick, right, width = 220, footer, danger, searchable, className }: {
+function Picker({ heading, label, icon, items, onPick, right, width = 220, footer, searchable, className }: {
   heading?: string;
   label: ReactNode;
   icon?: ReactNode;
@@ -177,7 +179,6 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   right?: boolean;
   width?: number;
   footer?: (toggle: () => void, expanded: boolean) => ReactNode;
-  danger?: boolean;
   searchable?: boolean;
   className?: string;
 }) {
@@ -208,7 +209,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   const structured = showSearch || !!footer;
   return (
     <span className={`pk-wrap ${className ?? ""}`} style={{ position: "relative" }}>
-      <button className={`popup ${open ? "open" : ""} ${danger ? "red" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         <span className="pk-lbl ell">{label}</span>
       </button>
@@ -255,27 +256,41 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
             </div>
           )}
           {showList && <div ref={listRef} className={structured ? "picker-list" : undefined}>
-            {visible.map((it) => (
-              <MenuItem
-                key={it.id}
-                className={`${it.danger ? "danger" : ""}`}
-                aria-current={heading && it.on ? "true" : undefined}
-                onClick={() => {
-                  setOpen(false);
-                  onPick(it.id);
-                }}
-              >
-                <span className="ck">{it.on && <Check />}</span>
-                <span className={heading ? "approval-copy" : "ell"}>
-                  {it.name}
-                  {it.sub && (
-                    <span className="d">
-                      {it.sub}
-                    </span>
-                  )}
-                </span>
-              </MenuItem>
-            ))}
+            {visible.map((it) => {
+              const option = (
+                <MenuItem
+                  key={it.id}
+                  className={heading ? `approval-${it.id}` : undefined}
+                  aria-current={heading && it.on ? "true" : undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    onPick(it.id);
+                  }}
+                >
+                  <span className="ck">{it.on && <Check />}</span>
+                  <span className={heading ? "approval-copy" : "ell"}>
+                    {it.name}
+                    {it.sub && (
+                      <span className="d">
+                        {it.sub}
+                      </span>
+                    )}
+                  </span>
+                </MenuItem>
+              );
+              if (!it.remove) return option;
+              const label = bi("从列表移除", "Remove from list");
+              return (
+                <div key={it.id} className="folder-option">
+                  {option}
+                  <button type="button" className="folder-remove" role="menuitem"
+                    title={label} aria-label={label + " " + it.name}
+                    onClick={() => { setOpen(false); it.remove?.(); }}>
+                    <X />
+                  </button>
+                </div>
+              );
+            })}
             {visible.length === 0 && (
               <div className="picker-empty">{bi("没有匹配的模型", "No matching models")}</div>
             )}

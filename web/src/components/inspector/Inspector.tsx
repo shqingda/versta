@@ -8,6 +8,7 @@ import { Versta } from "../../mygo";
 import { part } from "../../part";
 import { FormBones } from "../Bones";
 import { BrowserTab } from "../BrowserTab";
+import { Summary } from "./Summary";
 import { Changes } from "./Changes";
 import { FilesTab } from "./FilesTab";
 
@@ -32,6 +33,7 @@ export function Inspector() {
 function Body() {
   const insp = useContext(PanelContent)?.inspector;
   if (!insp) return null;
+  if (insp.tab === "summary") return <Summary />;
   return (
     <>
       <div className="itb">

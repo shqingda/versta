@@ -1,3 +1,5 @@
+import { AttachmentLine } from "../AttachmentDownload";
+import { ImagePreview } from "../ImagePreview";
 import { Check, ChevronDown, Copy, RotateCcw, Undo2 } from "lucide-react";
 import { memo, useContext, useState } from "react";
 import { act } from "../../actions";
@@ -186,7 +188,7 @@ function NoticeEntry({ item }: { item: Item }) {
 /** 用户的提问，悬停时显示时间、复制和回退。 */
 function UserMessage({ item }: { item: Item }) {
   const [copied, setCopied] = useState(false);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
   const busy = useView((s) => !!s.composer?.busy);
   const copy = () => {
     navigator.clipboard
@@ -199,27 +201,27 @@ function UserMessage({ item }: { item: Item }) {
   };
   return (
     <div className="u m-in m-rise">
-      <div className="ubub">
-        {item.text}
-        {!!item.sentImages?.length ? (
-          <div className="sent-thumbs">
-            {item.sentImages.map((img, i) =>
-              img.preview ? (
-                <button key={img.id || i} type="button" className="sent-thumb-btn" title={img.name} onClick={() => setPreview(img.preview!)}>
-                  <img className="sent-thumb" src={img.preview} alt={img.name} />
-                </button>
-              ) : (
-                <span key={img.id || i} className="img">🖼 {img.name}</span>
-              )
-            )}
-          </div>
-        ) : (item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
-        {item.files?.map((f, i) => <span key={i} className="img">📎 {f}</span>)}
-      </div>
-      {preview && (
-        <div className="img-lightbox" onClick={() => setPreview(null)}>
-          <img src={preview} alt="" />
+      {!!item.sentImages?.length ? (
+        <div className="sent-thumbs">
+          {item.sentImages.map((img, i) =>
+            img.preview ? (
+              <button key={img.id || i} type="button" className="sent-thumb-btn" title={img.name} onClick={() => setPreview(i)}>
+                <img className="sent-thumb" src={img.preview} alt={img.name} />
+              </button>
+            ) : (
+              <AttachmentLine key={img.downloadKey || i} file={img} />
+            )
+          )}
         </div>
+      ) : (item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
+      {(item.text || !!item.files?.length) && (
+        <div className="ubub">
+          {item.text}
+          {item.files?.map((f, i) => <AttachmentLine key={item.sentFiles?.[i]?.downloadKey || i} file={item.sentFiles?.[i] ?? { id: String(i), name: f }} />)}
+        </div>
+      )}
+      {preview !== null && item.sentImages?.[preview]?.preview && (
+        <ImagePreview images={item.sentImages} initial={preview} onClose={() => setPreview(null)} />
       )}
       <div className="uacts">
         {item.detail && <span className="t">{item.detail}</span>}

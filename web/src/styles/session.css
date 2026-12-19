@@ -123,7 +123,7 @@
    the dock's 12px) and beside the composer's lower corners. Only as wide as
    the text, so the scrollbar stays visible. */
 .dcol::before { content: ""; position: absolute; z-index: -1; inset: auto -12px -12px; height: calc(46px + var(--radius-composer)); background: var(--bg); }
-.composer { border-radius: var(--radius-composer); padding: 8px 8px 8px 10px; display: flex; align-items: flex-end; gap: 6px; }
+.composer { border-radius: 17px; padding: 8px 8px 8px 10px; display: flex; align-items: flex-end; gap: 6px; }
 .composer.lg {
   background: light-dark(color-mix(in srgb, var(--bg) 62%, transparent), rgba(50,50,54,.6));
   backdrop-filter: blur(var(--blur-composer)) saturate(190%);
@@ -276,13 +276,14 @@
   width: 32px;
   height: 32px;
   border-radius: 16px;
-  background: var(--fill2);
+  background: transparent;
   color: var(--label2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
+.composer .plus:hover { background: var(--fill2); }
 .composer .plus svg { width: 17px; height: 17px; }
 .pop.addmenu { bottom: calc(100% + 8px); left: 0; width: 290px; transform-origin: 26px 100%; }
 .addmenu .pi { height: auto; min-height: 44px; padding: 5px 10px; gap: 10px; text-align: left; }
@@ -300,9 +301,22 @@
 .send.ready { background: var(--ink); color: var(--onink); }
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
-.cfoot { display: flex; align-items: center; gap: 2px; height: 34px; padding: 2px 10px 0; position: relative; container-type: inline-size; container-name: cfoot; }
+.cfoot { display: flex; align-items: center; gap: 6px; height: 38px; padding: 6px 5px 0; position: relative; container-type: inline-size; container-name: cfoot; }
 .cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; gap: 6px; padding: 0 7px; white-space: nowrap; max-width: 100%; }
-.cfoot .pk-wrap { flex: none; min-width: 0; max-width: 100%; }
+.cfoot .pk-wrap > .popup { border-radius: 9px; background: var(--fill2); }
+.cfoot .approval-picker > .popup { background: color-mix(in srgb, currentColor 8%, transparent); }
+.cfoot .pk-wrap > .popup:is(:hover, .open) { background: color-mix(in srgb, currentColor 13%, transparent); }
+.cfoot .pk-model > .popup::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 2px 3px 0;
+  border: solid var(--label2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.cfoot .pk-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .cfoot .pk-lbl { min-width: 0; }
 .cfoot .pk-lbl .sub { margin-left: 5px; }
 .cfoot .pk-model { max-width: 210px; }
@@ -450,11 +464,55 @@
 .notice-tag { font-size: var(--text-xs); font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--fill2); flex-shrink: 0; }
 .notice-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .att-thumb { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
-.sent-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.sent-thumb-btn { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; overflow: hidden; }
-.sent-thumb { width: 56px; height: 56px; object-fit: cover; display: block; border-radius: 6px; }
-.img-lightbox { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, .75); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-.img-lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.sent-thumbs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 100%; overflow-wrap: anywhere; }
+.sent-thumbs + .ubub { margin-top: 8px; }
+.sent-thumb-btn { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; position: relative; }
+.sent-thumb-btn::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--sep); border-radius: inherit; pointer-events: none; }
+.sent-thumb { width: 80px; height: 80px; object-fit: cover; display: block; }
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  cursor: zoom-out;
+}
+.img-lightbox[open] { display: grid; place-items: center; }
+.img-lightbox::backdrop {
+  background: light-dark(rgb(218 218 220 / 72%), rgb(16 16 18 / 78%));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.img-lightbox img {
+  max-width: calc(100vw - 112px);
+  max-height: calc(100vh - 112px);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  cursor: default;
+}
+.img-lightbox button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: inherit;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 12%);
+  cursor: pointer;
+}
+.img-lightbox button:hover { background: color-mix(in srgb, var(--bg) 92%, currentColor); }
+.img-lightbox button svg { width: 18px; height: 18px; }
+.img-lightbox .close { top: 14px; right: 14px; }
+.img-lightbox .prev { left: 12px; top: calc(50% - 17px); }
+.img-lightbox .next { right: 12px; top: calc(50% - 17px); }
 .task-graph { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px 16px; padding-left: 10px; border-left: 2px solid var(--line); }
 .tg-node { padding: 6px 8px; border-radius: 8px; background: var(--fill2); font-size: var(--text-sm); }
 .tg-head { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: var(--text-xs); }
@@ -664,3 +722,51 @@
 .tool-toggle { position: absolute; inset: 0; width: 100%; }
 .tool-path { position: relative; text-align: left; }
 .tool-path:hover, .tool-path:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+
+.approval-picker .popup[data-approval="ask"], .approval-menu .pi.approval-ask { color: var(--green); }
+.approval-picker .popup[data-approval="auto"], .approval-menu .pi.approval-auto { color: light-dark(#946600, #ffd15c); }
+.approval-picker .popup[data-approval="full"], .approval-menu .pi.approval-full { color: var(--red); }
+.approval-picker .popup[data-approval]::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.approval-picker .popup[data-approval="auto"]::before { background: #efb212; }
+.approval-menu .pi .ck { color: inherit; }
+
+.attachment-line, .summary-source { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.attachment-line { gap: 6px; min-height: 26px; font-size: var(--text-sm); color: var(--label2); }
+.attachment-line > svg, .attachment-download svg { flex: none; width: 15px; height: 15px; }
+.attachment-expired { color: var(--label2); flex: none; font-size: var(--text-xs); white-space: nowrap; }
+.attachment-download { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--label2); }
+.attachment-download:hover { background: var(--hover); color: var(--label); }
+.attachment-download[data-state="done"] { color: var(--green); }
+.attachment-download[data-state="error"] { color: var(--red); }
+.img-lightbox .attachment-download { top: 14px; right: 56px; }
+.summary-source .source-row { min-width: 0; flex: 1; }
+.summary-source .attachment-expired { margin-right: 10px; }
+@media (hover: hover) {
+  .summary-source:not(:hover, :focus-within) .attachment-download[data-state="ready"] { opacity: 0; }
+}
+
+.folder-option { position: relative; }
+.folder-option > .pi { padding-right: 32px; }
+.folder-option .folder-remove {
+  position: absolute;
+  inset: 50% 4px auto auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  color: var(--label2);
+}
+.folder-remove svg { width: 13px; height: 13px; }
+.folder-remove:hover { background: var(--fill); color: var(--label); }
+@media (hover: hover) {
+  .folder-option:not(:hover, :focus-within) .folder-remove { opacity: 0; pointer-events: none; }
+}

@@ -197,6 +197,7 @@ func migrateFlags(db *sql.DB) error {
 
 // Session is a conversation in a workspace.
 type Session struct {
+	Empty            bool `json:"-"`
 	Engine, RemoteID string
 	ID               string    `json:"id"`
 	Title            string    `json:"title"`
@@ -219,12 +220,16 @@ type Session struct {
 	OgmaSession string `json:"ogmaSession,omitempty"`
 }
 
+// Empty sessions still back the composer, but have no conversation history.
+const sessionReadCols = sessionCols + `, NOT EXISTS (SELECT 1 FROM events
+ WHERE session_id=sessions.id AND type IN ('turn.start','message'))`
+
 const sessionCols = `id, title, cwd, account, model, effort, mode, parent_id, created_at, updated_at, pinned, archived, mark, agent, ogma_session, engine, remote_id`
 
 func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 	var x Session
 	var c, u int64
-	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession, &x.Engine, &x.RemoteID)
+	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession, &x.Engine, &x.RemoteID, &x.Empty)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
@@ -259,7 +264,7 @@ func (s *Store) FindSessionByRemoteID(ctx context.Context, engine, remoteID stri
 	if engine == "" || remoteID == "" {
 		return Session{}, ErrNotFound
 	}
-	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionCols+` FROM sessions WHERE engine=? AND remote_id=? LIMIT 1`, engine, remoteID))
+	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionReadCols+` FROM sessions WHERE engine=? AND remote_id=? LIMIT 1`, engine, remoteID))
 }
 
 // SetOgmaSession records the Ogma ACP session ID backing a Versta session.
@@ -340,12 +345,12 @@ func (s *Store) DeleteSetting(ctx context.Context, key string) error {
 
 // GetSession loads a session.
 func (s *Store) GetSession(ctx context.Context, id string) (Session, error) {
-	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionCols+` FROM sessions WHERE id=?`, id))
+	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionReadCols+` FROM sessions WHERE id=?`, id))
 }
 
 // Sessions lists sessions, most recently updated first.
 func (s *Store) Sessions(ctx context.Context) ([]Session, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+sessionCols+` FROM sessions ORDER BY updated_at DESC`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+sessionReadCols+` FROM sessions ORDER BY updated_at DESC`)
 	if err != nil {
 		return nil, err
 	}

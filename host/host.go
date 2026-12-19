@@ -50,7 +50,7 @@ func (h *Host) Session(ctx context.Context, id string) (store.Session, error) {
 
 // SessionProto is a session as clients see it, its worktree included.
 func (h *Host) SessionProto(ctx context.Context, x store.Session) proto.Session {
-	s := proto.Session{ID: x.ID, Engine: x.Engine, Title: x.Title, Cwd: x.Cwd, Account: x.Account, Model: x.Model,
+	s := proto.Session{Empty: x.Empty, ID: x.ID, Engine: x.Engine, Title: x.Title, Cwd: x.Cwd, Account: x.Account, Model: x.Model,
 		Effort: x.Effort, Mode: x.Mode, Agent: x.Agent, ParentID: x.ParentID, Created: x.Created, Updated: x.Updated, Pinned: x.Pinned, Archived: x.Archived, Mark: x.Mark}
 	if repo, ok := h.WorktreeRepo(ctx, x.ID); ok {
 		s.Worktree = true
