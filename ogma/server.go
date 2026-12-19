@@ -92,8 +92,8 @@ type Server struct {
 	lineCounts  map[string][2]int        // lines added and removed, by edits; see countLines
 	shells      map[string][]proto.Shell // run by the user since the last prompt, by session
 	skills      sentSkills
-	rules       map[string][]proto.Rule // what the user allowed for the rest of a session, by session
-	opening     map[string]*sync.Mutex  // held while a session is opened in Ogma, by session
+	rules       map[string][]proto.Rule       // what the user allowed for the rest of a session, by session
+	opening     map[string]*sync.Mutex        // held while a session is opened in Ogma, by session
 	sideCancel  map[string]context.CancelFunc // cancels in-flight /btw side question, by session
 
 	settingsMu sync.Mutex
@@ -269,7 +269,16 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 			fmt.Fprintf(s.opts.Stderr, "versta: end interrupted turns: %v\n", err)
 		}
 	})
-	out := &frameWriter{enc: json.NewEncoder(w)}
+	out := newFrameWriter(w, func() {
+		// The client stopped reading. Cut it off, so that it reads the log
+		// again when it comes back; closing both ends frees whoever waits.
+		for _, end := range []any{w, r} {
+			if c, ok := end.(io.Closer); ok {
+				_ = c.Close()
+			}
+		}
+	})
+	defer out.finish(ctx)
 	out.send(proto.Frame{
 		Type:         proto.FrameReady,
 		Version:      proto.Version,
@@ -333,15 +342,4 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		}
 	}
 	return sc.Err()
-}
-
-type frameWriter struct {
-	mu  sync.Mutex
-	enc *json.Encoder
-}
-
-func (w *frameWriter) send(f proto.Frame) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	_ = w.enc.Encode(f)
 }
