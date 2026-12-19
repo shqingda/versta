@@ -77,12 +77,13 @@ func probeCodexModels(ctx context.Context, path string) []proto.Model {
 	if err != nil {
 		return nil
 	}
+	kill := killsGroup(cmd, out)
 	if err := cmd.Start(); err != nil {
 		return nil
 	}
 	defer func() {
 		_ = in.Close()
-		_ = cmd.Process.Kill()
+		_ = kill()
 		_ = cmd.Wait()
 	}()
 

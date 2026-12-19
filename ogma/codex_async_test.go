@@ -74,6 +74,18 @@ func TestCodexCompactFailedTurnIsError(t *testing.T) {
 	}
 }
 
+// hangingCodex is an app-server that answers nothing: it starts a child, which
+// shares its output, writes the file started and waits for the child.
+func hangingCodex(t *testing.T, started string) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "codex")
+	script := "#!/bin/sh\nsleep 5 &\necho x > \"" + started + "\"\nwait\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return bin
+}
+
 // What the app-server started holds its output open: stopping only the
 // app-server itself would leave the call waiting for that child to exit.
 func TestCodexCallsStopWithTheirChildren(t *testing.T) {
@@ -85,13 +97,14 @@ func TestCodexCallsStopWithTheirChildren(t *testing.T) {
 			return CodexCompactThread(ctx, bin, t.TempDir(), "t1")
 		},
 		"list": func(t *testing.T, ctx context.Context, started string) error {
-			bin := filepath.Join(t.TempDir(), "codex")
-			script := "#!/bin/sh\nsleep 5 &\necho x > \"" + started + "\"\nwait\n"
-			if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			_, _, err := CodexListThreads(ctx, bin, t.TempDir(), "")
+			_, _, err := CodexListThreads(ctx, hangingCodex(t, started), t.TempDir(), "")
 			return err
+		},
+		"models": func(t *testing.T, ctx context.Context, started string) error {
+			if m := probeCodexModels(ctx, hangingCodex(t, started)); m != nil {
+				t.Errorf("models = %+v, want none", m)
+			}
+			return ctx.Err() // the probe reports no error of its own
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

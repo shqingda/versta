@@ -166,6 +166,9 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	if err != nil {
 		return err
 	}
+	// Only a stop kills the whole group: a turn that ends by itself may leave
+	// something running on purpose.
+	killsGroup(cmd, out)
 	if err = cmd.Start(); err != nil {
 		return err
 	}

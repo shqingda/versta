@@ -134,6 +134,24 @@ func TestCodexInterruptFallsBackToKill(t *testing.T) {
 	}
 }
 
+// A child of the app-server holds its output open. Killing a turn that does
+// not end by itself takes the child along, so the stop does not wait for it.
+func TestCodexKillTakesTheChildrenAlong(t *testing.T) {
+	defer ogma.SetCodexStopTimes(5*time.Second, 300*time.Millisecond)()
+	// Codex accepts the interrupt once the child runs, then never ends the turn.
+	bin, _ := fakeCodex(t, `sleep 20 &
+      echo '{"id":'$id',"result":{}}'
+      wait`)
+	h, sid := codexSession(t, bin)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "start"}, nil)
+	waitUntil(t, 15*time.Second, "the turn to run", func() bool { return h.countEvents(sid, proto.EventTextDelta) > 0 })
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
+	waitUntil(t, 10*time.Second, "the turn to end", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 0 })
+	if end := lastTurnEnd(t, h, sid); !end.Stopped {
+		t.Errorf("turn ended %+v, want stopped", end)
+	}
+}
+
 // /review in a Codex session runs Codex's own review of the uncommitted
 // changes, inline on the session's thread, and shows the review it returns.
 func TestCodexReviewUsesReviewStart(t *testing.T) {
