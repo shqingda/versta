@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/shqingda/versta/proto"
@@ -58,6 +60,21 @@ func codexPermissionPolicy(mode string, plan bool) (policy, sandbox string) {
 	}
 }
 
+// killsGroup gives cmd, not started yet, a process group of its own, which
+// its context's end and the returned function kill whole. Killing only the
+// process would leave what it started running, and holding stdout open: a read
+// of it would last until that exits too.
+func killsGroup(cmd *exec.Cmd, stdout io.Closer) (kill func() error) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	kill = func() error {
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = stdout.Close()
+		return err
+	}
+	cmd.Cancel = kill
+	return kill
+}
+
 // codexRPC runs a single initialized JSON-RPC request against `codex app-server`
 // and decodes the response into out.
 func codexRPC(ctx context.Context, path, cwd, method string, params map[string]any, out any) error {
@@ -73,10 +90,11 @@ func codexRPC(ctx context.Context, path, cwd, method string, params map[string]a
 	if err != nil {
 		return err
 	}
+	kill := killsGroup(cmd, stdout)
 	if err = cmd.Start(); err != nil {
 		return err
 	}
-	defer func() { _ = in.Close(); _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	defer func() { _ = in.Close(); _ = kill(); _ = cmd.Wait() }()
 
 	enc := json.NewEncoder(in)
 	send := func(id int, m string, p map[string]any) error {
@@ -122,6 +140,9 @@ func codexRPC(ctx context.Context, path, cwd, method string, params map[string]a
 			}
 			return nil
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if err := sc.Err(); err != nil {
 		return err
@@ -247,10 +268,11 @@ func codexThreadOp(ctx context.Context, path, cwd string, op codexOp) error {
 	if err != nil {
 		return err
 	}
+	kill := killsGroup(cmd, stdout)
 	if err = cmd.Start(); err != nil {
 		return err
 	}
-	defer func() { _ = in.Close(); _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	defer func() { _ = in.Close(); _ = kill(); _ = cmd.Wait() }()
 
 	enc := json.NewEncoder(in)
 	send := func(id int, m string, p map[string]any) error {

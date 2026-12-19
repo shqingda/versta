@@ -2,6 +2,7 @@ package ogma
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,16 +74,50 @@ func TestCodexCompactFailedTurnIsError(t *testing.T) {
 	}
 }
 
-func TestCodexCompactHonoursDeadline(t *testing.T) {
-	bin, _ := fakeCodexAsync(t, `      sleep 5`, "")
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
-	defer cancel()
-	start := time.Now()
-	if err := CodexCompactThread(ctx, bin, t.TempDir(), "t1"); err == nil {
-		t.Fatal("no error at deadline")
-	}
-	if time.Since(start) > 3*time.Second {
-		t.Fatal("deadline not honoured")
+// What the app-server started holds its output open: stopping only the
+// app-server itself would leave the call waiting for that child to exit.
+func TestCodexCallsStopWithTheirChildren(t *testing.T) {
+	for name, call := range map[string]func(t *testing.T, ctx context.Context, started string) error{
+		"compact": func(t *testing.T, ctx context.Context, started string) error {
+			bin, _ := fakeCodexAsync(t, `      sleep 5 &
+      echo x > "`+started+`"
+      wait`, "")
+			return CodexCompactThread(ctx, bin, t.TempDir(), "t1")
+		},
+		"list": func(t *testing.T, ctx context.Context, started string) error {
+			bin := filepath.Join(t.TempDir(), "codex")
+			script := "#!/bin/sh\nsleep 5 &\necho x > \"" + started + "\"\nwait\n"
+			if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			_, _, err := CodexListThreads(ctx, bin, t.TempDir(), "")
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			started := filepath.Join(t.TempDir(), "started")
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			// Cancel only once the child runs, however slow the machine is.
+			cancelled := make(chan time.Time, 1)
+			go func() {
+				for ctx.Err() == nil {
+					if _, err := os.Stat(started); err == nil {
+						cancelled <- time.Now()
+						cancel()
+						return
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+			}()
+			err := call(t, ctx, started)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("err = %v, want context.Canceled", err)
+			}
+			if d := time.Since(<-cancelled); d > 3*time.Second {
+				t.Fatalf("returned %v after the cancellation", d)
+			}
+		})
 	}
 }
 
