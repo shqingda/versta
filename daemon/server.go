@@ -119,6 +119,7 @@ func (s *Server) StatusSnapshot() StatusSnapshot {
 		PID:         os.Getpid(),
 		InstanceID:  s.instanceID,
 		Version:     s.version,
+		Protocol:    proto.Version,
 		StartedAt:   s.startedAt.Unix(),
 		ManagedPIDs: s.Processes.AlivePIDs(),
 	}
@@ -194,7 +195,10 @@ func (s *Server) handleConn(ctx context.Context, conn net.Conn) {
 		_ = json.NewEncoder(conn).Encode(HandshakeReply{OK: false, Version: s.version, Error: "invalid handshake"})
 		return
 	}
-	if hs.Protocol != proto.Version {
+	// Asking how a daemon is, and stopping it, work across protocols: that is
+	// how a newer app takes over from an older daemon.
+	control := hs.Role == "status" || hs.Role == "shutdown" || hs.Role == "force-shutdown"
+	if hs.Protocol != proto.Version && !control {
 		_ = json.NewEncoder(conn).Encode(HandshakeReply{
 			OK:      false,
 			Version: s.version,
@@ -394,6 +398,21 @@ func (k *SocketKernel) Serve(ctx context.Context, in io.Reader, out io.Writer) e
 	}
 }
 
+// VersionError is a daemon refusing a client of another build.
+type VersionError struct {
+	Daemon  string // the daemon's version
+	Message string
+}
+
+func (e *VersionError) Error() string { return e.Message }
+
+func refused(reply HandshakeReply, version string) error {
+	if reply.Version != "" && reply.Version != version {
+		return &VersionError{Daemon: reply.Version, Message: reply.Error}
+	}
+	return errors.New(reply.Error)
+}
+
 // RequestStatus queries the live status of a running daemon on socketPath.
 func RequestStatus(ctx context.Context, socketPath, version string) (*StatusSnapshot, error) {
 	var d net.Dialer
@@ -410,7 +429,7 @@ func RequestStatus(ctx context.Context, socketPath, version string) (*StatusSnap
 		return nil, err
 	}
 	if !reply.OK {
-		return nil, errors.New(reply.Error)
+		return nil, refused(reply, version)
 	}
 	if reply.Status == nil {
 		return nil, errors.New("daemon returned empty status")
@@ -449,7 +468,7 @@ func requestShutdownRole(ctx context.Context, socketPath, version, role string) 
 		if len(reply.Residue) > 0 {
 			return fmt.Errorf("%s (residue: %v)", reply.Error, reply.Residue)
 		}
-		return errors.New(reply.Error)
+		return refused(reply, version)
 	}
 	// If the daemon runs in a separate process, wait for it to actually exit so
 	// no file lock or process remains after --quit-daemon returns success.

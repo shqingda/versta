@@ -19,6 +19,7 @@ type StatusSnapshot struct {
 	PID                int      `json:"pid"`
 	InstanceID         string   `json:"instanceId"`
 	Version            string   `json:"version"`
+	Protocol           int      `json:"protocol,omitempty"` // absent before 0.1.3, when it was 1
 	StartedAt          int64    `json:"startedAt"`
 	ActiveClients      int      `json:"activeClients"`
 	RunningTasks       int      `json:"runningTasks"`

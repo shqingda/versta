@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"debug/macho"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,19 +13,86 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/shqingda/versta/daemon"
 	"github.com/shqingda/versta/ogma"
+	"github.com/shqingda/versta/proto"
 )
 
+// daemonVersion names this build, so that a window never mistakes an older
+// build's daemon for its own. A preview goes by its own ID instead.
 func daemonVersion(demo string) string {
 	if id := os.Getenv("VERSTA_PREVIEW_APP_ID"); offlineDemo(demo) && id != "" {
-		return "1/" + id
+		return previewVersion + id
 	}
-	return "1"
+	return buildVersion()
+}
+
+const previewVersion = "1/"
+
+// buildVersion is fixed when the process starts using it: an update replaces
+// the executable under a daemon that goes on running the old one.
+var buildVersion = sync.OnceValue(func() string {
+	v := mygo.App.Version()
+	exe, err := os.Executable()
+	if err != nil {
+		return "2-" + v
+	}
+	return "2-" + v + "-" + executableID(exe)
+})
+
+// executableID is the UUID the linker gave a Mach-O file, which follows from
+// its content, else its size and time.
+func executableID(path string) string {
+	if f, err := macho.Open(path); err == nil {
+		defer f.Close()
+		const lcUUID = 0x1b
+		for _, l := range f.Loads {
+			if b := l.Raw(); len(b) >= 24 && f.ByteOrder.Uint32(b) == lcUUID {
+				return hex.EncodeToString(b[8:24])
+			}
+		}
+	}
+	if fi, err := os.Stat(path); err == nil {
+		return fmt.Sprintf("%x-%x", fi.Size(), fi.ModTime().UnixNano())
+	}
+	return ""
+}
+
+// runningVersion is the version of the daemon on demo's socket, this build's
+// when none answers or a preview is involved, which keeps to its own.
+func runningVersion(ctx context.Context, demo string) string {
+	mine := daemonVersion(demo)
+	_, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), mine)
+	var other *daemon.VersionError
+	if errors.As(err, &other) && !strings.HasPrefix(mine, previewVersion) && !strings.HasPrefix(other.Daemon, previewVersion) {
+		return other.Daemon
+	}
+	return mine
+}
+
+// takeOver stops the daemon another build left running and returns "", or
+// returns its version when it is at work: then the window uses it as it is,
+// and a later start replaces it.
+func takeOver(ctx context.Context, sock, version string) (string, error) {
+	st, err := daemon.RequestStatus(ctx, sock, version)
+	if err != nil {
+		return "", err
+	}
+	if st.RunningTasks+st.PendingApprovals+st.AliveTerminals > 0 {
+		if st.Protocol > 1 && st.Protocol != proto.Version {
+			return "", fmt.Errorf("the background of another version is at work: %v", st.ExitBlockers)
+		}
+		log.Printf("background %s is at work %v; using it until the next start", version, st.ExitBlockers)
+		return version, nil
+	}
+	log.Printf("replacing idle background %s", version)
+	return "", daemon.RequestShutdown(ctx, sock, version)
 }
 
 // Only an explicit real demo may open the original account store. Never
@@ -171,7 +240,7 @@ func runDaemon(demo string) error {
 func daemonStatus(demo string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	st, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), daemonVersion(demo))
+	st, err := daemon.RequestStatus(ctx, daemonSocketPath(demo), runningVersion(ctx, demo))
 	if err != nil {
 		return err
 	}
@@ -183,10 +252,11 @@ func daemonStatus(demo string) error {
 func quitDaemon(demo string, force bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), daemon.DefaultShutdownTimeout+2*time.Second)
 	defer cancel()
+	version := runningVersion(ctx, demo)
 	if force {
-		return daemon.RequestForceShutdown(ctx, daemonSocketPath(demo), daemonVersion(demo))
+		return daemon.RequestForceShutdown(ctx, daemonSocketPath(demo), version)
 	}
-	return daemon.RequestShutdown(ctx, daemonSocketPath(demo), daemonVersion(demo))
+	return daemon.RequestShutdown(ctx, daemonSocketPath(demo), version)
 }
 
 // ensureDaemonRunning verifies a compatible daemon is listening on the Unix
@@ -198,6 +268,22 @@ func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 	cancel()
 	if err == nil {
 		return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion(demo)}, nil
+	}
+	var other *daemon.VersionError
+	if errors.As(err, &other) {
+		ctx, cancel := context.WithTimeout(context.Background(), daemon.DefaultShutdownTimeout+2*time.Second)
+		defer cancel()
+		version := runningVersion(ctx, demo)
+		if version == daemonVersion(demo) {
+			return nil, err // a preview's, left alone
+		}
+		keep, err := takeOver(ctx, sock, version)
+		if err != nil {
+			return nil, fmt.Errorf("replace the background of another version: %w", err)
+		}
+		if keep != "" {
+			return &daemon.SocketKernel{SocketPath: sock, Version: keep}, nil
+		}
 	}
 
 	exe, err := os.Executable()

@@ -110,7 +110,7 @@ func TestA6Packaged(t *testing.T) {
 	if bin == "" {
 		t.Skip("run scripts/verify-a6.sh")
 	}
-	if !offlineDemo(root) || !strings.HasPrefix(root, "/tmp/versta-a6.") || daemonVersion(root) == "1" {
+	if !offlineDemo(root) || !strings.HasPrefix(root, "/tmp/versta-a6.") || !strings.HasPrefix(daemonVersion(root), previewVersion) {
 		t.Fatal("isolation missing")
 	}
 	check := func(err error) {
