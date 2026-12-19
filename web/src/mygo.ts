@@ -431,7 +431,7 @@ export interface EngineRow {
 }
 
 /** ErrorCategory classifies user-visible errors for consistent guidance and recovery. */
-export type ErrorCategory = "auth" | "quota" | "disconnected" | "uncertain" | "conflict" | "provider" | "permission" | "unknown";
+export type ErrorCategory = "auth" | "quota" | "disconnected" | "uncertain" | "conflict" | "provider" | "permission" | "context_budget" | "unknown";
 
 /** ErrorInfo is the classified view of an error, with a safe suggested action. */
 export interface ErrorInfo {

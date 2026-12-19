@@ -2,6 +2,7 @@ package ogma_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -589,4 +590,42 @@ func TestWorktreeHandoffSafety(t *testing.T) {
 	if got := git(work, "show", ":file"); got != "index\n" {
 		t.Errorf("lost staged version: %q", got)
 	}
+}
+
+func TestOgmaRollingCompaction(t *testing.T) {
+	work := t.TempDir()
+	for i := 1; i <= 7; i++ {
+		if err := os.WriteFile(filepath.Join(work, fmt.Sprintf("part-%d.txt", i)), []byte(strings.Repeat("!?!?!?!!\n", 850)), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := startHarness(t, work)
+	sid := h.session(work).ID
+	h.turn(sid, "rolling fixture")
+	end, _ := h.lastEvent(sid, proto.EventTurnEnd)
+	delta, _ := h.lastEvent(sid, proto.EventTextDelta)
+	var reply proto.Delta
+	_ = json.Unmarshal(delta.Data, &reply)
+	var checkpoints int
+	if _, err := fmt.Sscanf(reply.Text, "rolling complete %d", &checkpoints); err != nil || checkpoints < 2 || h.countEvents(sid, proto.EventToolStart) != 7 || h.countEvents(sid, proto.EventToolEnd) != 7 {
+		t.Fatalf("end=%s delta=%s calls=%d results=%d", end.Data, delta.Data, h.countEvents(sid, proto.EventToolStart), h.countEvents(sid, proto.EventToolEnd))
+	}
+	var outcome proto.TurnEnd
+	if err := json.Unmarshal(end.Data, &outcome); err != nil || outcome.Error != "" || outcome.Stopped || outcome.Limit {
+		t.Fatalf("turn did not complete: %s", end.Data)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	seen := map[string]bool{}
+	for _, e := range h.events {
+		if e.SessionID != sid || e.Type != proto.EventToolEnd {
+			continue
+		}
+		var tool proto.ToolEvent
+		if err := json.Unmarshal(e.Data, &tool); err != nil || tool.Result == nil || tool.Result.IsError || tool.Result.Skipped || tool.Result.CallID == "" || seen[tool.Result.CallID] {
+			t.Fatalf("duplicate or unsuccessful read: %.300s", e.Data)
+		}
+		seen[tool.Result.CallID] = true
+	}
+	t.Logf("%d distinct checkpoints, 7 completed reads", checkpoints)
 }

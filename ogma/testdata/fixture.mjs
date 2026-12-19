@@ -16,6 +16,8 @@ export default {
   apiVersion: 1,
   setup(host) {
     const usage = { input: 1200, output: 34, cost: 0.01 };
+    const checkpoints = new Set();
+    let reads = 0;
     host.registerProvider("fixture", async () => ({
       id: "fixture",
       model: "m",
@@ -29,7 +31,20 @@ export default {
           yield { type: "text", text: "Fixture title" };
           return yield done("Fixture title");
         }
+        if (system.startsWith("Create a faithful continuation summary") && reads)
+          return yield done("Completed earlier reads. Continue from the next file.");
         const last = messages.at(-1);
+        if (messages.some(m => m.role === "user" && m.text === "rolling fixture")) {
+          if (messages[0].text.startsWith("Continuation summary"))
+            checkpoints.add(messages[0].text);
+          if (reads < 7) {
+            const path = "part-" + (++reads) + ".txt";
+            return yield done("", { toolCalls: [{ id: "read-" + reads, name: "read_file", arguments: { path } }] });
+          }
+          const text = "rolling complete " + checkpoints.size;
+          yield {type:"text", text};
+          return yield done(text);
+        }
         if (last.role === "user" && last.text === "plan demo")
           return yield call("submit_plan", { title: "Demo", steps: ["Write file"], validation: "Check the file" });
         const request = messages.findLast(m => m.role === "user")?.text ?? "";

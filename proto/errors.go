@@ -6,14 +6,15 @@ import "strings"
 type ErrorCategory string
 
 const (
-	ErrAuth         ErrorCategory = "auth"
-	ErrQuota        ErrorCategory = "quota"
-	ErrDisconnected ErrorCategory = "disconnected"
-	ErrUncertain    ErrorCategory = "uncertain"
-	ErrConflict     ErrorCategory = "conflict"
-	ErrProvider     ErrorCategory = "provider"
-	ErrPermission   ErrorCategory = "permission"
-	ErrUnknown      ErrorCategory = "unknown"
+	ErrAuth          ErrorCategory = "auth"
+	ErrQuota         ErrorCategory = "quota"
+	ErrDisconnected  ErrorCategory = "disconnected"
+	ErrUncertain     ErrorCategory = "uncertain"
+	ErrConflict      ErrorCategory = "conflict"
+	ErrProvider      ErrorCategory = "provider"
+	ErrPermission    ErrorCategory = "permission"
+	ErrContextBudget ErrorCategory = "context_budget"
+	ErrUnknown       ErrorCategory = "unknown"
 )
 
 // ErrorInfo is the classified view of an error, with a safe suggested action.
@@ -29,6 +30,9 @@ func ClassifyError(code, msg string) ErrorInfo {
 	c := strings.ToLower(strings.TrimSpace(code))
 	m := strings.ToLower(strings.TrimSpace(msg))
 
+	if c == "context_budget" || containsAny(m, "context budget", "exceeds the history capacity", "exceed the history capacity", "summary exceeded its budget") {
+		return ErrorInfo{Category: ErrContextBudget, Detail: msg}
+	}
 	switch c {
 	case "draft_conflict", "duplicate", "id_conflict", "busy", "busy_terminals":
 		return ErrorInfo{Category: ErrConflict, Detail: msg}

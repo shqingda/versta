@@ -16,6 +16,9 @@ func TestClassifyError(t *testing.T) {
 		{"uncertain", "write status uncertain", ErrUncertain, ""},
 		{"", "exec: codex: executable file not found in $PATH", ErrProvider, "settings"},
 		{"", "permission denied by hook", ErrPermission, ""},
+		{"", "This turn failed: Current turn exceeds the context budget after system instructions, tools and output reserve.", ErrContextBudget, ""},
+		{"", "Automatic summary did not reduce the request enough to fit the context budget.", ErrContextBudget, ""},
+		{"", "Current turn exceeds the history capacity.", ErrContextBudget, ""},
 		{"", "something unexpected happened", ErrUnknown, "retry"},
 	}
 	for _, tc := range cases {

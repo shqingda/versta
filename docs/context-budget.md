@@ -1,6 +1,18 @@
 # 长会话在自动压缩后仍失败
 
-未修。2026-12-19 只提交了隐藏新会话里的「Ogma」标签（`21ebcc1`），与此无关。没有对着真实会话复现，也没有改压缩逻辑。
+## 2026-12-19 修复记录
+
+已在同级 Ogma 仓库修复同轮多次压缩，并在 Versta 增加错误分类和端到端回归测试。没有找到事故会话的完整事件，无法判断当时是否已经提交过一次摘要。旧版第 973 行只能证明该次检查跳过了摘要分支。若该次生成的摘要不合格，会在第 938 行提前失败。
+
+- `../ogma/packages/core/src/index.ts` 的 `requestContext` 优先压缩旧轮次，再按完整工具组推进。尽量保留最新一组，超窗时允许压缩已全部返回的最后一组。若只剩旧摘要阻碍请求，尝试一次更短的摘要。候选必须重新通过预算校验。
+- `../ogma/packages/storage/src/worker.mjs` 的 `rollingBoundaries` 在规划和事务提交时检查配对。检查点事件记录本轮用户消息的起始序号。读取时从原始事件恢复本轮指令、图片和后续用户补充。原始消息不删除。
+- 压缩后在原运行中继续，不回退、不重发用户请求。当前运行中完全相同的工具调用（相同 ID、工具名和序列化参数）会被拦截。不同 ID 的新请求不能据此判断为重复操作。
+- 固定开销或必须保留的用户消息超限时仍会失败。可查 `context.budget_exceeded` 的原因、估算和遗漏计数。Versta 将预算错误归为 `context_budget`，不再建议普通重试。
+- Ogma 的 `tests/auto-compaction.test.ts` 覆盖新旧会话连续压缩、用户补充、重开数据库、重复调用、批次边界、8 MiB 读取上限和摘要再压缩。在 Versta 根目录运行 `VERSTA_E2E_OGMA="$PWD/../ogma/dist/ogma.mjs" go test ./ogma -run '^TestOgmaRollingCompaction$' -count=1 -v`，离线模型要求一次提问完成七次不同的文件读取，并看到至少两个检查点。
+
+## 以下为修复前的事故记录
+
+原记录基于 Versta `471f240` 和 Ogma `daab05c`，下面的行号和行为均指旧版。
 
 ## 用户看到的
 
@@ -33,7 +45,7 @@
 - `throughSeq = currentUserSeq - 1` 大于上次 checkpoint 的 `throughSeq`
 - 这段里还有可摘要的事件
 
-973 行表示当时没有可再折的旧轮，或者折完仍装不下。代码不会悄悄丢掉历史。
+973 行表示本次检查没有可再折的旧轮。此前的模型调用可能压缩过。代码不会悄悄丢掉历史。
 
 预算在 `../ogma/packages/core/src/context.ts` 的 `fitContext`：窗口减去输出预留再减 5%。输出预留约为窗口的 35%，上限 16384。历史读取在 `../ogma/packages/storage/src/worker.mjs` 的 `contextHistory`，大约 8 MiB 封顶；被裁掉的部分记为 `omitted`。checkpoint 之后若仍有 `omitted`，而压缩条件不成立，也会走到 973 行，即使看得见的消息本身也许装得下。
 
