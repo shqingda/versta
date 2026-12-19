@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestACPHandshakeWithStandIn(t *testing.T) {
@@ -23,6 +24,31 @@ func TestACPHandshakeWithStandIn(t *testing.T) {
 	_ = os.WriteFile(bad, []byte("#!/bin/sh\necho oops >&2\n"), 0o755)
 	if _, err := acpHandshake(t.Context(), bad, nil, nil); err == nil || !strings.Contains(err.Error(), "oops") {
 		t.Fatalf("stderr reported: %v", err)
+	}
+}
+
+// What a failing agent wrote to stderr is its error, whenever it arrives: after
+// stdout closed, or from an agent that never exits by itself.
+func TestACPHandshakeWaitsForStderr(t *testing.T) {
+	for name, body := range map[string]string{
+		"late":    "read line\nexec >&-\nsleep 0.3\necho oops >&2\n",
+		"hanging": "read line\necho oops >&2\nexec >&-\nsleep 15\n",
+		"child":   "read line\necho oops >&2\nsleep 15 >&- &\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			bin := filepath.Join(t.TempDir(), "agent")
+			if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+			if _, err := acpHandshake(t.Context(), bin, nil, nil); err == nil || !strings.Contains(err.Error(), "oops") {
+				t.Errorf("stderr not reported: %v", err)
+			}
+			if d := time.Since(start); d > 10*time.Second {
+				t.Errorf("took %v", d)
+			}
+		})
 	}
 }
 

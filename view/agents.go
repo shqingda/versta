@@ -84,6 +84,7 @@ func acpHandshake(ctx context.Context, bin string, args, env []string) (AgentChe
 	}
 	stderr := &capped{n: 2048}
 	cmd.Stderr = stderr
+	cmd.WaitDelay = time.Second // a child of the agent may hold stderr open
 	if err := cmd.Start(); err != nil {
 		return AgentCheck{}, err
 	}
@@ -97,9 +98,9 @@ func acpHandshake(ctx context.Context, bin string, args, env []string) (AgentChe
 		"clientInfo":         map[string]any{"name": "versta", "version": "1"},
 		"clientCapabilities": map[string]any{},
 	}}
-	if err := json.NewEncoder(in).Encode(req); err != nil {
-		return AgentCheck{}, err
-	}
+	// An agent that failed at once no longer reads: its stderr, below, says
+	// why, and a broken pipe would not.
+	_ = json.NewEncoder(in).Encode(req)
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 0, 64*1024), 4<<20)
 	for sc.Scan() {
@@ -135,6 +136,12 @@ func acpHandshake(ctx context.Context, bin string, args, env []string) (AgentChe
 	if ctx.Err() != nil {
 		return AgentCheck{}, errors.New(locales.AgentNoAnswer())
 	}
+	// stdout can close before all of stderr has arrived: Wait returns once it
+	// has. An agent still running after a moment is stopped.
+	_ = in.Close()
+	stop := time.AfterFunc(2*time.Second, cancel)
+	_ = cmd.Wait()
+	stop.Stop()
 	if msg := strings.TrimSpace(stderr.String()); msg != "" {
 		return AgentCheck{}, errors.New(msg)
 	}
