@@ -80,3 +80,33 @@ func TestMoveFreshDeletesOldBeforeCreatingNew(t *testing.T) {
 		t.Fatalf("expected delete then create, got %+v", cmds)
 	}
 }
+
+// A finished call's row is made once, and again when the call or the
+// language changes.
+func TestFinishedCallIsMadeOnce(t *testing.T) {
+	s := NewStore("/w", nil, nil)
+	e := &client.Entry{Key: 1, Role: client.Tool, Text: "edit_file", CallID: "c", Turn: -1, Done: true,
+		Args: []byte(`{"path":"a.go","old_text":"a := 1","new_text":"a := 2"}`), Output: "Updated a.go (1 replacement at line 3)"}
+	s.c.Entries = []*client.Entry{e}
+	row := func() *ToolCall { return s.items()[0].Tool }
+	first := row()
+	if len(first.Content) != 1 || first.Content[0].Diff == nil {
+		t.Fatalf("no diff: %+v", first)
+	}
+	if row() != first {
+		t.Error("made again though nothing changed")
+	}
+	e.Failed, e.Output = true, "no match"
+	if got := row(); got == first || got.Status != ToolFailed {
+		t.Errorf("kept the old row of a changed call: %+v", got)
+	}
+	e.Done = false
+	if got := row(); got.Status != ToolInProgress {
+		t.Errorf("a call running again shows %s", got.Status)
+	}
+	s.c.Entries = nil
+	s.items()
+	if len(s.calls) != 0 {
+		t.Error("kept rows that went away")
+	}
+}

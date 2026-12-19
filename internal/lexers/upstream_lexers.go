@@ -57,7 +57,18 @@ var load = sync.OnceFunc(func() {
 })
 
 // Match is the only entry point used by the view.
+// Trying every language's patterns takes over a millisecond, so answers are
+// kept, "none" included.
 func Match(filename string) chroma.Lexer {
+	if l, ok := matched.Load(filename); ok {
+		return l.(match).Lexer
+	}
 	load()
-	return registry.Match(filename)
+	l := registry.Match(filename)
+	matched.Store(filename, match{l})
+	return l
 }
+
+type match struct{ chroma.Lexer }
+
+var matched sync.Map // file name → match

@@ -78,6 +78,7 @@ type Store struct {
 	rewind            *RewindView
 	rewindSession     string
 	remarks           map[string][]Remark
+	calls             map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
 	prefs             prefs
 	version           string
 }
