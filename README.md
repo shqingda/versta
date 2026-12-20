@@ -20,6 +20,19 @@ Ogma is the default. In Settings → Agents, enable Codex CLI or choose a local 
 
 Click New Session in the sidebar to choose an enabled agent. ⌘N uses the default. Existing sessions retain their connection. External agents use their own login and configuration. Disabling an agent leaves history intact and blocks new prompts until it is enabled again.
 
+## Release
+
+Push Ogma changes to its `main` first. Commit the version in `mygo.config.ts`
+and its `CHANGELOG.md` section to Versta's `main` and push. Run
+`./scripts/release.sh -upload` once CI starts. It waits for CI, pushes the
+version tag and follows the [Release workflow](https://github.com/shqingda/versta/actions/workflows/release.yml).
+GitHub Actions builds, signs, uploads and verifies the draft on macOS.
+If a run fails, inspect its logs and rerun the failed jobs on the same tag.
+
+Review the draft and the successful workflow before publishing. With release
+approval, run `gh release edit vX.Y.Z --repo shqingda/versta --draft=false --latest`
+using the actual tag. Local builds use `go tool mygo build -platform darwin/arm64`.
+
 ## Layout
 
 | Path | What it is |
