@@ -39,6 +39,14 @@ if [ -z "$entries" ]; then
   exit 1
 fi
 
+# codemode reads QuickJS from a file beside its module. The path is relative,
+# as the executable keeps it.
+quickjs=$(cd "$OGMA_DIR" && ls -d node_modules/.pnpm/@jitl+quickjs-wasmfile-release-sync@*/node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm)
+if [ "$(echo "$quickjs" | wc -l)" -ne 1 ]; then
+  echo "found several versions of QuickJS: run pnpm install in $OGMA_DIR" >&2
+  exit 1
+fi
+
 echo "Compiling Ogma with Bun $("$BUN" --version)..."
 # Plugins are loaded from disk at run time.
 # shellcheck disable=SC2086
@@ -46,6 +54,7 @@ echo "Compiling Ogma with Bun $("$BUN" --version)..."
   --external=node-pty \
   --external=playwright \
   --external=playwright-core \
+  --asset="$quickjs" \
   dist/ogma.mjs $entries \
   --outfile "$OUT/ogma")
 
@@ -63,4 +72,7 @@ if [ "$("$OUT/ogma" --sandbox-runner 'echo ok')" != ok ]; then
   echo "the compiled Ogma cannot run a sandboxed command" >&2
   exit 1
 fi
+# Each built-in tool runs once: some load files that the compiler may miss.
+(cd "$ROOT" && VERSTA_BUNDLED=1 VERSTA_E2E_OGMA="$OUT/ogma" \
+  go test -count=1 -run '^TestBuiltInTools$' ./ogma)
 du -sh "$OUT" "$OUT/ogma" "$OUT/bin/rg"
