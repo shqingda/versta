@@ -65,7 +65,17 @@ func TestBusy(t *testing.T) {
 		}
 	}
 	becomes(false, "")
-	becomes(true, "sleep 30\n")
+	// Busy also detects a newly forked job before the shell hands it
+	// the terminal. Wait for the foreground child before sending Ctrl+C.
+	becomes(true, "sh -c 'echo ready > started; exec sleep 30'\n")
+	for until := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(filepath.Join(dir, "started")); err == nil {
+			break
+		}
+		if time.Now().After(until) {
+			t.Fatal("foreground job did not start")
+		}
+	}
 	becomes(false, "\x03")
 	becomes(true, "sleep 30 &\n")
 	becomes(false, "kill %1; wait\n")
