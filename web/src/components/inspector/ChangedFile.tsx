@@ -4,7 +4,10 @@ import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type ChangedFile as FileChange, Versta } from "../../mygo";
 import { CopyButton, IconButton } from "@versta/ui";
+import { ReplyBoundary } from "../ReplyBoundary";
 import { Review, SplitDiff, Unified } from "./ReviewDiff";
+import { DiffPreview } from "../Preview";
+import { bi } from "../../prefs";
 import { useNear } from "./useNear";
 
 /**
@@ -25,17 +28,25 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
   const body = useRef<HTMLDivElement>(null);
   const near = useNear(block);
   const height = useRef(0);
-  // 重新读取期间先显示上一次的差异，避免闪成空白。
-  const last = useRef(file.diff);
-  if (file.diff) last.current = file.diff;
-  const diff = last.current;
+  // Only display the current revision. A stale image can be large and misleading.
+  const diff = file.diff;
+  const [failure, setFailure] = useState<"timeout" | "failed">();
+  const [retry, setRetry] = useState(0);
   const missing = open && near && !file.diff;
   useEffect(() => {
+    setFailure(undefined);
     if (!missing) return;
     // 快速滚过的文件不用读。
-    const ask = setTimeout(() => act(Versta.readDiff(file.id)), 80);
-    return () => clearTimeout(ask);
-  }, [missing, read, file.id]);
+    let active = true;
+    const slow = setTimeout(() => setFailure("timeout"), 10000);
+    const ask = setTimeout(() => {
+      Versta.readDiff(file.id).catch(() => {
+        clearTimeout(slow);
+        if (active) setFailure("failed");
+      });
+    }, 80);
+    return () => { active = false; clearTimeout(ask); clearTimeout(slow); };
+  }, [missing, read, file.id, retry]);
   // 打开过的文件，收起动画播放时差异还要在。
   const opened = useRef(open);
   opened.current ||= open;
@@ -79,17 +90,25 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
           {draw ? <div ref={body}>
+            <ReplyBoundary key={read}>
             <Review.Provider value={{
               file, line,
               comment: (side, n) => setLine({ side, n }),
               remember: (draft) => setLine((prev) => prev && { ...prev, draft }),
               close: () => setLine(undefined),
             }}>
-              {!diff ? <div className="dl l3"><span className="spin" /></div>
+              <DiffPreview diff={file.diff} title={file.path}>
+              {failure && missing && <button className="link" onClick={() => setRetry(n => n + 1)}>
+                {failure === "timeout" ? bi("差异加载超时，重试", "Diff timed out. Retry")
+                  : bi("无法读取差异，重试", "Could not load diff. Retry")}
+              </button>}
+              {!diff ? !failure && <div className="dl l3"><span className="spin" /></div>
                 : diff.note ? <div className="dnote">{diff.note}</div>
                 : split ? <SplitDiff diff={diff} /> : <Unified diff={diff} />}
               {!!diff?.truncated && <div className="dnote">{t.moreLines(diff.truncated)}</div>}
+            </DiffPreview>
             </Review.Provider>
+            </ReplyBoundary>
           </div> : open && <div style={{ height: height.current || 26 }} />}
         </div>
       </div>

@@ -110,3 +110,59 @@ func TestFinishedCallIsMadeOnce(t *testing.T) {
 		t.Error("kept rows that went away")
 	}
 }
+
+func TestFailureRetryNeedsAnIdentifiedTurn(t *testing.T) {
+	tr := transcript{c: &client.Client{Turns: []client.Turn{{Seq: 17}}}}
+	for _, tt := range []struct {
+		note            string
+		turn            int
+		message, action string
+		seq             int64
+	}{
+		{"fail", 0, "write failed", "", 0},
+		{"turn_fail", -1, "failed", "", 0},
+		{"turn_fail", 0, "failed", "retry", 17},
+		{"turn_fail", 0, "401 unauthorized", "settings", 0},
+		{"turn_fail", 0, "connection reset", "reconnect", 0},
+	} {
+		item := tr.entry(&client.Entry{Role: client.Notice, Note: tt.note, Turn: tt.turn, Text: tt.message}, "")
+		if item.Error == nil || item.Error.Action != tt.action || item.TurnSeq != tt.seq {
+			t.Errorf("%+v: %+v, seq %d", tt, item.Error, item.TurnSeq)
+		}
+	}
+}
+
+func TestRetryTurnGuardsSessionAndTurn(t *testing.T) {
+	s := composing(t)
+	s.c.Turns = []client.Turn{{Seq: 17, Done: true}}
+	s.out = make(chan []proto.Command, 4)
+	go func() {
+		for fn := range s.jobs {
+			fn()
+		}
+	}()
+	defer close(s.jobs)
+	v := NewService(s)
+	for _, q := range []struct {
+		session string
+		seq     int64
+	}{{"another", 17}, {"s", 0}, {"s", 16}} {
+		if err := v.RetryTurn(q.session, q.seq); err == nil {
+			t.Fatalf("accepted stale request: %+v", q)
+		}
+	}
+	if len(s.out) > 0 {
+		t.Fatal("stale retry sent commands")
+	}
+	if err := v.RetryTurn("s", 17); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case cmds := <-s.out:
+		if len(cmds) != 1 || cmds[0].Method != proto.MethodRewind {
+			t.Fatal(cmds)
+		}
+	default:
+		t.Fatal("missing rewind")
+	}
+}

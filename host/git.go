@@ -3,8 +3,10 @@ package host
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -313,6 +315,18 @@ func TextDiff(path string, before, after *string) proto.ChangeDiff {
 		d.Binary = d.Binary || strings.IndexByte((*s)[:min(len(*s), binaryHead)], 0) >= 0 || len(*s) <= maxDiffBytes && !utf8.ValidString(*s)
 	}
 	if d.Binary || d.Large {
+		image := func(s *string) string {
+			if s == nil || len(*s) > maxDiffBytes {
+				return ""
+			}
+			mime := http.DetectContentType([]byte((*s)[:min(len(*s), 512)]))
+			switch mime {
+			case "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/x-icon":
+				return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString([]byte(*s))
+			}
+			return ""
+		}
+		d.OldImage, d.NewImage = image(before), image(after)
 		none := ""
 		if before != nil {
 			d.Before = &none

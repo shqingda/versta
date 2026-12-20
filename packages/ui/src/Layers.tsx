@@ -72,8 +72,39 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
   return node;
 }
 
-export function Menu({ ref, ...props }: Layer) {
+export function DialogPopover({ ref, ...props }: Layer) {
+  const node = useLayer(ref, props.hidden);
+  return <Popover ref={node} role="dialog" tabIndex={-1} {...props} />;
+}
+
+type Point = { x: number; y: number };
+
+/** Context menu coordinates are viewport pixels. Measure after layout to account for zoom. */
+export function Menu({ ref, point, ...props }: Layer & { point?: Point }) {
   const node = useLayer(ref, props.hidden, true);
+  useLayoutEffect(() => {
+    const el = node.current;
+    if (!el || !point || props.hidden) return;
+    const place = () => {
+      const root = el.closest<HTMLElement>(".win") ?? document.documentElement;
+      const bounds = root.getBoundingClientRect();
+      const scale = bounds.width / root.offsetWidth || 1;
+      const width = Math.min(bounds.width, window.innerWidth) / scale;
+      const height = Math.min(bounds.height, window.innerHeight) / scale;
+      el.style.maxHeight = height + "px";
+      el.style.overflowY = "auto";
+      el.style.left = Math.max(0, Math.min((point.x - bounds.left) / scale, width - el.offsetWidth)) + "px";
+      el.style.top = Math.max(0, Math.min((point.y - bounds.top) / scale, height - el.offsetHeight)) + "px";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [point, props.hidden]);
   return <Popover ref={node} role="menu" tabIndex={-1} {...props} />;
 }
 

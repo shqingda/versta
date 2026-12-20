@@ -85,3 +85,28 @@ func TestMarkdownPreview(t *testing.T) {
 		t.Fatal("source override survived closing file")
 	}
 }
+
+func TestHTMLVersions(t *testing.T) {
+	dir := t.TempDir()
+	name := "index.HTM"
+	text := "<h1>Hello</h1>"
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, source := range []bool{true, false} {
+		f := readPreview(dir, name, source)
+		if !f.HTML || f.Source != source || f.Lines[0] != text {
+			t.Fatal(f)
+		}
+	}
+	empty := ""
+	for op, pair := range map[string][2]*string{"add": {nil, &empty}, "delete": {&text, nil}, "modify": {&text, &empty}} {
+		d := changeDiff(proto.ChangeDiff{Path: name, Before: pair[0], After: pair[1]})
+		if d.Operation != op || d.OldHTML != pair[0] || d.NewHTML != pair[1] {
+			t.Fatal(d)
+		}
+	}
+	if d := changeDiff(proto.ChangeDiff{Path: name, After: &empty, Large: true}); d.NewHTML != nil {
+		t.Fatal(d)
+	}
+}

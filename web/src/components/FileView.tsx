@@ -7,6 +7,7 @@ import { type FileMatch, type FileMatches, type FilePreview, type Tok, Versta } 
 import { bi } from "../prefs";
 import { findInFile } from "../shortcuts";
 import { Code, marked } from "./Code";
+import { Preview } from "./Preview";
 import { Reply } from "./LazyReply";
 import { Field, IconButton } from "@versta/ui";
 
@@ -21,7 +22,7 @@ export function FileView({ file }: { file: FilePreview }) {
   const [how, setHow] = useState({ matchCase: false, word: false, pattern: false });
   const [found, setFound] = useState(none);
   const [at, setAt] = useState(0);
-  const rendered = file.markdown && !file.source;
+  const rendered = (file.markdown || file.html || !!file.imageData && /\.svg$/i.test(file.path)) && !file.source;
 
   useEffect(() => {
     if (!open || rendered || !query) return setFound(none);
@@ -108,9 +109,9 @@ export function FileView({ file }: { file: FilePreview }) {
               <button type="button" className="link" onClick={() => act(Versta.revealInFinder(file.path))}>{t.revealInFinder()}</button>
               <button type="button" className="link" onClick={() => act(Versta.openTerminalIn(file.path))}>{bi("在此目录开终端", "Open Terminal Here")}</button>
             </div>
-            <img src={file.imageData} alt={file.path} style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: 8 }} />
+            <Preview image={file.imageData} title={file.path} />
           </div>
-        ) : rendered ? (
+        ) : rendered && file.html ? <Preview html={file.lines.join("\n")} title={file.path} /> : rendered ? (
           <article className="markdown-file">
             <Reply text={file.lines.join("\n")} streaming={false} />
           </article>

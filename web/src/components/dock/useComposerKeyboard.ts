@@ -1,0 +1,48 @@
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
+import { act } from "../../actions";
+import { composing } from "../../keys";
+import { Versta } from "../../mygo";
+import { useMentions, useSlash } from "./completions";
+import type { CurrentView, ComposerView } from "../../mygo";
+
+export function useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, slash, mentions, send, place, setText, lastSentBySession }: {
+  sessionId: string; busy: boolean; text: string; returnBreaks: boolean;
+  current?: CurrentView | null; composer?: ComposerView | null;
+  slash: ReturnType<typeof useSlash>; mentions: ReturnType<typeof useMentions>;
+  send: (steer: boolean) => void; place: (text: string, pos: number) => void;
+  setText: (text: string) => void; lastSentBySession: React.RefObject<Record<string, string>>;
+}) {
+  const lastEscape = useRef(0);
+  useLayoutEffect(() => { lastEscape.current = 0; }, [sessionId]);
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (composing(e.nativeEvent)) return; // 按键属于输入法
+    if (e.key !== "Escape") lastEscape.current = 0;
+    if (slash.onKey(e) || mentions.onKey(e)) return;
+    // 回车发送；设置为“换行”时改由 ⌘↩ 发送。
+    // 运行中多按一个修饰键，发送方式就和默认的相反，见 Versta.steer。
+    const sends = returnBreaks ? e.metaKey : !e.shiftKey;
+    if (e.key === "Enter" && sends) {
+      e.preventDefault();
+      send(returnBreaks ? e.shiftKey : e.metaKey);
+    } else if (e.key === "ArrowUp" && !text && sessionId && lastSentBySession.current[sessionId]) {
+      e.preventDefault();
+      const prev = lastSentBySession.current[sessionId];
+      place(prev, prev.length);
+    } else if (e.key === "Tab" && !text.trim() && composer?.suggestion) {
+      e.preventDefault();
+      setText(composer.suggestion);
+    } else if (e.key === "Escape" && composer?.side && !text.trim()) {
+      e.preventDefault();
+      act(Versta.dismissSide());
+    } else if (e.key === "Escape" && busy && !text.trim() && !current?.state.startsWith("requires")) {
+      e.preventDefault();
+      act(Versta.cancel(sessionId));
+    } else if (e.key === "Escape" && !e.repeat && !busy && !text && current && !current.start) {
+      if (lastEscape.current && e.timeStamp - lastEscape.current < 500) {
+        lastEscape.current = 0;
+        act(Versta.rewindTurn(0));
+      } else lastEscape.current = e.timeStamp;
+    }
+  };
+  return onKeyDown;
+}

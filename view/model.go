@@ -520,7 +520,11 @@ type Location struct {
 
 // FileDiff is the change of one file, cut into hunks by Go.
 type FileDiff struct {
-	Path string `json:"path"`
+	OldHTML  *string `json:"oldHtml,omitempty"`
+	NewHTML  *string `json:"newHtml,omitempty"`
+	OldImage string  `json:"oldImage,omitempty"`
+	NewImage string  `json:"newImage,omitempty"`
+	Path     string  `json:"path"`
 	// Operation is "add", "delete" or "modify", as ACP v2's DiffChange.
 	Operation string `json:"operation"`
 	Added     int    `json:"added"`

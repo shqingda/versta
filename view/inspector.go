@@ -234,7 +234,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 			if d, ok := c.Workspace.BaseDiffs[f.Path]; ok {
 				d.Path = cf.Path
 				cf.Diff = s.makeDiff(made, cf.ID, d)
-			} else if f.Binary {
+			} else if f.Binary && !imagePath(f.Path) {
 				cf.Diff = s.binaryDiff(made, cf.ID, cf.Path)
 			}
 			files = append(files, cf)
@@ -248,7 +248,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 				cf.Diff = s.makeDiff(made, cf.ID, d)
 				cf.SelectHunks = !f.Staged && d.Before != nil && d.After != nil && len(cf.Diff.Hunks) > 1 && cf.Diff.Truncated == 0
 				cf.Skipped = c.Workspace.Partial[f.Path].Skip
-			} else if f.Binary {
+			} else if f.Binary && !imagePath(f.Path) {
 				cf.Diff = s.binaryDiff(made, cf.ID, cf.Path)
 			}
 			files = append(files, cf)

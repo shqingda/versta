@@ -1,3 +1,4 @@
+import { failure } from "../../errors";
 import { useEffect, useState } from "react";
 import { ChevronRight, FolderSearch, Info, Plus, RefreshCw } from "lucide-react";
 import { act } from "../../actions";
@@ -78,7 +79,7 @@ function AgentSheet({ row, close }: { row: EngineRow | null; close: () => void }
       const c = await Versta.testAgent(form());
       setTest({ ok: true, text: t.agentTestOk(c.name || name || row?.name || "", String(c.protocol)) });
     } catch (e) {
-      setTest({ ok: false, text: String(e).replace(/^Error: /, "") });
+      setTest({ ok: false, text: failure(e).message.replace(/^Error: /, "") });
     } finally {
       setBusy(false);
     }
@@ -88,7 +89,7 @@ function AgentSheet({ row, close }: { row: EngineRow | null; close: () => void }
       await Versta.saveAgent(form());
       close();
     } catch (e) {
-      setTest({ ok: false, text: String(e).replace(/^Error: /, "") });
+      setTest({ ok: false, text: failure(e).message.replace(/^Error: /, "") });
     }
   };
   return (
@@ -151,7 +152,7 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
     try {
       setAgents(await Versta.acpRegistry());
     } catch (e) {
-      setError(String(e).includes("Offline demo") ? t.registryOffline() : String(e));
+      setError(failure(e).message.includes("Offline demo") ? t.registryOffline() : failure(e).message);
     } finally {
       setBusy(false);
     }
@@ -230,7 +231,7 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
             <Button onClick={() => setUse(null)}>{t.cancel()}</Button>
             <Button primary onClick={async () => {
               try { await Versta.useRegistryAgent(use.id); setAgents(agents?.map(x => x.id === use.id ? { ...x, added: true } : x) ?? null); }
-              catch (e) { setError(String(e)); }
+              catch (e) { setError(failure(e).message); }
               setUse(null);
             }}>{use.kind === "binary" ? t.registryUse() : t.registryAdd()}</Button>
           </div>

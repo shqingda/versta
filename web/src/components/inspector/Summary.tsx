@@ -1,3 +1,5 @@
+import { itemAt } from "../../state/stream";
+import { useComposerActions } from "../../composerActions";
 import { AttachmentDownload, AttachmentIcon } from "../AttachmentDownload";
 import { GitBranch, Plus, X } from "lucide-react";
 import { useContext, useMemo, useState } from "react";
@@ -10,6 +12,7 @@ import { ImagePreview } from "../ImagePreview";
 
 export function Summary() {
   const current = useView(s => s.current);
+  const composer = useComposerActions(current?.id);
   const items = useView(s => s.items);
   const draft = useView(s => s.composer?.attachments);
   const insp = useContext(PanelContent)?.inspector;
@@ -17,7 +20,7 @@ export function Summary() {
     const list: Attachment[] = [...(draft ?? [])];
     if (!items) return list;
     for (let i = items.order.length - 1; i >= 0; i--) {
-      const item = items.byId[items.order[i]!];
+      const item = itemAt(items, items.order[i]!);
       if (item?.kind !== "user_message") continue;
       if (item.sentImages) list.push(...item.sentImages);
       if (item.sentFiles) list.push(...item.sentFiles);
@@ -49,7 +52,7 @@ export function Summary() {
         </button>
       </>}
       <h3>{bi("来源", "Sources")}
-        <IconButton title={bi("添加到输入框", "Attach to prompt")} onClick={() => window.dispatchEvent(new Event("versta:attach-source"))}><Plus /></IconButton>
+        <IconButton title={bi("添加到输入框", "Attach to prompt")} onClick={() => composer()?.attachFiles()}><Plus /></IconButton>
       </h3>
       <Sources key={current.id} sources={sources} />
       {current.older && <button className="source-row l2" onClick={() => act(Versta.loadOlder())}>{bi("加载更早的消息", "Load earlier messages")}</button>}

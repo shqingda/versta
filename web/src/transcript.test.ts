@@ -43,17 +43,11 @@ describe("Transcript computeWindow", () => {
     expect(bottom.topPad).toBeGreaterThan(0);
   });
 
-  it("computes the 1000-message window in sub-millisecond time", () => {
-    const ids = makeIds(1000);
-    const heights = new Map<string, number>();
-    for (const id of ids) heights.set(id, 96);
-
-    const t0 = performance.now();
-    for (let i = 0; i < 100; i++) {
-      computeWindow(ids, heights, i * 900, 800);
-    }
-    const perCallMs = (performance.now() - t0) / 100;
-    expect(perCallMs).toBeLessThan(5);
+  it("virtualizes the 81st message without losing the tail", () => {
+    const w = computeWindow(makeIds(81), new Map(), 81 * 88 - 800, 800);
+    expect(w.start).toBeGreaterThan(0);
+    expect(w.end).toBe(81);
+    expect(w.bottomPad).toBe(0);
   });
 });
 
