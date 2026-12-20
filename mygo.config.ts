@@ -4,7 +4,7 @@ export default defineConfig({
   name: "Versta",
   slug: "versta",
   identifier: "com.shqingda.versta",
-  version: "0.1.2",
+  version: "0.1.3",
   copyright: "© 2026 Qingda Shang",
   main: "./cmd/versta",
   out: "build",
