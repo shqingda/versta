@@ -419,7 +419,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if !emitted {
 					t.delta(p.Item.Text)
 				}
-				emitted = false
+				emitted, t.gap = false, true
 			}
 			if p.Item.Type == "exitedReviewMode" && review {
 				reviewText = p.Item.Review
@@ -429,7 +429,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if !emitted {
 					t.delta(p.Item.Text)
 				}
-				emitted = false
+				emitted, t.gap = false, true
 			}
 		case "turn/completed":
 			if _, turn, ok := link.running(); ok && p.Turn.ID != "" && p.Turn.ID != turn && (rootTurn == "" || p.Turn.ID != rootTurn) {

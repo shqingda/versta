@@ -21,7 +21,7 @@ while IFS= read -r line; do
     *'"type":"prompt"'*)
       echo '{"id":"2","type":"response","success":true}'
       sleep 20 &
-      echo '{"type":"text_delta","delta":"working"}'
+      echo '{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"working"}}'
       wait
       ;;
   esac

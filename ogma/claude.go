@@ -143,6 +143,7 @@ func (t *externalTurn) claude(ctx context.Context, text string, images []proto.I
 			t.acceptPrompt()
 			for _, c := range ev.Message.Content {
 				if c.Type == "text" {
+					t.gap = true // each text comes whole
 					t.delta(c.Text)
 				}
 			}

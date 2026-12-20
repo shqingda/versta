@@ -36,6 +36,8 @@ func (c *externalACP) SessionUpdate(_ context.Context, n *acp.UpdateSessionNotif
 		if text, ok := u.Content.Text(); ok {
 			c.turn.delta(text)
 		}
+	case *acp.ToolCallUpdate:
+		c.turn.gap = true
 	case *acp.StateUpdate:
 		switch st := u.Variant.(type) {
 		case *acp.RunningStateUpdate:

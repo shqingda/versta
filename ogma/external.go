@@ -161,6 +161,7 @@ type externalTurn struct {
 	path     string
 	agent    proto.ExternalAgent
 	answer   strings.Builder
+	gap      bool // the next text begins a message of its own
 	accepted chan error
 	seed     []byte
 }
@@ -255,10 +256,16 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	return <-accepted
 }
 
+// delta adds text to the answer. An agent writes several messages in a turn,
+// between its tool calls: setting gap keeps them apart.
 func (t *externalTurn) delta(text string) {
 	if text == "" {
 		return
 	}
+	if t.gap && t.answer.Len() > 0 {
+		text = "\n\n" + text
+	}
+	t.gap = false
 	t.answer.WriteString(text)
 	t.s.host.Stream(t.x.ID, proto.EventTextDelta, proto.Delta{Text: text})
 }

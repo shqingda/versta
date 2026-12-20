@@ -137,6 +137,8 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 				if u.Content.Text != "" {
 					t.delta(u.Content.Text)
 				}
+			case "tool_call", "tool_call_update":
+				t.gap = true
 			case "state_update":
 				if u.State != nil {
 					switch u.State.State {

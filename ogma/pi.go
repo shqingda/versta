@@ -63,6 +63,7 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 
 	sc := bufio.NewScanner(out)
 	sc.Buffer(nil, proto.MaxLine)
+	var failed error // how the latest model call ended
 	for sc.Scan() {
 		var ev struct {
 			ID          string `json:"id"`
@@ -75,6 +76,16 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 			Data        struct {
 				SessionFile string `json:"sessionFile"`
 			} `json:"data"`
+			Update struct {
+				Type  string `json:"type"`
+				Delta string `json:"delta"`
+			} `json:"assistantMessageEvent"`
+			Message struct {
+				Role         string `json:"role"`
+				StopReason   string `json:"stopReason"`
+				ErrorMessage string `json:"errorMessage"`
+			} `json:"message"`
+			WillRetry bool `json:"willRetry"`
 		}
 		if err = json.Unmarshal(sc.Bytes(), &ev); err != nil {
 			continue
@@ -109,14 +120,24 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 			continue
 		}
 		switch ev.Type {
-		case "message_update", "text_delta":
-			if ev.Delta != "" {
-				t.delta(ev.Delta)
-			} else if ev.Text != "" {
-				t.delta(ev.Text)
+		case "message_start":
+			t.gap = true
+		case "message_update":
+			if ev.Update.Type == "text_delta" {
+				t.delta(ev.Update.Delta)
 			}
-		case "agent_end", "turn_end", "done":
-			return nil
+		case "message_end":
+			if ev.Message.Role == "assistant" {
+				failed = nil
+				if ev.Message.StopReason == "error" {
+					failed = errors.New("Pi: " + or(ev.Message.ErrorMessage, "the model call failed"))
+				}
+			}
+		case "agent_end":
+			// A turn_end is one model call; tools and more calls may follow.
+			if !ev.WillRetry {
+				return failed
+			}
 		}
 	}
 	if ctx.Err() != nil {
