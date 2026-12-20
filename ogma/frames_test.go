@@ -110,7 +110,7 @@ func TestStuckWindowDoesNotStallKernel(t *testing.T) {
 	}
 }
 
-// What was sent before the end still goes out, in order.
+// What was sent before the end still goes out, in order; nothing after it.
 func TestFramesFlushOnFinish(t *testing.T) {
 	r, w := io.Pipe()
 	f := newFrameWriter(w, func() { t.Error("cut off") })
@@ -119,6 +119,13 @@ func TestFramesFlushOnFinish(t *testing.T) {
 		f.send(proto.Frame{Type: proto.FrameResponse, ID: id})
 	}
 	go func() { f.finish(t.Context()); w.Close() }()
+	// Nothing is read yet, so finish has begun but cannot be done.
+	for closed := false; !closed; time.Sleep(time.Millisecond) {
+		f.mu.Lock()
+		closed = f.closed
+		f.mu.Unlock()
+	}
+	f.send(proto.Frame{Type: proto.FrameResponse, ID: "late"})
 	dec := json.NewDecoder(r)
 	for _, id := range ids {
 		var got proto.Frame
@@ -126,7 +133,6 @@ func TestFramesFlushOnFinish(t *testing.T) {
 			t.Fatalf("got %q, %v, want %q", got.ID, err, id)
 		}
 	}
-	f.send(proto.Frame{Type: proto.FrameResponse, ID: "late"})
 	if err := dec.Decode(&proto.Frame{}); err != io.EOF {
 		t.Fatalf("after the end: %v", err)
 	}

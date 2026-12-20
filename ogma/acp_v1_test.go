@@ -14,6 +14,10 @@ import (
 )
 
 func TestACPCompatSilenceAndAcceptance(t *testing.T) {
+	// How long the agent may be silent. A busy machine takes a while to start
+	// it, so this is far more than an answer needs; "slow stream" and
+	// "approval" take longer than this in all.
+	const limit = time.Second
 	const init = `read -r line
 echo '{"id":1,"result":{"protocolVersion":2}}'
 read -r line
@@ -38,11 +42,12 @@ case "$response" in *yes*) ;; *) exit 1 ;; esac
 		{"idle silence", init + ack + "exec sleep 30", true, true, false},
 		{"disconnected", init + ack, true, false, false},
 		{"approval", init + permission + ack + idle, true, false, true},
-		{"slow stream", init + ack + strings.Repeat("sleep 0.08\necho '{\"method\":\"session/update\",\"params\":{\"sessionId\":\"s\",\"update\":{\"sessionUpdate\":\"agent_thought_chunk\"}}}'\n", 4) + idle, true, false, true},
+		{"slow stream", init + ack + strings.Repeat("sleep 0.15\necho '{\"method\":\"session/update\",\"params\":{\"sessionId\":\"s\",\"update\":{\"sessionUpdate\":\"agent_thought_chunk\"}}}'\n", 8) + idle, true, false, true},
 		{"completed", init + ack + idle, true, false, true},
 		{"v1", strings.Replace(init, "Version\":2", "Version\":1", 1) + ack, true, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			dir := t.TempDir()
 			st, err := store.Open(filepath.Join(dir, "v.db"))
 			if err != nil {
@@ -51,7 +56,7 @@ case "$response" in *yes*) ;; *) exit 1 ;; esac
 			defer st.Close()
 			s := New(Options{Store: st, UserDir: dir})
 			defer s.Close()
-			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 20*limit)
 			defer cancel()
 			key := store.HistorySeedKey("id")
 			if err := st.SetSetting(ctx, key, []byte("restore")); err != nil {
@@ -72,7 +77,7 @@ case "$response" in *yes*) ;; *) exit 1 ;; esac
 						}
 						s.mu.Unlock()
 						if id != "" {
-							time.Sleep(350 * time.Millisecond)
+							time.Sleep(limit + limit/5)
 							_ = s.answerApproval(ctx, proto.ApprovalAnswer{SessionID: "id", ApprovalID: id, Allow: true})
 							return
 						}
@@ -80,7 +85,7 @@ case "$response" in *yes*) ;; *) exit 1 ;; esac
 					}
 				}()
 			}
-			err = turn.runACPTimed(ctx, "fake", []string{"agent.sh"}, "prompt", nil, 200*time.Millisecond, 200*time.Millisecond)
+			err = turn.runACPTimed(ctx, "fake", []string{"agent.sh"}, "prompt", nil, limit, limit)
 			if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) != tc.timeout || (err == nil) != tc.success {
 				t.Fatalf("unexpected outcome: %v, parent=%v", err, ctx.Err())
 			}
