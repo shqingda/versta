@@ -100,4 +100,5 @@ that recorded session as of patch N, for working on the layout.
 
 Versta keeps its data in `~/.versta` (database `versta.db`, MCP servers,
 skills, agents) and a folder's own settings in `<folder>/.versta`.
-Credentials are in the macOS keychain under the service `versta`.
+Sign-ins are files in `~/.versta/ogma` that only you can read; sandboxed
+commands cannot open that folder. Versta does not use the keychain.

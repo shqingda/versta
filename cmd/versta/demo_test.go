@@ -22,10 +22,10 @@ func TestDemoModesKeepIndependentStores(t *testing.T) {
 		t.Fatal(err)
 	}
 	original := map[string]string{
-		"ogma/auth-index.json": `{"mock":{}}`,
-		"ogma/config.json":     `{"plugins":[],"keep":true}`,
-		"daemon-mode.json":     `{"enabled":true}`,
-		"terminal-tabs.json":   `{"mock":{}}`,
+		"ogma/credentials.json": `{"mock":{}}`,
+		"ogma/config.json":      `{"plugins":[],"keep":true}`,
+		"daemon-mode.json":      `{"enabled":true}`,
+		"terminal-tabs.json":    `{"mock":{}}`,
 	}
 	for name, data := range original {
 		if err := os.WriteFile(filepath.Join(real, name), []byte(data), 0600); err != nil {
@@ -64,8 +64,8 @@ func TestDemoModesKeepIndependentStores(t *testing.T) {
 			t.Fatalf("changed %s: %v", name, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(offline, "ogma", "auth-index.json")); !os.IsNotExist(err) {
-		t.Fatal("account index leaked into offline store")
+	if _, err := os.Stat(filepath.Join(offline, "ogma", "credentials.json")); !os.IsNotExist(err) {
+		t.Fatal("sign-ins leaked into offline store")
 	}
 }
 

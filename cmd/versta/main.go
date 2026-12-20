@@ -331,7 +331,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		opts.UserDir = dir
 		opts.Cwd = demo
 	} else {
-		opts.MCPTokens = keychainTokens{}
+		opts.MCPTokens = &fileTokens{path: filepath.Join(home, "mcp-credentials.json")}
 	}
 	if offlineDemo(demo) {
 		opts.OfflineDemo = true

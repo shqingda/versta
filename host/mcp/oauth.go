@@ -24,7 +24,7 @@ var ErrNeedsLogin = errors.New("the server needs you to sign in")
 const loginTimeout = 5 * time.Minute
 
 // TokenStore keeps what a sign-in to a server gave, by key: a secret, so
-// the app keeps it in the keychain.
+// the app keeps it in a file only the user can read.
 type TokenStore interface {
 	Get(key string) ([]byte, error)
 	Set(key string, b []byte) error

@@ -144,10 +144,10 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 		return nil, 0, nil, err
 	}
 	// A reused demo directory may predate offline isolation. Never let
-	// Ogma resolve an existing credential index against the OS keychain.
+	// Ogma use the sign-ins it holds.
 	if s.opts.OfflineDemo {
-		if _, err := os.Lstat(filepath.Join(home, "auth-index.json")); !os.IsNotExist(err) {
-			return nil, 0, nil, errors.New("demo credential index present or inaccessible: use scripts/demo.sh --fresh")
+		if _, err := os.Lstat(filepath.Join(home, "credentials.json")); !os.IsNotExist(err) {
+			return nil, 0, nil, errors.New("demo sign-ins present or inaccessible: use scripts/demo.sh --fresh")
 		}
 	}
 	cwd := s.opts.Cwd

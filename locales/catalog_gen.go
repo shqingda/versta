@@ -3130,13 +3130,13 @@ func (msgs Messages) OnboardingLead() string {
 	return Catalog.Format(msgs.locale, "onboardingLead", nil)
 }
 
-// OnboardingKeychain says "凭据只存在本机钥匙串，Versta 没有服务器。"
+// OnboardingKeychain says "凭据只存在本机，Versta 没有服务器。"
 // in the language the app shows.
 func OnboardingKeychain() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingKeychain() })
 }
 
-// OnboardingKeychain says "凭据只存在本机钥匙串，Versta 没有服务器。"
+// OnboardingKeychain says "凭据只存在本机，Versta 没有服务器。"
 // in the language of msgs.
 func (msgs Messages) OnboardingKeychain() string {
 	return Catalog.Format(msgs.locale, "onboardingKeychain", nil)
@@ -4930,13 +4930,13 @@ func (msgs Messages) SettingsGeneralLede() string {
 	return Catalog.Format(msgs.locale, "settingsGeneralLede", nil)
 }
 
-// SettingsAccountsLede says "凭据存在钥匙串里。订阅账号按额度计，不显示费用。"
+// SettingsAccountsLede says "凭据只存在本机。订阅账号按额度计，不显示费用。"
 // in the language the app shows.
 func SettingsAccountsLede() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsAccountsLede() })
 }
 
-// SettingsAccountsLede says "凭据存在钥匙串里。订阅账号按额度计，不显示费用。"
+// SettingsAccountsLede says "凭据只存在本机。订阅账号按额度计，不显示费用。"
 // in the language of msgs.
 func (msgs Messages) SettingsAccountsLede() string {
 	return Catalog.Format(msgs.locale, "settingsAccountsLede", nil)
@@ -4954,13 +4954,13 @@ func (msgs Messages) SettingsModelsLede() string {
 	return Catalog.Format(msgs.locale, "settingsModelsLede", nil)
 }
 
-// SettingsAccountsAndModelsLede says "凭据存在钥匙串里，不同工作可分别指定模型与思考深度。"
+// SettingsAccountsAndModelsLede says "凭据只存在本机，不同工作可分别指定模型与思考深度。"
 // in the language the app shows.
 func SettingsAccountsAndModelsLede() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsAccountsAndModelsLede() })
 }
 
-// SettingsAccountsAndModelsLede says "凭据存在钥匙串里，不同工作可分别指定模型与思考深度。"
+// SettingsAccountsAndModelsLede says "凭据只存在本机，不同工作可分别指定模型与思考深度。"
 // in the language of msgs.
 func (msgs Messages) SettingsAccountsAndModelsLede() string {
 	return Catalog.Format(msgs.locale, "settingsAccountsAndModelsLede", nil)

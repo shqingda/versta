@@ -10,7 +10,6 @@ require (
 	github.com/egoist/mygo v1.0.0-beta.13
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/shqingda/acp-go v0.1.0
-	github.com/zalando/go-keyring v0.2.9
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
@@ -19,10 +18,8 @@ require (
 require (
 	github.com/ProtonMail/go-crypto v1.5.2 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
-	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
-	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect

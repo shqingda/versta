@@ -1036,7 +1036,7 @@ export interface Messages {
    */
   onboardingLead(): string;
   /**
-   * `凭据只存在本机钥匙串，Versta 没有服务器。`
+   * `凭据只存在本机，Versta 没有服务器。`
    */
   onboardingKeychain(): string;
   /**
@@ -1636,7 +1636,7 @@ export interface Messages {
    */
   settingsGeneralLede(): string;
   /**
-   * `凭据存在钥匙串里。订阅账号按额度计，不显示费用。`
+   * `凭据只存在本机。订阅账号按额度计，不显示费用。`
    */
   settingsAccountsLede(): string;
   /**
@@ -1644,7 +1644,7 @@ export interface Messages {
    */
   settingsModelsLede(): string;
   /**
-   * `凭据存在钥匙串里，不同工作可分别指定模型与思考深度。`
+   * `凭据只存在本机，不同工作可分别指定模型与思考深度。`
    */
   settingsAccountsAndModelsLede(): string;
   /**
@@ -6239,7 +6239,7 @@ const catalog = createCatalog<Messages>({
       "apiKeySub": "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等",
       "onboardingTitle": "连接一个模型",
       "onboardingLead": "用你已有的订阅登录最省事。之后随时可以在设置里加别的。",
-      "onboardingKeychain": "凭据只存在本机钥匙串，Versta 没有服务器。",
+      "onboardingKeychain": "凭据只存在本机，Versta 没有服务器。",
       "signInFailed": "登录失败：{error}",
       "deviceCodeVisit": "访问 {url} 输入：",
       "signInBrowserOpened": "已在浏览器打开登录页，完成后自动回来。",
@@ -6389,9 +6389,9 @@ const catalog = createCatalog<Messages>({
       "subtasksNote": "agent 分出去的子任务用它",
       "lightNote": "起标题、写摘要，快而便宜的就够",
       "settingsGeneralLede": "新会话的默认做法，和什么时候通知你。",
-      "settingsAccountsLede": "凭据存在钥匙串里。订阅账号按额度计，不显示费用。",
+      "settingsAccountsLede": "凭据只存在本机。订阅账号按额度计，不显示费用。",
       "settingsModelsLede": "每种工作用哪个模型，想多深。",
-      "settingsAccountsAndModelsLede": "凭据存在钥匙串里，不同工作可分别指定模型与思考深度。",
+      "settingsAccountsAndModelsLede": "凭据只存在本机，不同工作可分别指定模型与思考深度。",
       "settingsPermissionsLede": "新会话能做什么，什么时候先问你。",
       "settingsAppearanceLede": "主题和文字大小。",
       "settingsShortcutsLede": "键盘能做的事。",
@@ -7434,7 +7434,7 @@ const catalog = createCatalog<Messages>({
       "apiKeySub": "Anthropic, Gemini, DeepSeek, Kimi, Z.AI, Qwen, MiniMax, Fireworks and more",
       "onboardingTitle": "Connect a model",
       "onboardingLead": "Signing in with a plan you already have is easiest. You can add others in Settings later.",
-      "onboardingKeychain": "Credentials stay in this Mac’s keychain. Versta has no server.",
+      "onboardingKeychain": "Credentials stay on this Mac. Versta has no server.",
       "signInFailed": "Sign-in failed: {error}",
       "deviceCodeVisit": "Go to {url} and enter:",
       "signInBrowserOpened": "The sign-in page is open in your browser. Versta continues when you’re done.",
@@ -7584,9 +7584,9 @@ const catalog = createCatalog<Messages>({
       "subtasksNote": "Runs the tasks the agent hands off",
       "lightNote": "Names sessions and sums up; a fast, cheap one will do",
       "settingsGeneralLede": "What new sessions start with, and when Versta tells you.",
-      "settingsAccountsLede": "Credentials stay in the keychain. Subscriptions count against their limits, so no costs are shown.",
+      "settingsAccountsLede": "Credentials stay on this Mac. Subscriptions count against their limits, so no costs are shown.",
       "settingsModelsLede": "Which model does each kind of work, and how hard it thinks.",
-      "settingsAccountsAndModelsLede": "Credentials stay in the keychain. Assign models and reasoning effort per role.",
+      "settingsAccountsAndModelsLede": "Credentials stay on this Mac. Assign models and reasoning effort per role.",
       "settingsPermissionsLede": "What new sessions may do, and when they ask first.",
       "settingsAppearanceLede": "Theme and text size.",
       "settingsShortcutsLede": "What the keyboard does.",

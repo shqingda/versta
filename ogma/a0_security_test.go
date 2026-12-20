@@ -117,11 +117,11 @@ func TestA0DemoDoesNotUseAccountsOrExternalAgents(t *testing.T) {
 	if _, err := s.listProviders(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "auth-index.json"), []byte("{}"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "credentials.json"), []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ensureAgent(ctx); err == nil {
-		t.Fatal("started with existing credential index")
+		t.Fatal("started with existing sign-ins")
 	}
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		t.Fatal("executed a CLI")
