@@ -984,6 +984,14 @@ export interface Messages {
    */
   redoFileTip(path: string): string;
   /**
+   * `后台意外退出，已重新启动`
+   */
+  backgroundRestarted(): string;
+  /**
+   * `后台反复意外退出，已停止。打开 Versta 可重新启动。`
+   */
+  backgroundStopped(): string;
+  /**
    * `等你确认`
    */
   notifyWait(): string;
@@ -5022,6 +5030,8 @@ const catalog = createCatalog<Messages>({
     "cantRestoreWhileRunning": [],
     "undoFileTip": ["path"],
     "redoFileTip": ["path"],
+    "backgroundRestarted": [],
+    "backgroundStopped": [],
     "notifyWait": [],
     "notifyFail": [],
     "notifyDone": [],
@@ -6216,6 +6226,8 @@ const catalog = createCatalog<Messages>({
       "cantRestoreWhileRunning": "运行中不能恢复文件",
       "undoFileTip": "撤销这一轮对 {path} 的修改",
       "redoFileTip": "重做这一轮对 {path} 的修改",
+      "backgroundRestarted": "后台意外退出，已重新启动",
+      "backgroundStopped": "后台反复意外退出，已停止。打开 Versta 可重新启动。",
       "notifyWait": "等你确认",
       "notifyFail": "这一轮出错了",
       "notifyDone": "这一轮做完了",
@@ -7409,6 +7421,8 @@ const catalog = createCatalog<Messages>({
       "cantRestoreWhileRunning": "Files can’t be restored while it’s working",
       "undoFileTip": "Undo this turn’s changes to {path}",
       "redoFileTip": "Redo this turn’s changes to {path}",
+      "backgroundRestarted": "The background quit unexpectedly and was restarted",
+      "backgroundStopped": "The background keeps quitting unexpectedly and was left stopped. Open Versta to start it again.",
       "notifyWait": "Needs your approval",
       "notifyFail": "This turn failed",
       "notifyDone": "Finished",

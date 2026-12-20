@@ -294,6 +294,8 @@
   "cantRestoreWhileRunning": "运行中不能恢复文件",
   "undoFileTip": "撤销这一轮对 {path} 的修改",
   "redoFileTip": "重做这一轮对 {path} 的修改",
+  "backgroundRestarted": "后台意外退出，已重新启动",
+  "backgroundStopped": "后台反复意外退出，已停止。打开 Versta 可重新启动。",
   "notifyWait": "等你确认",
   "notifyFail": "这一轮出错了",
   "notifyDone": "这一轮做完了",

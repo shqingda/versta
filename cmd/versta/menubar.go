@@ -4,12 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -66,38 +64,19 @@ func runMenuBar(demo string, running []string) error {
 			mygo.App.Quit()
 			return
 		}
-		watched := &watchedKernel{SocketKernel: kernel, demo: demo}
+		background := newBackgroundKernel(demo, kernel)
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
-			watched.quitting.Store(true)
+			background.quitting.Store(true)
 			lock.Close()
 		})
-		go store.Serve(context.Background(), watched)
+		store.OnLost(func() {
+			if !background.restore(store) {
+				mygo.App.Quit()
+			}
+		})
+		go store.Serve(context.Background(), background)
 	})
 	return mygo.App.Run()
-}
-
-// watchedKernel ends the menu bar item with the background, or starts it
-// afresh when only the connection was lost.
-type watchedKernel struct {
-	*daemon.SocketKernel
-	demo     string
-	quitting atomic.Bool
-}
-
-func (k *watchedKernel) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
-	err := k.SocketKernel.Serve(ctx, r, w)
-	if k.quitting.Load() {
-		return err
-	}
-	probe, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if _, serr := daemon.RequestStatus(probe, k.SocketPath, k.Version); serr == nil {
-		log.Printf("menu bar item lost the background: %v", err)
-		mygo.App.Relaunch(menuBarArg)
-	} else {
-		mygo.App.Quit()
-	}
-	return err
 }
 
 var errDesktopRunning = errors.New("Versta is already open")

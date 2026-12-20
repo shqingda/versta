@@ -16,10 +16,11 @@ var (
 	inBackgroundMode atomic.Bool
 )
 
-// keepOnClose has closing the window hide it, so that the app stays in the
-// menu bar, notifies and keeps the machine awake while the background works.
-// Quitting still closes it.
-func keepOnClose(w *mygo.Window) {
+// handleClose has closing the window quit the app, which may ask first and
+// leave the window as it is. In background mode it hides the window instead,
+// so that the app stays in the menu bar, notifies and keeps the machine awake
+// while the background works.
+func handleClose(w *mygo.Window, background bool) {
 	// Main thread only.
 	var quitting, leaving bool
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { quitting = true })
@@ -29,6 +30,10 @@ func keepOnClose(w *mygo.Window) {
 			return
 		}
 		e.PreventDefault()
+		if !background {
+			mygo.App.Quit()
+			return
+		}
 		if w.IsFullScreen() {
 			// Hidden in full screen, it would leave its empty space behind.
 			leaving = true

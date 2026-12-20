@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -81,3 +82,36 @@ func TestNoticeWaitsForKernel(t *testing.T) {
 		t.Fatal(cmds, s.notice)
 	}
 }
+
+// A kernel that crashed finished nothing: its turns failed.
+func TestWatchAfterCrash(t *testing.T) {
+	d := &noteDesktop{}
+	s := NewStore("", nil, func(Patch) {})
+	s.host = d
+	s.c.Phase, s.c.Instance, s.c.Settings = client.Ready, "one", &proto.Settings{}
+	s.c.Sessions = []proto.Session{{ID: "ran"}, {ID: "asked"}, {ID: "idle"}}
+	s.c.Marks = map[string]string{"ran": "run", "asked": "wait"}
+	s.watch()
+	s.c.Instance = "two"
+	clear(s.c.Marks)
+	s.watch()
+	s.watch()
+	fail := locales.NotifyFail()
+	if !slices.Equal(d.notes, []string{"ran " + fail, "asked " + fail}) || s.c.Marks["ran"] != "fail" {
+		t.Fatal(d.notes, s.c.Marks)
+	}
+	d.notes = nil
+	s.c.Instance = "three"
+	s.watch()
+	s.watch()
+	if !slices.Equal(d.notes, []string{" " + locales.BackgroundRestarted()}) {
+		t.Fatal(d.notes)
+	}
+}
+
+type noteDesktop struct {
+	s3Desktop
+	notes []string
+}
+
+func (d *noteDesktop) Notify(id, _, body string) { d.notes = append(d.notes, id+" "+body) }

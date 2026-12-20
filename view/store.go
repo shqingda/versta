@@ -79,6 +79,7 @@ type Store struct {
 	rewindSession     string
 	remarks           map[string][]Remark
 	calls             map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
+	lost              func()                     // see OnLost
 	// notice is what OpenNotice waits to open.
 	notice  string
 	prefs   prefs
@@ -287,9 +288,11 @@ func (s *Store) Serve(ctx context.Context, srv Kernel) {
 
 // Reconnect starts a fresh pipe and handshake. Retire the old queue with
 // its writer; the client checks receipts for pending mutations on ready.
-func (v *Versta) Reconnect() error {
-	return v.s.act(func() ([]proto.Command, error) {
-		s := v.s
+func (v *Versta) Reconnect() error { return v.s.Reconnect() }
+
+// Reconnect is Versta.Reconnect, for the app itself.
+func (s *Store) Reconnect() error {
+	return s.act(func() ([]proto.Command, error) {
 		if s.c.Phase != client.Disconnected || s.reconnect == nil {
 			return nil, nil
 		}
@@ -299,6 +302,10 @@ func (v *Versta) Reconnect() error {
 		return nil, nil
 	})
 }
+
+// OnLost has fn called, on its own goroutine, when the connection to the
+// kernel ends. Call it before Serve.
+func (s *Store) OnLost(fn func()) { s.lost = fn }
 
 // Run runs the store's loop on a kernel connection: commands are written
 // to w as JSON lines, frames read from r.
@@ -356,6 +363,9 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 		s.post(parent, func() {
 			if closed == s.outClosed {
 				s.c.Disconnected(err)
+				if s.lost != nil {
+					go s.lost()
+				}
 			}
 		})
 	}()

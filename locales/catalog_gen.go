@@ -2974,6 +2974,30 @@ func (msgs Messages) RedoFileTip(path string) string {
 	return Catalog.Format(msgs.locale, "redoFileTip", map[string]any{"path": path})
 }
 
+// BackgroundRestarted says "后台意外退出，已重新启动"
+// in the language the app shows.
+func BackgroundRestarted() string {
+	return i18n.Say(func(l string) string { return In(l).BackgroundRestarted() })
+}
+
+// BackgroundRestarted says "后台意外退出，已重新启动"
+// in the language of msgs.
+func (msgs Messages) BackgroundRestarted() string {
+	return Catalog.Format(msgs.locale, "backgroundRestarted", nil)
+}
+
+// BackgroundStopped says "后台反复意外退出，已停止。打开 Versta 可重新启动。"
+// in the language the app shows.
+func BackgroundStopped() string {
+	return i18n.Say(func(l string) string { return In(l).BackgroundStopped() })
+}
+
+// BackgroundStopped says "后台反复意外退出，已停止。打开 Versta 可重新启动。"
+// in the language of msgs.
+func (msgs Messages) BackgroundStopped() string {
+	return Catalog.Format(msgs.locale, "backgroundStopped", nil)
+}
+
 // NotifyWait says "等你确认"
 // in the language the app shows.
 func NotifyWait() string {

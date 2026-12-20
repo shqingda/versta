@@ -135,8 +135,7 @@ func main() {
 			srv         view.Kernel
 			closeKernel func()
 			err         error
-			// of the background in use, which may be an older build's
-			backgroundVersion string
+			background  *backgroundKernel
 		)
 		useDaemon := readDaemonModePref(demo).Enabled
 		// Held until the process ends. Without it the app still works.
@@ -159,7 +158,8 @@ func main() {
 				running, err = ensureDaemonRunning(demo)
 			}
 			if err == nil {
-				srv, backgroundVersion = running, running.Version
+				background = newBackgroundKernel(demo, running)
+				srv = background
 			}
 			closeKernel = func() {} // Desktop disconnect leaves background daemon running
 		} else {
@@ -173,7 +173,7 @@ func main() {
 		if useDaemon {
 			// Terminal tabs run in the background, so closing the window
 			// leaves their programs running and reopening shows them again.
-			terms = &daemon.TerminalClient{SocketPath: daemonSocketPath(demo), Version: backgroundVersion, ClientID: "desktop-" + strconv.Itoa(os.Getpid())}
+			terms = &daemon.TerminalClient{SocketPath: daemonSocketPath(demo), CurrentVersion: background.version, ClientID: "desktop-" + strconv.Itoa(os.Getpid())}
 			store.UseBackgroundShells(func(key, dir, shell string) (view.Shell, error) {
 				sh, _, err := terms.Attach(key, dir, shell)
 				if err != nil {
@@ -191,6 +191,9 @@ func main() {
 			go func() { _, _ = terms.Retain(store.TerminalKeys()) }()
 		}
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+			if background != nil {
+				background.quitting.Store(true)
+			}
 			store.CloseTerminals() // in background mode, keeps the shells
 			if terms != nil {
 				terms.Close()
@@ -206,6 +209,14 @@ func main() {
 			store.UseWebPane(pane)
 		}
 		desktopStore, daemonDemo = store, demo
+		if background != nil {
+			// With the window shown, its Reconnect button does this.
+			store.OnLost(func() {
+				if windowHidden.Load() {
+					background.restore(store)
+				}
+			})
+		}
 		// Start serving before creating the window so the kernel handshake and
 		// initial snapshot complete in parallel with WKWebView startup; Ogma
 		// itself spawns lazily on the first turn.
@@ -239,8 +250,8 @@ func main() {
 		})
 		installQuitBlocker(w, store, useDaemon)
 		setMenuOnce("")
+		handleClose(w, useDaemon)
 		if useDaemon {
-			keepOnClose(w)
 			setupDaemonTray(w, store, func(id string) {
 				if id != "" {
 					go store.OpenNotice(id)

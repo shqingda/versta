@@ -57,12 +57,14 @@ func (host) Notify(id, title, body string) {
 func openFromNotifications(s *view.Store) {
 	mygo.App.OnNotificationClick(func(id string) {
 		sid, ok := strings.CutPrefix(id, notePrefix)
-		if !ok || sid == "" {
+		if !ok {
 			return
 		}
 		mygo.App.Focus()
 		showWindow()
-		go s.OpenNotice(sid)
+		if sid != "" { // else about the background
+			go s.OpenNotice(sid)
+		}
 	})
 }
 

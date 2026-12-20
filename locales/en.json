@@ -245,6 +245,8 @@
   "cantRestoreWhileRunning": "Files can’t be restored while it’s working",
   "undoFileTip": "Undo this turn’s changes to {path}",
   "redoFileTip": "Redo this turn’s changes to {path}",
+  "backgroundRestarted": "The background quit unexpectedly and was restarted",
+  "backgroundStopped": "The background keeps quitting unexpectedly and was left stopped. Open Versta to start it again.",
   "notifyWait": "Needs your approval",
   "notifyFail": "This turn failed",
   "notifyDone": "Finished",

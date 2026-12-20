@@ -103,6 +103,9 @@ func (s *Server) serveTerminals(ctx context.Context, rd *bufio.Reader, conn net.
 type TerminalClient struct {
 	SocketPath string
 	Version    string
+	// CurrentVersion, when set, is used for Version: a background that was
+	// started again may be another build.
+	CurrentVersion func() string
 	// ClientID names this desktop in the terminals' control leases.
 	ClientID string
 
@@ -120,7 +123,11 @@ func (c *terminalConn) dial(client *TerminalClient) error {
 	if err != nil {
 		return err
 	}
-	if err := json.NewEncoder(conn).Encode(Handshake{Protocol: proto.Version, Version: client.Version, Role: "terminal"}); err != nil {
+	version := client.Version
+	if client.CurrentVersion != nil {
+		version = client.CurrentVersion()
+	}
+	if err := json.NewEncoder(conn).Encode(Handshake{Protocol: proto.Version, Version: version, Role: "terminal"}); err != nil {
 		conn.Close()
 		return err
 	}

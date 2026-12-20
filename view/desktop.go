@@ -31,6 +31,8 @@ type desk struct {
 	badge int
 	awake bool
 	theme string
+	// instance is the kernel the marks are from.
+	instance string
 }
 
 // Watch has the store only follow the sessions for the Desktop, opening none.
@@ -101,6 +103,11 @@ func (s *Store) watch() {
 	quiet := func(kind string) bool { return slices.Contains(set.Quiet, kind) }
 	active := !first && d.Active() && set.NotifyWhen != "always"
 	waiting, running := 0, false
+	// Another kernel than before: the last one ended without a word, and
+	// what it ran was cut off.
+	restarted := s.desk.instance != "" && s.desk.instance != c.Instance
+	s.desk.instance = c.Instance
+	cut := false
 	for _, x := range c.Sessions {
 		st := s.mark(x)
 		switch st {
@@ -110,6 +117,12 @@ func (s *Store) watch() {
 			running = true
 		}
 		was, known := s.desk.marks[x.ID]
+		if restarted && (was == "run" || was == "wait") && st != "run" && st != "wait" {
+			st, cut = "fail", true
+			if c.Current == nil || c.Current.ID != x.ID {
+				c.Marks[x.ID] = st
+			}
+		}
 		s.desk.marks[x.ID] = st
 		if c.TaskSessions[x.ID] {
 			if st != "run" && st != "wait" && was != "" {
@@ -130,11 +143,14 @@ func (s *Store) watch() {
 		switch {
 		case st == "wait" && !quiet("wait"):
 			d.Notify(x.ID, sessionTitle(x), locales.NotifyWait())
-		case was == "run" && st == "fail" && !quiet("fail"):
+		case (was == "run" || restarted) && st == "fail" && !quiet("fail"):
 			d.Notify(x.ID, sessionTitle(x), locales.NotifyFail())
 		case was == "run" && (st == "unread" || st == "") && !quiet("done"):
 			d.Notify(x.ID, sessionTitle(x), locales.NotifyDone())
 		}
+	}
+	if restarted && !cut && !active && set.NotifyWhen != "never" {
+		d.Notify("", "Versta", locales.BackgroundRestarted())
 	}
 	for _, it := range c.AutomationAlerts {
 		if set.NotifyWhen == "never" || active || it.Notify == "off" {
