@@ -1,0 +1,64 @@
+package main
+
+import (
+	"encoding/json"
+	"github.com/ebitengine/purego"
+	"github.com/egoist/mygo"
+	"github.com/shqingda/versta/view"
+	"os"
+	"sync/atomic"
+	"time"
+)
+
+func init() {
+	var entered atomic.Bool
+	var native func(uintptr, string) int32
+	if file := os.Getenv("VERSTA_TEST_DRIVER"); file != "" {
+		lib, err := purego.Dlopen(file, purego.RTLD_NOW)
+		if err != nil {
+			panic(err)
+		}
+		purego.RegisterLibFunc(&native, lib, "nativeTest")
+	}
+	view.TestWindow = func(action string) bool {
+		switch action {
+		case "close-settings":
+			settingsMu.Lock()
+			w := settings
+			settingsMu.Unlock()
+			if w != nil {
+				w.Close()
+			}
+		case "settings-closed":
+			settingsMu.Lock()
+			defer settingsMu.Unlock()
+			return settings == nil
+		case "fullscreen":
+			w := mainWindow.Load()
+			w.OnEnterFullScreen(func() { entered.Store(true); println("VERSTA_TEST METRIC entered") })
+			w.OnLeaveFullScreen(func() { entered.Store(false); println("VERSTA_TEST METRIC left") })
+			w.SetFullScreen(true)
+			println("VERSTA_TEST METRIC fullscreen requested", w.IsFullScreen())
+		case "entered":
+			return entered.Load() && mainWindow.Load().IsFullScreen()
+		case "windowed":
+			return !entered.Load() && !mainWindow.Load().IsFullScreen() && !windowHidden.Load()
+		case "hide":
+			mainWindow.Load().Close()
+		case "show":
+			showWindow()
+		default:
+			if native != nil && action != "status" {
+				var ok bool
+				mygo.RunOnMain(func() { ok = native(mainWindow.Load().NativeHandle(), action) != 0 })
+				return ok
+			}
+		}
+		return windowHidden.Load()
+	}
+	view.TestMarshal = func(v view.View) float64 {
+		start := time.Now()
+		_, _ = json.Marshal(v)
+		return float64(time.Since(start)) / 1e6
+	}
+}

@@ -1,3 +1,4 @@
+import { bi } from "./prefs";
 import { useLayoutEffect, useState, type ComponentType } from "react";
 
 /**
@@ -21,10 +22,21 @@ export function part<P extends object>(get: () => Promise<ComponentType<P>>, Wai
       },
     ));
   function Part(props: P) {
-    const [, loaded] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const [status, setStatus] = useState<"loading" | "failed" | "ready">("loading");
     useLayoutEffect(() => {
-      if (!C) void load().then(() => loaded(true));
-    }, []);
+      if (C) return;
+      let active = true;
+      void load().then(
+        () => { if (active) setStatus("ready"); },
+        () => { if (active) setStatus("failed"); },
+      );
+      return () => { active = false; };
+    }, [attempt]);
+    if (!C && status === "failed") return <button className="link" onClick={() => {
+      setStatus("loading");
+      setAttempt(n => n + 1);
+    }}>{bi("界面加载失败，点击重试", "View failed to load. Retry")}</button>;
     return C ? <C {...props} /> : Wait ? <Wait /> : null;
   }
   return Object.assign(Part, { load });

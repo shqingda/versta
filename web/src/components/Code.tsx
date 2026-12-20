@@ -1,3 +1,4 @@
+import { DiffPreview } from "./Preview";
 import type { FileDiff, Tok } from "../mygo";
 
 /** Code is a line of code in the code theme's colors; Go cut it into runs. */
@@ -35,6 +36,7 @@ export function marked(text: string, toks: Tok[] | null | undefined, hits: [numb
 /** Diff shows a file's hunks as Go cut them. */
 export function Diff({ diff }: { diff: FileDiff }) {
   return (
+    <DiffPreview diff={diff} title={diff.path}>
     <div className="out diff">
       {diff.note && <div className="hh">{diff.note}</div>}
       {diff.hunks.map((h, i) => (
@@ -55,5 +57,6 @@ export function Diff({ diff }: { diff: FileDiff }) {
       ))}
       {(diff.truncated ?? 0) > 0 && <div className="hh">… {diff.truncated}</div>}
     </div>
+    </DiffPreview>
   );
 }

@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight, Globe, Keyboard, Palette as PaletteIcon, Puzzle, Search, Settings2, Shield, SquareTerminal, UserRound } from "lucide-react";
+import { ReplyBoundary } from "../ReplyBoundary";
+import { ActionError } from "../ActionError";
 import { isMyGo } from "mygo-runtime";
 import { useEffect, useState } from "react";
 import { act } from "../../actions";
@@ -37,6 +39,7 @@ const panes: { id: Pane; icon: typeof UserRound; name: () => string }[][] = [
  * 设置的内容和说明文字由 Go 给出，这里只记住看到了哪一页。
  */
 export function Settings() {
+  const error = useView(s => s.app.error);
   const set = useView((s) => s.settings);
   useEffect(() => !isMyGo() ? undefined : events.menuAction.on(key => {
     if (key === "close") {
@@ -102,7 +105,7 @@ export function Settings() {
       <section className="main">
         <div className="page">
           {set ? (
-            <div className="pcol" key={pane}>
+            <ReplyBoundary key={pane}><div className="pcol">
               {(pane === "engines" || pane === "accounts") && <Engines s={set} />}
               {pane === "general" && <General s={set} />}
               {pane === "look" && <Look s={set} />}
@@ -111,7 +114,7 @@ export function Settings() {
               {pane === "perms" && <Perms s={set} />}
               {pane === "browser" && <Browser s={set} />}
               {pane === "ext" && <Extensions s={set} />}
-            </div>
+            </div></ReplyBoundary>
           ) : (
             <div className="pcol">
               <FormBones />
@@ -130,6 +133,7 @@ export function Settings() {
               <ArrowRight />
             </ToolButton>
           </ToolGroup>
+          <ActionError message={error} />
           <div className="tt">
             <b>{current.name()}</b>
           </div>

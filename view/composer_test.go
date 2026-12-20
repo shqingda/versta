@@ -117,11 +117,17 @@ func TestAttachments(t *testing.T) {
 	}()
 	defer close(s.jobs)
 	v := &Versta{s: s}
-	mention, err := v.AttachFiles(t.Context())
+	if _, err := v.AttachFiles(t.Context(), "stale"); err == nil {
+		t.Fatal("picked files crossed sessions")
+	}
+	if err := v.AttachImage("stale", "notes.txt", "aGVsbG8="); err == nil || len(s.c.DraftImages) != 0 {
+		t.Fatal("late drop crossed sessions")
+	}
+	mention, err := v.AttachFiles(t.Context(), "s")
 	if err != nil || !reflect.DeepEqual(mention, []string{"/elsewhere/b.txt"}) {
 		t.Fatalf("%q, %v", mention, err)
 	}
-	if err := v.AttachImage("notes.txt", "aGVsbG8="); err != nil {
+	if err := v.AttachImage("s", "notes.txt", "aGVsbG8="); err != nil {
 		t.Fatalf("ordinary file should be persisted as attachment: %v", err)
 	}
 	if _, err := addAttachment(nil, "big.png", append(png, make([]byte, maxAttached)...)); err == nil {

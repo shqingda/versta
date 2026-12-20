@@ -75,7 +75,7 @@ type Entry struct {
 	Failed bool
 	// Skipped is a call the user declined, which did not run.
 	Skipped bool
-	// Note is what a notice is about: "fail", "fallback", "retry",
+	// Note is what a notice is about: "fail", "turn_fail", "fallback", "retry",
 	// "stop", "limit" (the turn ran out of steps) or "compact".
 	Note string
 	Args json.RawMessage // a tool call's original arguments

@@ -1,20 +1,14 @@
 import { composing } from "./keys";
 import { Versta } from "./mygo";
 import { act } from "./actions";
-import { createContext, useRef, useEffect, useSyncExternalStore } from "react";
-import { getState, subscribe, type State } from "./store";
+import { createContext, useRef, useEffect } from "react";
+import { useView } from "./state/selectors";
+export { useView };
+import { type State } from "./store";
 import type { Capability } from "./mygo";
 
 // A departing panel keeps its last rendered contents until it slides out.
 export const PanelContent = createContext<Pick<State, "inspector" | "changes"> | null>(null);
-
-/** useView reads a part of the view; the component renders when it changes. */
-export function useView<T>(select: (s: State) => T): T | undefined {
-  return useSyncExternalStore(subscribe, () => {
-    const s = getState();
-    return s ? select(s) : undefined;
-  });
-}
 
 /** useCan tells what the kernel can do, by the names in app.missing. */
 export function useCan(): (capability: Capability) => boolean {

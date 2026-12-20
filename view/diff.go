@@ -1,6 +1,8 @@
 package view
 
 import (
+	"encoding/base64"
+	"path/filepath"
 	"strings"
 
 	"github.com/shqingda/versta/locales"
@@ -84,6 +86,19 @@ func textDiff(path, before, after string, first int) *FileDiff {
 	return d
 }
 
+// SVG is always an image resource, never markup in the host document.
+func svgData(s string) string {
+	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(s))
+}
+
+func imagePath(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico":
+		return true
+	}
+	return false
+}
+
 // changeDiff is a file's change as the kernel recorded it, before and
 // after, nil meaning the file was absent.
 func changeDiff(c proto.ChangeDiff) *FileDiff {
@@ -95,6 +110,18 @@ func changeDiff(c proto.ChangeDiff) *FileDiff {
 		after = *c.After
 	}
 	d := textDiff(c.Path, before, after, 1)
+	d.OldImage, d.NewImage = c.OldImage, c.NewImage
+	if !c.Binary && !c.Large && strings.EqualFold(filepath.Ext(c.Path), ".svg") {
+		if c.Before != nil {
+			d.OldImage = svgData(before)
+		}
+		if c.After != nil {
+			d.NewImage = svgData(after)
+		}
+	}
+	if ext := strings.ToLower(filepath.Ext(c.Path)); !c.Binary && !c.Large && (ext == ".html" || ext == ".htm") {
+		d.OldHTML, d.NewHTML = c.Before, c.After
+	}
 	switch {
 	case c.Binary:
 		d.Note = locales.DiffBinary()

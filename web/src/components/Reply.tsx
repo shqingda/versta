@@ -1,13 +1,32 @@
+import { useComposerActions } from "../composerActions";
+import { useView } from "../hooks";
 import { createPortal } from "react-dom";
-import { CopyButton } from "@versta/ui";
+import { Button, CopyButton } from "@versta/ui";
 import { messages as t } from "../locales";
 import { useMemo, useState, useCallback } from "react";
 import { Versta } from "../mygo";
 import { splitStableMarkdown, toHTML } from "../markdown";
 import { act } from "../actions";
+import { bi } from "../prefs";
+import { ReplyBoundary } from "./ReplyBoundary";
+import { LoomKit } from "loomkit";
 
-/** Reply is the model's text; it streams in without motion. */
-export function Reply({ text, streaming }: { text: string; streaming: boolean }) {
+function SmallButton(props: React.ComponentProps<"button">) {
+  return <Button small {...props} />;
+}
+
+export function Reply({ text, streaming, interactive = false }: { text: string; streaming: boolean; interactive?: boolean }) {
+  const composer = useComposerActions(useView(s => s.current?.id));
+  if (!interactive) return <MarkdownReply text={text} streaming={streaming} />;
+  return <ReplyBoundary text={text}><LoomKit content={text} streaming={streaming} className="a loom-panel" Button={SmallButton}
+    pending={<div role="status" className="l2">{bi("正在生成交互界面…", "Building interactive view…")}</div>}
+    Markdown={MarkdownReply}
+    actionLabel={bi("将选择加入草稿", "Add selection to draft")}
+    onAction={value => composer()?.appendSelection(JSON.stringify(value))}
+  /></ReplyBoundary>;
+}
+
+function MarkdownReply({ text, streaming }: { text: string; streaming: boolean }) {
   const [stable, tail] = useMemo(
     () => (streaming ? splitStableMarkdown(text) : ["", text]),
     [text, streaming],

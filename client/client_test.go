@@ -866,3 +866,13 @@ func TestOutcomesAreTold(t *testing.T) {
 		t.Errorf("told again: %q %+v", got, c.Unknown)
 	}
 }
+
+func TestTurnFailureHasDistinctOrigin(t *testing.T) {
+	c := &Client{}
+	c.event(proto.Event{Type: proto.EventTurnStart, Seq: 17})
+	c.event(proto.Event{Type: proto.EventTurnEnd, Seq: 18, Data: json.RawMessage(`{"error":"test failure"}`)})
+	c.notice("fail", "draft write failed")
+	if len(c.Entries) != 2 || c.Entries[0].Note != "turn_fail" || c.Entries[1].Note != "fail" || c.Entries[0].Turn != c.Entries[1].Turn {
+		t.Fatal(c.Entries)
+	}
+}

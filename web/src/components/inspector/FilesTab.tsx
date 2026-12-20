@@ -35,7 +35,7 @@ export function FilesTab() {
         ) : <span className="grow" />}
         {file && (
           <>
-            {file.markdown && (
+            {(file.markdown || file.html || /\.svg$/i.test(file.path) && !file.note) && (
               <Button small onClick={() => act(Versta.showMarkdownSource(file.path, !file.source))}>
                 {file.source ? t.markdownPreview() : t.markdownSource()}
               </Button>

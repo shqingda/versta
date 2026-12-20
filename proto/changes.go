@@ -34,6 +34,8 @@ type ChangeTurn struct {
 
 // Nil text denotes an absent file; a pointer to an empty string is an empty file.
 type ChangeDiff struct {
+	OldImage    string  `json:"oldImage,omitempty"`
+	NewImage    string  `json:"newImage,omitempty"`
 	Fingerprint string  `json:"fingerprint,omitempty"`
 	Path        string  `json:"path,omitempty"`
 	Before      *string `json:"before,omitempty"`

@@ -196,7 +196,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		case t.Limit:
 			c.notice("limit", "%s", locales.StepLimit())
 		case t.Error != "":
-			c.notice("fail", "%s", locales.TurnFailed(t.Error))
+			c.notice("turn_fail", "%s", locales.TurnFailed(t.Error))
 		}
 	case proto.EventSuggestion:
 		var s proto.Suggestion

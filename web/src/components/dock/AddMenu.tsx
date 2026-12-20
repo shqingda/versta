@@ -10,15 +10,11 @@ import { bi } from "../../prefs";
  * 输入框 + 号的菜单：附加文件、计划模式和 Goal 模式。
  * 它和输入框并排，而不是放在里面，因为玻璃嵌在玻璃里时，内层模糊不到后面的内容。
  */
-export function AddMenu({ open, plan, goal, onClose, onMention }: { open: boolean; plan: boolean; goal: boolean; onClose: () => void; onMention: (paths: string[]) => void }) {
+export function AddMenu({ open, plan, goal, onClose, onAttach }: { open: boolean; plan: boolean; goal: boolean; onClose: () => void; onAttach: () => void }) {
   const pop = usePresence(open ? true : null);
   useDismiss(open, onClose);
   if (!pop.shown) return null;
-  const attach = async () => {
-    onClose();
-    const paths = await Versta.attachFiles().catch(() => []);
-    if (paths?.length) onMention(paths);
-  };
+  const attach = () => { onClose(); onAttach(); };
   return (
     <Menu motion className="menu addmenu" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
       <MenuItem onClick={attach}>

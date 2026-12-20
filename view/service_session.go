@@ -291,8 +291,14 @@ func (v *Versta) RewindTurn(seq int64) error {
 
 // RetryTurn takes the session back to before the turn seq, its files too
 // when it or a later turn changed any, and sends its prompt again.
-func (v *Versta) RetryTurn(seq int64) error {
+func (v *Versta) RetryTurn(sessionID string, seq int64) error {
 	return v.s.act(func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		if seq <= 0 || !slices.ContainsFunc(v.s.c.Turns, func(turn client.Turn) bool { return turn.Seq == seq }) {
+			return nil, errNoRequest
+		}
 		c := v.s.c
 		if c.Busy {
 			return nil, client.ErrNotReady

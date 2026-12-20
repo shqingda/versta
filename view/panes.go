@@ -56,6 +56,7 @@ type FileRow struct {
 
 // FilePreview is the text of a file, or why it is not shown.
 type FilePreview struct {
+	HTML      bool     `json:"html,omitempty"`
 	Markdown  bool     `json:"markdown,omitempty"`
 	Source    bool     `json:"source,omitempty"`
 	ImageData string   `json:"imageData,omitempty"`
@@ -364,6 +365,21 @@ func readPreview(root, rel string, source bool) *FilePreview {
 		f.Note = locales.FileCut()
 	}
 	switch strings.ToLower(filepath.Ext(rel)) {
+	case ".svg":
+		if !cut {
+			f.Source = source
+			if !source {
+				f.ImageData = svgData(string(b))
+				return f
+			}
+		}
+	case ".html", ".htm":
+		if !cut {
+			f.HTML, f.Source = true, source
+			if !source {
+				return f
+			}
+		}
 	case ".md", ".markdown", ".mdown", ".mkd":
 		f.Markdown, f.Source = true, source
 		if !source {
@@ -427,7 +443,7 @@ func (s *Store) fileRoot(root string) {
 func (v *Versta) ShowMarkdownSource(path string, source bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		i := &v.s.insp
-		if i.picked != path || i.files == nil || i.files.File == nil || !i.files.File.Markdown {
+		if i.picked != path || i.files == nil || i.files.File == nil || (!i.files.File.Markdown && !i.files.File.HTML && !strings.EqualFold(filepath.Ext(path), ".svg")) {
 			return nil, errNoRequest
 		}
 		if i.sourceFiles == nil {

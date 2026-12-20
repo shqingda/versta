@@ -385,9 +385,19 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 			it.Detail = e.Detail
 		}
 		switch e.Note {
-		case "fail":
+		case "fail", "turn_fail":
 			it.Tone = ToneBad
 			info := proto.ClassifyError("", e.Text)
+			// Non-turn failures (e.g. saving a draft) share the last turn index.
+			// Never attach a destructive retry to those notices.
+			if info.Action == "retry" {
+				if e.Note == "turn_fail" && e.Turn >= 0 && e.Turn < len(t.c.Turns) {
+					it.TurnSeq = t.c.Turns[e.Turn].Seq
+				}
+				if it.TurnSeq <= 0 {
+					info.Action = ""
+				}
+			}
 			it.Error = &info
 		case "limit":
 			it.Tone = ToneWarn
@@ -554,6 +564,14 @@ func editDiff(e *client.Entry) *FileDiff {
 			return nil
 		}
 		d := textDiff(args.Path, "", *args.Content, 1)
+		if len(*args.Content) <= maxFileBytes {
+			switch strings.ToLower(filepath.Ext(args.Path)) {
+			case ".html", ".htm":
+				d.NewHTML = args.Content
+			case ".svg":
+				d.NewImage = svgData(*args.Content)
+			}
+		}
 		d.Operation, d.Note = "add", locales.NewFile()
 		return d
 	}

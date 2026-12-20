@@ -88,7 +88,7 @@ func (v *Versta) SetPlan(on bool) error {
 
 // AttachFiles asks the user for files. Images wait to go with the next
 // prompt; of the others it returns the paths, for the prompt to mention.
-func (v *Versta) AttachFiles(ctx context.Context) ([]string, error) {
+func (v *Versta) AttachFiles(ctx context.Context, sessionID string) ([]string, error) {
 	if v.s.host == nil {
 		return []string{}, nil
 	}
@@ -96,18 +96,18 @@ func (v *Versta) AttachFiles(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return []string{}, err
 	}
-	return v.attachPaths(paths)
+	return v.attachPaths(sessionID, paths)
 }
 
 // AttachImage attaches an image or file pasted or dropped into the page, as base64.
-func (v *Versta) AttachImage(name, data string) error {
+func (v *Versta) AttachImage(sessionID, name, data string) error {
 	b, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
 		return err
 	}
 	return v.s.act(func() ([]proto.Command, error) {
-		if v.s.c.Current == nil {
-			return nil, errNoSession
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
 		}
 		images, err := addAttachment(v.s.c.DraftImages, name, b)
 		if err != nil {

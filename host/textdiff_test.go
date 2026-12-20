@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/shqingda/versta/proto"
 )
 
 func TestTextDiffLeavesOutWhatIsNotText(t *testing.T) {
@@ -31,5 +33,54 @@ func TestCountLines(t *testing.T) {
 		if got := countLines(p); got != want {
 			t.Errorf("%.8q: %+v, want %+v", text, got, want)
 		}
+	}
+}
+
+func TestImageSnapshots(t *testing.T) {
+	old := "\x89PNG\r\n\x1a\n\x00a"
+	next := old + "b"
+	for _, pair := range [][2]*string{{&old, &next}, {nil, &next}, {&old, nil}} {
+		d := TextDiff("a.png", pair[0], pair[1])
+		if !d.Binary || (d.OldImage != "") != (pair[0] != nil) || (d.NewImage != "") != (pair[1] != nil) || d.OldImage == d.NewImage {
+			t.Fatal(d)
+		}
+	}
+	huge := old + strings.Repeat("z", maxDiffBytes)
+	if d := TextDiff("a.png", &huge, &next); d.OldImage != "" || !strings.HasPrefix(d.NewImage, "data:image/png;base64,") {
+		t.Fatal(d)
+	}
+}
+
+func TestWorkspaceImageHistory(t *testing.T) {
+	dir, git, write := integrityRepo(t)
+	name := "demo.png"
+	path := filepath.Join(dir, name)
+	read := func() proto.ChangeDiff {
+		t.Helper()
+		d, err := workspaceDiff(t.Context(), proto.WorkspaceQuery{Cwd: dir, Path: path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	png := "\x89PNG\r\n\x1a\n\x00"
+	write(name, png+"old")
+	added := read()
+	if added.Before != nil || added.NewImage == "" {
+		t.Fatal(added)
+	}
+	git("add", name)
+	git("-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "image")
+	write(name, png+"new")
+	changed := read()
+	if changed.OldImage != added.NewImage || changed.NewImage == "" || changed.NewImage == changed.OldImage {
+		t.Fatal(changed)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	deleted := read()
+	if deleted.After != nil || deleted.NewImage != "" || deleted.OldImage != added.NewImage {
+		t.Fatal(deleted)
 	}
 }

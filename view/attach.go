@@ -57,10 +57,10 @@ func addAttachment(attachments []proto.Image, name string, data []byte) ([]proto
 
 // attachPaths persists regular files among paths as attachments and returns
 // directories or non-existent paths as mentions (relative to cwd when inside it).
-func (v *Versta) attachPaths(paths []string) ([]string, error) {
+func (v *Versta) attachPaths(sessionID string, paths []string) ([]string, error) {
 	mention := []string{}
 	return mention, v.s.act(func() ([]proto.Command, error) {
-		if v.s.c.Current == nil {
+		if v.s.isCurrent(sessionID) != nil {
 			return nil, errNoSession
 		}
 		attachments := v.s.c.DraftImages

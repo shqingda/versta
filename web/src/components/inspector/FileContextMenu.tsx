@@ -22,13 +22,10 @@ export function FileContextMenu({
   if (!target) return null;
   const editors = apps.filter((a) => a.kind === "editor");
   const terminals = apps.filter((a) => a.kind === "terminal");
-  const maxX = Math.max(8, window.innerWidth - 228);
-  const maxY = Math.max(8, window.innerHeight - Math.min(420, 150 + apps.length * 30));
-  const left = Math.min(target.x, maxX);
-  const top = Math.min(target.y, maxY);
   return (
     <Menu
-      style={{ position: "fixed", left, top, zIndex: 90, width: 220 }}
+      point={target}
+      style={{ position: "fixed", zIndex: 90, width: 220 }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={onClose}
     >

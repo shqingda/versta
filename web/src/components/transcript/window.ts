@@ -30,8 +30,9 @@ export function computeWindow(
     start++;
   }
   const visStart = Math.max(0, start - OVERSCAN);
-  let topPad = 0;
-  for (let i = 0; i < visStart; i++) topPad += heights.get(ids[i]!) ?? ESTIMATE_PX;
+  // y already includes everything before start. Back out just the overscan.
+  let topPad = y;
+  for (let i = visStart; i < start; i++) topPad -= heights.get(ids[i]!) ?? ESTIMATE_PX;
 
   let end = start;
   let bottomY = y;

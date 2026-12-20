@@ -444,6 +444,10 @@ export interface ErrorInfo {
 
 /** FileDiff is the change of one file, cut into hunks by Go. */
 export interface FileDiff {
+  oldHtml?: string;
+  newHtml?: string;
+  oldImage?: string;
+  newImage?: string;
   path: string;
   /** Operation is "add", "delete" or "modify", as ACP v2's DiffChange. */
   operation: string;
@@ -477,6 +481,7 @@ export interface FileMatches {
 
 /** FilePreview is the text of a file, or why it is not shown. */
 export interface FilePreview {
+  html?: boolean;
   markdown?: boolean;
   source?: boolean;
   imageData?: string;
@@ -1576,9 +1581,9 @@ export const Versta = {
    * AttachFiles asks the user for files. Images wait to go with the next
    * prompt; of the others it returns the paths, for the prompt to mention.
    */
-  attachFiles: bind<[], string[]>("Versta.AttachFiles", () => []),
+  attachFiles: bind<[string], string[]>("Versta.AttachFiles", (sessionID: string) => [sessionID]),
   /** AttachImage attaches an image or file pasted or dropped into the page, as base64. */
-  attachImage: bind<[string, string], void>("Versta.AttachImage", (name: string, data: string) => [name, data]),
+  attachImage: bind<[string, string, string], void>("Versta.AttachImage", (sessionID: string, name: string, data: string) => [sessionID, name, data]),
   /**
    * AutomationForm is the sheet for the scheduled task id, or for a new one
    * when id is empty.
@@ -1846,7 +1851,7 @@ export const Versta = {
    * RetryTurn takes the session back to before the turn seq, its files too
    * when it or a later turn changed any, and sends its prompt again.
    */
-  retryTurn: bind<[number], void>("Versta.RetryTurn", (seq: number) => [seq]),
+  retryTurn: bind<[string, number], void>("Versta.RetryTurn", (sessionID: string, seq: number) => [sessionID, seq]),
   /** RevealAgent shows an agent's executable in Finder. */
   revealAgent: bind<[string], void>("Versta.RevealAgent", (id: string) => [id]),
   /** RevealInFinder reveals relPath (or a known project directory) inside macOS Finder (`open -R`). */

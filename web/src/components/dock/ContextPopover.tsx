@@ -2,7 +2,7 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { Button, Popover, usePresence } from "@versta/ui";
+import { Button, DialogPopover, usePresence } from "@versta/ui";
 import { type CurrentView, Versta } from "../../mygo";
 
 /** 上下文用量。色条的每一段对应下面的一行，顺序和颜色一致，空白部分就是余量。 */
@@ -28,7 +28,7 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
         {known && `${pct}%`}
       </button>
       {pop.shown && u && (
-        <Popover motion className="ctxpop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
+        <DialogPopover aria-label={t.contextUsage()} motion className="ctxpop" ref={pop.ref} hidden={pop.hidden} onPointerDown={(e) => e.stopPropagation()}>
           <div className="chead">
             <b>{t.contextUsage()}</b>
             <span>{u.used ? (known ? `${u.used} / ${u.limit}` : u.used) : t.contextUncounted()}</span>
@@ -81,7 +81,7 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
               {q.detail && <div className="cnote">{q.detail}</div>}
             </div>
           )}
-        </Popover>
+        </DialogPopover>
       )}
     </span>
   );
