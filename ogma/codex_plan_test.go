@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -126,7 +127,15 @@ done
 		t.Fatal("the quota was read rather than taken from the turn")
 	}
 	compactions := h.countEvents(sess.ID, proto.EventCompaction)
-	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: "/compact", Compact: true}, nil)
+	// TurnEnd precedes automatic title generation. Compact is rejected
+	// as busy until the external turn has finished that cleanup.
+	waitUntil(t, 5*time.Second, "Codex ready for compaction", func() bool {
+		_, failure := h.try(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: "/compact", Compact: true}, nil)
+		if failure != nil && failure.Code != "busy" {
+			t.Fatalf("compact failed: %v", failure)
+		}
+		return failure == nil
+	})
 	if h.countEvents(sess.ID, proto.EventCompaction) != compactions+1 {
 		t.Fatal("no compaction recorded")
 	}
