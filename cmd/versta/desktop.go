@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"strings"
 	"sync"
 	"time"
@@ -50,7 +51,9 @@ func (host) Notify(id, title, body string) {
 	if !mygo.NotificationsSupported() {
 		return
 	}
-	mygo.NewNotification(mygo.NotificationOptions{ID: notePrefix + id, Title: title, Body: body, Group: id}).Show()
+	if err := mygo.NewNotification(mygo.NotificationOptions{ID: notePrefix + id, Title: title, Body: body, Group: id}).Show(); err != nil {
+		log.Printf("notification: %v", err)
+	}
 }
 
 // openFromNotifications opens a notification's session when it is clicked.
