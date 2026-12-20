@@ -11,7 +11,7 @@ git archive "$rev" > "$root/tree.tar"
 tar -xf "$root/tree.tar" -C "$root/versta"
 python3 scripts/guard-preview.py "$root" "$root/versta"
 runtime="$PWD/resources/darwin-arm64/ogma"
-test -x "$runtime/bin/bun" && test -f "$runtime/ogma.mjs" || { echo "Missing local Ogma bundle"; exit 1; }
+test -x "$runtime/ogma" || { echo "Missing local Ogma bundle"; exit 1; }
 ln -s "$runtime" "$root/runtime"
 sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))' \
   env -i HOME="$root/home" TMPDIR="$root/tmp/" SHELL=/bin/sh PATH="$PATH" LANG=en_US.UTF-8 \

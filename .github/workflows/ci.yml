@@ -76,8 +76,19 @@ jobs:
       - name: Build Ogma
         working-directory: ogma
         run: pnpm install --frozen-lockfile && pnpm build
-      - name: Run Ogma E2E tests
+      - name: Run Ogma E2E tests on Node
         working-directory: versta
         env:
           VERSTA_E2E_OGMA: ${{ github.workspace }}/ogma/dist/ogma.mjs
+          VERSTA_E2E_RUNTIME: node
+        run: go test -count=1 ./ogma
+      - uses: oven-sh/setup-bun@v2
+      - name: Bundle Ogma as the app ships it
+        working-directory: versta
+        run: bun install --frozen-lockfile && ./scripts/bundle-ogma.sh
+      - name: Run Ogma E2E tests on the bundle
+        working-directory: versta
+        env:
+          VERSTA_E2E_OGMA: ${{ github.workspace }}/versta/resources/darwin-arm64/ogma/ogma
+          VERSTA_BUNDLED: "1"
         run: go test -count=1 ./ogma

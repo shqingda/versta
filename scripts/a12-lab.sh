@@ -34,22 +34,3 @@ offline go test -c -o "$home/perf" ./internal/iteration
     grep 'daemon=' "$out/$sample.log"
   done
 )
-# Keep signing changes separate from strip savings.
-mkdir "$home/resigned" "$home/stripped"
-for variant in resigned stripped; do
-  bin="$home/$variant/bun"
-  cp "$home/runtime/bin/bun" "$bin"
-  if [ "$variant" = stripped ]; then strip -x "$bin"; fi
-  codesign --force --sign - "$bin"
-  codesign --verify --strict "$bin"
-done
-for variant in runtime/bin resigned stripped; do
-  bin="$home/$variant/bun"
-  echo "$variant $(stat -f %z "$bin")"
-  offline "$bin" --version
-  otool -l "$bin" | grep -A3 'cmd LC_CODE_SIGNATURE'
-done > "$out/bun.txt"
-sed -i '' 's|runtime/bin/bun|stripped/bun|' "$home/agent"
-offline go test -count=3 -v -run '^Test(StartupSample|LongSession|OgmaCrashDuringRunAndApproval)$' ./ogma > "$out/stripped.log"
-tail -2 "$out/stripped.log"
-test "$(grep -c '^--- PASS: Test' "$out/stripped.log")" -eq 9

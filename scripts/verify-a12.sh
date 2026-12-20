@@ -12,10 +12,10 @@ echo "$out"
 home=$(mktemp -d /tmp/v12.XXXXXX)
 trap 'rm -r "$home"' EXIT
 ln -s "$app/Contents/Resources/ogma" "$home/runtime"
-test -x "$home/runtime/bin/bun"
+test -x "$home/runtime/ogma"
 cat > "$home/agent" <<EOF2
 #!/bin/sh
-exec "$home/runtime/bin/bun" --smol "$home/runtime/ogma.mjs" "\$@"
+exec "$home/runtime/ogma" "\$@"
 EOF2
 chmod +x "$home/agent"
 # The system ps is setuid and cannot run under Seatbelt. Supply just the
@@ -85,12 +85,12 @@ if max(samples) > 28.5:
 PYTHON
   exit 0
 fi
-# Optional comparison changes only the JS distribution. Keep the same
-# executable, Bun flags, fixture and natural 10-second settling interval.
+# Optional comparison with Ogma's own build, on the Bun it is compiled with.
+# Keep the same fixture and natural 10-second settling interval.
 if [ "${A12_COMPARE:-0}" = 1 ]; then
   test -f "$PWD/../ogma/dist/ogma.mjs"
   ln -s "$PWD/../ogma/dist" "$home/baseline"
-  offline env S7_AGENT="$home/runtime/bin/bun --smol $home/baseline/ogma.mjs" \
+  offline env S7_AGENT="$PWD/node_modules/@oven/bun-darwin-aarch64/bin/bun --smol $home/baseline/ogma.mjs" \
     go test -count=3 -v -run '^TestS7Daemon$' ./internal/iteration > "$out/baseline.log"
 fi
 offline go test -count=3 -v -run '^Test(StartupSample|LongSession)$' ./ogma > "$out/startup.log"

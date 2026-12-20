@@ -36,7 +36,7 @@ func TestA13OfflineIterations(t *testing.T) {
 		cfg, err := host.BuildIsolatedPreviewConfig(root, id, nil)
 		check(t, err)
 		cfg.Env["VERSTA_DEMO_FIXTURE"] = filepath.Join(src, "ogma/testdata/fixture.mjs")
-		cfg.Env["VERSTA_OGMA_CMD"] = root + "/runtime/bin/bun --smol " + root + "/runtime/ogma.mjs"
+		cfg.Env["VERSTA_OGMA_CMD"] = root + "/runtime/ogma"
 		return cfg
 	}
 	build := func(round int) slot {

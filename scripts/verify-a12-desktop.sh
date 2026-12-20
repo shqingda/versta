@@ -100,7 +100,7 @@ for i in range(12 if trace else 3):
     env=dict(HOME=str(p/"home"),TMPDIR=str(root/"tmp")+"/",SHELL="/bin/sh",PATH="/usr/bin:/bin:/usr/sbin:/sbin",
         LANG="en_US.UTF-8",OGMA_OFFLINE="1",VERSTA_DEMO=str(p),VERSTA_DEMO_MODE="offline",
         VERSTA_PREVIEW_APP_ID="com.versta.preview."+root.suffix[1:],
-        VERSTA_OGMA_CMD=f"{ogma}/bin/bun --smol {ogma}/ogma.mjs",
+        VERSTA_OGMA_CMD=f"{ogma}/ogma",
         VERSTA_DEMO_FIXTURE=str(Path.cwd()/"ogma/testdata/fixture.mjs"))
     def run(*args):
         return subprocess.run(cmd+list(args),env=env,cwd=p,timeout=20,capture_output=True,check=True)

@@ -239,7 +239,10 @@ func TestA10PackagedSwitch(t *testing.T) {
 		bin := filepath.Join(cfg.RootDir, "versta")
 		check(t, os.Symlink(filepath.Join(app(build), "Contents", "MacOS", "Versta"), bin))
 		runtime := filepath.Join(app(build), "Contents", "Resources", "ogma")
-		cfg.Env["VERSTA_OGMA_CMD"] = filepath.Join(runtime, "bin", "bun") + " --smol " + filepath.Join(runtime, "ogma.mjs")
+		cfg.Env["VERSTA_OGMA_CMD"] = filepath.Join(runtime, "ogma")
+		if _, err := os.Stat(filepath.Join(runtime, "ogma")); err != nil { // a build from before Ogma was compiled
+			cfg.Env["VERSTA_OGMA_CMD"] = filepath.Join(runtime, "bin", "bun") + " --smol " + filepath.Join(runtime, "ogma.mjs")
+		}
 		cfg.Env["VERSTA_DEMO_FIXTURE"] = fixture
 		return slot{cfg, bin}
 	})

@@ -299,6 +299,11 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		return nil, nil, err
 	}
 	cmd, extraBin, catalog := ogmaCommand()
+	if catalog != "" {
+		// macOS checks a program the first time it runs, which takes a second
+		// after each install or update. Have that done before the first message.
+		go func() { _ = exec.Command(cmd[0], "--version").Run() }()
+	}
 	// Asking the shell takes a moment, which the window need not wait for.
 	ready := make(chan struct{})
 	go func() {
@@ -407,27 +412,6 @@ func ogmaCommand() (cmd []string, extraBin string, catalog string) {
 		cat := filepath.Join(resOgma, "providers.json")
 		if _, err := os.Stat(cat); err != nil {
 			cat = ""
-		}
-		// Prefer minified code-split ogma.mjs: reuse system bun when already
-		// verified by macOS for instant cold start, otherwise fall back to the
-		// bundled bin/bun so plain Macs work with zero external dependencies.
-		bundledJS := filepath.Join(resOgma, "ogma.mjs")
-		if _, err := os.Stat(bundledJS); err == nil {
-			home, _ := os.UserHomeDir()
-			if sysBun := findJSRuntime("bun", []string{
-				filepath.Join(home, ".bun", "bin", "bun"),
-				"/opt/homebrew/bin/bun",
-				"/usr/local/bin/bun",
-			}); sysBun != "" {
-				return []string{sysBun, "--smol", bundledJS}, binDir, cat
-			}
-			bundledBun := filepath.Join(resOgma, "bin", "bun")
-			if st, err := os.Stat(bundledBun); err == nil && !st.IsDir() {
-				return []string{bundledBun, "--smol", bundledJS}, binDir, cat
-			}
-			if rt := jsRuntimeFor(bundledJS); len(rt) > 0 {
-				return rt, binDir, cat
-			}
 		}
 		bundled := filepath.Join(resOgma, "ogma")
 		if _, err := os.Stat(bundled); err == nil {

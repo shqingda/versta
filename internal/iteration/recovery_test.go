@@ -33,7 +33,7 @@ func TestA7PackagedRecovery(t *testing.T) {
 	defer os.RemoveAll(cfg.RootDir)
 	cfg.Env["VERSTA_DEMO_FIXTURE"], err = filepath.Abs("../../ogma/testdata/fixture.mjs")
 	check(t, err)
-	cfg.Env["VERSTA_OGMA_CMD"] = os.Getenv("VERSTA_E2E_RUNTIME") + " --smol " + os.Getenv("VERSTA_E2E_OGMA")
+	cfg.Env["VERSTA_OGMA_CMD"] = os.Getenv("VERSTA_E2E_OGMA")
 	s := slot{cfg, bin}
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
