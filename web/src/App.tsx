@@ -19,7 +19,7 @@ import { SessionToolbar } from "./app/SessionToolbar";
 import { PanelDivider } from "./app/PanelDivider";
 import { GlobalOverlays, preloadOverlays } from "./app/GlobalOverlays";
 
-const Automations = part(() => import("./components/Automations").then((m) => m.Automations));
+const Automations = part(() => import("./components/Automations").then((m) => m.Automations), TranscriptBones);
 /**
  * App is the window: the sidebar, and the open session (or the page that
  * starts one) beside it. All it decides itself is what only changes the
@@ -80,7 +80,10 @@ function Session({ onLogin }: { onLogin: () => void }) {
   const current = useView((s) => s.current);
   const empty = useView((s) => s.items.order.length === 0);
 
-  if (app && !app.cwd && !current) {
+  const previous = useRef<string | undefined>(undefined);
+  const fresh = empty && !!current?.start;
+  useEffect(() => { previous.current = fresh ? current?.id : undefined; }, [fresh, current?.id]);
+  if (app && !app.cwd && !current && app.connection === "ready") {
     return (
       <div className="empty-stage">
         <SessionToolbar onLogin={onLogin} title={t.newSession()} />
@@ -95,7 +98,7 @@ function Session({ onLogin }: { onLogin: () => void }) {
             </Button>
           </div>
         </div>
-        <Dock />
+        <Dock centered />
       </div>
     );
   }
@@ -112,12 +115,12 @@ function Session({ onLogin }: { onLogin: () => void }) {
         </div>
       ) : (
         <>
-          <Transcript />
+          <Transcript firstSend={!!current && previous.current === current.id} />
           <div className="edge" />
         </>
       )}
       <SessionToolbar onLogin={onLogin} title={current?.title ?? (loading ? "" : t.newSession())} />
-      <Dock />
+      <Dock centered={centered} />
     </div>
   );
 }

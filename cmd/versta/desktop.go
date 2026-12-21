@@ -71,6 +71,44 @@ func openFromNotifications(s *view.Store) {
 	})
 }
 
+// How long a window stays unseen for a page that is loaded but does not
+// paint, and for one that never loads.
+const (
+	paintWait = 400 * time.Millisecond
+	loadWait  = 3 * time.Second
+)
+
+// showWhenPainted orders w in at once, almost transparent: that costs time
+// which then passes while the page loads, and gives WebKit its display clock
+// for the first frame. The window turns opaque with the page's first painted
+// content, or its placeholder. A failed or suspended page must never leave
+// the window invisible. painted, if any, runs after that.
+func showWhenPainted(w *mygo.Window, show, painted func()) {
+	opacity := w.Opacity()
+	w.SetOpacity(.001)
+	show()
+	reveal := sync.OnceFunc(func() {
+		if !w.IsDestroyed() {
+			w.SetOpacity(opacity)
+		}
+		if painted != nil {
+			painted()
+		}
+	})
+	time.AfterFunc(loadWait, reveal)
+	w.OnReadyToShow(func() {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), paintWait)
+			defer cancel()
+			_, _ = w.Page().EvalContext(ctx, `await new Promise(done => {
+				const look = () => requestAnimationFrame(document.documentElement.dataset.boot === "waiting" ? look : done);
+				look();
+			})`)
+			reveal()
+		}()
+	})
+}
+
 // settings is the settings window while it is open.
 var (
 	settingsMu sync.Mutex
@@ -94,6 +132,7 @@ func (host) OpenSettings(closed func()) {
 		MinHeight:       520,
 		StateKey:        "settings",
 		TitleBarStyle:   mygo.TitleBarHiddenInset,
+		Hidden:          true,
 		Transparent:     true,
 		Vibrancy:        mygo.VibrancyGlass,
 		BackgroundColor: "#00000000",
@@ -102,6 +141,7 @@ func (host) OpenSettings(closed func()) {
 	})
 	w := settings
 	systemGlass(w)
+	showWhenPainted(w, w.Show, nil)
 	// OnClosed runs on the main thread, which an OpenSettings may be
 	// waiting on with the lock held.
 	w.OnClosed(func() {

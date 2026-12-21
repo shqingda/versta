@@ -4,7 +4,7 @@ import { ChevronRight, FolderSearch, Info, Plus, RefreshCw } from "lucide-react"
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type AgentForm, type EngineRow, type RegistryAgent, type SettingsView, Versta } from "../../mygo";
-import { Sheet, Field, Button, IconButton, Row, Toggle } from "@versta/ui";
+import { SheetPresence, Sheet, Field, Button, IconButton, Row, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 import { AddAccountHost, NewSession, OgmaAccounts, OgmaBackground } from "./Accounts";
 import { Bone } from "../Bones";
@@ -42,9 +42,9 @@ export function Engines({ s }: { s: SettingsView }) {
           <Toggle on={s.protocolLog} label={t.protocolLog()} onChange={(protocolLog) => save({ protocolLog })} />
         </Row>
       </Group>
-      {directory && <Registry engines={s.engines ?? []} custom={() => { setDirectory(false); setEdit("new"); }} close={() => setDirectory(false)} />}
-      {edit && <AgentSheet row={edit === "new" ? null : edit} close={() => setEdit(null)} />}
-      {confirm && (
+      <SheetPresence>{directory && <Registry engines={s.engines ?? []} custom={() => { setDirectory(false); setEdit("new"); }} close={() => setDirectory(false)} />}</SheetPresence>
+      <SheetPresence>{edit && <AgentSheet row={edit === "new" ? null : edit} close={() => setEdit(null)} />}</SheetPresence>
+      <SheetPresence>{confirm && (
         <Sheet className="stacked" aria-label={t.agentProtectedTitle(confirm.name)} onDismiss={() => setConfirm(null)}>
           <h4>{t.agentProtectedTitle(confirm.name)}</h4>
           <p>{t.agentProtectedBody(confirm.name)}</p>
@@ -53,7 +53,7 @@ export function Engines({ s }: { s: SettingsView }) {
             <Button primary onClick={() => { act(Versta.enableEngine(confirm.id, true)); setConfirm(null); }}>{t.agentProtectedOn()}</Button>
           </div>
         </Sheet>
-      )}
+      )}</SheetPresence>
     </>
   );
 }
@@ -222,7 +222,7 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
         <span className="grow" />
         <Button primary onClick={close}>{t.done()}</Button>
       </div>
-      {use && (
+      <SheetPresence>{use && (
         <Sheet className="stacked" aria-label={t.registryUseTitle(use.name)} onDismiss={() => setUse(null)}>
           <h4>{t.registryUseTitle(use.name)}</h4>
           <p>{use.kind === "binary" ? t.registryUseBinary() : t.registryUsePkg(use.kind ?? "")}</p>
@@ -236,7 +236,7 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
             }}>{use.kind === "binary" ? t.registryUse() : t.registryAdd()}</Button>
           </div>
         </Sheet>
-      )}
+      )}</SheetPresence>
     </Sheet>
   );
 }

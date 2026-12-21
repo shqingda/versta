@@ -1,7 +1,7 @@
 import { composing } from "../keys";
 import { useControl } from "../hooks";
 import { EffortSlider } from "./EffortSlider";
-import { Segmented, Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { SheetPresence, Segmented, Button, Field, IconButton, Menu, MenuItem, Select, Sheet, Toggle, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { messages as t } from "../locales";
@@ -72,8 +72,8 @@ export function Automations() {
           </ToolGroup>
         </div>
       </div>
-      {selected && <TaskDetail key={selected.id} row={selected} close={() => setDetail("")}
-        edit={() => { setDetail(""); void edit(selected.id); }} />}
+      <SheetPresence>{selected && <TaskDetail key={selected.id} row={selected} close={() => setDetail("")}
+        edit={() => { setDetail(""); void edit(selected.id); }} />}</SheetPresence>
       <TaskSheet form={form} onClose={() => setForm(null)} />
       <DeleteSheet row={deleting} onClose={() => setDeleting(null)} />
     </>
@@ -274,14 +274,14 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
         </Button>
       </div>
     </Sheet>
-    {confirm && <Sheet className="stacked" role="alertdialog" onDismiss={() => setConfirm(false)} aria-label={t.taskConfirm()}>
+    <SheetPresence>{confirm && <Sheet className="stacked" role="alertdialog" onDismiss={() => setConfirm(false)} aria-label={t.taskConfirm()}>
       <h3>{t.taskConfirm()}</h3>
       <p>{f.name} · {f.cwd}</p><p>{t.modeFullWarn()}</p>
       <div className="sbtns">
         <Button autoFocus onClick={() => setConfirm(false)}>{t.cancel()}</Button>
         <Button danger onClick={() => { setConfirm(false); commit(); }}>{t.taskAllow()}</Button>
       </div>
-    </Sheet>}
+    </Sheet>}</SheetPresence>
     </>
   );
 }

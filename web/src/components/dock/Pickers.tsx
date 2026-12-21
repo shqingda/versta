@@ -67,7 +67,7 @@ export function Pickers({ tall }: { tall: boolean }) {
       onPick={(id) => act(Versta.setModel(id))}
       footer={efforts.length > 1 ? (toggle, expanded) => (
         <EffortSlider key={current.id} options={efforts} value={current.effort ?? ""}
-          onChange={id => act(Versta.setEffort(id))}
+          onChange={id => Versta.setEffort(id)}
           trailing={<button className="ell" aria-expanded={expanded} onClick={toggle}>
             {current.model || t.defaultModel()}{expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
           </button>} />
@@ -215,7 +215,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
       </button>
       {pop.shown && (
         <Menu
-          motion={!showSearch}
+          motion
           className={`${heading ? "approval-menu" : ""} ${right ? "menu r" : "menu"} ${structured ? "picker-menu" : ""} ${showSearch ? "has-search" : ""}`}
           style={{ width }}
           ref={pop.ref}

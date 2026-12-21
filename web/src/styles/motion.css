@@ -1,3 +1,6 @@
+/* Keep both edges in sync with the same stage even while its contents change. */
+:root[data-boot] .win :is(.sb, .main, .scroll, .m-side, .m-swap) { transition: none; }
+
 /* New lines in the transcript; .m-rise for the user's own message, which
    comes up from the composer. */
 .m-in { transition: opacity var(--dur-medium) var(--ease-out), translate var(--dur-medium) var(--ease-out); }
@@ -24,13 +27,26 @@
 }
 .m-fold > div { min-height: 0; overflow: hidden; }
 .m-fold.shut { grid-template-rows: 0fr; opacity: 0; }
+/* A view transition captures a row without the clip and opacity of the fold
+   around it: rows folding away would show through at full strength. */
+.m-fold.shut .mrow { view-transition-name: none !important; }
 .disc > svg:first-child { transition: rotate var(--dur-short) var(--ease-standard); }
 .disc.shut > svg:first-child { rotate: -90deg; }
 :root[data-motion="reduce"] .m-fold { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .m-fold { transition: none; } }
 
+@starting-style { .card-slot { grid-template-rows: 0fr; opacity: 0; } }
+/* Not clipped: WebKit has no overflow-clip-margin, and a clip cuts off the
+   card's shadow. It stands on the composer and what does not fit yet goes
+   up, where the transcript is making room: quickly, before the card is
+   opaque. (A track under 1fr is shorter than its grid, hence the end.) */
+.card-slot { align-content: end; transition: grid-template-rows var(--dur-medium) var(--ease-out), opacity var(--dur-medium) var(--ease-in); }
+.card-slot.shut { transition-duration: var(--dur-medium), var(--dur-quick); }
+.card-slot > div { display: flex; flex-direction: column; justify-content: flex-end; overflow: visible; }
+.card-slot > div > * { flex: none; }
+
 /* The transcript makes room for an answer card in the same motion as the card. */
-.scroll { transition: padding-bottom var(--dur-spring) var(--ease-spring), opacity var(--panel-motion), visibility var(--panel-motion); }
+.scroll { transition: opacity var(--panel-motion), visibility var(--panel-motion); }
 :root[data-motion="reduce"] .scroll { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .scroll { transition: none; } }
 
@@ -61,3 +77,22 @@
 :root:is([data-resizing="true"], [data-dragging]) *::before,
 :root:is([data-resizing="true"], [data-dragging]) *::after { transition: none !important; }
 :root:is([data-resizing="true"], [data-dragging]) { user-select: none; -webkit-user-select: none; cursor: col-resize !important; }
+
+.to-bottom[data-leaving] { opacity: 0; scale: var(--m-shrink); pointer-events: none; }
+.task-card .q svg:last-child { transition: transform var(--dur-short) var(--ease-standard); }
+.tree .tw svg { transition: rotate var(--dur-short) var(--ease-standard); }
+.tree .trow { overflow: clip; transition: height var(--dur-short) var(--ease-standard), opacity var(--dur-quick) var(--ease-out); }
+.tree .trow[data-leaving] { height: 0; opacity: 0; }
+@starting-style { .tree .trow { opacity: 0; } }
+@starting-style { .tree .trow[aria-level]:not([aria-level="1"]) { height: 0; } }
+:root[data-motion="reduce"] :is(.task-card .q svg, .tree .trow, .tree .tw svg, .disc > svg:first-child) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.task-card .q svg, .tree .trow, .tree .tw svg, .disc > svg:first-child) { transition: none; }
+}
+.img-lightbox::backdrop { transition: opacity var(--dur-short) var(--ease-out); }
+@starting-style { .img-lightbox[open]::backdrop { opacity: 0; } }
+.img-lightbox[data-closing]::backdrop, .img-lightbox[data-closing] button { opacity: 0; }
+:root[data-motion="reduce"] .tog::after { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .tog::after { transition: none; }
+}

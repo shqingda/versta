@@ -6,7 +6,7 @@ import { act } from "../actions";
 import { composing } from "../keys";
 import { Versta } from "../mygo";
 import { messages as t } from "../locales";
-import { Button, Field, IconButton, Sheet, TabTrack } from "@versta/ui";
+import { SheetPresence, Button, Field, IconButton, Sheet, TabTrack } from "@versta/ui";
 import { FormBones } from "./Bones";
 import { terminalFont } from "../fonts";
 import { isMyGo } from "mygo-runtime";
@@ -36,7 +36,7 @@ export function TerminalTab() {
         <IconButton disabled={!!pane.history} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
       </div>
       {pane.history ? <CommandHistory /> : pane.error ? <p className="fnote bad">{pane.error}</p> : !pane.ready ? <FormBones /> : <Screen key={pane.active} id={pane.active} finding={finding} setFinding={setFinding} />}
-      {pane.confirm && (
+      <SheetPresence>{pane.confirm && (
         <Sheet onDismiss={() => action("cancel")} role="alertdialog" aria-label={t.terminateTitle()}>
           <h3>{t.terminateTitle()}</h3>
           <p>{t.terminateBodyAny()}</p>
@@ -45,7 +45,7 @@ export function TerminalTab() {
             <Button danger onClick={() => action("confirm", pane.confirm)}>{t.terminate()}</Button>
           </div>
         </Sheet>
-      )}
+      )}</SheetPresence>
     </div>
   );
 }

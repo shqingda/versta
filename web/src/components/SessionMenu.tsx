@@ -1,5 +1,5 @@
 import { useControl } from "../hooks";
-import { Button, Menu, MenuItem, Sheet, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { SheetPresence, Button, Menu, MenuItem, Sheet, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { DeleteSession } from "./DeleteSession";
 import { useEffect, useState, type ReactNode } from "react";
 import { Archive, CircleDot, Code, Copy, Ellipsis, GitBranch, GitFork, Pencil, Pin, Sparkles, Trash2 } from "lucide-react";
@@ -117,7 +117,7 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </MenuItem>
         </Menu>
       )}
-      {review && <Sheet wide className="work-review" onDismiss={() => work("close")} aria-label={t.worktree()}>
+      <SheetPresence>{review && <Sheet wide className="work-review" onDismiss={() => work("close")} aria-label={t.worktree()}>
         {review.branch && <>
           <h3>{t.wtChanges()}</h3>
           <p className="sel">{review.branch} → {review.local}</p>
@@ -147,7 +147,7 @@ export function SessionMenu({ current, onRename, children }: { current: CurrentV
           </> : review.diverged ? <Button primary onClick={() => work("merge")}>{t.wtStart()}</Button>
             : review.branch && <Button primary onClick={() => act(Versta.setWorktree(false))}>{t.handoffToLocal()}</Button>}
         </div>
-      </Sheet>}
+      </Sheet>}</SheetPresence>
       <DeleteSession session={confirm} onClose={() => setConfirm(null)} />
     </>
   );

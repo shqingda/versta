@@ -1,10 +1,10 @@
 import { composing } from "../../keys";
 import { ArrowUp, Check, ChevronDown, ListChecks, Pencil, Play, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { Button, IconButton, usePresence } from "@versta/ui";
+import { Button, IconButton, usePresence, useLeaving } from "@versta/ui";
 import { type TaskView, Versta } from "../../mygo";
 import { Reply } from "../LazyReply";
 
@@ -15,7 +15,8 @@ export function SideCard() {
   if (!card.shown) return null;
   const { question, answer, err } = card.shown;
   return (
-    <div className="ask side lg m-card" ref={card.ref} hidden={card.hidden} role="region" aria-label={t.sideAsk()}>
+    <div ref={card.ref} className={`m-fold card-slot ${card.hidden ? "shut" : ""}`} inert={card.hidden}>
+    <div><div className="ask side lg m-card" role="region" aria-label={t.sideAsk()}>
       <div className="q">
         <span className="ell">{question}</span>
         <span className="l2">{t.sideAskBadge()}</span>
@@ -27,7 +28,7 @@ export function SideCard() {
       <div className="said" aria-live="polite">
         {err ? <p className="bad">{err}</p> : answer ? <Reply text={answer} streaming={false} /> : <p className="l2">{t.sideThinking()}</p>}
       </div>
-    </div>
+    </div></div></div>
   );
 }
 
@@ -43,7 +44,7 @@ export function TaskCard({ task }: { task: TaskView }) {
         <span className="l2">{task.status}</span>
         <ChevronDown className="l2" />
       </button>
-      {open && <>
+      <div className={`m-fold ${open ? "" : "shut"}`} inert={!open}><div>
         <div className="said">
           {task.rows.map((r, i) => (
             <div className="task-row" key={i}>
@@ -63,7 +64,7 @@ export function TaskCard({ task }: { task: TaskView }) {
           <Button primary={task.action === "approve"} disabled={task.pending} onClick={() => run(task.action!)}>{task.label}</Button>
           {task.accept && <Button primary disabled={task.pending} onClick={() => run("accept")}>{t.taskAccept()}</Button>}
         </div>}
-      </>}
+      </div></div>
     </section>
   );
 }
@@ -73,16 +74,19 @@ export function Queue() {
   const composer = useView((s) => s.composer);
   const queued = composer?.queued;
   const [editing, setEditing] = useState("");
-  if (!queued?.length) return null;
+  const list = useRef<HTMLDivElement>(null);
+  const rows = useLeaving(queued ?? [], list, true);
+  if (!rows.length) return null;
   return (
-    <div className="queue">
+    <div className="queue" ref={list}>
       {composer?.resumeQueue && (
         <Button onClick={() => act(Versta.resumeQueue(composer.draftFor ?? ""))}>
           <Play size={13} /> {t.resumeQueue()}
         </Button>
       )}
-      {queued.map((q) => (
-        <div key={q.id} className="qi m-in">
+      {rows.map(({ row: q, leaving }) => (
+        <div key={q.id} className={`m-fold ${leaving ? "shut" : ""}`} inert={leaving}><div>
+        <div className="qi m-in">
           {editing === q.id && q.editable ? (
             <form className="queue-edit grow" onSubmit={(e) => {
               e.preventDefault();
@@ -108,6 +112,7 @@ export function Queue() {
             </>
           )}
         </div>
+        </div></div>
       ))}
     </div>
   );

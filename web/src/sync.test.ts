@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { Patch, View } from "./mygo";
+import { synchronize } from "./state/sync";
 import { getState, start } from "./store";
 
 const bridge = vi.hoisted(() => ({ snapshot: vi.fn(), on: vi.fn() }));
@@ -28,4 +29,23 @@ test("startup gap, repeated gaps, stale snapshot and retry converge without losi
   await vi.advanceTimersByTimeAsync(5000);
   expect(getState()?.items.byId.a.text).toBe("678");
   vi.useRealTimers();
+});
+
+test("a failed first snapshot retries once and publishes queued patches in order", async () => {
+  vi.useFakeTimers();
+  try {
+    bridge.snapshot.mockReset().mockRejectedValueOnce(Error("offline"))
+      .mockResolvedValueOnce({ rev: 8, items: [{ id: "a", text: "saved" }] });
+    const publish = vi.fn();
+    await synchronize(publish);
+    const push = bridge.on.mock.calls.at(-1)![0];
+    push({ rev: 9, ops: [{ op: "append", coll: "items", id: "a", value: "!" }] });
+    expect(publish).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(bridge.snapshot).toHaveBeenCalledTimes(2);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish.mock.calls[0][0].items.byId.a.text).toBe("saved!");
+  } finally {
+    vi.useRealTimers();
+  }
 });

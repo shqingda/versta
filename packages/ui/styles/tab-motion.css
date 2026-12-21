@@ -8,7 +8,7 @@
 @starting-style { .wt { flex-grow: 0; min-width: 0; } }
 .insp > :is(.ftab, .ttab, .btab, .files) { transition: opacity var(--dur-quick) var(--ease-out); }
 @starting-style { .insp > :is(.ftab, .ttab, .btab, .files) { opacity: 0; } }
-:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.tb, .nhero), .main > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
+  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .wtabs, .wt, .glass-tabs .lens, .insp > :is(.ftab, .ttab, .btab, .files)) { transition: none; }
 }

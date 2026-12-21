@@ -23,6 +23,8 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test ./...
+      - name: Check concurrent view updates
+        run: go test -race ./view ./client
       - name: Tokens are generated from tokens.json
         run: |
           go generate ./theme

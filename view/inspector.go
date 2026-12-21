@@ -171,13 +171,21 @@ type inspector struct {
 	picked      string // the file shown
 	// files is the tree as last read, for filesFor; it is read again
 	// after actions, and when a turn ends (wasBusy).
-	files    *FilesPane
-	filesFor string
-	wasBusy  bool
+	files        *FilesPane
+	filesDirty   bool
+	filesFor     string
+	filesSession string
+	wasBusy      bool
 }
 
 func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	files := []ChangedFile{}
+	if !s.insp.open || s.c.Current == nil || s.page != PageSession || s.insp.tab != TabFiles {
+		if s.preview.cancel != nil {
+			s.preview.stop()
+			s.insp.files = nil
+		}
+	}
 	if !s.insp.open || s.c.Current == nil || s.page != PageSession {
 		return nil, files
 	}
@@ -212,8 +220,8 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	switch v.Tab {
 	case TabFiles:
 		cwd := c.Current.Cwd
-		if s.insp.files == nil || s.insp.filesFor != cwd || (s.insp.wasBusy && !c.Busy) {
-			s.insp.files, s.insp.filesFor = s.filesPane(cwd), cwd
+		if s.insp.filesDirty || s.insp.files == nil || s.insp.filesFor != cwd || s.insp.filesSession != s.currentID() || (s.insp.wasBusy && !c.Busy) {
+			s.requestFiles(cwd)
 		}
 		v.Tree = s.insp.files
 	case TabTerminal:

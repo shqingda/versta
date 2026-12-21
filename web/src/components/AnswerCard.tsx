@@ -34,19 +34,21 @@ export function AnswerCard() {
   const card = usePresence(first);
   if (!card.shown) return null;
   return (
-    <div className="ask lg m-card" ref={card.ref} hidden={card.hidden} role="dialog" aria-label={card.shown.title}>
+    <div ref={card.ref} className={`m-fold card-slot ${card.hidden ? "shut" : ""}`} inert={card.hidden}>
+    <div><div className="ask lg m-card" role="dialog" aria-label={card.shown.title}>
       {card.shown.question != null && card.shown.question !== "" ? (
         <Question req={card.shown} live={!card.hidden} />
       ) : (
         <Permission req={card.shown} live={!card.hidden} />
       )}
-    </div>
+    </div></div></div>
   );
 }
 
 function usePressed(): [string, (id: string) => void] {
   const [pressed, setPressed] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return [
     pressed,
     (id) => {
@@ -57,13 +59,30 @@ function usePressed(): [string, (id: string) => void] {
   ];
 }
 
+function useResponse(req: PermissionRequest, live: boolean) {
+  const [sending, setSending] = useState("");
+  const active = useRef("");
+  const busy = !live || !!req.answering || sending === req.id;
+  function submit(call: () => Promise<unknown>) {
+    if (busy || active.current === req.id) return;
+    active.current = req.id;
+    setSending(req.id);
+    act(call().finally(() => {
+      if (active.current !== req.id) return;
+      active.current = "";
+      setSending("");
+    }));
+  }
+  return { busy, submit };
+}
+
 function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
   const allow = req.options.filter((o) => o.kind !== "reject_once" && o.kind !== "reject_always");
   const reject = req.options.find((o) => o.kind === "reject_once");
   const [editing, setEditing] = useState(false);
   const [command, setCommand] = useState(req.subject.command ?? "");
   const [pressed, press] = usePressed();
-  const busy = !!req.answering || !live;
+  const { busy, submit } = useResponse(req, live);
 
   useEffect(() => {
     setEditing(false);
@@ -74,7 +93,7 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
     if (busy) return;
     press(optionId);
     const edited = editing && command.trim() !== (req.subject.command ?? "").trim() ? command : "";
-    act(Versta.respondPermission(req.id, optionId, edited, ""));
+    submit(() => Versta.respondPermission(req.id, optionId, edited, ""));
   };
 
   useEffect(() => {
@@ -166,11 +185,11 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
 
 function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
   const [pressed, press] = usePressed();
-  const busy = !!req.answering || !live;
+  const { busy, submit } = useResponse(req, live);
   const answer = (optionId: string) => {
     if (busy) return;
     if (optionId) press(optionId);
-    act(Versta.answerQuestion(req.id, optionId, ""));
+    submit(() => Versta.answerQuestion(req.id, optionId, ""));
   };
   useEffect(() => {
     if (!live) return;

@@ -366,7 +366,6 @@
   padding: 0;
   max-height: min(380px, 56vh);
 }
-.picker-menu,
 .picker-menu * {
   transition: none !important;
   animation: none !important;
@@ -452,7 +451,8 @@
 .cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: #fff; }
 .cfoot .ck i svg { width: 10px; height: 10px; stroke-width: 3; }
 .cfoot .ck:disabled { opacity: .5; }
-.queue { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; }
+.queue { display: flex; flex-direction: column; margin: 0 0 4px; }
+.queue .qi { margin-bottom: 4px; }
 .queue .qi { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--fill2); font-size: var(--text-md); }
 .queue .qi:has(.queue-edit) { padding: 8px 10px 8px 14px; background: var(--field); box-shadow: inset 0 0 0 1px var(--sep); }
 .queue .qi:has(.queue-edit:focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent); }
@@ -508,6 +508,7 @@
   box-shadow: 0 1px 5px rgb(0 0 0 / 12%);
   cursor: pointer;
 }
+.img-lightbox button.image-retry { position: static; width: auto; padding-inline: 14px; }
 .img-lightbox button:hover { background: color-mix(in srgb, var(--bg) 92%, currentColor); }
 .img-lightbox button svg { width: 18px; height: 18px; }
 .img-lightbox .close { top: 14px; right: 14px; }

@@ -55,6 +55,7 @@ type Store struct {
 	emit func(Patch)
 	now  func() time.Time
 
+	preview     previewTasks
 	jobs        chan func()
 	diff        *differ
 	view        View
@@ -372,6 +373,10 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 }
 
 func (s *Store) loop(ctx context.Context) {
+	s.preview.ctx = ctx
+	s.preview.slots = make(chan struct{}, 2)
+	s.preview.grace = highlightGrace
+	defer s.preview.stop()
 	sidebarTick := time.NewTicker(time.Minute)
 	defer sidebarTick.Stop()
 	tick := time.NewTicker(frameInterval)
@@ -467,6 +472,14 @@ func (s *Store) flush() {
 	if s.rewindSession != s.currentID() || s.c.Busy {
 		s.rewind = nil
 	}
+	if !s.prepareProjection() {
+		return
+	}
+	s.publish(s.project())
+}
+
+// Keep command production separate from snapshot comparison and publication.
+func (s *Store) prepareProjection() bool {
 	s.send(s.followNotice())
 	s.send(s.c.ReadPlan())
 	s.send(s.followJump())
@@ -474,9 +487,12 @@ func (s *Store) flush() {
 	s.send(s.keepModels())
 	s.send(s.followSettings())
 	if s.jump.session != "" && s.jump.target == "" && s.c.LoadingOlder {
-		return
+		return false
 	}
-	v := s.project()
+	return true
+}
+
+func (s *Store) publish(v View) {
 	var ops []Op
 	ops = s.diff.single(ops, CollApp, v.App)
 	ops = s.diff.single(ops, CollCurrent, v.Current)

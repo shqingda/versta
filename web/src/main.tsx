@@ -1,8 +1,9 @@
-import { StrictMode, type ComponentType } from "react";
+import { StrictMode, useLayoutEffect, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";
 import { App } from "./App";
 import { useWindowPrefs } from "./prefs";
+import { useView } from "./hooks";
 import { start } from "./store";
 
 // The settings window loads the same page with ?window=settings.
@@ -10,6 +11,20 @@ const settings = new URLSearchParams(location.search).get("window") === "setting
 
 function Root({ page: Page }: { page: ComponentType }) {
   useWindowPrefs();
+  const ready = useView(s => s.app.connection === "disconnected" || !!s.app.error ||
+    (settings ? !!s.settings : s.app.connection === "ready" || !!s.items.order.length || !!s.current?.start));
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!ready || !root.dataset.boot) return;
+    const visible = root.dataset.boot === "visible" && parseFloat(getComputedStyle(root).getPropertyValue("--boot-opacity")) > 0;
+    delete root.dataset.boot;
+    document.getElementById("boot-retry")?.remove();
+    // Fade just the arriving content. Never fade the window background.
+    if (visible && !root.dataset.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.querySelectorAll(".session-stage .col, .empty-stage .nhero, .swin .pcol").forEach(el =>
+        el.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 120, easing: "ease-out" }));
+    }
+  }, [ready]);
   return <Page />;
 }
 
@@ -37,4 +52,7 @@ async function show() {
   );
 }
 
-void show();
+void show().catch(error => {
+  console.error(error);
+  document.getElementById("boot-retry")?.removeAttribute("hidden");
+});

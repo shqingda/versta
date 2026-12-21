@@ -2,6 +2,7 @@
 #import <Cocoa/Cocoa.h>
 #import <Carbon/Carbon.h>
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
 
 static WKWebView *webView(NSView *root) {
     if ([root isKindOfClass:WKWebView.class]) return (WKWebView *)root;
@@ -10,6 +11,18 @@ static WKWebView *webView(NSView *root) {
         if (found) return found;
     }
     return nil;
+}
+
+// VERSTA_TEST_DARK runs this process alone as if the system were dark: what
+// follows the system gets the dark appearance, and the setting stays as it is.
+__attribute__((constructor)) static void darkSystem(void) {
+    if (!getenv("VERSTA_TEST_DARK")) return;
+    Method set = class_getInstanceMethod(NSApplication.class, @selector(setAppearance:));
+    void (*original)(id, SEL, NSAppearance *) = (void *)method_getImplementation(set);
+    method_setImplementation(set, imp_implementationWithBlock(^(id app, NSAppearance *look) {
+        original(app, @selector(setAppearance:), look ?: [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]);
+    }));
+    [NSApplication.sharedApplication setAppearance:nil];
 }
 
 int nativeTest(void *handle, const char *command) {
@@ -31,6 +44,19 @@ int nativeTest(void *handle, const char *command) {
         [NSApp activateIgnoringOtherApps:YES];
         [w makeKeyAndOrderFront:nil];
         return web != nil;
+    }
+    if ([action isEqual:@"uncap"]) {
+        // WebKit holds pages near 60 fps unless this feature is off. Test only.
+        SEL list = NSSelectorFromString(@"_features"), set = NSSelectorFromString(@"_setEnabled:forFeature:");
+        if (!web || ![WKPreferences respondsToSelector:list] || ![WKPreferences instancesRespondToSelector:set]) return 0;
+        NSArray *features = ((id (*)(id, SEL))[WKPreferences methodForSelector:list])(WKPreferences.class, list);
+        for (id feature in features) {
+            if (![[feature valueForKey:@"key"] isEqual:@"PreferPageRenderingUpdatesNear60FPSEnabled"]) continue;
+            WKPreferences *prefs = web.configuration.preferences;
+            ((void (*)(id, SEL, BOOL, id))[prefs methodForSelector:set])(prefs, set, NO, feature);
+            return 1;
+        }
+        return 0;
     }
     static TISInputSourceRef pinyin;
     if ([action isEqual:@"restore"]) {

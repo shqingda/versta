@@ -107,6 +107,7 @@ export interface AppView {
    * breaks the line and ⌘↩ sends.
    */
   returnKey?: string;
+  windowTheme?: string;
   /** CodeTheme is the code colors: "", "github" or "none". */
   codeTheme?: string;
   /** Language is the UI language override: "" follows the system, "zh-Hans", or "en". */
@@ -481,6 +482,8 @@ export interface FileMatches {
 
 /** FilePreview is the text of a file, or why it is not shown. */
 export interface FilePreview {
+  loading?: boolean;
+  failed?: boolean;
   html?: boolean;
   markdown?: boolean;
   source?: boolean;

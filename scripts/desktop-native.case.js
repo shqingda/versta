@@ -1,6 +1,7 @@
 import { bind } from "mygo-runtime";
 import { Versta } from "../web/src/mygo";
 import { getState } from "../web/src/store";
+import { fromView } from "../web/src/state/snapshot";
 
 const report = bind("Versta.ReportTest", value => [value]);
 const driver = bind("Versta.WindowTest", value => [value]);
@@ -102,6 +103,33 @@ async function run() {
       await until(() => ended === 2, "Return did not finish composition");
       if (sends || !area.value.startsWith("你好")) throw Error("IME sent a message");
       await report("METRIC confirmed " + [started, ended, sends]);
+      // Composing while the composer moves to the bottom: the marked text,
+      // its confirmation and the input element all outlive the move.
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, "");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(100);
+      const base = getState();
+      if (!base.current?.start) throw Error("no first send to test");
+      globalThis.testOwnsView = true;
+      const top = () => document.querySelector(".dock").getBoundingClientRect().top;
+      const from = top();
+      const { items } = fromView({ sessions: [], projects: [], permissions: [], changes: [], automations: [], items: [{ id: "m", kind: "user_message", text: "m" }] });
+      globalThis.testView({ ...base, current: { ...base.current, start: undefined }, items });
+      await driver("n");
+      while (started < 3 && top() < from + 300) await wait(5);
+      if (started !== 3) throw Error("no composition while moving");
+      const during = top();
+      await type("ihao");
+      await wait(500);
+      const to = top();
+      await driver(" ");
+      await until(() => ended === 3 && area.value.includes("你好"), "composition lost while moving " + area.value);
+      if (area !== document.querySelector(".composer textarea") || document.activeElement !== area || sends) throw Error("input lost while moving");
+      await report("METRIC composed while moving " + [from, during, to].map(Math.round));
+      if (during > to - 1) throw Error("composition began after the move");
+      globalThis.testView(base);
+      globalThis.testOwnsView = false;
+      await wait(400);
       await report("METRIC trace " + trace.join(" "));
     } catch (err) {
       await report("METRIC " + err + " " + [started, ended, sends]);

@@ -56,6 +56,8 @@ type FileRow struct {
 
 // FilePreview is the text of a file, or why it is not shown.
 type FilePreview struct {
+	Loading   bool     `json:"loading,omitempty"`
+	Failed    bool     `json:"failed,omitempty"`
 	HTML      bool     `json:"html,omitempty"`
 	Markdown  bool     `json:"markdown,omitempty"`
 	Source    bool     `json:"source,omitempty"`
@@ -255,8 +257,8 @@ func fileIcon(name string) string {
 	return ""
 }
 
-// filesPane reads the tree under root, the folders the user opened shown.
-func (s *Store) filesPane(root string) *FilesPane {
+// fileHeader captures the tabs and selection before starting any I/O.
+func (s *Store) fileHeader(root string) *FilesPane {
 	s.fileRoot(root)
 	p := &FilesPane{Rows: []FileRow{}, TreeHidden: s.insp.treeHidden}
 	named := map[string]int{}
@@ -270,8 +272,24 @@ func (s *Store) filesPane(root string) *FilesPane {
 		}
 		p.Tabs = append(p.Tabs, Option{ID: path, Name: name})
 	}
+	return p
+}
+
+func (s *Store) filesPane(root string) *FilesPane {
+	p := s.fileHeader(root)
+	scanTree(context.Background(), root, s.insp.opened, s.insp.picked, p)
+	if path := s.insp.picked; path != "" {
+		p.File = readPreview(root, path, s.insp.sourceFiles[path])
+	}
+	return p
+}
+
+func scanTree(ctx context.Context, root string, opened map[string]bool, picked string, p *FilesPane) {
 	var walk func(rel string, depth int)
 	walk = func(rel string, depth int) {
+		if ctx.Err() != nil {
+			return
+		}
 		ents, err := os.ReadDir(filepath.Join(root, rel))
 		if err != nil {
 			return
@@ -286,6 +304,9 @@ func (s *Store) filesPane(root string) *FilesPane {
 			return strings.Compare(strings.ToLower(a.Name()), strings.ToLower(b.Name()))
 		})
 		for _, e := range ents {
+			if ctx.Err() != nil {
+				return
+			}
 			if slices.Contains(hiddenNames, e.Name()) {
 				continue
 			}
@@ -300,7 +321,7 @@ func (s *Store) filesPane(root string) *FilesPane {
 					dir = fi.IsDir()
 				}
 			}
-			r := FileRow{Path: path, Name: e.Name(), Depth: depth, Dir: dir, Open: dir && s.insp.opened[path], Picked: path == s.insp.picked}
+			r := FileRow{Path: path, Name: e.Name(), Depth: depth, Dir: dir, Open: dir && opened[path], Picked: path == picked}
 			if !dir {
 				r.Icon = fileIcon(r.Name)
 			}
@@ -311,35 +332,38 @@ func (s *Store) filesPane(root string) *FilesPane {
 		}
 	}
 	walk("", 0)
-	if s.insp.picked != "" {
-		path := s.insp.picked
-		p.File = readPreview(root, path, s.insp.sourceFiles[path])
-	}
-	return p
 }
 
 // readPreview reads the file rel of root as text.
 func readPreview(root, rel string, source bool) *FilePreview {
+	return loadPreview(root, rel, source, nil)
+}
+
+func loadPreview(root, rel string, source bool, plain func(*FilePreview) bool) *FilePreview {
 	f := &FilePreview{Path: rel, Lines: []string{}}
 	dir, err := os.OpenRoot(root)
 	if err != nil {
+		f.Failed = true
 		f.Note = locales.FileUnreadable()
 		return f
 	}
 	defer dir.Close()
 	info, err := dir.Stat(rel)
 	if err != nil || !info.Mode().IsRegular() {
+		f.Failed = true
 		f.Note = locales.FileUnreadable()
 		return f
 	}
 	fh, err := dir.Open(rel)
 	if err != nil {
+		f.Failed = true
 		f.Note = locales.FileUnreadable()
 		return f
 	}
 	defer fh.Close()
 	b, err := io.ReadAll(io.LimitReader(fh, maxFileBytes+1))
 	if err != nil {
+		f.Failed = true
 		f.Note = locales.FileUnreadable()
 		return f
 	}
@@ -383,6 +407,12 @@ func readPreview(root, rel string, source bool) *FilePreview {
 	case ".md", ".markdown", ".mdown", ".mkd":
 		f.Markdown, f.Source = true, source
 		if !source {
+			return f
+		}
+	}
+	if plain != nil && len(b) <= maxHighlightBytes {
+		snapshot := *f
+		if !plain(&snapshot) {
 			return f
 		}
 	}
@@ -450,7 +480,7 @@ func (v *Versta) ShowMarkdownSource(path string, source bool) error {
 			i.sourceFiles = map[string]bool{}
 		}
 		i.sourceFiles[path] = source
-		i.files = nil
+		i.filesDirty = true
 		return nil, nil
 	})
 }
@@ -459,7 +489,11 @@ func (v *Versta) ToggleFileTree() error {
 	return v.s.act(func() ([]proto.Command, error) {
 		i := &v.s.insp
 		i.treeHidden = i.picked != "" && !i.treeHidden
-		i.files = nil
+		if i.files != nil {
+			next := *i.files
+			next.TreeHidden = i.treeHidden
+			i.files = &next
+		}
 		return nil, nil
 	})
 }
@@ -477,7 +511,7 @@ func (s *Store) closeFile(path string) {
 	if n < 0 {
 		return
 	}
-	i.files = nil
+	i.filesDirty = true
 	delete(i.sourceFiles, path)
 	i.fileTabs = slices.Delete(i.fileTabs, n, n+1)
 	i.closedFiles = append(i.closedFiles, path)
@@ -511,7 +545,7 @@ func (s *Store) pickFile(rel string) error {
 	for dir := filepath.Dir(rel); dir != "."; dir = filepath.Dir(dir) {
 		_ = s.openTreeFolder(dir, true)
 	}
-	s.insp.files = nil
+	s.insp.filesDirty = true
 	s.insp.picked = rel
 	return nil
 }

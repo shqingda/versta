@@ -1,12 +1,14 @@
 import { ChevronRight, ExternalLink, File as GenericFile, FileCode2, FileCog, FileImage, FileJson, FileTerminal, FileText, FlaskConical, Folder, FolderOpen, Search } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
+import { usePendingValue } from "../../app/usePendingValue";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
+import { FormBones } from "../Bones";
 import { FileView } from "../FileView";
 import { PanelRight } from "../Icons";
-import { Button, CopyButton, IconButton, TabTrack } from "@versta/ui";
+import { Button, CopyButton, IconButton, TabTrack, useLeaving } from "@versta/ui";
 import { FileContextMenu, type FileContextTarget } from "./FileContextMenu";
 
 /** 会话目录的文件树，以及打开的文件。 */
@@ -14,8 +16,17 @@ export function FilesTab() {
   const tree = useContext(PanelContent)?.inspector?.tree;
   const [ctx, setCtx] = useState<FileContextTarget | null>(null);
   useDismiss(!!ctx, () => setCtx(null));
+  const actual = tree?.file;
+  const [target, choose, reset] = usePendingValue(actual?.path);
+  const list = useRef<HTMLDivElement>(null);
+  const entries = useMemo(() => tree?.rows.map(file => ({ id: file.path, file })) ?? [], [tree?.rows]);
+  const rows = useLeaving(entries, list);
+  const file = actual?.path === target ? actual : undefined;
+  // Never the last file under the new one's name: until this one is there the
+  // pane keeps its size, and its placeholder shows only when that takes long.
+  const shown = file?.loading ? undefined : file;
   if (!tree) return null;
-  const file = tree.file;
+  const pick = (path: string) => choose(path, () => Versta.pickFile(path));
   const openMenu = (e: React.MouseEvent, path: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -26,40 +37,42 @@ export function FilesTab() {
       <div
         className="tab-tools"
         onContextMenu={(e) => {
-          if (file?.path) openMenu(e, file.path);
+          if (target) openMenu(e, target);
         }}
       >
         {tree.tabs?.length ? (
-          <TabTrack tabs={tree.tabs.map((x) => ({ ...x, tip: x.id }))} active={file?.path} closeTitle={t.closeTab()}
-            onSelect={(path) => act(Versta.pickFile(path))} onClose={(path) => act(Versta.closeFile(path))} />
+          <TabTrack tabs={tree.tabs.map((x) => ({ ...x, tip: x.id }))} active={target} closeTitle={t.closeTab()}
+            onSelect={pick} onClose={(path) => { reset(); act(Versta.closeFile(path)); }} />
         ) : <span className="grow" />}
-        {file && (
+        {target && shown && (
           <>
-            {(file.markdown || file.html || /\.svg$/i.test(file.path) && !file.note) && (
-              <Button small onClick={() => act(Versta.showMarkdownSource(file.path, !file.source))}>
-                {file.source ? t.markdownPreview() : t.markdownSource()}
+            {(shown.markdown || shown.html || /\.svg$/i.test(shown.path) && !shown.note) && (
+              <Button small onClick={() => act(Versta.showMarkdownSource(shown.path, !shown.source))}>
+                {shown.source ? t.markdownPreview() : t.markdownSource()}
               </Button>
             )}
-            <CopyButton title={t.copyPath()} text={file.path} />
-            <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(file.path))}><ExternalLink /></IconButton>
+            <CopyButton title={t.copyPath()} text={target} />
+            <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(target))}><ExternalLink /></IconButton>
           </>
         )}
         <IconButton title={t.searchFileName() + " ⌘P"} onClick={() => act(Versta.shortcut("findfile"))}><Search /></IconButton>
-        <IconButton title={t.toggleFileTree()} disabled={!file} aria-pressed={!tree.treeHidden}
+        <IconButton title={t.toggleFileTree()} disabled={!target} aria-pressed={!tree.treeHidden}
           onClick={() => act(Versta.toggleFileTree())}><PanelRight /></IconButton>
       </div>
       <div className="file-panes">
-        {file && <FileView key={file.path} file={file} />}
-        <div className="tree" role="tree" hidden={tree.treeHidden} aria-label={t.files()}>
-          {tree.rows.map((r) => (
+        {target && (shown
+          ? <FileView key={shown.path} file={shown} />
+          : <div className="fcol" aria-busy="true"><div className="fview"><FormBones /></div></div>)}
+        <div ref={list} className="tree" role="tree" hidden={tree.treeHidden} aria-label={t.files()}>
+          {rows.map(({ row: { file: r }, leaving }) => (
             <button
-              key={r.path} title={r.path}
-              role="treeitem"
+              key={r.path} title={r.path} inert={leaving} data-leaving={leaving || undefined}
+              role="treeitem" aria-level={r.depth + 1}
               aria-expanded={r.dir ? !!r.open : undefined}
-              aria-selected={!!r.picked}
-              className={`trow ${r.picked ? "on" : ""}`}
+              aria-selected={r.path === target}
+              className={`trow ${r.path === target ? "on" : ""}`}
               style={{ paddingLeft: `calc(var(--size-inset) / 2 + ${r.depth} * var(--size-tree-indent))` }}
-              onClick={() => act(r.dir ? Versta.openTreeFolder(r.path, !r.open) : Versta.pickFile(r.path))}
+              onClick={() => r.dir ? act(Versta.openTreeFolder(r.path, !r.open)) : pick(r.path)}
               onContextMenu={(e) => openMenu(e, r.path)}
             >
               <span className={`tw ${r.open ? "open" : ""}`}>{r.dir && <ChevronRight />}</span>
