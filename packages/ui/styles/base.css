@@ -58,12 +58,6 @@ svg.lucide { flex: none; }
   mask-composite: exclude;
 }
 
-/* A single control of glass, without the drawn rim. What is laid over it says
-   that it is pointed at or open. */
-:is(.popup, .ib).glass:is(*, :hover, .open) { background: linear-gradient(var(--over, transparent), var(--over, transparent)), var(--glass); box-shadow: var(--glass-shadow); }
-.glass:is(:hover, .open) { --over: var(--hover); }
-.glass:active { --over: var(--press); }
-
 /* Controls */
 .ib {
   width: var(--size-button);
@@ -117,6 +111,11 @@ svg.lucide { flex: none; }
 .popup > svg:first-child { width: 14px; height: 14px; color: var(--label2); margin-right: 1px; }
 .popup .ud { width: 11px; height: 11px; color: var(--label2); }
 .popup .sub { color: var(--label2); font-weight: 400; }
+/* A single control of glass, without the drawn rim. What is laid over it says
+   that it is pointed at or open. */
+:is(.popup, .ib).glass { background: linear-gradient(var(--over, transparent), var(--over, transparent)), var(--glass); box-shadow: var(--glass-shadow); }
+.glass:is(:hover, .open) { --over: var(--hover); }
+.glass:active { --over: var(--press); }
 .cbtn {
   height: var(--size-button);
   border-radius: var(--radius-pill);

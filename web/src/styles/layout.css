@@ -39,14 +39,15 @@
   flex-direction: column;
   padding: 0 var(--sb-pad);
 }
+/* Floating it has no edge: over white, its gray and a soft shadow set it off. */
 .sb.lg {
   background: var(--side);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: var(--glass-shadow);
+  box-shadow: 0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.2)), 0 6px 20px -4px light-dark(rgba(0,0,0,.09), rgba(0,0,0,.4));
 }
-[data-sidebar="flush"] .sb.lg { box-shadow: inset -.5px 0 0 var(--sep); }
-[data-sidebar="flush"] .sb.lg::before { content: none; }
+.sb.lg::before { content: none; }
+:root[data-sidebar="flush"] .sb.lg { box-shadow: inset -.5px 0 0 var(--sep); }
 /* In a window in the background the sidebar steps back, as in macOS. */
 [data-mygo-window-inactive] .sb {
   --label: light-dark(rgba(0,0,0,.5), rgba(255,255,255,.5));

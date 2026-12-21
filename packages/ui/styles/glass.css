@@ -2,34 +2,31 @@
    rim and shadow, in place of the one base.css draws. WebKit knows the
    property only in a web view with the system's appearance on (systemGlass
    in cmd/versta); elsewhere the drawn glass stays. Imported last, over the
-   fills and shadows of the single parts. Controls and what floats are glass;
-   a flush sidebar is plain, and sheets keep their fill, as forms need a calm
+   fills and shadows of the single parts. Controls and menus are glass. The
+   sidebar is not: nothing passes under it, and on so large a panel the
+   system's rim is a hard line. Sheets keep their fill, as forms need a calm
    ground. ⌘K and the / and @ lists draw their own too: the system animates
    its glass whenever it changes size, which while typing is at every key.
 
-   Clear glass is the system's clear one, with a light fill where text is
-   read, and a faint edge, as over white it would not show; tinted glass is
-   the regular one under a fuller fill. */
+   Both looks are the regular glass, as on the system's own buttons, and
+   Tinted adds a fill. The system's clear glass is for controls over photos
+   and video: over white its rim breaks up. No outer shadow or outline: the
+   glass takes in whatever an element paints around itself. */
 
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  /* Inside: the glass takes in whatever an element paints around itself. */
-  :root { --clear-edge: inset 0 0 0 .5px light-dark(rgba(0,0,0,.14), transparent); }
-  :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass, :root:not([data-sidebar="flush"]) .sb) {
-    --fill-over: transparent;
-    -apple-visual-effect: -apple-system-glass-material-clear;
-    background: linear-gradient(var(--over, transparent), var(--over, transparent)), var(--fill-over);
+  :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) {
+    -apple-visual-effect: -apple-system-glass-material;
+    background: linear-gradient(var(--over, transparent), var(--over, transparent)), var(--fill-over, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: var(--clear-edge);
+    box-shadow: none;
   }
-  :is(.lg:not(.sheet, .pal, .slash))::before { content: none; }
-  :is(.composer, .pmsg).lg.lg { --fill-over: color-mix(in srgb, var(--glass-solid) 55%, transparent); }
-  /* Menus and cards lie over text: the regular glass blurs it. */
-  :is(.pop, .ask).lg:not(.slash) { -apple-visual-effect: -apple-system-glass-material; box-shadow: none; --fill-over: color-mix(in srgb, var(--glass-solid) 30%, transparent); }
-  :root:not([data-sidebar="flush"]) .sb.lg.lg { --fill-over: color-mix(in srgb, light-dark(#eeeef0, #2e2e30) 55%, transparent); }
+  .lg:not(.sb, .sheet, .pal, .slash)::before { content: none; }
+  :root[data-glass="tinted"] :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { --fill-over: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
 
-  :root[data-glass="tinted"] :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { -apple-visual-effect: -apple-system-glass-material; box-shadow: none; --fill-over: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
-  :root[data-glass="tinted"]:not([data-sidebar="flush"]) .sb.lg.lg { -apple-visual-effect: -apple-system-glass-material; box-shadow: none; --fill-over: color-mix(in srgb, light-dark(#eeeef0, #2e2e30) 84%, transparent); }
+  /* The system's glass keeps the light or dark it was made in: after a change
+     of theme it is made anew (prefs.ts). */
+  :root[data-reglass] :is(.lg, .glass) { -apple-visual-effect: none !important; }
 
   /* Stop macOS Liquid Glass from spring-animating and ghosting during live resize. */
   :root:is([data-resizing="true"], [data-dragging]) :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) {
@@ -37,13 +34,10 @@
     background: var(--glass);
     box-shadow: var(--glass-shadow);
   }
-  :root:is([data-resizing="true"], [data-dragging]):not([data-sidebar="flush"]) .sb.lg.lg { -apple-visual-effect: none; background: var(--side); box-shadow: var(--glass-shadow); }
 
   /* Reduce Transparency: solid, as drawn. */
   :root[data-transparency="reduce"] :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
-  :root[data-transparency="reduce"]:not([data-sidebar="flush"]) .sb.lg.lg { -apple-visual-effect: none; background: var(--side); box-shadow: var(--glass-shadow); }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root:root:root :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
-    :root:root:root:not([data-sidebar="flush"]) .sb.lg.lg { -apple-visual-effect: none; background: var(--side); box-shadow: var(--glass-shadow); }
   }
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useView } from "./hooks";
 import { messages, messagesIn, type Messages } from "./locales";
 
@@ -9,6 +9,24 @@ let appliedLang = "";
 /** Returns en when the active UI locale is English, otherwise zh. */
 export function bi(zh: string, en: string): string {
   return messages.language() === "Language" ? en : zh;
+}
+
+/** Has the system's glass, which keeps the look it was made in, made anew whenever the page turns light or dark. */
+function remakeGlass() {
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const root = document.documentElement;
+  let frame = 0;
+  const remake = () => {
+    cancelAnimationFrame(frame);
+    root.dataset.reglass = "";
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { delete root.dataset.reglass; }); });
+  };
+  dark.addEventListener("change", remake);
+  return () => {
+    dark.removeEventListener("change", remake);
+    cancelAnimationFrame(frame);
+    delete root.dataset.reglass;
+  };
 }
 
 /**
@@ -31,6 +49,7 @@ export function useWindowPrefs(): string {
       localStorage.setItem("windowZoom", zoom[size] ?? "");
     } catch { /* Storage may be disabled. */ }
   }, [theme, size]);
+  useEffect(remakeGlass, []);
   const reduce = useView((s) => !!s.app?.reduceMotion);
   const language = useView((s) => s.app?.language) ?? "";
   if (language !== appliedLang) {
