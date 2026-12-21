@@ -108,13 +108,18 @@ func (s *Store) requestFiles(root string) {
 				if shown != nil && shown.Source == source {
 					return ctx.Err() == nil // text without its colors would only flash
 				}
-				late = time.AfterFunc(p.grace, func() {
+				show := func() {
 					post(func(next *FilesPane) {
 						if !done {
 							next.File = text
 						}
 					})
-				})
+				}
+				if p.grace > 0 {
+					late = time.AfterFunc(p.grace, show)
+				} else {
+					show() // no wait: always ahead of the colors
+				}
 				return ctx.Err() == nil
 			})
 			if late != nil {
