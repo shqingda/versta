@@ -15,20 +15,29 @@ import (
 
 // project builds the view from the client's state.
 func (s *Store) project() View {
-	c := s.c
-	v := View{
-		App:         s.appView(),
-		Sessions:    s.sessionRows(),
-		Projects:    s.projectRows(),
-		Items:       []Item{},
-		Permissions: s.permissions(),
-		Composer:    s.composer(),
-	}
+	v := View{App: s.appView()}
+	s.projectSidebar(&v)
+	s.projectSession(&v)
+	v.Inspector, v.Changes = s.inspectorView()
+	v.Palette = s.paletteView()
+	v.AutoPage, v.Automations = s.automationsView()
+	v.Settings = s.settingsView()
+	return v
+}
+
+func (s *Store) projectSidebar(v *View) {
+	v.Sessions, v.Projects = s.sessionRows(), s.projectRows()
 	for _, r := range v.Sessions {
 		if r.Group == GroupWaiting {
 			v.App.Waiting++
 		}
 	}
+}
+
+func (s *Store) projectSession(v *View) {
+	c := s.c
+	v.Items = []Item{}
+	v.Permissions, v.Composer = s.permissions(), s.composer()
 	if cur := c.Current; cur != nil {
 		v.Current = s.current(*cur)
 		v.Current.Rewind = s.rewind
@@ -41,11 +50,6 @@ func (s *Store) project() View {
 		}
 		v.Items = s.items()
 	}
-	v.Inspector, v.Changes = s.inspectorView()
-	v.Palette = s.paletteView()
-	v.AutoPage, v.Automations = s.automationsView()
-	v.Settings = s.settingsView()
-	return v
 }
 
 func (s *Store) appView() AppView {

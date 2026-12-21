@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { memo, useMemo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { CaseSensitive, ChevronDown, ChevronUp, Regex, WholeWord, X } from "lucide-react";
 import { act } from "../actions";
 import { composing } from "../keys";
@@ -16,6 +16,21 @@ const none: FileMatches = { matches: [] };
 /** FileView is the text of a file, to read, copy and search; changing it is up to the user's editor. */
 export function FileView({ file }: { file: FilePreview }) {
   const view = useRef<HTMLDivElement>(null);
+  // Defer syntax spans while a selection still owns the plain text nodes.
+  const [tokens, setTokens] = useState(file.toks);
+  const text = useMemo(() => file.lines.join("\n"), [file.lines]);
+  const previous = useRef(text);
+  useLayoutEffect(() => {
+    const apply = () => {
+      const sel = getSelection();
+      if (previous.current === text && sel && !sel.isCollapsed && (view.current?.contains(sel.anchorNode) || view.current?.contains(sel.focusNode))) return;
+      previous.current = text;
+      setTokens(file.toks);
+    };
+    apply();
+    document.addEventListener("selectionchange", apply);
+    return () => document.removeEventListener("selectionchange", apply);
+  }, [text, file.toks]);
   const field = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -31,7 +46,7 @@ export function FileView({ file }: { file: FilePreview }) {
       if (live) setFound(m);
     }));
     return () => { live = false; };
-  }, [open, rendered, query, how, file.path, file.lines]);
+  }, [open, rendered, query, how, file.path, text]);
 
   const caret = useCaret(view);
   const count = found.matches.length;
@@ -101,7 +116,8 @@ export function FileView({ file }: { file: FilePreview }) {
         e.preventDefault();
         getSelection()?.selectAllChildren(e.currentTarget);
       }}>
-        {file.note && <div className="fnote l2">{file.note}</div>}
+        {file.note && <div className="fnote l2">{file.note} {file.failed &&
+          <button className="link" onClick={() => act(Versta.reloadFiles())}>{bi("重试", "Retry")}</button>}</div>}
         {file.imageData ? (
           <div style={{ padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
             <div style={{ display: "flex", gap: 8 }}>
@@ -111,14 +127,14 @@ export function FileView({ file }: { file: FilePreview }) {
             </div>
             <Preview image={file.imageData} title={file.path} />
           </div>
-        ) : rendered && file.html ? <Preview html={file.lines.join("\n")} title={file.path} /> : rendered ? (
+        ) : rendered && file.html ? <Preview html={text} title={file.path} /> : rendered ? (
           <article className="markdown-file">
-            <Reply text={file.lines.join("\n")} streaming={false} />
+            <Reply text={text} streaming={false} />
           </article>
         ) : (
           <div className="idiff code">
             {file.lines.map((l, i) => (
-              <Line key={i} n={i + 1} text={l} toks={file.toks?.[i]} hits={spans(byLine.get(i))} now={now?.line === i ? now.start : -1} on={caret?.line === i} />
+              <Line key={i} n={i + 1} text={l} toks={tokens?.[i]} hits={spans(byLine.get(i))} now={now?.line === i ? now.start : -1} on={caret?.line === i} />
             ))}
             {caret && <i key={`${caret.top}:${caret.left}`} className="fcaret" style={{ top: caret.top, left: caret.left, height: caret.height }} aria-hidden />}
           </div>

@@ -31,6 +31,7 @@ export function Inspector() {
 }
 
 function Body() {
+  const session = useView(s => s.current?.id);
   const insp = useContext(PanelContent)?.inspector;
   if (!insp) return null;
   if (insp.tab === "summary") return <Summary />;
@@ -45,7 +46,7 @@ function Body() {
           {insp.maximized && <ToolButton title={t.close()} onClick={() => act(Versta.showInspector(false, ""))}><X /></ToolButton>}
         </ToolGroup>
       </div>
-      {insp.tab === "files" ? <FilesTab /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
+      {insp.tab === "files" ? <FilesTab key={session} /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
     </>
   );
 }

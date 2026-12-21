@@ -482,6 +482,8 @@ export interface FileMatches {
 
 /** FilePreview is the text of a file, or why it is not shown. */
 export interface FilePreview {
+  loading?: boolean;
+  failed?: boolean;
   html?: boolean;
   markdown?: boolean;
   source?: boolean;

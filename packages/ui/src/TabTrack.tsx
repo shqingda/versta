@@ -68,18 +68,18 @@ export function TabTrack<T extends ID>({ tabs, active, onSelect, onClose, onCurr
 }
 
 /** useLeaving keeps tabs that were closed where they were until they have shrunk away. */
-function useLeaving<T extends ID>(tabs: TrackTab<T>[], strip: RefObject<HTMLElement | null>) {
+export function useLeaving<T extends { id: ID }>(tabs: T[], strip: RefObject<HTMLElement | null>, keepLast = false) {
   const [, redraw] = useState(0);
   const rows = tabs.map((row) => ({ row, leaving: false }));
   const last = useRef(rows);
   const ids = new Set(tabs.map((x) => x.id));
   last.current.forEach((x, i) => {
-    if (!ids.has(x.row.id) && tabs.length > 0) rows.splice(Math.min(i, rows.length), 0, { row: x.row, leaving: true });
+    if (!ids.has(x.row.id) && (keepLast || tabs.length > 0)) rows.splice(Math.min(i, rows.length), 0, { row: x.row, leaving: true });
   });
-  const gone = rows.filter((x) => x.leaving).map((x) => x.row.id).join();
+  const gone = JSON.stringify(rows.filter((x) => x.leaving).map((x) => x.row.id));
   useLayoutEffect(() => { last.current = rows; });
   useEffect(() => {
-    if (!gone) return;
+    if (gone === "[]" || !strip.current) return;
     let live = true;
     void settled(strip.current!).then(() => {
       if (!live) return;

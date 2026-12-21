@@ -68,7 +68,7 @@ func (v *Versta) ShowInspectorTab(tab string) error {
 // session's folder).
 func (v *Versta) OpenTreeFolder(path string, open bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.insp.files = nil
+		v.s.insp.filesDirty = true
 		return nil, v.s.openTreeFolder(path, open)
 	})
 }
@@ -76,7 +76,6 @@ func (v *Versta) OpenTreeFolder(path string, open bool) error {
 // PickFile shows a file of the files tab; "" shows none.
 func (v *Versta) PickFile(path string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.insp.files = nil
 		return nil, v.s.pickFile(path)
 	})
 }
@@ -84,7 +83,7 @@ func (v *Versta) PickFile(path string) error {
 // ReloadFiles reads the files tab again.
 func (v *Versta) ReloadFiles() error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.insp.files = nil
+		v.s.insp.filesDirty = true
 		return nil, nil
 	})
 }

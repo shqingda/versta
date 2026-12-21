@@ -63,6 +63,7 @@ type identified interface{ key() string }
 
 // differ remembers what the page was last sent, to send it only changes.
 type differ struct {
+	tree    *FilesPane
 	singles map[string][]byte
 	colls   map[string]*collState
 }
@@ -83,8 +84,23 @@ func newDiffer() *differ {
 
 // single adds an OpSet to ops when v differs from what was sent for coll.
 func (d *differ) single(ops []Op, coll string, v any) []Op {
-	b, _ := json.Marshal(v)
-	if old, ok := d.singles[coll]; ok && bytes.Equal(old, b) {
+	// The file tree and preview are copy-on-write. Compare the small
+	// inspector fields independently so a stream tick never encodes an
+	// unchanged image or highlighted document.
+	treeChanged := false
+	compare := v
+	if coll == CollInspector {
+		var tree *FilesPane
+		if insp, ok := v.(*InspectorView); ok && insp != nil {
+			small := *insp
+			tree, small.Tree = small.Tree, nil
+			compare = &small
+		}
+		treeChanged = d.tree != tree
+		d.tree = tree
+	}
+	b, _ := json.Marshal(compare)
+	if old, ok := d.singles[coll]; ok && !treeChanged && bytes.Equal(old, b) {
 		return ops
 	}
 	d.singles[coll] = b
