@@ -12,7 +12,9 @@
   box-shadow: inset .5px 0 0 var(--sep);
 }
 .file-panes:not(:has(.fview)) .tree { width: 100%; box-shadow: none; }
-.fcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* What is read has the ground of the session, at any size of the panel; the
+   gray is for what is around it. The panel's lines stay in view. */
+.fcol { flex: 1; min-width: 0; margin: .5px 0 0 .5px; display: flex; flex-direction: column; background: var(--bg); }
 /* Beside a wide text in one line; in a narrow panel the steps go below. */
 .file-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; box-shadow: inset 0 -.5px 0 var(--sep); }
 .file-find .query { position: relative; display: flex; align-items: center; flex: 1 1 200px; max-width: 420px; }
@@ -46,7 +48,6 @@
   bottom: 0;
 }
 .win.expanded-files .fcol {
-  background: var(--bg);
   padding-bottom: var(--dock-h, 120px);
 }
 .win.expanded-files .empty-stage .dock { top: auto; bottom: 0; }
