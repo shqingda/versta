@@ -9,7 +9,7 @@ test.each([0, 120, 149, 150, 151, 180, 500, 2000])("one boot clock at %i ms", ms
   const script = page.match(/<script>([\s\S]*?)<\/script>/)![1];
   const storage = new Map([["windowTheme", "dark"], ["windowZoom", "1.1"], ["sidebar", "flush"]]);
   const run = new Function("document", "location", "localStorage", script);
-  run({ documentElement: root }, { search: "?window=settings" }, { getItem: (key: string) => storage.get(key) });
+  run({ documentElement: root, createElement: () => ({ getContext: () => null }) }, { search: "?window=settings" }, { getItem: (key: string) => storage.get(key) });
   expect(root.dataset).toMatchObject({ boot: "waiting", theme: "dark", sidebar: "flush", window: "settings" });
   vi.advanceTimersByTime(ms);
   expect(root.dataset.boot).toBe(ms < 150 ? "waiting" : "visible");

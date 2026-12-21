@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -79,6 +80,7 @@ func main() {
 			cwd = resolveArgCwd(os.Args[1], cwd)
 		}
 	}
+	preload()
 	if demo != "" {
 		log.Printf("demo data: %s", dataDir(demo))
 		if _, err := os.Stat(filepath.Join(demo, "calc")); err == nil {
@@ -95,8 +97,17 @@ func main() {
 	var menuMu sync.Mutex
 	var menuLanguage string
 	var menuInstalled bool
+	var painted atomic.Bool
 	setMenuOnce := func(lang string) {
 		menuMu.Lock()
+		if !painted.Load() {
+			// AppKit loads a lot with the first real menu. The page goes first.
+			if lang != "" {
+				menuLanguage = lang
+			}
+			menuMu.Unlock()
+			return
+		}
 		if menuInstalled && (lang == "" || lang == menuLanguage) {
 			menuMu.Unlock()
 			return
@@ -129,45 +140,40 @@ func main() {
 	mygo.Use(updater.New(updater.Options{DisableAutomaticChecks: demo != ""}))
 
 	// `mygo generate` runs main up to App.Run, so the kernel starts once the
-	// app is ready. Decide in-process vs standalone daemon mode BEFORE opening SQLite.
+	// app is ready.
 	mygo.App.WhenReady(func() {
-		var (
-			srv         view.Kernel
-			closeKernel func()
-			err         error
-			background  *backgroundKernel
-		)
-		useDaemon := readDaemonModePref(demo).Enabled
-		// Held until the process ends. Without it the app still works.
-		desktop, lerr := lockDesktop(demo, "window", 3*time.Second)
-		if lerr != nil {
-			log.Printf("desktop lock: %v", lerr)
+		// The kernel opens beside the window: neither needs the other yet.
+		opened := make(chan openKernel, 1)
+		go func() { opened <- startKernel(demo) }()
+		w := mygo.NewWindow(mygo.WindowOptions{
+			Title:           "Versta",
+			URL:             "/",
+			Width:           1240,
+			Height:          800,
+			MinWidth:        900,
+			MinHeight:       600,
+			StateKey:        "main",
+			TitleBarStyle:   mygo.TitleBarHiddenInset,
+			Hidden:          true,
+			Transparent:     true,
+			Vibrancy:        mygo.VibrancyGlass,
+			BackgroundColor: "#00000000",
+
+			TrafficLightPosition: trafficLights,
+		})
+		mainWindow.Store(w)
+		systemGlass(w)
+		showWhenPainted(w, w.Show, func() {
+			painted.Store(true)
+			setMenuOnce("")
+		})
+		k := <-opened
+		if k.err != nil {
+			log.Fatal(k.err)
 		}
-		var running *daemon.SocketKernel
-		if !useDaemon {
-			running, err = leftBackground(demo)
-			useDaemon = running != nil
-		}
+		srv, closeKernel, background, desktop, useDaemon := k.srv, k.close, k.background, k.desktop, k.daemon
 		inBackgroundMode.Store(useDaemon)
 		store.SetCurrentDaemonMode(useDaemon)
-		if err != nil {
-			log.Fatal(err)
-		}
-		if useDaemon {
-			if running == nil {
-				running, err = ensureDaemonRunning(demo)
-			}
-			if err == nil {
-				background = newBackgroundKernel(demo, running)
-				srv = background
-			}
-			closeKernel = func() {} // Desktop disconnect leaves background daemon running
-		} else {
-			srv, closeKernel, err = startOgma(demo)
-		}
-		if err != nil {
-			log.Fatal(err)
-		}
 		dir := dataDir(demo)
 		var terms *daemon.TerminalClient
 		if useDaemon {
@@ -217,30 +223,10 @@ func main() {
 				}
 			})
 		}
-		// Start serving before creating the window so the kernel handshake and
-		// initial snapshot complete in parallel with WKWebView startup; Ogma
-		// itself spawns lazily on the first turn.
+		// The kernel handshake and initial snapshot complete while WKWebView
+		// starts; Ogma itself spawns lazily on the first turn.
 		go store.Serve(ctx, srv)
 
-		w := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "Versta",
-			URL:             "/",
-			Width:           1240,
-			Height:          800,
-			MinWidth:        900,
-			MinHeight:       600,
-			StateKey:        "main",
-			TitleBarStyle:   mygo.TitleBarHiddenInset,
-			Hidden:          true,
-			Transparent:     true,
-			Vibrancy:        mygo.VibrancyGlass,
-			BackgroundColor: "#00000000",
-
-			TrafficLightPosition: trafficLights,
-		})
-		mainWindow.Store(w)
-		systemGlass(w)
-		showWhenPainted(w, w.Show)
 		if pane != nil {
 			pane.SetWindow(w)
 		}
@@ -251,7 +237,6 @@ func main() {
 			e.Path = service.DownloadPath(e.SuggestedName)
 		})
 		installQuitBlocker(w, store, useDaemon)
-		setMenuOnce("")
 		handleClose(w, useDaemon)
 		if useDaemon {
 			setupDaemonTray(w, store, func(id string) {
@@ -262,6 +247,7 @@ func main() {
 			})
 		}
 	})
+	mygo.App.SetMenu(mygo.NewMenu(nil)) // in place of the default one, until the page has painted
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
@@ -274,6 +260,48 @@ var trafficLights = &mygo.Point{X: 23, Y: 23}
 func verstaDir() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".versta")
+}
+
+// openKernel is what the window talks to, in this process or the background.
+type openKernel struct {
+	srv        view.Kernel
+	close      func()
+	background *backgroundKernel
+	desktop    *os.File // the lock of the one window, held until the process ends
+	daemon     bool
+	err        error
+}
+
+// startKernel decides in-process vs standalone daemon mode BEFORE opening
+// SQLite. It runs off the main thread.
+func startKernel(demo string) (k openKernel) {
+	k.daemon = readDaemonModePref(demo).Enabled
+	// Without the lock the app still works.
+	desktop, err := lockDesktop(demo, "window", 3*time.Second)
+	if err != nil {
+		log.Printf("desktop lock: %v", err)
+	}
+	k.desktop = desktop
+	var running *daemon.SocketKernel
+	if !k.daemon {
+		if running, k.err = leftBackground(demo); k.err != nil {
+			return k
+		}
+		k.daemon = running != nil
+	}
+	if !k.daemon {
+		k.srv, k.close, k.err = startOgma(demo)
+		return k
+	}
+	if running == nil {
+		if running, k.err = ensureDaemonRunning(demo); k.err != nil {
+			return k
+		}
+	}
+	k.background = newBackgroundKernel(demo, running)
+	k.srv = k.background
+	k.close = func() {} // Desktop disconnect leaves background daemon running
+	return k
 }
 
 func startOgma(demo string) (view.Kernel, func(), error) {

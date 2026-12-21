@@ -37,7 +37,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       if (!text.includes(from)) throw Error("Update background test overlay: " + from);
       return text.replaceAll(from, to);
     };
-    const still = text => swap(swap(text, "showWhenPainted(w, w.Show)", "showWhenPainted(w, w.ShowInactive)"),
+    const still = text => swap(swap(text, "showWhenPainted(w, w.Show,", "showWhenPainted(w, w.ShowInactive,"),
       "mygo.NewWindow(mygo.WindowOptions{", `mygo.NewWindow(mygo.WindowOptions{Opacity:${Number(process.env.VERSTA_TEST_OPACITY || .01)}, AlwaysOnTop:true, IgnoreMouseEvents:true,`);
     entry = still(swap(entry, "mygo.App.WhenReady", "mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)\nmygo.App.WhenReady"));
     quiet["cmd/versta/desktop.go"] = swap(still(readFileSync("cmd/versta/desktop.go", "utf8")), "settings.Show()\n\t\tsettings.Focus()", "settings.ShowInactive()");

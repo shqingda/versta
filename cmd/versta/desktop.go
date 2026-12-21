@@ -71,25 +71,40 @@ func openFromNotifications(s *view.Store) {
 	})
 }
 
-// A transparent window can expose the material behind WebKit for one
-// compositor frame after DOM ready. Order it in almost transparent so
-// WebKit has a display clock, then reveal the first painted frame. A failed
-// navigation or suspended page must never leave the window invisible.
-func showWhenPainted(w *mygo.Window, show func()) {
-	w.OnReadyToShow(func() {
-		if w.IsVisible() {
-			return // opened from the tray or the Dock meanwhile: hiding it now would blink
+// How long a window stays unseen for a page that is loaded but does not
+// paint, and for one that never loads.
+const (
+	paintWait = 400 * time.Millisecond
+	loadWait  = 3 * time.Second
+)
+
+// showWhenPainted orders w in at once, almost transparent: that costs time
+// which then passes while the page loads, and gives WebKit its display clock
+// for the first frame. The window turns opaque with the page's first painted
+// content, or its placeholder. A failed or suspended page must never leave
+// the window invisible. painted, if any, runs after that.
+func showWhenPainted(w *mygo.Window, show, painted func()) {
+	opacity := w.Opacity()
+	w.SetOpacity(.001)
+	show()
+	reveal := sync.OnceFunc(func() {
+		if !w.IsDestroyed() {
+			w.SetOpacity(opacity)
 		}
-		opacity := w.Opacity()
-		w.SetOpacity(.001)
-		show()
+		if painted != nil {
+			painted()
+		}
+	})
+	time.AfterFunc(loadWait, reveal)
+	w.OnReadyToShow(func() {
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			ctx, cancel := context.WithTimeout(context.Background(), paintWait)
 			defer cancel()
-			_, _ = w.Page().EvalContext(ctx, "await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
-			if !w.IsDestroyed() {
-				w.SetOpacity(opacity)
-			}
+			_, _ = w.Page().EvalContext(ctx, `await new Promise(done => {
+				const look = () => requestAnimationFrame(document.documentElement.dataset.boot === "waiting" ? look : done);
+				look();
+			})`)
+			reveal()
 		}()
 	})
 }
@@ -126,7 +141,7 @@ func (host) OpenSettings(closed func()) {
 	})
 	w := settings
 	systemGlass(w)
-	showWhenPainted(w, w.Show)
+	showWhenPainted(w, w.Show, nil)
 	// OnClosed runs on the main thread, which an OpenSettings may be
 	// waiting on with the lock held.
 	w.OnClosed(func() {

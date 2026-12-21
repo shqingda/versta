@@ -12,6 +12,8 @@
       html[data-boot] { transition: --boot-opacity 120ms ease-out; }
       html[data-boot="visible"] { --boot-opacity: 1; }
       html[data-boot] .bone { animation: none; opacity: var(--boot-opacity, 0); }
+      /* Until the placeholder shows, laying it out only delays the first frame. */
+      html[data-boot="waiting"] .win[aria-hidden] { display: none; }
       #boot-retry { position: fixed; inset: auto 16px 16px auto; z-index: 100; padding: 8px; background: Canvas; color: CanvasText; }
     </style>
     <script>
@@ -21,6 +23,9 @@
       setTimeout(() => {
         if (root.dataset.boot === "waiting") root.dataset.boot = "visible";
       }, 150);
+      // The first use of WebKit's GPU process sets it up for some 50 ms, which
+      // the first frame would wait for. Begin now, while the scripts load.
+      document.createElement("canvas").getContext("2d")?.fillRect(0, 0, 1, 1);
       // Cache only the frame for first paint. Go supplies the live preference.
       try {
         const theme = localStorage.getItem("windowTheme");
