@@ -188,7 +188,10 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	if err != nil {
 		return err
 	}
-	turn, cancel := context.WithCancel(ctx)
+	// 收下提问之前随连接取消；收下之后归内核，断线不停，只由 ls.stop 结束。
+	turn, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	detach := context.AfterFunc(ctx, cancel)
+	defer detach()
 	s.mu.Lock()
 	ls.stop = cancel
 	s.mu.Unlock()
