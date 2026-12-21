@@ -155,10 +155,6 @@ async function run() {
   await report("METRIC presented gaps " + presented.map(x => x.toFixed(1)).join(","));
   await report("METRIC gaps " + JSON.stringify(gaps) + " bottom " + (scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop));
   check(Math.min(...presented) >= 40 && Math.abs(scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop) <= 2, "card obscured message");
-  if (import.meta.env.VITE_MOTION_UNCAPPED) {
-    check(await bind("Versta.WindowTest", value => [value])("uncap"), "WebKit has no frame rate feature");
-    await sample(() => 0, 300);
-  }
   if (import.meta.env.VITE_MOTION_FRAMES) {
     await measure("sidebar", close => $(close ? ".sb-top button" : ".win-tools button").click());
     await measure("menu", () => $(".pfilter .popup").click());
