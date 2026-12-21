@@ -117,6 +117,7 @@
   font-size: var(--text-lg);
 }
 .ses > .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: inherit; text-align: left; }
+.ses > .open:focus-visible { outline-offset: -2px; } /* inside: a fold clips what is around its rows */
 .ses:is(:hover, .menued) { background: var(--hover); }
 .ses.on { background: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 9%)); box-shadow: none; }
 .ses.away { color: var(--label2); }
@@ -204,9 +205,9 @@
 .tb-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 0 auto; max-width: 100%; }
 /* In the window the bar has no layer of its own: a panel over the session
    covers the buttons at its end and goes under the title. */
-.main > .tb { z-index: auto; }
-.main > .tb > * { z-index: 3; }
-.main > .tb > .tb-end:has(.pop) { z-index: 4; } /* its menu goes over the composer */
+.main > :is(.empty-stage, .session-stage) > .tb { z-index: auto; }
+.main > :is(.empty-stage, .session-stage) > .tb > * { z-index: 3; }
+.main > :is(.empty-stage, .session-stage) > .tb > .tb-end:has(.pop) { z-index: 4; } /* its menu goes over the composer */
 /* Without the sidebar the title starts after the traffic lights and the
    window's tools. */
 .win-tools {

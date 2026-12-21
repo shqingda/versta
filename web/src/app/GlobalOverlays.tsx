@@ -1,10 +1,17 @@
+import { SheetPresence } from "@versta/ui";
 import { useState } from "react";
 import { useView } from "../hooks";
+import { FormBones } from "../components/Bones";
 import { part } from "../part";
 
 const Rewind = part(() => import("../components/Rewind").then((m) => m.Rewind));
 const AddAccount = part(() => import("../components/AddAccount").then((m) => m.AddAccount));
-const Inspector = part(() => import("../components/inspector/Inspector").then((m) => m.Inspector));
+const Inspector = part(() => import("../components/inspector/Inspector").then((m) => m.Inspector), InspectorWait);
+
+function InspectorWait() {
+  const open = useView(s => !!s.inspector);
+  return open ? <aside className="insp" aria-busy="true"><FormBones /></aside> : null;
+}
 const Palette = part(() => import("../components/Palette").then((m) => m.Palette));
 
 /** Stays true once flag has been true, so lazy panels keep exit animations. */
@@ -24,7 +31,7 @@ export function GlobalOverlays({ adding, close }: { adding: boolean; close: () =
   const loadInspector = useEver(inspector);
   const loadPalette = useEver(palette);
   return <>
-      {rewind && sessionId && <Rewind key={rewind.seq} value={rewind} session={sessionId} />}
+      <SheetPresence>{rewind && sessionId && <Rewind key={rewind.seq} value={rewind} session={sessionId} />}</SheetPresence>
       {login && <AddAccount open={adding} s={login} onClose={close} />}
       {loadInspector && <Inspector />}
       {loadPalette && <Palette />}

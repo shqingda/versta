@@ -15,14 +15,14 @@
   transition: translate var(--panel-motion), opacity var(--panel-motion),
     width var(--panel-motion), bottom var(--panel-motion);
 }
-.main > .nhero {
+.main > :is(.empty-stage, .session-stage) > .nhero {
   transition: opacity var(--panel-motion), visibility var(--panel-motion);
 }
 /* What the bar holds goes from place to place with the edges beside it:
    nothing in it may jump ahead of them. */
-.main > .tb { transition: padding var(--panel-motion); }
-.main > .tb > :is(.tt, .find) { max-width: 100%; transition: max-width var(--panel-motion), z-index 0s var(--dur-medium); }
-.win:is(.maximized, .expanded-files) .main > .tb > :is(.tt, .find) { transition-delay: 0s; }
-.main > .tb > .tb-end { transition: margin var(--panel-motion), visibility var(--panel-motion); }
+.main > :is(.empty-stage, .session-stage) > .tb { transition: padding var(--panel-motion); }
+.main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) { max-width: 100%; transition: max-width var(--panel-motion), z-index 0s var(--dur-medium); }
+.win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) { transition-delay: 0s; }
+.main > :is(.empty-stage, .session-stage) > .tb > .tb-end { transition: margin var(--panel-motion), visibility var(--panel-motion); }
 .win-tools { transition: opacity var(--panel-motion), visibility var(--panel-motion); }
 .win-tools[inert] { transition-duration: var(--dur-quick); }

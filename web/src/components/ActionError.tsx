@@ -1,7 +1,7 @@
 import { failure } from "../errors";
 import { onFailure } from "../actions";
 import { useEffect, useState } from "react";
-import { Button, CopyButton, Sheet } from "@versta/ui";
+import { SheetPresence, Button, CopyButton, Sheet } from "@versta/ui";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
 
@@ -21,12 +21,11 @@ export function ActionError({ message }: { message?: string }) {
   const hint = issue?.kind === "uncertain" ? bi("结果未知，请先核对", "Outcome unknown. Check before retrying.")
     : issue?.kind === "permission" ? bi("权限不足", "Permission denied")
     : issue?.kind === "connection" ? bi("连接失败", "Connection failed") : "";
-  if (!last) return null;
   return <>
-    <button className={message ? "err ell" : "l2 ell"} title={last} onClick={() => setDetails(last)}>
+    {last && <button className={message ? "err ell" : "l2 ell"} title={last} onClick={() => setDetails(last)}>
       {hint || message || bi("上次错误", "Last error")}
-    </button>
-    {details && <Sheet onDismiss={() => setDetails("")} aria-label={bi("错误详情", "Error details")}>
+    </button>}
+    <SheetPresence>{details && <Sheet onDismiss={() => setDetails("")} aria-label={bi("错误详情", "Error details")}>
       <h3>{bi("错误详情", "Error details")}</h3>
       <div className="failure-detail sel">{details}</div>
       <div className="sbtns">
@@ -35,6 +34,6 @@ export function ActionError({ message }: { message?: string }) {
           {bi("知道了", "Dismiss")}
         </Button>
       </div>
-    </Sheet>}
+    </Sheet>}</SheetPresence>
   </>;
 }

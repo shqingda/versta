@@ -1,5 +1,5 @@
 import { composing } from "../keys";
-import { Field, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
+import { Field, Fold, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useCallback, useState } from "react";
 import { AlarmClock, Ellipsis, Folder, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
@@ -136,7 +136,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
                   act(Versta.newSession(g.cwd));
                 }}><SquarePen /></IconButton>
               </div> : waiting.length > 0 && <div className="sec">{t.groupRecent()}</div>}
-              {!isCollapsed && g.rows.map(renderSession)}
+              <Fold open={!isCollapsed}>{g.rows.map(renderSession)}</Fold>
             </div>
           );
         })}

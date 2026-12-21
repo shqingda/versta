@@ -5,3 +5,6 @@ export { TabTrack, useLeaving, type TrackTab } from "./TabTrack";
 export { Menu, MenuItem, DialogPopover, Popover, useLayer } from "./Layers";
 export { Sheet, SheetForm } from "./Sheet";
 export { settled, usePresence, transition, vtName } from "./motion";
+export { reducedMotion, useVerticalSpring } from "./motion";
+export { SheetPresence } from "./Sheet";
+export { Fold } from "./Fold";

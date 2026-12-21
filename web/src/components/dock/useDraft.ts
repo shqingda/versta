@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { Versta } from "../../mygo";
@@ -10,12 +10,12 @@ import { Versta } from "../../mygo";
 export function useDraft(area: RefObject<HTMLTextAreaElement | null>) {
   const composer = useView((s) => s.composer);
   const sessionId = useView((s) => s.current?.id) ?? "";
-  const [text, setText] = useState("");
+  const [text, setText] = useState(composer?.draft ?? "");
   const loaded = useRef(""); // 输入框里是哪个会话的草稿
   const taken = useRef(""); // 已取过的草稿版本，避免同一份再次盖掉新输入
   const saved = useRef(""); // Go 里最后一次的内容
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!composer) return;
     const now = `${composer.draftFor ?? ""} ${composer.draftRev ?? 0}`;
     if (now === taken.current) return;
@@ -24,7 +24,7 @@ export function useDraft(area: RefObject<HTMLTextAreaElement | null>) {
     taken.current = now;
     loaded.current = composer.draftFor ?? "";
     saved.current = composer.draft ?? "";
-    setText(saved.current);
+    if (text !== saved.current) setText(saved.current);
     area.current?.focus();
   }, [composer?.draftFor, composer?.draftRev, composer?.draft]); // eslint-disable-line react-hooks/exhaustive-deps
 

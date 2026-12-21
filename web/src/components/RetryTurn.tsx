@@ -1,4 +1,4 @@
-import { Button, IconButton, Sheet } from "@versta/ui";
+import { SheetPresence, Button, IconButton, Sheet } from "@versta/ui";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { act } from "../actions";
@@ -17,7 +17,7 @@ export function RetryTurn({ seq, icon }: { seq?: number; icon?: boolean }) {
   return <>
     {icon ? <IconButton title={title} aria-label={title} onClick={ask}><RotateCcw /></IconButton>
       : <Button small onClick={ask}><RotateCcw size={12} /> {t.retry()}</Button>}
-    {target && <Confirmation session={target} seq={seq} close={close} title={title} />}
+    <SheetPresence>{target && <Confirmation session={target} seq={seq} close={close} title={title} />}</SheetPresence>
   </>;
 }
 

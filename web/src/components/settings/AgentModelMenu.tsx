@@ -34,7 +34,7 @@ export function AgentModelMenu({ s, add }: { s: SettingsView; add: () => void })
         <span className="ell">{label}</span><ChevronDown aria-hidden />
       </button>
       {pop.shown && (
-        <Menu className="menu r amm-menu" style={{ width: 240 }} ref={pop.ref} hidden={pop.hidden} onPointerDown={e => e.stopPropagation()}>
+        <Menu motion className="menu r amm-menu" style={{ width: 240 }} ref={pop.ref} hidden={pop.hidden} onPointerDown={e => e.stopPropagation()}>
           {level === "agents" && agents.map(a => a.id === "" && s.accounts.length === 0 ? (
             <MenuItem key="ogma" onClick={() => { close(); add(); }}>
               <span className="grow ell">Ogma</span><span className="s">{t.addAccount()}</span>
