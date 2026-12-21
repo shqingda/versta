@@ -22,7 +22,8 @@ export function staticDocument(html: string) {
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>body{overflow-wrap:anywhere}img{max-width:100%}</style>` + template.innerHTML;
 }
 
-export function Preview({ image, html, title }: { image?: string; html?: string; title: string }) {
+/** fill takes all the room of the file's panel; without it the preview is one part of a longer page. */
+export function Preview({ image, html, title, fill }: { image?: string; html?: string; title: string; fill?: boolean }) {
   const [failed, setFailed] = useState<string>();
   const doc = useMemo(() => {
     try { return html == null ? undefined : staticDocument(html); }
@@ -32,9 +33,9 @@ export function Preview({ image, html, title }: { image?: string; html?: string;
   if (!src || failed === src) return <p className="dnote">{bi("无法预览此版本", "Preview unavailable")}</p>;
   const error = () => setFailed(src);
   return image
-    ? <img src={image} alt={title} onError={error} style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: 8 }} />
+    ? <img src={image} alt={title} onError={error} style={{ maxWidth: "100%", maxHeight: fill ? "100cqh" : "70vh", borderRadius: 8 }} />
     : <iframe sandbox="" referrerPolicy="no-referrer" title={title} srcDoc={doc} onError={error}
-        style={{ width: "100%", height: "65vh", background: "white", border: 0 }} />;
+        className="page-preview" style={{ height: fill ? "100%" : "65vh" }} />;
 }
 
 export function DiffPreview({ diff, title, children }: { diff?: FileDiff; title: string; children: ReactNode }) {

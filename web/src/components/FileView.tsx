@@ -119,15 +119,15 @@ export function FileView({ file }: { file: FilePreview }) {
         {file.note && <div className="fnote l2">{file.note} {file.failed &&
           <button className="link" onClick={() => act(Versta.reloadFiles())}>{bi("重试", "Retry")}</button>}</div>}
         {file.imageData ? (
-          <div style={{ padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
+          <div className="image-file">
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="link" onClick={() => act(Versta.saveFileCopy(file.path))}>{bi("另存副本", "Save Copy")}</button>
               <button type="button" className="link" onClick={() => act(Versta.revealInFinder(file.path))}>{t.revealInFinder()}</button>
               <button type="button" className="link" onClick={() => act(Versta.openTerminalIn(file.path))}>{bi("在此目录开终端", "Open Terminal Here")}</button>
             </div>
-            <Preview image={file.imageData} title={file.path} />
+            <div className="image-room"><Preview fill image={file.imageData} title={file.path} /></div>
           </div>
-        ) : rendered && file.html ? <Preview html={text} title={file.path} /> : rendered ? (
+        ) : rendered && file.html ? <Preview fill html={text} title={file.path} /> : rendered ? (
           <article className="markdown-file">
             <Reply text={text} streaming={false} />
           </article>
