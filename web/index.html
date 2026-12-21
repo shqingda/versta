@@ -4,9 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Versta</title>
+    <style>
+      html { color-scheme: light dark; background: light-dark(#fff, #1c1c1e); }
+      html[data-theme="dark"] { color-scheme: dark; }
+      html[data-theme="light"] { color-scheme: light; }
+      @property --boot-opacity { syntax: "<number>"; inherits: true; initial-value: 0; }
+      html[data-boot] { transition: --boot-opacity 120ms ease-out; }
+      html[data-boot="visible"] { --boot-opacity: 1; }
+      html[data-boot] .bone { animation: none; opacity: var(--boot-opacity, 0); }
+      #boot-retry { position: fixed; inset: auto 16px 16px auto; z-index: 100; padding: 8px; background: Canvas; color: CanvasText; }
+    </style>
     <script>
+      // One clock survives the handoff from static HTML to React.
+      const root = document.documentElement;
+      root.dataset.boot = "waiting";
+      setTimeout(() => {
+        if (root.dataset.boot === "waiting") root.dataset.boot = "visible";
+      }, 150);
       // Cache only the frame for first paint. Go supplies the live preference.
       try {
+        const theme = localStorage.getItem("windowTheme");
+        if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+        const zoom = localStorage.getItem("windowZoom");
+        if (zoom === "0.92" || zoom === "1.1") {
+          root.style.zoom = zoom;
+          root.style.setProperty("--zoom", zoom);
+        }
         if (localStorage.getItem("sidebar") === "flush") document.documentElement.dataset.sidebar = "flush";
       } catch {}
       if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
@@ -63,6 +86,12 @@
         </section>
       </div>
     </div>
+    <button id="boot-retry" hidden onclick="location.reload()">重新加载 / Reload</button>
+    <script>
+      setTimeout(() => {
+        if (root.dataset.boot) document.getElementById("boot-retry").hidden = false;
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

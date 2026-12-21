@@ -71,6 +71,29 @@ func openFromNotifications(s *view.Store) {
 	})
 }
 
+// A transparent window can expose the material behind WebKit for one
+// compositor frame after DOM ready. Order it in almost transparent so
+// WebKit has a display clock, then reveal the first painted frame. A failed
+// navigation or suspended page must never leave the window invisible.
+func showWhenPainted(w *mygo.Window, show func()) {
+	w.OnReadyToShow(func() {
+		if w.IsVisible() {
+			return // opened from the tray or the Dock meanwhile: hiding it now would blink
+		}
+		opacity := w.Opacity()
+		w.SetOpacity(.001)
+		show()
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			defer cancel()
+			_, _ = w.Page().EvalContext(ctx, "await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+			if !w.IsDestroyed() {
+				w.SetOpacity(opacity)
+			}
+		}()
+	})
+}
+
 // settings is the settings window while it is open.
 var (
 	settingsMu sync.Mutex
@@ -94,6 +117,7 @@ func (host) OpenSettings(closed func()) {
 		MinHeight:       520,
 		StateKey:        "settings",
 		TitleBarStyle:   mygo.TitleBarHiddenInset,
+		Hidden:          true,
 		Transparent:     true,
 		Vibrancy:        mygo.VibrancyGlass,
 		BackgroundColor: "#00000000",
@@ -102,6 +126,7 @@ func (host) OpenSettings(closed func()) {
 	})
 	w := settings
 	systemGlass(w)
+	showWhenPainted(w, w.Show)
 	// OnClosed runs on the main thread, which an OpenSettings may be
 	// waiting on with the lock held.
 	w.OnClosed(func() {

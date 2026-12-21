@@ -107,6 +107,7 @@ export interface AppView {
    * breaks the line and ⌘↩ sends.
    */
   returnKey?: string;
+  windowTheme?: string;
   /** CodeTheme is the code colors: "", "github" or "none". */
   codeTheme?: string;
   /** Language is the UI language override: "" follows the system, "zh-Hans", or "en". */

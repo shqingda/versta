@@ -107,7 +107,8 @@ type AppView struct {
 	Sidebar            string  `json:"sidebar,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
-	ReturnKey string `json:"returnKey,omitempty"`
+	ReturnKey   string `json:"returnKey,omitempty"`
+	WindowTheme string `json:"windowTheme,omitempty"`
 	// CodeTheme is the code colors: "", "github" or "none".
 	CodeTheme string `json:"codeTheme,omitempty"`
 	// Language is the UI language override: "" follows the system, "zh-Hans", or "en".

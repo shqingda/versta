@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Globe, Keyboard, Palette as PaletteIcon, Puzzle,
 import { ReplyBoundary } from "../ReplyBoundary";
 import { ActionError } from "../ActionError";
 import { isMyGo } from "mygo-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -65,7 +65,7 @@ export function Settings() {
   const accounts = { id: "accounts" as Pane, icon: UserRound, name: () => t.accountsAndModels() };
   const all = [...panes.flat(), accounts];
   const shown = all.filter((p) => matchSettingsPane(p.id, p.name(), query));
-  useEffect(() => {
+  useLayoutEffect(() => {
     const requested = all.find((p) => p.id === set?.pane);
     if (requested) {
       setQuery("");

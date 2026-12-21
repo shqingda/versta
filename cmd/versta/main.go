@@ -231,6 +231,7 @@ func main() {
 			MinHeight:       600,
 			StateKey:        "main",
 			TitleBarStyle:   mygo.TitleBarHiddenInset,
+			Hidden:          true,
 			Transparent:     true,
 			Vibrancy:        mygo.VibrancyGlass,
 			BackgroundColor: "#00000000",
@@ -239,6 +240,7 @@ func main() {
 		})
 		mainWindow.Store(w)
 		systemGlass(w)
+		showWhenPainted(w, w.Show)
 		if pane != nil {
 			pane.SetWindow(w)
 		}
