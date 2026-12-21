@@ -329,7 +329,6 @@
   .cfoot .popup { padding: 0 8px; gap: 4px; }
   .cfoot .pk-model { max-width: 118px; }
   .cfoot .pk-ctx { max-width: 72px; }
-  .cfoot .ck { padding: 0 5px; gap: 5px; }
 }
 @container cfoot (max-width: 380px) {
   .cfoot .ck-label { display: none; }
@@ -442,11 +441,11 @@
   to { transform: rotate(360deg); }
 }
 .cfoot .popup > svg:first-child { margin-right: 0; }
-.cfoot .ck { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; padding: 0 7px; height: var(--size-row-sm); border-radius: 7px; white-space: nowrap; flex: none; }
-.cfoot .ck:hover { background: var(--hover); }
-.cfoot .ck i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--label3); display: inline-flex; align-items: center; justify-content: center; }
-.cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: #fff; }
-.cfoot .ck i svg { width: 10px; height: 10px; stroke-width: 3; }
+/* On or off, in the place of the other pills' icon. */
+.cfoot .ck { flex: none; }
+.cfoot .ck i { width: 14px; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1.25px var(--label2); display: inline-flex; align-items: center; justify-content: center; }
+.cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: var(--bg); }
+.cfoot .ck i svg { width: 9px; height: 9px; stroke-width: 3.5; }
 .cfoot .ck:disabled { opacity: .5; }
 .queue { display: flex; flex-direction: column; margin: 0 0 4px; }
 .queue .qi { margin-bottom: 4px; }

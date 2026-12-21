@@ -141,7 +141,7 @@ export function Pickers({ tall }: { tall: boolean }) {
         )}
         {composer.canWorktree && (
           <button
-            className="ck"
+            className="popup glass ck"
             role="checkbox"
             aria-checked={!!composer.worktree}
             title={`${t.separateWorktree()} · ${t.worktreeNote()}`}
