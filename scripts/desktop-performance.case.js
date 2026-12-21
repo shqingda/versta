@@ -27,6 +27,9 @@ async function run() {
     await wait(20);
   }
   await report("READY");
+  // The first enabled control can precede React's passive store
+  // subscription. Inject the fixture only after the initial commit settles.
+  await wait(500);
   const base = getState();
   Versta.setDraft = async () => {};
   const ids = Array.from({length: 10000}, (_, i) => "m" + i);
@@ -36,7 +39,7 @@ async function run() {
   const el = document.querySelector(".scroll[role=region]");
   const input = document.querySelector(".composer textarea");
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
-  await wait(500);
+  if (!el || !input) throw Error("10,000-row fixture was not mounted");
   const metrics = { input: [], commit: [], layout: [], scrollFrame: [] };
   await report("METRIC visibility " + document.visibilityState);
   let previous = await frame();
@@ -65,9 +68,15 @@ async function run() {
     previous = now;
   }
   if (suspended) { delete metrics.scrollFrame; await report("METRIC animation frames suspended"); }
+  if (!suspended) {
+    const periods = metrics.scrollFrame;
+    const median = [...periods].sort((a, b) => a - b)[49];
+    const stalls = periods.filter((x, i) => x > 2 * median && periods[i-1] > 2 * median).length;
+    await report("METRIC consecutive stalls " + stalls);
+  }
   for (const [name, values] of Object.entries(metrics)) {
     values.sort((a,b) => a-b);
-    await report("METRIC " + name + " " + [49,94,98].map(i => values[i].toFixed(2)).join("/"));
+    await report("METRIC " + name + " " + [49,94,98,99].map(i => values[i].toFixed(2)).join("/"));
   }
   await wait(3000);
   const end = performance.now() + Number(import.meta.env.VITE_VERSTA_SOAK_MS || 0);
