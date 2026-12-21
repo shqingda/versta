@@ -28,16 +28,6 @@
 }
 .win.nosb .main { left: 0; }
 
-/* A continuous tint under the floating glass, including the exposed rim. */
-:root:not([data-sidebar="flush"]) .win::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--sb-width) + 2 * var(--sb-gap));
-  background: var(--side);
-  pointer-events: none;
-}
-
 /* Sidebar */
 .sb {
   position: absolute;
@@ -50,13 +40,19 @@
   padding: 0 var(--sb-pad);
 }
 .sb.lg {
-  background: var(--glass);
-  backdrop-filter: blur(var(--blur-sidebar)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--blur-sidebar)) saturate(150%);
-  box-shadow: inset 0 0 0 .5px var(--sep), var(--sidesel-shadow);
+  background: var(--side);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--glass-shadow);
 }
-[data-sidebar="flush"] .sb.lg { background: var(--side); box-shadow: inset -.5px 0 0 var(--sep); }
+[data-sidebar="flush"] .sb.lg { box-shadow: inset -.5px 0 0 var(--sep); }
 [data-sidebar="flush"] .sb.lg::before { content: none; }
+/* In a window in the background the sidebar steps back, as in macOS. */
+[data-mygo-window-inactive] .sb {
+  --label: light-dark(rgba(0,0,0,.5), rgba(255,255,255,.5));
+  --label2: light-dark(rgba(0,0,0,.38), rgba(255,255,255,.38));
+}
+[data-mygo-window-inactive] .sb :is(.ses:not(.away), .project-sec) { color: var(--label); }
 .sb-top {
   height: calc(var(--bar) - 2 * var(--sb-gap));
   margin-bottom: var(--sb-gap);
@@ -82,7 +78,7 @@
   text-align: left;
 }
 .row:hover { background: var(--hover); }
-.row.on { background: var(--sidesel); box-shadow: var(--sidesel-shadow); font-weight: 500; }
+.row.on { background: var(--sidesel); font-weight: 500; }
 .row > svg { width: 16px; height: 16px; color: var(--label2); }
 .row .k { margin-left: auto; font-size: 11.5px; color: var(--label3); }
 /* The list's title, then one kind of heading: what waits, what runs, each
@@ -119,7 +115,7 @@
 .ses > .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: inherit; text-align: left; }
 .ses > .open:focus-visible { outline-offset: -2px; } /* inside: a fold clips what is around its rows */
 .ses:is(:hover, .menued) { background: var(--hover); }
-.ses.on { background: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 9%)); box-shadow: none; }
+.ses.on { background: var(--sidesel); }
 .ses.away { color: var(--label2); }
 .ses .tr { font-variant-numeric: tabular-nums; margin-left: auto; flex: none; min-width: 20px; justify-content: flex-end; gap: 6px; font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
 .ses .tr svg { width: 14px; height: 14px; color: var(--red-dot); }
@@ -150,6 +146,7 @@
   margin-block: var(--size-inset);
   padding-right: 4px;
 }
+.acct > .glass { width: 32px; height: 32px; border-radius: 50%; color: var(--label); }
 .acct-info {
   display: flex;
   flex: 1;

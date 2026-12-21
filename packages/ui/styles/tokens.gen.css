@@ -11,7 +11,7 @@
   --addbg: rgba(52,199,89,.10);
   --avatar: linear-gradient(180deg,#A9AEB8,#868B95);
   --bg: #FFFFFF;
-  --bg2: #FAFAFB;
+  --bg2: #EDEDEE;
   --bubble: #F1F1F4;
   --delbg: rgba(255,59,48,.075);
   --field: #FFFFFF;
@@ -20,7 +20,7 @@
   --fill2: rgba(120,120,128,.07);
   --glass: rgba(255,255,255,.58);
   --glass-shadow: 0 0 0 .5px rgba(0,0,0,.07), 0 6px 18px -6px rgba(0,0,0,.16);
-  --glass-solid: #F6F6F8;
+  --glass-solid: #F8F8F9;
   --glass-tinted: rgba(255,255,255,.86);
   --green: #2F7D43;
   --green-dot: #3DB35E;
@@ -40,9 +40,8 @@
   --rim-lo: rgba(255,255,255,.25);
   --scrim: rgba(0,0,0,.18);
   --sep: rgba(0,0,0,.09);
-  --side: linear-gradient(165deg, rgba(214,226,246,.78), rgba(232,224,240,.78) 58%, rgba(242,231,224,.78));
-  --sidesel: rgba(255,255,255,.62);
-  --sidesel-shadow: 0 .5px 1.5px rgba(0,0,0,.08);
+  --side: #EDEDEE;
+  --sidesel: rgba(0,0,0,.075);
   --syn-a: #643820;
   --syn-c: #707F8C;
   --syn-f: #326D74;
@@ -84,7 +83,7 @@
   --radius-row: 9px;
   --radius-row-lg: 10px;
   --radius-sheet: 26px;
-  --radius-sidebar: 14px;
+  --radius-sidebar: 18px;
   --radius-window: 22px;
   --size-button: 30px;
   --size-flush-padding: 10px;
@@ -155,8 +154,8 @@
     --accent-violet: #B9AAD6;
     --addbg: rgba(48,209,88,.12);
     --avatar: linear-gradient(180deg,#7C808A,#5D616A);
-    --bg: #1C1C1E;
-    --bg2: #212123;
+    --bg: #1E1E1E;
+    --bg2: #282829;
     --bubble: #2C2C2F;
     --delbg: rgba(255,69,58,.11);
     --field: rgba(255,255,255,.06);
@@ -165,8 +164,8 @@
     --fill2: rgba(120,120,128,.16);
     --glass: rgba(58,58,64,.55);
     --glass-shadow: 0 0 0 .5px rgba(0,0,0,.55), 0 6px 18px -6px rgba(0,0,0,.6);
-    --glass-solid: #2A2A2E;
-    --glass-tinted: rgba(48,48,54,.86);
+    --glass-solid: #323234;
+    --glass-tinted: rgba(50,50,52,.86);
     --green: #5CC97A;
     --green-dot: #45C266;
     --group: rgba(255,255,255,.04);
@@ -185,9 +184,8 @@
     --rim-lo: rgba(255,255,255,.06);
     --scrim: rgba(0,0,0,.42);
     --sep: rgba(255,255,255,.09);
-    --side: linear-gradient(165deg, rgba(40,50,72,.80), rgba(50,40,60,.80) 58%, rgba(54,44,40,.80));
-    --sidesel: rgba(255,255,255,.12);
-    --sidesel-shadow: none;
+    --side: #282829;
+    --sidesel: rgba(255,255,255,.11);
     --syn-a: #FD8F3F;
     --syn-c: #7F8C98;
     --syn-f: #67B7A4;
@@ -229,8 +227,8 @@
   --accent-violet: #B9AAD6;
   --addbg: rgba(48,209,88,.12);
   --avatar: linear-gradient(180deg,#7C808A,#5D616A);
-  --bg: #1C1C1E;
-  --bg2: #212123;
+  --bg: #1E1E1E;
+  --bg2: #282829;
   --bubble: #2C2C2F;
   --delbg: rgba(255,69,58,.11);
   --field: rgba(255,255,255,.06);
@@ -239,8 +237,8 @@
   --fill2: rgba(120,120,128,.16);
   --glass: rgba(58,58,64,.55);
   --glass-shadow: 0 0 0 .5px rgba(0,0,0,.55), 0 6px 18px -6px rgba(0,0,0,.6);
-  --glass-solid: #2A2A2E;
-  --glass-tinted: rgba(48,48,54,.86);
+  --glass-solid: #323234;
+  --glass-tinted: rgba(50,50,52,.86);
   --green: #5CC97A;
   --green-dot: #45C266;
   --group: rgba(255,255,255,.04);
@@ -259,9 +257,8 @@
   --rim-lo: rgba(255,255,255,.06);
   --scrim: rgba(0,0,0,.42);
   --sep: rgba(255,255,255,.09);
-  --side: linear-gradient(165deg, rgba(40,50,72,.80), rgba(50,40,60,.80) 58%, rgba(54,44,40,.80));
-  --sidesel: rgba(255,255,255,.12);
-  --sidesel-shadow: none;
+  --side: #282829;
+  --sidesel: rgba(255,255,255,.11);
   --syn-a: #FD8F3F;
   --syn-c: #7F8C98;
   --syn-f: #67B7A4;

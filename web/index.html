@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Versta</title>
     <style>
-      html { color-scheme: light dark; background: light-dark(#fff, #1c1c1e); }
+      html { color-scheme: light dark; background: light-dark(#fff, #1e1e1e); }
       html[data-theme="dark"] { color-scheme: dark; }
       html[data-theme="light"] { color-scheme: light; }
       @property --boot-opacity { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -35,7 +35,10 @@
           root.style.zoom = zoom;
           root.style.setProperty("--zoom", zoom);
         }
-        if (localStorage.getItem("sidebar") === "flush") document.documentElement.dataset.sidebar = "flush";
+        // Nothing kept is a new install, which starts flush and tinted.
+        if ((localStorage.getItem("sidebar") ?? "flush") === "flush") root.dataset.sidebar = "flush";
+        const glass = localStorage.getItem("glass") ?? (localStorage.getItem("sidebar") === null ? "tinted" : "");
+        if (glass === "tinted") root.dataset.glass = glass;
       } catch {}
       if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
     </script>

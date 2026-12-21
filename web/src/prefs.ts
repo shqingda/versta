@@ -71,6 +71,7 @@ export function useWindowPrefs(): string {
     else delete document.documentElement.dataset.code;
   }, [code]);
   useLayoutEffect(() => {
+    if (!theme) return;
     const d = document.documentElement.dataset;
     if (accent) d.accent = accent;
     else delete d.accent;
@@ -79,6 +80,9 @@ export function useWindowPrefs(): string {
     // Off leaves the system's prefers-reduced-transparency in charge.
     if (solid) d.transparency = "reduce";
     else delete d.transparency;
-  }, [accent, glass, solid]);
+    try {
+      localStorage.setItem("glass", glass);
+    } catch { /* Storage can be unavailable in a WebView. */ }
+  }, [accent, glass, solid, theme]);
   return language;
 }

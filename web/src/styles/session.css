@@ -302,10 +302,7 @@
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
 .cfoot { display: flex; align-items: center; gap: 6px; height: 38px; padding: 6px 5px 0; position: relative; container-type: inline-size; container-name: cfoot; }
-.cfoot .popup { height: var(--size-row-sm); font-size: 12.5px; gap: 6px; padding: 0 7px; white-space: nowrap; max-width: 100%; }
-.cfoot .pk-wrap > .popup { border-radius: 9px; background: var(--fill2); }
-.cfoot .approval-picker > .popup { background: color-mix(in srgb, currentColor 8%, transparent); }
-.cfoot .pk-wrap > .popup:is(:hover, .open) { background: color-mix(in srgb, currentColor 13%, transparent); }
+.cfoot .popup { height: 28px; border-radius: var(--radius-pill); font-size: 12.5px; gap: 6px; padding: 0 11px; white-space: nowrap; max-width: 100%; }
 .cfoot .pk-model > .popup::after {
   content: "";
   flex: none;
@@ -321,7 +318,7 @@
 .cfoot .pk-lbl .sub { margin-left: 5px; }
 .cfoot .pk-model { max-width: 210px; }
 .cfoot .pk-ctx { max-width: 120px; }
-.cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); padding: 0 7px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.cfoot .ctx { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); color: var(--label2); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
 @container cfoot (max-width: 560px) {
   .cfoot .engine-tag { display: none; }
   .cfoot .pk-model { max-width: 150px; }
@@ -329,7 +326,7 @@
 }
 @container cfoot (max-width: 440px) {
   .cfoot { padding: 2px 4px 0; }
-  .cfoot .popup { padding: 0 5px; gap: 4px; }
+  .cfoot .popup { padding: 0 8px; gap: 4px; }
   .cfoot .pk-model { max-width: 118px; }
   .cfoot .pk-ctx { max-width: 72px; }
   .cfoot .ck { padding: 0 5px; gap: 5px; }

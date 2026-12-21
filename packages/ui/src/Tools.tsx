@@ -17,7 +17,7 @@ export function GlassTabs<T extends string>({ tabs, active, onSelect }: {
   const index = Math.max(0, tabs.findIndex(t => t.id === active));
   return (
     <ToolGroup className="glass-tabs" role="tablist" style={{ "--tabs": tabs.length } as CSSProperties}>
-      <span aria-hidden className="lens lg" style={{ width: 100 / tabs.length + "%", translate: index * 100 + "% 0" }} />
+      <span aria-hidden className="lens" style={{ width: 100 / tabs.length + "%", translate: index * 100 + "% 0" }} />
       {tabs.map((tab, i) => (
         <ToolButton key={tab.id} role="tab" aria-selected={i === index} tabIndex={i === index ? 0 : -1}
           onClick={() => onSelect(tab.id)}

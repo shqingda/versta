@@ -421,7 +421,7 @@ async function run() {
   const heights = await sample(() => fold.offsetHeight);
   check(heights.some(h => h > 0 && h < heights.at(-1)), "project unfolded in one step");
   try {
-    for (const [windowTheme, textSize, bg] of [["dark", "large", "rgb(28, 28, 30)"], ["light", "small", "rgb(255, 255, 255)"]]) {
+    for (const [windowTheme, textSize, bg] of [["dark", "large", "rgb(30, 30, 30)"], ["light", "small", "rgb(255, 255, 255)"]]) {
       render({ ...base, app: { ...base.app, windowTheme, textSize, sidebar: "flush", reduceTransparency: true } });
       await sample(() => 0);
       const root = document.documentElement;

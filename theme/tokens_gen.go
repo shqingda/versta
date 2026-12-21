@@ -21,9 +21,9 @@ const (
 	AvatarLight         = "linear-gradient(180deg,#A9AEB8,#868B95)"
 	AvatarDark          = "linear-gradient(180deg,#7C808A,#5D616A)"
 	BgLight             = "#FFFFFF"
-	BgDark              = "#1C1C1E"
-	Bg2Light            = "#FAFAFB"
-	Bg2Dark             = "#212123"
+	BgDark              = "#1E1E1E"
+	Bg2Light            = "#EDEDEE"
+	Bg2Dark             = "#282829"
 	BubbleLight         = "#F1F1F4"
 	BubbleDark          = "#2C2C2F"
 	DelbgLight          = "rgba(255,59,48,.075)"
@@ -40,10 +40,10 @@ const (
 	GlassDark           = "rgba(58,58,64,.55)"
 	GlassShadowLight    = "0 0 0 .5px rgba(0,0,0,.07), 0 6px 18px -6px rgba(0,0,0,.16)"
 	GlassShadowDark     = "0 0 0 .5px rgba(0,0,0,.55), 0 6px 18px -6px rgba(0,0,0,.6)"
-	GlassSolidLight     = "#F6F6F8"
-	GlassSolidDark      = "#2A2A2E"
+	GlassSolidLight     = "#F8F8F9"
+	GlassSolidDark      = "#323234"
 	GlassTintedLight    = "rgba(255,255,255,.86)"
-	GlassTintedDark     = "rgba(48,48,54,.86)"
+	GlassTintedDark     = "rgba(50,50,52,.86)"
 	GreenLight          = "#2F7D43"
 	GreenDark           = "#5CC97A"
 	GreenDotLight       = "#3DB35E"
@@ -80,12 +80,10 @@ const (
 	ScrimDark           = "rgba(0,0,0,.42)"
 	SepLight            = "rgba(0,0,0,.09)"
 	SepDark             = "rgba(255,255,255,.09)"
-	SideLight           = "linear-gradient(165deg, rgba(214,226,246,.78), rgba(232,224,240,.78) 58%, rgba(242,231,224,.78))"
-	SideDark            = "linear-gradient(165deg, rgba(40,50,72,.80), rgba(50,40,60,.80) 58%, rgba(54,44,40,.80))"
-	SideselLight        = "rgba(255,255,255,.62)"
-	SideselDark         = "rgba(255,255,255,.12)"
-	SideselShadowLight  = "0 .5px 1.5px rgba(0,0,0,.08)"
-	SideselShadowDark   = "none"
+	SideLight           = "#EDEDEE"
+	SideDark            = "#282829"
+	SideselLight        = "rgba(0,0,0,.075)"
+	SideselDark         = "rgba(255,255,255,.11)"
 	SynALight           = "#643820"
 	SynADark            = "#FD8F3F"
 	SynCLight           = "#707F8C"
@@ -159,7 +157,7 @@ const (
 	RadiusRow      = 9
 	RadiusRowLg    = 10
 	RadiusSheet    = 26
-	RadiusSidebar  = 14
+	RadiusSidebar  = 18
 	RadiusWindow   = 22
 )
 

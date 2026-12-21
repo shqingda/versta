@@ -26,7 +26,7 @@ export function Pickers({ tall }: { tall: boolean }) {
     return (
       <div className="cfoot">
         {tall && app && !app.cwd && (
-          <button className="popup" onClick={() => act(Versta.chooseFolder())}>
+          <button className="popup glass" onClick={() => act(Versta.chooseFolder())}>
             <Folder />
             {t.chooseProject()}
           </button>
@@ -85,14 +85,14 @@ export function Pickers({ tall }: { tall: boolean }) {
     />
   );
   const plan = composer?.plan ? (
-    <button className="popup on" title={t.planModeOff()} onClick={() => act(Versta.setPlan(false))}>
+    <button className="popup glass on" title={t.planModeOff()} onClick={() => act(Versta.setPlan(false))}>
       <ListChecks />
       {t.planMode()}
       <X className="ud" />
     </button>
   ) : null;
   const goal = composer?.goal ? (
-    <button className="popup on" title={bi("退出 Goal 模式", "Exit Goal Mode")} onClick={() => act(Versta.setAgent(""))}>
+    <button className="popup glass on" title={bi("退出 Goal 模式", "Exit Goal Mode")} onClick={() => act(Versta.setAgent(""))}>
       <Target />
       Goal
       <X className="ud" />
@@ -209,7 +209,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   const structured = showSearch || !!footer;
   return (
     <span className={`pk-wrap ${className ?? ""}`} style={{ position: "relative" }}>
-      <button className={`popup ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className={`popup glass ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         <span className="pk-lbl ell">{label}</span>
       </button>

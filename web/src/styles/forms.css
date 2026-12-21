@@ -32,8 +32,8 @@
 .th[aria-checked="true"] { font-weight: 600; }
 /* The theme thumbnails draw each look in its own colors, whatever the window's. */
 .pv > span { flex: 1; display: flex; }
-.pv .lt { --pv-side: #DCE3F0; --pv-main: #FFFFFF; --pv-line: #E2E3E8; --pv-accent: #C9CCD3; background: var(--pv-main); }
-.pv .dk { --pv-side: #323A4A; --pv-main: #1C1C1E; --pv-line: #3A3A3E; --pv-accent: #55585F; background: var(--pv-main); }
+.pv .lt { --pv-side: #EDEDEE; --pv-main: #FFFFFF; --pv-line: #E2E3E8; --pv-accent: #C9CCD3; background: var(--pv-main); }
+.pv .dk { --pv-side: #282829; --pv-main: #1E1E1E; --pv-line: #3A3A3E; --pv-accent: #55585F; background: var(--pv-main); }
 .pv .ps { width: 32%; padding: 7px 5px; display: flex; flex-direction: column; gap: 4px; margin: 3px 0 3px 3px; border-radius: 5px; background: var(--pv-side); }
 .pv .pm { flex: 1; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .pv i { display: block; height: 4px; border-radius: 2px; background: var(--pv-line); }

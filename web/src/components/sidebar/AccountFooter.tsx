@@ -44,7 +44,7 @@ export function AccountFooter() {
         </svg>}
         {canOpen && <ChevronUp aria-hidden />}
       </button>
-      <IconButton title={title} onClick={settings}><Settings /></IconButton>
+      <IconButton className="glass" title={title} onClick={settings}><Settings /></IconButton>
       {open && canOpen && (
         <DialogPopover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()}
           onPointerDown={e => e.stopPropagation()}>
