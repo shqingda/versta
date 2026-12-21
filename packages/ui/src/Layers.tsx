@@ -38,6 +38,9 @@ export function nextItem(e: { key: string; shiftKey: boolean }, i: number, count
   }
 }
 
+/** 指针真的动了。列表在不动的指针下滚过时，WebKit 也会发移动事件。 */
+export const moved = (e: { movementX: number; movementY: number }) => !!(e.movementX || e.movementY);
+
 // 退出动画依赖真实节点。焦点管理和 usePresence 共用同一个 ref。
 export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden: boolean | string | undefined, menu = false) {
   const node = useRef<T>(null);
@@ -50,7 +53,20 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
     const controls = () => Array.from(root.querySelectorAll<HTMLElement>(
       'button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]'
     )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
-    if (!root.contains(document.activeElement)) (controls()[0] ?? root).focus({ preventScroll: true });
+    // 菜单刚打开时一项都不选，和系统菜单一样；有搜索框就先进搜索框。
+    const start = menu ? root.querySelector<HTMLElement>("input:enabled") : controls()[0];
+    if (!root.contains(document.activeElement)) (start ?? root).focus({ preventScroll: true });
+    // 菜单里指针和按键共用一个焦点，所以最多一项是灰的。
+    const point = (e: PointerEvent) => {
+      const active = document.activeElement;
+      if (active !== root && active !== document.body && !(root.contains(active) && active!.matches(".pi"))) return;
+      const item = e.type === "pointerleave" ? root : moved(e) && (e.target as Element).closest<HTMLElement>("button.pi:enabled");
+      if (item && item !== active) item.focus({ preventScroll: true });
+    };
+    if (menu) {
+      root.addEventListener("pointermove", point);
+      root.addEventListener("pointerleave", point);
+    }
     const keys = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if ((e.key === "Home" || e.key === "End") && e.target instanceof HTMLInputElement) return;
@@ -66,6 +82,8 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
     root.addEventListener("keydown", keys);
     return () => {
       root.removeEventListener("keydown", keys);
+      root.removeEventListener("pointermove", point);
+      root.removeEventListener("pointerleave", point);
       if (root.contains(document.activeElement)) opener.current?.focus({ preventScroll: true });
     };
   }, [hidden, menu]);

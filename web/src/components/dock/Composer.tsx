@@ -111,8 +111,8 @@ export function Composer({ tall }: { tall: boolean }) {
   return (
     <div style={{ position: "relative" }}>
     <AddMenu open={adding} plan={!!composer?.plan} goal={!!composer?.goal} onClose={() => setAdding(false)} onAttach={attachFiles} />
-    <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onPick={slash.pick} />
-    <MentionMenu items={mentions.items} sel={mentions.sel} onPick={mentions.pick} />
+    <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onSelect={slash.setSel} onPick={slash.pick} />
+    <MentionMenu items={mentions.items} sel={mentions.sel} onSelect={mentions.setSel} onPick={mentions.pick} />
     <SendFailure session={sessionId} draft={text} restore={value => place(value, value.length)} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div

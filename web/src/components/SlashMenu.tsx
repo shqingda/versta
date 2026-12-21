@@ -1,4 +1,4 @@
-import { MenuItem, Popover, usePresence } from "@versta/ui";
+import { MenuItem, Popover, moved, usePresence } from "@versta/ui";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { messages as t } from "../locales";
 import type { SlashCommand } from "../mygo";
@@ -36,11 +36,13 @@ export function matching(commands: SlashCommand[] | undefined, q: string | null)
  * highlight and runs the pick. The names' column is as wide as the longest
  * of all, up to a limit, so that it holds still as the list narrows.
  */
-export function SlashMenu({ items, all, sel, onPick }: { items: SlashCommand[]; all: SlashCommand[]; sel: number; onPick: (c: SlashCommand) => void }) {
+export function SlashMenu({ items, all, sel, onSelect, onPick }: { items: SlashCommand[]; all: SlashCommand[]; sel: number; onSelect: (i: number) => void; onPick: (c: SlashCommand) => void }) {
   const pop = usePresence(items.length ? items : null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    list.current?.querySelector(".pi.hl")?.scrollIntoView({ block: "nearest" });
+    const row = list.current?.querySelector(".pi.hl");
+    if (row) row.scrollIntoView({ block: "nearest" });
+    else list.current?.scrollTo(0, 0);
   }, [sel]);
   if (!pop.shown) return null;
   const width = Math.min(26, Math.max(...all.map((c) => c.name.length + 1), 8)) + 2;
@@ -53,6 +55,7 @@ export function SlashMenu({ items, all, sel, onPick }: { items: SlashCommand[]; 
             role="option"
             aria-selected={i === sel}
             className={`${i === sel ? "hl" : ""}`}
+            onPointerMove={(e) => moved(e) && i !== sel && onSelect(i)}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => onPick(c)}
           >

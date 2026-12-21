@@ -297,8 +297,15 @@ async function run() {
   };
   const options = await open();
   await wait(50);
-  options[0].dispatchEvent(new KeyboardEvent("keydown", {key:"Tab", bubbles:true, cancelable:true}));
-  if (document.activeElement !== options[1]) throw Error("menu keyboard navigation failed");
+  if (document.activeElement !== menu()) throw Error("menu opened with an item chosen");
+  for (const i of [0, 1]) {
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowDown", bubbles:true, cancelable:true}));
+    if (document.activeElement !== options[i]) throw Error("menu keyboard navigation failed");
+  }
+  options[2].dispatchEvent(new PointerEvent("pointermove", {movementY:1, bubbles:true}));
+  if (document.activeElement !== options[2]) throw Error("the pointer and the keys chose apart");
+  menu().dispatchEvent(new PointerEvent("pointerleave"));
+  if (document.activeElement !== menu()) throw Error("item kept after the pointer left");
   document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}));
   await until(() => !menu() && document.activeElement === more, "focus lost on Escape");
   const rootStyle = document.documentElement.style;

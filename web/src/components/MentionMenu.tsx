@@ -1,4 +1,4 @@
-import { MenuItem, Popover, usePresence } from "@versta/ui";
+import { MenuItem, Popover, moved, usePresence } from "@versta/ui";
 import { useEffect, useRef } from "react";
 import { Bot, FileText, Folder, MessageSquare, Plug } from "lucide-react";
 import { messages as t } from "../locales";
@@ -73,11 +73,13 @@ function parseMention(raw: string): { value: string; kind: "dir" | "session" | "
 /**
  * MentionMenu grows from the composer when typing @ to reference project files, folders, sessions, agents, and MCP resources.
  */
-export function MentionMenu({ items, sel, onPick }: { items: string[]; sel: number; onPick: (path: string) => void }) {
+export function MentionMenu({ items, sel, onSelect, onPick }: { items: string[]; sel: number; onSelect: (i: number) => void; onPick: (path: string) => void }) {
   const pop = usePresence(items.length ? items : null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    list.current?.querySelector(".pi.hl")?.scrollIntoView({ block: "nearest" });
+    const row = list.current?.querySelector(".pi.hl");
+    if (row) row.scrollIntoView({ block: "nearest" });
+    else list.current?.scrollTo(0, 0);
   }, [sel]);
   if (!pop.shown) return null;
   return (
@@ -97,6 +99,7 @@ export function MentionMenu({ items, sel, onPick }: { items: string[]; sel: numb
               role="option"
               aria-selected={i === sel}
               className={`${i === sel ? "hl" : ""}`}
+              onPointerMove={(e) => moved(e) && i !== sel && onSelect(i)}
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => onPick(raw)}
             >

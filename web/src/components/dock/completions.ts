@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { act } from "../../actions";
 import { Versta, type SlashCommand } from "../../mygo";
 import { formatMentionToken, mentionQuery } from "../MentionMenu";
@@ -13,6 +13,12 @@ type Key = KeyboardEvent<HTMLTextAreaElement>;
 /** 上下键在列表里循环移动，返回 0 表示不是上下键。 */
 const step = (e: Key) => (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0);
 
+/** 从第 i 行走一步。-1 是还没选：往下到第一行，往上到最后一行。 */
+const walk = (i: number, by: number, count: number) => (Math.max(i, by < 0 ? 0 : -1) + by + count) % count;
+
+/** 刚弹出时一行都不选，写了内容才选中第一个匹配。 */
+const first = (query: string | null) => (query ? 0 : -1);
+
 /** / 菜单：光标停在 /单词 上时出现。 */
 export function useSlash({ text, cursor, setText, place, sessionId, commands }: {
   text: string;
@@ -22,13 +28,13 @@ export function useSlash({ text, cursor, setText, place, sessionId, commands }: 
   sessionId: string;
   commands?: SlashCommand[];
 }) {
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(-1);
   // 按 Esc 收起时的内容。内容没变就不再弹出，一改动又会出现。
   const [shut, setShut] = useState("");
   const token = text === shut ? null : slashQuery(text, cursor);
   const query = token?.query ?? null;
   const items = matching(commands, query);
-  useEffect(() => setSel(0), [query]);
+  useLayoutEffect(() => setSel(first(query)), [query]);
 
   /** 只把命令名补进输入框，等用户接着写参数。 */
   const complete = (c: SlashCommand) => {
@@ -56,8 +62,11 @@ export function useSlash({ text, cursor, setText, place, sessionId, commands }: 
   const onKey = (e: Key) => {
     if (!items.length) return false;
     const picked = items[sel] ?? items[0]!;
-    if (step(e)) setSel((i) => (i + step(e) + items.length) % items.length);
-    else if (e.key === "Enter" && !e.shiftKey) pick(picked);
+    if (step(e)) setSel((i) => walk(i, step(e), items.length));
+    else if (e.key === "Enter" && !e.shiftKey) {
+      // 命令会直接运行，没选中就不能替用户选。
+      if (sel >= 0) pick(picked);
+    }
     else if (e.key === "Tab") complete(picked);
     else if (e.key === "Escape") setShut(text);
     else return false;
@@ -65,7 +74,7 @@ export function useSlash({ text, cursor, setText, place, sessionId, commands }: 
     return true;
   };
 
-  return { items, sel, pick, onKey, reopen: () => setShut("") };
+  return { items, sel, setSel, pick, onKey, reopen: () => setShut("") };
 }
 
 /** @ 菜单：光标停在 @路径 上时，按输入的内容找文件。 */
@@ -76,13 +85,13 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
   sessionId: string;
   blocked: boolean;
 }) {
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(-1);
   const [shut, setShut] = useState("");
   const [files, setFiles] = useState<string[]>([]);
   const token = !blocked && text !== shut ? mentionQuery(text, cursor) : null;
   const query = token?.query ?? null;
+  useLayoutEffect(() => setSel(first(query)), [query, sessionId]);
   useEffect(() => {
-    setSel(0);
     if (query === null) {
       setFiles([]);
       return;
@@ -109,7 +118,7 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
   const items = token ? files : [];
   const onKey = (e: Key) => {
     if (!items.length) return false;
-    if (step(e)) setSel((i) => (i + step(e) + items.length) % items.length);
+    if (step(e)) setSel((i) => walk(i, step(e), items.length));
     else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") pick(items[sel] ?? items[0]!);
     else if (e.key === "Escape") setShut(text);
     else return false;
@@ -117,5 +126,5 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
     return true;
   };
 
-  return { items, sel, pick, onKey, dismiss: () => setShut(text), reopen: () => setShut("") };
+  return { items, sel, setSel, pick, onKey, dismiss: () => setShut(text), reopen: () => setShut("") };
 }

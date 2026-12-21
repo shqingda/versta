@@ -177,7 +177,10 @@ svg.lucide { flex: none; }
   text-align: left;
 }
 .menu .pi { height: var(--size-row-sm); gap: 6px; padding: 0 10px 0 6px; border-radius: var(--radius-field); }
-.pi:hover, .pi:focus-visible, .pi.hl { background: var(--fill); }
+.pi:is(:hover, :focus, .hl) { background: var(--fill); }
+/* One row at most is gray: the pointer and the keys move the same one. */
+:is([role=listbox] .pi:not(.hl), [role=menu]:has(.pi:focus) .pi:not(:focus)):hover { background: none; }
+.pop:focus-visible, .pi:focus-visible { outline: none; }
 .pi > svg { width: 15px; height: 15px; color: var(--label2); }
 .pi .ck { width: 14px; display: inline-flex; justify-content: center; }
 .pi .ck svg { width: 12px; height: 12px; }
