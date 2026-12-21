@@ -163,6 +163,7 @@ func main() {
 		})
 		mainWindow.Store(w)
 		systemGlass(w)
+		fullFrameRate(w)
 		showWhenPainted(w, w.Show, func() {
 			painted.Store(true)
 			setMenuOnce("")

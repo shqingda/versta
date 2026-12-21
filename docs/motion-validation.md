@@ -79,7 +79,7 @@ VITE_MOTION_MINIMUM=1 node scripts/desktop-errors.mjs --motion --background --re
 VITE_MOTION_START_ONLY=1 VERSTA_BOOT_MS=500 node scripts/desktop-errors.mjs --motion --background
 VITE_MOTION_REOPEN=1 VITE_MOTION_START_ONLY=1 node scripts/desktop-errors.mjs --motion --background
 VERSTA_TEST_DARK=1 VITE_MOTION_THEME=light VITE_MOTION_START_ONLY=1 node scripts/desktop-errors.mjs --motion --background --repeat=3 --same-data
-VITE_MOTION_UNCAPPED=1 VITE_MOTION_FRAMES=1 node scripts/desktop-errors.mjs --motion --background --repeat=2
+VITE_MOTION_FRAMES=1 node scripts/desktop-errors.mjs --motion --background --repeat=2
 ```
 
 ### 对照实施清单的 18 项
@@ -122,13 +122,16 @@ VITE_MOTION_UNCAPPED=1 VITE_MOTION_FRAMES=1 node scripts/desktop-errors.mjs --mo
 
 窗口露出后另采样 3 次启动，侧栏与内容区两处取样点没有再变色。该采样在近乎透明的窗口上进行，色值精度有限。启动提速后重跑了前台输入与全屏、500 ms 慢启动、深色系统配浅色应用 3 次，全部通过。
 
-120 Hz 用测试版关闭 WebKit 的 PreferPageRenderingUpdatesNear60FPSEnabled 后实测，正式版没有改动这一项，仍按约 60 Hz 绘制。两轮中各指标的最大值如下，没有连续停顿，单位为 ms。
+0.1.7 之后，主窗口和设置窗口关闭 WebKit 的 PreferPageRenderingUpdatesNear60FPSEnabled，按显示器刷新率绘制。该开关是私有接口，系统不提供时仍约 60 Hz。用正式代码在 120 Hz 屏上测两轮，各指标取最大值，没有连续停顿，单位为 ms。
 
 | 场景 | P50 | P95 | P99 | 最慢 |
 | --- | ---: | ---: | ---: | ---: |
-| 侧栏收放 | 8 | 10 | 10 | 10 |
+| 侧栏收放 | 8 | 12 | 13 | 14 |
 | 菜单开关 | 8 | 10 | 10 | 10 |
-| 问答卡开关 | 8 | 10 | 10 | 10 |
+| 问答卡开关 | 8 | 9 | 10 | 10 |
+| 长会话滚动（一轮） | 8 | 9 | 10 | 10 |
+
+与 60 Hz 交替各测 3 次，应用与网页进程的内存合计中位数，连续收放侧栏时为 281 与 287 MB，静止后为 146 与 150 MB。启动交替 20 次，配对差中位数为 −2.2 ms，视为持平。耗电未测。
 
 桌面测试需要可用的 Ogma，必要时用 VERSTA_OGMA_CMD 指定可执行文件。`--repeat=n` 构建一次后运行 n 次，每次使用独立数据。普通错误恢复测试现在也支持 `--background`，覆盖设置窗口、后台关闭与唤回。前台 `--native` 在最终代码上通过，覆盖拼音组字与确认、输入框移动途中组字、分隔条拖动、进入与退出全屏及全屏后重新打开窗口。
 

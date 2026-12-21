@@ -9,8 +9,8 @@ import { once } from "node:events";
 
 const native = process.argv.includes("--native");
 const motion = process.argv.includes("--motion");
-// Both need the native driver: a page that follows a 120 Hz display, and a dark system.
-const driven = native || !!process.env.VITE_MOTION_UNCAPPED || !!process.env.VERSTA_TEST_DARK;
+// A dark system needs the native driver too.
+const driven = native || !!process.env.VERSTA_TEST_DARK;
 const bench = process.argv.includes("--bench");
 const dir = mkdtempSync(join(tmpdir(), "versta-errors-"));
 const bin = join(dir, "VerstaErrorTest");

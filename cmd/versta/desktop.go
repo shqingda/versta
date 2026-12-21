@@ -141,6 +141,7 @@ func (host) OpenSettings(closed func()) {
 	})
 	w := settings
 	systemGlass(w)
+	fullFrameRate(w)
 	showWhenPainted(w, w.Show, nil)
 	// OnClosed runs on the main thread, which an OpenSettings may be
 	// waiting on with the lock held.

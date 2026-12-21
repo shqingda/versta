@@ -142,7 +142,7 @@ function Room() {
     const win = el.closest(".win")!;
     let sent = "";
     let frame = 0;
-    let still = 0;
+    let moved = 0;
     const place = () => {
       const w = win.getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -159,11 +159,11 @@ function Room() {
     };
     // Follow it until it rests, as while the panel slides in.
     const follow = () => {
-      still = 0;
+      moved = performance.now();
       if (frame) return;
       const tick = () => {
-        still = place() ? 0 : still + 1;
-        frame = still < 12 ? requestAnimationFrame(tick) : 0;
+        if (place()) moved = performance.now();
+        frame = performance.now() - moved < 200 ? requestAnimationFrame(tick) : 0;
       };
       frame = requestAnimationFrame(tick);
     };
