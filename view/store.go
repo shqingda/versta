@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -446,6 +447,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 		// An action changes the client's state, or the view's own.
 		s.dirty = true
 		if err != nil {
+			err = errorString(locales.Error(err.Error()))
 			s.err = err.Error()
 			return
 		}

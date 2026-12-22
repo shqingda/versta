@@ -4,7 +4,7 @@ package ogma
 
 import (
 	"encoding/json"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/shqingda/acp-go/acp"
@@ -26,6 +26,8 @@ func normalizeTool(name string, raw json.RawMessage) (string, json.RawMessage) {
 		mapped = "list_dir"
 	case "subagent":
 		mapped = "task"
+	case "task_graph":
+		mapped = "run_tasks"
 	}
 	if len(raw) == 0 {
 		return mapped, json.RawMessage(`{}`)
@@ -53,6 +55,16 @@ func normalizeTool(name string, raw json.RawMessage) (string, json.RawMessage) {
 		rename("glob", "path")
 	case "subagent":
 		rename("task", "prompt")
+	case "task_graph":
+		tasks, _ := m["tasks"].([]any)
+		for _, t := range tasks {
+			if t, ok := t.(map[string]any); ok {
+				t["description"], t["after"] = t["task"], t["dependsOn"]
+				delete(t, "task")
+				delete(t, "dependsOn")
+				changed = true
+			}
+		}
 	}
 	if !changed {
 		return mapped, raw
@@ -218,90 +230,47 @@ func kindForTool(kind acp.ToolKind, name string) string {
 	}
 }
 
-// approvalFromElicitation converts an ACP form elicitation (Ogma's ask_user)
-// into a Versta "question" approval, returning the ordered schema field keys.
-func approvalFromElicitation(id string, form *acp.ElicitationFormMode) (proto.Approval, []string) {
-	keys := make([]string, 0, len(form.RequestedSchema.Properties))
-	for k := range form.RequestedSchema.Properties {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
+// formQuestion is one field of a form Ogma asks the user to fill in.
+type formQuestion struct {
+	key      string
+	approval proto.Approval
+}
 
-	var questions []string
-	var options []string
-	for _, k := range keys {
-		prop := form.RequestedSchema.Properties[k]
-		label := k
-		if sp, ok := prop.Variant.(*acp.StringPropertySchema); ok {
-			if sp.Title != nil && *sp.Title != "" {
-				label = *sp.Title
-			} else if sp.Description != nil && *sp.Description != "" {
-				label = *sp.Description
-			}
-			if len(options) == 0 && len(sp.Enum) > 0 {
-				options = append(options, sp.Enum...)
-			}
+// formQuestions are a form's fields (Ogma's ask_user) as questions, in the
+// order the form names them.
+func formQuestions(form *acp.ElicitationFormMode) []formQuestion {
+	props := form.RequestedSchema.Properties
+	keys := make([]string, 0, len(props))
+	for _, k := range form.RequestedSchema.Required { // properties have no order
+		if _, ok := props[k]; ok && !slices.Contains(keys, k) {
+			keys = append(keys, k)
 		}
-		questions = append(questions, label)
 	}
-	q := form.Message
-	if len(questions) > 0 && q == "" {
-		q = strings.Join(questions, "\n")
-	} else if len(questions) == 1 && questions[0] != "" {
-		q = questions[0]
-	} else if len(questions) > 1 {
-		q = strings.Join(questions, "\n")
+	var rest []string
+	for k := range props {
+		if !slices.Contains(keys, k) {
+			rest = append(rest, k)
+		}
 	}
+	slices.Sort(rest)
+	keys = append(keys, rest...)
+
 	callID := ""
 	if form.ToolCallID != nil {
 		callID = string(*form.ToolCallID)
 	}
-	return proto.Approval{
-		ID:       id,
-		CallID:   callID,
-		Tool:     "ask_user",
-		Args:     json.RawMessage(`{}`),
-		Kind:     "question",
-		Question: q,
-		Options:  options,
-		Reason:   form.Message,
-	}, keys
-}
-
-// buildElicitationResponse converts a Versta ApprovalAnswer into an ACP
-// CreateElicitationResponse for the given field keys.
-func buildElicitationResponse(keys []string, ans proto.ApprovalAnswer) *acp.CreateElicitationResponse {
-	if !ans.Allow {
-		return &acp.CreateElicitationResponse{Action: acp.ElicitationActionDecline}
-	}
-	content := map[string]acp.ElicitationContentValue{}
-	text := strings.TrimSpace(ans.Text)
-	if len(keys) == 1 {
-		content[keys[0]] = text
-	} else if len(keys) > 1 {
-		// Allow JSON object or line-by-line answers; fall back to filling each key.
-		var obj map[string]any
-		if strings.HasPrefix(text, "{") && json.Unmarshal([]byte(text), &obj) == nil {
-			for _, k := range keys {
-				if v, ok := obj[k]; ok {
-					content[k] = v
-				} else {
-					content[k] = ""
-				}
+	out := make([]formQuestion, 0, len(keys))
+	for _, k := range keys {
+		a := proto.Approval{CallID: callID, Tool: "ask_user", Args: json.RawMessage(`{}`), Kind: "question", Question: k, Reason: form.Message}
+		if sp, ok := props[k].Variant.(*acp.StringPropertySchema); ok {
+			if sp.Title != nil && *sp.Title != "" {
+				a.Question = *sp.Title
+			} else if sp.Description != nil && *sp.Description != "" {
+				a.Question = *sp.Description
 			}
-		} else {
-			lines := strings.Split(text, "\n")
-			for i, k := range keys {
-				if i < len(lines) {
-					content[k] = strings.TrimSpace(lines[i])
-				} else {
-					content[k] = text
-				}
-			}
+			a.Options = sp.Enum
 		}
+		out = append(out, formQuestion{k, a})
 	}
-	return &acp.CreateElicitationResponse{
-		Action:  acp.ElicitationActionAccept,
-		Content: content,
-	}
+	return out
 }

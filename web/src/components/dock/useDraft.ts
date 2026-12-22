@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { Versta } from "../../mygo";
@@ -15,12 +15,37 @@ export function useDraft(area: RefObject<HTMLTextAreaElement | null>) {
   const taken = useRef(""); // 已取过的草稿版本，避免同一份再次盖掉新输入
   const saved = useRef(""); // Go 里最后一次的内容
 
+  const typed = useRef(text);
+  typed.current = text;
+
+  // 不等停手，马上存：切走、隐藏窗口或退出时，最后几个字也要留下。
+  const flush = useCallback(() => {
+    if (!loaded.current || typed.current === saved.current) return;
+    saved.current = typed.current;
+    act(Versta.setDraft(loaded.current, typed.current));
+  }, []);
+  useEffect(() => {
+    // 按下 ⌘ 也算：⌘Q 退出时页面收不到别的通知。
+    const key = (e: KeyboardEvent) => { if (e.key === "Meta") flush(); };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("blur", flush);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("blur", flush);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+      flush();
+    };
+  }, [flush]);
+
   useLayoutEffect(() => {
     if (!composer) return;
     const now = `${composer.draftFor ?? ""} ${composer.draftRev ?? 0}`;
     if (now === taken.current) return;
     // 离开的会话最后几个字可能还没来得及存，先补上。
-    if (loaded.current && loaded.current !== composer.draftFor && text !== saved.current) act(Versta.setDraft(loaded.current, text));
+    if (loaded.current !== composer.draftFor) flush();
     taken.current = now;
     loaded.current = composer.draftFor ?? "";
     saved.current = composer.draft ?? "";
@@ -30,12 +55,9 @@ export function useDraft(area: RefObject<HTMLTextAreaElement | null>) {
 
   useEffect(() => {
     if (!sessionId || loaded.current !== sessionId) return;
-    const id = setTimeout(() => {
-      saved.current = text;
-      act(Versta.setDraft(sessionId, text));
-    }, 400);
+    const id = setTimeout(flush, 400);
     return () => clearTimeout(id);
-  }, [text, sessionId]);
+  }, [text, sessionId, flush]);
 
   return [text, setText] as const;
 }

@@ -110,3 +110,39 @@ func TestHTMLVersions(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+// A link of a reply shows the file it names, at its line.
+func TestOpenFileLink(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "src"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "src", "main.go"), []byte("package main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(dir, nil, nil)
+	s.c.Current = &proto.Session{ID: "session", Cwd: dir}
+	s.insp.open = true
+	for i, path := range []string{"src/main.go", filepath.Join(dir, "src/main.go")} {
+		if _, err := s.openFileLink(path, 12); err != nil {
+			t.Fatal(err)
+		}
+		if tree := s.filesPane(dir); s.insp.tab != TabFiles || tree.File == nil || tree.File.Path != "src/main.go" || tree.Jump == nil || *tree.Jump != (FileJump{"src/main.go", 12, i + 1}) {
+			t.Fatalf("%q: %+v", path, tree)
+		}
+	}
+	if _, err := s.openFileLink("src/gone.go", 0); err == nil {
+		t.Error("a missing file opened")
+	}
+}
+
+func TestHighlightCode(t *testing.T) {
+	v := &Versta{}
+	lines := v.HighlightCode("go", "package main\n\nvar a = 1\n")
+	if len(lines) != 3 || len(lines[0]) == 0 || lines[0][0] != (Tok{"k", "package"}) {
+		t.Errorf("%+v", lines)
+	}
+	if got := v.HighlightCode("no-such", "a"); got != nil {
+		t.Errorf("%+v", got)
+	}
+}

@@ -61,7 +61,7 @@ export function FilesTab() {
       </div>
       <div className="file-panes">
         {target && (shown
-          ? <FileView key={shown.path} file={shown} />
+          ? <FileView key={shown.path} file={shown} jump={tree.jump} />
           : <div className="fcol" aria-busy="true"><div className="fview"><FormBones /></div></div>)}
         <div ref={list} className="tree" role="tree" hidden={tree.treeHidden} aria-label={t.files()}>
           {rows.map(({ row: { file: r }, leaving }) => (

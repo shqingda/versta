@@ -11,6 +11,8 @@
 //   "slow"                say "working" and wait to be stopped
 //   "fail"                the model call fails
 //   "delegate"            a subagent echoes "child task"
+//   "parallel"            three subagents at once, each reading a file
+//   "graph"               a task graph: read a.txt, then b.txt
 export default {
   id: "versta-fixture",
   apiVersion: 1,
@@ -59,6 +61,8 @@ export default {
             if (!last.text.includes("recorded as completed")) return yield step("completed");
           }
         }
+        if (last.role === "user" && last.text.includes("Side question: slow"))
+          await new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
         if (last.role === "user") {
           const [word, ...rest] = last.text.split(" ");
           const tail = rest.join(" ");
@@ -68,7 +72,7 @@ export default {
             case "edit":
               return yield call("edit_file", { path: rest[0], oldText: rest[1], newText: rest[2] });
             case "read":
-              return yield call("read_file", { path: tail });
+              return yield call("read_file", { path: tail.split("\n")[0] });
             case "run":
               return yield call("shell", { command: tail });
             case "run!":
@@ -87,6 +91,17 @@ export default {
               yield { type: "text", text };
               return yield done(text);
             }
+            case "parallel":
+              return yield done("", { toolCalls: ["a", "b", "c"].map(n =>
+                ({ id: "sub-" + n, name: "subagent", arguments: { task: "late " + n + ".txt" } })) });
+            case "graph":
+              return yield call("task_graph", { tasks: [
+                { id: "one", task: "read a.txt" },
+                { id: "next", task: "read b.txt", dependsOn: ["one"] },
+              ] });
+            case "late":
+              await new Promise(ok => setTimeout(ok, 100 + Math.random() * 200));
+              return yield call("read_file", { path: rest[0].split("\n")[0] });
             case "delegate":
               return yield call("subagent", { task: "child task" });
             case "fail":

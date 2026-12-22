@@ -8,7 +8,21 @@ const esc = (s: string) =>
 
 const safeHref = (href: string) => (/^(https?:|mailto:)/i.test(href.trim()) ? href.trim() : "");
 
-const md = new Marked({
+/** 指向本地文件的链接：路径，可能带行号，如 src/a.ts:12、/x/a.ts#L12。网址和其他协议都不算。 */
+export function fileLink(href: string): { path: string; line: number } | undefined {
+  let path = href.trim().replace(/^file:\/\/(?:localhost)?(?=\/)/i, "");
+  let line = 0;
+  const at = /(?::(\d+)(?::\d+)?(?:-\d+)?|#L(\d+)(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)$/.exec(path);
+  if (at) {
+    line = Number(at[1] ?? at[2]);
+    path = path.slice(0, at.index);
+  }
+  if (!path || /^(?:[a-z][a-z0-9+.-]*:|\/\/|[#?])/i.test(path)) return;
+  try { path = decodeURIComponent(path); } catch { /* 文件名里本来就有 % */ }
+  return { path, line };
+}
+
+const markdown = (files: boolean) => new Marked({
   gfm: true,
   breaks: false,
   renderer: {
@@ -18,6 +32,8 @@ const md = new Marked({
     link(token: Tokens.Link) {
       const text = this.parser.parseInline(token.tokens);
       const href = safeHref(token.href);
+      const file = files && !href ? fileLink(token.href) : undefined;
+      if (file) return `<a href="#" data-path="${esc(file.path)}" data-line="${file.line}" title="${esc(file.path)}">${text}</a>`;
       if (!href) return text;
       return `<a href="${esc(href)}" rel="noreferrer" target="_blank">${text}</a>`;
     },
@@ -29,9 +45,17 @@ const md = new Marked({
   },
 });
 
+const plain = markdown(false);
+const chat = markdown(true);
+
 /** toHTML renders markdown to HTML that is safe to put in the page. */
 export function toHTML(text: string): string {
-  return md.parse(text, { async: false }) as string;
+  return plain.parse(text, { async: false }) as string;
+}
+
+/** toChatHTML is toHTML with the links to files of the session kept. */
+export function toChatHTML(text: string): string {
+  return chat.parse(text, { async: false }) as string;
 }
 
 const FENCE_OPEN = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/;

@@ -112,7 +112,7 @@ func (s *Store) SaveDraft(ctx context.Context, key string, data []byte, expected
 			return err
 		}
 		if current := proto.DraftRevision(old); current != expected && current != proto.DraftRevision(data) {
-			return proto.Errorf("draft_conflict", "草稿已在别处更改，未覆盖。请复制当前内容后重新打开会话。")
+			return proto.Errorf("draft_conflict", "the draft was changed elsewhere and was not overwritten; copy this text, then reopen the session")
 		}
 	}
 	if len(data) == 0 {

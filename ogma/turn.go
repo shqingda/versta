@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -31,6 +33,9 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 	if p.Compact {
 		focus := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(p.Text), "/compact"))
 		return proto.PromptResult{}, s.compactSession(ctx, x, focus)
+	}
+	if err := folderThere(x.Cwd); err != nil {
+		return proto.PromptResult{}, err
 	}
 	ag, ls, err := s.promptSession(ctx, x)
 	if err != nil {
@@ -76,6 +81,15 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		return proto.PromptResult{}, err
 	}
 	return proto.PromptResult{}, nil
+}
+
+// folderThere refuses a prompt to an agent whose folder is gone: it would
+// answer without being able to do anything.
+func folderThere(cwd string) error {
+	if _, err := os.Stat(cwd); cwd != "" && errors.Is(err, os.ErrNotExist) {
+		return proto.Errorf("not_found", "folder no longer exists: %s", cwd)
+	}
+	return nil
 }
 
 // failTurn ends a turn whose prompt never got to Ogma; what waited goes

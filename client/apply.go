@@ -75,6 +75,11 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if json.Unmarshal(e.Data, &t) == nil {
 			c.endStream()
 			en := c.tool(t.Call)
+			if t.Result == nil && !en.Done && string(en.Args) != string(t.Call.Args) && len(t.Call.Args) > 0 {
+				// More became known of the call since it started.
+				more := newToolEntry(t.Call)
+				en.Text, en.Detail, en.Args, en.Tasks = more.Text, more.Detail, more.Args, more.Tasks
+			}
 			if en.Began.IsZero() {
 				en.Began = e.At
 			}
@@ -181,6 +186,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if c.Plan != nil || c.Current != nil && c.Current.Agent == proto.AgentPlan {
 			c.planDirty = true
 		}
+		t.Error = locales.Error(t.Error)
 		c.PlanStop = t.Error
 		if t.Stopped {
 			c.PlanStop = locales.Stopped()
@@ -282,19 +288,24 @@ func (c *Client) tool(call proto.ToolCall) *Entry {
 			return en
 		}
 	}
+	return c.add(newToolEntry(call))
+}
+
+func newToolEntry(call proto.ToolCall) *Entry {
 	var args map[string]any
 	_ = json.Unmarshal(call.Args, &args)
 	en := &Entry{Role: Tool, Text: call.Name, Detail: summarize(args), CallID: call.ID, Args: call.Args, Tasks: graphTasks(call)}
 	if len(en.Tasks) > 0 {
 		en.Detail = locales.TaskCount(len(en.Tasks))
 	}
-	return c.add(en)
+	return en
 }
 
 func (c *Client) toolResult(r proto.ToolResult) {
 	for i := len(c.Entries) - 1; i >= 0; i-- {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == r.CallID {
 			en.Done, en.Failed, en.Skipped, en.Output = true, r.IsError && !r.Skipped, r.Skipped, r.Content
+			en.settleTasks()
 			return
 		}
 	}
@@ -302,13 +313,13 @@ func (c *Client) toolResult(r proto.ToolResult) {
 
 // summarize shows a tool call's most telling argument.
 func summarize(args map[string]any) string {
-	for _, k := range []string{"path", "command", "pattern", "query", "url", "title", "question", "description"} {
+	for _, k := range []string{"path", "command", "pattern", "query", "url", "title", "question", "description", "prompt"} {
 		if s, ok := args[k].(string); ok && s != "" {
 			if k == "command" {
 				s = unwrap(s)
 			}
-			if len(s) > 120 {
-				s = s[:117] + "…"
+			if r := []rune(s); len(r) > 120 {
+				s = string(r[:117]) + "…"
 			}
 			return s
 		}

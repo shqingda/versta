@@ -257,10 +257,7 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
           <Select label={t.taskNotify()} options={notifications()} value={f.notify} onChange={notify => set({notify})} />
         </div>
         <div className="fr">
-          <div className="grow">
-            <div className="t">{t.permissionsLabel()}</div>
-            <div className="s">{t.unattendedNote()}</div>
-          </div>
+          <div className="t grow">{t.permissionsLabel()}</div>
           <Select label={t.permissionsLabel()} value={f.mode} options={modes()} onChange={(mode) => set({ mode })} />
         </div>
       </div>

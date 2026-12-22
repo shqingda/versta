@@ -3,6 +3,7 @@ package ogma
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"slices"
 	"strings"
@@ -172,13 +173,29 @@ func (s *Server) forkSession(ctx context.Context, id string) (proto.Session, err
 		return proto.Session{}, err
 	}
 	// Versta's log too, so the fork shows the turns so far.
-	if err := s.opts.Store.CopyEvents(ctx, x.ID, newID); err != nil {
+	if err := s.copyLog(ctx, x.ID, newID); err != nil {
 		return proto.Session{}, err
 	}
 	s.registerLive(child, newOgma, opts, nil).stale = failed != nil
 	ps := s.host.SessionProto(ctx, child)
 	_ = s.host.Record(ctx, newID, proto.EventSession, ps)
 	return ps, nil
+}
+
+// copyLog gives a fork the log so far. A turn under way goes on in the
+// session it was forked from alone, and is stopped in the fork.
+func (s *Server) copyLog(ctx context.Context, from, to string) error {
+	if err := s.opts.Store.CopyEvents(ctx, from, to); err != nil {
+		return err
+	}
+	turns, err := s.opts.Store.Events(ctx, to, 0, 0, proto.EventTurnStart, proto.EventTurnEnd)
+	if err != nil || len(turns) == 0 || turns[len(turns)-1].Type == proto.EventTurnEnd {
+		return err
+	}
+	return errors.Join(
+		s.failOpenCalls(ctx, to, "The session was forked before this call finished."),
+		s.host.Record(ctx, to, proto.EventTurnEnd, proto.TurnEnd{Stopped: true}),
+	)
 }
 
 func (s *Server) retitleSession(ctx context.Context, id string) (proto.Session, error) {
@@ -227,7 +244,7 @@ func (s *Server) cancelSideAsk(sessionID string) {
 	delete(s.sideCancel, sessionID)
 	s.mu.Unlock()
 	if cancel != nil {
-		cancel()
+		(*cancel)()
 	}
 }
 
@@ -243,14 +260,16 @@ func (s *Server) sideAsk(ctx context.Context, p proto.SideAsk) (proto.SideAskRes
 	runCtx, cancel := context.WithCancel(ctx)
 	s.mu.Lock()
 	if prev := s.sideCancel[p.SessionID]; prev != nil {
-		prev()
+		(*prev)()
 	}
-	s.sideCancel[p.SessionID] = cancel
+	s.sideCancel[p.SessionID] = &cancel
 	s.mu.Unlock()
 	defer func() {
 		cancel()
 		s.mu.Lock()
-		delete(s.sideCancel, p.SessionID)
+		if s.sideCancel[p.SessionID] == &cancel { // not a later question's
+			delete(s.sideCancel, p.SessionID)
+		}
 		s.mu.Unlock()
 	}()
 	qid := p.QuestionID
@@ -322,40 +341,6 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 		return proto.RewindResult{}, err
 	}
 	if x.Engine != "" {
-		if p.Action == "summarize_before" {
-			events, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
-			if err != nil {
-				return proto.RewindResult{}, err
-			}
-			var sb strings.Builder
-			count := 0
-			for _, ev := range events {
-				if ev.Seq >= p.TurnSeq || ev.Type != store.MessageEvent {
-					continue
-				}
-				var m proto.Message
-				if json.Unmarshal(ev.Data, &m) == nil {
-					if plain := strings.TrimSpace(m.PlainText()); plain != "" {
-						count++
-						if sb.Len() < 4000 {
-							sb.WriteString(string(m.Role))
-							sb.WriteString(": ")
-							sb.WriteString(plain)
-							sb.WriteByte('\n')
-						}
-					}
-				}
-			}
-			summary := "Summarized earlier messages before rewind point."
-			if count > 0 {
-				summary = strings.TrimSpace(sb.String())
-			}
-			_ = s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
-				Summary: summary,
-				Partial: true,
-			})
-			return proto.RewindResult{TurnSeq: p.TurnSeq, Action: p.Action}, nil
-		}
 		return s.rewindExternalSession(ctx, x, p)
 	}
 	ogmaAction := p.Action

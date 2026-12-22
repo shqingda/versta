@@ -61,10 +61,15 @@ require("readline").createInterface({input:process.stdin}).on("line",l=>{
 	const claude = `#!/usr/bin/env node
 const fs=require("fs")
 if(process.argv.includes("--resume")){FAIL}
-fs.writeFileSync(process.argv[1]+".prompt",fs.readFileSync(0))
+const lines=[]
+require("readline").createInterface({input:process.stdin}).on("line",l=>{
+lines.push(l)
+if(lines.length<2)return
+fs.writeFileSync(process.argv[1]+".prompt",l)
 console.log(JSON.stringify({type:"system",subtype:"init",session_id:"new"}))
 console.log(JSON.stringify({type:"assistant",session_id:"new",message:{content:[{type:"text",text:"hi"}]}}))
 console.log(JSON.stringify({type:"result",subtype:"success",session_id:"new",result:"hi"}))
+})
 `
 	gone := strings.NewReplacer("VERSION", "1", "ERROR", `{code:-32002,message:"Resource gone"}`)
 	for _, tc := range []struct {

@@ -113,7 +113,7 @@ func TestExtractToolContent(t *testing.T) {
 	}
 }
 
-func TestElicitationRoundTrip(t *testing.T) {
+func TestFormQuestions(t *testing.T) {
 	title := "Pick a color"
 	form := &acp.ElicitationFormMode{
 		Message: "Answer the questions",
@@ -124,17 +124,15 @@ func TestElicitationRoundTrip(t *testing.T) {
 			},
 		},
 	}
-	a, keys := approvalFromElicitation("ap1", form)
-	if a.Kind != "question" || a.Question != "Pick a color" || len(a.Options) != 2 {
-		t.Fatalf("unexpected approval: %+v", a)
+	form.RequestedSchema.Properties["age"] = acp.ElicitationPropertySchema{Variant: &acp.StringPropertySchema{}}
+	form.RequestedSchema.Properties["name"] = acp.ElicitationPropertySchema{Variant: &acp.StringPropertySchema{}}
+	form.RequestedSchema.Required = []string{"name", "color"}
+	qs := formQuestions(form)
+	if len(qs) != 3 || qs[0].key != "name" || qs[1].key != "color" || qs[2].key != "age" {
+		t.Fatalf("questions out of order: %+v", qs)
 	}
-	resp := buildElicitationResponse(keys, proto.ApprovalAnswer{Allow: true, Text: "blue"})
-	if resp.Action != acp.ElicitationActionAccept || resp.Content["color"] != "blue" {
-		t.Fatalf("unexpected elicitation response: %+v", resp)
-	}
-	declined := buildElicitationResponse(keys, proto.ApprovalAnswer{Allow: false})
-	if declined.Action != acp.ElicitationActionDecline {
-		t.Fatalf("expected decline, got %q", declined.Action)
+	if a := qs[1].approval; a.Kind != "question" || a.Question != "Pick a color" || len(a.Options) != 2 || len(qs[0].approval.Options) != 0 {
+		t.Fatalf("unexpected questions: %+v", qs)
 	}
 }
 

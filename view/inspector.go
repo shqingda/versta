@@ -98,7 +98,9 @@ type InspectorView struct {
 	CanCommit  bool `json:"canCommit,omitempty"`
 	CanPush    bool `json:"canPush,omitempty"`
 	Committing bool `json:"committing,omitempty"`
-	Pushing    bool `json:"pushing,omitempty"`
+	// Commits grows as a commit succeeds: a message written before it is used.
+	Commits int  `json:"commits,omitempty"`
+	Pushing bool `json:"pushing,omitempty"`
 	// CanRevert is there being changes of turns to take back.
 	CanRevert bool `json:"canRevert,omitempty"`
 	// HunkUndone is the file a hunk was just taken out of, to put it back.
@@ -173,6 +175,8 @@ type inspector struct {
 	// after actions, and when a turn ends (wasBusy).
 	files        *FilesPane
 	filesDirty   bool
+	jumpLine     *FileJump
+	jumpLines    int
 	filesFor     string
 	filesSession string
 	wasBusy      bool
@@ -232,9 +236,12 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	s.insp.wasBusy = c.Busy
 	rel := relTo(c.Current.Cwd)
 	v.Read = c.Workspace.Read
+	if s.insp.scope != ScopeTurn {
+		v.Error = c.Workspace.Failed
+	}
 	if s.insp.scope == ScopeBase {
 		v.Loading = c.Workspace.Read == 0
-		if !v.Loading && v.Base == "" {
+		if !v.Loading && v.Base == "" && v.Error == "" {
 			v.Error = locales.NoBranchBase()
 		}
 		for _, f := range c.Workspace.BaseFiles {
@@ -280,6 +287,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 			v.Message = c.Workspace.Message
 		}
 		v.CanPush = c.Workspace.Ahead > 0
+		v.Commits = c.Commits[c.Current.ID]
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing
 	} else {
 		v.Loading, v.Error, v.Read = c.Changes.Loading, c.Changes.Err, c.Changes.Read

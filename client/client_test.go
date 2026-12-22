@@ -562,7 +562,7 @@ func TestWorkspace(t *testing.T) {
 	cmds, _ = c.Commit("fix")
 	ci = one(t, cmds, proto.MethodCommit)
 	c.Receive(proto.Frame{Type: proto.FrameResponse, ID: ci.ID, Error: proto.Errorf("internal", "git commit: nothing")})
-	if !c.Workspace.BranchStale || c.Entries[len(c.Entries)-1].Text != "提交失败：git commit: nothing" {
+	if !c.Workspace.BranchStale || c.Entries[len(c.Entries)-1].Text != "提交失败：git commit：nothing" {
 		t.Fatalf("%+v", c.Workspace)
 	}
 }

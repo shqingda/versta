@@ -80,6 +80,12 @@ func (v *Versta) PickFile(path string) error {
 	})
 }
 
+// OpenFileLink shows the file a link of a reply points to, at line (0 for
+// none); path is absolute or relative to the session's folder.
+func (v *Versta) OpenFileLink(path string, line int) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.openFileLink(path, line) })
+}
+
 // ReloadFiles reads the files tab again.
 func (v *Versta) ReloadFiles() error {
 	return v.s.act(func() ([]proto.Command, error) {

@@ -66,7 +66,31 @@ func highlight(path, text string) [][]Tok {
 	if text == "" || len(text) > maxHighlightBytes {
 		return nil
 	}
-	l := lexer(path)
+	return tokenLines(lexer(path), text)
+}
+
+// HighlightCode is the colored runs of a code block's lines, in the language
+// a reply names it by; none when it is not known or has no color.
+func (v *Versta) HighlightCode(lang, text string) [][]Tok {
+	l := lexers.Get(strings.ToLower(lang))
+	if l == nil || l.Config().Name == "plaintext" || len(text) > maxHighlightBytes {
+		return nil
+	}
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	hl := tokenLines(chroma.Coalesce(l), strings.Join(lines, "\n"))
+	if hl == nil {
+		return nil
+	}
+	out := make([][]Tok, len(lines))
+	for i, s := range lines {
+		if out[i] = colored(hl, i, s); out[i] == nil {
+			out[i] = []Tok{{T: s}}
+		}
+	}
+	return out
+}
+
+func tokenLines(l chroma.Lexer, text string) [][]Tok {
 	if l == nil {
 		return nil
 	}

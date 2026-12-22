@@ -61,7 +61,7 @@ func ClassifyError(code, msg string) ErrorInfo {
 		return ErrorInfo{Category: ErrDisconnected, Action: "reconnect", Detail: msg}
 	case containsAny(m, "uncertain", "check its receipt", "结果未知", "回执"):
 		return ErrorInfo{Category: ErrUncertain, Detail: msg}
-	case containsAny(m, "draft_conflict", "草稿已在别处更改", "busy_terminals", "conflict", "already received"):
+	case containsAny(m, "draft_conflict", "draft was changed elsewhere", "草稿已在别处更改", "busy_terminals", "conflict", "already received"):
 		return ErrorInfo{Category: ErrConflict, Detail: msg}
 	case containsAny(m, "executable file not found", "no such file", "codex:", "expected acp", "cli not found"):
 		return ErrorInfo{Category: ErrProvider, Action: "settings", Detail: msg}

@@ -190,7 +190,19 @@ func TestOgmaMinimalLoopAndRestart(t *testing.T) {
 		}
 		return false
 	})
-	if err := svc.AnswerQuestion(qID, "", "blue\nAlice"); err != nil {
+	if err := svc.AnswerQuestion(qID, "1", ""); err != nil {
+		t.Fatal(err)
+	}
+	first := qID
+	waitUntil(t, 15*time.Second, "second question", func() bool {
+		snap := vs.Snapshot()
+		if len(snap.Permissions) > 0 && snap.Permissions[0].Question != "" && snap.Permissions[0].ID != first {
+			qID = snap.Permissions[0].ID
+			return true
+		}
+		return false
+	})
+	if err := svc.AnswerQuestion(qID, "", "Alice"); err != nil {
 		t.Fatal(err)
 	}
 	waitUntil(t, 15*time.Second, "ask_user turn finished", func() bool {

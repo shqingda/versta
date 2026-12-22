@@ -154,6 +154,23 @@ func graphTasks(call proto.ToolCall) []*GraphTask {
 	return a.Tasks
 }
 
+// settleTasks sets how a finished call's tasks ended, as its result tells.
+func (e *Entry) settleTasks() {
+	var r struct{ Results, Failures map[string]json.RawMessage }
+	if len(e.Tasks) == 0 || json.Unmarshal([]byte(e.Output), &r) != nil {
+		return
+	}
+	for _, t := range e.Tasks {
+		if _, ok := r.Results[t.ID]; ok {
+			t.State = "done"
+		} else if _, ok := r.Failures[t.ID]; ok {
+			t.State = "fail"
+		} else {
+			t.State = "skip"
+		}
+	}
+}
+
 func (e *Entry) task(id string) *GraphTask {
 	for _, t := range e.Tasks {
 		if id != "" && t.ID == id {

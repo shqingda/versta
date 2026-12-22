@@ -34,8 +34,8 @@
 .u .uacts .t { font-size: var(--text-xs); color: var(--label2); margin-right: 4px; }
 .u .img { display: block; font-size: var(--text-sm); color: var(--label2); margin-top: 2px; }
 .a { font-size: var(--text-body); line-height: 1.65; margin: 0 0 14px; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.a > :first-child { margin-top: 0; }
-.a > :last-child { margin-bottom: 0; }
+.a > div > :first-child { margin-top: 0; }
+.a > div > :last-child { margin-bottom: 0; }
 .a p { margin: 0 0 10px; }
 .a pre {
   background: var(--fill2);

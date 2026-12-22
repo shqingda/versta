@@ -9,9 +9,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/shqingda/versta/host/store"
+	ws "github.com/shqingda/versta/host/workspace"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -161,8 +163,9 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 // ahead 表示要保留分支。Git 无法确认改动已有其他引用时，按保留处理。
 func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) {
 	if _, err := os.Stat(meta.Path); err == nil {
-		out, err := gitExec(ctx, meta.Path, "status", "--porcelain", "--ignored", "-uall")
-		dirty = err != nil || out != "" || checkBranch(ctx, meta) != nil || mergeHead(ctx, meta.Path) != ""
+		out, err := gitExec(ctx, meta.Path, "status", "--porcelain", "-uall")
+		ignored, ignoredErr := uniqueIgnored(ctx, meta)
+		dirty = err != nil || out != "" || ignoredErr != nil || ignored != "" || checkBranch(ctx, meta) != nil || mergeHead(ctx, meta.Path) != ""
 		// 用户可能已切换分支或分离 HEAD，所以还要检查当前提交。
 		if out, err := gitExec(ctx, meta.Path, "rev-list", "--count", "HEAD", "--not", "--exclude="+meta.Branch, "--branches", "--remotes", "--tags"); err != nil || out != "0" {
 			head, _ := gitExec(ctx, meta.Path, "rev-parse", "--abbrev-ref", "HEAD")
@@ -178,6 +181,80 @@ func onlyInWorktree(ctx context.Context, meta worktreeMeta) (dirty, ahead bool) 
 		ahead = ahead || err != nil || out != "0"
 	}
 	return dirty, ahead
+}
+
+// uniqueIgnored 返回一个只存在于工作树里的被忽略文件，没有时为空。
+// 依赖和构建产物能重新生成，和原仓库相同的文件（多半来自 .worktreeinclude）也不算。
+func uniqueIgnored(ctx context.Context, meta worktreeMeta) (string, error) {
+	out, err := gitCommand(ctx, meta.Path, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z").Output()
+	if err != nil {
+		return "", err
+	}
+	for _, rel := range strings.Split(string(out), "\x00") {
+		if rel == "" {
+			continue
+		}
+		found := ""
+		err := filepath.WalkDir(filepath.Join(meta.Path, rel), func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			inside, err := filepath.Rel(meta.Path, p)
+			if err != nil {
+				return err
+			}
+			switch {
+			case slices.ContainsFunc(strings.Split(inside, string(filepath.Separator)), ws.Generated):
+				if d.IsDir() {
+					return fs.SkipDir
+				}
+			case d.IsDir() || sameFile(p, filepath.Join(meta.Repo, inside), d.Type()):
+			default:
+				found = inside
+				return fs.SkipAll
+			}
+			return nil
+		})
+		if err != nil || found != "" {
+			return found, err
+		}
+	}
+	return "", nil
+}
+
+// sameFile tells whether two files, a of type kind, hold the same.
+func sameFile(a, b string, kind fs.FileMode) bool {
+	if kind&fs.ModeSymlink != 0 {
+		x, errA := os.Readlink(a)
+		y, errB := os.Readlink(b)
+		return errA == nil && errB == nil && x == y
+	}
+	x, errA := os.Stat(a)
+	y, errB := os.Stat(b)
+	if errA != nil || errB != nil || !x.Mode().IsRegular() || !y.Mode().IsRegular() || x.Size() != y.Size() {
+		return false
+	}
+	f, errA := os.Open(a)
+	if errA != nil {
+		return false
+	}
+	defer f.Close()
+	g, errB := os.Open(b)
+	if errB != nil {
+		return false
+	}
+	defer g.Close()
+	p, q := make([]byte, 64<<10), make([]byte, 64<<10)
+	for {
+		n, errA := io.ReadFull(f, p)
+		m, errB := io.ReadFull(g, q)
+		if !bytes.Equal(p[:n], q[:m]) {
+			return false
+		}
+		if errA != nil || errB != nil {
+			return (errA == io.EOF || errA == io.ErrUnexpectedEOF) && errA == errB
+		}
+	}
 }
 
 // copyWorktreeIncludes 沿用 Codex / Claude Code 的 .worktreeinclude 约定，
@@ -321,12 +398,12 @@ func handoffWorktreeToLocal(ctx context.Context, meta worktreeMeta) error {
 	}
 	// Forced removal after handoff would discard ignored files, which are
 	// deliberately excluded from migration. Check before changing local HEAD.
-	ignored, err := gitExec(ctx, meta.Path, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")
+	ignored, err := uniqueIgnored(ctx, meta)
 	if err != nil {
 		return err
 	}
 	if ignored != "" {
-		return proto.Errorf("conflict", "worktree contains ignored files")
+		return proto.Errorf("conflict", "worktree contains ignored files: %s", ignored)
 	}
 	status, err := gitExec(ctx, meta.Repo, "status", "--porcelain", "-uall")
 	if err != nil {

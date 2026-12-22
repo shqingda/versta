@@ -28,7 +28,7 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	timeout := setup
-	timer := time.AfterFunc(timeout, func() { cancel(fmt.Errorf("%s: ACP response timeout: %w", label, context.DeadlineExceeded)) })
+	timer := t.silence(timeout, func() { cancel(fmt.Errorf("%s: ACP response timeout: %w", label, context.DeadlineExceeded)) })
 	defer func() {
 		timer.Stop()
 		if cause := context.Cause(ctx); cause != nil {
@@ -108,12 +108,9 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 				return nil
 			}
 			var u struct {
-				SessionUpdate string `json:"sessionUpdate"`
-				Content       struct {
-					Type string `json:"type"`
-					Text string `json:"text"`
-				} `json:"content"`
-				State *struct {
+				SessionUpdate string          `json:"sessionUpdate"`
+				Content       json.RawMessage `json:"content"`
+				State         *struct {
 					State string `json:"state"`
 					Error *struct {
 						Message string `json:"message"`
@@ -134,11 +131,13 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 			switch u.SessionUpdate {
 			case "agent_message_chunk":
 				t.acceptPrompt()
-				if u.Content.Text != "" {
-					t.delta(u.Content.Text)
-				}
+				t.delta(blockText(u.Content))
+			case "agent_thought_chunk":
+				t.acceptPrompt()
+				t.think(blockText(u.Content))
 			case "tool_call", "tool_call_update":
-				t.gap = true
+				t.acceptPrompt()
+				t.acpUpdate(p.Update)
 			case "state_update":
 				if u.State != nil {
 					switch u.State.State {
@@ -157,11 +156,8 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 			}
 		case "session/request_permission":
 			var p struct {
-				ToolCall struct {
-					Title string `json:"title"`
-					Kind  string `json:"kind"`
-				} `json:"toolCall"`
-				Options []struct {
+				ToolCall json.RawMessage `json:"toolCall"`
+				Options  []struct {
 					OptionID string `json:"optionId"`
 					Kind     string `json:"kind"`
 				} `json:"options"`
@@ -172,10 +168,7 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 			t.acceptPrompt()
 			allow := t.x.Mode == "full"
 			if !allow {
-				a := proto.Approval{
-					Tool:    or(p.ToolCall.Kind, "tool"),
-					Command: p.ToolCall.Title,
-				}
+				a := t.acpApproval(p.ToolCall)
 				timer.Stop()
 				allow = t.approve(ctx, a)
 				timer.Reset(timeout)

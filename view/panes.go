@@ -39,6 +39,15 @@ type FilesPane struct {
 	// More is the tree having been cut at maxTreeRows.
 	More bool         `json:"more,omitempty"`
 	File *FilePreview `json:"file,omitempty"`
+	// Jump is the line a link asked for last.
+	Jump *FileJump `json:"jump,omitempty"`
+}
+
+// FileJump is a line (from 1) of a file to show; Rev is new for each.
+type FileJump struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	Rev  int    `json:"rev"`
 }
 
 // FileRow is a file or folder of the tree; Path is relative to the
@@ -260,7 +269,7 @@ func fileIcon(name string) string {
 // fileHeader captures the tabs and selection before starting any I/O.
 func (s *Store) fileHeader(root string) *FilesPane {
 	s.fileRoot(root)
-	p := &FilesPane{Rows: []FileRow{}, TreeHidden: s.insp.treeHidden}
+	p := &FilesPane{Rows: []FileRow{}, TreeHidden: s.insp.treeHidden, Jump: s.insp.jumpLine}
 	named := map[string]int{}
 	for _, path := range s.insp.fileTabs {
 		named[filepath.Base(path)]++
@@ -548,6 +557,55 @@ func (s *Store) pickFile(rel string) error {
 	s.insp.filesDirty = true
 	s.insp.picked = rel
 	return nil
+}
+
+// openFileLink shows what a link of a reply points to: a file of the
+// session's folder in the files tab, anything else in Finder. It opens
+// nothing by itself, since a reply can name any file.
+func (s *Store) openFileLink(path string, line int) ([]proto.Command, error) {
+	c := s.c.Current
+	if c == nil {
+		return nil, errNoSession
+	}
+	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(path, "~/") {
+		path = filepath.Join(home, path[2:])
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(c.Cwd, path)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, errorString(locales.FileUnreadable())
+	}
+	rel, err := filepath.Rel(c.Cwd, path)
+	if err == nil {
+		rel, ok := inside(rel)
+		if ok && info.Mode().IsRegular() {
+			cmds, err := s.showTab(TabFiles)
+			if err != nil {
+				return nil, err
+			}
+			if line > 0 {
+				s.insp.jumpLines++
+				s.insp.jumpLine = &FileJump{Path: rel, Line: line, Rev: s.insp.jumpLines}
+			}
+			return cmds, s.pickFile(rel)
+		}
+		if ok && info.IsDir() {
+			cmds, err := s.showTab(TabFiles)
+			if err != nil {
+				return nil, err
+			}
+			s.insp.filesDirty = true
+			for dir := rel; dir != "."; dir = filepath.Dir(dir) {
+				if err := s.openTreeFolder(dir, true); err != nil {
+					return cmds, err
+				}
+			}
+			return cmds, nil
+		}
+	}
+	return nil, exec.Command("open", "-R", path).Start()
 }
 
 // browserPane is the browser's tabs, as the settings keep them.

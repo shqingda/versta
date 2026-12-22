@@ -54,20 +54,34 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	if !filepath.IsAbs(cwd) {
 		return proto.Workspace{}, proto.Errorf("bad_request", "cwd must be absolute")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	all := ctx
+	ctx, cancel := context.WithTimeout(ctx, workspaceWait)
 	defer cancel()
 	var w proto.Workspace
-	w.Recent = recentFiles(ctx, cwd, overviewLen)
+	// What was not read in time must not pass for a clean folder.
+	late := func() error {
+		if ctx.Err() == nil {
+			return nil
+		}
+		return proto.Errorf("timeout", "reading the repository took too long")
+	}
+	recent := func() {
+		ctx, cancel := context.WithTimeout(all, 2*time.Second)
+		defer cancel()
+		w.Recent = recentFiles(ctx, cwd, overviewLen)
+	}
 	if b, err := gitExec(ctx, cwd, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
 		w.Branch = b
 	} else if b, err := gitExec(ctx, cwd, "rev-parse", "--short", "HEAD"); err == nil {
 		w.Branch = b
 	} else {
-		return w, nil
+		recent()
+		return w, late()
 	}
 	top, err := repoTop(ctx, cwd)
 	if err != nil {
-		return w, nil
+		recent()
+		return w, late()
 	}
 	counts := numstat(ctx, cwd, "HEAD")
 	fresh := map[string]lines{} // those not tracked
@@ -107,8 +121,16 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 		w.Head = head
 	}
 	w.Commits = recentCommits(ctx, cwd, overviewLen)
+	if err := late(); err != nil {
+		return proto.Workspace{}, err
+	}
+	recent()
 	return w, nil
 }
+
+// workspaceWait bounds reading a folder; a large repository on a cold disk
+// takes several seconds.
+var workspaceWait = 20 * time.Second
 
 // overviewLen is how many commits and files an empty session lists.
 const overviewLen = 2

@@ -3,9 +3,12 @@ package ogma
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os/exec"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/shqingda/acp-go/acp"
@@ -23,6 +26,24 @@ type externalACP struct {
 	id      acp.SessionID
 	running bool
 	idle    chan error
+
+	// timer ends the turn when the agent is silent for too long; it rests
+	// while the user decides.
+	timer  *time.Timer
+	quiet  time.Duration
+	asking int
+}
+
+const (
+	acpSetupWait = 30 * time.Second
+	acpIdleWait  = 5 * time.Minute
+)
+
+// heard is the agent having said something.
+func (c *externalACP) heardLocked() {
+	if c.asking == 0 {
+		c.timer.Reset(c.quiet)
+	}
 }
 
 func (c *externalACP) SessionUpdate(_ context.Context, n *acp.UpdateSessionNotification) error {
@@ -31,13 +52,20 @@ func (c *externalACP) SessionUpdate(_ context.Context, n *acp.UpdateSessionNotif
 	if c.id == "" || n.SessionID != c.id {
 		return nil
 	}
+	c.heardLocked()
 	switch u := n.Update.Variant.(type) {
+	case *acp.AgentThoughtChunk:
+		if text, ok := u.Content.Text(); ok {
+			c.turn.think(text)
+		}
 	case *acp.AgentMessageChunk:
 		if text, ok := u.Content.Text(); ok {
 			c.turn.delta(text)
 		}
 	case *acp.ToolCallUpdate:
-		c.turn.gap = true
+		if raw, err := json.Marshal(u); err == nil {
+			c.turn.acpUpdate(raw)
+		}
 	case *acp.StateUpdate:
 		switch st := u.Variant.(type) {
 		case *acp.RunningStateUpdate:
@@ -58,23 +86,72 @@ func (c *externalACP) SessionUpdate(_ context.Context, n *acp.UpdateSessionNotif
 }
 
 func (c *externalACP) RequestPermission(ctx context.Context, p *acp.RequestPermissionRequest) (*acp.RequestPermissionResponse, error) {
-	a := approvalFromPermission("", p, nil)
-	a.Rule = nil
-	kind := acp.PermissionOptionKindRejectOnce
-	if c.turn.approve(ctx, a) {
-		kind = acp.PermissionOptionKindAllowOnce
+	kinds := []acp.PermissionOptionKind{acp.PermissionOptionKindAllowOnce, acp.PermissionOptionKindAllowAlways}
+	if c.turn.x.Mode != "full" && !c.ask(ctx, p) {
+		kinds = []acp.PermissionOptionKind{acp.PermissionOptionKindRejectOnce, acp.PermissionOptionKindRejectAlways}
 	}
-	if id := findOption(p.Options, kind); id != "" {
+	if id := findOption(p.Options, kinds...); id != "" {
 		return acp.SelectedOutcome(id), nil
 	}
 	return acp.CancelledOutcome(), nil
 }
 
+func (c *externalACP) ask(ctx context.Context, p *acp.RequestPermissionRequest) bool {
+	a := approvalFromPermission("", p, nil)
+	a.Rule = nil
+	c.mu.Lock()
+	if sub, ok := variantOf[*acp.ToolCallPermissionSubject](p.Subject); ok {
+		if raw, err := json.Marshal(sub.ToolCall); err == nil {
+			reason := a.Reason
+			a = c.turn.acpApproval(raw)
+			a.Reason = reason
+		}
+	}
+	c.asking++
+	c.timer.Stop()
+	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		c.asking--
+		c.heardLocked()
+		c.mu.Unlock()
+	}()
+	return c.turn.approve(ctx, a)
+}
+
+func variantOf[T any](s *acp.RequestPermissionSubject) (T, bool) {
+	var none T
+	if s == nil {
+		return none, false
+	}
+	v, ok := s.Variant.(T)
+	return v, ok
+}
+
 func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Image) error {
+	return t.acpTimed(ctx, text, images, acpSetupWait, acpIdleWait)
+}
+
+func (t *externalTurn) acpTimed(ctx context.Context, text string, images []proto.Image, setup, idle time.Duration) (failed error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	c := &externalACP{turn: t, idle: make(chan error, 1), quiet: setup}
+	c.timer = t.silence(setup, func() {
+		cancel(fmt.Errorf("%s: ACP response timeout: %w", or(t.agent.Name, t.x.Engine), context.DeadlineExceeded))
+	})
+	defer func() {
+		c.timer.Stop()
+		if cause := context.Cause(ctx); cause != nil {
+			failed = cause
+		}
+	}()
 	cmd := exec.CommandContext(ctx, t.path, agentArgs(t.agent)...)
 	cmd.Dir = t.x.Cwd
 	cmd.Env = agentEnv(t.agent.Env)
-	c := &externalACP{turn: t, idle: make(chan error, 1)}
+	// A stop takes along what the agent started: it may itself be a script
+	// around the one that does the work.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	agent, err := acp.StartAgent(cmd, c)
 	if err != nil {
 		return err
@@ -120,7 +197,8 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 		}
 	}
 	c.mu.Lock()
-	c.id = id
+	c.id, c.quiet = id, idle
+	c.heardLocked()
 	c.mu.Unlock()
 	if _, err = agent.Prompt(ctx, &acp.PromptRequest{SessionID: id, Prompt: blocks}); err != nil {
 		return err

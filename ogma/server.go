@@ -95,9 +95,9 @@ type Server struct {
 	lineCounts  map[string][2]int        // lines added and removed, by edits; see countLines
 	shells      map[string][]proto.Shell // run by the user since the last prompt, by session
 	skills      sentSkills
-	rules       map[string][]proto.Rule       // what the user allowed for the rest of a session, by session
-	opening     map[string]*sync.Mutex        // held while a session is opened in Ogma, by session
-	sideCancel  map[string]context.CancelFunc // cancels in-flight /btw side question, by session
+	rules       map[string][]proto.Rule        // what the user allowed for the rest of a session, by session
+	opening     map[string]*sync.Mutex         // held while a session is opened in Ogma, by session
+	sideCancel  map[string]*context.CancelFunc // cancels in-flight /btw side question, by session
 
 	settingsMu sync.Mutex
 	catalogMu  sync.Mutex
@@ -132,6 +132,7 @@ type process struct {
 type childLink struct {
 	parent *liveSession
 	callID string
+	nested bool // started by another sub-agent, whose call it shows under
 	state  *state.Session
 }
 
@@ -154,7 +155,9 @@ type liveSession struct {
 	thinkBuf  strings.Builder
 	startedTC map[acp.ToolCallID]bool
 	endedTC   map[acp.ToolCallID]bool
-	usage     proto.Usage
+	// graphCalls are the calls that do a task of a graph; see subagents.go.
+	graphCalls map[acp.ToolCallID]proto.TaskState
+	usage      proto.Usage
 	// turnTokens are the input and output tokens of the running turn, from
 	// the cumulative counts Ogma puts in usage_update's _meta; tokensSeen is
 	// the last such count, haveTokens whether Ogma sent any this turn.
@@ -196,7 +199,7 @@ func New(opts Options) *Server {
 		shells:      map[string][]proto.Shell{},
 		rules:       map[string][]proto.Rule{},
 		opening:     map[string]*sync.Mutex{},
-		sideCancel:  map[string]context.CancelFunc{},
+		sideCancel:  map[string]*context.CancelFunc{},
 	}
 	if opts.ProviderCatalog != "" {
 		if data, err := os.ReadFile(opts.ProviderCatalog); err == nil {

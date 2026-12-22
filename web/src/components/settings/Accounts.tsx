@@ -50,10 +50,10 @@ export function OgmaBackground({ s }: { s: SettingsView }) {
   return (
     <>
       <Group head={t.backgroundTasks()}>
-        <Row title={t.subtasks()} sub={t.subtasksNote()}>
+        <Row title={t.subtasks()}>
           <Select value={s.sub} options={s.roles} onChange={(sub) => save({ sub })} />
         </Row>
-        <Row title={t.titlesAndSummaries()} sub={t.lightNote()}>
+        <Row title={t.titlesAndSummaries()}>
           <Select value={s.light} options={s.roles} onChange={(light) => save({ light })} />
         </Row>
       </Group>

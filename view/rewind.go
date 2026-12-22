@@ -41,7 +41,7 @@ func (s *Store) rewindView(seq int64) *RewindView {
 	if r.Seq == 0 {
 		return nil
 	}
-	if c.Can(proto.CanRevert) {
+	if c.Can(proto.CanRevert) && c.Current.Engine == "" { // an external agent keeps no copy of its edits
 		r.Actions = append(r.Actions, Option{"both", locales.RewindCodeAndChat()}, Option{"code", locales.RewindCode()})
 	}
 	r.Actions = append(r.Actions, Option{"conversation", locales.RewindChat()})

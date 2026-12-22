@@ -137,17 +137,26 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		// Child subagent session update: forward tool calls as task.step on parent.
 		if link, ok := s.childParent[n.SessionID]; ok {
 			_ = link.state.Apply(n)
+			if sub, ok := n.Update.Variant.(*acp.SubagentUpdate); ok {
+				// One of its own: what it does shows under the same call.
+				if _, known := s.childParent[sub.SessionID]; !known {
+					s.childParent[sub.SessionID] = childLink{parent: link.parent, callID: link.callID, nested: true, state: state.New(sub.SessionID)}
+				}
+			}
 			if tc, ok := n.Update.Variant.(*acp.ToolCallUpdate); ok {
 				if name, ok := tc.Name.Get(); ok && name != "" {
 					raw, _ := tc.RawInput.Get()
 					normName, normArgs := normalizeTool(mcpToolName(name, link.parent.mcp.names), raw)
 					parentID := link.parent.verstaID
-					callID := link.callID
-					s.mu.Unlock()
-					s.host.Stream(parentID, proto.EventTaskStep, proto.TaskStep{
-						CallID: callID,
+					step := proto.TaskStep{
+						CallID: link.callID,
 						Call:   proto.ToolCall{ID: string(tc.ToolCallID), Name: normName, Args: normArgs},
-					})
+					}
+					if in, ok := link.parent.graphCalls[acp.ToolCallID(link.callID)]; ok {
+						step.CallID, step.Task = in.CallID, in.Task
+					}
+					s.mu.Unlock()
+					s.host.Stream(parentID, proto.EventTaskStep, step)
 					return nil
 				}
 			}
@@ -164,20 +173,14 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		s.host.Stream(verstaID, proto.EventPlanChanged, struct{}{})
 		return nil
 	case *acp.SubagentUpdate:
-		callID := ""
-		for _, tc := range ls.state.ToolCalls {
-			if tc.Name != nil && (*tc.Name == "subagent" || *tc.Name == "task") && tc.Status == acp.ToolCallStatusInProgress {
-				callID = string(tc.ID)
-				break
-			}
-		}
 		// A sub-agent is told of again with each change of its state.
 		link, known := s.childParent[u.SessionID]
 		if !known {
 			link = childLink{parent: ls, state: state.New(u.SessionID)}
 		}
 		if link.callID == "" {
-			link.callID = callID
+			task, _ := u.Description.Get()
+			link.callID = s.subagentCallLocked(ls, task)
 		}
 		s.childParent[u.SessionID] = link
 		s.mu.Unlock()
@@ -289,6 +292,24 @@ func (s *Server) toolCallLocked(ctx context.Context, ls *liveSession, u *acp.Too
 	if tc.Name != nil {
 		name = *tc.Name
 	}
+	ended := tc.Status == acp.ToolCallStatusCompleted || tc.Status == acp.ToolCallStatusFailed
+	if in, ok := ls.graphTaskLocked(tc, name); ok {
+		// A task of a graph shows in the graph's row, not in one of its own.
+		in.State = "run"
+		if tc.Status == acp.ToolCallStatusCompleted {
+			in.State = "done"
+		} else if ended {
+			in.State = "fail"
+		}
+		tell := !ls.endedTC[tc.ID] && (ended || !ls.startedTC[tc.ID])
+		ls.startedTC[tc.ID] = true
+		ls.endedTC[tc.ID] = ended
+		s.mu.Unlock()
+		if tell {
+			s.host.Stream(verstaID, proto.EventTaskState, in)
+		}
+		return
+	}
 	normName, normArgs := normalizeTool(mcpToolName(name, ls.mcp.names), tc.RawInput)
 	call := proto.ToolCall{ID: string(tc.ID), Name: normName, Args: normArgs}
 
@@ -300,7 +321,7 @@ func (s *Server) toolCallLocked(ctx context.Context, ls *liveSession, u *acp.Too
 		parts = append(parts, proto.Part{ToolCall: &call})
 		preMsg = &proto.Message{Role: proto.Assistant, Parts: parts}
 	}
-	endedNow := (tc.Status == acp.ToolCallStatusCompleted || tc.Status == acp.ToolCallStatusFailed) && !ls.endedTC[tc.ID]
+	endedNow := ended && !ls.endedTC[tc.ID]
 	var endRes *proto.ToolResult
 	var endDiff string
 	if endedNow {

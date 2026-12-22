@@ -115,7 +115,7 @@ func (s *Store) automationsView() (*AutomationsView, []AutomationRow) {
 			}
 		}
 		for _, r := range runs {
-			v.Runs = append(v.Runs, TaskRun{ID: r.ID, Started: r.Started.Local().Format("2006-01-02 15:04:05"), Session: r.Session, Status: r.Status, Error: r.Error})
+			v.Runs = append(v.Runs, TaskRun{ID: r.ID, Started: r.Started.Local().Format("2006-01-02 15:04:05"), Session: r.Session, Status: r.Status, Error: locales.Error(r.Error)})
 		}
 	}
 	now := s.now()
@@ -162,7 +162,7 @@ func (s *Store) automationRow(a proto.Automation, now time.Time) AutomationRow {
 	case a.LastStatus == "running":
 		r.Running, r.Last = true, locales.RunningNow()
 	case a.LastStatus == "error":
-		r.Bad, r.Last = true, locales.LastFailed(firstLine(a.LastError))
+		r.Bad, r.Last = true, locales.LastFailed(locales.Error(firstLine(a.LastError)))
 	case !a.LastRunAt.IsZero():
 		r.Last = locales.LastRun(when(now, a.LastRunAt), locales.Succeeded())
 	default:
@@ -256,7 +256,7 @@ func (s *Store) nextRun(t Trigger) (string, error) {
 	for range 3 {
 		next, err = host.NextCronRun(sched, next)
 		if err != nil {
-			return "", errorString(locales.BadSchedule(err.Error()))
+			return "", errorString(locales.BadSchedule(locales.Error(err.Error())))
 		}
 		times = append(times, when(now, next))
 	}

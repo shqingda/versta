@@ -17,6 +17,7 @@ type Workspace struct {
 	Excluded map[string]bool
 	proto.Workspace
 	BranchStale bool
+	Failed      string // why the last reading failed
 	Committing  bool
 	Pushing     bool
 	// Diffs are the uncommitted files asked for, HEAD against disk, by
@@ -58,11 +59,16 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 	}
 	cmd := c.mutate(method, params, nil)
 	c.keepWorkspace(cmd.ID)
-	failed := c.pending[cmd.ID].failed
+	session := c.Current.ID
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
-		c.Workspace.BranchStale = true
 		c.notice("fail", "%s", failMsg(e.Message))
-		return failed(e)
+		// What was read stays, with the message being written, until it is
+		// read again.
+		if c.Workspace.req == cmd.ID && c.Current != nil && c.Current.ID == session {
+			c.Workspace.BranchStale = true
+			c.Workspace.Committing, c.Workspace.Pushing = false, false
+		}
+		return nil
 	}
 	return []proto.Command{cmd}, nil
 }
@@ -109,6 +115,10 @@ func (c *Client) commit(message string, paths []string, then string) ([]proto.Co
 		p := c.pending[cmds[0].ID]
 		done := p.done
 		p.done = func(raw json.RawMessage) []proto.Command {
+			if c.Commits == nil {
+				c.Commits = map[string]int{}
+			}
+			c.Commits[session]++
 			next := done(raw)
 			if c.Current == nil || c.Current.ID != session {
 				return next
@@ -212,6 +222,7 @@ func (c *Client) keepWorkspace(id string) {
 	session := c.Current.ID
 	keep := func(w proto.Workspace) {
 		if c.Workspace.req == id && c.Current != nil && c.Current.ID == session {
+			c.Workspace.Failed = ""
 			c.Workspace.Workspace, c.Workspace.Committing, c.Workspace.Pushing = w, false, false
 			c.Workspace.Diffs = map[string]proto.ChangeDiff{}
 			c.Workspace.BaseDiffs = map[string]proto.ChangeDiff{}
@@ -225,8 +236,10 @@ func (c *Client) keepWorkspace(id string) {
 		keep(w)
 		return nil
 	}
-	p.failed = func(*proto.Error) []proto.Command {
-		keep(proto.Workspace{})
+	p.failed = func(e *proto.Error) []proto.Command {
+		if keep(proto.Workspace{}); c.Workspace.req == id {
+			c.Workspace.Failed = e.Message
+		}
 		return nil
 	}
 	c.Workspace.req, c.Workspace.BranchStale = id, false

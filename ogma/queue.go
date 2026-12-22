@@ -318,7 +318,10 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 		ctx := context.Background()
 		var ag *acp.AgentProcess
 		var err error
-		if ls.engine == "" {
+		if x, gone := s.host.Session(ctx, verstaID); gone == nil {
+			err = folderThere(x.Cwd)
+		}
+		if err == nil && ls.engine == "" {
 			ag, err = s.ensureAgent(ctx)
 		}
 		if err == nil {
@@ -330,7 +333,26 @@ func (s *Server) startQueuedLocked(ls *liveSession, next queuedPrompt, snap []pr
 		}
 		s.mu.Lock()
 		next.paused = true
-		ls.queue = append([]queuedPrompt{next}, ls.queue...)
+		if now := s.byVersta[verstaID]; now == ls {
+			ls.queue = append([]queuedPrompt{next}, ls.queue...)
+		} else if now == nil {
+			// Ogma exited: the session is no longer live, but what waits for it
+			// still shows, as it is on disk.
+			gone := &liveSession{verstaID: verstaID}
+			gone.queue, _ = s.pausedQueue(ctx, verstaID)
+			snap := s.queueSnapshotLocked(gone)
+			s.mu.Unlock()
+			s.emitQueue(verstaID, snap)
+			s.failTurn(ls, err)
+			return
+		} else if !slices.ContainsFunc(now.queue, func(q queuedPrompt) bool { return q.ID == next.ID }) {
+			now.queue = append([]queuedPrompt{next}, now.queue...)
+			snap := s.queueSnapshotLocked(now)
+			s.mu.Unlock()
+			s.emitQueue(verstaID, snap)
+			s.failTurn(ls, err)
+			return
+		}
 		s.mu.Unlock()
 		s.failTurn(ls, err)
 	}()

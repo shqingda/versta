@@ -50,7 +50,12 @@ func externalContextWindow(engine, model string) int {
 // all of it) in at most maxBytes, and how many messages there are. What does
 // not fit is left out from the start: the latest messages matter most.
 func (s *Server) externalTranscriptBefore(ctx context.Context, sessionID string, beforeSeq int64, maxBytes int) (string, int) {
-	evs, err := s.opts.Store.Events(ctx, sessionID, 0, 0, proto.EventMessage)
+	return s.externalTranscript(ctx, sessionID, 0, beforeSeq, maxBytes)
+}
+
+// externalTranscript is externalTranscriptBefore for the messages after since.
+func (s *Server) externalTranscript(ctx context.Context, sessionID string, since, beforeSeq int64, maxBytes int) (string, int) {
+	evs, err := s.opts.Store.Events(ctx, sessionID, since, 0, proto.EventMessage)
 	if err != nil {
 		return "", 0
 	}
@@ -106,6 +111,12 @@ func (s *Server) externalContextUsage(ctx context.Context, x store.Session) prot
 				for _, p := range m.Parts {
 					if p.Text != "" {
 						msgTok += estimateTokens(p.Text)
+					}
+					if p.ToolCall != nil {
+						toolTok += estimateTokens(string(p.ToolCall.Args))
+					}
+					if p.ToolResult != nil {
+						toolTok += estimateTokens(p.ToolResult.Content)
 					}
 					if p.Image != nil {
 						if p.Image.IsImage() {
@@ -221,7 +232,7 @@ func (s *Server) forkExternalSession(ctx context.Context, x store.Session) (prot
 	if err := s.opts.Store.CreateSession(ctx, child); err != nil {
 		return proto.Session{}, err
 	}
-	if err := s.opts.Store.CopyEvents(ctx, x.ID, newID); err != nil {
+	if err := s.copyLog(ctx, x.ID, newID); err != nil {
 		return proto.Session{}, err
 	}
 	if transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 12000); count > 0 {
@@ -292,6 +303,23 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 	}
 
 	transcript, count := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 12000)
+	if p.Action == "summarize_before" {
+		if count == 0 {
+			return proto.RewindResult{}, proto.Errorf("bad_request", "nothing to compact yet")
+		}
+		// What came before is cut short, and the turns since stay whole: the
+		// agent goes on with that in a session of its own.
+		before, _ := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 4000)
+		since, _ := s.externalTranscript(ctx, x.ID, p.TurnSeq, 0, 24000)
+		summary := strings.TrimSpace(before + "\n" + since)
+		if err := s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(summary)); err != nil {
+			return proto.RewindResult{}, err
+		}
+		if err := s.opts.Store.SetRemoteID(ctx, x.ID, ""); err != nil {
+			return proto.RewindResult{}, err
+		}
+		return out, s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{Summary: summary, Partial: true})
+	}
 	if p.Action == "summarize" {
 		afterTranscript, _ := s.externalTranscriptBefore(ctx, x.ID, 0, 8000)
 		if afterTranscript != "" {

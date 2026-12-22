@@ -8,9 +8,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/shqingda/acp-go/acp"
-	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
@@ -160,10 +160,17 @@ type externalTurn struct {
 	x        store.Session
 	path     string
 	agent    proto.ExternalAgent
-	answer   strings.Builder
-	gap      bool // the next text begins a message of its own
 	accepted chan error
 	seed     []byte
+
+	mu       sync.Mutex
+	answer   strings.Builder // all it said in the turn
+	said     strings.Builder // of that, what is not recorded yet
+	thought  strings.Builder
+	gap      bool // the next text begins a message of its own
+	steps    map[string]*externalStep
+	order    []string
+	acpSteps map[string]*acpStep
 }
 
 // Consume restored context only after the agent acknowledges the prompt,
@@ -229,9 +236,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 			return
 		}
 		bg := context.Background()
-		if t.answer.Len() > 0 {
-			_ = s.host.Record(bg, x.ID, proto.EventMessage, proto.Text(proto.Assistant, t.answer.String()))
-		}
+		t.finish()
 		if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
 			_ = s.host.Record(bg, x.ID, proto.EventUsage, proto.Usage{
 				Input:  cu.Used,
@@ -257,37 +262,6 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 		s.drainNextQueued(ls, !end.Stopped && err == nil)
 	}()
 	return <-accepted
-}
-
-// delta adds text to the answer. An agent writes several messages in a turn,
-// between its tool calls: setting gap keeps them apart.
-func (t *externalTurn) delta(text string) {
-	if text == "" {
-		return
-	}
-	if t.gap && t.answer.Len() > 0 {
-		text = "\n\n" + text
-	}
-	t.gap = false
-	t.answer.WriteString(text)
-	t.s.host.Stream(t.x.ID, proto.EventTextDelta, proto.Delta{Text: text})
-}
-
-func (t *externalTurn) approve(ctx context.Context, a proto.Approval) bool {
-	a.ID = host.NewID()
-	s := t.s
-	ch := make(chan bool, 1)
-	s.mu.Lock()
-	s.approvals[a.ID] = &pendingApproval{sessionID: t.x.ID, approval: a, external: ch}
-	s.mu.Unlock()
-	_ = s.host.Record(ctx, t.x.ID, proto.EventApprovalRequest, a)
-	select {
-	case yes := <-ch:
-		return yes
-	case <-ctx.Done():
-		s.dropApprovals(func(p *pendingApproval) bool { return p.approval.ID == a.ID }, "cancelled")
-		return false
-	}
 }
 
 // agentEnv is this process's environment with the agent's KEY=VALUE pairs

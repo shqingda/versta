@@ -84,6 +84,13 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 			Data        struct {
 				SessionFile string `json:"sessionFile"`
 			} `json:"data"`
+			ToolCallID string         `json:"toolCallId"`
+			ToolName   string         `json:"toolName"`
+			Args       map[string]any `json:"args"`
+			IsError    bool           `json:"isError"`
+			Result     struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"result"`
 			Update struct {
 				Type  string `json:"type"`
 				Delta string `json:"delta"`
@@ -129,11 +136,19 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 		}
 		switch ev.Type {
 		case "message_start":
-			t.gap = true
+			t.newMessage()
 		case "message_update":
-			if ev.Update.Type == "text_delta" {
+			switch ev.Update.Type {
+			case "text_delta":
 				t.delta(ev.Update.Delta)
+			case "thinking_delta":
+				t.think(ev.Update.Delta)
 			}
+		case "tool_execution_start":
+			name, args := knownTool(ev.ToolName, ev.Args)
+			t.step(ev.ToolCallID, name, args)
+		case "tool_execution_end":
+			t.stepEnd(ev.ToolCallID, blockText(ev.Result.Content), ev.IsError)
 		case "message_end":
 			if ev.Message.Role == "assistant" {
 				failed = nil

@@ -616,7 +616,7 @@ export interface Messages {
    */
   notAnImage(name: string): string;
   /**
-   * `一次最多附 {mb} MB 图片`
+   * `一次最多附 {mb} MB`
    */
   attachedTooMuch(mb: string): string;
   /**
@@ -1428,10 +1428,6 @@ export interface Messages {
    */
   mcpEmpty(): string;
   /**
-   * `全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json。项目里的需要你启用后才会运行。`
-   */
-  mcpNote(): string;
-  /**
    * `连接失败：{error}`
    */
   mcpConnectFailed(error: string): string;
@@ -1623,14 +1619,6 @@ export interface Messages {
    * `你直接对话的那个`
    */
   defaultModelNote(): string;
-  /**
-   * `agent 分出去的子任务用它`
-   */
-  subtasksNote(): string;
-  /**
-   * `起标题、写摘要，快而便宜的就够`
-   */
-  lightNote(): string;
   /**
    * `新会话的默认做法，和什么时候通知你。`
    */
@@ -2444,9 +2432,9 @@ export interface Messages {
    */
   protocolMismatch(kernel: number, app: number): string;
   /**
-   * `{method} 失败：{error}`
+   * `操作没有完成：{error}`
    */
-  requestFailed(method: string, error: string): string;
+  requestFailed(error: string): string;
   /**
    * `创建会话未返回会话信息`
    */
@@ -3164,10 +3152,6 @@ export interface Messages {
    */
   builtIn(): string;
   /**
-   * `主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 交给它。自己的代理写在 .versta/agents/*.md、~/.versta/agents/*.md 或 opencode.json。`
-   */
-  agentsNote(): string;
-  /**
    * `格式化`
    */
   formatters(): string;
@@ -3556,10 +3540,6 @@ export interface Messages {
    */
   permissionsLabel(): string;
   /**
-   * `无人值守时，需要确认的操作会暂停，等你回来处理`
-   */
-  unattendedNote(): string;
-  /**
    * `高级`
    */
   advanced(): string;
@@ -3660,21 +3640,9 @@ export interface Messages {
    */
   whileRunning(): string;
   /**
-   * `「排队」等这一轮做完再发；「立即插入」马上告诉它`
-   */
-  whileRunningNote(): string;
-  /**
    * `立即插入`
    */
   steerIt(): string;
-  /**
-   * `根据当前项目，在输入框里提示下一步可以说什么`
-   */
-  suggestionsNote(): string;
-  /**
-   * `合上盖子仍会睡眠`
-   */
-  sleepNote(): string;
   /**
    * `输入`
    */
@@ -3684,14 +3652,6 @@ export interface Messages {
    */
   running(): string;
   /**
-   * `审批时点「总是允许」会存在这里。`
-   */
-  alwaysAllowedFoot(): string;
-  /**
-   * `单个会话可以在输入框下方的权限菜单里临时切换。`
-   */
-  modeFoot(): string;
-  /**
    * `可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。`
    */
   modeFullWarn(): string;
@@ -3700,17 +3660,9 @@ export interface Messages {
    */
   accessibility(): string;
   /**
-   * `「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。`
-   */
-  lookFoot(): string;
-  /**
    * `玻璃效果`
    */
   glassEffect(): string;
-  /**
-   * `「通透」更能看到背后的内容，「着色」更好读`
-   */
-  glassNote(): string;
   /**
    * `侧边栏`
    */
@@ -3840,10 +3792,6 @@ export interface Messages {
    */
   codeTheme(): string;
   /**
-   * `用于差异和文件`
-   */
-  codeThemeNote(): string;
-  /**
    * `跟随外观`
    */
   codeThemeAuto(): string;
@@ -3923,14 +3871,6 @@ export interface Messages {
    * `换行`
    */
   returnBreaks(): string;
-  /**
-   * `按回车发送，Shift-回车换行`
-   */
-  returnSendsNote(): string;
-  /**
-   * `按回车换行，⌘-回车发送`
-   */
-  returnBreaksNote(): string;
   /**
    * `选好项目后，在这里描述任务`
    */
@@ -4028,10 +3968,6 @@ export interface Messages {
    */
   noFonts(): string;
   /**
-   * `终端按格子排字，等宽以外的字体会显得松散。`
-   */
-  terminalFontNote(): string;
-  /**
    * `行高`
    */
   terminalLineHeight(): string;
@@ -4056,10 +3992,6 @@ export interface Messages {
    */
   terminalLines(count: string): string;
   /**
-   * `往回滚动能看到多少行，对新开的终端生效。`
-   */
-  terminalScrollbackNote(): string;
-  /**
    * `选中即复制`
    */
   terminalCopyOnSelect(): string;
@@ -4067,10 +3999,6 @@ export interface Messages {
    * `Option 键作为 Meta 键`
    */
   terminalOptionMeta(): string;
-  /**
-   * `让 ⌥B、⌥F 按词移动，而不是输入特殊符号。`
-   */
-  terminalOptionMetaNote(): string;
   /**
    * `光标`
    */
@@ -4204,17 +4132,9 @@ export interface Messages {
    */
   noHooks(): string;
   /**
-   * `hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。`
-   */
-  hooksNote(): string;
-  /**
    * `还没有插件。`
    */
   noPlugins(): string;
-  /**
-   * `插件可以带来技能、hook、命令和 MCP 服务器。`
-   */
-  pluginsNote(): string;
   /**
    * `添加 MCP 服务器`
    */
@@ -4308,10 +4228,6 @@ export interface Messages {
    */
   keyDecline(): string;
   /**
-   * `快捷键暂不能修改。`
-   */
-  shortcutsFoot(): string;
-  /**
    * `检查器里的浏览器访问过的网页、存储的数据和下载的文件。`
    */
   browserLede(): string;
@@ -4347,10 +4263,6 @@ export interface Messages {
    * `添加账号`
    */
   addAccountTitle(): string;
-  /**
-   * `订阅按你的套餐计费；API 密钥按用量计费。`
-   */
-  addAccountNote(): string;
   /**
    * `用设备码登录`
    */
@@ -5157,7 +5069,6 @@ const catalog = createCatalog<Messages>({
     "mcpServers": [],
     "mcpConfigError": ["error"],
     "mcpEmpty": [],
-    "mcpNote": [],
     "mcpConnectFailed": ["error"],
     "toolCount": ["count"],
     "addMcpServer": [],
@@ -5206,8 +5117,6 @@ const catalog = createCatalog<Messages>({
     "useSkill": ["name"],
     "chooseFolder": [],
     "defaultModelNote": [],
-    "subtasksNote": [],
-    "lightNote": [],
     "settingsGeneralLede": [],
     "settingsAccountsLede": [],
     "settingsModelsLede": [],
@@ -5411,7 +5320,7 @@ const catalog = createCatalog<Messages>({
     "fileChangedSince": [],
     "undoHunkFailed": ["error"],
     "protocolMismatch": ["kernel", "app"],
-    "requestFailed": ["method", "error"],
+    "requestFailed": ["error"],
     "createSessionEmpty": [],
     "readSessionEmpty": [],
     "readEventsFailed": ["error"],
@@ -5591,7 +5500,6 @@ const catalog = createCatalog<Messages>({
     "primaryAgents": [],
     "subagents": [],
     "builtIn": [],
-    "agentsNote": [],
     "formatters": [],
     "formattersNote": [],
     "openExternally": [],
@@ -5689,7 +5597,6 @@ const catalog = createCatalog<Messages>({
     "tomorrow": [],
     "trigger": [],
     "permissionsLabel": [],
-    "unattendedNote": [],
     "advanced": [],
     "cronExpression": [],
     "nextRunPreview": ["when"],
@@ -5715,19 +5622,12 @@ const catalog = createCatalog<Messages>({
     "enterKey": [],
     "enterKeyNote": [],
     "whileRunning": [],
-    "whileRunningNote": [],
     "steerIt": [],
-    "suggestionsNote": [],
-    "sleepNote": [],
     "input": [],
     "running": [],
-    "alwaysAllowedFoot": [],
-    "modeFoot": [],
     "modeFullWarn": [],
     "accessibility": [],
-    "lookFoot": [],
     "glassEffect": [],
-    "glassNote": [],
     "sidebarStyle": [],
     "floatingSidebar": [],
     "flushSidebar": [],
@@ -5760,7 +5660,6 @@ const catalog = createCatalog<Messages>({
     "separateWorktree": [],
     "filesWithChanges": ["count"],
     "codeTheme": [],
-    "codeThemeNote": [],
     "codeThemeAuto": [],
     "codeThemeNone": [],
     "mcpNeedsLogin": [],
@@ -5781,8 +5680,6 @@ const catalog = createCatalog<Messages>({
     "returnKeySetting": [],
     "returnSends": [],
     "returnBreaks": [],
-    "returnSendsNote": [],
-    "returnBreaksNote": [],
     "pickProjectFirst": [],
     "chooseProject": [],
     "dropFolder": [],
@@ -5807,17 +5704,14 @@ const catalog = createCatalog<Messages>({
     "fontsFixed": [],
     "fontsOther": [],
     "noFonts": [],
-    "terminalFontNote": [],
     "terminalLineHeight": [],
     "lineTight": [],
     "lineNormal": [],
     "lineLoose": [],
     "terminalScrollback": [],
     "terminalLines": ["count"],
-    "terminalScrollbackNote": [],
     "terminalCopyOnSelect": [],
     "terminalOptionMeta": [],
-    "terminalOptionMetaNote": [],
     "terminalCursorGroup": [],
     "terminalBehavior": [],
     "terminalTheme": [],
@@ -5851,9 +5745,7 @@ const catalog = createCatalog<Messages>({
     "pluginsTab": [],
     "noAgents": [],
     "noHooks": [],
-    "hooksNote": [],
     "noPlugins": [],
-    "pluginsNote": [],
     "addServer": [],
     "editHook": [],
     "nameLabel": [],
@@ -5877,7 +5769,6 @@ const catalog = createCatalog<Messages>({
     "keyCommands": [],
     "keyPickOption": [],
     "keyDecline": [],
-    "shortcutsFoot": [],
     "browserLede": [],
     "downloadsHead": [],
     "downloadsTo": [],
@@ -5887,7 +5778,6 @@ const catalog = createCatalog<Messages>({
     "openTabs": ["count"],
     "signInWith": ["name"],
     "addAccountTitle": [],
-    "addAccountNote": [],
     "withDeviceCode": [],
     "getKey": [],
     "signInBrowser": [],
@@ -6154,7 +6044,7 @@ const catalog = createCatalog<Messages>({
       "composerSteerPlaceholder": "立即插入一条消息，{key} 改为排队",
       "followSkill": "按技能「{name}」的说明来做，说明在 {path}。",
       "notAnImage": "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）",
-      "attachedTooMuch": "一次最多附 {mb} MB 图片",
+      "attachedTooMuch": "一次最多附 {mb} MB",
       "addToPrompt": "添加内容",
       "attachFiles": "图片或文件…",
       "attachFilesNote": "图片随下一条消息发送，其他文件以 @ 引用",
@@ -6357,7 +6247,6 @@ const catalog = createCatalog<Messages>({
       "mcpServers": "MCP 服务器",
       "mcpConfigError": "配置没读成：{error}",
       "mcpEmpty": "还没有 MCP 服务器。配置文件这样写：",
-      "mcpNote": "全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json。项目里的需要你启用后才会运行。",
       "mcpConnectFailed": "连接失败：{error}",
       "toolCount": "{count} 个工具",
       "addMcpServer": "添加服务器",
@@ -6406,8 +6295,6 @@ const catalog = createCatalog<Messages>({
       "useSkill": "用 {name} 技能：",
       "chooseFolder": "选择文件夹…",
       "defaultModelNote": "你直接对话的那个",
-      "subtasksNote": "agent 分出去的子任务用它",
-      "lightNote": "起标题、写摘要，快而便宜的就够",
       "settingsGeneralLede": "新会话的默认做法，和什么时候通知你。",
       "settingsAccountsLede": "凭据只存在本机。订阅账号按额度计，不显示费用。",
       "settingsModelsLede": "每种工作用哪个模型，想多深。",
@@ -6611,7 +6498,7 @@ const catalog = createCatalog<Messages>({
       "fileChangedSince": "这个文件在这之后又被改过，没有动它",
       "undoHunkFailed": "撤销这一块失败：{error}",
       "protocolMismatch": "内核协议版本为 {kernel}，应用协议版本为 {app}。",
-      "requestFailed": "{method} 失败：{error}",
+      "requestFailed": "操作没有完成：{error}",
       "createSessionEmpty": "创建会话未返回会话信息",
       "readSessionEmpty": "读取会话未返回会话信息",
       "readEventsFailed": "读取事件失败：{error}",
@@ -6791,7 +6678,6 @@ const catalog = createCatalog<Messages>({
       "primaryAgents": "主代理",
       "subagents": "子代理",
       "builtIn": "内置",
-      "agentsNote": "主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 交给它。自己的代理写在 .versta/agents/*.md、~/.versta/agents/*.md 或 opencode.json。",
       "formatters": "格式化",
       "formattersNote": "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。",
       "openExternally": "在外部应用打开",
@@ -6889,7 +6775,6 @@ const catalog = createCatalog<Messages>({
       "tomorrow": "明天",
       "trigger": "触发",
       "permissionsLabel": "权限",
-      "unattendedNote": "无人值守时，需要确认的操作会暂停，等你回来处理",
       "advanced": "高级",
       "cronExpression": "cron 表达式",
       "nextRunPreview": "下次运行：{when}",
@@ -6915,19 +6800,12 @@ const catalog = createCatalog<Messages>({
       "enterKey": "回车键",
       "enterKeyNote": "按回车发送，Shift-回车换行",
       "whileRunning": "运行中发送的消息",
-      "whileRunningNote": "「排队」等这一轮做完再发；「立即插入」马上告诉它",
       "steerIt": "立即插入",
-      "suggestionsNote": "根据当前项目，在输入框里提示下一步可以说什么",
-      "sleepNote": "合上盖子仍会睡眠",
       "input": "输入",
       "running": "运行",
-      "alwaysAllowedFoot": "审批时点「总是允许」会存在这里。",
-      "modeFoot": "单个会话可以在输入框下方的权限菜单里临时切换。",
       "modeFullWarn": "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。",
       "accessibility": "辅助功能",
-      "lookFoot": "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。",
       "glassEffect": "玻璃效果",
-      "glassNote": "「通透」更能看到背后的内容，「着色」更好读",
       "sidebarStyle": "侧边栏",
       "floatingSidebar": "悬浮",
       "flushSidebar": "贴边",
@@ -6960,7 +6838,6 @@ const catalog = createCatalog<Messages>({
       "separateWorktree": "独立工作树",
       "filesWithChanges": "{count} 个文件有改动",
       "codeTheme": "代码主题",
-      "codeThemeNote": "用于差异和文件",
       "codeThemeAuto": "跟随外观",
       "codeThemeNone": "不着色",
       "mcpNeedsLogin": "需要登录",
@@ -6981,8 +6858,6 @@ const catalog = createCatalog<Messages>({
       "returnKeySetting": "回车键",
       "returnSends": "发送",
       "returnBreaks": "换行",
-      "returnSendsNote": "按回车发送，Shift-回车换行",
-      "returnBreaksNote": "按回车换行，⌘-回车发送",
       "pickProjectFirst": "选好项目后，在这里描述任务",
       "chooseProject": "选择项目",
       "dropFolder": "或者把文件夹拖到这里",
@@ -7007,17 +6882,14 @@ const catalog = createCatalog<Messages>({
       "fontsFixed": "等宽",
       "fontsOther": "其他",
       "noFonts": "没有匹配的字体",
-      "terminalFontNote": "终端按格子排字，等宽以外的字体会显得松散。",
       "terminalLineHeight": "行高",
       "lineTight": "紧凑",
       "lineNormal": "标准",
       "lineLoose": "宽松",
       "terminalScrollback": "保留的行数",
       "terminalLines": "{count} 行",
-      "terminalScrollbackNote": "往回滚动能看到多少行，对新开的终端生效。",
       "terminalCopyOnSelect": "选中即复制",
       "terminalOptionMeta": "Option 键作为 Meta 键",
-      "terminalOptionMetaNote": "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。",
       "terminalCursorGroup": "光标",
       "terminalBehavior": "行为",
       "terminalTheme": "颜色主题",
@@ -7051,9 +6923,7 @@ const catalog = createCatalog<Messages>({
       "pluginsTab": "插件",
       "noAgents": "没有代理。",
       "noHooks": "还没有 hook。",
-      "hooksNote": "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。",
       "noPlugins": "还没有插件。",
-      "pluginsNote": "插件可以带来技能、hook、命令和 MCP 服务器。",
       "addServer": "添加 MCP 服务器",
       "editHook": "编辑 Hook",
       "nameLabel": "名称",
@@ -7077,7 +6947,6 @@ const catalog = createCatalog<Messages>({
       "keyCommands": "命令菜单",
       "keyPickOption": "选第几项",
       "keyDecline": "拒绝或跳过",
-      "shortcutsFoot": "快捷键暂不能修改。",
       "browserLede": "检查器里的浏览器访问过的网页、存储的数据和下载的文件。",
       "downloadsHead": "下载",
       "downloadsTo": "保存到",
@@ -7087,7 +6956,6 @@ const catalog = createCatalog<Messages>({
       "openTabs": "{count} 个打开的标签页",
       "signInWith": "用 {name} 登录",
       "addAccountTitle": "添加账号",
-      "addAccountNote": "订阅按你的套餐计费；API 密钥按用量计费。",
       "withDeviceCode": "用设备码登录",
       "getKey": "获取密钥 ›",
       "signInBrowser": "在浏览器里完成登录。",
@@ -7353,7 +7221,7 @@ const catalog = createCatalog<Messages>({
       "composerSteerPlaceholder": "Steer the running turn; {key} queues",
       "followSkill": "Follow the instructions of the skill “{name}”, in {path}.",
       "notAnImage": "“{name}” is not an image that can be sent (PNG, JPEG, GIF or WebP)",
-      "attachedTooMuch": "At most {mb} MB of images at a time",
+      "attachedTooMuch": "At most {mb} MB at a time",
       "addToPrompt": "Add",
       "attachFiles": "Images or files…",
       "attachFilesNote": "Images go with the next message; other files are mentioned with @",
@@ -7556,7 +7424,6 @@ const catalog = createCatalog<Messages>({
       "mcpServers": "MCP servers",
       "mcpConfigError": "Couldn’t read the config: {error}",
       "mcpEmpty": "No MCP servers yet. Write the config file like this:",
-      "mcpNote": "Global servers go in ~/.versta/mcp.json, a project’s in its .mcp.json. A project’s servers run only after you enable them.",
       "mcpConnectFailed": "Couldn’t connect: {error}",
       "toolCount": "{count, plural, one {# tool} other {# tools}}",
       "addMcpServer": "Add Server",
@@ -7605,8 +7472,6 @@ const catalog = createCatalog<Messages>({
       "useSkill": "Use the {name} skill: ",
       "chooseFolder": "Choose Folder…",
       "defaultModelNote": "The one you talk to",
-      "subtasksNote": "Runs the tasks the agent hands off",
-      "lightNote": "Names sessions and sums up; a fast, cheap one will do",
       "settingsGeneralLede": "What new sessions start with, and when Versta tells you.",
       "settingsAccountsLede": "Credentials stay on this Mac. Subscriptions count against their limits, so no costs are shown.",
       "settingsModelsLede": "Which model does each kind of work, and how hard it thinks.",
@@ -7810,7 +7675,7 @@ const catalog = createCatalog<Messages>({
       "fileChangedSince": "This file changed since then and was left alone",
       "undoHunkFailed": "Couldn’t undo this change: {error}",
       "protocolMismatch": "The kernel speaks protocol {kernel}, the app {app}.",
-      "requestFailed": "{method} failed: {error}",
+      "requestFailed": "Couldn’t do that: {error}",
       "createSessionEmpty": "Creating the session returned no session",
       "readSessionEmpty": "Reading the session returned no session",
       "readEventsFailed": "Couldn’t read events: {error}",
@@ -7990,7 +7855,6 @@ const catalog = createCatalog<Messages>({
       "primaryAgents": "Primary Agents",
       "subagents": "Subagents",
       "builtIn": "Built-in",
-      "agentsNote": "A primary agent leads the session; press Tab in the composer to switch. A subagent takes tasks; write @name in a message to hand one over. Your own go in .versta/agents/*.md, ~/.versta/agents/*.md or opencode.json.",
       "formatters": "Formatters",
       "formattersNote": "After the agent writes a file, the formatter for its extension runs. Rules go in the project’s .versta/formatters.json.",
       "openExternally": "Open externally",
@@ -8088,7 +7952,6 @@ const catalog = createCatalog<Messages>({
       "tomorrow": "Tomorrow",
       "trigger": "Trigger",
       "permissionsLabel": "Permissions",
-      "unattendedNote": "Unattended, anything that needs your approval waits for you",
       "advanced": "Advanced",
       "cronExpression": "Cron expression",
       "nextRunPreview": "Next run: {when}",
@@ -8114,19 +7977,12 @@ const catalog = createCatalog<Messages>({
       "enterKey": "Return key",
       "enterKeyNote": "Return sends, Shift-Return adds a line",
       "whileRunning": "Messages sent while running",
-      "whileRunningNote": "Queue waits for the turn to end; Steer tells it right away",
       "steerIt": "Steer",
-      "suggestionsNote": "Suggests what to say next in the composer",
-      "sleepNote": "Closing the lid still sleeps",
       "input": "Input",
       "running": "Running",
-      "alwaysAllowedFoot": "Choosing Always Allow in an approval keeps it here.",
-      "modeFoot": "A session can switch for itself in the menu under the composer.",
       "modeFullWarn": "Allow network and file access beyond the project. Use only in trusted projects.",
       "accessibility": "Accessibility",
-      "lookFoot": "Reduce Transparency and Reduce Motion follow macOS Accessibility unless set here.",
       "glassEffect": "Glass",
-      "glassNote": "Clear shows more of what is behind; Tinted is easier to read",
       "sidebarStyle": "Sidebar",
       "floatingSidebar": "Floating",
       "flushSidebar": "Flush",
@@ -8159,7 +8015,6 @@ const catalog = createCatalog<Messages>({
       "separateWorktree": "Separate worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
       "codeTheme": "Code Theme",
-      "codeThemeNote": "For diffs and files",
       "codeThemeAuto": "Match Appearance",
       "codeThemeNone": "Plain",
       "mcpNeedsLogin": "Needs sign-in",
@@ -8180,8 +8035,6 @@ const catalog = createCatalog<Messages>({
       "returnKeySetting": "Return Key",
       "returnSends": "Sends",
       "returnBreaks": "New Line",
-      "returnSendsNote": "Return sends; Shift-Return starts a new line",
-      "returnBreaksNote": "Return starts a new line; ⌘-Return sends",
       "pickProjectFirst": "Describe a task here once you pick a project",
       "chooseProject": "Choose Project",
       "dropFolder": "Or drop a folder here",
@@ -8206,17 +8059,14 @@ const catalog = createCatalog<Messages>({
       "fontsFixed": "Fixed Width",
       "fontsOther": "Others",
       "noFonts": "No matching fonts",
-      "terminalFontNote": "A terminal sets text in a grid, so fonts that are not fixed width look loose.",
       "terminalLineHeight": "Line Height",
       "lineTight": "Tight",
       "lineNormal": "Normal",
       "lineLoose": "Loose",
       "terminalScrollback": "Scrollback",
       "terminalLines": "{count} lines",
-      "terminalScrollbackNote": "How many lines can be scrolled back to, in terminals opened from now on.",
       "terminalCopyOnSelect": "Copy on Select",
       "terminalOptionMeta": "Use Option as Meta Key",
-      "terminalOptionMetaNote": "⌥B and ⌥F move by word instead of typing symbols.",
       "terminalCursorGroup": "Cursor",
       "terminalBehavior": "Behavior",
       "terminalTheme": "Color theme",
@@ -8250,9 +8100,7 @@ const catalog = createCatalog<Messages>({
       "pluginsTab": "Plugins",
       "noAgents": "No agents.",
       "noHooks": "No hooks yet.",
-      "hooksNote": "A hook runs a command before or after the agent uses a tool, or when a turn ends. A project’s hooks run only after you enable them.",
       "noPlugins": "No plugins yet.",
-      "pluginsNote": "A plugin can bring skills, hooks, commands and MCP servers.",
       "addServer": "Add MCP Server",
       "editHook": "Edit Hook",
       "nameLabel": "Name",
@@ -8276,7 +8124,6 @@ const catalog = createCatalog<Messages>({
       "keyCommands": "Commands",
       "keyPickOption": "Pick an option",
       "keyDecline": "Decline or skip",
-      "shortcutsFoot": "Shortcuts can’t be changed yet.",
       "browserLede": "The pages the inspector’s browser visited, the data it stores, and the files it downloads.",
       "downloadsHead": "Downloads",
       "downloadsTo": "Save To",
@@ -8286,7 +8133,6 @@ const catalog = createCatalog<Messages>({
       "openTabs": "{count, plural, one {# open tab} other {# open tabs}}",
       "signInWith": "Sign in with {name}",
       "addAccountTitle": "Add Account",
-      "addAccountNote": "A subscription uses your plan; an API key is billed by use.",
       "withDeviceCode": "Sign in with a code",
       "getKey": "Get a Key ›",
       "signInBrowser": "Finish signing in in your browser.",

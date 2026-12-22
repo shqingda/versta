@@ -47,6 +47,18 @@ func Files(ctx context.Context, root string) []string {
 
 var skipped = map[string]bool{"node_modules": true, "vendor": true, "dist": true, "build": true, "target": true, "__pycache__": true}
 
+// generated are folders and files, besides those skipped, that a tool makes
+// again when they are gone.
+var generated = map[string]bool{".DS_Store": true, ".next": true, ".nuxt": true, ".svelte-kit": true, ".turbo": true, ".parcel-cache": true,
+	".vite": true, ".cache": true, ".gradle": true, ".build": true, "DerivedData": true, ".venv": true, "venv": true,
+	".pytest_cache": true, ".mypy_cache": true, ".ruff_cache": true, "coverage": true}
+
+// Generated tells a folder or file of dependencies, builds or caches by its
+// name; one of these names that git ignores holds nothing of the user's.
+func Generated(name string) bool {
+	return skipped[name] || generated[name] || strings.HasSuffix(name, ".pyc") || strings.HasSuffix(name, ".tsbuildinfo")
+}
+
 // Match picks the files query names, best first, at most limit: the
 // query's letters must come in order, and they score where they start a
 // word of the path, run on together, and fall in the file's name.

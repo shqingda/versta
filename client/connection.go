@@ -329,6 +329,7 @@ func (c *Client) response(f proto.Frame) []proto.Command {
 	}
 	delete(c.pending, f.ID)
 	if f.Error != nil {
+		f.Error = &proto.Error{Code: f.Error.Code, Message: locales.Error(f.Error.Message)}
 		if p.failed != nil {
 			return p.failed(f.Error)
 		}
@@ -350,7 +351,7 @@ func (c *Client) failed(method string, e *proto.Error) {
 		c.fail(e.Message)
 		return
 	}
-	c.notice("fail", "%s", locales.RequestFailed(method, e.Message))
+	c.notice("fail", "%s", locales.RequestFailed(e.Message))
 }
 
 func (c *Client) fail(msg string) {

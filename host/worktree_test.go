@@ -36,12 +36,29 @@ func TestDeletedWorktreeKeepsWork(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if err := os.WriteFile(filepath.Join(repo, ".env"), []byte("KEY=1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ignored := func(name string) func(string) {
+		return func(dir string) {
+			exclude := filepath.Join(repo, ".git", "info", "exclude")
+			_ = os.MkdirAll(filepath.Dir(exclude), 0o755)
+			_ = os.WriteFile(exclude, []byte("node_modules\n.env\n*.local\n"), 0o644)
+			_ = os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755)
+			if err := os.WriteFile(filepath.Join(dir, name), []byte("KEY=1"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	commit := func(dir string) { write(dir); git(dir, "add", "f"); git(dir, "commit", "-q", "-m", "work") }
 	for id, c := range map[string]struct {
 		work                  func(dir string)
 		keepsDir, keepsBranch bool
 	}{
 		"clean000": {work: func(string) {}},
+		"rebuilt0": {work: ignored("node_modules/a/index.js")},
+		"copied00": {work: ignored(".env")},
+		"secret00": {work: ignored("notes.local"), keepsDir: true, keepsBranch: true},
 		"dirty000": {work: write, keepsDir: true, keepsBranch: true},
 		"ahead000": {work: commit, keepsBranch: true},
 		"merged00": {work: func(dir string) { commit(dir); git(repo, "merge", "-q", "versta/merged00") }},

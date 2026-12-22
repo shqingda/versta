@@ -106,6 +106,10 @@ const (
 // Client 是一个工作区在一条内核连接上的全部状态。字段按“什么时候作废”分组，
 // 内嵌进来，所以使用方仍写 c.Busy、c.Plan。新增字段时先想清楚它跟着谁一起清空。
 type Client struct {
+	// Commits counts, by session, the commits made from here: the message
+	// being written was for the last one.
+	Commits map[string]int
+
 	connection
 	sessionState
 	planState

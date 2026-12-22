@@ -461,6 +461,13 @@ export interface FileDiff {
   truncated?: number;
 }
 
+/** FileJump is a line (from 1) of a file to show; Rev is new for each. */
+export interface FileJump {
+  path: string;
+  line: number;
+  rev: number;
+}
+
 /**
  * FileMatch is one hit in the file shown: its line, by index, and where in
  * it, in UTF-16 units as the page counts them.
@@ -522,6 +529,8 @@ export interface FilesPane {
   /** More is the tree having been cut at maxTreeRows. */
   more?: boolean;
   file?: FilePreview;
+  /** Jump is the line a link asked for last. */
+  jump?: FileJump;
 }
 
 export interface FindView {
@@ -619,6 +628,8 @@ export interface InspectorView {
   canCommit?: boolean;
   canPush?: boolean;
   committing?: boolean;
+  /** Commits grows as a commit succeeds: a message written before it is used. */
+  commits?: number;
   pushing?: boolean;
   /** CanRevert is there being changes of turns to take back. */
   canRevert?: boolean;
@@ -1699,6 +1710,11 @@ export const Versta = {
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
+  /**
+   * HighlightCode is the colored runs of a code block's lines, in the language
+   * a reply names it by; none when it is not known or has no color.
+   */
+  highlightCode: bind<[string, string], Tok[][]>("Versta.HighlightCode", (lang: string, text: string) => [lang, text]),
   /** InspectLegacyAdoption checks the live Git merge state of a legacy adoption. */
   inspectLegacyAdoption: bind<[LegacyAdoption], LegacyAdoptionStatus>("Versta.InspectLegacyAdoption", (a: LegacyAdoption) => [a]),
   /**
@@ -1744,6 +1760,11 @@ export const Versta = {
    * in the editor the toolbar offers.
    */
   openFileInEditor: bind<[string], void>("Versta.OpenFileInEditor", (path: string) => [path]),
+  /**
+   * OpenFileLink shows the file a link of a reply points to, at line (0 for
+   * none); path is absolute or relative to the session's folder.
+   */
+  openFileLink: bind<[string, number], void>("Versta.OpenFileLink", (path: string, line: number) => [path, line]),
   /** OpenInEditor opens the open session's folder in the preferred editor. */
   openInEditor: bind<[], void>("Versta.OpenInEditor", () => []),
   /**

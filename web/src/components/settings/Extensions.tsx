@@ -42,7 +42,7 @@ export function Extensions({ s }: { s: SettingsView }) {
         )}
       </div>
       {tab === "mcp" && (
-        <Group foot={t.mcpNote()}>
+        <Group>
           {s.mcp.length === 0 && <Row title={<span className="l2">{t.noServers()}</span>} />}
           {s.mcp.map((m) => (
             <Row key={m.name + m.scope} title={scoped(m.name, m.scope)} sub={<span className="mono ell" style={{ display: "block" }}>{m.target}</span>}>
@@ -93,7 +93,7 @@ export function Extensions({ s }: { s: SettingsView }) {
         </Group>
       )}
       {tab === "agents" && (
-        <Group foot={t.agentsNote()}>
+        <Group>
           {s.agents.length === 0 && <Row title={<span className="l2">{t.noAgents()}</span>} />}
           {s.agents.map((a) => (
             <Row key={a.name + a.scope} title={scoped(a.name, a.scope)} sub={a.description}>
@@ -103,7 +103,7 @@ export function Extensions({ s }: { s: SettingsView }) {
         </Group>
       )}
       {tab === "hooks" && (
-        <Group foot={s.hooksError || t.hooksNote()}>
+        <Group foot={s.hooksError}>
           {s.hooks.length === 0 && <Row title={<span className="l2">{t.noHooks()}</span>} />}
           {s.hooks.map((h, i) => (
             <Row
@@ -139,7 +139,7 @@ export function Extensions({ s }: { s: SettingsView }) {
         </Group>
       )}
       {tab === "plugins" && (
-        <Group foot={s.pluginsError || t.pluginsNote()}>
+        <Group foot={s.pluginsError}>
           {s.plugins.length === 0 && <Row title={<span className="l2">{t.noPlugins()}</span>} />}
           {s.plugins.map((p) => (
             <Row

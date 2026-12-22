@@ -42,7 +42,7 @@ export function Look({ s }: { s: SettingsView }) {
             onChange={(sidebar) => save({ sidebar })}
           />
         </Row>
-        <Row title={t.glassEffect()} sub={t.glassNote()}>
+        <Row title={t.glassEffect()}>
           <Segmented
             value={s.glass}
             options={[
@@ -71,11 +71,11 @@ export function Look({ s }: { s: SettingsView }) {
         </Row>
       </Group>
       <Group>
-        <Row title={t.codeTheme()} sub={t.codeThemeNote()}>
+        <Row title={t.codeTheme()}>
           <Select value={s.codeTheme} options={s.codeThemes} onChange={(codeTheme) => save({ codeTheme })} />
         </Row>
       </Group>
-      <Group head={t.accessibility()} foot={t.lookFoot()}>
+      <Group head={t.accessibility()}>
         <Row title={t.textSize()}>
           <Select
             value={s.textSize}

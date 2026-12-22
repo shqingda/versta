@@ -3,9 +3,10 @@ import { useView } from "../hooks";
 import { createPortal } from "react-dom";
 import { Button, CopyButton } from "@versta/ui";
 import { messages as t } from "../locales";
-import { useMemo, useState, useCallback } from "react";
-import { Versta } from "../mygo";
-import { splitStableMarkdown, toHTML } from "../markdown";
+import { useLayoutEffect, useRef, useState } from "react";
+import { type Tok, Versta } from "../mygo";
+import { splitStableMarkdown, toChatHTML, toHTML } from "../markdown";
+import { type Drawn, drawReply, lightUp } from "../replyDom";
 import { act } from "../actions";
 import { bi } from "../prefs";
 import { ReplyBoundary } from "./ReplyBoundary";
@@ -20,55 +21,72 @@ export function Reply({ text, streaming, interactive = false }: { text: string; 
   if (!interactive) return <MarkdownReply text={text} streaming={streaming} />;
   return <ReplyBoundary text={text}><LoomKit content={text} streaming={streaming} className="a loom-panel" Button={SmallButton}
     pending={<div role="status" className="l2">{bi("正在生成交互界面…", "Building interactive view…")}</div>}
-    Markdown={MarkdownReply}
+    Markdown={ChatReply}
     actionLabel={bi("将选择加入草稿", "Add selection to draft")}
     onAction={value => composer()?.appendSelection(JSON.stringify(value))}
   /></ReplyBoundary>;
 }
 
-function MarkdownReply({ text, streaming }: { text: string; streaming: boolean }) {
-  const [stable, tail] = useMemo(
-    () => (streaming ? splitStableMarkdown(text) : ["", text]),
-    [text, streaming],
-  );
-  const stableHtml = useMemo(() => (stable ? toHTML(stable) : ""), [stable]);
-  const tailHtml = useMemo(() => (tail ? toHTML(tail) : ""), [tail]);
-  const [stableBlocks, setStableBlocks] = useState<HTMLElement[]>([]);
-  const [tailBlocks, setTailBlocks] = useState<HTMLElement[]>([]);
-  const attachStable = useCallback((el: HTMLDivElement | null) => {
-    setStableBlocks(el ? Array.from(el.querySelectorAll<HTMLElement>("pre > code")) : []);
-  }, [stableHtml]);
-  const attachTail = useCallback((el: HTMLDivElement | null) => {
-    setTailBlocks(el ? Array.from(el.querySelectorAll<HTMLElement>("pre > code")) : []);
-  }, [tailHtml]);
-  const stableMarkup = useMemo(
-    () => (stableHtml ? <div ref={attachStable} dangerouslySetInnerHTML={{ __html: stableHtml }} /> : null),
-    [stableHtml, attachStable],
-  );
-  const tailMarkup = useMemo(
-    () => (tailHtml ? <div ref={attachTail} dangerouslySetInnerHTML={{ __html: tailHtml }} /> : null),
-    [tailHtml, attachTail],
-  );
+const colors = new Map<string, Tok[][] | null>();
+
+/** 颜色由 Go 来分；翻回看过的回复时直接用上次的结果。 */
+async function colorsOf(lang: string, text: string) {
+  const key = `${lang}\n${text}`;
+  let lines = colors.get(key);
+  if (lines === undefined) {
+    lines = await Versta.highlightCode(lang, text);
+    if (colors.size >= 100) colors.delete(colors.keys().next().value!);
+    colors.set(key, lines);
+  }
+  return lines;
+}
+
+/** 对话里的回复：里面的文件链接相对于会话的文件夹，点了就在文件页打开。 */
+function ChatReply(props: { text: string; streaming: boolean }) {
+  return <MarkdownReply {...props} files />;
+}
+
+function MarkdownReply({ text, streaming, files = false }: { text: string; streaming: boolean; files?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const drawn = useRef<Drawn>({ stable: "", nodes: 0 });
+  const [blocks, setBlocks] = useState<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const [stable, tail] = streaming ? splitStableMarkdown(text) : ["", text];
+    drawReply(el, drawn.current, stable, tail, files ? toChatHTML : toHTML);
+    const codes = Array.from(el.querySelectorAll<HTMLElement>("pre > code"));
+    setBlocks((old) => (old.length === codes.length && old.every((c, i) => c === codes[i]) ? old : codes));
+    const done = streaming ? el.childNodes[drawn.current.nodes] : null;
+    for (const code of codes) {
+      if (done && !(code.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING)) break; // 还在写
+      const lang = /(?:^|\s)language-(\S+)/.exec(code.className)?.[1];
+      if (!lang || code.dataset.lit) continue;
+      const source = code.textContent ?? "";
+      const ready = colors.get(`${lang}\n${source}`);
+      if (ready !== undefined) lightUp(code, ready);
+      else colorsOf(lang, source).then((lines) => { if (code.textContent === source) lightUp(code, lines); }, () => {});
+    }
+  }, [text, streaming, files]);
   return (
     <div
       className="a m-in"
       onClick={(e) => {
         const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[href]");
         if (!link) return;
+        const { path, line } = link.dataset;
         const href = link.getAttribute("href");
-        if (href && /^https?:\/\//i.test(href)) {
+        if (path) {
+          e.preventDefault();
+          act(Versta.openFileLink(path, Number(line) || 0));
+        } else if (href && /^https?:\/\//i.test(href)) {
           e.preventDefault();
           act(Versta.openLink(href));
         }
       }}
     >
-      {stableMarkup}
-      {tailMarkup}
-      {stableBlocks.map((code, i) => createPortal(
-        <CopyButton title={t.copyCode()} text={code.textContent ?? ""} />, code.parentElement!, `s-${i}`
-      ))}
-      {tailBlocks.map((code, i) => createPortal(
-        <CopyButton title={t.copyCode()} text={code.textContent ?? ""} />, code.parentElement!, `t-${i}`
+      <div ref={root} />
+      {blocks.map((code, i) => createPortal(
+        <CopyButton title={t.copyCode()} text={async () => code.textContent ?? ""} />, code.parentElement!, String(i)
       ))}
       {streaming && <span className="caret" />}
     </div>

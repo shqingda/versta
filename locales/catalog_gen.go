@@ -1870,13 +1870,13 @@ func (msgs Messages) NotAnImage(name string) string {
 	return Catalog.Format(msgs.locale, "notAnImage", map[string]any{"name": name})
 }
 
-// AttachedTooMuch says "一次最多附 {mb} MB 图片"
+// AttachedTooMuch says "一次最多附 {mb} MB"
 // in the language the app shows.
 func AttachedTooMuch(mb string) string {
 	return Catalog.Say("attachedTooMuch", map[string]any{"mb": mb})
 }
 
-// AttachedTooMuch says "一次最多附 {mb} MB 图片"
+// AttachedTooMuch says "一次最多附 {mb} MB"
 // in the language of msgs.
 func (msgs Messages) AttachedTooMuch(mb string) string {
 	return Catalog.Format(msgs.locale, "attachedTooMuch", map[string]any{"mb": mb})
@@ -4306,18 +4306,6 @@ func (msgs Messages) McpEmpty() string {
 	return Catalog.Format(msgs.locale, "mcpEmpty", nil)
 }
 
-// McpNote says "全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json…"
-// in the language the app shows.
-func McpNote() string {
-	return Catalog.Say("mcpNote", nil)
-}
-
-// McpNote says "全局的服务器写在 ~/.versta/mcp.json，项目的写在项目的 .mcp.json…"
-// in the language of msgs.
-func (msgs Messages) McpNote() string {
-	return Catalog.Format(msgs.locale, "mcpNote", nil)
-}
-
 // McpConnectFailed says "连接失败：{error}"
 // in the language the app shows.
 func McpConnectFailed(error string) string {
@@ -4892,30 +4880,6 @@ func DefaultModelNote() string {
 // in the language of msgs.
 func (msgs Messages) DefaultModelNote() string {
 	return Catalog.Format(msgs.locale, "defaultModelNote", nil)
-}
-
-// SubtasksNote says "agent 分出去的子任务用它"
-// in the language the app shows.
-func SubtasksNote() string {
-	return Catalog.Say("subtasksNote", nil)
-}
-
-// SubtasksNote says "agent 分出去的子任务用它"
-// in the language of msgs.
-func (msgs Messages) SubtasksNote() string {
-	return Catalog.Format(msgs.locale, "subtasksNote", nil)
-}
-
-// LightNote says "起标题、写摘要，快而便宜的就够"
-// in the language the app shows.
-func LightNote() string {
-	return Catalog.Say("lightNote", nil)
-}
-
-// LightNote says "起标题、写摘要，快而便宜的就够"
-// in the language of msgs.
-func (msgs Messages) LightNote() string {
-	return Catalog.Format(msgs.locale, "lightNote", nil)
 }
 
 // SettingsGeneralLede says "新会话的默认做法，和什么时候通知你。"
@@ -7354,16 +7318,16 @@ func (msgs Messages) ProtocolMismatch(kernel int, app int) string {
 	return Catalog.Format(msgs.locale, "protocolMismatch", map[string]any{"kernel": kernel, "app": app})
 }
 
-// RequestFailed says "{method} 失败：{error}"
+// RequestFailed says "操作没有完成：{error}"
 // in the language the app shows.
-func RequestFailed(method string, error string) string {
-	return Catalog.Say("requestFailed", map[string]any{"method": method, "error": error})
+func RequestFailed(error string) string {
+	return Catalog.Say("requestFailed", map[string]any{"error": error})
 }
 
-// RequestFailed says "{method} 失败：{error}"
+// RequestFailed says "操作没有完成：{error}"
 // in the language of msgs.
-func (msgs Messages) RequestFailed(method string, error string) string {
-	return Catalog.Format(msgs.locale, "requestFailed", map[string]any{"method": method, "error": error})
+func (msgs Messages) RequestFailed(error string) string {
+	return Catalog.Format(msgs.locale, "requestFailed", map[string]any{"error": error})
 }
 
 // CreateSessionEmpty says "创建会话未返回会话信息"
@@ -9514,18 +9478,6 @@ func (msgs Messages) BuiltIn() string {
 	return Catalog.Format(msgs.locale, "builtIn", nil)
 }
 
-// AgentsNote says "主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 …"
-// in the language the app shows.
-func AgentsNote() string {
-	return Catalog.Say("agentsNote", nil)
-}
-
-// AgentsNote says "主代理带领会话，在输入框按 Tab 切换；子代理接手任务，在消息里写 @名字 …"
-// in the language of msgs.
-func (msgs Messages) AgentsNote() string {
-	return Catalog.Format(msgs.locale, "agentsNote", nil)
-}
-
 // Formatters says "格式化"
 // in the language the app shows.
 func Formatters() string {
@@ -10690,18 +10642,6 @@ func (msgs Messages) PermissionsLabel() string {
 	return Catalog.Format(msgs.locale, "permissionsLabel", nil)
 }
 
-// UnattendedNote says "无人值守时，需要确认的操作会暂停，等你回来处理"
-// in the language the app shows.
-func UnattendedNote() string {
-	return Catalog.Say("unattendedNote", nil)
-}
-
-// UnattendedNote says "无人值守时，需要确认的操作会暂停，等你回来处理"
-// in the language of msgs.
-func (msgs Messages) UnattendedNote() string {
-	return Catalog.Format(msgs.locale, "unattendedNote", nil)
-}
-
 // Advanced says "高级"
 // in the language the app shows.
 func Advanced() string {
@@ -11002,18 +10942,6 @@ func (msgs Messages) WhileRunning() string {
 	return Catalog.Format(msgs.locale, "whileRunning", nil)
 }
 
-// WhileRunningNote says "「排队」等这一轮做完再发；「立即插入」马上告诉它"
-// in the language the app shows.
-func WhileRunningNote() string {
-	return Catalog.Say("whileRunningNote", nil)
-}
-
-// WhileRunningNote says "「排队」等这一轮做完再发；「立即插入」马上告诉它"
-// in the language of msgs.
-func (msgs Messages) WhileRunningNote() string {
-	return Catalog.Format(msgs.locale, "whileRunningNote", nil)
-}
-
 // SteerIt says "立即插入"
 // in the language the app shows.
 func SteerIt() string {
@@ -11024,30 +10952,6 @@ func SteerIt() string {
 // in the language of msgs.
 func (msgs Messages) SteerIt() string {
 	return Catalog.Format(msgs.locale, "steerIt", nil)
-}
-
-// SuggestionsNote says "根据当前项目，在输入框里提示下一步可以说什么"
-// in the language the app shows.
-func SuggestionsNote() string {
-	return Catalog.Say("suggestionsNote", nil)
-}
-
-// SuggestionsNote says "根据当前项目，在输入框里提示下一步可以说什么"
-// in the language of msgs.
-func (msgs Messages) SuggestionsNote() string {
-	return Catalog.Format(msgs.locale, "suggestionsNote", nil)
-}
-
-// SleepNote says "合上盖子仍会睡眠"
-// in the language the app shows.
-func SleepNote() string {
-	return Catalog.Say("sleepNote", nil)
-}
-
-// SleepNote says "合上盖子仍会睡眠"
-// in the language of msgs.
-func (msgs Messages) SleepNote() string {
-	return Catalog.Format(msgs.locale, "sleepNote", nil)
 }
 
 // Input says "输入"
@@ -11074,30 +10978,6 @@ func (msgs Messages) Running() string {
 	return Catalog.Format(msgs.locale, "running", nil)
 }
 
-// AlwaysAllowedFoot says "审批时点「总是允许」会存在这里。"
-// in the language the app shows.
-func AlwaysAllowedFoot() string {
-	return Catalog.Say("alwaysAllowedFoot", nil)
-}
-
-// AlwaysAllowedFoot says "审批时点「总是允许」会存在这里。"
-// in the language of msgs.
-func (msgs Messages) AlwaysAllowedFoot() string {
-	return Catalog.Format(msgs.locale, "alwaysAllowedFoot", nil)
-}
-
-// ModeFoot says "单个会话可以在输入框下方的权限菜单里临时切换。"
-// in the language the app shows.
-func ModeFoot() string {
-	return Catalog.Say("modeFoot", nil)
-}
-
-// ModeFoot says "单个会话可以在输入框下方的权限菜单里临时切换。"
-// in the language of msgs.
-func (msgs Messages) ModeFoot() string {
-	return Catalog.Format(msgs.locale, "modeFoot", nil)
-}
-
 // ModeFullWarn says "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。"
 // in the language the app shows.
 func ModeFullWarn() string {
@@ -11122,18 +11002,6 @@ func (msgs Messages) Accessibility() string {
 	return Catalog.Format(msgs.locale, "accessibility", nil)
 }
 
-// LookFoot says "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。"
-// in the language the app shows.
-func LookFoot() string {
-	return Catalog.Say("lookFoot", nil)
-}
-
-// LookFoot says "「降低透明度」和「减少动态效果」默认跟随 macOS 辅助功能设置。"
-// in the language of msgs.
-func (msgs Messages) LookFoot() string {
-	return Catalog.Format(msgs.locale, "lookFoot", nil)
-}
-
 // GlassEffect says "玻璃效果"
 // in the language the app shows.
 func GlassEffect() string {
@@ -11144,18 +11012,6 @@ func GlassEffect() string {
 // in the language of msgs.
 func (msgs Messages) GlassEffect() string {
 	return Catalog.Format(msgs.locale, "glassEffect", nil)
-}
-
-// GlassNote says "「通透」更能看到背后的内容，「着色」更好读"
-// in the language the app shows.
-func GlassNote() string {
-	return Catalog.Say("glassNote", nil)
-}
-
-// GlassNote says "「通透」更能看到背后的内容，「着色」更好读"
-// in the language of msgs.
-func (msgs Messages) GlassNote() string {
-	return Catalog.Format(msgs.locale, "glassNote", nil)
 }
 
 // SidebarStyle says "侧边栏"
@@ -11542,18 +11398,6 @@ func (msgs Messages) CodeTheme() string {
 	return Catalog.Format(msgs.locale, "codeTheme", nil)
 }
 
-// CodeThemeNote says "用于差异和文件"
-// in the language the app shows.
-func CodeThemeNote() string {
-	return Catalog.Say("codeThemeNote", nil)
-}
-
-// CodeThemeNote says "用于差异和文件"
-// in the language of msgs.
-func (msgs Messages) CodeThemeNote() string {
-	return Catalog.Format(msgs.locale, "codeThemeNote", nil)
-}
-
 // CodeThemeAuto says "跟随外观"
 // in the language the app shows.
 func CodeThemeAuto() string {
@@ -11792,30 +11636,6 @@ func ReturnBreaks() string {
 // in the language of msgs.
 func (msgs Messages) ReturnBreaks() string {
 	return Catalog.Format(msgs.locale, "returnBreaks", nil)
-}
-
-// ReturnSendsNote says "按回车发送，Shift-回车换行"
-// in the language the app shows.
-func ReturnSendsNote() string {
-	return Catalog.Say("returnSendsNote", nil)
-}
-
-// ReturnSendsNote says "按回车发送，Shift-回车换行"
-// in the language of msgs.
-func (msgs Messages) ReturnSendsNote() string {
-	return Catalog.Format(msgs.locale, "returnSendsNote", nil)
-}
-
-// ReturnBreaksNote says "按回车换行，⌘-回车发送"
-// in the language the app shows.
-func ReturnBreaksNote() string {
-	return Catalog.Say("returnBreaksNote", nil)
-}
-
-// ReturnBreaksNote says "按回车换行，⌘-回车发送"
-// in the language of msgs.
-func (msgs Messages) ReturnBreaksNote() string {
-	return Catalog.Format(msgs.locale, "returnBreaksNote", nil)
 }
 
 // PickProjectFirst says "选好项目后，在这里描述任务"
@@ -12106,18 +11926,6 @@ func (msgs Messages) NoFonts() string {
 	return Catalog.Format(msgs.locale, "noFonts", nil)
 }
 
-// TerminalFontNote says "终端按格子排字，等宽以外的字体会显得松散。"
-// in the language the app shows.
-func TerminalFontNote() string {
-	return Catalog.Say("terminalFontNote", nil)
-}
-
-// TerminalFontNote says "终端按格子排字，等宽以外的字体会显得松散。"
-// in the language of msgs.
-func (msgs Messages) TerminalFontNote() string {
-	return Catalog.Format(msgs.locale, "terminalFontNote", nil)
-}
-
 // TerminalLineHeight says "行高"
 // in the language the app shows.
 func TerminalLineHeight() string {
@@ -12190,18 +11998,6 @@ func (msgs Messages) TerminalLines(count string) string {
 	return Catalog.Format(msgs.locale, "terminalLines", map[string]any{"count": count})
 }
 
-// TerminalScrollbackNote says "往回滚动能看到多少行，对新开的终端生效。"
-// in the language the app shows.
-func TerminalScrollbackNote() string {
-	return Catalog.Say("terminalScrollbackNote", nil)
-}
-
-// TerminalScrollbackNote says "往回滚动能看到多少行，对新开的终端生效。"
-// in the language of msgs.
-func (msgs Messages) TerminalScrollbackNote() string {
-	return Catalog.Format(msgs.locale, "terminalScrollbackNote", nil)
-}
-
 // TerminalCopyOnSelect says "选中即复制"
 // in the language the app shows.
 func TerminalCopyOnSelect() string {
@@ -12224,18 +12020,6 @@ func TerminalOptionMeta() string {
 // in the language of msgs.
 func (msgs Messages) TerminalOptionMeta() string {
 	return Catalog.Format(msgs.locale, "terminalOptionMeta", nil)
-}
-
-// TerminalOptionMetaNote says "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。"
-// in the language the app shows.
-func TerminalOptionMetaNote() string {
-	return Catalog.Say("terminalOptionMetaNote", nil)
-}
-
-// TerminalOptionMetaNote says "让 ⌥B、⌥F 按词移动，而不是输入特殊符号。"
-// in the language of msgs.
-func (msgs Messages) TerminalOptionMetaNote() string {
-	return Catalog.Format(msgs.locale, "terminalOptionMetaNote", nil)
 }
 
 // TerminalCursorGroup says "光标"
@@ -12634,18 +12418,6 @@ func (msgs Messages) NoHooks() string {
 	return Catalog.Format(msgs.locale, "noHooks", nil)
 }
 
-// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。"
-// in the language the app shows.
-func HooksNote() string {
-	return Catalog.Say("hooksNote", nil)
-}
-
-// HooksNote says "hook 在代理用工具前后、或一轮结束时运行一条命令。项目里的需要你启用后才会运行。"
-// in the language of msgs.
-func (msgs Messages) HooksNote() string {
-	return Catalog.Format(msgs.locale, "hooksNote", nil)
-}
-
 // NoPlugins says "还没有插件。"
 // in the language the app shows.
 func NoPlugins() string {
@@ -12656,18 +12428,6 @@ func NoPlugins() string {
 // in the language of msgs.
 func (msgs Messages) NoPlugins() string {
 	return Catalog.Format(msgs.locale, "noPlugins", nil)
-}
-
-// PluginsNote says "插件可以带来技能、hook、命令和 MCP 服务器。"
-// in the language the app shows.
-func PluginsNote() string {
-	return Catalog.Say("pluginsNote", nil)
-}
-
-// PluginsNote says "插件可以带来技能、hook、命令和 MCP 服务器。"
-// in the language of msgs.
-func (msgs Messages) PluginsNote() string {
-	return Catalog.Format(msgs.locale, "pluginsNote", nil)
 }
 
 // AddServer says "添加 MCP 服务器"
@@ -12946,18 +12706,6 @@ func (msgs Messages) KeyDecline() string {
 	return Catalog.Format(msgs.locale, "keyDecline", nil)
 }
 
-// ShortcutsFoot says "快捷键暂不能修改。"
-// in the language the app shows.
-func ShortcutsFoot() string {
-	return Catalog.Say("shortcutsFoot", nil)
-}
-
-// ShortcutsFoot says "快捷键暂不能修改。"
-// in the language of msgs.
-func (msgs Messages) ShortcutsFoot() string {
-	return Catalog.Format(msgs.locale, "shortcutsFoot", nil)
-}
-
 // BrowserLede says "检查器里的浏览器访问过的网页、存储的数据和下载的文件。"
 // in the language the app shows.
 func BrowserLede() string {
@@ -13064,18 +12812,6 @@ func AddAccountTitle() string {
 // in the language of msgs.
 func (msgs Messages) AddAccountTitle() string {
 	return Catalog.Format(msgs.locale, "addAccountTitle", nil)
-}
-
-// AddAccountNote says "订阅按你的套餐计费；API 密钥按用量计费。"
-// in the language the app shows.
-func AddAccountNote() string {
-	return Catalog.Say("addAccountNote", nil)
-}
-
-// AddAccountNote says "订阅按你的套餐计费；API 密钥按用量计费。"
-// in the language of msgs.
-func (msgs Messages) AddAccountNote() string {
-	return Catalog.Format(msgs.locale, "addAccountNote", nil)
 }
 
 // WithDeviceCode says "用设备码登录"

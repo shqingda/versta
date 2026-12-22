@@ -12,6 +12,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
   const [mounted, setMounted] = useState(false);
   const live = tool.status === "in_progress" || tool.status === "pending";
   const session = useView(s => s.current?.id);
+  const external = useView(s => !!s.current?.external); // 外部代理的改动 Go 没有留底，改动页是空的
   const body = tool.content ?? [];
   const path = body.find(c => c.diff)?.diff?.path ?? (tool.kind === "edit" && tool.status === "completed" ? tool.path : undefined);
   const tone = tool.resultTone === "ok" ? "ok" : tool.resultTone === "bad" ? "bad" : "";
@@ -27,7 +28,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
           {!!body.length && <button className="tool-toggle" aria-label={[tool.title, tool.target].join(" ")} onClick={toggle} aria-expanded={open} />}
           {live && <span className="spin" />}
           <span className="v">{tool.title}</span>
-          {path && session ? (
+          {path && session && !external ? (
             <button className="o ell tool-path" title={bi("查看改动", "Show diff") + " · " + path}
               onClick={() => act(Versta.showEditDiff(session, path, turn))}>{tool.target || path}</button>
           ) : tool.target && <span className="o ell">{tool.target}</span>}
@@ -48,7 +49,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
               <div className="tg-head">
                 <span className="tg-id">{tk.id}</span>
                 {!!tk.after?.length && <span className="tg-dep">← {tk.after.join(", ")}</span>}
-                <span className="tg-state">{tk.state || "wait"}</span>
+                <span className="tg-state">{taskState(tk.state)}</span>
               </div>
               <div className="tg-desc">{tk.description}</div>
               {!!tk.steps?.length && <div className="steps">{tk.steps[tk.steps.length - 1]}</div>}
@@ -76,6 +77,16 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
       )}
     </div>
   );
+}
+
+function taskState(state = "") {
+  switch (state) {
+    case "run": return bi("运行中", "Running");
+    case "done": return t.done();
+    case "fail": return t.failed();
+    case "skip": return t.skipped();
+  }
+  return bi("等待", "Waiting");
 }
 
 function result(tool: ToolCall) {

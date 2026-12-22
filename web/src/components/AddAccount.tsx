@@ -95,7 +95,6 @@ export function AddAccount({ open, s, onClose }: { open: boolean; s: LoginEntry 
     </>
   ) : (
     <>
-      <p className="note">{t.addAccountNote()}</p>
       {!s.providers.length && <FormBones />}
       {!!subs.length && list(t.subscriptions(), subs)}
       {!!keys.length && list(t.apiKeys(), keys)}

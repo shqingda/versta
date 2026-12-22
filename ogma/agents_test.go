@@ -29,7 +29,7 @@ func TestProtectedCLIRunsOnlyUnderItsOwnID(t *testing.T) {
 
 func TestClaudeHeadlessArgs(t *testing.T) {
 	got := strings.Join(claudeArgs([]string{"--add-dir", "/x"}, claudeTurnInfo{mode: "auto", model: "sonnet", resume: "abc"}), " ")
-	want := "--add-dir /x -p --input-format stream-json --output-format stream-json --verbose --permission-mode acceptEdits --model sonnet --resume abc"
+	want := "--add-dir /x -p --input-format stream-json --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompt-tool stdio --model sonnet --resume abc"
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}

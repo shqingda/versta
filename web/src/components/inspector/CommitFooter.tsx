@@ -1,8 +1,8 @@
 import { composing } from "../../keys";
 import { ArrowUp, Check, ChevronsUpDown } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { act } from "../../actions";
-import { PanelContent, useControl, useDismiss } from "../../hooks";
+import { PanelContent, useControl, useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
@@ -10,12 +10,14 @@ import { Discard } from "./Discard";
 
 type CommitAction = "" | "push" | "pr";
 
+/** 用户动笔写的提交说明，按会话留着：切到别的页或提交失败都还在，提交成功（commits 变了）才作废。 */
+const written = new Map<string, { text: string; commits: number }>();
+
 /** 改动页底部。看本轮或本会话时只能撤销，看未提交的改动时可以提交、推送和建 PR。 */
 export function CommitFooter() {
   const insp = useContext(PanelContent)?.inspector;
-  const [message, setMessage] = useState("");
-  // 自动拟好的提交说明先填进来，用户自己动笔后就不再覆盖。
-  const [own, setOwn] = useState(false);
+  const session = useView((s) => s.current?.id) ?? "";
+  const [, redraw] = useState(0);
   const [mode, setMode] = useState<CommitAction>("");
   const [more, setMore] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -27,10 +29,6 @@ export function CommitFooter() {
   });
   const menu = usePresence(more ? true : null);
   useDismiss(more, () => setMore(false));
-  const draft = insp?.message ?? "";
-  useEffect(() => {
-    if (!own) setMessage(draft);
-  }, [draft, own]);
   if (!insp) return null;
   if (insp.scope === "session" || insp.scope === "turn") {
     return (
@@ -46,13 +44,17 @@ export function CommitFooter() {
       </div>
     );
   }
-  const done = () => {
-    setMessage("");
-    setOwn(false);
+  // 没动过笔就用自动拟好的说明。
+  const commits = insp.commits ?? 0;
+  const own = written.get(session);
+  const message = own?.commits === commits ? own.text : insp.message ?? "";
+  const write = (text: string) => {
+    written.set(session, { text, commits });
+    redraw((n) => n + 1);
   };
   const commit = (then: CommitAction = mode) => {
     setMore(false);
-    act((then === "pr" ? Versta.commitAndPR(message) : Versta.commit(message, then === "push")).then(done));
+    act(then === "pr" ? Versta.commitAndPR(message) : Versta.commit(message, then === "push"));
   };
   const modes: { id: CommitAction; label: string }[] = [
     { id: "", label: t.commit() },
@@ -72,10 +74,8 @@ export function CommitFooter() {
             placeholder={t.commitMessage()}
             aria-label={t.commitMessage()}
             value={message}
-            onChange={(e) => {
-              setMessage(e.target.value);
-              setOwn(true);
-            }}
+            readOnly={insp.committing}
+            onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
               if (!composing(e.nativeEvent) && e.metaKey && !e.shiftKey && e.key === "Enter" && ready) {
                 e.preventDefault();

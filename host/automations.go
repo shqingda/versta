@@ -349,20 +349,34 @@ func NextCronRun(expr string, from time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	dows, err := parseCronField(fields[4], 0, 6)
+	dows, err := parseCronField(fields[4], 0, 7)
 	if err != nil {
 		return time.Time{}, err
 	}
 
+	dows[0] = dows[0] || dows[7] // Sunday is either
+	// As in cron: with both days given, either one will do.
+	either := !strings.HasPrefix(fields[2], "*") && !strings.HasPrefix(fields[4], "*")
+	day := func(t time.Time) bool {
+		dom, dow := doms[t.Day()], dows[int(t.Weekday())]
+		return months[int(t.Month())] && (dom && dow || either && (dom || dow))
+	}
+
 	t := from.Truncate(time.Minute).Add(time.Minute)
-	limit := t.Add(366 * 24 * time.Hour)
+	limit := t.AddDate(5, 0, 0) // a leap day is at most so far, but around 2100
 	for !t.After(limit) {
-		if months[int(t.Month())] && doms[t.Day()] && dows[int(t.Weekday())] && hours[t.Hour()] && mins[t.Minute()] {
+		switch {
+		case !day(t):
+			t = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, t.Location())
+		case !hours[t.Hour()]:
+			t = t.Add(time.Duration(60-t.Minute()) * time.Minute)
+		case !mins[t.Minute()]:
+			t = t.Add(time.Minute)
+		default:
 			return t, nil
 		}
-		t = t.Add(time.Minute)
 	}
-	return time.Time{}, fmt.Errorf("no matching time within 1 year for %q", expr)
+	return time.Time{}, fmt.Errorf("no matching time within 5 years for %q", expr)
 }
 
 func parseCronField(field string, minVal, maxVal int) (map[int]bool, error) {
@@ -372,13 +386,13 @@ func parseCronField(field string, minVal, maxVal int) (map[int]bool, error) {
 		if part == "" {
 			return nil, fmt.Errorf("empty cron field")
 		}
-		step := 1
+		step, stepped := 1, false
 		if base, stepStr, ok := strings.Cut(part, "/"); ok {
 			s, err := strconv.Atoi(stepStr)
 			if err != nil || s <= 0 {
 				return nil, fmt.Errorf("invalid step %q", part)
 			}
-			step = s
+			step, stepped = s, true
 			part = base
 		}
 		var lo, hi int
@@ -399,6 +413,9 @@ func parseCronField(field string, minVal, maxVal int) (map[int]bool, error) {
 				return nil, fmt.Errorf("invalid value %q", part)
 			}
 			lo, hi = v, v
+			if stepped { // 5/10 is every tenth from the fifth on
+				hi = maxVal
+			}
 		}
 		for v := lo; v <= hi; v += step {
 			out[v] = true

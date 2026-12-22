@@ -26,7 +26,7 @@ export function General({ s }: { s: SettingsView }) {
         </Row>
       </Group>
       <Group head={t.input()}>
-        <Row title={t.returnKeySetting()} sub={s.returnKey === "newline" ? t.returnBreaksNote() : t.returnSendsNote()}>
+        <Row title={t.returnKeySetting()}>
           <Select value={s.returnKey} options={s.returnKeys} onChange={(returnKey) => save({ returnKey })} />
         </Row>
         <Row title={t.maxConcurrent()}>
@@ -34,10 +34,7 @@ export function General({ s }: { s: SettingsView }) {
             options={[0, 1, 2, 3, 4, 6, 8, 12, 16].map(n => ({ id: String(n), name: n ? String(n) : t.unlimitedTasks() }))}
             onChange={(n) => save({ maxConcurrent: Number(n) })} />
         </Row>
-        <Row
-          title={bi("显示详略", "Detail Level")}
-          sub={bi("控制工具步骤与思考过程在对话里的默认展开程度", "Controls how much tool activity and reasoning is expanded by default")}
-        >
+        <Row title={bi("显示详略", "Detail Level")}>
           <Segmented
             value={s.detail || "standard"}
             options={[
@@ -49,7 +46,7 @@ export function General({ s }: { s: SettingsView }) {
           />
         </Row>
         {can("steer") && (
-          <Row title={t.whileRunning()} sub={t.whileRunningNote()}>
+          <Row title={t.whileRunning()}>
             <Segmented
               value={s.enterSteers ? "steer" : "queue"}
               options={[
@@ -61,7 +58,7 @@ export function General({ s }: { s: SettingsView }) {
           </Row>
         )}
         {can("suggest") && (
-          <Row title={t.promptSuggestions()} sub={t.suggestionsNote()}>
+          <Row title={t.promptSuggestions()}>
             <Toggle on={s.suggestions} label={t.promptSuggestions()} onChange={(suggestions) => save({ suggestions })} />
           </Row>
         )}
@@ -84,16 +81,10 @@ export function General({ s }: { s: SettingsView }) {
             </Button>
           )}
         </Row>
-        <Row
-          title={bi("独立本机后台（常驻）", "Background Daemon")}
-          sub={bi("默认关闭。开启后关闭窗口时任务、内置终端与定时任务在独立后台继续运行，重开自动接回。", "Off by default. Keeps tasks, terminals, and automations running in a local background daemon when closing the window.")}
-        >
+        <Row title={bi("独立本机后台（常驻）", "Background Daemon")}>
           <Toggle on={!!s.backgroundDaemon} label={bi("独立本机后台（常驻）", "Background Daemon")} onChange={(backgroundDaemon) => save({ backgroundDaemon })} />
         </Row>
-        <Row
-          title={bi("完全空闲自动退出", "Idle Auto-Exit")}
-          sub={bi("运行任务、待审批、存活终端或启用的定时任务会阻止退出；恢复活动自动重置计时。", "Running tasks, pending approvals, alive terminals, or enabled automations block exit; activity resets the timer.")}
-        >
+        <Row title={bi("完全空闲自动退出", "Idle Auto-Exit")}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <Select
               value={idleSelectValue}
@@ -135,10 +126,7 @@ export function General({ s }: { s: SettingsView }) {
           </div>
         </Row>
         {s.currentDaemonMode && (
-          <Row
-            title={bi("安全彻底退出", "Quit Daemon Completely")}
-            sub={bi("同步停止任务、回收全部子进程并释放数据库锁，超时将报告残留。", "Synchronously stops tasks, reaps managed subprocesses, and releases DB locks; reports residue on timeout.")}
-          >
+          <Row title={bi("安全彻底退出", "Quit Daemon Completely")}>
             <Button small onClick={() => act(Versta.quitDaemon())}>
               {bi("彻底退出后台", "Quit Daemon")}
             </Button>
@@ -171,7 +159,7 @@ export function General({ s }: { s: SettingsView }) {
         </Row>
       </Group>
       <Group head={t.running()}>
-        <Row title={t.preventSleep()} sub={t.sleepNote()}>
+        <Row title={t.preventSleep()}>
           <Toggle on={s.preventSleep} label={t.preventSleep()} onChange={(preventSleep) => save({ preventSleep })} />
         </Row>
       </Group>

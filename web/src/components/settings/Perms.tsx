@@ -12,7 +12,7 @@ export function Perms({ s }: { s: SettingsView }) {
   ];
   return (
     <>
-      <Group head={t.newSessionPermissions()} foot={t.modeFoot()}>
+      <Group head={t.newSessionPermissions()}>
         <Choices aria-label={t.newSessionPermissions()}>
           {modes.map((m) => (
             <button key={m.id} className="fr" style={{ width: "100%", textAlign: "left" }} role="radio" aria-checked={s.mode === m.id} onClick={() => save({ mode: m.id })}>
@@ -25,7 +25,7 @@ export function Perms({ s }: { s: SettingsView }) {
           ))}
         </Choices>
       </Group>
-      <Group head={t.alwaysAllowed()} foot={t.alwaysAllowedFoot()}>
+      <Group head={t.alwaysAllowed()}>
         {s.rules.length === 0 ? (
           <Row title={<span className="l2">{t.noRules()}</span>} />
         ) : (

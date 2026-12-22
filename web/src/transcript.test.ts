@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/transcript/window";
 import { mentionQuery, mentionFilePath } from "./components/MentionMenu";
 import { slashQuery } from "./components/SlashMenu";
-import { splitStableMarkdown, toHTML } from "./markdown";
+import { fileLink, splitStableMarkdown, toChatHTML, toHTML } from "./markdown";
 
 const makeIds = (n: number) => Array.from({ length: n }, (_, i) => `msg-${i}`);
 
@@ -97,5 +97,20 @@ describe("splitStableMarkdown", () => {
     const [stable, tail] = splitStableMarkdown(listText);
     expect(stable).toBe("");
     expect(tail).toBe(listText);
+  });
+});
+
+describe("fileLink", () => {
+  it("takes paths with and without a line, and no address", () => {
+    expect(fileLink("src/a.ts")).toEqual({ path: "src/a.ts", line: 0 });
+    expect(fileLink("a.ts:12")).toEqual({ path: "a.ts", line: 12 });
+    expect(fileLink("/x/a%20b.ts:12:3")).toEqual({ path: "/x/a b.ts", line: 12 });
+    expect(fileLink("file:///x/a.ts#L7-L9")).toEqual({ path: "/x/a.ts", line: 7 });
+    for (const href of ["https://a.b/c", "javascript:alert(1)", "//a.b/c", "#top", "data:text/html,x"]) expect(fileLink(href)).toBeUndefined();
+  });
+  it("shows only in a conversation", () => {
+    expect(toHTML("[a](src/a.ts)")).toBe("<p>a</p>\n");
+    expect(toChatHTML('[a](src/a.ts:3)')).toBe('<p><a href="#" data-path="src/a.ts" data-line="3" title="src/a.ts">a</a></p>\n');
+    expect(toChatHTML('[a](<x" onclick="y>)')).not.toContain('" onclick="');
   });
 });

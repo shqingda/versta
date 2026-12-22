@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/acp-go/state"
@@ -15,13 +16,12 @@ import (
 // 谁从 s.approvals 里取走它，谁负责给出唯一的一次回答。
 
 type pendingApproval struct {
-	external   chan bool
-	sessionID  string
-	approval   proto.Approval
-	permOpts   []acp.PermissionOption
-	permCh     chan *acp.RequestPermissionResponse
-	elicitKeys []string
-	elicitCh   chan *acp.CreateElicitationResponse
+	external  chan proto.ApprovalAnswer
+	sessionID string
+	approval  proto.Approval
+	permOpts  []acp.PermissionOption
+	permCh    chan *acp.RequestPermissionResponse
+	answerCh  chan proto.ApprovalAnswer // a question's; Text "" without Allow skips it
 }
 
 func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) error {
@@ -50,11 +50,13 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 	}
 	_ = s.host.Record(ctx, p.sessionID, proto.EventApprovalResolved, ans)
 	if p.external != nil {
-		p.external <- ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command)
+		// It runs the command as it asked, or not at all.
+		ans.Allow = ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command)
+		p.external <- ans
 	} else if p.permCh != nil {
 		p.permCh <- buildPermissionResponse(p.permOpts, ans)
-	} else if p.elicitCh != nil {
-		p.elicitCh <- buildElicitationResponse(p.elicitKeys, ans)
+	} else if p.answerCh != nil {
+		p.answerCh <- ans
 	}
 	return nil
 }
@@ -87,11 +89,11 @@ func (s *Server) dropApprovals(match func(*pendingApproval) bool, why string) {
 		}
 		// Each channel has room for its one answer.
 		if p.external != nil {
-			p.external <- false
+			p.external <- proto.ApprovalAnswer{}
 		} else if p.permCh != nil {
 			p.permCh <- acp.CancelledOutcome()
-		} else if p.elicitCh != nil {
-			p.elicitCh <- &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}
+		} else if p.answerCh != nil {
+			close(p.answerCh)
 		}
 	}
 }
@@ -165,22 +167,32 @@ func (s *Server) CreateElicitation(ctx context.Context, req *acp.CreateElicitati
 	}
 	s.mu.Lock()
 	ls, _ := s.ownerLocked(*form.SessionID)
-	if ls == nil {
-		s.mu.Unlock()
-		return &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}, nil
-	}
-	id := host.NewID()
-	approval, keys := approvalFromElicitation(id, form)
-	ch := make(chan *acp.CreateElicitationResponse, 1)
-	s.approvals[id] = &pendingApproval{
-		sessionID:  ls.verstaID,
-		approval:   approval,
-		elicitKeys: keys,
-		elicitCh:   ch,
-	}
-	verstaID := ls.verstaID
 	s.mu.Unlock()
-	return awaitAnswer(ctx, s, verstaID, approval, ch, &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel})
+	cancelled := &acp.CreateElicitationResponse{Action: acp.ElicitationActionCancel}
+	if ls == nil {
+		return cancelled, nil
+	}
+	// One question at a time: each has its own choices.
+	content := map[string]acp.ElicitationContentValue{}
+	for _, q := range formQuestions(form) {
+		approval := q.approval
+		approval.ID = host.NewID()
+		ch := make(chan proto.ApprovalAnswer, 1)
+		s.mu.Lock()
+		s.approvals[approval.ID] = &pendingApproval{sessionID: ls.verstaID, approval: approval, answerCh: ch}
+		s.mu.Unlock()
+		ans, err := awaitAnswer(ctx, s, ls.verstaID, approval, ch, proto.ApprovalAnswer{})
+		switch {
+		case err != nil:
+			return cancelled, err
+		case ans.ApprovalID == "": // dropped, not answered
+			return cancelled, nil
+		case !ans.Allow:
+			return &acp.CreateElicitationResponse{Action: acp.ElicitationActionDecline}, nil
+		}
+		content[q.key] = strings.TrimSpace(ans.Text)
+	}
+	return &acp.CreateElicitationResponse{Action: acp.ElicitationActionAccept, Content: content}, nil
 }
 
 // awaitAnswer 记下请求并等回答，调用前已登记到 s.approvals。

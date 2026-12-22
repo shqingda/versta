@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -16,9 +18,8 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-// claudePermissionArgs maps the session's mode to Claude Code's own. Headless
-// Claude Code cannot ask, so "ask" runs in its default mode, where tools that
-// need approval are refused rather than run.
+// claudePermissionArgs maps the session's mode to Claude Code's own. What a
+// mode does not allow by itself Claude Code asks about; see claudeAsk.
 func claudePermissionArgs(mode, agent string) []string {
 	if agent == proto.AgentPlan {
 		return []string{"--permission-mode", "plan"}
@@ -40,6 +41,9 @@ func claudeArgs(user []string, x claudeTurnInfo) []string {
 	args := append([]string{}, user...)
 	args = append(args, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose")
 	args = append(args, claudePermissionArgs(x.mode, x.agent)...)
+	if !slices.Contains(user, "--permission-prompt-tool") {
+		args = append(args, "--permission-prompt-tool", "stdio")
+	}
 	if m := strings.TrimSpace(x.model); m != "" {
 		args = append(args, "--model", m)
 	}
@@ -87,7 +91,7 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	const setup, idle = 60 * time.Second, 10 * time.Minute
-	timer := time.AfterFunc(setup, func() { cancel(fmt.Errorf("Claude Code: no output: %w", context.DeadlineExceeded)) })
+	timer := t.silence(setup, func() { cancel(fmt.Errorf("Claude Code: no output: %w", context.DeadlineExceeded)) })
 	defer func() {
 		timer.Stop()
 		if cause := context.Cause(ctx); cause != nil && resultErr == nil {
@@ -106,7 +110,10 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 	cmd := exec.CommandContext(ctx, t.path, args...)
 	cmd.Dir = t.x.Cwd
 	cmd.Env = agentEnv(t.agent.Env)
-	cmd.Stdin = strings.NewReader(string(input))
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
@@ -117,6 +124,7 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 	cmd.Cancel = func() error {
 		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		_ = out.Close()
+		_ = in.Close()
 		return err
 	}
 	if err := cmd.Start(); err != nil {
@@ -124,7 +132,18 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 	}
 	plog := t.s.protocolLog(ctx, t.x.Engine)
 	defer plog.Close()
-	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	defer func() {
+		// It writes its session down once there is nothing more to read.
+		_ = in.Close()
+		grace := time.AfterFunc(claudeEndWait, func() { _ = cmd.Process.Kill() })
+		_ = cmd.Wait()
+		grace.Stop()
+	}()
+	// Its input stays open: that is where the answers to its questions go. It
+	// may exit before it has read all, and then says why itself.
+	enc := json.NewEncoder(in)
+	_ = enc.Encode(map[string]any{"type": "control_request", "request_id": "versta-1", "request": map[string]any{"subtype": "initialize", "hooks": nil}})
+	_, _ = in.Write(input)
 
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 0, 64*1024), proto.MaxLine)
@@ -152,11 +171,35 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 			}
 		case "assistant":
 			t.acceptPrompt()
-			for _, c := range ev.Message.Content {
-				if c.Type == "text" {
-					t.gap = true // each text comes whole
+			for _, c := range ev.blocks() {
+				name, args := knownTool(c.Name, c.Input)
+				switch {
+				case ev.Parent != "": // a sub-agent's: only what it does shows
+					if c.Type == "tool_use" {
+						t.s.host.Stream(t.x.ID, proto.EventTaskStep, proto.TaskStep{CallID: ev.Parent, Call: proto.Call(c.ID, name, args)})
+					}
+				case c.Type == "text":
+					t.newMessage() // each text comes whole
 					t.delta(c.Text)
+				case c.Type == "thinking":
+					t.think(c.Thinking)
+				case c.Type == "tool_use":
+					t.step(c.ID, name, args)
 				}
+			}
+		case "user":
+			for _, c := range ev.blocks() {
+				if c.Type == "tool_result" && ev.Parent == "" {
+					t.stepEnd(c.ToolUseID, blockText(c.Content), c.IsError)
+				}
+			}
+		case "control_request":
+			t.acceptPrompt()
+			timer.Stop()
+			answer := t.claudeAsk(ctx, ev.Request)
+			timer.Reset(idle)
+			if err := enc.Encode(map[string]any{"type": "control_response", "response": answer.to(ev.RequestID)}); err != nil {
+				return err
 			}
 		case "result":
 			e := ev
@@ -198,11 +241,121 @@ type claudeEvent struct {
 	Result    string   `json:"result"`
 	Errors    []string `json:"errors"`
 	Message   struct {
-		Content []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		} `json:"content"`
+		Content json.RawMessage `json:"content"` // blocks, or a string
 	} `json:"message"`
+	Parent    string        `json:"parent_tool_use_id"`
+	RequestID string        `json:"request_id"`
+	Request   claudeRequest `json:"request"`
+}
+
+type claudeBlock struct {
+	Type      string          `json:"type"`
+	Text      string          `json:"text"`
+	Thinking  string          `json:"thinking"`
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Input     map[string]any  `json:"input"`
+	ToolUseID string          `json:"tool_use_id"`
+	Content   json.RawMessage `json:"content"`
+	IsError   bool            `json:"is_error"`
+}
+
+func (ev *claudeEvent) blocks() []claudeBlock {
+	var out []claudeBlock
+	_ = json.Unmarshal(ev.Message.Content, &out)
+	return out
+}
+
+// claudeEndWait is how long Claude Code has to exit after a turn.
+const claudeEndWait = 3 * time.Second
+
+// claudeRequest is Claude Code asking the program around it, as its Agent SDK
+// is asked: can_use_tool when a call needs the user's word.
+type claudeRequest struct {
+	Subtype   string         `json:"subtype"`
+	ToolName  string         `json:"tool_name"`
+	ToolUseID string         `json:"tool_use_id"`
+	Input     map[string]any `json:"input"`
+	Reason    string         `json:"decision_reason"`
+}
+
+type claudeAnswer struct {
+	result map[string]any
+	failed string
+}
+
+func (a claudeAnswer) to(id string) map[string]any {
+	if a.failed != "" {
+		return map[string]any{"subtype": "error", "request_id": id, "error": a.failed}
+	}
+	return map[string]any{"subtype": "success", "request_id": id, "response": a.result}
+}
+
+func (t *externalTurn) claudeAsk(ctx context.Context, r claudeRequest) claudeAnswer {
+	if r.Subtype != "can_use_tool" {
+		return claudeAnswer{failed: "unsupported request " + r.Subtype}
+	}
+	if r.Input == nil {
+		r.Input = map[string]any{}
+	}
+	allow := func(input map[string]any) claudeAnswer {
+		return claudeAnswer{result: map[string]any{"behavior": "allow", "updatedInput": input}}
+	}
+	deny := func(why string) claudeAnswer {
+		return claudeAnswer{result: map[string]any{"behavior": "deny", "message": why}}
+	}
+	switch {
+	case r.ToolName == "AskUserQuestion":
+		answers, ok := t.claudeQuestions(ctx, r)
+		if !ok {
+			return deny("The user skipped the question.")
+		}
+		input := maps.Clone(r.Input)
+		input["answers"] = answers
+		return allow(input)
+	case t.x.Agent == proto.AgentPlan && r.ToolName == "ExitPlanMode":
+		return deny("The user reads the plan first. Give it as your answer and stop here.")
+	case t.x.Agent == proto.AgentPlan:
+		return deny("Only reading is allowed while planning.")
+	case t.x.Mode == "full":
+		return allow(r.Input)
+	}
+	name, args := knownTool(r.ToolName, r.Input)
+	a := stepApproval(r.ToolUseID, name, args, "")
+	a.Reason = r.Reason
+	ans := t.decide(ctx, a)
+	if !ans.Allow {
+		return deny(or(strings.TrimSpace(ans.Text), "The user declined."))
+	}
+	return allow(r.Input)
+}
+
+// claudeQuestions asks the user each of the questions; the answers go by the
+// question's own words.
+func (t *externalTurn) claudeQuestions(ctx context.Context, r claudeRequest) (map[string]string, bool) {
+	var in struct {
+		Questions []struct {
+			Question string
+			Options  []struct{ Label string }
+		}
+	}
+	raw, _ := json.Marshal(r.Input)
+	if json.Unmarshal(raw, &in) != nil || len(in.Questions) == 0 {
+		return nil, false
+	}
+	answers := map[string]string{}
+	for _, q := range in.Questions {
+		a := proto.Approval{CallID: r.ToolUseID, Tool: "ask_user", Args: json.RawMessage(`{}`), Kind: "question", Question: q.Question}
+		for _, o := range q.Options {
+			a.Options = append(a.Options, o.Label)
+		}
+		ans := t.decide(ctx, a)
+		if !ans.Allow {
+			return nil, false
+		}
+		answers[q.Question] = strings.TrimSpace(ans.Text)
+	}
+	return answers, true
 }
 
 // limitedWriter keeps the first n bytes, enough to report why a CLI failed;

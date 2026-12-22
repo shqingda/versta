@@ -18,7 +18,7 @@ export function TerminalSettings({ s }: { s: SettingsView }) {
       {color("blue", "docs")}  {color("blue", "web")}  go.mod  {color("green", "build.sh")}  README.md{"\n"}
       {color("green", "❯")} <i className={style.cursor} />
     </div>
-    <Group foot={t.terminalFontNote()}>
+    <Group>
       <Row title={t.terminalTheme()}>
         <Select label={t.terminalTheme()} value={style.theme} onChange={theme => change({ theme })} options={s.terminalThemes} />
       </Row>
@@ -46,14 +46,14 @@ export function TerminalSettings({ s }: { s: SettingsView }) {
       </Row>
     </Group>
     <Group head={t.terminalBehavior()}>
-      <Row title={t.terminalScrollback()} sub={t.terminalScrollbackNote()}>
+      <Row title={t.terminalScrollback()}>
         <Select label={t.terminalScrollback()} value={String(style.scrollback)} onChange={lines => change({ scrollback: Number(lines) })}
           options={[1000, 5000, 20000, 100000].map(n => ({ id: String(n), name: t.terminalLines(n.toLocaleString()) }))} />
       </Row>
       <Row title={t.terminalCopyOnSelect()}>
         <Toggle on={style.copyOnSelect} label={t.terminalCopyOnSelect()} onChange={copyOnSelect => change({ copyOnSelect })} />
       </Row>
-      <Row title={t.terminalOptionMeta()} sub={t.terminalOptionMetaNote()}>
+      <Row title={t.terminalOptionMeta()}>
         <Toggle on={style.optionMeta} label={t.terminalOptionMeta()} onChange={optionMeta => change({ optionMeta })} />
       </Row>
     </Group>

@@ -3,7 +3,7 @@ import { CaseSensitive, ChevronDown, ChevronUp, Regex, WholeWord, X } from "luci
 import { act } from "../actions";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
-import { type FileMatch, type FileMatches, type FilePreview, type Tok, Versta } from "../mygo";
+import { type FileMatch, type FileMatches, type FileJump, type FilePreview, type Tok, Versta } from "../mygo";
 import { bi } from "../prefs";
 import { findInFile } from "../shortcuts";
 import { Code, marked } from "./Code";
@@ -11,10 +11,12 @@ import { Preview } from "./Preview";
 import { Reply } from "./LazyReply";
 import { Field, IconButton } from "@versta/ui";
 
+let jumped = 0; // 已经跳过的那次，切回来不再跳
+
 const none: FileMatches = { matches: [] };
 
 /** FileView is the text of a file, to read, copy and search; changing it is up to the user's editor. */
-export function FileView({ file }: { file: FilePreview }) {
+export function FileView({ file, jump }: { file: FilePreview; jump?: FileJump | null }) {
   const view = useRef<HTMLDivElement>(null);
   // Defer syntax spans while a selection still owns the plain text nodes.
   const [tokens, setTokens] = useState(file.toks);
@@ -54,6 +56,14 @@ export function FileView({ file }: { file: FilePreview }) {
   useEffect(() => {
     view.current?.querySelector("mark.now")?.scrollIntoView({ block: "center", inline: "nearest" });
   }, [now]);
+  useEffect(() => {
+    if (!jump || jump.path !== file.path || jump.rev === jumped || rendered || !text) return;
+    const line = view.current?.querySelectorAll<HTMLElement>(".idiff > .dl")[Math.min(jump.line, file.lines.length) - 1];
+    if (!line) return;
+    jumped = jump.rev;
+    line.scrollIntoView({ block: "center", inline: "nearest" });
+    getSelection()?.collapse(line.lastElementChild, 0); // 光标停在这一行，整行跟着标出来
+  }, [jump, file.path, text, rendered]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = (by: number) => count && setAt((Math.min(at, count - 1) + by + count) % count);
   const close = () => {
     setOpen(false);

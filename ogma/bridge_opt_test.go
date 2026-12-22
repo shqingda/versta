@@ -86,7 +86,7 @@ func TestSideChunkStreamingAndCancel(t *testing.T) {
 	s := New(Options{})
 	ctx, cancel := context.WithCancel(context.Background())
 	s.mu.Lock()
-	s.sideCancel["s1"] = cancel
+	s.sideCancel["s1"] = &cancel
 	s.mu.Unlock()
 	s.cancelSideAsk("s1")
 	select {

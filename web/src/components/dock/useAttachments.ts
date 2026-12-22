@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { act, reportFailure } from "../../actions";
+import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
 import { getState } from "../../store";
+
+/** 一次最多附这么多（同 view/attach.go 的 maxAttached）。先看大小再读，几百 MB 的文件不进内存。 */
+const maxAttached = 10 << 20;
 
 export function useAttachments(session: string, mention: (paths: string[]) => void) {
   const latest = useRef(mention);
@@ -18,6 +22,10 @@ export function useAttachments(session: string, mention: (paths: string[]) => vo
   const active = () => !!session && getState()?.current?.id === session;
   function attachImages(files: File[]) {
     if (!active()) return;
+    if (files.reduce((sum, f) => sum + f.size, 0) > maxAttached) {
+      reportFailure(new Error(t.attachedTooMuch(String(maxAttached >> 20))));
+      return;
+    }
     for (const f of files) {
       const read = new FileReader();
       const pending = readers.current;

@@ -206,7 +206,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 	defer plog.Close()
 	var thread string
 	var rootTurn string
-	var emitted bool
+	var emitted, thought bool
 	var resuming bool
 	buildThreadParams := func() obj {
 		approvalPolicy, sandbox := codexPermissionPolicy(t.x.Mode, t.x.Agent == proto.AgentPlan)
@@ -358,13 +358,14 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			}
 			continue
 		}
-		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/plan/delta" && m.Method != "item/completed" && m.Method != "turn/started" && m.Method != "turn/completed" {
+		if m.ID == nil && m.Method != "item/agentMessage/delta" && m.Method != "item/plan/delta" && m.Method != "item/started" && m.Method != "item/completed" && m.Method != "item/reasoning/summaryTextDelta" && m.Method != "item/reasoning/summaryPartAdded" && m.Method != "turn/started" && m.Method != "turn/completed" {
 			continue
 		}
 		var p struct {
-			ThreadID, Delta, Reason, Command, GrantRoot string
-			Item                                        struct{ Type, Text, Review string }
-			Turn                                        struct {
+			ThreadID, ItemID, Delta, Reason, Command, GrantRoot string
+
+			Item codexItem
+			Turn struct {
 				ID     string
 				Status string
 				Error  *struct{ Message string }
@@ -377,7 +378,7 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			response := obj{"id": m.ID}
 			switch m.Method {
 			case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
-				a := proto.Approval{Tool: "Codex", Kind: "exec", Command: p.Command, Reason: p.Reason, Args: m.Params}
+				a := proto.Approval{CallID: p.ItemID, Tool: "Codex", Kind: "exec", Command: p.Command, Reason: p.Reason, Args: m.Params}
 				if m.Method == "item/fileChange/requestApproval" {
 					a.Kind = "write"
 					if p.GrantRoot != "" {
@@ -412,12 +413,23 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		case "item/plan/delta":
 			t.delta(p.Delta)
 			emitted = true
+		case "item/reasoning/summaryPartAdded":
+			if thought {
+				t.think("\n\n")
+			}
+		case "item/reasoning/summaryTextDelta":
+			thought = true
+			t.think(p.Delta)
+		case "item/started":
+			t.codexStep(p.Item, false)
 		case "item/completed":
+			t.codexStep(p.Item, true)
 			if p.Item.Type == "plan" {
 				if !emitted {
 					t.delta(p.Item.Text)
 				}
-				emitted, t.gap = false, true
+				emitted = false
+				t.newMessage()
 			}
 			if p.Item.Type == "exitedReviewMode" && review {
 				reviewText = p.Item.Review
@@ -427,7 +439,8 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 				if !emitted {
 					t.delta(p.Item.Text)
 				}
-				emitted, t.gap = false, true
+				emitted = false
+				t.newMessage()
 			}
 		case "turn/completed":
 			if _, turn, ok := link.running(); ok && p.Turn.ID != "" && p.Turn.ID != turn && (rootTurn == "" || p.Turn.ID != rootTurn) {
@@ -456,6 +469,67 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		return sc.Err()
 	}
 	return errors.New("Codex app-server disconnected")
+}
+
+// codexItem is a thing Codex did in a turn, as item/started and
+// item/completed tell of it.
+type codexItem struct {
+	ID, Type, Text, Review string
+
+	Status           string
+	Command          string
+	AggregatedOutput string
+	Changes          []struct {
+		Path, Diff string
+		Kind       struct{ Type string }
+	}
+	Server, Tool string
+	Arguments    map[string]any
+	Result       struct{ Content json.RawMessage }
+	Error        *struct{ Message string }
+	Query        string
+	Prompt       string
+}
+
+// codexStep shows a tool call of Codex; other items are none.
+func (t *externalTurn) codexStep(it codexItem, ended bool) {
+	failed := it.Status == "failed" || it.Status == "declined"
+	output := ""
+	switch it.Type {
+	case "commandExecution":
+		t.step(it.ID, "shell", map[string]any{"command": it.Command})
+		output = it.AggregatedOutput
+	case "fileChange":
+		// One item may change several files; each is a row.
+		for i, c := range it.Changes {
+			id := fmt.Sprintf("%s/%d", it.ID, i)
+			name, args := "edit_file", patchArgs(c.Path, c.Diff)
+			if c.Kind.Type == "add" && !strings.HasPrefix(c.Diff, "@@") {
+				name, args = "write_file", map[string]any{"path": c.Path, "content": c.Diff}
+			}
+			t.step(id, name, args)
+			if ended {
+				t.stepEnd(id, "", failed)
+			}
+		}
+		return
+	case "mcpToolCall":
+		t.step(it.ID, "mcp__"+it.Server+"__"+it.Tool, it.Arguments)
+		if output = blockText(it.Result.Content); it.Error != nil {
+			output = it.Error.Message
+		}
+	case "dynamicToolCall":
+		t.step(it.ID, it.Tool, it.Arguments)
+	case "webSearch":
+		t.step(it.ID, "web_search", map[string]any{"query": it.Query})
+	case "collabAgentToolCall":
+		t.step(it.ID, "task", map[string]any{"prompt": or(it.Prompt, it.Tool)})
+	default:
+		return
+	}
+	if ended {
+		t.stepEnd(it.ID, output, failed)
+	}
 }
 
 func firstNonEmpty(vals ...string) string {
