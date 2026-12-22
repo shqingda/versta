@@ -24,6 +24,8 @@ if [ ! -x "$BUN" ]; then
   exit 1
 fi
 
+# The helpers are compiled for the oldest macOS that the app runs on.
+export MACOSX_DEPLOYMENT_TARGET=13.0
 echo "Building Ogma in $OGMA_DIR..."
 # Releases bundle the commit in ogma.ref; a build here takes what is checked out.
 pinned=$(cat "$ROOT/scripts/ogma.ref")

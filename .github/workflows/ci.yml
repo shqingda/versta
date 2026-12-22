@@ -94,11 +94,14 @@ jobs:
       - name: Typecheck and build
         run: bun run build:web
       - name: Build desktop binary
-        run: go build -o /dev/null ./cmd/versta
+        env:
+          CGO_ENABLED: "0"
+        # With the flags of mygo build: the release starts from this cache.
+        run: go build -trimpath -tags mygo_updates,mygo_nodownload,mygo_noinspector -ldflags "-s -w" -o /dev/null ./cmd/versta
 
   # The tests of ogma/ against the engine as the app ships it, in two halves.
   ogma-e2e:
-    runs-on: macos-latest
+    runs-on: macos-15 # as the release, which takes the engine built here
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -122,39 +125,7 @@ jobs:
             ~/Library/Caches/go-build
           key: go-e2e-${{ hashFiles('versta/go.sum') }}-${{ hashFiles('versta/**/*.go') }}
           restore-keys: go-e2e-${{ hashFiles('versta/go.sum') }}-
-      # The engine changes only with these files, so most runs reuse it.
-      - uses: actions/cache@v6
-        id: engine
-        with:
-          path: versta/resources/darwin-arm64/ogma
-          key: engine-${{ hashFiles('versta/scripts/ogma.ref', 'versta/scripts/bundle-ogma.sh', 'versta/scripts/provider-catalog.ts', 'versta/bun.lock') }}
-      - name: Read the Ogma commit that the app ships
-        if: steps.engine.outputs.cache-hit != 'true'
-        id: ogma
-        run: echo "ref=$(cat scripts/ogma.ref)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
-        if: steps.engine.outputs.cache-hit != 'true'
-        with:
-          repository: shqingda/ogma
-          ref: ${{ steps.ogma.outputs.ref }}
-          path: ogma
-      - uses: actions/setup-node@v6
-        if: steps.engine.outputs.cache-hit != 'true'
-        with:
-          node-version: "26"
-      - uses: pnpm/action-setup@v6
-        if: steps.engine.outputs.cache-hit != 'true'
-        with:
-          package_json_file: ogma/package.json
-      - uses: oven-sh/setup-bun@v2
-        if: steps.engine.outputs.cache-hit != 'true'
-      - name: Bundle Ogma as the app ships it
-        if: steps.engine.outputs.cache-hit != 'true'
-        run: |
-          command -v rg || brew install ripgrep
-          (cd ../ogma && pnpm install --frozen-lockfile)
-          bun install --frozen-lockfile
-          ./scripts/bundle-ogma.sh
+      - uses: ./versta/.github/actions/engine
       - name: Run half of the tests on the bundle
         env:
           VERSTA_E2E_OGMA: ${{ github.workspace }}/versta/resources/darwin-arm64/ogma/ogma

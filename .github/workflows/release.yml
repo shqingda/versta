@@ -66,45 +66,26 @@ jobs:
           grep -Fxq "  version: \"$version\"," mygo.config.ts || { echo "::error::Tag and mygo.config.ts disagree"; exit 1; }
           grep -Fxq "## $version" CHANGELOG.md || { echo "::error::Missing release notes"; exit 1; }
           [[ "$HAS_KEY" == true ]] || { echo "::error::Missing MYGO_UPDATER_PRIVATE_KEY"; exit 1; }
-      - name: Read the Ogma commit to bundle
-        id: ogma
-        working-directory: versta
-        env:
-          REF: ${{ inputs.ogma_ref }}
-        run: |
-          set -euo pipefail
-          ref="${REF:-$(cat scripts/ogma.ref)}"
-          [[ "$ref" =~ ^[0-9A-Za-z._/-]+$ ]] || { echo "::error::Not a tag or commit: $ref"; exit 1; }
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
-        with:
-          repository: shqingda/ogma
-          ref: ${{ steps.ogma.outputs.ref }}
-          path: ogma
 
       - uses: actions/setup-go@v6
         with:
           go-version-file: versta/go.mod
-          cache-dependency-path: versta/go.sum
+          cache: false
+      # What the web job of CI compiled for the same commit.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-web-${{ hashFiles('versta/go.sum') }}-${{ hashFiles('versta/**/*.go') }}
+          restore-keys: go-web-${{ hashFiles('versta/go.sum') }}-
+      - uses: ./versta/.github/actions/engine
+        with:
+          ref: ${{ inputs.ogma_ref }}
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "26.12.1"
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: ogma/package.json
-
-      - name: Install ripgrep and dependencies
-        run: |
-          command -v rg || brew install ripgrep
-          (cd ogma && pnpm install --frozen-lockfile)
-          (cd versta && bun install --frozen-lockfile)
-
-      - name: Bundle Ogma into Versta resources
+      - name: Install the page's dependencies
         working-directory: versta
-        env:
-          OGMA_DIR: ${{ github.workspace }}/ogma
-        run: ./scripts/bundle-ogma.sh
+        run: bun install --frozen-lockfile
 
       - name: Build, sign, and upload Draft Release
         working-directory: versta

@@ -1,0 +1,61 @@
+name: Engine
+description: >-
+  Puts the bundled Ogma in versta/resources. CI and the release share one
+  build of it, so the app ships the very engine that was tested, and an
+  update from a version with the same engine need not carry it. Expects this
+  repository in versta/ and Go set up, on the same runner image in both.
+
+inputs:
+  ref:
+    description: Ogma tag or commit, in place of scripts/ogma.ref
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Ogma commit to bundle
+      id: ogma
+      shell: bash
+      env:
+        REF: ${{ inputs.ref }}
+      run: |
+        ref="${REF:-$(cat versta/scripts/ogma.ref)}"
+        [[ "$ref" =~ ^[0-9A-Za-z._/-]+$ ]] || { echo "::error::Not a tag or commit: $ref"; exit 1; }
+        echo "ref=$ref" >> "$GITHUB_OUTPUT"
+        # A branch or tag can move, so only a commit names a build for good.
+        [[ "$ref" =~ ^[0-9a-f]{40}$ ]] && fixed=true || fixed=false
+        echo "fixed=$fixed" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      id: cache
+      if: steps.ogma.outputs.fixed == 'true'
+      with:
+        path: versta/resources/darwin-arm64/ogma
+        key: engine-macos-15-${{ steps.ogma.outputs.ref }}-${{ hashFiles('versta/.github/actions/engine/action.yml', 'versta/scripts/bundle-ogma.sh', 'versta/scripts/provider-catalog.ts', 'versta/bun.lock') }}
+    - uses: actions/checkout@v6
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        repository: shqingda/ogma
+        ref: ${{ steps.ogma.outputs.ref }}
+        path: ogma
+    - uses: actions/setup-node@v6
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        node-version: "26.12.1"
+    - uses: pnpm/action-setup@v6
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        package_json_file: ogma/package.json
+    - uses: oven-sh/setup-bun@v2
+      if: steps.cache.outputs.cache-hit != 'true'
+    - name: Bundle Ogma
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        OGMA_DIR: ${{ github.workspace }}/ogma
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+      run: |
+        command -v rg || brew install ripgrep
+        (cd ogma && pnpm install --frozen-lockfile)
+        cd versta
+        bun install --frozen-lockfile
+        ./scripts/bundle-ogma.sh
