@@ -50,11 +50,13 @@ func TestAgentOptionsListProviders(t *testing.T) {
 	if !got["codex"].SignIn || got["pi"].SignIn || got[""].SignIn {
 		t.Errorf("sign-ins: %+v", got)
 	}
-	// One provider, or models that name none, leave nothing to choose.
-	for _, models := range [][]proto.Model{{{ID: "xai/a"}, {ID: "xai/b"}}, {{ID: "gpt"}, {ID: "xai/b"}}} {
-		if p := s.providersOf(models); p != nil {
-			t.Errorf("%v: %+v", models, p)
-		}
+	// One provider is told too, also when no model is marked as the default.
+	one := []proto.Model{{ID: "xai/a"}, {ID: "xai/b"}}
+	if p := s.providersOf(one); len(p) != 1 || p[0].Name != "xAI" || startProvider(one, "") != "xai" {
+		t.Errorf("one: %+v", p)
+	}
+	if p := s.providersOf([]proto.Model{{ID: "gpt"}, {ID: "xai/b"}}); p != nil {
+		t.Errorf("models that name none: %+v", p)
 	}
 }
 
@@ -120,7 +122,7 @@ func TestSignInCommand(t *testing.T) {
 func TestPaletteFindsProviders(t *testing.T) {
 	s := withPi(t)
 	s.pal = palette{open: true, list: "agents", query: "kimi"}
-	if rows := s.paletteView().Rows; len(rows) != 1 || rows[0].Title != "Pi · Kimi" || rows[0].ID != "agent:pi|kimi-coding" {
+	if rows := s.paletteView().Rows; len(rows) != 1 || rows[0].Title != "Pi" || rows[0].Detail != "Kimi" || rows[0].ID != "agent:pi|kimi-coding" {
 		t.Fatalf("kimi: %+v", rows)
 	}
 	s.pal.query = ""

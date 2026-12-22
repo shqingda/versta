@@ -43,7 +43,7 @@ export interface AgentOption {
   id: string;
   name: string;
   /**
-   * Providers are there when there is more than one to choose from;
+   * Providers are there when the agent tells them;
    * Provider is the one the agent starts with.
    */
   providers?: AgentProvider[];

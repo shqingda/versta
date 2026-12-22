@@ -134,7 +134,7 @@ func (s *Server) listProviders(ctx context.Context) ([]proto.Provider, error) {
 }
 
 // Quota is optional. Supports both built-in Ogma accounts and external engines
-// ("engine:codex", "engine:grok", "engine:opencode", "engine:pi").
+// ("engine:codex", "engine:grok", "engine:pi/xai").
 func (s *Server) accountQuota(ctx context.Context, id string) (proto.AccountQuota, error) {
 	if s.opts.OfflineDemo {
 		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}, nil
@@ -229,6 +229,7 @@ func (s *Server) fallbackCLIQuota(ctx context.Context, engine string) proto.Acco
 }
 
 func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.AccountQuota {
+	engine, provider, _ := strings.Cut(engine, "/")
 	if isProtectedCLI(engine, "") {
 		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
 	}
@@ -239,6 +240,8 @@ func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.A
 	qctx, cancel := context.WithTimeout(ctx, cliQuotaTimeout(engine))
 	defer cancel()
 	switch engine {
+	case "pi":
+		return s.piQuota(ctx, path, provider)
 	case "codex":
 		if q, err := codexAccountQuota(qctx, path, s.startDir(), s.agentSettings(ctx, engine)); err == nil {
 			return q
@@ -249,27 +252,31 @@ func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.A
 			return q
 		}
 		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
-	case "opencode":
-		cmd := exec.CommandContext(qctx, path, "stats")
-		cmd.Dir = s.startDir()
-		if out, err := cmd.Output(); err == nil {
-			lines := []string{}
-			for _, raw := range strings.Split(string(out), "\n") {
-				l := strings.TrimSpace(raw)
-				if l != "" && !strings.HasPrefix(l, "opencode stats") && l != "opencode.ai" {
-					lines = append(lines, l)
-				}
-			}
-			detail := strings.Join(lines, " · ")
-			if len(detail) > 120 {
-				detail = detail[:120]
-			}
-			return proto.AccountQuota{Plan: "OpenCode", RemainingPct: -1, Detail: detail, UpdatedAt: time.Now()}
-		}
-		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
 	default:
 		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
 	}
+}
+
+// piQuota is the quota of the subscription Pi is signed in to. Pi does not
+// tell it, so the provider's own agent is asked, as for Ogma's xAI account.
+func (s *Server) piQuota(ctx context.Context, path, provider string) proto.AccountQuota {
+	engine := map[string]string{"xai": "grok", "openai-codex": "codex"}[provider]
+	if engine == "" {
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	}
+	check, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, _ := agentOutput(check, path, s.agentSettings(ctx, "pi"), "auth", "check", "--provider", provider, "--json", "--no-refresh")
+	var auth struct {
+		Type string `json:"authType"`
+	}
+	if json.Unmarshal(out, &auth) != nil || auth.Type == "" {
+		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}
+	}
+	if auth.Type != "oauth" { // a key is paid by use
+		return proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	}
+	return s.fallbackCLIQuota(ctx, engine)
 }
 
 func (s *Server) listAccounts(ctx context.Context) ([]proto.Account, error) {

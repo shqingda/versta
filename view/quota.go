@@ -38,9 +38,21 @@ func (s *Store) activeAccount() *proto.Account {
 
 func (s *Store) activeEngineQuotaID() string {
 	if s.c.Current != nil && s.c.Current.Engine != "" {
-		return "engine:" + s.c.Current.Engine
+		return s.engineQuotaID(*s.c.Current)
 	}
 	return ""
+}
+
+// engineQuotaID names the quota of a session's agent. Pi runs on the
+// subscriptions of others: "engine:pi/xai".
+func (s *Store) engineQuotaID(cur proto.Session) string {
+	id := "engine:" + cur.Engine
+	if cur.Engine == "pi" {
+		if p := startProvider(s.models[id], cur.Model); p != "" {
+			id += "/" + p
+		}
+	}
+	return id
 }
 
 func (s *Store) readQuota(force bool) []proto.Command {
@@ -173,7 +185,7 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 func (s *Store) accountFooter(app *AppView) {
 	if cur := s.c.Current; cur != nil && cur.Engine != "" {
 		eng := cur.Engine
-		engID := "engine:" + eng
+		engID := s.engineQuotaID(*cur)
 		app.Account = engineName(eng)
 		v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == engID}
 		if cur.Model != "" {
@@ -184,8 +196,20 @@ func (s *Store) accountFooter(app *AppView) {
 			v.URL = "https://chatgpt.com/codex/settings/usage"
 		case "grok":
 			v.URL = "https://grok.com/dashboard"
-		case "opencode":
-			v.URL = "https://opencode.ai/"
+		case "pi":
+			switch engID {
+			case "engine:pi/xai":
+				v.URL = "https://grok.com/dashboard"
+			case "engine:pi/openai-codex":
+				v.URL = "https://chatgpt.com/codex/settings/usage"
+			default:
+				return
+			}
+			if q := s.c.EngineQuotas[engID]; q != nil && q.Status == "unsupported" {
+				return // signed in with a key
+			}
+		default:
+			return // it tells no quota
 		}
 		app.Quota = v
 		s.fillQuotaView(app, v, s.c.EngineQuotas[engID])

@@ -17,7 +17,7 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
     <span style={{ position: "relative" }}>
       <button
         type="button"
-        className={`ctx popup glass ${open ? "open" : ""}`}
+        className={`ctx popup glass ${known ? "" : "round"} ${open ? "open" : ""}`}
         title={t.contextUsage()}
         aria-label={known ? `${t.contextUsage()} ${pct}%` : t.contextUsage()}
         aria-expanded={open}

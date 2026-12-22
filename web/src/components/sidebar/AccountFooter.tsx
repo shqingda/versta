@@ -1,41 +1,63 @@
-import { IconButton, DialogPopover } from "@versta/ui";
+import { IconButton, DialogPopover, Menu } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
-import { ChevronUp, ExternalLink, RefreshCw, Settings } from "lucide-react";
+import { ChevronRight, ChevronUp, ExternalLink, RefreshCw, Settings } from "lucide-react";
 import { messages as t } from "../../locales";
-import { bi } from "../../prefs";
-import { Versta } from "../../mygo";
+import { type AgentOption, type AgentProvider, Versta } from "../../mygo";
 import { useView, useDismiss } from "../../hooks";
 import { act } from "../../actions";
+import { AgentMenu } from "../AgentMenu";
 
 export function AccountFooter() {
   const app = useView(s => s.app);
   const [open, setOpen] = useState(false);
   const q = app?.quota;
-  const accounts = app?.accounts ?? [];
-  const canOpen = !!q || accounts.length > 1;
-  useDismiss(open, () => setOpen(false));
-  // Switching provider with the popover open reads the new one's quota (the
+  const current = useView(s => s.current);
+  const engines = app?.engines ?? [];
+  const canPick = engines.length > 0 && !!current;
+  const canOpen = !!q || canPick;
+  const name = app?.account || (canPick ? current.external || "Ogma" : t.settings());
+  // Without a quota to show, or before a sign-in, the agents are all there is.
+  const onlyPick = canPick && (!(q?.summary || q?.url) || !!engines.find(a => a.id === (current.engineId ?? ""))?.signIn);
+  const [direct, setDirect] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const inMenu = useRef(false);
+  inMenu.current = picking;
+  // Escape, which gives no event, goes back from the agents to the quota.
+  useDismiss(open, (e?: Event) => {
+    if (e || !inMenu.current) setOpen(false);
+    setPicking(false);
+  });
+  // Switching agent or provider with the popover open reads the new one's quota (the
   // saved reading shows at once; a fresh one is not read again).
-  const accountId = app?.accountId;
+  const accountId = current?.engineId ? `${current.engineId}/${current.provider ?? ""}` : app?.accountId;
   const shown = useRef(accountId);
   useEffect(() => {
     if (open && shown.current !== accountId) act(Versta.quotaOpened());
     shown.current = accountId;
   }, [open, accountId]);
+  // Nothing is left to show once the switch is to one without a quota.
+  useEffect(() => { if (open && !direct && onlyPick) setOpen(false); }, [open, direct, onlyPick]);
+  const pick = (a: AgentOption, p?: AgentProvider) => {
+    setPicking(false);
+    if (direct) setOpen(false);
+    act(Versta.switchAgent(a.id, p?.id ?? ""));
+  };
   const settings = () => { setOpen(false); act(Versta.openSettings()); };
   const title = t.openSettings() + " ⌘,";
   return (
     <div className="acct">
       <button className="acct-info" aria-expanded={canOpen ? open : undefined}
-        title={q ? q.summary || app?.account : title}
+        title={q?.summary || (canOpen ? name : title)}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => {
           if (!canOpen) return settings();
           if (!open) act(Versta.quotaOpened());
+          setPicking(false);
+          if (!open) setDirect(onlyPick);
           setOpen(!open);
         }}>
         <span className="acct-text">
-          <span className="nm ell">{app?.account || t.settings()}</span>
+          <span className="nm ell">{name}</span>
           {app?.plan && <span className="pl ell">· {app.plan}</span>}
         </span>
         {q?.percent != null && <svg className="quota-ring" viewBox="0 0 20 20" aria-label={q.summary}>
@@ -45,31 +67,24 @@ export function AccountFooter() {
         {canOpen && <ChevronUp aria-hidden />}
       </button>
       <IconButton className="glass" title={title} onClick={settings}><Settings /></IconButton>
-      {open && canOpen && (
-        <DialogPopover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()}
-          onPointerDown={e => e.stopPropagation()}>
-          <div className="acct-head">
-            {accounts.length > 1 ? (
-              <select
-                className="popup box acct-select"
-                aria-label={bi("切换账号", "Switch provider")}
-                value={app?.accountId ?? ""}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  if (next && next !== app?.accountId) {
-                    act(Versta.setAccount(next));
-                  }
-                }}
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
-            ) : (
-              <b className="nm ell">{app?.account}</b>
-            )}
-            {app?.plan && <span className="pl ell">· {app.plan}</span>}
-          </div>
+      {open && canPick && (direct || picking) && <Menu className="menu agent-pop" onPointerDown={e => e.stopPropagation()}>
+        <AgentMenu agents={engines} current={current.engineId ?? ""} provider={current.provider} pick={pick}
+          back={direct ? undefined : () => setPicking(false)} />
+      </Menu>}
+      {open && canOpen && !direct && !picking && (
+        <DialogPopover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()} onPointerDown={e => e.stopPropagation()}>
+          {canPick ? (
+            <button className="acct-head acct-switch" title={t.switchAgent()} onClick={() => setPicking(true)}>
+              <span className="nm ell">{name}</span>
+              {app?.plan && <span className="pl ell">· {app.plan}</span>}
+              <ChevronRight aria-hidden />
+            </button>
+          ) : (
+            <div className="acct-head">
+              <b className="nm ell">{name}</b>
+              {app?.plan && <span className="pl ell">· {app.plan}</span>}
+            </div>
+          )}
           {q?.summary && <div className="cquota">
             <div className="chead">
               <b>{q.label}</b>

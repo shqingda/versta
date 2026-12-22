@@ -22,8 +22,6 @@
 .tb .find { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 0 1 370px; --app-region: no-drag; }
 .tb .find .tf { min-width: 0; flex: 1; }
 .tb .find .l2 { margin: 0 6px 0 10px; font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tb .find .ib { flex: none; width: 26px; height: 26px; }
-.tb .find .ib svg { width: 15px; height: 15px; }
 .idiff button.n { position: relative; cursor: pointer; min-width: max-content; padding-left: 12px; }
 .idiff button.n svg {
   position: absolute;

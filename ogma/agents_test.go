@@ -117,3 +117,35 @@ func TestSignedOutAgent(t *testing.T) {
 		t.Fatalf("signed in: %v %v", models, err)
 	}
 }
+
+// Pi's quota is read from the provider's own agent, and only for a subscription.
+func TestPiQuota(t *testing.T) {
+	bins := t.TempDir()
+	for name, script := range map[string]string{
+		"pi":   `echo "{\"status\":\"ready\",\"authType\":\"$PI_TEST_AUTH\"}"`,
+		"grok": `[ "$1" = usage ] && printf '%s\n' "$GROK_TEST_USAGE"`,
+	} {
+		if err := os.WriteFile(filepath.Join(bins, name), []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bins+":/bin:/usr/bin")
+	t.Setenv("GROK_TEST_USAGE", "Weekly limit 30% left")
+	st, err := store.Open(filepath.Join(t.TempDir(), "x.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := New(Options{Store: st, Home: t.TempDir(), Command: []string{"/usr/bin/false"}})
+	t.Setenv("PI_TEST_AUTH", "oauth")
+	if q := s.externalEngineQuota(t.Context(), "pi/xai"); q.Status != "" || q.RemainingPct < 0 {
+		t.Errorf("subscription: %+v", q)
+	}
+	if q := s.externalEngineQuota(t.Context(), "pi/deepseek"); q.Status != "unsupported" {
+		t.Errorf("no quota: %+v", q)
+	}
+	t.Setenv("PI_TEST_AUTH", "api_key")
+	if q := s.externalEngineQuota(t.Context(), "pi/xai"); q.Status != "unsupported" {
+		t.Errorf("key: %+v", q)
+	}
+}

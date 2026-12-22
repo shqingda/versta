@@ -164,6 +164,7 @@ const (
 // Size tokens, in px.
 const (
 	SizeButton       = 30
+	SizeButtonSm     = 24
 	SizeFlushPadding = 10
 	SizeGlassButton  = 36
 	SizeInset        = 8

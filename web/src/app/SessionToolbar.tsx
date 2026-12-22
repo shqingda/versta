@@ -1,12 +1,11 @@
-import { useControl, useDismiss } from "../hooks";
-import { AgentMenu, agentLabel } from "../components/AgentMenu";
-import { Button, Menu, MenuItem, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { useControl } from "../hooks";
+import { Button, ToolButton, ToolGroup } from "@versta/ui";
 import { useEffect, useState } from "react";
-import { ChevronDown, ListTree, Pencil } from "lucide-react";
+import { ListTree, Pencil } from "lucide-react";
 import { PanelRight } from "../components/Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
-import { type AgentOption, type CurrentView, Versta } from "../mygo";
+import { Versta } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
 import { composing } from "../keys";
@@ -27,7 +26,7 @@ export function SessionToolbar({ title }: { title: string }) {
   const changes = current?.changes;
   return (
     <div className="tb">
-      {current?.find ? <Find find={current.find} /> : <div className="tt session">
+      {current?.find ? <Find find={current.find} /> : <div className="tt">
         {current && renameId === current.id ? (
           <input
             className="rename"
@@ -49,8 +48,6 @@ export function SessionToolbar({ title }: { title: string }) {
               }
             }}
           />
-        ) : current && app?.engines ? (
-          <TitleMenu title={title} current={current} agents={app.engines} rename={beginRename} />
         ) : (
           <div className="session-name">
             <b className="ell" onDoubleClick={beginRename}>{title || <Bone w={140} />}</b>
@@ -101,31 +98,6 @@ export function SessionToolbar({ title }: { title: string }) {
           </>
         )}
       </div>
-    </div>
-  );
-}
-
-/** TitleMenu is the session's title and agent: one button for switching the agent, and for renaming. */
-function TitleMenu({ title, current, agents, rename }: { title: string; current: CurrentView; agents: AgentOption[]; rename: () => void }) {
-  const [open, setOpen] = useState(false);
-  const pop = usePresence(open ? true : null);
-  useDismiss(open, () => setOpen(false));
-  const id = current.engineId ?? "";
-  const agent = agentLabel(agents.find(a => a.id === id), current.provider) || current.external || "Ogma";
-  return (
-    <div className="title-menu">
-      <button className={`popup glass ${open ? "open" : ""}`} title={t.switchAgent()} aria-haspopup="menu" aria-expanded={open}
-        onPointerDown={e => e.stopPropagation()} onClick={() => setOpen(!open)} onDoubleClick={() => { setOpen(false); rename(); }}>
-        <b className="ell">{title || <Bone w={140} />}</b>
-        <span className="ell">{agent}</span>
-        <ChevronDown aria-hidden />
-      </button>
-      {pop.shown && <Menu motion className="menu agent-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={e => e.stopPropagation()}>
-        <AgentMenu agents={agents} current={id} provider={current.provider}
-          pick={(a, p) => { setOpen(false); act(Versta.switchAgent(a.id, p?.id ?? "")); }}>
-          {!current.start && <><hr /><MenuItem onClick={() => { setOpen(false); rename(); }}>{t.rename()}…</MenuItem></>}
-        </AgentMenu>
-      </Menu>}
     </div>
   );
 }

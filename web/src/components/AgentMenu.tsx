@@ -10,11 +10,9 @@ import { bi } from "../prefs";
 // More rows than this scroll, and can be searched.
 const plenty = 7;
 
-/** agentLabel names an agent, and the provider where it has several: "Pi · Kimi". */
-export function agentLabel(a: AgentOption | undefined, provider: string | undefined) {
-  if (!a) return "";
-  const p = a.providers?.find(p => p.id === (provider || a.provider));
-  return p ? `${a.name} · ${p.name}` : a.name;
+/** providerOf names the provider an agent runs with, where it has several. */
+export function providerOf(a: AgentOption | undefined, provider: string | undefined) {
+  return a?.providers?.find(p => p.id === (provider || a.provider))?.name;
 }
 
 /**

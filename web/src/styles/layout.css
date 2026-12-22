@@ -87,7 +87,7 @@
 .pfilter { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 14px 0 2px; flex: none; position: relative; }
 .pfilter .popup { max-width: calc(100% - 30px); height: var(--size-row-sm); padding: 0 8px; font-size: var(--text-md); color: var(--label2); font-weight: 500; }
 .pfilter .popup.open { background: var(--hover); }
-.pfilter .pfilter-add { flex: none; width: 26px; height: 26px; color: var(--label2); }
+.pfilter .pfilter-add { color: var(--label2); }
 @media (hover: hover) {
   .pfilter:not(:hover, :focus-within) .pfilter-add,
   .sec:not(:hover, :has(:focus-visible), [data-menu-open]) > .ib { opacity: 0; pointer-events: none; }
@@ -122,9 +122,8 @@
 .ses .tr svg { width: 14px; height: 14px; color: var(--red-dot); }
 /* A row's button takes the place of its time, a heading's is at its end. */
 .ses > .more { visibility: hidden; }
-.ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; }
+.ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
 .sec > .project-more { right: 30px; }
-.ses > .more svg, .sec > .ib svg { width: 15px; height: 15px; }
 .ses:is(:hover, .menued) > .more { visibility: visible; }
 .ses:is(:hover, .menued) .tr { visibility: hidden; }
 .ses:is(:hover, .menued).two > .open { padding-right: 32px; }
@@ -145,9 +144,9 @@
   gap: 4px;
   flex: none;
   margin-block: var(--size-inset);
-  padding-right: 4px;
 }
-.acct > .glass { width: 32px; height: 32px; border-radius: 50%; color: var(--label); }
+.acct > .glass { width: calc(var(--size-glass-button) / var(--zoom, 1)); height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: 50%; color: var(--label); }
+.acct > .glass svg { width: 16px; height: 16px; }
 .acct-info {
   display: flex;
   flex: 1;
@@ -165,7 +164,7 @@
 .acct .quota-pop { right: auto; left: 0; width: 100%; }
 .acct .quota-pop .meter { width: 100%; }
 .acct .quota-pop .meter i { background: var(--tint); }
-.acct .quota-pop .popup { color: var(--tint); width: calc(100% + 16px); justify-content: space-between; margin: 8px -8px -6px; height: 32px; }
+.acct .quota-pop .popup { color: var(--tint); width: calc(100% + 16px); justify-content: space-between; margin: 8px -8px -6px; height: var(--size-row); }
 .acct .quota-pop .popup svg { width: var(--text-md); height: var(--text-md); }
 /* Where an agent is picked: a head with the way back or the search, the rows,
    and what else the menu has. */
@@ -184,25 +183,17 @@
 .agent-field { position: relative; flex: none; }
 .agent-select.popup.box { width: 196px; max-width: none; justify-content: space-between; gap: 6px; padding: 0 8px 0 9px; font-size: 13px; font-weight: 400; }
 .agent-select svg { flex: none; }
+.agent-select > .ell { flex: 0 1 auto; }
+.agent-select > .s { flex: 1; min-width: 0; text-align: left; color: var(--label2); }
 .agent-select + .agent-pop { top: calc(100% + 4px); bottom: auto; }
 /* A sheet's form scrolls and would cut the menu off; fixed, it stays under its
    button (220 wide under 196) and goes over the edge. */
 .task-scroll .agent-select + .agent-pop { position: fixed; inset: auto; margin: 4px 0 0 -24px; }
 .acct-head { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 2px; }
-.acct .quota-pop .acct-select {
-  color: var(--label);
-  width: auto;
-  max-width: 140px;
-  min-width: 0;
-  height: 26px;
-  margin: 0;
-  padding: 0 22px 0 8px;
-  font-size: var(--text-md);
-  font-weight: 500;
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.acct-switch { width: calc(100% + 16px); height: var(--size-row); margin: -4px -8px 0; padding: 0 8px; border-radius: var(--radius-row); background: var(--fill2); text-align: left; }
+.acct-switch:hover { background: var(--hover); }
+.acct-switch svg { flex: none; width: 14px; height: 14px; margin-left: auto; color: var(--label2); }
+.acct > .agent-pop { left: 0; bottom: calc(100% + 8px); width: 100%; transform-origin: 24px 100%; }
 .acct .nm { font-size: var(--text-md); font-weight: 500; }
 .acct .pl { font-size: var(--text-sm); color: var(--label2); }
 
@@ -226,7 +217,7 @@
    covers the buttons at its end and goes under the title. */
 .main > :is(.empty-stage, .session-stage) > .tb { z-index: auto; }
 .main > :is(.empty-stage, .session-stage) > .tb > * { z-index: 3; }
-.main > :is(.empty-stage, .session-stage) > .tb > :is(.tb-end, .tt):has(.pop) { z-index: 4; } /* its menu goes over the composer */
+.main > :is(.empty-stage, .session-stage) > .tb > .tb-end:has(.pop) { z-index: 4; } /* its menu goes over the composer */
 /* Without the sidebar the title starts after the traffic lights and the
    window's tools. */
 .win-tools {
@@ -251,11 +242,9 @@
   mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 .tb .tt { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.tb .tt.session { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
-.tb .tt.session > span { flex: none; }
 .tb .tt b { font-size: var(--text-body); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-.tb .tt > span { font-size: 11.5px; color: var(--label2); line-height: 1.3; display: inline-flex; align-items: center; gap: 5px; }
-.tb .tt > span .spin { width: 10px; height: 10px; border-width: 1.5px; }
+.tb .tt span { font-size: 11.5px; color: var(--label2); line-height: 1.3; display: inline-flex; align-items: center; gap: 5px; }
+.tb .tt .spin { width: 10px; height: 10px; border-width: 1.5px; }
 .conn { font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; gap: 6px; }
 .err { font-size: var(--text-sm); color: var(--red); max-width: 40%; }
 .tb .err { max-width: 25vw; }
@@ -281,19 +270,9 @@
 .sidebar-menu { position: absolute; min-width: var(--size-sidebarMin); }
 .sb .list .tf { width: 100%; }
 
-/* The title with its agent is text until it is pointed at. */
-.title-menu { position: relative; min-width: 0; max-width: calc(100% + 12px); margin-left: -12px; --app-region: no-drag; }
-.title-menu > .popup { height: calc(var(--size-glass-button) / var(--zoom, 1)); max-width: min(100%, 520px); padding: 0 12px; gap: 7px; border-radius: var(--radius-pill); }
-.title-menu > .popup:not(:hover, :focus-visible, .open) { -apple-visual-effect: none; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.title-menu > .popup > b { flex: 0 1 auto; min-width: 48px; }
-.title-menu > .popup > span { flex: 0 1 auto; min-width: 0; font-size: var(--text-md); font-weight: 400; color: var(--label2); }
-.title-menu > .popup > svg { width: 13px; height: 13px; flex: none; color: var(--label2); margin: 0; opacity: 0; }
-.title-menu > .popup:is(:hover, :focus-visible, .open) > svg { opacity: 1; }
-.title-menu > .agent-pop { left: 0; top: calc(100% + 6px); transform-origin: 24px 0; }
 .session-name { display: flex; align-items: center; gap: 4px; min-width: 0; width: fit-content; max-width: 100%; --app-region: no-drag; }
 .session-name b { cursor: text; --app-region: no-drag; }
-.session-name .ib { flex: none; width: 22px; height: 22px; opacity: 0; cursor: pointer; }
-.session-name .ib svg { width: 13px; height: 13px; }
+.session-name .ib { opacity: 0; cursor: pointer; }
 .session-name:hover .ib, .session-name .ib:focus-visible { opacity: 1; }
 
 .project-sec[data-menu-open] .project-more { background: var(--fill); border-radius: 50%; }

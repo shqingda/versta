@@ -128,3 +128,32 @@ func TestSavedQuotaShowsAtOnce(t *testing.T) {
 		t.Fatalf("old reading not shown while reading: %+v", v)
 	}
 }
+
+// Pi's quota is that of the subscription it runs on; OpenCode tells none.
+func TestQuotaOfPiAndOpenCode(t *testing.T) {
+	s := withPi(t)
+	s.c.Current.Engine, s.c.Current.Model = "pi", "xai/grok"
+	if v := s.appView(); v.Account != "Pi" || v.Quota == nil || v.Quota.Summary == "" || v.Quota.URL == "" {
+		t.Fatalf("not read yet: %+v", v.Quota)
+	}
+	if cmds := s.readQuota(true); len(cmds) != 1 || !strings.Contains(string(cmds[0].Params), "engine:pi/xai") {
+		t.Fatalf("read: %v", cmds)
+	}
+	s.c.EngineQuotas["engine:pi/xai"] = &proto.AccountQuota{RemainingPct: 97, Plan: "Premium"}
+	if v := s.appView(); v.Plan != "Premium" || *v.Quota.Percent != 97 {
+		t.Fatalf("read: %+v", v.Quota)
+	}
+	s.c.EngineQuotas["engine:pi/xai"] = &proto.AccountQuota{Status: "unsupported", RemainingPct: -1}
+	if v := s.appView(); v.Quota != nil {
+		t.Errorf("with a key: %+v", v.Quota)
+	}
+	s.c.Current.Model = "kimi-coding/k3"
+	if v := s.appView(); v.Quota != nil {
+		t.Errorf("Kimi: %+v", v.Quota)
+	}
+	s.c.Current.Engine, s.c.Current.Model = "opencode", "opencode/big"
+	s.c.EngineQuotas["engine:opencode"] = &proto.AccountQuota{RemainingPct: -1, Plan: "OpenCode", Detail: "activity"}
+	if v := s.appView(); v.Quota != nil || v.Plan != "" {
+		t.Errorf("OpenCode: %q %+v", v.Plan, v.Quota)
+	}
+}

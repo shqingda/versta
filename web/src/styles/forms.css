@@ -8,7 +8,6 @@
 .alarm.off .tm, .alarm.off .nm { color: var(--label2); }
 .alarm .bad { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
 .alarm .bad svg { width: 13px; height: 13px; }
-.alarm .ib svg { width: 16px; height: 16px; }
 
 /* The sheet a scheduled task is written in. */
 .sheet.wide { width: 560px; margin-left: -280px; border-radius: var(--radius-sheet); padding: 18px 20px 16px; }

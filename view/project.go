@@ -155,7 +155,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	if cur.Engine != "" {
 		u.Account = engineName(cur.Engine)
-		if q := c.EngineQuotas["engine:"+cur.Engine]; q != nil && q.RemainingPct >= 0 {
+		if q := c.EngineQuotas[s.engineQuotaID(cur)]; q != nil && q.RemainingPct >= 0 {
 			u.QuotaPct = q.RemainingPct
 			u.QuotaReset = quotaReset(s.now(), q.ResetAt)
 		}

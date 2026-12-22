@@ -71,6 +71,9 @@ svg.lucide { flex: none; }
 }
 .ib:hover { background: var(--hover); color: var(--label); }
 .ib svg { width: 17px; height: 17px; }
+/* The small one, for what sits in or under a row, a heading or a line of text. */
+:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib { width: var(--size-button-sm); height: var(--size-button-sm); border-radius: var(--radius-field-sm); }
+:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib svg { width: 14px; height: 14px; }
 /* Every button of a toolbar sits in one of these, in all windows: those of
    one side share a capsule, parted by hairlines, and one alone is a circle. */
 .gcap { height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: var(--radius-pill); display: inline-flex; align-items: center; flex: none; }

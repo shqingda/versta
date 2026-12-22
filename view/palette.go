@@ -299,7 +299,7 @@ func (s *Store) paletteAgents(v *PaletteView, q string) {
 			}
 			r := PaletteRow{ID: "agent:" + a.ID + "|" + p.ID, Section: locales.SwitchAgent(), Icon: "cpu", Title: p.Name}
 			if !within {
-				r.Title = a.Name + " · " + p.Name
+				r.Title, r.Detail = a.Name, p.Name
 			}
 			if a.ID == engine && p.ID == provider {
 				r.Right = "✓"

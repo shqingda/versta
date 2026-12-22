@@ -16,7 +16,7 @@ import (
 type AgentOption struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// Providers are there when there is more than one to choose from;
+	// Providers are there when the agent tells them;
 	// Provider is the one the agent starts with.
 	Providers []AgentProvider `json:"providers,omitempty"`
 	Provider  string          `json:"provider,omitempty"`
@@ -36,7 +36,7 @@ func (s *Store) agentOptions() []AgentOption {
 	for _, o := range s.engineOptions() {
 		a := AgentOption{ID: o.ID, Name: o.Name, SignIn: s.signedOut(o.ID)}
 		if o.ID == "" {
-			if len(s.c.Accounts) > 1 {
+			if len(s.c.Accounts) > 0 {
 				a.Provider = s.account()
 				for _, x := range s.c.Accounts {
 					a.Providers = append(a.Providers, AgentProvider{ID: x.ID, Name: or(x.Name, x.ID)})
@@ -80,12 +80,20 @@ func startProvider(models []proto.Model, model string) string {
 				return modelProvider(m.ID)
 			}
 		}
+		// None is marked: it is known only when they are all of one.
+		for _, m := range models {
+			if modelProvider(m.ID) != modelProvider(models[0].ID) {
+				return ""
+			}
+		}
+		if len(models) > 0 {
+			model = models[0].ID
+		}
 	}
 	return modelProvider(model)
 }
 
-// providersOf are the providers of the models, none when there is one or the
-// models do not tell.
+// providersOf are the providers of the models, none when the models do not tell.
 func (s *Store) providersOf(models []proto.Model) []AgentProvider {
 	var out []AgentProvider
 	at := map[string]int{}
@@ -104,16 +112,13 @@ func (s *Store) providersOf(models []proto.Model) []AgentProvider {
 			out[i].Model = m.ID
 		}
 	}
-	if len(out) < 2 {
-		return nil
-	}
 	return out
 }
 
 // providerNames are those Ogma, which knows most of them, does not tell or
 // calls otherwise.
 var providerNames = map[string]string{
-	"openai-codex": "ChatGPT", "github-copilot": "GitHub Copilot", "opencode": "OpenCode", "opencode-go": "OpenCode Go",
+	"xai": "xAI", "openai": "OpenAI", "anthropic": "Anthropic", "openai-codex": "ChatGPT", "github-copilot": "GitHub Copilot", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go",
 	"kimi-coding": "Kimi", "kimi-for-coding": "Kimi", "moonshotai": "Moonshot", "moonshotai-cn": "Moonshot CN",
 	"zai": "GLM", "zai-coding-plan": "GLM", "zhipuai": "GLM CN", "zhipuai-coding-plan": "GLM CN",
 	"alibaba": "Qwen", "alibaba-cn": "Qwen CN", "qwen": "Qwen", "google-vertex": "Google Vertex", "amazon-bedrock": "Amazon Bedrock",
