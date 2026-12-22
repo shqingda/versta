@@ -10,6 +10,8 @@
 /* One height whatever is found, so the panel holds still while typing. */
 .pal .plist { height: min(420px, 60vh); overflow-y: auto; }
 .pal .pi { height: 40px; }
+.pal .pi > .more { width: 13px; height: 13px; margin-left: auto; }
+.pal .pi > .r + .more { margin-left: 0; }
 .pi .s { font-size: var(--text-sm); color: var(--label2); flex: none; max-width: 40%; }
 .phint { display: flex; gap: 14px; font-size: 11.5px; color: var(--label3); padding: 8px 10px 2px; box-shadow: inset 0 .5px 0 var(--sep); margin-top: 4px; }
 

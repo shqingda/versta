@@ -88,10 +88,6 @@ export interface Messages {
    */
   engineSettings(): string;
   /**
-   * `默认 Agent`
-   */
-  engineDefault(): string;
-  /**
    * `外部 Agent`
    */
   engineExternal(): string;
@@ -860,6 +856,26 @@ export interface Messages {
    */
   dockBadge(): string;
   /**
+   * `登录…`
+   */
+  signInAgent(): string;
+  /**
+   * `登录 {name}…`
+   */
+  signInTo(name: string): string;
+  /**
+   * `搜索 {name} 的供应商`
+   */
+  searchProviders(name: string): string;
+  /**
+   * `没有匹配项`
+   */
+  noMatches(): string;
+  /**
+   * `默认 Agent`
+   */
+  engineDefault(): string;
+  /**
    * `添加账号…`
    */
   addAccount(): string;
@@ -1183,6 +1199,10 @@ export interface Messages {
    * `在编辑器里打开`
    */
   openInEditor(): string;
+  /**
+   * `切换 Agent…`
+   */
+  switchAgent(): string;
   /**
    * `切换模型…`
    */
@@ -3394,7 +3414,6 @@ const catalog = createCatalog<Messages>({
     "closeFind": [],
     "engineRefresh": [],
     "engineSettings": [],
-    "engineDefault": [],
     "engineExternal": [],
     "engineMissing": [],
     "engineChoose": [],
@@ -3587,6 +3606,11 @@ const catalog = createCatalog<Messages>({
     "notifyDoneSetting": [],
     "notifyFailSetting": [],
     "dockBadge": [],
+    "signInAgent": [],
+    "signInTo": ["name"],
+    "searchProviders": ["name"],
+    "noMatches": [],
+    "engineDefault": [],
     "addAccount": [],
     "accountOptions": ["name"],
     "signOut": [],
@@ -3668,6 +3692,7 @@ const catalog = createCatalog<Messages>({
     "collapseAll": [],
     "expandAll": [],
     "openInEditor": [],
+    "switchAgent": [],
     "switchModel": [],
     "switchEffort": [],
     "themeTo": ["theme"],
@@ -4237,7 +4262,6 @@ const catalog = createCatalog<Messages>({
       "closeFind": "关闭查找",
       "engineRefresh": "刷新",
       "engineSettings": "Agent",
-      "engineDefault": "默认 Agent",
       "engineExternal": "外部 Agent",
       "engineMissing": "未找到可执行文件",
       "engineChoose": "选择文件…",
@@ -4430,6 +4454,11 @@ const catalog = createCatalog<Messages>({
       "notifyDoneSetting": "做完时",
       "notifyFailSetting": "出错时",
       "dockBadge": "Dock 图标显示待处理数",
+      "signInAgent": "登录…",
+      "signInTo": "登录 {name}…",
+      "searchProviders": "搜索 {name} 的供应商",
+      "noMatches": "没有匹配项",
+      "engineDefault": "默认 Agent",
       "addAccount": "添加账号…",
       "accountOptions": "{name} 选项",
       "signOut": "退出登录",
@@ -4511,6 +4540,7 @@ const catalog = createCatalog<Messages>({
       "collapseAll": "全部折叠",
       "expandAll": "全部展开",
       "openInEditor": "在编辑器里打开",
+      "switchAgent": "切换 Agent…",
       "switchModel": "切换模型…",
       "switchEffort": "调整推理强度…",
       "themeTo": "外观：{theme}",
@@ -5079,7 +5109,6 @@ const catalog = createCatalog<Messages>({
       "closeFind": "Close find",
       "engineRefresh": "Refresh",
       "engineSettings": "Agents",
-      "engineDefault": "Default agent",
       "engineExternal": "External Agents",
       "engineMissing": "Executable not found",
       "engineChoose": "Choose file…",
@@ -5272,6 +5301,11 @@ const catalog = createCatalog<Messages>({
       "notifyDoneSetting": "Finished",
       "notifyFailSetting": "Failed",
       "dockBadge": "Badge app icon",
+      "signInAgent": "Sign in…",
+      "signInTo": "Sign in to {name}…",
+      "searchProviders": "Search {name} providers",
+      "noMatches": "No matches",
+      "engineDefault": "Default agent",
       "addAccount": "Add Account…",
       "accountOptions": "{name} Options",
       "signOut": "Sign Out",
@@ -5353,6 +5387,7 @@ const catalog = createCatalog<Messages>({
       "collapseAll": "Collapse All",
       "expandAll": "Expand All",
       "openInEditor": "Open in Editor",
+      "switchAgent": "Switch Agent…",
       "switchModel": "Switch Model…",
       "switchEffort": "Change Reasoning Effort…",
       "themeTo": "Appearance: {theme}",
@@ -5690,7 +5725,7 @@ const catalog = createCatalog<Messages>({
       "startReviewDetail": "{files} files, +{added} −{removed}",
       "startAgents": "Write a project guide",
       "startAgentsDetail": "No AGENTS.md yet; write one for later sessions",
-      "separateWorktree": "Separate worktree",
+      "separateWorktree": "Worktree",
       "filesWithChanges": "{count, plural, one {# file changed} other {# files changed}}",
       "codeTheme": "Code Theme",
       "codeThemeAuto": "Match Appearance",

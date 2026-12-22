@@ -12,18 +12,41 @@ import (
 
 func (c *Client) create() proto.Command {
 	if c.Settings == nil {
-		return c.createWith("default")
+		return c.createSession(proto.SessionCreate{Cwd: c.Cwd, Engine: "default"}, false)
 	}
-	return c.createWith(c.Settings.DefaultEngine)
+	req := proto.SessionCreate{Cwd: c.Cwd, Engine: c.Settings.DefaultEngine}
+	if req.Engine != "" {
+		req.Model = c.Settings.EngineModel
+	}
+	return c.createSession(req, false)
 }
 
-func (c *Client) createWith(engine string) proto.Command {
+// ReplaceFreshEngine changes the agent of an unsent conversation. The
+// settings write may still be in flight, so pass Ogma's choices explicitly.
+func (c *Client) ReplaceFreshEngine(engine, model string) ([]proto.Command, error) {
+	if c.Phase != Ready || c.Current == nil || c.Busy || len(c.Entries) != 0 || len(c.Queued) != 0 {
+		return nil, ErrNotReady
+	}
+	req := proto.SessionCreate{Cwd: c.Current.Cwd, Engine: engine, Model: model}
+	if engine == "" && c.Settings != nil {
+		req.Account, req.Model, req.Effort = c.Settings.Account, c.Settings.Model, c.Settings.Effort
+	}
+	c.Cwd = req.Cwd
+	return []proto.Command{c.createSession(req, true)}, nil
+}
+
+func (c *Client) createSession(req proto.SessionCreate, carryDraft bool) proto.Command {
 	previous := sessionID(c.Current)
+	var draft string
+	var images []proto.Image
+	if carryDraft {
+		draft, images = c.Draft, c.DraftImages
+	}
 	c.Phase = Syncing
 	c.ClearSide()
 	c.resetTranscript()
 	p := &pending{mutation: true}
-	if engine != "" {
+	if req.Engine != "" || carryDraft {
 		p.failed = func(e *proto.Error) []proto.Command {
 			c.Phase = Ready
 			c.notice("fail", "%s", e.Message)
@@ -40,9 +63,18 @@ func (c *Client) createWith(engine string) proto.Command {
 			return nil
 		}
 		c.upsertSession(s)
-		return []proto.Command{c.bind(s.ID)}
+		// Draft writes run in wire order before the snapshot read. Only copy
+		// after successful creation so a failed switch keeps the original.
+		var cmds []proto.Command
+		if draft != "" {
+			cmds = append(cmds, c.mutate(proto.MethodDraftSet, proto.DraftSet{SessionID: s.ID, Text: draft, Expected: proto.DraftRevision(nil)}, nil))
+		}
+		if len(images) > 0 {
+			cmds = append(cmds, c.mutate(proto.MethodDraftSet, proto.DraftSet{SessionID: s.ID, Images: &images, Expected: proto.DraftRevision(nil)}, nil))
+		}
+		return append(cmds, c.bind(s.ID))
 	}
-	return c.send(proto.MethodSessionCreate, proto.SessionCreate{Cwd: c.Cwd, Engine: engine}, p)
+	return c.send(proto.MethodSessionCreate, req, p)
 }
 
 // bind shows a session: it reads the session, then its whole log.

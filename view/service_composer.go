@@ -266,6 +266,39 @@ func (v *Versta) SetAccount(accountID string) error {
 	})
 }
 
+// accountModel is the model a session with the account starts with.
+func (s *Store) accountModel(a proto.Account) string {
+	if s.c.Settings == nil {
+		return s.accountModelOf(a, nil)
+	}
+	return s.accountModelOf(a, s.c.Settings.RecentModels)
+}
+
+// accountModelOf is the account's model used last, or its default.
+func (s *Store) accountModelOf(a proto.Account, recents []string) string {
+	prov := a.Provider
+	if prov == "" {
+		prov, _, _ = strings.Cut(a.ID, "/")
+	}
+	for _, r := range recents {
+		if m, ok := strings.CutPrefix(r, a.ID+"/"); ok && m != "" {
+			return strings.TrimPrefix(m, prov+"/")
+		}
+	}
+	list := s.models[a.ID]
+	if len(list) == 0 {
+		return a.Model
+	}
+	picked := list[0].ID
+	for _, m := range list {
+		if m.Default {
+			picked = m.ID
+			break
+		}
+	}
+	return strings.TrimPrefix(picked, prov+"/")
+}
+
 func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 	if accountID == "" {
 		return nil, errNoRequest
@@ -279,10 +312,6 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 	}
 	if target == nil {
 		return nil, errNoRequest
-	}
-	prov := target.Provider
-	if prov == "" {
-		prov, _, _ = strings.Cut(accountID, "/")
 	}
 	// Remember the outgoing account's current model & effort before switching away.
 	var recents []string
@@ -311,27 +340,7 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 		}
 		efforts[cur.Account] = cur.Effort
 	}
-	mod := ""
-	prefix := accountID + "/"
-	for _, r := range recents {
-		if m, ok := strings.CutPrefix(r, prefix); ok && m != "" {
-			mod = strings.TrimPrefix(m, prov+"/")
-			break
-		}
-	}
-	if mod == "" {
-		mod = target.Model
-		if list := s.models[accountID]; len(list) > 0 {
-			picked := list[0].ID
-			for _, m := range list {
-				if m.Default {
-					picked = m.ID
-					break
-				}
-			}
-			mod = strings.TrimPrefix(picked, prov+"/")
-		}
-	}
+	mod := s.accountModelOf(*target, recents)
 	eff := efforts[accountID]
 	var cmds []proto.Command
 	if s.c.Current != nil && s.c.Current.Engine == "" {

@@ -21,25 +21,28 @@ func TestExternalSession(t *testing.T) {
 	// and echo the thread method on both turns so resume is observable.
 	if err := os.WriteFile(path, []byte(`#!/usr/bin/env node
 const send = o => console.log(JSON.stringify(o))
-let method
-require("readline").createInterface({input:process.stdin}).on("line",line=>{
- const r=JSON.parse(line)
- if(r.id===1)send({id:1,result:{}})
- if(r.id===2){
- method=r.method
- if(method==="thread/resume"&&r.params.threadId!=="fixture")process.exit(1)
- send({id:2,result:{thread:{id:"fixture"}}})
- }
- if(r.id===3){
- send({id:3,result:{turn:{id:"t"}}})
- if(r.params.input[0].text==="slow")return
- if(method==="thread/start")return send({id:4,method:"item/commandExecution/requestApproval",params:{threadId:"fixture",command:"pwd"}})
- }
- if(r.id===4 && r.result.decision!=="accept")process.exit(1)
- if(r.id===3||r.id===4){
+let method, turn
+const done = () => {
  send({method:"item/agentMessage/delta",params:{threadId:"fixture",delta:method}})
  send({method:"turn/completed",params:{threadId:"fixture",turn:{status:"completed"}}})
+}
+require("readline").createInterface({input:process.stdin}).on("line",line=>{
+ const r=JSON.parse(line)
+ if(r.id==="ask"){ if(r.result.decision!=="accept")process.exit(1); return done() }
+ if(r.id===undefined)return
+ switch(r.method){
+ case "initialize": return send({id:r.id,result:{}})
+ case "thread/resume": if(r.params.threadId!=="fixture")process.exit(1)
+ case "thread/start":
+  method=r.method
+  return send({id:r.id,result:{thread:{id:"fixture"}}})
+ case "turn/start":
+  send({id:r.id,result:{turn:{id:"t"}}})
+  if(r.params.input[0].text==="slow")return
+  if(method==="thread/start")return send({id:"ask",method:"item/commandExecution/requestApproval",params:{threadId:"fixture",command:"pwd"}})
+  return done()
  }
+ send({id:r.id,error:{message:"no such method"}})
 })
 `), 0700); err != nil {
 		t.Fatal(err)

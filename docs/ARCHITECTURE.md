@@ -43,7 +43,13 @@ ogma/       调度会话：开始、排队、审批、取消，连接三种智�
 ## 恢复与接入
 
 - 分清本地待发、已交给内核和结果未知。待发项按会话保存，恢复后由用户决定发送或删除。已交给内核的操作用回执核对，未知时禁止自动重试写入。
-- Versta 按会话保存接入方式和远端会话标识。ogma/external.go 复用本地会话队列和审批，codex.go 对接 app-server，external_acp.go 连接 ACP v2。每轮按原标识恢复远端会话。外部 CLI 使用自己的认证，不共享 Ogma 凭据。
+- Versta 按会话保存接入方式和远端会话标识。ogma/external.go 复用本地会话队列和审批，codex.go 对接 app-server，pi.go 和 claude.go 对接各自的协议，acp_client.go 连接 ACP v1 和 v2。外部 CLI 使用自己的认证，不共享 Ogma 凭据。
+- 每个外部会话有一个常驻进程（ogma/links.go），多轮共用，它启动的后台命令、MCP 服务器和内存状态因此留得住。空闲 30 分钟，或空闲的超过 4 个时，关掉输入让它自己退出，3 秒后才强制结束。程序、参数、环境变量、登录或配置文件变了，下一轮用原标识在新进程里恢复。停止时先按协议请求中断，没有回应才结束进程。
+- 常驻期间 Codex 会占住这个线程，Codex Desktop 或 CLI 要等进程退出后才能打开同一个线程。
+- 新开 Codex 进程后先等它加载完插件（plugin/installed，最多 3 秒）再开始第一轮，否则这一轮看不到从账号同步的插件技能。
+- 模型和强度以用户在 Versta 里选的为先，其次是 Agent 自己的配置，再次是目录里的默认。模型不支持的强度不发送。Agent 实际采用的值写回会话，所以显示和发送一致。目录里没有强度的 Agent（OpenCode、自选 ACP）按模型单独询问，用一个临时会话，问完删除（ogma/acp_models.go）。
+- 切换 Agent 的菜单、命令面板、设置和定时任务共用 [agent_options.go](../view/agent_options.go) 的列表和 [AgentMenu](../web/src/components/AgentMenu.tsx)。供应商取自模型 ID 里 `/` 前的部分，全部模型都带且不止一家时才多一层。没登录的 Agent 由 external_models.go 判断，登录文件一变就重查。登录命令只填进终端，由用户按回车。
+- 没有手动设置过的内置 Agent，装了就是打开，没装就是关闭且不能打开；手动关闭的保持关闭。Claude Code 和 Antigravity 使用订阅登录，第一次仍由用户确认后打开（proto.NewAgent）。
 - 只显示当前连接支持的操作。找不到原 CLI 时保留历史并提示重新连接。普通终端进程不算会话接入。
 - React 只保留焦点、滚动和临时展开等显示状态。业务判断、持久化与恢复留在 Go。
 

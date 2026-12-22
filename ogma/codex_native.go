@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -42,10 +43,18 @@ func killsGroup(cmd *exec.Cmd, stdout io.Closer) (kill func() error) {
 	return kill
 }
 
+func firstAgent(a []proto.ExternalAgent) proto.ExternalAgent {
+	if len(a) == 0 {
+		return proto.ExternalAgent{}
+	}
+	return a[0]
+}
+
 // codexRPC runs a single initialized JSON-RPC request against `codex app-server`
 // and decodes the response into out.
-func codexRPC(ctx context.Context, path, cwd, method string, params map[string]any, out any) error {
-	cmd := exec.CommandContext(ctx, path, "app-server")
+func codexRPC(ctx context.Context, path, cwd, method string, params map[string]any, out any, agent ...proto.ExternalAgent) error {
+	cmd := exec.CommandContext(ctx, path, codexArgs(firstAgent(agent))...)
+	cmd.Env = agentEnv(firstAgent(agent).Env)
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
@@ -129,6 +138,7 @@ func codexRPC(ctx context.Context, path, cwd, method string, params map[string]a
 // (thread/resume). Server-initiated requests are declined: an operation running here
 // has no user to ask.
 type codexOp struct {
+	agent    proto.ExternalAgent
 	threadID string
 	method   string
 	params   func(thread string) map[string]any
@@ -138,7 +148,8 @@ type codexOp struct {
 }
 
 func codexThreadOp(ctx context.Context, path, cwd string, op codexOp) error {
-	cmd := exec.CommandContext(ctx, path, "app-server")
+	cmd := exec.CommandContext(ctx, path, codexArgs(op.agent)...)
+	cmd.Env = agentEnv(op.agent.Env)
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
@@ -262,11 +273,12 @@ func codexTurnEnd(params json.RawMessage) (string, error) {
 
 // CodexCompactThread compacts a Codex thread and returns once Codex reports
 // the compaction finished (thread/compacted), not when it merely started.
-func CodexCompactThread(ctx context.Context, path, cwd, threadID string) error {
+func CodexCompactThread(ctx context.Context, path, cwd, threadID string, agent ...proto.ExternalAgent) error {
 	if threadID == "" {
 		return errors.New("codex compact: no thread")
 	}
 	return codexThreadOp(ctx, path, cwd, codexOp{
+		agent:    firstAgent(agent),
 		threadID: threadID,
 		method:   "thread/compact/start",
 		params:   func(thread string) map[string]any { return map[string]any{"threadId": thread} },
@@ -289,6 +301,106 @@ func CodexCompactThread(ctx context.Context, path, cwd, threadID string) error {
 			return false, nil
 		},
 	})
+}
+
+// compactCodex compacts the session's thread where it is loaded: Codex lets
+// one process at a time write to a thread.
+func (s *Server) compactCodex(ctx context.Context, x store.Session) error {
+	agent, path, err := s.externalAgent(ctx, "codex")
+	if err != nil {
+		return err
+	}
+	l := s.warmCodex(ctx, x, path, agent)
+	if l == nil {
+		return CodexCompactThread(ctx, path, x.Cwd, x.RemoteID, agent)
+	}
+	done := make(chan error, 1)
+	end := func(err error) {
+		select {
+		case done <- err:
+		default:
+		}
+	}
+	take := func(m codexMsg) {
+		if len(m.ID) > 0 {
+			_ = l.write(obj{"id": m.ID, "error": obj{"code": -32000, "message": "versta: declined, no interactive client for this operation"}})
+			return
+		}
+		var n struct{ ThreadID string }
+		if _ = json.Unmarshal(m.Params, &n); n.ThreadID != "" && n.ThreadID != x.RemoteID {
+			return
+		}
+		switch m.Method {
+		case "thread/compacted":
+			end(nil)
+		case "turn/completed":
+			_, err := codexTurnEnd(m.Params)
+			l.setTurn("")
+			end(err)
+		}
+	}
+	l.mu.Lock()
+	l.sink = take
+	l.mu.Unlock()
+	defer func() {
+		l.mu.Lock()
+		l.sink = nil
+		l.mu.Unlock()
+		s.restLink(x.ID, l)
+	}()
+	if _, err := l.call(ctx, "thread/compact/start", obj{"threadId": x.RemoteID}); err != nil {
+		return err
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			err = fmt.Errorf("codex compact: %w", err)
+		}
+		return err
+	case <-l.done:
+		return errCodexGone
+	case <-ctx.Done():
+		s.killLink(x.ID, l)
+		return ctx.Err()
+	}
+}
+
+// forkCodex copies the session's thread in Codex and returns the copy, ""
+// when Codex cannot. A process of its own does it, so that the copy is not
+// left loaded in the original's.
+func (s *Server) forkCodex(ctx context.Context, x store.Session) string {
+	if x.Engine != "codex" || x.RemoteID == "" {
+		return ""
+	}
+	agent, path, err := s.externalAgent(ctx, "codex")
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	l, err := startCodex(ctx, path, x.Cwd, agent)
+	if err != nil {
+		return ""
+	}
+	defer l.shut()
+	raw, err := l.call(ctx, "thread/fork", obj{"threadId": x.RemoteID, "cwd": x.Cwd, "excludeTurns": true, "deferGoalContinuation": true})
+	var r struct{ Thread struct{ ID string } }
+	if err != nil || json.Unmarshal(raw, &r) != nil || r.Thread.ID == x.RemoteID {
+		return ""
+	}
+	return r.Thread.ID
+}
+
+// codexContext is how much of the model's context the session's thread takes,
+// as Codex last said; size is 0 when it has not.
+func (s *Server) codexContext(id string) (used, size int) {
+	l, _ := s.linkOf(id).(*codexLink)
+	if l == nil {
+		return 0, 0
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.used, l.window
 }
 
 func formatMinutesWindow(mins int) string {
@@ -354,14 +466,14 @@ func (rl *codexRateLimits) quota() (proto.AccountQuota, bool) {
 	return q, true
 }
 
-func codexAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota, error) {
+func codexAccountQuota(ctx context.Context, path, cwd string, agent ...proto.ExternalAgent) (proto.AccountQuota, error) {
 	var rl struct {
 		RateLimits *codexRateLimits `json:"rateLimits"`
 	}
 	// One manual read, no second request on failure (VERSTA-FINAL §0.1: a
 	// failed account query stops and says so; it does not try another route).
 	// The caller's deadline covers starting the app-server and the read.
-	err := codexRPC(ctx, path, cwd, "account/rateLimits/read", map[string]any{}, &rl)
+	err := codexRPC(ctx, path, cwd, "account/rateLimits/read", map[string]any{}, &rl, agent...)
 	if err == nil {
 		if q, ok := rl.RateLimits.quota(); ok {
 			return q, nil

@@ -30,6 +30,7 @@ type Settings struct {
 	BackgroundDaemon  bool              `json:"backgroundDaemon,omitempty"`  // default false (in-process)
 	DaemonIdleMinutes int               `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
 	DefaultEngine     string            `json:"defaultEngine,omitempty"`
+	EngineModel       string            `json:"engineModel,omitempty"` // of DefaultEngine, "" for its own default
 	External          []ExternalAgent   `json:"external,omitempty"`
 	Terminal          TerminalStyle     `json:"terminal,omitzero"`
 	Account           string            `json:"account,omitempty"`

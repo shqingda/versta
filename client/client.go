@@ -250,6 +250,8 @@ type catalog struct {
 	quotaReq     string
 	QuotaReading string
 	EngineQuotas map[string]*proto.AccountQuota
+	// SignedOut are the external agents ("engine:codex") that need a sign-in.
+	SignedOut map[string]bool
 	// QuotaRead, when set, hears each good quota reading, to keep it.
 	QuotaRead func(id string, q proto.AccountQuota)
 
@@ -260,6 +262,9 @@ type catalog struct {
 	Models []proto.Model // of the account last asked about
 	// ModelsFor is the account Models are of.
 	ModelsFor string
+	// ModelLists are the lists read since the app last took them, by
+	// account: several may be on their way at once.
+	ModelLists map[string][]proto.Model
 	// ModelsFailed is the account whose models could not be read last.
 	ModelsFailed string
 	modelsReq    string

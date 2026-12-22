@@ -345,3 +345,105 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 		t.Fatalf("expected switch back to remember openai/gpt-6-sol effort=high, got %+v", upd2)
 	}
 }
+
+func TestSwitchAgentKeepsProject(t *testing.T) {
+	for _, target := range []string{"codex", ""} {
+		s := composing(t)
+		s.c.Settings.DefaultEngine = "codex"
+		s.c.Current.Empty = true
+		if target == "" {
+			s.c.Current.Engine = "codex"
+		}
+		cwd := s.c.Current.Cwd
+		cmds, err := s.newWithEngine("", target, "")
+		if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodSessionCreate {
+			t.Fatalf("switch to %q: %v %v", target, cmds, err)
+		}
+		var create proto.SessionCreate
+		if err := json.Unmarshal(cmds[0].Params, &create); err != nil || create.Cwd != cwd || create.Engine != target {
+			t.Fatalf("switch to %q in %q: %+v %v", target, cwd, create, err)
+		}
+	}
+}
+
+func TestMoveFreshKeepsChosenAgent(t *testing.T) {
+	for _, engine := range []string{"codex", ""} {
+		s := composing(t)
+		s.c.Current.Engine = engine
+		if engine == "" {
+			s.c.Settings.DefaultEngine = "codex"
+		}
+		dir := t.TempDir()
+		cmds, err := s.moveFresh(dir)
+		if err != nil || len(cmds) != 2 {
+			t.Fatalf("move: %v %v", cmds, err)
+		}
+		var create proto.SessionCreate
+		if err := json.Unmarshal(cmds[1].Params, &create); err != nil || create.Cwd != dir || create.Engine != engine {
+			t.Fatalf("move with %q: %+v %v", engine, create, err)
+		}
+	}
+}
+
+func TestSwitchAgentFromConversationUsesOpenFolder(t *testing.T) {
+	s := composing(t)
+	s.c.Entries = []*client.Entry{{}}
+	s.c.Cwd = t.TempDir()
+	dir := s.c.Current.Cwd
+	cmds, err := s.newWithEngine("", "codex", "")
+	if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodSessionCreate || !s.movingFresh {
+		t.Fatalf("switch: %v %v", cmds, err)
+	}
+	var create proto.SessionCreate
+	if err := json.Unmarshal(cmds[0].Params, &create); err != nil || create.Cwd != dir || create.Engine != "codex" {
+		t.Fatalf("wrong target: %+v %v", create, err)
+	}
+}
+
+func TestNewWithEngineTargetsSelectedProject(t *testing.T) {
+	s := composing(t)
+	dir := t.TempDir()
+	cmds, err := s.newWithEngine(dir, "codex", "")
+	if err != nil || len(cmds) != 1 {
+		t.Fatalf("new in project: %v %v", cmds, err)
+	}
+	var create proto.SessionCreate
+	if err := json.Unmarshal(cmds[0].Params, &create); err != nil || create.Cwd != dir || create.Engine != "codex" {
+		t.Fatalf("wrong project: %+v %v", create, err)
+	}
+}
+
+func TestAgentPaletteSwitch(t *testing.T) {
+	s := composing(t)
+	agentsFound(t, "codex", "pi")
+	s.c.Settings.External = []proto.ExternalAgent{{ID: "codex", Enabled: true}, {ID: "pi"}}
+	s.pal = palette{open: true, query: "agent"}
+	found := false
+	for _, row := range s.paletteView().Rows {
+		found = found || row.ID == "c:agent"
+	}
+	if !found {
+		t.Fatal("missing switch agent command")
+	}
+	if _, err := s.runPalette("c:agent"); err != nil {
+		t.Fatal(err)
+	}
+	list := s.paletteView()
+	if list.Mode != "agents" || len(list.Rows) != 2 || list.Rows[0].Right != "✓" {
+		t.Fatalf("agent rows: %+v", list)
+	}
+	s.pal.query = "CoDe"
+	list = s.paletteView()
+	if len(list.Rows) != 1 || list.Rows[0].ID != "agent:codex" {
+		t.Fatalf("filtered agents: %+v", list)
+	}
+	dir := s.c.Current.Cwd
+	cmds, err := s.runPalette(list.Rows[0].ID)
+	if err != nil || len(cmds) != 1 || s.pal.open {
+		t.Fatalf("agent switch: %v %v", cmds, err)
+	}
+	var create proto.SessionCreate
+	if err := json.Unmarshal(cmds[0].Params, &create); err != nil || create.Cwd != dir || create.Engine != "codex" {
+		t.Fatalf("%+v %v", create, err)
+	}
+}

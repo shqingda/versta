@@ -1,18 +1,16 @@
 package ogma
 
 import (
-	"bufio"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
-	"os/exec"
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/shqingda/versta/proto"
@@ -75,7 +73,8 @@ func claudeInput(text string, images []proto.Image) ([]byte, error) {
 
 // claude runs one turn of the official Claude Code CLI in headless mode. Versta
 // starts the unmodified `claude` binary as a child process with the user's own
-// sign-in; it never reads, copies or relays Claude credentials.
+// sign-in; it never reads, copies or relays Claude credentials. The process
+// stays for the next turn, with the commands and MCP servers it started.
 func (t *externalTurn) claude(ctx context.Context, text string, images []proto.Image) error {
 	resumed := t.x.RemoteID != ""
 	err := t.claudeRun(ctx, text, images)
@@ -87,83 +86,99 @@ func (t *externalTurn) claude(ctx context.Context, text string, images []proto.I
 	return err
 }
 
-func (t *externalTurn) claudeRun(ctx context.Context, text string, images []proto.Image) (resultErr error) {
-	ctx, cancel := context.WithCancelCause(ctx)
-	defer cancel(nil)
-	const setup, idle = 60 * time.Second, 10 * time.Minute
-	timer := t.silence(setup, func() { cancel(fmt.Errorf("Claude Code: no output: %w", context.DeadlineExceeded)) })
-	defer func() {
-		timer.Stop()
-		if cause := context.Cause(ctx); cause != nil && resultErr == nil {
-			resultErr = cause
-		}
-	}()
-	switch t.x.Agent {
-	case proto.AgentGoal:
+func (t *externalTurn) claudeRun(ctx context.Context, text string, images []proto.Image) error {
+	if t.x.Agent == proto.AgentGoal {
 		text = "[Goal mode: keep working step by step until all requirements are verified and complete.]\n\n" + text
 	}
 	input, err := claudeInput(text, images)
 	if err != nil {
 		return err
 	}
-	args := claudeArgs(t.agent.Args, claudeTurnInfo{mode: t.x.Mode, agent: t.x.Agent, model: t.x.Model, resume: t.x.RemoteID})
-	cmd := exec.CommandContext(ctx, t.path, args...)
-	cmd.Dir = t.x.Cwd
-	cmd.Env = agentEnv(t.agent.Env)
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		return err
-	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	stderr := &limitedWriter{n: 4096}
-	cmd.Stderr = stderr
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		_ = out.Close()
-		_ = in.Close()
-		return err
-	}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	plog := t.s.protocolLog(ctx, t.x.Engine)
-	defer plog.Close()
-	defer func() {
-		// It writes its session down once there is nothing more to read.
-		_ = in.Close()
-		grace := time.AfterFunc(claudeEndWait, func() { _ = cmd.Process.Kill() })
-		_ = cmd.Wait()
-		grace.Stop()
-	}()
-	// Its input stays open: that is where the answers to its questions go. It
-	// may exit before it has read all, and then says why itself.
-	enc := json.NewEncoder(in)
-	_ = enc.Encode(map[string]any{"type": "control_request", "request_id": "versta-1", "request": map[string]any{"subtype": "initialize", "hooks": nil}})
-	_, _ = in.Write(input)
-
-	sc := bufio.NewScanner(out)
-	sc.Buffer(make([]byte, 0, 64*1024), proto.MaxLine)
-	var result *claudeEvent
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" {
-			continue
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	info := claudeTurnInfo{mode: t.x.Mode, agent: t.x.Agent, model: t.x.Model}
+	setup := procSetup(t.path, t.x.Cwd, claudeArgs(t.agent.Args, info), t.agent.Env)
+	p := t.s.warmProc(t.x, setup)
+	if p == nil {
+		info.resume = t.x.RemoteID
+		if p, err = t.startProc(claudeArgs(t.agent.Args, info), setup, t.s.strayClaude(t.x.ID, t.path, t.agent)); err != nil {
+			return err
 		}
-		plog.Line([]byte(line))
+		t.s.keepLink(t.x.ID, p)
+		_ = p.send(map[string]any{"type": "control_request", "request_id": "versta-1", "request": map[string]any{"subtype": "initialize", "hooks": nil}})
+	}
+	release := p.attach(t.s.protocolLog(ctx, t.x.Engine))
+	defer release()
+	// Its input stays open: that is where the answers to its questions, and
+	// the next prompts, go. It may exit before it has read all, and then says
+	// why itself.
+	_ = p.send(json.RawMessage(input))
+	return t.endProc(ctx, p, t.claudeTurn(ctx, cancel, p))
+}
+
+// strayClaude takes what Claude Code says between turns. It goes on by itself
+// once a command or sub-agent it left running reports back: that is a turn too.
+func (s *Server) strayClaude(id, path string, agent proto.ExternalAgent) func(*agentProc, []byte) {
+	return func(p *agentProc, line []byte) {
 		var ev claudeEvent
-		if json.Unmarshal([]byte(line), &ev) != nil {
+		if json.Unmarshal(line, &ev) != nil {
+			return
+		}
+		switch {
+		case ev.Type == "control_request":
+			_ = p.send(map[string]any{"type": "control_response", "response": claudeAnswer{failed: "no turn is running"}.to(ev.RequestID)})
+			return
+		case ev.Type == "assistant", ev.Type == "system" && ev.Subtype == "init":
+		default:
+			return
+		}
+		t, ctx, stop, ok := s.ownTurn(id, p)
+		if !ok {
+			return
+		}
+		t.path, t.agent = path, agent
+		release := p.attach(s.protocolLog(ctx, "claude"), line)
+		go func() {
+			defer stop()
+			ctx, cancel := context.WithCancelCause(ctx)
+			defer cancel(nil)
+			err := t.endProc(ctx, p, t.claudeTurn(ctx, cancel, p))
+			release()
+			s.endExternal(t.ls, t, errors.Is(err, context.Canceled), err)
+		}()
+	}
+}
+
+// claudeTurn follows the turn to its result.
+func (t *externalTurn) claudeTurn(ctx context.Context, cancel context.CancelCauseFunc, p *agentProc) error {
+	const setup, idle = 60 * time.Second, 10 * time.Minute
+	timer := t.silence(setup, func() { cancel(fmt.Errorf("Claude Code: no output: %w", context.DeadlineExceeded)) })
+	defer timer.Stop()
+	halted := t.halting(func() error {
+		return p.send(map[string]any{"type": "control_request", "request_id": fmt.Sprintf("versta-stop-%d", p.id()), "request": map[string]any{"subtype": "interrupt"}})
+	})
+	for {
+		line, err := p.next(ctx)
+		if errors.Is(err, io.EOF) {
+			if msg := strings.TrimSpace(p.stderr.String()); msg != "" {
+				return fmt.Errorf("Claude Code: %s", msg)
+			}
+			return errors.New("Claude Code exited before finishing the turn")
+		}
+		if err != nil {
+			return err
+		}
+		var ev claudeEvent
+		if json.Unmarshal(line, &ev) != nil {
 			continue
 		}
 		timer.Reset(idle)
-		if ev.SessionID != "" && ev.SessionID != t.x.RemoteID {
+		if ev.SessionID != "" && ev.SessionID != t.x.RemoteID && ev.Type != "result" {
 			if err := t.s.opts.Store.SetRemoteID(ctx, t.x.ID, ev.SessionID); err == nil {
 				t.x.RemoteID = ev.SessionID
 			}
 		}
+		p.session = t.x.RemoteID
 		switch ev.Type {
 		case "system":
 			if ev.Subtype == "init" {
@@ -198,37 +213,27 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 			timer.Stop()
 			answer := t.claudeAsk(ctx, ev.Request)
 			timer.Reset(idle)
-			if err := enc.Encode(map[string]any{"type": "control_response", "response": answer.to(ev.RequestID)}); err != nil {
+			if err := p.send(map[string]any{"type": "control_response", "response": answer.to(ev.RequestID)}); err != nil {
 				return err
 			}
 		case "result":
-			e := ev
-			result = &e
-		}
-		if result != nil {
-			break
+			return t.claudeResult(ev, halted())
 		}
 	}
-	if result == nil {
-		if err := sc.Err(); err != nil {
-			return err
-		}
-		if msg := strings.TrimSpace(stderr.String()); msg != "" {
-			return fmt.Errorf("Claude Code: %s", msg)
-		}
-		return errors.New("Claude Code exited before finishing the turn")
-	}
-	failure := strings.TrimSpace(strings.Join(result.Errors, "\n"))
-	if result.IsError && t.x.RemoteID != "" && lostSession(errors.New(failure)) {
+}
+
+func (t *externalTurn) claudeResult(ev claudeEvent, halted bool) error {
+	failure := strings.TrimSpace(strings.Join(ev.Errors, "\n"))
+	if ev.IsError && t.x.RemoteID != "" && lostSession(errors.New(failure)) {
 		return fmt.Errorf("Claude Code: %s", failure) // nothing was sent
 	}
 	t.acceptPrompt()
-	if result.IsError {
-		msg := or(strings.TrimSpace(result.Result), failure)
-		if msg == "" {
-			msg = result.Subtype
-		}
-		return fmt.Errorf("Claude Code: %s", msg)
+	if halted {
+		return errInterrupted
+	}
+	if ev.IsError {
+		msg := or(strings.TrimSpace(ev.Result), failure)
+		return agentError{fmt.Errorf("Claude Code: %s", or(msg, ev.Subtype))}
 	}
 	return nil
 }
@@ -265,9 +270,6 @@ func (ev *claudeEvent) blocks() []claudeBlock {
 	_ = json.Unmarshal(ev.Message.Content, &out)
 	return out
 }
-
-// claudeEndWait is how long Claude Code has to exit after a turn.
-const claudeEndWait = 3 * time.Second
 
 // claudeRequest is Claude Code asking the program around it, as its Agent SDK
 // is asked: can_use_tool when a call needs the user's word.

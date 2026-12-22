@@ -106,9 +106,13 @@
 /* Each label sits in an equal column; the track runs from the first
    column's centre to the last one's, so every stop lines up with its label.
    The 8px is about half a thumb, whose centre never reaches the track's ends. */
-.effort-slider input { width: calc(100% - 100% / var(--stops, 2) + 16px); display: block; margin: 10px 0 2px calc(50% / var(--stops, 2) - 8px); accent-color: var(--tint); cursor: pointer; }
+.effort-slider input { touch-action: none; user-select: none; width: calc(100% - 100% / var(--stops, 2) + 16px); display: block; margin: 10px 0 2px calc(50% / var(--stops, 2) - 8px); accent-color: var(--tint); cursor: pointer; }
+.effort-slider input[data-unset]::-webkit-slider-thumb { opacity: 0; }
 .effort-slider > .effort-stops { display: grid; grid-template-columns: repeat(var(--stops, 2), minmax(0, 1fr)); gap: 0; }
 .effort-stops button { font-size: 11px; min-height: 22px; padding: 0; white-space: nowrap; justify-content: center; text-align: center; overflow: visible; }
+.effort-slider strong { max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.effort-stops.dense button { font-size: 0; }
+.effort-stops.dense button::after { content: ""; display: inline-block; height: 4px; width: 4px; background: currentColor; border-radius: 50%; }
 .effort-stops button[aria-pressed=true], .effort-slider button:hover { color: var(--tint); }
 .sheet.wide.task-sheet { top: min(4vh, 40px); width: min(560px, 94vw); margin-left: max(-280px, -47vw); max-height: calc(92vh / var(--zoom, 1)); display: flex; flex-direction: column; }
 .task-scroll { overflow: auto; min-height: 0; padding: 2px 4px; overscroll-behavior: contain; }
@@ -131,7 +135,6 @@
 /* A sheet opened over another sheet: its scrim must cover the one below. */
 .scrim:has(+ .sheet.stacked) { z-index: 26; }
 .sheet.stacked { z-index: 27; }
-.engine-pick { appearance: none; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding-right: 2px; }
 .registry .reg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 0.5px solid var(--sep); }
 .registry .reg-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .registry .reg-head strong { font-size: 13px; }
@@ -150,11 +153,6 @@
 /* The directory keeps one height whether loading, filtered or empty. */
 .registry .task-scroll { height: min(460px, 60vh); flex: none; }
 .registry .reg-link { font-size: 12px; }
-.amm-btn { min-width: 200px; justify-content: space-between; gap: 6px; }
-.amm-btn svg, .amm-menu .pi svg { width: 13px; height: 13px; flex: none; }
-.amm-menu .pi { gap: 6px; }
-.amm-menu .amm-back { color: var(--label2); border-bottom: 0.5px solid var(--sep); border-radius: 0; margin-bottom: 4px; }
-.amm-menu .amm-list { max-height: 280px; overflow: auto; }
 /* The search row lines up with the list under it. */
 .registry > .fr { padding-left: 0; padding-right: 0; }
 .registry .reg-bone .reg-head { height: 18px; align-items: center; }

@@ -33,6 +33,8 @@ var contentMethods = map[string]bool{
 	"terminal/create": true, "terminal/output": true, "session/prompt": true,
 	"item/agentMessage/delta": true, "item/plan/delta": true, "item/completed": true, "item/started": true,
 	"item/commandExecution/requestApproval": true, "item/fileChange/requestApproval": true,
+	"item/tool/requestUserInput": true, "mcpServer/elicitation/request": true, "item/permissions/requestApproval": true,
+	"turn/plan/updated": true, "turn/diff/updated": true, "thread/goal/updated": true, "item/commandExecution/terminalInteraction": true,
 	"item/commandExecution/outputDelta": true, "item/reasoning/textDelta": true, "item/reasoning/summaryTextDelta": true,
 }
 

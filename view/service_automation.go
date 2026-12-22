@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/shqingda/versta/proto"
 )
 
@@ -25,6 +27,18 @@ func (v *Versta) AutomationForm(id string) AutomationForm {
 	var f AutomationForm
 	v.s.call(func() { f = v.s.automationForm(id) })
 	return f
+}
+
+// PickTaskModel has the page tell what the agent and model picked in the
+// sheet offer; a closed sheet picks nothing.
+func (v *Versta) PickTaskModel(open bool, engine, model string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.task = nil
+		if open {
+			v.s.task = &taskPick{engine, strings.TrimSpace(model)}
+		}
+		return nil, nil
+	})
 }
 
 // NextRun tells when the trigger would next run, or why it cannot.

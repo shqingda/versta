@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -74,28 +73,7 @@ func engineCapabilities(id string) []string {
 }
 
 func lookEnginePath(id, customPath string) (string, error) {
-	if customPath != "" {
-		return exec.LookPath(customPath)
-	}
-	if p, err := exec.LookPath(id); err == nil {
-		return p, nil
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", exec.ErrNotFound
-	}
-	extraDirs := []string{
-		filepath.Join(home, ".opencode", "bin"),
-		filepath.Join(home, "Library", "pnpm", "bin"),
-		filepath.Join(home, ".local", "bin"),
-	}
-	for _, dir := range extraDirs {
-		cand := filepath.Join(dir, id)
-		if fi, err := os.Stat(cand); err == nil && !fi.IsDir() {
-			return cand, nil
-		}
-	}
-	return "", exec.ErrNotFound
+	return exec.LookPath(or(customPath, id))
 }
 
 // isProtectedCLI reports whether id or path refers to a protected subscription
@@ -122,12 +100,12 @@ func isProtectedCLI(id, path string) bool {
 	return false
 }
 
-func engineOptions(set *proto.Settings) []Option {
-	if set == nil {
+func (s *Store) engineOptions() []Option {
+	if s.c.Settings == nil {
 		return nil
 	}
 	opts := []Option{{"", "Ogma"}}
-	for _, a := range set.External {
+	for _, a := range s.engines() {
 		if a.Enabled {
 			opts = append(opts, Option{a.ID, engineName(a.ID)})
 		}
@@ -135,8 +113,21 @@ func engineOptions(set *proto.Settings) []Option {
 	return opts
 }
 
+// findEngine is where an agent's executable is; tests put their own here.
+var findEngine = lookEnginePath
+
+// engines are the agents and what was found of them, looked up again when the
+// settings changed.
+func (s *Store) engines() []EngineRow {
+	if s.engineRows == nil || s.enginesOf != s.c.Settings {
+		s.scanEngines()
+	}
+	return s.engineRows
+}
+
 func (s *Store) scanEngines() {
 	set := s.c.Settings
+	s.enginesOf = set
 	if set == nil {
 		return
 	}
@@ -146,7 +137,9 @@ func (s *Store) scanEngines() {
 		if i >= 0 {
 			agents = append(agents, set.External[i])
 		} else {
-			agents = append(agents, proto.ExternalAgent{ID: b.ID})
+			a := proto.NewAgent(b.ID)
+			a.Enabled = a.Enabled && !offlineDemoMode()
+			agents = append(agents, a)
 		}
 	}
 	for _, a := range set.External {
@@ -164,7 +157,7 @@ func (s *Store) scanEngines() {
 		}
 		// CLI discovery checks path existence only; never execute --version or
 		// spawn external/protected CLIs during startup or settings discovery.
-		found, err := lookEnginePath(bin, a.Path)
+		found, err := findEngine(bin, a.Path)
 		if err != nil {
 			found = locales.EngineMissing()
 		}
@@ -174,7 +167,7 @@ func (s *Store) scanEngines() {
 			Path:       found,
 			Caps:       engineCapabilities(a.ID),
 			Found:      err == nil,
-			Enabled:    a.Enabled,
+			Enabled:    a.Enabled && err == nil,
 			Custom:     !builtin,
 			Protected:  b.Protected,
 			CustomPath: a.Path,
@@ -228,6 +221,13 @@ func (v *Versta) ChooseEngine(ctx context.Context, id string) error {
 }
 
 func (v *Versta) EnableEngine(id string, on bool) error {
+	found := false
+	v.s.call(func() {
+		found = slices.ContainsFunc(v.s.engines(), func(r EngineRow) bool { return r.ID == id && r.Found })
+	})
+	if on && !found {
+		return errors.New(locales.EngineMissing())
+	}
 	return v.s.updateExternal(id, func(a *proto.ExternalAgent) { a.Enabled = on })
 }
 
@@ -350,7 +350,7 @@ func (s *Store) updateExternal(id string, change func(*proto.ExternalAgent)) err
 				return nil, errNoRequest
 			}
 			i = len(set.External)
-			set.External = append(set.External, proto.ExternalAgent{ID: id})
+			set.External = append(set.External, proto.NewAgent(id))
 		}
 		a := &set.External[i]
 		a.Args, a.Env = slices.Clone(a.Args), slices.Clone(a.Env)
@@ -359,19 +359,9 @@ func (s *Store) updateExternal(id string, change func(*proto.ExternalAgent)) err
 			set.DefaultEngine = ""
 		}
 		cmds, err := s.c.SaveSettings(set)
-		delete(s.modelsAsked, "engine:"+id)
+		s.refreshEngine(id)
 		delete(s.engineVersions, id)
 		s.scanEngines()
 		return cmds, err
-	})
-}
-
-func (v *Versta) NewWithEngine(id string) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		cwd := ""
-		if v.s.fresh() {
-			cwd = v.s.c.Current.Cwd
-		}
-		return v.s.newChat(cwd, id)
 	})
 }

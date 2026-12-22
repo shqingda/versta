@@ -154,7 +154,12 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 	case proto.MethodAccounts:
 		return s.listAccounts(ctx)
 	case proto.MethodModels:
-		return host.Run(cmd, func(p proto.ModelsQuery) (any, error) { return s.listModels(ctx, p.Account) })
+		return host.Run(cmd, func(p proto.ModelsQuery) (any, error) {
+			if p.Model != "" {
+				return s.modelOptions(ctx, p)
+			}
+			return s.listModels(ctx, p.Account)
+		})
 	case proto.MethodLogin:
 		return host.Run(cmd, func(p proto.Login) (any, error) { return s.login(ctx, p) })
 	case proto.MethodLoginCancel:

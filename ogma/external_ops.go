@@ -55,6 +55,29 @@ const transcriptPage = 64
 // from the start: the latest messages matter most. It reads from the end back,
 // and no further than what fits.
 func (s *Server) externalTranscript(ctx context.Context, sessionID string, since, beforeSeq int64, maxBytes int) string {
+	text, _ := s.externalTranscriptCut(ctx, sessionID, since, beforeSeq, maxBytes)
+	return text
+}
+
+// How much of a conversation goes along, in bytes, when an agent has to go on
+// without its own record of it. These agents' models read well over 100,000
+// tokens: a few pages would make them forget most of a long session.
+const (
+	carriedTranscript   = 200_000
+	compactedTranscript = 48_000 // for agents that cannot compact by themselves
+)
+
+// carried is the conversation as an agent starting afresh is told of it,
+// which says so when its beginning is left out.
+func (s *Server) carried(ctx context.Context, sessionID string, beforeSeq int64) string {
+	text, cut := s.externalTranscriptCut(ctx, sessionID, 0, beforeSeq, carriedTranscript)
+	if cut {
+		text = "[Earlier messages are left out.]\n" + text
+	}
+	return text
+}
+
+func (s *Server) externalTranscriptCut(ctx context.Context, sessionID string, since, beforeSeq int64, maxBytes int) (text string, cut bool) {
 	before := beforeSeq
 	if before <= 0 {
 		before = math.MaxInt64
@@ -65,7 +88,7 @@ read:
 	for {
 		evs, err := s.opts.Store.EventsBefore(ctx, sessionID, before, transcriptPage, proto.EventMessage)
 		if err != nil {
-			return ""
+			return "", false
 		}
 		for _, ev := range slices.Backward(evs) {
 			if ev.Seq <= since {
@@ -87,14 +110,15 @@ read:
 				continue
 			}
 			// Of the message that only fits in part, its end.
+			cut = true
 			head := string(m.Role) + ": ..."
 			if room := maxBytes - size - len(head); room > 32 {
 				body := plain + "\n"
-				cut := len(body) - room
-				for cut < len(body) && !utf8.RuneStart(body[cut]) {
-					cut++
+				from := len(body) - room
+				for from < len(body) && !utf8.RuneStart(body[from]) {
+					from++
 				}
-				parts = append(parts, head+body[cut:])
+				parts = append(parts, head+body[from:])
 			}
 			break read
 		}
@@ -103,11 +127,15 @@ read:
 		}
 	}
 	slices.Reverse(parts)
-	return strings.TrimSpace(strings.Join(parts, ""))
+	return strings.TrimSpace(strings.Join(parts, "")), cut
 }
 
 func (s *Server) externalContextUsage(ctx context.Context, x store.Session) proto.ContextUsage {
 	window := externalContextWindow(x.Engine, x.Model)
+	if used, size := s.codexContext(x.ID); size > 0 {
+		// Codex says itself how full the model's context is.
+		return proto.ContextUsage{Window: size, Used: used, Messages: used, CompactAt: size * 90 / 100}
+	}
 	// A compaction's summary stands for everything before it.
 	var msgTok, toolTok, imgTok int
 	var from int64
@@ -192,13 +220,9 @@ func (s *Server) compactExternalSession(ctx context.Context, x store.Session, fo
 	// thread/compact/start takes no focus, so a focused /compact still
 	// takes the transcript path.
 	if x.Engine == "codex" && x.RemoteID != "" && strings.TrimSpace(focus) == "" {
-		path, err := s.externalPath(ctx, "codex")
-		if err != nil {
-			return err
-		}
 		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
-		if err := CodexCompactThread(cctx, path, x.Cwd, x.RemoteID); err != nil {
+		if err := s.compactCodex(cctx, x); err != nil {
 			return err
 		}
 		return s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{
@@ -206,7 +230,19 @@ func (s *Server) compactExternalSession(ctx context.Context, x store.Session, fo
 			Asked:   true,
 		})
 	}
-	transcript := s.externalTranscript(ctx, x.ID, 0, 0, 6000)
+	if x.Engine == "pi" && x.RemoteID != "" {
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		summary, err := s.compactPi(cctx, x, strings.TrimSpace(focus))
+		if err != nil && strings.Contains(err.Error(), "Nothing to compact") {
+			return proto.Errorf("bad_request", "nothing to compact yet")
+		}
+		if err != nil {
+			return err
+		}
+		return s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{Summary: summary, Asked: true})
+	}
+	transcript := s.externalTranscript(ctx, x.ID, 0, 0, compactedTranscript)
 	if transcript == "" {
 		return proto.Errorf("bad_request", "nothing to compact yet")
 	}
@@ -245,7 +281,10 @@ func (s *Server) forkExternalSession(ctx context.Context, x store.Session) (prot
 	if err := s.copyLog(ctx, x.ID, newID); err != nil {
 		return proto.Session{}, err
 	}
-	if transcript := s.externalTranscript(ctx, x.ID, 0, 0, 12000); transcript != "" {
+	if thread := s.forkCodex(ctx, x); thread != "" {
+		// Codex copies the thread whole: tool calls, reasoning and all.
+		_ = s.opts.Store.SetRemoteID(ctx, newID, thread)
+	} else if transcript := s.carried(ctx, x.ID, 0); transcript != "" {
 		_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(newID), []byte(transcript))
 	}
 	ps := s.host.SessionProto(ctx, child)
@@ -312,15 +351,15 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 		return proto.RewindResult{}, proto.Errorf("unsupported", "external agent session has no verifiable code snapshot for turn %d", p.TurnSeq)
 	}
 
-	transcript := s.externalTranscript(ctx, x.ID, 0, p.TurnSeq, 12000)
+	transcript := s.carried(ctx, x.ID, p.TurnSeq)
 	if p.Action == "summarize_before" {
 		if transcript == "" {
 			return proto.RewindResult{}, proto.Errorf("bad_request", "nothing to compact yet")
 		}
 		// What came before is cut short, and the turns since stay whole: the
 		// agent goes on with that in a session of its own.
-		before := s.externalTranscript(ctx, x.ID, 0, p.TurnSeq, 4000)
-		since := s.externalTranscript(ctx, x.ID, p.TurnSeq, 0, 24000)
+		before := s.externalTranscript(ctx, x.ID, 0, p.TurnSeq, compactedTranscript/4)
+		since := s.externalTranscript(ctx, x.ID, p.TurnSeq, 0, carriedTranscript)
 		summary := strings.TrimSpace(before + "\n" + since)
 		if err := s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(summary)); err != nil {
 			return proto.RewindResult{}, err
@@ -331,7 +370,7 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 		return out, s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{Summary: summary, Partial: true})
 	}
 	if p.Action == "summarize" {
-		afterTranscript := s.externalTranscript(ctx, x.ID, 0, 0, 8000)
+		afterTranscript := s.externalTranscript(ctx, x.ID, 0, 0, compactedTranscript)
 		if afterTranscript != "" {
 			_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(afterTranscript))
 		}

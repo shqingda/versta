@@ -196,6 +196,13 @@ func main() {
 		// The kernel handshake and initial snapshot complete while WKWebView
 		// starts; Ogma itself spawns lazily on the first turn.
 		go store.Serve(ctx, srv)
+		// Which agents are installed is looked up in this process, also when
+		// they run in the background one.
+		go func() {
+			_, extraBin, _ := ogmaCommand()
+			findTools(extraBin, demo == "")
+			_ = service.RefreshEngines()
+		}()
 
 		if pane != nil {
 			pane.SetWindow(w)
@@ -353,7 +360,7 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 	ready := make(chan struct{})
 	go func() {
 		defer close(ready)
-		setPath(extraBin, demo == "")
+		findTools(extraBin, demo == "")
 	}()
 	opts := ogma.Options{
 		Store: st,

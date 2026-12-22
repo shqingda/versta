@@ -160,26 +160,21 @@ func (s *Store) startWith(id string) ([]proto.Command, error) {
 	return nil, errNoRequest
 }
 
-// freshComposer adds to the composer what a new session's footer shows:
-// the folder, the branch, and whether to work in a worktree.
+// freshComposer adds to the composer what its footer shows: the folder and
+// the branch, and in a new session whether to work in a worktree.
 func (s *Store) freshComposer(v *ComposerView) {
+	c := s.c
+	if c.Current != nil {
+		v.Project = projectName(c.Current.Cwd)
+		v.Branch = c.Workspace.Branch
+		v.Branches = append([]string{}, c.Workspace.Branches...)
+	}
 	if !s.fresh() {
 		return
 	}
-	c := s.c
 	v.Fresh = true
-	v.Project = projectName(c.Current.Cwd)
-	v.Branch = c.Workspace.Branch
-	v.Branches = append([]string{}, c.Workspace.Branches...)
 	v.Worktree = c.Current.Worktree
 	v.CanWorktree = c.Workspace.Branch != ""
-}
-
-func defaultExternalModelLabel() string {
-	if locales.Language() == "Language" {
-		return "Default (CLI)"
-	}
-	return "默认模型"
 }
 
 // pickers fills in the model and effort menus of the open session,
@@ -188,49 +183,37 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 	v.ModelID = cur.Model
 	v.Models, v.Efforts = []Option{}, []Option{}
 	if cur.Engine != "" {
-		defLabel := defaultExternalModelLabel()
-		v.Models = []Option{{ID: "", Name: defLabel}}
-		for _, m := range s.models["engine:"+cur.Engine] {
-			name := m.Name
-			if name == "" {
-				name = m.ID
-			}
-			v.Models = append(v.Models, Option{ID: m.ID, Name: name})
+		if s.signedOut(cur.Engine) {
+			v.SignIn = true
+			return
 		}
-		matched := false
-		for _, opt := range v.Models {
-			if opt.ID == cur.Model {
-				v.Model = opt.Name
-				matched = true
-				break
+		models := s.models["engine:"+cur.Engine]
+		if s.providersOf(models) != nil {
+			v.Provider = startProvider(models, cur.Model)
+			models = ofProvider(models, cur.Model)
+		}
+		for _, m := range models {
+			name := or(m.Name, m.ID)
+			v.Models = append(v.Models, Option{m.ID, name})
+			if m.ID == cur.Model || cur.Model == "" && m.Default {
+				v.ModelID, v.Model = m.ID, name
 			}
 		}
-		if !matched && cur.Model != "" {
-			v.Models = append(v.Models, Option{ID: cur.Model, Name: cur.Model})
+		if v.Model == "" {
 			v.Model = cur.Model
-		} else if cur.Model == "" {
-			v.Model = defLabel
 		}
-		if cur.Engine == "codex" || cur.Engine == "grok" || cur.Engine == "pi" {
-			v.Efforts = []Option{
-				{ID: "", Name: locales.EffortDefault()},
-				{ID: "low", Name: locales.EffortLow()},
-				{ID: "medium", Name: locales.EffortMedium()},
-				{ID: "high", Name: locales.EffortHigh()},
-			}
-			for _, e := range v.Efforts {
-				if e.ID == cur.Effort && e.ID != "" {
-					v.EffortName = e.Name
-				}
-			}
-		}
+		s.setEffortView(v, cur)
 		return
 	}
 	acc := cur.Account
-	if acc == "" || len(s.models[acc]) == 0 {
+	if acc == "" {
 		if def := s.account(); def != "" {
 			acc = def
 		}
+	}
+	v.SignIn, v.Provider = s.signedOut(""), acc
+	if cur.Model == "" {
+		cur.Model = s.effortKey(acc, "").model
 	}
 	var favs, recents []string
 	if s.c.Settings != nil {
@@ -335,12 +318,8 @@ func (s *Store) pickers(v *CurrentView, cur proto.Session) {
 			v.ModelID = ""
 		}
 	}
-	for _, e := range efforts {
-		v.Efforts = append(v.Efforts, Option{e.id, e.name.text()})
-		if e.id == cur.Effort && e.id != "" {
-			v.EffortName = e.name.text()
-		}
-	}
+	cur.Model = v.ModelID
+	s.setEffortView(v, cur)
 }
 
 // keepModels keeps the client's model list by account, and asks for the
@@ -360,23 +339,14 @@ func (s *Store) keepModels() []proto.Command {
 	if k := key.String(); k != s.accountsKey {
 		s.accountsKey = k
 		clear(s.modelsAsked)
+		s.levels = nil
 	}
-	if c.ModelsFor == "*" {
-		for _, a := range c.Accounts {
-			prov := a.Provider
-			if prov == "" {
-				prov, _, _ = strings.Cut(a.ID, "/")
-			}
-			var bucket []proto.Model
-			for _, m := range c.Models {
-				if strings.HasPrefix(m.ID, prov+"/") {
-					bucket = append(bucket, m)
-				}
-			}
-			s.models[a.ID] = bucket
-		}
-	} else if c.ModelsFor != "" {
-		s.models[c.ModelsFor] = c.Models
+	if c.ModelsFor != "" {
+		s.takeModels(c.ModelsFor, c.Models)
+	}
+	for account, models := range c.ModelLists {
+		s.takeModels(account, models)
+		delete(c.ModelLists, account)
 	}
 	if c.Phase != client.Ready || c.Current == nil {
 		return nil
@@ -397,12 +367,71 @@ func (s *Store) keepModels() []proto.Command {
 	} else if acc == "" {
 		acc = s.account()
 	}
-	if acc != "" && !s.modelsAsked[acc] {
-		s.modelsAsked[acc] = true
-		if mc, err := c.ListModels(acc); err == nil {
-			cmds = append(cmds, mc...)
+	if c.Current.Engine != "" {
+		if s.enginesFor != c.Current.ID {
+			s.enginesFor = c.Current.ID
+			s.refreshEngine(c.Current.Engine)
+		}
+		cmds = append(cmds, s.requestEfforts(acc, c.Current.Model, c.Current.ID)...)
+	} else {
+		cmds = append(cmds, s.requestEfforts(c.Current.Account, c.Current.Model, c.Current.ID)...)
+	}
+	if s.prefs.open && c.Settings != nil && c.Settings.DefaultEngine != "" {
+		cmds = append(cmds, s.requestModels("engine:"+c.Settings.DefaultEngine)...)
+	} else if s.prefs.open && c.Settings != nil {
+		cmds = append(cmds, s.requestEfforts(s.account(), c.Settings.Model, "")...)
+	}
+	cmds = append(cmds, s.keepTaskModels()...)
+	return append(cmds, s.requestModels(acc)...)
+}
+
+func (s *Store) takeModels(account string, models []proto.Model) {
+	delete(s.modelsRetry, account)
+	if account != "*" {
+		s.models[account] = models
+		return
+	}
+	for _, a := range s.c.Accounts {
+		prov := a.Provider
+		if prov == "" {
+			prov, _, _ = strings.Cut(a.ID, "/")
+		}
+		var bucket []proto.Model
+		for _, m := range models {
+			if strings.HasPrefix(m.ID, prov+"/") {
+				bucket = append(bucket, m)
+			}
+		}
+		s.models[a.ID] = bucket
+	}
+}
+
+// requestModels asks for the account's list once, and again a while after a
+// failure.
+func (s *Store) requestModels(account string) []proto.Command {
+	if account == "" {
+		return nil
+	}
+	if s.modelsAsked[account] {
+		if s.c.ModelsFailed != account || s.c.SignedOut[account] {
+			return nil // awaitSignIn asks again
+		}
+		if at, ok := s.modelsRetry[account]; !ok {
+			if s.modelsRetry == nil {
+				s.modelsRetry = map[string]time.Time{}
+			}
+			s.modelsRetry[account] = s.now().Add(levelsRetry)
+			return nil
+		} else if s.now().Before(at) {
+			return nil
 		}
 	}
+	cmds, err := s.c.ListModels(account)
+	if err != nil {
+		return nil
+	}
+	s.modelsAsked[account] = true
+	delete(s.modelsRetry, account)
 	return cmds
 }
 
@@ -445,7 +474,18 @@ func (s *Store) moveFresh(cwd string) ([]proto.Command, error) {
 		}
 		cmds = append(cmds, del...)
 	}
-	created, err := c.NewSessionIn(cwd)
+	var created []proto.Command
+	var err error
+	if old != "" {
+		c.Cwd = cwd
+		req := proto.SessionCreate{Engine: c.Current.Engine}
+		if req.Engine != "" {
+			req.Model = c.Current.Model // with it goes the provider
+		}
+		created, err = c.NewWith(req)
+	} else {
+		created, err = c.NewSessionIn(cwd)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -89,7 +89,7 @@ read -r line
 		update(`{"sessionUpdate":"tool_call_update","toolCallId":"1","status":"completed"}`) + text("Done.") +
 		`echo '{"id":3,"result":{"stopReason":"end_turn"}}'
 `
-	got, err := externalAnswer(t, script, func(x *externalTurn) error { return x.runACPCompat(t.Context(), "fake", nil, "go", nil) })
+	got, err := externalAnswer(t, script, func(x *externalTurn) error { return x.runACP(t.Context(), "fake", nil, "go", nil) })
 	if err != nil || got != "Looking.\n\nDone." {
 		t.Errorf("answer %q, %v", got, err)
 	}

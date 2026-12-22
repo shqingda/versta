@@ -276,6 +276,9 @@ func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
 	if c.Phase != Syncing && c.Phase != Ready {
 		return nil, ErrNotReady
 	}
+	if c.Current != nil && c.Current.ID == sessionID {
+		c.Draft = text
+	}
 	if c.draftVersions == nil {
 		c.draftVersions = make(map[string]string)
 	}
@@ -392,11 +395,14 @@ func (c *Client) NewSession() ([]proto.Command, error) {
 	return []proto.Command{c.create()}, nil
 }
 
-func (c *Client) NewWithEngine(engine string) ([]proto.Command, error) {
+// NewWith creates a session with the agent, account and model of req in the
+// workspace and shows it.
+func (c *Client) NewWith(req proto.SessionCreate) ([]proto.Command, error) {
 	if c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	return []proto.Command{c.createWith(engine)}, nil
+	req.Cwd = c.Cwd
+	return []proto.Command{c.createSession(req, false)}, nil
 }
 
 // NewSessionIn makes dir the workspace, creates a session there and
@@ -482,16 +488,27 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 	}
 	var cmd proto.Command
 	cmd = c.read(proto.MethodModels, proto.ModelsQuery{Account: account}, func(r json.RawMessage) []proto.Command {
-		if c.modelsReq != cmd.ID {
-			return nil
+		var models []proto.Model
+		_ = json.Unmarshal(r, &models)
+		if c.ModelLists == nil {
+			c.ModelLists = map[string][]proto.Model{}
 		}
-		c.Models, c.ModelsFor, c.ModelsFailed = nil, account, ""
-		_ = json.Unmarshal(r, &c.Models)
+		c.ModelLists[account] = models
+		delete(c.SignedOut, account)
+		if c.modelsReq == cmd.ID {
+			c.Models, c.ModelsFor, c.ModelsFailed = models, account, ""
+		}
 		return nil
 	})
 	// The model list is never part of connecting: its failure, stale or
 	// not, must not end a handshake or sync that started after it.
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
+		if e.Code == proto.CodeSignedOut {
+			if c.SignedOut == nil {
+				c.SignedOut = map[string]bool{}
+			}
+			c.SignedOut[account] = true
+		}
 		if c.modelsReq == cmd.ID {
 			c.Models, c.ModelsFailed = nil, account // the app shows the error in its menu
 		}
@@ -540,4 +557,20 @@ func (c *Client) WorktreeAction(action, target string) ([]proto.Command, error) 
 		}
 		return nil
 	})
+}
+
+// ReadModelOptions is independent of the catalog request. A settings
+// window can inspect a different account while the composer stays open.
+func (c *Client) ReadModelOptions(q proto.ModelsQuery, done func(m proto.Model, ok bool)) proto.Command {
+	cmd := c.read(proto.MethodModels, q, func(r json.RawMessage) []proto.Command {
+		var models []proto.Model
+		if json.Unmarshal(r, &models) == nil && len(models) == 1 && models[0].ID == q.Model {
+			done(models[0], true)
+		} else {
+			done(proto.Model{ID: q.Model}, true) // it has none to choose from
+		}
+		return nil
+	})
+	c.pending[cmd.ID].failed = func(*proto.Error) []proto.Command { done(proto.Model{}, false); return nil }
+	return cmd
 }

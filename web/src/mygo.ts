@@ -36,6 +36,30 @@ export interface AgentForm {
 }
 
 /**
+ * AgentOption is an agent to switch to. One without models of its own runs
+ * those of the providers it is signed in to; for Ogma these are its accounts.
+ */
+export interface AgentOption {
+  id: string;
+  name: string;
+  /**
+   * Providers are there when there is more than one to choose from;
+   * Provider is the one the agent starts with.
+   */
+  providers?: AgentProvider[];
+  provider?: string;
+  /** SignIn says that it can do nothing before a sign-in. */
+  signIn?: boolean;
+}
+
+export interface AgentProvider {
+  id: string;
+  name: string;
+  /** Model is the one it starts with. */
+  model?: string;
+}
+
+/**
  * AgentRow is an agent: one that leads a session, or a subagent that takes
  * tasks and @name in a message.
  */
@@ -52,7 +76,7 @@ export interface AgentRow {
 
 /** AppView is the state of the app as a whole. */
 export interface AppView {
-  engines?: Option[];
+  engines?: AgentOption[];
   openApps?: OpenApp[];
   defaultEngine?: string;
   loginEntry?: LoginEntry;
@@ -126,7 +150,7 @@ export interface Attachment {
 }
 
 export interface AutomationForm {
-  agents: TaskAgent[];
+  agents: Option[];
   engine: string;
   model: string;
   effort: string;
@@ -163,6 +187,8 @@ export interface AutomationRow {
 }
 
 export interface AutomationsView {
+  /** Task belongs to the open sheet. */
+  task?: TaskModels;
   historyId?: string;
   runs?: TaskRun[];
   before?: number;
@@ -333,6 +359,7 @@ export interface ContextUsage {
 /** CurrentView is the session the window shows. */
 export interface CurrentView {
   worktrees?: WorktreeReview;
+  engineId?: string;
   external?: string;
   rewind?: RewindView;
   find?: FindView;
@@ -359,6 +386,12 @@ export interface CurrentView {
    * name ("高"); Models and Efforts are the choices.
    */
   modelId: string;
+  /**
+   * Provider is whose models these are, of its agent's providers; SignIn
+   * says that there are none before a sign-in.
+   */
+  provider?: string;
+  signIn?: boolean;
   effortName?: string;
   models: Option[];
   efforts: Option[];
@@ -835,6 +868,8 @@ export interface PaletteRow {
   detail?: string;
   /** Right is a time or a shortcut. */
   right?: string;
+  /** More says that it leads to another list. */
+  more?: boolean;
 }
 
 /**
@@ -847,6 +882,8 @@ export interface PaletteView {
    * permission modes to switch to.
    */
   mode?: string;
+  /** Agent is the one whose providers mode "agent-providers" lists. */
+  agent?: string;
   query: string;
   rows: PaletteRow[];
 }
@@ -1072,6 +1109,7 @@ export interface SettingsPatch {
   daemonIdleMinutes?: number;
   detail?: string;
   defaultEngine?: string;
+  engineModel?: string;
   terminal?: TerminalStyle;
   account?: string;
   model?: string;
@@ -1118,7 +1156,14 @@ export interface SettingsView {
   detail: string;
   engines?: EngineRow[];
   defaultEngine: string;
-  engineOptions: Option[];
+  engineOptions: AgentOption[];
+  /**
+   * EngineModel is the model new sessions start with when DefaultEngine is
+   * an external agent, of EngineProvider; EngineModels are the choices.
+   */
+  engineModel?: string;
+  engineProvider?: string;
+  engineModels?: Option[];
   terminal: TerminalStyle;
   terminalThemes: GroupedOption[];
   pane?: string;
@@ -1307,12 +1352,16 @@ export interface Subject {
   text?: string;
 }
 
-/** AutomationForm is the sheet that makes or edits a scheduled task. */
-export interface TaskAgent {
-  id: string;
-  name: string;
+/** TaskModels is what the agent and model that the sheet has picked offer. */
+export interface TaskModels {
+  engine: string;
+  model: string;
   models: Option[];
+  /** Default is the model a task with none picked runs with. */
+  default: string;
   efforts: Option[];
+  /** the level with none picked */
+  effort: string;
 }
 
 /** ToolCall is a tool call, as ACP v2's tool_call_update. */
@@ -1728,6 +1777,8 @@ export const Versta = {
    */
   installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
   lastReply: bind<[], string>("Versta.LastReply", () => []),
+  /** LoadAgents is called when a menu of agents opens. */
+  loadAgents: bind<[], void>("Versta.LoadAgents", () => []),
   /** LoadOlder loads the open session's earlier messages. */
   loadOlder: bind<[], void>("Versta.LoadOlder", () => []),
   /**
@@ -1750,7 +1801,11 @@ export const Versta = {
   moveNewSession: bind<[string], void>("Versta.MoveNewSession", (cwd: string) => [cwd]),
   /** NewSession opens the composer in the last active project unless explicitly targeted. */
   newSession: bind<[string], void>("Versta.NewSession", (cwd: string) => [cwd]),
-  newWithEngine: bind<[string], void>("Versta.NewWithEngine", (id: string) => [id]),
+  /**
+   * NewWithAgent starts a new conversation in the folder cwd, "" for the
+   * current one, with the agent and provider.
+   */
+  newWithAgent: bind<[string, string, string], void>("Versta.NewWithAgent", (cwd: string, id: string, provider: string) => [cwd, id, provider]),
   /** NextRun tells when the trigger would next run, or why it cannot. */
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
   /** OmitFolder removes a folder only from the new chat picker. */
@@ -1794,6 +1849,11 @@ export const Versta = {
    * inspects it read-only without modifying the file.
    */
   pickLegacyDB: bind<[], LegacyInspectResult | null>("Versta.PickLegacyDB", () => []),
+  /**
+   * PickTaskModel has the page tell what the agent and model picked in the
+   * sheet offer; a closed sheet picks nothing.
+   */
+  pickTaskModel: bind<[boolean, string, string], void>("Versta.PickTaskModel", (open: boolean, engine: string, model: string) => [open, engine, model]),
   /** Pin pins or unpins the session id. */
   pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
@@ -2003,6 +2063,11 @@ export const Versta = {
   showPalette: bind<[boolean], void>("Versta.ShowPalette", (open: boolean) => [open]),
   /** ShowProtocolLogs opens the protocol logs' folder in Finder. */
   showProtocolLogs: bind<[], void>("Versta.ShowProtocolLogs", () => []),
+  /**
+   * SignInAgent opens what signs in to the agent: the accounts of Ogma, or a
+   * terminal with the agent's own command typed in, which the user runs.
+   */
+  signInAgent: bind<[string], void>("Versta.SignInAgent", (id: string) => [id]),
   /** SignOut signs the account id out. */
   signOut: bind<[string], void>("Versta.SignOut", (id: string) => [id]),
   /**
@@ -2033,6 +2098,11 @@ export const Versta = {
    * queued while a turn runs.
    */
   submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  /**
+   * SwitchAgent has the open conversation go on with the agent and provider: a
+   * new one in its folder when the agent is another.
+   */
+  switchAgent: bind<[string, string], void>("Versta.SwitchAgent", (id: string, provider: string) => [id, provider]),
   /**
    * SystemFonts lists the fonts, the fixed-width ones first. They are read
    * when first asked for.

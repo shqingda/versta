@@ -143,6 +143,19 @@ func (t *externalTurn) finish() {
 	}
 }
 
+// leaveCommands ends the calls of commands that go on after the turn, such as
+// a dev server: the agent has them still, so they did not fail.
+func (t *externalTurn) leaveCommands() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, id := range t.order {
+		if st := t.steps[id]; st.call.Name == "shell" && !st.done {
+			t.saveLocked()
+			t.stepEndLocked(id, "Still running in the background.", false)
+		}
+	}
+}
+
 // silence calls fail once the agent said nothing for wait, unless a call it
 // made is still running: a build may take its time without a word.
 func (t *externalTurn) silence(wait time.Duration, fail func()) *time.Timer {

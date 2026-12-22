@@ -77,7 +77,7 @@ func TestDraftSidebarLifecycle(t *testing.T) {
 	if dir := s.recentProject(); dir != "/recent" {
 		t.Fatalf("default project: %s", dir)
 	}
-	if cmds, err := s.newChat("", ""); err != nil || len(cmds) != 0 {
+	if cmds, err := s.newChat("", nil); err != nil || len(cmds) != 0 {
 		t.Fatalf("repeat new chat: %v %v", cmds, err)
 	}
 	if rows := s.sessionRows(); len(rows) != 3 || rows[0].Project != "" {

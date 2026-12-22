@@ -4,24 +4,36 @@ import { act } from "../../actions";
 import { useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
 import { bi } from "../../prefs";
-import { IconButton, Menu, MenuItem, Row, Segmented, Select, Toggle, usePresence } from "@versta/ui";
+import { Button, IconButton, Menu, MenuItem, Row, Select, Toggle, usePresence } from "@versta/ui";
 import { type SettingsView, Versta } from "../../mygo";
 import { AddAccount } from "../AddAccount";
 import { Bone } from "../Bones";
 import { Group, save } from "./common";
-import { AgentModelMenu } from "./AgentModelMenu";
+import { AgentSelect } from "../AgentSelect";
 
-/** NewSession picks who a new session talks to: the agent, then (for Ogma) its account, model and effort. */
+/** NewSession picks what a new session starts with: the agent and provider, the model and the effort. */
 export function NewSession({ s, add }: { s: SettingsView; add: () => void }) {
   const ogma = !s.defaultEngine;
+  const agent = s.engineOptions.find(a => a.id === s.defaultEngine);
+  const signIn = () => ogma ? add() : act(Versta.signInAgent(s.defaultEngine));
   return (
     <Group head={t.newSessions()}>
+      <Row title={t.engineDefault()}>
+        <AgentSelect label={t.engineDefault()} agents={s.engineOptions} value={s.defaultEngine} provider={ogma ? s.account : s.engineProvider}
+          onChange={(a, p) => {
+            save(a.id ? { defaultEngine: a.id, engineModel: p?.model ?? "" } : { defaultEngine: "", ...(p && { account: p.id }) });
+            if (a.signIn && !a.id) add();
+          }} />
+      </Row>
       <Row title={t.defaultModel()}>
-        <AgentModelMenu s={s} add={add} />
+        {agent?.signIn ? <Button small onClick={signIn}>{ogma ? t.addAccount() : t.signInAgent()}</Button>
+          : ogma ? <Select label={t.defaultModel()} value={s.model} options={s.model ? s.models : [{ id: "", name: s.modelsLoading ? t.loading() : t.agentDecides() }, ...s.models]} onChange={model => save({ model })} />
+          : s.engineModels?.length ? <Select label={t.defaultModel()} value={s.engineModel ?? ""} options={s.engineModel ? s.engineModels : [{ id: "", name: t.agentDecides() }, ...s.engineModels]} onChange={engineModel => save({ engineModel })} />
+          : <span className="s">{t.agentDecides()}</span>}
       </Row>
-      <Row title={t.reasoningEffort()}>
-        {ogma && s.accounts.length > 0 ? <Segmented value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} /> : <span className="s">{t.agentDecides()}</span>}
-      </Row>
+      {!agent?.signIn && (!ogma || s.efforts.length > 1) && <Row title={t.reasoningEffort()}>
+        {ogma ? <Select value={s.effort} options={s.efforts} onChange={(effort) => save({ effort })} /> : <span className="s">{t.agentDecides()}</span>}
+      </Row>}
     </Group>
   );
 }

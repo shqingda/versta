@@ -30,7 +30,7 @@
 
 ## 2. 现在的状态
 
-已发布到 0.2.1（2026-12-22）。发布步骤见 [README](../README.md#release)，各版内容见[更新记录](../CHANGELOG.md)。
+已发布到 0.3.0（2026-12-22）。发布步骤见 [README](../README.md#release)，各版内容见[更新记录](../CHANGELOG.md)。
 
 | 仓库 | 怎么被用到 |
 | --- | --- |
@@ -40,7 +40,7 @@
 
 三个都在 `~/Projects`。`versta-electron` 是旧版，只作参考。更早的原生界面叫 Stratum，代码在 `git show 0f4f6ec^:app/…`。
 
-`design/` 下未跟踪的文件和根目录的三份 `Versta *.md` 是用户的，保持原样。`design/native-look` 里的 `cap.m` 会让本机的 `go vet ./...` 和 `TestOnlyOgmaImportsACPGo` 失败，CI 里没有这个文件，不受影响。
+`design/` 下未跟踪的文件是用户的，保持原样。`design/native-look` 里的 `cap.m` 会让本机的 `go vet ./...` 和 `TestOnlyOgmaImportsACPGo` 失败，CI 里没有这个文件，不受影响。
 
 ### 早先做完的
 

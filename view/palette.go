@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,7 +18,9 @@ const maxPaletteSessions = 8
 type PaletteView struct {
 	// Mode is "" for everything, "models" or "modes" for the models or
 	// permission modes to switch to.
-	Mode  string       `json:"mode,omitempty"`
+	Mode string `json:"mode,omitempty"`
+	// Agent is the one whose providers mode "agent-providers" lists.
+	Agent string       `json:"agent,omitempty"`
 	Query string       `json:"query"`
 	Rows  []PaletteRow `json:"rows"`
 }
@@ -37,6 +40,8 @@ type PaletteRow struct {
 	Detail string `json:"detail,omitempty"`
 	// Right is a time or a shortcut.
 	Right string `json:"right,omitempty"`
+	// More says that it leads to another list.
+	More bool `json:"more,omitempty"`
 }
 
 // palette is ⌘K's state in the store.
@@ -45,6 +50,7 @@ type palette struct {
 	open  bool
 	query string
 	list  string // "models" or "modes" when listing those
+	agent string // whose providers list "agent-providers" shows
 }
 
 // paletteCommand is a command of the palette. A nil run is one the page
@@ -89,7 +95,17 @@ func sidebarCommand(id, style string, name label) paletteCommand {
 }
 
 var paletteCommands = append([]paletteCommand{
-	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.newChat("", "") }},
+	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.newChat("", nil) }},
+	{id: "agent", aliases: "switch agent engine 切换代理", icon: "cpu", name: locales.Messages.SwitchAgent,
+		when: func(s *Store) bool {
+			opts := s.agentOptions()
+			return len(opts) > 1 || len(opts) == 1 && len(opts[0].Providers) > 1
+		},
+		run: func(s *Store) ([]proto.Command, error) {
+			s.pal = palette{open: true, list: "agents"}
+			return s.loadAgents(), nil
+		},
+	},
 	{id: "model", aliases: "models 模型", icon: "cpu", name: locales.Messages.SwitchModel, when: hasSession, run: func(s *Store) ([]proto.Command, error) {
 		s.pal = palette{open: true, list: "models"}
 		return nil, nil
@@ -139,9 +155,9 @@ func (s *Store) paletteView() *PaletteView {
 	v := &PaletteView{Query: s.pal.query, Rows: []PaletteRow{}}
 	if s.pal.list == "effort" {
 		v.Mode = "effort"
-		for _, e := range efforts {
-			if e.name.matches(q, e.id) {
-				v.Rows = append(v.Rows, PaletteRow{ID: "effort:" + e.id, Title: e.name.text(), Icon: "cpu", Section: locales.ReasoningEffort()})
+		for _, e := range s.currentEfforts() {
+			if matchesEffort(e, q) {
+				v.Rows = append(v.Rows, PaletteRow{ID: "effort:" + e.ID, Title: e.Name, Icon: "cpu", Section: locales.ReasoningEffort()})
 			}
 		}
 		return v
@@ -165,6 +181,10 @@ func (s *Store) paletteView() *PaletteView {
 			}
 			v.Rows = append(v.Rows, r)
 		}
+		return v
+	}
+	if s.pal.list == "agents" || s.pal.list == "agent-providers" {
+		s.paletteAgents(v, q)
 		return v
 	}
 	if s.pal.list == "providers" {
@@ -261,6 +281,68 @@ func (s *Store) paletteView() *PaletteView {
 	return v
 }
 
+// paletteAgents lists the agents, or the providers of one. What is typed
+// finds the providers of them all: "kimi" gives Pi's and OpenCode's.
+func (s *Store) paletteAgents(v *PaletteView, q string) {
+	engine, provider := "-", ""
+	if cur := s.c.Current; cur != nil {
+		var cv CurrentView
+		s.pickers(&cv, *cur)
+		engine, provider = cur.Engine, cv.Provider
+	}
+	within := s.pal.list == "agent-providers"
+	v.Mode = s.pal.list
+	providers := func(a AgentOption, prefix string) {
+		for _, p := range a.Providers {
+			if !strings.Contains(strings.ToLower(prefix+p.Name+" "+p.ID), q) {
+				continue
+			}
+			r := PaletteRow{ID: "agent:" + a.ID + "|" + p.ID, Section: locales.SwitchAgent(), Icon: "cpu", Title: p.Name}
+			if !within {
+				r.Title = a.Name + " · " + p.Name
+			}
+			if a.ID == engine && p.ID == provider {
+				r.Right = "✓"
+			}
+			v.Rows = append(v.Rows, r)
+		}
+	}
+	for _, a := range s.agentOptions() {
+		if within {
+			if a.ID == s.pal.agent {
+				v.Agent = a.Name
+				providers(a, "")
+			}
+			continue
+		}
+		if strings.Contains(strings.ToLower(a.Name+" "+a.ID), q) {
+			r := PaletteRow{ID: "agent:" + a.ID, Section: locales.SwitchAgent(), Icon: "cpu", Title: a.Name}
+			switch {
+			case a.SignIn:
+				r.Right = locales.SignInAgent()
+				if a.ID == "" {
+					r.Right = locales.AddAccount()
+				}
+			case len(a.Providers) > 0:
+				r.ID, r.More = "agent-providers:"+a.ID, true
+				if a.ID == engine {
+					for _, p := range a.Providers {
+						if p.ID == provider {
+							r.Right = p.Name
+						}
+					}
+				}
+			case a.ID == engine:
+				r.Right = "✓"
+			}
+			v.Rows = append(v.Rows, r)
+		}
+		if q != "" {
+			providers(a, a.Name+" ")
+		}
+	}
+}
+
 // runPalette carries out the palette's row id and shuts it.
 func (s *Store) runPalette(id string) ([]proto.Command, error) {
 	s.pal = palette{}
@@ -272,8 +354,8 @@ func (s *Store) runPalette(id string) ([]proto.Command, error) {
 		return s.showTab(TabFiles)
 	}
 	if effort, ok := strings.CutPrefix(id, "effort:"); ok {
-		for _, e := range efforts {
-			if e.id == effort && hasSession(s) {
+		for _, e := range s.currentEfforts() {
+			if e.ID == effort && hasSession(s) {
 				return s.c.Update(proto.SessionUpdate{Effort: &effort})
 			}
 		}
@@ -284,6 +366,17 @@ func (s *Store) runPalette(id string) ([]proto.Command, error) {
 			return nil, client.ErrNotReady
 		}
 		return s.c.Update(proto.SessionUpdate{Mode: &mode})
+	}
+	if engine, ok := strings.CutPrefix(id, "agent-providers:"); ok {
+		s.pal = palette{open: true, list: "agent-providers", agent: engine}
+		return nil, nil
+	}
+	if pick, ok := strings.CutPrefix(id, "agent:"); ok {
+		engine, provider, _ := strings.Cut(pick, "|")
+		if !slices.ContainsFunc(s.engineOptions(), func(o Option) bool { return o.ID == engine }) {
+			return nil, errNoRequest
+		}
+		return s.switchAgent(engine, provider)
 	}
 	if accID, ok := strings.CutPrefix(id, "a:"); ok {
 		return s.switchAccount(accID)

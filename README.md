@@ -34,6 +34,11 @@ Review the draft and the successful workflow before publishing. With release
 approval, run `gh release edit vX.Y.Z --repo shqingda/versta --draft=false --latest`
 using the actual tag. Local builds use `go tool mygo build -platform darwin/arm64`.
 
+Updates are signed in CI with the `MYGO_UPDATER_PRIVATE_KEY` secret. Running,
+testing and building Versta need no key; without one a local build is not
+offered as an update. The key is kept only
+there: do not replace or delete the secret, as installed apps accept no other key.
+
 ## Layout
 
 | Path | What it is |

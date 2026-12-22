@@ -70,18 +70,22 @@ type Store struct {
 	page              string
 	control           string
 	controlRev        int
-	desk              desk
-	insp              inspector
-	web               webPane
-	terms             terminals
-	pal               palette
-	find              findState
-	jump              messageJump
-	rewind            *RewindView
-	rewindSession     string
-	remarks           map[string][]Remark
-	calls             map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
-	lost              func()                     // see OnLost
+	// signInTabs are the terminals opened to sign in to an agent; signInAt
+	// is when the one in use is next asked whether it was.
+	signInTabs    map[string]string
+	signInAt      time.Time
+	desk          desk
+	insp          inspector
+	web           webPane
+	terms         terminals
+	pal           palette
+	find          findState
+	jump          messageJump
+	rewind        *RewindView
+	rewindSession string
+	remarks       map[string][]Remark
+	calls         map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
+	lost          func()                     // see OnLost
 	// notice is what OpenNotice waits to open.
 	notice  string
 	prefs   prefs
@@ -113,6 +117,7 @@ type undo struct {
 // fetched 记住已经问过内核或系统的内容，避免每次刷新都重复读取。
 type fetched struct {
 	engineRows     []EngineRow
+	enginesOf      *proto.Settings // what engineRows was read for
 	quotaAt        time.Time
 	quotaSaved     map[string]proto.AccountQuota
 	quotaPath      string
@@ -121,6 +126,12 @@ type fetched struct {
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
+	modelsRetry map[string]time.Time
+	levels      map[modelKey]*modelLevels
+	// enginesFor is the session the agent's lists were last asked for.
+	enginesFor string
+	// task is what the sheet of a scheduled task has picked.
+	task *taskPick
 	// engineVersions are versions the user asked agents for (Settings › Agents).
 	engineVersions map[string]string
 	// registry is the last ACP directory listing, by id.
@@ -400,6 +411,9 @@ func (s *Store) loop(ctx context.Context) {
 				s.undoHunk = nil
 				s.dirty = true
 			}
+			if s.awaitSignIn() {
+				s.dirty = true
+			}
 			if s.dirty {
 				s.flush()
 			}
@@ -460,7 +474,7 @@ func (s *Store) act(fn func() ([]proto.Command, error)) error {
 // flush projects the client and sends what changed.
 func (s *Store) flush() {
 	s.dirty = false
-	// A project change replaces the empty session. Keep the centered composer
+	// Changing project or agent replaces the session. Keep the composer
 	// mounted until the replacement is ready, without hiding failures.
 	if s.movingFresh {
 		if s.c.Phase == client.Syncing && s.err == "" && s.page == PageSession {

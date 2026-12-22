@@ -124,8 +124,8 @@ func TestExternalKeepsLatest(t *testing.T) {
 		if _, err := h.st.Append(t.Context(), sess.ID, proto.EventTurnStart, proto.TurnStart{Text: "q"}); err != nil {
 			t.Fatal(err)
 		}
-		say(t, h, sess.ID, proto.User, fmt.Sprintf("问题%03d %s", i, strings.Repeat("中文内容", 20)))
-		say(t, h, sess.ID, proto.Assistant, fmt.Sprintf("回答%03d %s", i, strings.Repeat("结论", 40)))
+		say(t, h, sess.ID, proto.User, fmt.Sprintf("问题%03d %s", i, strings.Repeat("中文内容", 400)))
+		say(t, h, sess.ID, proto.Assistant, fmt.Sprintf("回答%03d %s", i, strings.Repeat("结论", 800)))
 		if _, err := h.st.Append(t.Context(), sess.ID, proto.EventTurnEnd, proto.TurnEnd{}); err != nil {
 			t.Fatal(err)
 		}
@@ -143,15 +143,15 @@ func TestExternalKeepsLatest(t *testing.T) {
 	}
 	var fork proto.Session
 	h.call(proto.MethodSessionFork, proto.SessionRef{SessionID: sess.ID}, &fork)
-	check("fork", fork.ID, turns, 12000)
+	check("fork", fork.ID, turns, 201_000)
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: "/compact", Compact: true}, nil)
-	check("compact", sess.ID, turns, 6000)
+	check("compact", sess.ID, turns, 49_000)
 	starts, err := h.st.Events(t.Context(), sess.ID, 0, 0, proto.EventTurnStart)
 	if err != nil {
 		t.Fatal(err)
 	}
 	h.call(proto.MethodRewind, proto.Rewind{SessionID: sess.ID, TurnSeq: starts[38].Seq, Action: "conversation"}, nil)
-	check("rewind", sess.ID, 38, 12000)
+	check("rewind", sess.ID, 38, 201_000)
 }
 
 func TestOgmaDoesNotAnswer(t *testing.T) {

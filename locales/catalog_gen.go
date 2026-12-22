@@ -286,18 +286,6 @@ func (msgs Messages) EngineSettings() string {
 	return Catalog.Format(msgs.locale, "engineSettings", nil)
 }
 
-// EngineDefault says "默认 Agent"
-// in the language the app shows.
-func EngineDefault() string {
-	return Catalog.Say("engineDefault", nil)
-}
-
-// EngineDefault says "默认 Agent"
-// in the language of msgs.
-func (msgs Messages) EngineDefault() string {
-	return Catalog.Format(msgs.locale, "engineDefault", nil)
-}
-
 // EngineExternal says "外部 Agent"
 // in the language the app shows.
 func EngineExternal() string {
@@ -2602,6 +2590,66 @@ func (msgs Messages) DockBadge() string {
 	return Catalog.Format(msgs.locale, "dockBadge", nil)
 }
 
+// SignInAgent says "登录…"
+// in the language the app shows.
+func SignInAgent() string {
+	return Catalog.Say("signInAgent", nil)
+}
+
+// SignInAgent says "登录…"
+// in the language of msgs.
+func (msgs Messages) SignInAgent() string {
+	return Catalog.Format(msgs.locale, "signInAgent", nil)
+}
+
+// SignInTo says "登录 {name}…"
+// in the language the app shows.
+func SignInTo(name string) string {
+	return Catalog.Say("signInTo", map[string]any{"name": name})
+}
+
+// SignInTo says "登录 {name}…"
+// in the language of msgs.
+func (msgs Messages) SignInTo(name string) string {
+	return Catalog.Format(msgs.locale, "signInTo", map[string]any{"name": name})
+}
+
+// SearchProviders says "搜索 {name} 的供应商"
+// in the language the app shows.
+func SearchProviders(name string) string {
+	return Catalog.Say("searchProviders", map[string]any{"name": name})
+}
+
+// SearchProviders says "搜索 {name} 的供应商"
+// in the language of msgs.
+func (msgs Messages) SearchProviders(name string) string {
+	return Catalog.Format(msgs.locale, "searchProviders", map[string]any{"name": name})
+}
+
+// NoMatches says "没有匹配项"
+// in the language the app shows.
+func NoMatches() string {
+	return Catalog.Say("noMatches", nil)
+}
+
+// NoMatches says "没有匹配项"
+// in the language of msgs.
+func (msgs Messages) NoMatches() string {
+	return Catalog.Format(msgs.locale, "noMatches", nil)
+}
+
+// EngineDefault says "默认 Agent"
+// in the language the app shows.
+func EngineDefault() string {
+	return Catalog.Say("engineDefault", nil)
+}
+
+// EngineDefault says "默认 Agent"
+// in the language of msgs.
+func (msgs Messages) EngineDefault() string {
+	return Catalog.Format(msgs.locale, "engineDefault", nil)
+}
+
 // AddAccount says "添加账号…"
 // in the language the app shows.
 func AddAccount() string {
@@ -3572,6 +3620,18 @@ func OpenInEditor() string {
 // in the language of msgs.
 func (msgs Messages) OpenInEditor() string {
 	return Catalog.Format(msgs.locale, "openInEditor", nil)
+}
+
+// SwitchAgent says "切换 Agent…"
+// in the language the app shows.
+func SwitchAgent() string {
+	return Catalog.Say("switchAgent", nil)
+}
+
+// SwitchAgent says "切换 Agent…"
+// in the language of msgs.
+func (msgs Messages) SwitchAgent() string {
+	return Catalog.Format(msgs.locale, "switchAgent", nil)
 }
 
 // SwitchModel says "切换模型…"

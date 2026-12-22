@@ -36,40 +36,30 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   const ctx = Math.round((current.context ?? 0) * 100);
   const fresh = !!composer?.fresh;
-  // Before the first message another agent can still replace this empty
-  // session. The built-in one is not labeled, so a new session starts at the
-  // model, the same as an Ogma session already in progress.
-  const engines = app?.engines ?? [];
-  const engineId = current.external ? engines.find((a) => a.name === current.external)?.id ?? "" : "";
-  const engineTag = fresh && engineId !== "" ? (
-    <select
-      className="ctx engine-tag engine-pick"
-      aria-label={t.engineDefault()}
-      value={engineId}
-      onChange={(e) => act(Versta.newWithEngine(e.target.value))}
-    >
-      {engines.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-    </select>
-  ) : current.external ? <span className="ctx engine-tag">{current.external}</span> : null;
   const efforts = current.efforts;
-  const model = current.models.length > 0 || current.model ? (
+  const modelName = current.model || bi("选择模型", "Select model");
+  const model = current.signIn ? (
+    <button className="popup glass sign-in" onClick={() => act(Versta.signInAgent(current.engineId ?? ""))}>
+      {current.engineId ? t.signInTo(current.external ?? "") : t.addAccount()}
+    </button>
+  ) : current.models.length > 0 || current.model ? (
     <Picker
       className="pk-model"
-      width={efforts.length > 4 ? 296 : 256}
+      width={efforts.length >= 7 ? 392 : efforts.length > 4 ? 296 : 256}
       searchable
       label={
         <>
-          {current.model || t.defaultModel()}
+          <span className="ell">{modelName}</span>
           {current.effortName && <span className="sub">{current.effortName}</span>}
         </>
       }
       items={current.models.map((m) => ({ id: m.id, name: m.name, on: m.id === current.modelId }))}
       onPick={(id) => act(Versta.setModel(id))}
       footer={efforts.length > 1 ? (toggle, expanded) => (
-        <EffortSlider key={current.id} options={efforts} value={current.effort ?? ""}
+        <EffortSlider key={current.id + "/" + current.modelId} options={efforts} value={current.effort ?? ""}
           onChange={id => Versta.setEffort(id)}
           trailing={<button className="ell" aria-expanded={expanded} onClick={toggle}>
-            {current.model || t.defaultModel()}{expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+            {modelName}{expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
           </button>} />
       ) : undefined}
     />
@@ -98,11 +88,21 @@ export function Pickers({ tall }: { tall: boolean }) {
       <X className="ud" />
     </button>
   ) : null;
+  const branch = composer?.branch ? (
+    <Picker
+      right
+      className="pk-ctx"
+      icon={<GitBranch />}
+      label={composer.branch}
+      disabled={!fresh && current.state !== "idle"}
+      items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}
+      onPick={(b) => b !== composer.branch && act(Versta.checkout(b))}
+    />
+  ) : null;
   if (fresh && composer) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
-        {engineTag}
         {model}
         {mode}
         {plan}
@@ -129,21 +129,13 @@ export function Pickers({ tall }: { tall: boolean }) {
             if (dir && (dir !== current.projectDir || id === "__other__")) act(Versta.moveNewSession(dir));
           }}
         />
-        {composer.branch && (
-          <Picker
-            right
-            className="pk-ctx"
-            icon={<GitBranch />}
-            label={composer.branch}
-            items={(composer.branches?.length ? composer.branches : [composer.branch]).map((b) => ({ id: b, name: b, on: b === composer.branch }))}
-            onPick={(b) => b !== composer.branch && act(Versta.checkout(b))}
-          />
-        )}
+        {branch}
         {composer.canWorktree && (
           <button
             className="popup glass ck"
             role="checkbox"
             aria-checked={!!composer.worktree}
+            aria-label={t.separateWorktree()}
             title={`${t.separateWorktree()} · ${t.worktreeNote()}`}
             onClick={() => act(Versta.setWorktree(!composer.worktree))}
           >
@@ -156,12 +148,18 @@ export function Pickers({ tall }: { tall: boolean }) {
   }
   return (
     <div className="cfoot">
-      {engineTag}
       {model}
       {mode}
       {plan}
       {goal}
       <span className="grow" />
+      {composer && <span className="pk-wrap pk-ctx">
+        <button className="popup glass" title={bi("在访达中显示", "Reveal in Finder")} onClick={() => act(Versta.revealInFinder(current.cwd))}>
+          {composer.project ? <Folder /> : <FolderX />}
+          <span className="pk-lbl ell">{composer.project || bi("无项目", "No Project")}</span>
+        </button>
+      </span>}
+      {branch}
       <ContextPopover current={current} pct={ctx} />
     </div>
   );
@@ -170,7 +168,8 @@ export function Pickers({ tall }: { tall: boolean }) {
 type Item = { id: string; name: string; sub?: string; on?: boolean; remove?: () => void };
 
 /** 输入框下方的一个弹出按钮和它的菜单。 */
-function Picker({ heading, label, icon, items, onPick, right, width = 220, footer, searchable, className }: {
+function Picker({ disabled, heading, label, icon, items, onPick, right, width = 220, footer, searchable, className }: {
+  disabled?: boolean;
   heading?: string;
   label: ReactNode;
   icon?: ReactNode;
@@ -189,7 +188,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   const pop = usePresence(open ? true : null);
   useDismiss(open, () => setOpen(false));
   const [expanded, setExpanded] = useState(false);
-  const showList = !footer || expanded;
+  const showList = (!footer || expanded);
   const showSearch = showList && !!searchable && items.length >= 6;
   useEffect(() => {
     if (!open) {
@@ -209,7 +208,7 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
   const structured = showSearch || !!footer;
   return (
     <span className={`pk-wrap ${className ?? ""}`} style={{ position: "relative" }}>
-      <button className={`popup glass ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button disabled={disabled} className={`popup glass ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         <span className="pk-lbl ell">{label}</span>
       </button>
@@ -222,79 +221,79 @@ function Picker({ heading, label, icon, items, onPick, right, width = 220, foote
           hidden={pop.hidden}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          {heading && <div className="approval-heading">{heading}</div>}
-          {footer && <div className="picker-foot">{footer(() => setExpanded(!expanded), expanded)}</div>}
-          {showSearch && (
-            <div className="picker-search">
-              <Search aria-hidden />
-              <input
-                ref={searchRef}
-                data-handles-escape=""
-                type="text"
-                value={query}
-                placeholder={bi("搜索模型…", "Search models…")}
-                aria-label={bi("搜索模型", "Search models")}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (composing(e.nativeEvent)) return;
-                  if (e.key === "Escape") {
-                    e.stopPropagation();
-                    if (query) setQuery("");
-                    else setOpen(false);
-                  } else if (e.key === "Enter" && visible.length > 0) {
-                    e.preventDefault();
-                    setOpen(false);
-                    onPick(visible[0]!.id);
-                  }
-                }}
-              />
-              {query && (
-                <button type="button" className="picker-clear" aria-label={bi("清除", "Clear")} onClick={() => { setQuery(""); searchRef.current?.focus(); }}>
-                  <X />
-                </button>
-              )}
-            </div>
-          )}
-          {showList && <div ref={listRef} className={structured ? "picker-list" : undefined}>
-            {visible.map((it) => {
-              const option = (
-                <MenuItem
-                  key={it.id}
-                  className={heading ? `approval-${it.id}` : undefined}
-                  aria-current={heading && it.on ? "true" : undefined}
-                  onClick={() => {
-                    setOpen(false);
-                    onPick(it.id);
+            {heading && <div className="approval-heading">{heading}</div>}
+            {footer && <div className="picker-foot">{footer(() => setExpanded(!expanded), expanded)}</div>}
+            {showSearch && (
+              <div className="picker-search">
+                <Search aria-hidden />
+                <input
+                  ref={searchRef}
+                  data-handles-escape=""
+                  type="text"
+                  value={query}
+                  placeholder={bi("搜索模型…", "Search models…")}
+                  aria-label={bi("搜索模型", "Search models")}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (composing(e.nativeEvent)) return;
+                    if (e.key === "Escape") {
+                      e.stopPropagation();
+                      if (query) setQuery("");
+                      else setOpen(false);
+                    } else if (e.key === "Enter" && visible.length > 0) {
+                      e.preventDefault();
+                      setOpen(false);
+                      onPick(visible[0]!.id);
+                    }
                   }}
-                >
-                  <span className="ck">{it.on && <Check />}</span>
-                  <span className={heading ? "approval-copy" : "ell"}>
-                    {it.name}
-                    {it.sub && (
-                      <span className="d">
-                        {it.sub}
-                      </span>
-                    )}
-                  </span>
-                </MenuItem>
-              );
-              if (!it.remove) return option;
-              const label = bi("从列表移除", "Remove from list");
-              return (
-                <div key={it.id} className="folder-option">
-                  {option}
-                  <button type="button" className="folder-remove" role="menuitem"
-                    title={label} aria-label={label + " " + it.name}
-                    onClick={() => { setOpen(false); it.remove?.(); }}>
+                />
+                {query && (
+                  <button type="button" className="picker-clear" aria-label={bi("清除", "Clear")} onClick={() => { setQuery(""); searchRef.current?.focus(); }}>
                     <X />
                   </button>
-                </div>
-              );
-            })}
-            {visible.length === 0 && (
-              <div className="picker-empty">{bi("没有匹配的模型", "No matching models")}</div>
+                )}
+              </div>
             )}
-          </div>}
+            {showList && <div ref={listRef} className={structured ? "picker-list" : undefined}>
+              {visible.map((it) => {
+                const option = (
+                  <MenuItem
+                    key={it.id}
+                    className={heading ? `approval-${it.id}` : undefined}
+                    aria-current={(heading || searchable) && it.on ? "true" : undefined}
+                    onClick={() => {
+                      setOpen(false);
+                      onPick(it.id);
+                    }}
+                  >
+                    <span className="ck">{it.on && <Check />}</span>
+                    <span className={heading ? "approval-copy" : "ell"}>
+                      {it.name}
+                      {it.sub && (
+                        <span className="d">
+                          {it.sub}
+                        </span>
+                      )}
+                    </span>
+                  </MenuItem>
+                );
+                if (!it.remove) return option;
+                const label = bi("从列表移除", "Remove from list");
+                return (
+                  <div key={it.id} className="folder-option">
+                    {option}
+                    <button type="button" className="folder-remove" role="menuitem"
+                      title={label} aria-label={label + " " + it.name}
+                      onClick={() => { setOpen(false); it.remove?.(); }}>
+                      <X />
+                    </button>
+                  </div>
+                );
+              })}
+              {visible.length === 0 && (
+                <div className="picker-empty">{bi("没有匹配的模型", "No matching models")}</div>
+              )}
+            </div>}
         </Menu>
       )}
     </span>

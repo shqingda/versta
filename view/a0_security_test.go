@@ -22,6 +22,9 @@ func TestA0DiscoveryNeverExecutesProtectedOrExternalCLIs(t *testing.T) {
 	t.Setenv("PATH", binDir)
 	t.Setenv("HOME", t.TempDir())
 
+	old := findEngine
+	t.Cleanup(func() { findEngine = old })
+	findEngine = lookEnginePath
 	s := NewStore(t.TempDir(), nil, nil)
 	// Only claude was turned on by the user; agy is found but untouched.
 	s.c.Settings = &proto.Settings{

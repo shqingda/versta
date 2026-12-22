@@ -12,7 +12,8 @@ import (
 func TestPaletteLanguages(t *testing.T) {
 	s := NewStore(t.TempDir(), nil, nil)
 	s.c.Phase = client.Ready
-	s.c.Current = &proto.Session{ID: "s"}
+	s.c.Current = &proto.Session{ID: "s", Account: "xai", Model: "grok"}
+	s.models = map[string][]proto.Model{"xai": {{ID: "xai/grok", Efforts: []string{"medium", "high"}}}}
 	s.c.Settings = &proto.Settings{}
 	s.c.Entries = []*client.Entry{{Role: client.User, Text: "hi"}}
 	defer setLanguage("")

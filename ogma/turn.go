@@ -244,8 +244,9 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	ls := s.byVersta[sessionID]
 	var stop context.CancelFunc
 	var link *codexLink
+	var halt func()
 	if ls != nil {
-		stop, link = ls.stop, ls.codex
+		stop, link, halt = ls.stop, ls.codex, ls.halt
 	}
 	s.mu.Unlock()
 	if stop != nil && link != nil {
@@ -254,7 +255,11 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 		return nil
 	}
 	if stop != nil {
-		stop()
+		if halt != nil {
+			go halt()
+		} else {
+			stop()
+		}
 		return nil
 	}
 	if ls == nil || ls.engine != "" {

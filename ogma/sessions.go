@@ -183,10 +183,7 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 
 	provider, label := splitAccount(x.Account)
 	if x.Model == "" && provider != "" {
-		_, values, _ := choices(opts, "model")
-		if i := slices.IndexFunc(values, func(v string) bool { return strings.HasPrefix(v, provider+"/") }); i >= 0 {
-			x.Model = values[i]
-		}
+		x.Model = s.standardModel(ctx, x.Account, opts)
 	}
 	if m := formatModelID(provider, x.Model); m != "" {
 		set("model", m)
@@ -198,7 +195,7 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 		set("account", label)
 	}
 	// After the model: changing it takes the effort back to its default.
-	if x.Effort != "" {
+	if _, levels, _ := choices(opts, "thought_level"); x.Effort != "" && slices.Contains(levels, x.Effort) {
 		set("thought_level", x.Effort)
 	} else {
 		set("thought_level", "auto")
@@ -220,6 +217,37 @@ func (s *Server) configure(ctx context.Context, ag *acp.AgentProcess, id acp.Ses
 		}
 	}
 	return opts, failed
+}
+
+// standardModel is the model of an account that none was picked for: the one
+// from the settings, the provider's own, the one Ogma is on, or the first.
+// view.effortKey goes by the same order.
+func (s *Server) standardModel(ctx context.Context, account string, opts []acp.SessionConfigOption) string {
+	provider, _ := splitAccount(account)
+	current, values, _ := choices(opts, "model")
+	var wants []string
+	if set, err := s.host.Settings(ctx); err == nil && set.Account == account {
+		wants = append(wants, set.Model)
+	}
+	if got, err := s.ogmaProviders(ctx); err == nil {
+		for _, a := range got.accounts() {
+			if a.ID == account {
+				wants = append(wants, a.Model)
+			}
+		}
+	}
+	for _, want := range wants {
+		if m := formatModelID(provider, want); m != "" && slices.Contains(values, m) {
+			return m
+		}
+	}
+	if strings.HasPrefix(current, provider+"/") {
+		return current
+	}
+	if i := slices.IndexFunc(values, func(v string) bool { return strings.HasPrefix(v, provider+"/") }); i >= 0 {
+		return values[i]
+	}
+	return ""
 }
 
 // busyWith tells whether Ogma refused a setting because the last turn has
@@ -370,6 +398,9 @@ func (s *Server) createSession(ctx context.Context, p proto.SessionCreate) (prot
 			return proto.Session{}, err
 		}
 		p.Engine = set.DefaultEngine
+		if p.Engine != "" && p.Model == "" {
+			p.Model = set.EngineModel
+		}
 	}
 	if p.Engine != "" {
 		if _, err := s.externalPath(ctx, p.Engine); err != nil {
@@ -606,6 +637,7 @@ func (s *Server) deleteSession(ctx context.Context, id string) error {
 	}
 	s.dropApprovals(func(p *pendingApproval) bool { return p.sessionID == id }, "")
 	past := s.past(ctx, id)
+	s.dropLink(id)
 	s.mu.Lock()
 	if ls := s.byVersta[id]; ls != nil {
 		delete(s.byVersta, id)

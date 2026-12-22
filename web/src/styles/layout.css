@@ -167,6 +167,27 @@
 .acct .quota-pop .meter i { background: var(--tint); }
 .acct .quota-pop .popup { color: var(--tint); width: calc(100% + 16px); justify-content: space-between; margin: 8px -8px -6px; height: 32px; }
 .acct .quota-pop .popup svg { width: var(--text-md); height: var(--text-md); }
+/* Where an agent is picked: a head with the way back or the search, the rows,
+   and what else the menu has. */
+.menu.agent-pop, .sidebar-menu:has(.agent-menu) { width: 220px; min-width: 0; max-width: none; max-height: none; overflow: hidden; }
+.agent-head { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 5px; margin-bottom: 5px; box-sizing: content-box; box-shadow: inset 0 -.5px 0 var(--sep); font-weight: 600; }
+.agent-head button { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; }
+.agent-head button:hover { background: var(--hover); }
+.agent-head svg { width: 16px; height: 16px; flex: none; color: var(--label2); }
+.agent-head > svg { width: 13px; height: 13px; margin: 0 2px 0 4px; }
+.agent-head input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font: var(--text-md)/20px var(--font-ui); color: var(--label); }
+.agent-head input::placeholder { color: var(--label3); }
+.agent-rows { overflow-y: auto; max-height: min(231px, 40vh); overscroll-behavior: contain; scrollbar-width: thin; }
+.agent-rows .pi > svg { width: 13px; height: 13px; flex: none; }
+.agent-rows .pi > .tick { color: var(--tint); }
+.agent-none { padding: 7px 9px; font-size: var(--text-sm); color: var(--label2); }
+.agent-field { position: relative; flex: none; }
+.agent-select.popup.box { width: 196px; max-width: none; justify-content: space-between; gap: 6px; padding: 0 8px 0 9px; font-size: 13px; font-weight: 400; }
+.agent-select svg { flex: none; }
+.agent-select + .agent-pop { top: calc(100% + 4px); bottom: auto; }
+/* A sheet's form scrolls and would cut the menu off; fixed, it stays under its
+   button (220 wide under 196) and goes over the edge. */
+.task-scroll .agent-select + .agent-pop { position: fixed; inset: auto; margin: 4px 0 0 -24px; }
 .acct-head { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 2px; }
 .acct .quota-pop .acct-select {
   color: var(--label);
@@ -205,7 +226,7 @@
    covers the buttons at its end and goes under the title. */
 .main > :is(.empty-stage, .session-stage) > .tb { z-index: auto; }
 .main > :is(.empty-stage, .session-stage) > .tb > * { z-index: 3; }
-.main > :is(.empty-stage, .session-stage) > .tb > .tb-end:has(.pop) { z-index: 4; } /* its menu goes over the composer */
+.main > :is(.empty-stage, .session-stage) > .tb > :is(.tb-end, .tt):has(.pop) { z-index: 4; } /* its menu goes over the composer */
 /* Without the sidebar the title starts after the traffic lights and the
    window's tools. */
 .win-tools {
@@ -230,9 +251,11 @@
   mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 .tb .tt { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.tb .tt.session { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+.tb .tt.session > span { flex: none; }
 .tb .tt b { font-size: var(--text-body); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-.tb .tt span { font-size: 11.5px; color: var(--label2); line-height: 1.3; display: inline-flex; align-items: center; gap: 5px; }
-.tb .tt .spin { width: 10px; height: 10px; border-width: 1.5px; }
+.tb .tt > span { font-size: 11.5px; color: var(--label2); line-height: 1.3; display: inline-flex; align-items: center; gap: 5px; }
+.tb .tt > span .spin { width: 10px; height: 10px; border-width: 1.5px; }
 .conn { font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; gap: 6px; }
 .err { font-size: var(--text-sm); color: var(--red); max-width: 40%; }
 .tb .err { max-width: 25vw; }
@@ -258,6 +281,15 @@
 .sidebar-menu { position: absolute; min-width: var(--size-sidebarMin); }
 .sb .list .tf { width: 100%; }
 
+/* The title with its agent is text until it is pointed at. */
+.title-menu { position: relative; min-width: 0; max-width: calc(100% + 12px); margin-left: -12px; --app-region: no-drag; }
+.title-menu > .popup { height: calc(var(--size-glass-button) / var(--zoom, 1)); max-width: min(100%, 520px); padding: 0 12px; gap: 7px; border-radius: var(--radius-pill); }
+.title-menu > .popup:not(:hover, :focus-visible, .open) { -apple-visual-effect: none; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.title-menu > .popup > b { flex: 0 1 auto; min-width: 48px; }
+.title-menu > .popup > span { flex: 0 1 auto; min-width: 0; font-size: var(--text-md); font-weight: 400; color: var(--label2); }
+.title-menu > .popup > svg { width: 13px; height: 13px; flex: none; color: var(--label2); margin: 0; opacity: 0; }
+.title-menu > .popup:is(:hover, :focus-visible, .open) > svg { opacity: 1; }
+.title-menu > .agent-pop { left: 0; top: calc(100% + 6px); transform-origin: 24px 0; }
 .session-name { display: flex; align-items: center; gap: 4px; min-width: 0; width: fit-content; max-width: 100%; --app-region: no-drag; }
 .session-name b { cursor: text; --app-region: no-drag; }
 .session-name .ib { flex: none; width: 22px; height: 22px; opacity: 0; cursor: pointer; }

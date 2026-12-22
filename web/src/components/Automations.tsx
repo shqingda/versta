@@ -5,7 +5,8 @@ import { SheetPresence, Segmented, Button, Field, IconButton, Menu, MenuItem, Se
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, Ellipsis, Folder, Play, Plus } from "lucide-react";
 import { messages as t } from "../locales";
-import { Versta, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
+import { AgentSelect } from "./AgentSelect";
+import { Versta, type AgentOption, type AutomationForm, type AutomationRow, type Trigger } from "../mygo";
 import { useDismiss, useView } from "../hooks";
 import { act } from "../actions";
 import { FormBones } from "./Bones";
@@ -23,6 +24,11 @@ export function Automations() {
   const [detail, setDetail] = useState("");
   const edit = async (id: string) => setForm(await Versta.automationForm(id));
   useControl("schedule", () => { void edit(""); });
+  // Signing in to an agent leaves the page; what was written comes back with it.
+  useEffect(() => {
+    if (setAside) setForm(setAside);
+    setAside = null;
+  }, []);
   if (!page) return null;
   const list = rows ? rows.order.map((id) => rows.byId[id]!).filter(Boolean) : [];
   const selected = list.find(r => r.id === detail);
@@ -161,6 +167,8 @@ const modes = () => [
 ];
 const intervals = ["15m", "30m", "1h", "2h", "6h", "12h"];
 
+let setAside: AutomationForm | null = null;
+
 /** TaskSheet writes a scheduled task: name, instructions, trigger, project, permissions. */
 function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: () => void }) {
   const sheet = usePresence(form);
@@ -170,6 +178,15 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
   useEffect(() => {
     if (form) { setF(form); setConfirm(false); }
   }, [form]);
+  const page = useView((s) => s.autoPage);
+  const engines = useView((s) => s.app.engines);
+  const open = form !== null, engine = f?.engine ?? "", model = f?.model.trim() ?? "";
+  useEffect(() => {
+    if (open) void act(Versta.pickTaskModel(true, engine, model));
+  }, [open, engine, model]);
+  useEffect(() => {
+    if (open) return () => void act(Versta.pickTaskModel(false, "", ""));
+  }, [open]);
   const trig = f?.trigger;
   useEffect(() => {
     if (!trig) return;
@@ -186,7 +203,13 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
   const set = (p: Partial<AutomationForm>) => setF({ ...f, ...p });
   const setT = (p: Partial<Trigger>) => setF({ ...f, trigger: { ...f.trigger, ...p } });
   const tr = f.trigger;
-  const agent = f.agents.find(a => a.id === f.engine);
+  // A task names no account: Ogma runs it with the default one.
+  const agents: AgentOption[] = f.agents.map(a => ({ ...(engines?.find(e => e.id === a.id) ?? a), ...(!a.id && { providers: undefined }) }));
+  const agent = agents.find(a => a.id === f.engine);
+  const provider = agent?.providers && (model.includes("/") ? model.slice(0, model.indexOf("/")) : agent.provider);
+  // The levels of another pick are not those of this one.
+  const offer = page?.task?.engine === engine ? page.task : undefined;
+  const levels = offer?.model === model ? offer.efforts : [];
   const commit = () => act(Versta.saveAutomation({ ...f, agents: [], confirmFull: f.mode === "full" }).then(onClose));
   const save = () => f.mode === "full" ? setConfirm(true) : commit();
   const ready = f.name.trim() !== "" && f.prompt.trim() !== "" && !hint.bad && !!agent;
@@ -239,18 +262,19 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
         </div>
         <div className="fr">
           <div className="t grow">Agent</div>
-          <Select label="Agent" value={f.engine} options={agent ? f.agents : [{id: f.engine, name: t.taskUnavailable()}, ...f.agents]}
-            onChange={engine => set({engine, model: "", effort: ""})} />
+          <AgentSelect label="Agent" value={f.engine} agents={agent ? agents : [{id: f.engine, name: t.taskUnavailable()}, ...agents]} provider={provider}
+            onChange={(a, p) => set({engine: a.id, model: p?.model ?? "", effort: ""})} />
         </div>
-        {agent && !agent.id.startsWith("acp:") && <div className="fr">
+        {agent && <div className="fr">
           <div className="t grow">{t.taskModel()}</div>
-          <Field small list="task-models" aria-label={t.taskModel()} placeholder={t.taskModelID()}
-            style={{width:"min(290px, 75%)"}} value={f.model} onChange={e => set({model: e.target.value})} />
-          <datalist id="task-models">{agent.models.filter(m => m.id).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</datalist>
+          {agent.signIn ? <Button small onClick={() => { setAside = f; act(Versta.signInAgent(f.engine)); }}>{f.engine ? t.signInAgent() : t.addAccount()}</Button> : <>
+          <Field small list="task-models" aria-label={t.taskModel()} placeholder={offer?.default || t.taskModelID()}
+            style={{width:"min(290px, 75%)"}} value={f.model} onChange={e => set({model: e.target.value, effort: ""})} />
+          <datalist id="task-models">{offer?.models.filter(m => !provider || m.id.startsWith(provider + "/")).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</datalist></>}
         </div>}
-        {!!agent?.efforts.length && <div className="fr">
+        {!!agent && levels.length > 1 && <div className="fr">
           <div className="t grow">{t.reasoningEffort()}</div>
-          <EffortSlider key={agent.id} options={agent.efforts} value={f.effort} onChange={effort => set({effort})} />
+          <EffortSlider key={engine + "\0" + model} options={levels} value={levels.some(l => l.id === f.effort) ? f.effort : offer?.effort ?? ""} onChange={effort => set({effort})} />
         </div>}
         <div className="fr">
           <div className="t grow">{t.taskNotify()}</div>

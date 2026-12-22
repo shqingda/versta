@@ -32,9 +32,10 @@ func TestDemoSkipsLoginShell(t *testing.T) {
 	}
 	t.Setenv("TERM", "")
 	t.Setenv("PATH", "/bin")
+	t.Setenv("HOME", "/h")
 	t.Setenv("SHELL", sh)
 	setPath("/demo/bin", false)
-	if _, err := os.Stat(filepath.Join(dir, "ran")); !os.IsNotExist(err) || os.Getenv("PATH") != "/bin:/demo/bin" {
+	if _, err := os.Stat(filepath.Join(dir, "ran")); !os.IsNotExist(err) || os.Getenv("PATH") != "/bin:/h/.opencode/bin:/h/Library/pnpm/bin:/h/.local/bin:/demo/bin" {
 		t.Fatal("demo executed a login shell or lost PATH")
 	}
 }

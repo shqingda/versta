@@ -239,7 +239,7 @@ done
 func TestExternalSummarizeBefore(t *testing.T) {
 	h, sess := externalSession(t, "acp:fake", "#!/bin/sh\n")
 	_ = h.st.SetRemoteID(t.Context(), sess.ID, "old")
-	say(t, h, sess.ID, proto.User, strings.Repeat("early ", 2000))
+	say(t, h, sess.ID, proto.User, strings.Repeat("early ", 10000))
 	start, err := h.st.Append(t.Context(), sess.ID, proto.EventTurnStart, proto.TurnStart{Text: "later"})
 	if err != nil {
 		t.Fatal(err)
@@ -251,7 +251,7 @@ func TestExternalSummarizeBefore(t *testing.T) {
 		t.Errorf("still bound to %q, %v", x.RemoteID, err)
 	}
 	seed, err := h.st.Setting(t.Context(), store.HistorySeedKey(sess.ID))
-	if err != nil || len(seed) > 10000 || !strings.Contains(string(seed), "user: later word") || !strings.HasSuffix(string(seed), "end") {
+	if err != nil || len(seed) > 20000 || !strings.Contains(string(seed), "user: later word") || !strings.HasSuffix(string(seed), "end") {
 		t.Errorf("seed of %d bytes, %v", len(seed), err)
 	}
 }

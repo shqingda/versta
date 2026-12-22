@@ -37,7 +37,7 @@ func TestCodexMethodsExistInSchema(t *testing.T) {
 	method := regexp.MustCompile(`^(thread|turn|review|model|account|item)/[A-Za-z/]+$`)
 	fset := token.NewFileSet()
 	seen := 0
-	for _, file := range []string{"codex.go", "codex_native.go", "external_models.go"} {
+	for _, file := range []string{"codex.go", "codex_conn.go", "codex_ask.go", "codex_native.go", "external_models.go"} {
 		f, err := parser.ParseFile(fset, file, nil, 0) // no comments
 		if err != nil {
 			t.Fatal(err)

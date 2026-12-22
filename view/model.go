@@ -61,13 +61,13 @@ type LoginEntry struct {
 
 // AppView is the state of the app as a whole.
 type AppView struct {
-	Engines       []Option    `json:"engines,omitempty"`
-	OpenApps      []OpenApp   `json:"openApps,omitempty"`
-	DefaultEngine string      `json:"defaultEngine,omitempty"`
-	LoginEntry    *LoginEntry `json:"loginEntry,omitempty"`
-	Control       string      `json:"control,omitempty"`
-	ControlRev    int         `json:"controlRev,omitempty"`
-	Connection    Connection  `json:"connection"`
+	Engines       []AgentOption `json:"engines,omitempty"`
+	OpenApps      []OpenApp     `json:"openApps,omitempty"`
+	DefaultEngine string        `json:"defaultEngine,omitempty"`
+	LoginEntry    *LoginEntry   `json:"loginEntry,omitempty"`
+	Control       string        `json:"control,omitempty"`
+	ControlRev    int           `json:"controlRev,omitempty"`
+	Connection    Connection    `json:"connection"`
 	// Cwd is the folder new sessions start in.
 	Cwd string `json:"cwd"`
 	// Project is the name of Cwd.
@@ -177,6 +177,7 @@ func (r ProjectRow) key() string { return r.Cwd }
 // CurrentView is the session the window shows.
 type CurrentView struct {
 	Worktrees   *proto.WorktreeReview `json:"worktrees,omitempty"`
+	EngineID    string                `json:"engineId,omitempty"`
 	External    string                `json:"external,omitempty"`
 	Rewind      *RewindView           `json:"rewind,omitempty"`
 	Find        *FindView             `json:"find,omitempty"`
@@ -198,7 +199,11 @@ type CurrentView struct {
 	Effort string `json:"effort,omitempty"`
 	// ModelID and EffortName are the picked model's id and the effort's
 	// name ("高"); Models and Efforts are the choices.
-	ModelID    string   `json:"modelId"`
+	ModelID string `json:"modelId"`
+	// Provider is whose models these are, of its agent's providers; SignIn
+	// says that there are none before a sign-in.
+	Provider   string   `json:"provider,omitempty"`
+	SignIn     bool     `json:"signIn,omitempty"`
 	EffortName string   `json:"effortName,omitempty"`
 	Models     []Option `json:"models"`
 	Efforts    []Option `json:"efforts"`

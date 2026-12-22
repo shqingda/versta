@@ -1,8 +1,9 @@
+import { AgentMenu } from "./AgentMenu";
 import { composing } from "../keys";
 import { Field, Fold, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useCallback, useState } from "react";
-import { AlarmClock, Ellipsis, Folder, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
+import { AlarmClock, ChevronRight, Ellipsis, Folder, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
@@ -68,6 +69,15 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         if (e.key === "Escape" || e.key === "Enter") { e.stopPropagation(); e.currentTarget.blur(); }
       }} /> :
     <Session key={r.id} row={r} single={single} menu={row?.id === r.id} openMenu={context} />;
+  const engine = useView(s => s.current?.engineId ?? "");
+  const provider = useView(s => s.current?.provider);
+  const multiple = !!app?.engines;
+  const showAgents = (e: React.MouseEvent) => {
+    if (!multiple) return;
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMenu(menu?.engines ? undefined : { x: rect.left, y: rect.bottom, cwd: "", engines: true });
+  };
   const loading = !app || app.connection === "starting" || app.connection === "syncing";
 
 
@@ -81,12 +91,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           </ToolButton>
         </ToolGroup>
       </div>
-      <button className="row" onClick={() => act(Versta.newSession(""))} onContextMenu={e => {
-        if (!app?.engines) return;
-        e.preventDefault();
-        const rect = e.currentTarget.getBoundingClientRect();
-        setMenu({ x: rect.left, y: rect.bottom, cwd: "", engines: true });
-      }}>
+      <button className="row" onContextMenu={showAgents} onClick={() => act(Versta.newSession(""))}>
         <SquarePen />
         {t.newSession()}
         <span className="k">⌘N</span>
@@ -161,12 +166,14 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         e.stopPropagation();
         revealProject(menu.cwd);
       }}
-      point={menu} onPointerDown={e => e.stopPropagation()} onClick={() => setMenu(undefined)}>
-      {menu.engines ? app?.engines?.map(a => (
-        <MenuItem key={a.id} onClick={() => act(Versta.newWithEngine(a.id))}>
-          {a.name}{app.defaultEngine === a.id && <span className="k">⌘N</span>}
-        </MenuItem>
-      )) : row ? <>
+      point={menu} onPointerDown={e => e.stopPropagation()} onClick={() => { if (!menu.engines) setMenu(undefined); }}>
+      {menu.engines ? <AgentMenu agents={app?.engines ?? []} current={menu.cwd ? undefined : engine} provider={menu.cwd ? undefined : provider}
+        back={menu.cwd ? () => setMenu({ ...menu, engines: false }) : undefined}
+        pick={(a, p) => {
+          if (menu.cwd && collapsed[menu.cwd]) toggleProject(menu.cwd);
+          setMenu(undefined);
+          act(Versta.newWithAgent(menu.cwd, a.id, p?.id ?? ""));
+        }} /> : row ? <>
         <MenuItem onClick={() => edit(row.id)}>{t.rename()}</MenuItem>
         <MenuItem onClick={() => act(Versta.pin(row.id, !row.pinned))}>{row.pinned ? t.unpin() : t.pin()}</MenuItem>
         <MenuItem onClick={() => act(Versta.markUnread(row.id, !(row.unread || row.failed)))}>{row.unread || row.failed ? t.markRead() : t.markUnread()}</MenuItem>
@@ -178,6 +185,10 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           if (collapsed[menu.cwd]) toggleProject(menu.cwd);
           act(Versta.newSession(menu.cwd));
         }}><SquarePen />{t.newSession()}</MenuItem>
+        {multiple && <MenuItem onClick={e => {
+          e.stopPropagation();
+          setMenu({ ...menu, engines: true });
+        }}>{bi("选择 Agent 新建…", "New with agent…")}<ChevronRight className="r" /></MenuItem>}
         <MenuItem aria-keyshortcuts="O" onClick={() => revealProject(menu.cwd)}>
           <FolderOpen />{t.revealInFinder()}<span className="r">O</span>
         </MenuItem>

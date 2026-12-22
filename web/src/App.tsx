@@ -4,7 +4,7 @@ import { type CSSProperties, useRef, useEffect, useState } from "react";
 import { messages as t } from "./locales";
 import { bi } from "./prefs";
 import { Versta } from "./mygo";
-import { useView } from "./hooks";
+import { useControl, useView } from "./hooks";
 import { act } from "./actions";
 import { Sidebar } from "./components/Sidebar";
 import { Dock } from "./components/dock/Dock";
@@ -34,6 +34,7 @@ export function App() {
   const login = useView((s) => s.app.loginEntry);
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (!login) setAdding(false); }, [login]);
+  useControl("add-account", () => setAdding(true));
   // Once the window shows, get what a click or a key opens next.
   useEffect(() => {
     const id = setTimeout(() => {
@@ -66,7 +67,7 @@ export function App() {
         {page === "automations" ? (
           <Automations />
         ) : (
-          <Session onLogin={() => setAdding(true)} />
+          <Session />
         )}
       </section>
       <GlobalOverlays adding={adding} close={() => setAdding(false)} />
@@ -75,7 +76,7 @@ export function App() {
   );
 }
 
-function Session({ onLogin }: { onLogin: () => void }) {
+function Session() {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const empty = useView((s) => s.items.order.length === 0);
@@ -86,7 +87,7 @@ function Session({ onLogin }: { onLogin: () => void }) {
   if (app && !app.cwd && !current && app.connection === "ready") {
     return (
       <div className="empty-stage">
-        <SessionToolbar onLogin={onLogin} title={t.newSession()} />
+        <SessionToolbar title={t.newSession()} />
         <div className="nhero">
           <h3>{bi("有什么我可以帮你的？", "What can I help you with?")}</h3>
           <div className="empty-actions">
@@ -119,7 +120,7 @@ function Session({ onLogin }: { onLogin: () => void }) {
           <div className="edge" />
         </>
       )}
-      <SessionToolbar onLogin={onLogin} title={current?.title ?? (loading ? "" : t.newSession())} />
+      <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} />
       <Dock centered={centered} />
     </div>
   );

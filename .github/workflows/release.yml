@@ -95,12 +95,6 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
           set -euo pipefail
-          key_dir="$HOME/Library/Application Support/mygo/update-keys"
-          mkdir -p "$key_dir"
-          trap 'rm -f "$key_dir/mygo-update.key"' EXIT
-          printf '%s' "$MYGO_UPDATER_PRIVATE_KEY" > "$key_dir/mygo-update.key"
-          chmod 600 "$key_dir/mygo-update.key"
-
           go tool mygo build -platform darwin/arm64 -sign "${APPLE_SIGNING_IDENTITY:--}" -upload
 
       - name: Verify app, disk image and uploaded draft

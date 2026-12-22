@@ -1,6 +1,6 @@
 import { MenuItem, Popover, useLayer } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
-import { Clock, File, Pencil, Pin, Settings, Square, Trash2, Copy, Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
+import { ChevronRight, Clock, File, Pencil, Pin, Settings, Square, Trash2, Copy, Archive, CornerDownRight, Cpu, FolderPlus, GitFork, MessageSquare, PanelRight, Search, Shield, Sparkles, SquarePen, SquareTerminal, TextSearch } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PaletteRow, type PaletteView } from "../mygo";
 import { useView } from "../hooks";
@@ -105,7 +105,7 @@ function Body({ pal }: { pal: PaletteView }) {
           aria-label={pal.mode === "findfile" ? t.searchFileName() : t.search()}
           aria-activedescendant={!stale && rows[sel] ? "palette-row-" + sel : undefined}
           value={query}
-          placeholder={pal.mode === "findfile" ? t.searchFileName() : pal.mode === "effort" ? t.reasoningEffort() : pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
+          placeholder={pal.agent ? t.searchProviders(pal.agent) : pal.mode === "agents" ? t.switchAgent() : pal.mode === "findfile" ? t.searchFileName() : pal.mode === "effort" ? t.reasoningEffort() : pal.mode === "models" ? t.paletteModelsPlaceholder() : pal.mode === "modes" ? t.palettePickMode() : t.palettePlaceholder()}
           onChange={(e) => {
             setEnter(false);
             setQuery(e.target.value);
@@ -124,6 +124,9 @@ function Body({ pal }: { pal: PaletteView }) {
                 setEnter(true);
                 act(Versta.searchPalette(query));
               } else run(rows[sel]);
+            } else if (pal.agent && !query && (e.key === "Backspace" || e.key === "ArrowLeft")) {
+              e.preventDefault();
+              act(Versta.runPalette("c:agent"));
             } else if (e.key === "Escape") {
               e.preventDefault();
               act(Versta.showPalette(false));
@@ -142,6 +145,7 @@ function Body({ pal }: { pal: PaletteView }) {
                 <span className="ell">{r.title}</span>
                 {r.detail && <span className="s ell">{r.detail}</span>}
                 {r.right && <span className="r">{r.right}</span>}
+                {r.more && <ChevronRight className="more" aria-hidden />}
               </MenuItem>
             </div>
           );

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -58,5 +59,61 @@ func TestAgentDefaultsAndEnv(t *testing.T) {
 	}
 	if !isKnownExternal("acp:gemini", "") || isKnownExternal("acp:", "") || !isKnownExternal("dsh", "") {
 		t.Fatal("known agents")
+	}
+}
+
+// An installed agent the user never set up can be used; one turned off, or a
+// protected one nobody turned on, cannot.
+func TestInstalledAgentIsOn(t *testing.T) {
+	bins := t.TempDir()
+	for _, n := range []string{"codex", "pi", "claude"} {
+		if err := os.WriteFile(filepath.Join(bins, n), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bins)
+	st, err := store.Open(filepath.Join(t.TempDir(), "x.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := New(Options{Store: st, Home: t.TempDir(), Command: []string{"/usr/bin/false"}})
+	if _, err := s.host.SetSettings(t.Context(), proto.Settings{External: []proto.ExternalAgent{{ID: "pi"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]bool{"codex": true, "pi": false, "claude": false, "grok": false} {
+		if _, err := s.externalPath(t.Context(), id); (err == nil) != want {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+}
+
+// An agent that is not signed in says so; the list is asked for again as soon
+// as its sign-in changes.
+func TestSignedOutAgent(t *testing.T) {
+	bins, home := t.TempDir(), t.TempDir()
+	script := "#!/bin/sh\n[ \"$1\" = --list-models ] || exit 1\n" +
+		"if [ -f \"$PI_CODING_AGENT_DIR/auth.json\" ]; then printf 'provider model\\nxai grok\\n'; else echo 'No models available. Use /login' >&2; fi\n"
+	if err := os.WriteFile(filepath.Join(bins, "pi"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bins+":/bin:/usr/bin")
+	t.Setenv("PI_CODING_AGENT_DIR", home)
+	st, err := store.Open(filepath.Join(t.TempDir(), "x.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	s := New(Options{Store: st, Home: t.TempDir(), Command: []string{"/usr/bin/false"}})
+	for range 2 { // asked, then remembered
+		if _, err := s.listExternalModels(t.Context(), "pi"); err != errSignedOut {
+			t.Fatalf("signed out: %v", err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(home, "auth.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if models, err := s.listExternalModels(t.Context(), "pi"); err != nil || len(models) != 1 || models[0].ID != "xai/grok" {
+		t.Fatalf("signed in: %v %v", models, err)
 	}
 }

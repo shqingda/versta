@@ -104,6 +104,7 @@ type Server struct {
 	catalog    *catalogRequest
 	providers  []proto.Provider
 	extModels  map[string]extModelCache
+	links      map[string]link // external agents' processes, by session; see links.go
 
 	receiptsMu sync.Mutex
 	receipts   map[string]store.Receipt // 没能写进数据库的回执，见 keepReceipt
@@ -148,6 +149,7 @@ type liveSession struct {
 
 	running   bool
 	stop      context.CancelFunc // of the user's command under way
+	halt      func()             // asks the agent to end its turn; stop is what follows
 	held      bool               // running, but not a turn: see hold
 	stale     bool               // its settings have yet to reach Ogma; see settle
 	seenRun   bool
@@ -249,6 +251,7 @@ func (s *Server) Close() error {
 	}
 	s.mu.Unlock()
 	s.cancelAllApprovals(false)
+	s.closeLinks()
 	s.host.MCP.Close()
 	if ag != nil {
 		return ag.Close()

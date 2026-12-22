@@ -12,21 +12,26 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
-	MaxConcurrent     int                 `json:"maxConcurrent"`
-	BackgroundDaemon  bool                `json:"backgroundDaemon,omitempty"`
-	DaemonIdleMinutes int                 `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
-	CurrentDaemonMode bool                `json:"currentDaemonMode,omitempty"`
-	Detail            string              `json:"detail"`
-	Engines           []EngineRow         `json:"engines,omitempty"`
-	DefaultEngine     string              `json:"defaultEngine"`
-	EngineOptions     []Option            `json:"engineOptions"`
-	Terminal          proto.TerminalStyle `json:"terminal"`
-	TerminalThemes    []GroupedOption     `json:"terminalThemes"`
-	Pane              string              `json:"pane,omitempty"`
-	Navigation        int                 `json:"navigation,omitempty"`
-	Version           string              `json:"version,omitempty"`
-	UpdateNote        string              `json:"updateNote,omitempty"`
-	Accounts          []AccountRow        `json:"accounts"`
+	MaxConcurrent     int           `json:"maxConcurrent"`
+	BackgroundDaemon  bool          `json:"backgroundDaemon,omitempty"`
+	DaemonIdleMinutes int           `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
+	CurrentDaemonMode bool          `json:"currentDaemonMode,omitempty"`
+	Detail            string        `json:"detail"`
+	Engines           []EngineRow   `json:"engines,omitempty"`
+	DefaultEngine     string        `json:"defaultEngine"`
+	EngineOptions     []AgentOption `json:"engineOptions"`
+	// EngineModel is the model new sessions start with when DefaultEngine is
+	// an external agent, of EngineProvider; EngineModels are the choices.
+	EngineModel    string              `json:"engineModel,omitempty"`
+	EngineProvider string              `json:"engineProvider,omitempty"`
+	EngineModels   []Option            `json:"engineModels,omitempty"`
+	Terminal       proto.TerminalStyle `json:"terminal"`
+	TerminalThemes []GroupedOption     `json:"terminalThemes"`
+	Pane           string              `json:"pane,omitempty"`
+	Navigation     int                 `json:"navigation,omitempty"`
+	Version        string              `json:"version,omitempty"`
+	UpdateNote     string              `json:"updateNote,omitempty"`
+	Accounts       []AccountRow        `json:"accounts"`
 	// AccountsNote stands in for no accounts: that there are none, or why
 	// they could not be read; "" while they are on their way. ModelsLoading
 	// is the same of Models.
@@ -177,6 +182,7 @@ type SettingsPatch struct {
 	DaemonIdleMinutes  *int                 `json:"daemonIdleMinutes,omitempty"`
 	Detail             *string              `json:"detail,omitempty"`
 	DefaultEngine      *string              `json:"defaultEngine,omitempty"`
+	EngineModel        *string              `json:"engineModel,omitempty"`
 	Terminal           *proto.TerminalStyle `json:"terminal,omitempty"`
 	Account            *string              `json:"account,omitempty"`
 	Model              *string              `json:"model,omitempty"`
@@ -240,10 +246,7 @@ func (s *Store) settingsView() *SettingsView {
 	if s.version != "" {
 		updateNote = locales.UpToDate()
 	}
-	if s.engineRows == nil {
-		s.scanEngines()
-	}
-	v := &SettingsView{Engines: s.engineRows, DefaultEngine: set.DefaultEngine, EngineOptions: engineOptions(&set), Terminal: terminalStyle(&set), TerminalThemes: terminalThemes(), Pane: s.prefs.pane, Navigation: s.prefs.navigation,
+	v := &SettingsView{Engines: s.engines(), DefaultEngine: set.DefaultEngine, EngineOptions: s.agentOptions(), Terminal: terminalStyle(&set), TerminalThemes: terminalThemes(), Pane: s.prefs.pane, Navigation: s.prefs.navigation,
 		Version: s.version, UpdateNote: updateNote, Accounts: []AccountRow{}, Models: []Option{}, Efforts: []Option{}, Roles: []Option{{"", locales.SameAsDefault()}},
 		Account: s.account(), Model: set.Model, Effort: set.Effort, Sub: refKey(set.Sub), Light: refKey(set.Light),
 		MaxConcurrent: set.MaxConcurrent, BackgroundDaemon: set.BackgroundDaemon, DaemonIdleMinutes: set.DaemonIdleMinutes, CurrentDaemonMode: s.currentDaemonMode, Detail: set.Detail, Fallback: set.Fallback, EnterSteers: set.EnterSteers, ProtocolLog: set.ProtocolLog, Suggestions: !set.NoSuggestions,
@@ -311,11 +314,25 @@ func (s *Store) settingsView() *SettingsView {
 	if v.Model != "" && !slices.ContainsFunc(v.Models, func(o Option) bool { return o.ID == v.Model }) {
 		v.Models = append(v.Models, Option{v.Model, v.Model})
 	}
-	// The design's three, as a segmented control; the composer's menu
-	// keeps all of them.
-	for _, e := range efforts {
-		if e.id == "low" || e.id == "medium" || e.id == "high" {
-			v.Efforts = append(v.Efforts, Option{e.id, e.name.text()})
+	if set.DefaultEngine == "" {
+		m := s.modelForEffort(proto.Session{Account: v.Account, Model: v.Model})
+		v.Efforts = effortOptions(m, true)
+		if !slices.Contains(m.Efforts, v.Effort) {
+			v.Effort = ""
+		}
+	}
+	if set.DefaultEngine != "" && !s.signedOut(set.DefaultEngine) {
+		models := s.models["engine:"+set.DefaultEngine]
+		v.EngineModel = set.EngineModel
+		if s.providersOf(models) != nil {
+			v.EngineProvider = startProvider(models, set.EngineModel)
+			models = ofProvider(models, set.EngineModel)
+		}
+		for _, m := range models {
+			v.EngineModels = append(v.EngineModels, Option{m.ID, or(m.Name, m.ID)})
+			if v.EngineModel == "" && m.Default {
+				v.EngineModel = m.ID
+			}
 		}
 	}
 	for i, r := range set.Rules {
@@ -413,13 +430,7 @@ func (s *Store) followSettings() []proto.Command {
 	if !s.prefs.open || s.c.Settings == nil {
 		return nil
 	}
-	acc := s.account()
-	if acc == "" || s.modelsAsked[acc] {
-		return nil
-	}
-	s.modelsAsked[acc] = true
-	cmds, _ := s.c.ListModels(acc)
-	return cmds
+	return s.requestModels(s.account())
 }
 
 // showSettings reads what the settings window shows.
@@ -511,7 +522,10 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	quiet("badge", p.Badge)
 	flag(&set.PreventSleep, p.PreventSleep)
 	str(&set.Theme, p.Theme)
-	str(&set.DefaultEngine, p.DefaultEngine)
+	if p.DefaultEngine != nil && *p.DefaultEngine != set.DefaultEngine {
+		set.DefaultEngine, set.EngineModel = *p.DefaultEngine, ""
+	}
+	str(&set.EngineModel, p.EngineModel)
 	if p.Terminal != nil {
 		set.Terminal = *p.Terminal
 		set.Terminal = terminalStyle(&set)
@@ -552,28 +566,34 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	if err != nil {
 		return nil, err
 	}
-	// If the currently open session is still empty (fresh), immediately sync
-	// updated default account/model/effort/mode so the user sees it right away.
-	if s.fresh() && s.c.Current != nil && (p.Account != nil || p.Model != nil || p.Effort != nil || p.Mode != nil) {
-		var u proto.SessionUpdate
+	if !s.fresh() {
+		return cmds, nil
+	}
+	cur := s.c.Current
+	if p.DefaultEngine != nil && cur.Engine != set.DefaultEngine {
+		next, err := s.c.ReplaceFreshEngine(set.DefaultEngine, set.EngineModel)
+		s.movingFresh = err == nil
+		return append(cmds, next...), err
+	}
+
+	// An external agent owns its account, model and reasoning options.
+	// Choosing an Ogma account can be an intermediate step in the menu.
+	u := proto.SessionUpdate{Mode: p.Mode}
+	if cur.Engine != "" && cur.Engine == set.DefaultEngine {
+		u.Model = p.EngineModel
+	}
+	if cur.Engine == "" {
 		if p.Account != nil || (p.Model != nil && set.Account != "") {
-			acc := set.Account
-			u.Account = &acc
+			u.Account = &set.Account
 		}
-		if p.Model != nil {
-			m := set.Model
-			u.Model = &m
+		if p.Model != nil || p.Account != nil {
+			u.Model = &set.Model
 		}
-		if p.Effort != nil {
-			e := set.Effort
-			u.Effort = &e
-		}
-		if p.Mode != nil {
-			m := set.Mode
-			u.Mode = &m
-		}
-		if ucmds, uerr := s.c.Update(u); uerr == nil {
-			cmds = append(cmds, ucmds...)
+		u.Effort = p.Effort
+	}
+	if u.Account != nil || u.Model != nil || u.Effort != nil || u.Mode != nil {
+		if next, err := s.c.Update(u); err == nil {
+			cmds = append(cmds, next...)
 		}
 	}
 	return cmds, nil

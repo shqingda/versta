@@ -54,6 +54,7 @@ func TestS6OfflineLabels(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
 		setLanguage(lang)
 		s.c.Settings = &proto.Settings{Language: lang}
+		s.enginesOf = s.c.Settings
 		settings := s.settingsView()
 		var tabs []Option
 		for _, tab := range inspectorTabs {

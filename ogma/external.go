@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -75,20 +76,19 @@ func (s *Server) externalAgent(ctx context.Context, id string) (proto.ExternalAg
 	if err != nil {
 		return proto.ExternalAgent{}, "", err
 	}
-	for _, a := range set.External {
-		if a.ID == id && a.Enabled && isKnownExternal(id, a.Path) {
-			path := a.Path
-			if path == "" {
-				path = defaultEngineBinary(id)
-			}
-			if path == "" {
-				return a, "", fmt.Errorf("%s: no executable set", id)
-			}
-			bin, err := checkedCLI(id, path, true)
-			return a, bin, err
-		}
+	a := proto.NewAgent(id)
+	if i := slices.IndexFunc(set.External, func(a proto.ExternalAgent) bool { return a.ID == id }); i >= 0 {
+		a = set.External[i]
 	}
-	return proto.ExternalAgent{}, "", fmt.Errorf("%s: external agent disabled", id)
+	if !a.Enabled || !isKnownExternal(id, a.Path) {
+		return proto.ExternalAgent{}, "", fmt.Errorf("%s: external agent disabled", id)
+	}
+	path := or(a.Path, defaultEngineBinary(id))
+	if path == "" {
+		return a, "", fmt.Errorf("%s: no executable set", id)
+	}
+	bin, err := checkedCLI(id, path, true)
+	return a, bin, err
 }
 
 func isKnownExternal(id, path string) bool {
@@ -124,8 +124,8 @@ func agentArgs(a proto.ExternalAgent) []string {
 // 三种方式共用桌面队列、审批和事件记录，其余各管各的：
 //
 //	内置 Ogma    一个常驻子进程服务所有会话，身份存 OgmaSession，支持插话、分叉、回退
-//	Codex        每轮一个 app-server 进程，身份存 RemoteID（thread），见 codex.go
-//	外部 ACP     每轮一个进程，身份存 RemoteID（session），见 external_acp.go
+//	Codex        每会话一个常驻 app-server，身份存 RemoteID（thread），见 codex.go
+//	外部 ACP     每会话一个常驻进程，身份存 RemoteID（session），见 acp_client.go
 //
 // External sessions share the desktop queue, never an Ogma session or account.
 func (s *Server) promptSession(ctx context.Context, x store.Session) (*acp.AgentProcess, *liveSession, error) {
@@ -221,47 +221,54 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 		default:
 			// Antigravity (agy acp), DeepSeek Harness and custom agents speak
 			// ACP v1 or v2 with their own (or default) arguments.
-			if err = t.acp(turn, text, images); errors.Is(err, errNotACPv2) {
-				err = t.runACPCompat(turn, or(agent.Name, x.Engine), agentArgs(agent), text, images)
-			}
+			err = t.runACP(turn, or(agent.Name, x.Engine), agentArgs(agent), text, images)
 		}
-		s.mu.Lock()
-		ls.stop = nil
-		s.mu.Unlock()
 		if t.accepted != nil {
+			s.mu.Lock()
+			ls.stop = nil
+			s.mu.Unlock()
 			if err == nil {
 				err = errors.New("agent exited before accepting prompt")
 			}
 			t.accepted <- err
 			return
 		}
-		bg := context.Background()
-		t.finish()
-		if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
-			_ = s.host.Record(bg, x.ID, proto.EventUsage, proto.Usage{
-				Input:  cu.Used,
-				Output: estimateTokens(t.answer.String()),
-			})
-		}
-		end := proto.TurnEnd{Stopped: turn.Err() != nil || errors.Is(err, errCodexInterrupted)}
-		if err != nil && !end.Stopped {
-			end.Error = err.Error()
-		}
-		_ = s.host.Record(bg, x.ID, proto.EventTurnEnd, end)
-		if x.Title == "" && !end.Stopped {
-			if cur, gerr := s.host.Session(bg, x.ID); gerr == nil && cur.Title == "" {
-				_, _ = s.retitleExternalSession(bg, cur)
-			}
-		}
-		s.mu.Lock()
-		if end.Stopped || err != nil {
-			ls.pauseQueueLocked()
-		}
-		ls.running = false
-		s.mu.Unlock()
-		s.drainNextQueued(ls, !end.Stopped && err == nil)
+		s.endExternal(ls, t, turn.Err() != nil, err)
 	}()
 	return <-accepted
+}
+
+// endExternal records the end of an external agent's turn and lets the queue go on.
+func (s *Server) endExternal(ls *liveSession, t *externalTurn, stopped bool, err error) {
+	x := t.x
+	s.mu.Lock()
+	ls.stop = nil
+	s.mu.Unlock()
+	bg := context.Background()
+	t.finish()
+	if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
+		_ = s.host.Record(bg, x.ID, proto.EventUsage, proto.Usage{
+			Input:  cu.Used,
+			Output: estimateTokens(t.answer.String()),
+		})
+	}
+	end := proto.TurnEnd{Stopped: stopped || errors.Is(err, errInterrupted)}
+	if err != nil && !end.Stopped {
+		end.Error = err.Error()
+	}
+	_ = s.host.Record(bg, x.ID, proto.EventTurnEnd, end)
+	if x.Title == "" && !end.Stopped {
+		if cur, gerr := s.host.Session(bg, x.ID); gerr == nil && cur.Title == "" {
+			_, _ = s.retitleExternalSession(bg, cur)
+		}
+	}
+	s.mu.Lock()
+	if end.Stopped || err != nil {
+		ls.pauseQueueLocked()
+	}
+	ls.running = false
+	s.mu.Unlock()
+	s.drainNextQueued(ls, !end.Stopped && err == nil)
 }
 
 // agentEnv is this process's environment with the agent's KEY=VALUE pairs

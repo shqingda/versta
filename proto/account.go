@@ -46,22 +46,31 @@ type AccountQuota struct {
 
 // ModelsQuery lists an account's models.
 type ModelsQuery struct {
-	Account string `json:"account"`
+	// Model narrows the request to the settings offered for this account/model.
+	Model     string `json:"model,omitempty"`
+	SessionID string `json:"sessionId,omitempty"`
+	Account   string `json:"account"`
 }
 
 // Model is a model to pick.
 type Model struct {
-	ID         string  `json:"id"`
-	Name       string  `json:"name"`
-	Context    int     `json:"context"`
-	Reasoning  bool    `json:"reasoning"`
-	Images     bool    `json:"images,omitempty"` // takes images
-	Default    bool    `json:"default,omitempty"`
-	Input      float64 `json:"input"`                // dollars per million tokens
-	Output     float64 `json:"output"`               // dollars per million tokens
-	CacheRead  float64 `json:"cacheRead,omitempty"`  // dollars per million tokens
-	CacheWrite float64 `json:"cacheWrite,omitempty"` // dollars per million tokens
+	Efforts       []string `json:"efforts,omitempty"`
+	DefaultEffort string   `json:"defaultEffort,omitempty"`
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	Context       int      `json:"context"`
+	Reasoning     bool     `json:"reasoning"`
+	Images        bool     `json:"images,omitempty"` // takes images
+	Default       bool     `json:"default,omitempty"`
+	Input         float64  `json:"input"`                // dollars per million tokens
+	Output        float64  `json:"output"`               // dollars per million tokens
+	CacheRead     float64  `json:"cacheRead,omitempty"`  // dollars per million tokens
+	CacheWrite    float64  `json:"cacheWrite,omitempty"` // dollars per million tokens
 }
+
+// CodeSignedOut is the error of a model list whose agent needs a sign-in
+// first.
+const CodeSignedOut = "signed_out"
 
 const (
 	MethodLogin       = "auth.login"  // Login → Account, once signed in

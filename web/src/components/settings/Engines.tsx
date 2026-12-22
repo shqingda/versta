@@ -19,6 +19,7 @@ export function Engines({ s }: { s: SettingsView }) {
   return (
     <>
       <AddAccountHost s={s} open={adding} close={() => setAdding(false)} />
+      <NewSession s={s} add={() => setAdding(true)} />
       <div className="gh">{t.accountsHead()}</div>
       <OgmaAccounts s={s} add={() => setAdding(true)} />
       <Group head={t.engineExternal()}>
@@ -29,12 +30,11 @@ export function Engines({ s }: { s: SettingsView }) {
             sub={a.found ? <span className="ell" style={{ display: "block" }} title={a.path}>{a.path}</span> : undefined}
           >
             <IconButton title={t.agentInfo(a.name)} onClick={() => setEdit(a)}><Info /></IconButton>
-            <Toggle on={a.enabled} label={a.name} disabled={!a.found && !a.enabled} onChange={on => toggle(a, on)} />
+            <Toggle on={a.enabled} label={a.name} disabled={!a.found} onChange={on => toggle(a, on)} />
           </Row>
         ))}
         <button className="fr add-row" onClick={() => setDirectory(true)}><Plus />{t.agentAdd()}<span className="grow" /><ChevronRight /></button>
       </Group>
-      <NewSession s={s} add={() => setAdding(true)} />
       <OgmaBackground s={s} />
       <Group>
         <Row title={t.protocolLog()}>

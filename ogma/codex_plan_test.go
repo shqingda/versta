@@ -88,21 +88,23 @@ func TestCodexCompactUsesNativeThread(t *testing.T) {
 	script := `#!/bin/sh
 while IFS= read -r line; do
   echo "$line" >> "` + log + `"
+  id=$(echo "$line" | sed 's/^{"id":\([0-9]*\),.*/\1/')
   case "$line" in
-    *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
-    *'"method":"thread/start"'*) echo '{"id":2,"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
-    *'"method":"thread/resume"'*) echo '{"id":2,"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
+    *'"method":"initialize"'*) echo '{"id":'$id',"result":{}}' ;;
+    *'"method":"thread/start"'*) echo '{"id":'$id',"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
+    *'"method":"thread/resume"'*) echo '{"id":'$id',"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;
     *'"method":"turn/start"'*)
-      echo '{"id":3,"result":{"turn":{"id":"t1"}}}'
+      echo '{"id":'$id',"result":{"turn":{"id":"t1"}}}'
       echo '{"method":"account/rateLimits/updated","params":{"rateLimits":{"planType":"plus","primary":{"usedPercent":37,"windowDurationMins":300,"resetsAt":1900000000},"secondary":{"usedPercent":12,"windowDurationMins":10080,"resetsAt":null}}}}'
       echo '{"method":"item/agentMessage/delta","params":{"threadId":"native-1","delta":"ok"}}'
       echo '{"method":"turn/completed","params":{"threadId":"native-1","turn":{"status":"completed"}}}'
       ;;
     *'"method":"thread/compact/start"'*)
-      echo '{"id":3,"result":{}}'
+      echo '{"id":'$id',"result":{}}'
       sleep 0.2
       echo '{"method":"thread/compacted","params":{"threadId":"native-1","turnId":"c1"}}'
       ;;
+    *'"id":'*) echo '{"id":'$id',"error":{"message":"no such method"}}' ;;
   esac
 done
 `

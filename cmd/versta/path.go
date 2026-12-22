@@ -7,19 +7,32 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
 // setPath gives this process, and so Ogma and the commands it runs, the
 // PATH of the user's terminal. An app opened from the Dock or Finder gets
 // only the system's folders, without go, node or what Homebrew installed.
+// Agents installed where the user's shell does not look are found too.
 // extra, the folder of the tools that come with the app, goes last.
 func setPath(extra string, allowLoginShell bool) {
 	path := os.Getenv("PATH")
 	if allowLoginShell && os.Getenv("TERM") == "" { // not started from a terminal
 		path = joinPath(shellPath(os.Getenv("SHELL")), path)
 	}
-	_ = os.Setenv("PATH", joinPath(path, extra))
+	var agents string
+	if home, err := os.UserHomeDir(); err == nil {
+		agents = strings.Join([]string{home + "/.opencode/bin", home + "/Library/pnpm/bin", home + "/.local/bin"}, string(os.PathListSeparator))
+	}
+	_ = os.Setenv("PATH", joinPath(path, agents, extra))
+}
+
+var pathOnce sync.Once
+
+// findTools is setPath, done once however many ask; all wait for it.
+func findTools(extra string, allowLoginShell bool) {
+	pathOnce.Do(func() { setPath(extra, allowLoginShell) })
 }
 
 // shellPath is the PATH the login shell sets up, "" when it does not say

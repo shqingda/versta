@@ -58,7 +58,6 @@ func (s *Store) commands() []SlashCommand {
 			}
 			return "Goal 模式：持续推进直到目标验收完成"
 		}(), Args: "[goal]"},
-		SlashCommand{Name: "effort", Description: locales.ReasoningEffort(), Args: "low|medium|high"},
 		SlashCommand{Name: "mode", Description: locales.SettingsPermissions(), Args: "ask|auto|full"},
 		SlashCommand{Name: "worktree", Description: locales.Worktree()},
 		SlashCommand{Name: "export", Description: locales.ExportMarkdown()},
@@ -69,6 +68,13 @@ func (s *Store) commands() []SlashCommand {
 		SlashCommand{Name: "skills", Description: locales.SettingsMcp()},
 		SlashCommand{Name: "model", Description: locales.DefaultModel()},
 	)
+	if levels := s.currentEfforts(); len(levels) > 1 {
+		var ids []string
+		for _, level := range levels {
+			ids = append(ids, or(level.ID, "default"))
+		}
+		out = append(out, SlashCommand{Name: "effort", Description: locales.ReasoningEffort(), Args: strings.Join(ids, "|")})
+	}
 	if c.Busy {
 		out = append(out, SlashCommand{Name: "stop", Description: locales.Stop()})
 	}
@@ -142,7 +148,7 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 		s.requestControl("find")
 		return s.findMessages(args, false)
 	case "new":
-		return s.newChat("", "")
+		return s.newChat("", nil)
 	case "init":
 		return c.Prompt(locales.InitPrompt())
 	case "review":
@@ -202,10 +208,15 @@ func (s *Store) runCommand(name, args string) ([]proto.Command, error) {
 			return nil, errNoSession
 		}
 		eff := strings.ToLower(strings.TrimSpace(args))
-		if eff == "" {
-			eff = "high"
+		for _, level := range s.currentEfforts() {
+			if strings.EqualFold(eff, or(level.ID, "default")) {
+				return c.Update(proto.SessionUpdate{Effort: &level.ID})
+			}
 		}
-		return c.Update(proto.SessionUpdate{Effort: &eff})
+		if len(s.currentEfforts()) > 1 {
+			s.pal = palette{open: true, list: "effort"}
+		}
+		return nil, nil
 	case "mode":
 		if c.Current == nil {
 			return nil, errNoSession

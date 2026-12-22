@@ -186,6 +186,19 @@ cd "$project"
 export VERSTA_DEMO="$root" VERSTA_DEMO_MODE="$mode"
 if [ "$mode" = real ]; then
 	unset VERSTA_DEMO_FIXTURE
+	if [ -z "${VERSTA_OGMA_CMD:-}" ] && [ -z "${VERSTA_E2E_OGMA:-}" ] && [ ! -x "$project/resources/darwin-arm64/ogma/ogma" ]; then
+		ogma_dir=${OGMA_DIR:-"$project/../ogma"}
+		if [ -f "$ogma_dir/scripts/build.mjs" ]; then
+			if [ ! -f "$ogma_dir/dist/ogma.mjs" ]; then
+				echo "Building missing Ogma development files..."
+				(cd "$ogma_dir" && node scripts/build.mjs)
+			fi
+			export VERSTA_E2E_OGMA="$ogma_dir/dist/ogma.mjs"
+		elif [ ! -f "$HOME/Projects/ogma/dist/ogma.mjs" ]; then
+			echo "Ogma missing. Set OGMA_DIR to your Ogma checkout or VERSTA_OGMA_CMD to the executable." >&2
+			exit 1
+		fi
+	fi
 	echo "Real accounts enabled. Model requests may incur charges."
 else
 	export VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"

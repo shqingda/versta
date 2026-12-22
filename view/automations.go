@@ -28,9 +28,11 @@ type TaskRun struct {
 	Error   string `json:"error"`
 }
 type AutomationsView struct {
-	HistoryID string    `json:"historyId,omitempty"`
-	Runs      []TaskRun `json:"runs,omitempty"`
-	Before    int64     `json:"before,omitempty"`
+	// Task belongs to the open sheet.
+	Task      *TaskModels `json:"task,omitempty"`
+	HistoryID string      `json:"historyId,omitempty"`
+	Runs      []TaskRun   `json:"runs,omitempty"`
+	Before    int64       `json:"before,omitempty"`
 	// Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00".
 	Subtitle string `json:"subtitle"`
 	Loading  bool   `json:"loading,omitempty"`
@@ -71,26 +73,32 @@ type Trigger struct {
 }
 
 // AutomationForm is the sheet that makes or edits a scheduled task.
-type TaskAgent struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Models  []Option `json:"models"`
+type taskPick struct{ engine, model string }
+
+// TaskModels is what the agent and model that the sheet has picked offer.
+type TaskModels struct {
+	Engine string   `json:"engine"`
+	Model  string   `json:"model"`
+	Models []Option `json:"models"`
+	// Default is the model a task with none picked runs with.
+	Default string   `json:"default"`
 	Efforts []Option `json:"efforts"`
+	Effort  string   `json:"effort"` // the level with none picked
 }
 type AutomationForm struct {
-	Agents      []TaskAgent `json:"agents"`
-	Engine      string      `json:"engine"`
-	Model       string      `json:"model"`
-	Effort      string      `json:"effort"`
-	Notify      string      `json:"notify"`
-	ConfirmFull bool        `json:"confirmFull,omitempty"`
-	ID          string      `json:"id,omitempty"`
-	Name        string      `json:"name"`
-	Prompt      string      `json:"prompt"`
-	Cwd         string      `json:"cwd"`
-	Mode        string      `json:"mode"`
-	Trigger     Trigger     `json:"trigger"`
-	Enabled     bool        `json:"enabled"`
+	Agents      []Option `json:"agents"`
+	Engine      string   `json:"engine"`
+	Model       string   `json:"model"`
+	Effort      string   `json:"effort"`
+	Notify      string   `json:"notify"`
+	ConfirmFull bool     `json:"confirmFull,omitempty"`
+	ID          string   `json:"id,omitempty"`
+	Name        string   `json:"name"`
+	Prompt      string   `json:"prompt"`
+	Cwd         string   `json:"cwd"`
+	Mode        string   `json:"mode"`
+	Trigger     Trigger  `json:"trigger"`
+	Enabled     bool     `json:"enabled"`
 }
 
 // automationsPage is the page's state in the store.
@@ -100,7 +108,7 @@ func (s *Store) automationsView() (*AutomationsView, []AutomationRow) {
 		return nil, rows
 	}
 	c := s.c
-	v := &AutomationsView{Foot: locales.AutomationsFoot()}
+	v := &AutomationsView{Foot: locales.AutomationsFoot(), Task: s.taskModels()}
 	if c.Automations == nil {
 		v.Loading = true
 		return v, rows
@@ -174,8 +182,8 @@ func (s *Store) automationRow(a proto.Automation, now time.Time) AutomationRow {
 // automationForm is the sheet for the task id, or a new one in the
 // current session's folder.
 func (s *Store) automationForm(id string) AutomationForm {
-	var agents []TaskAgent
-	opts := engineOptions(s.c.Settings)
+	var agents []Option
+	opts := s.engineOptions()
 	if len(opts) == 0 {
 		opts = []Option{{"", "Ogma"}}
 	}
@@ -183,9 +191,7 @@ func (s *Store) automationForm(id string) AutomationForm {
 		if isProtectedCLI(opt.ID, "") {
 			continue
 		}
-		var cv CurrentView
-		s.pickers(&cv, proto.Session{Engine: opt.ID})
-		agents = append(agents, TaskAgent{opt.ID, opt.Name, cv.Models, cv.Efforts})
+		agents = append(agents, opt)
 	}
 	c := s.c
 	if c.Automations != nil {
@@ -200,10 +206,61 @@ func (s *Store) automationForm(id string) AutomationForm {
 		cwd = c.Current.Cwd
 	}
 	engine := ""
-	if c.Settings != nil && slices.ContainsFunc(agents, func(a TaskAgent) bool { return a.ID == c.Settings.DefaultEngine }) {
+	if c.Settings != nil && slices.ContainsFunc(agents, func(a Option) bool { return a.ID == c.Settings.DefaultEngine }) {
 		engine = c.Settings.DefaultEngine
 	}
 	return AutomationForm{Agents: agents, Engine: engine, Notify: "all", Cwd: cwd, Mode: "auto", Trigger: Trigger{Repeat: "daily", At: "09:00", Weekday: 1, Every: "1h"}, Enabled: false}
+}
+
+// taskAccount is whose models a task with the agent may use. A task names no
+// account, so Ogma's are those of the default one.
+func (s *Store) taskAccount(engine string) string {
+	if engine != "" {
+		return "engine:" + engine
+	}
+	return s.account()
+}
+
+// taskModel is the model as the list has it, false when it has none.
+func (s *Store) taskModel(engine, model string) (proto.Model, bool) {
+	account := s.taskAccount(engine)
+	if engine == "" {
+		model = s.effortKey(account, model).model
+	}
+	m := s.catalogModel(account, model)
+	return m, m.ID != ""
+}
+
+func (s *Store) keepTaskModels() []proto.Command {
+	if s.task == nil {
+		return nil
+	}
+	cmds := s.requestModels(s.taskAccount(s.task.engine))
+	if m, ok := s.taskModel(s.task.engine, s.task.model); ok {
+		cmds = append(cmds, s.requestEfforts(s.taskAccount(s.task.engine), m.ID, "")...)
+	}
+	return cmds
+}
+
+func (s *Store) taskModels() *TaskModels {
+	if s.task == nil {
+		return nil
+	}
+	v := &TaskModels{Engine: s.task.engine, Model: s.task.model, Models: []Option{}, Efforts: []Option{}}
+	for _, m := range s.models[s.taskAccount(v.Engine)] {
+		v.Models = append(v.Models, Option{m.ID, or(m.Name, m.ID)})
+	}
+	if m, ok := s.taskModel(v.Engine, ""); ok {
+		v.Default = or(m.Name, m.ID)
+	}
+	if m, ok := s.taskModel(v.Engine, v.Model); ok {
+		x := s.modelForEffort(proto.Session{Engine: v.Engine, Account: s.taskAccount(""), Model: m.ID})
+		v.Efforts = effortOptions(x, v.Engine == "")
+		if v.Effort = x.DefaultEffort; v.Engine == "" && v.Effort == "auto" {
+			v.Effort = ""
+		}
+	}
+	return v
 }
 
 // saveAutomation checks the sheet and hands it to the kernel.
@@ -221,6 +278,13 @@ func (s *Store) saveAutomation(f AutomationForm) ([]proto.Command, error) {
 	}
 	if f.Mode == "full" && !f.ConfirmFull {
 		return nil, errorString(locales.ModeFullWarn())
+	}
+	// Never save a level that the model is known not to take.
+	if m, ok := s.taskModel(f.Engine, f.Model); ok && f.Effort != "" {
+		x := s.modelForEffort(proto.Session{Engine: f.Engine, Account: s.taskAccount(""), Model: m.ID})
+		if len(x.Efforts) > 0 && !slices.Contains(x.Efforts, f.Effort) {
+			f.Effort = ""
+		}
 	}
 	a := proto.Automation{Engine: f.Engine, Model: f.Model, Effort: f.Effort, Notify: f.Notify, ConfirmFull: f.ConfirmFull, ID: f.ID, Name: f.Name, Prompt: f.Prompt, Cwd: f.Cwd, Schedule: sched, Mode: f.Mode}
 	// Saving a form never enables a schedule. Only the row switch can do so.

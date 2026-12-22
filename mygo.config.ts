@@ -4,7 +4,7 @@ export default defineConfig({
   name: "Versta",
   slug: "versta",
   identifier: "com.shqingda.versta",
-  version: "0.2.2",
+  version: "0.3.0",
   copyright: "© 2026 Qingda Shang",
   main: "./cmd/versta",
   out: "build",
@@ -24,7 +24,8 @@ export default defineConfig({
   updates: {
     publicKey: "k0vnJausv7E9x7jKfkcSZkyPRsWiRirhhdCntJb2bJ8=",
     github: "shqingda/versta",
-    privateKey: "~/Library/Application Support/mygo/update-keys/mygo-update.key",
+    // Only a release is signed, with MYGO_UPDATER_PRIVATE_KEY from its
+    // environment. Nothing else needs the key.
   },
   i18n: { dir: "locales", source: "zh-Hans" },
 });

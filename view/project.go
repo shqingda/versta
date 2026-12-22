@@ -84,7 +84,7 @@ func (s *Store) appView() AppView {
 	s.accountFooter(&a)
 	if c.Settings != nil {
 		set := c.Settings
-		if opts := engineOptions(set); len(opts) > 1 {
+		if opts := s.agentOptions(); len(opts) > 1 || len(opts) == 1 && len(opts[0].Providers) > 1 {
 			a.Engines = opts
 			a.DefaultEngine = set.DefaultEngine
 		}
@@ -124,6 +124,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 		v.Subtitle += " · " + b
 	}
 	if cur.Engine != "" {
+		v.EngineID = cur.Engine
 		v.External = engineName(cur.Engine)
 	}
 	s.pickers(v, cur)

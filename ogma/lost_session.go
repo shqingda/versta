@@ -74,7 +74,7 @@ func (t *externalTurn) startOver(ctx context.Context, text string) (string, erro
 	if len(starts) == 0 {
 		return text, nil
 	}
-	prior := t.s.externalTranscript(ctx, t.x.ID, 0, starts[0].Seq, 12000)
+	prior := t.s.carried(ctx, t.x.ID, starts[0].Seq)
 	if prior == "" {
 		return text, nil
 	}

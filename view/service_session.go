@@ -16,7 +16,7 @@ import (
 
 // NewSession opens the composer in the last active project unless explicitly targeted.
 func (v *Versta) NewSession(cwd string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.newChat(cwd, "") })
+	return v.s.act(func() ([]proto.Command, error) { return v.s.newChat(cwd, nil) })
 }
 
 func (s *Store) recentProject() string {
@@ -48,7 +48,8 @@ func (s *Store) recentProject() string {
 	return noProjectSentinel
 }
 
-func (s *Store) newChat(cwd, engine string) ([]proto.Command, error) {
+// A nil pick uses the default agent. One without an agent selects Ogma.
+func (s *Store) newChat(cwd string, pick *proto.SessionCreate) ([]proto.Command, error) {
 	s.page = PageSession
 	if cwd == "" {
 		cwd = s.recentProject()
@@ -64,15 +65,15 @@ func (s *Store) newChat(cwd, engine string) ([]proto.Command, error) {
 		s.filter = ""
 	}
 	c := s.c
-	if s.fresh() && c.Current.Empty && c.Current.Cwd == cwd && (engine == "" || engine == c.Current.Engine) {
+	if s.fresh() && c.Current.Empty && c.Current.Cwd == cwd && (pick == nil || pick.Engine == c.Current.Engine) {
 		return nil, nil
 	}
-	if engine != "" {
+	if pick != nil {
 		if c.Phase != client.Ready {
 			return nil, client.ErrNotReady
 		}
 		c.Cwd = cwd
-		return c.NewWithEngine(engine)
+		return c.NewWith(*pick)
 	}
 	return c.NewSessionIn(cwd)
 }
@@ -411,7 +412,7 @@ func (v *Versta) OmitFolder(cwd string) error {
 		if err != nil || !active {
 			return cmds, err
 		}
-		next, err := s.newChat(dir, "")
+		next, err := s.newChat(dir, nil)
 		s.movingFresh = err == nil
 		return append(cmds, next...), err
 	})

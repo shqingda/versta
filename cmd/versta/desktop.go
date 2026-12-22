@@ -157,6 +157,9 @@ func (host) OpenSettings(closed func()) {
 	})
 }
 
+// ShowMain brings the main window to the front.
+func (host) ShowMain() { showWindow() }
+
 func (host) Version() string { return mygo.App.Version() }
 
 // ClearBrowsingData deletes what sites stored in the app's pages: the

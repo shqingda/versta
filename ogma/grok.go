@@ -12,6 +12,8 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+const grokLabel = "Grok Build"
+
 func grokPermissionArgs(mode string) []string {
 	switch mode {
 	case "full":
@@ -27,14 +29,14 @@ func grokPermissionArgs(mode string) []string {
 // and ACP v2) with dedicated permission flags, optional --model, plan/goal
 // modes, and _x.ai/* extension hooks.
 func (t *externalTurn) grok(ctx context.Context, text string, images []proto.Image) error {
-	args := append([]string{"acp"}, grokPermissionArgs(t.x.Mode)...)
+	args := append(acpCommand(t.agent), grokPermissionArgs(t.x.Mode)...)
 	if m := strings.TrimSpace(t.x.Model); m != "" {
 		args = append(args, "--model", m)
 	}
 	if e := strings.TrimSpace(t.x.Effort); e != "" {
 		args = append(args, "--reasoning-effort", e)
 	}
-	return t.runACPCompat(ctx, "Grok Build", args, text, images)
+	return t.runACP(ctx, grokLabel, args, text, images)
 }
 
 var grokPctRe = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*%`)

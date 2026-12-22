@@ -194,6 +194,12 @@ func (s *Server) lookupCLIPath(ctx context.Context, engine string) string {
 	return ""
 }
 
+// agentSettings are the user's arguments and environment for the agent.
+func (s *Server) agentSettings(ctx context.Context, engine string) proto.ExternalAgent {
+	a, _, _ := s.externalAgent(ctx, engine)
+	return a
+}
+
 func cliQuotaTimeout(engine string) time.Duration {
 	// Grok starts a new process and queries the network on each usage read.
 	if engine == "grok" {
@@ -211,7 +217,7 @@ func (s *Server) fallbackCLIQuota(ctx context.Context, engine string) proto.Acco
 	defer cancel()
 	switch engine {
 	case "codex":
-		if q, err := codexAccountQuota(qctx, path, s.startDir()); err == nil {
+		if q, err := codexAccountQuota(qctx, path, s.startDir(), s.agentSettings(ctx, engine)); err == nil {
 			return q
 		}
 	case "grok":
@@ -234,7 +240,7 @@ func (s *Server) externalEngineQuota(ctx context.Context, engine string) proto.A
 	defer cancel()
 	switch engine {
 	case "codex":
-		if q, err := codexAccountQuota(qctx, path, s.startDir()); err == nil {
+		if q, err := codexAccountQuota(qctx, path, s.startDir(), s.agentSettings(ctx, engine)); err == nil {
 			return q
 		}
 		return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}

@@ -1,11 +1,12 @@
-import { useControl } from "../hooks";
-import { Button, ToolButton, ToolGroup } from "@versta/ui";
+import { useControl, useDismiss } from "../hooks";
+import { AgentMenu, agentLabel } from "../components/AgentMenu";
+import { Button, Menu, MenuItem, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { useEffect, useState } from "react";
-import { ListTree, Pencil } from "lucide-react";
+import { ChevronDown, ListTree, Pencil } from "lucide-react";
 import { PanelRight } from "../components/Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
-import { Versta } from "../mygo";
+import { type AgentOption, type CurrentView, Versta } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
 import { composing } from "../keys";
@@ -14,7 +15,7 @@ import { SessionMenu } from "../components/SessionMenu";
 import { Find } from "../components/Find";
 import { Bone } from "../components/Bones";
 
-export function SessionToolbar({ title, onLogin }: { onLogin: () => void; title: string }) {
+export function SessionToolbar({ title }: { title: string }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
@@ -24,11 +25,9 @@ export function SessionToolbar({ title, onLogin }: { onLogin: () => void; title:
   const running = current?.state === "running";
   useControl("rename", beginRename);
   const changes = current?.changes;
-  // A session with nothing in it yet shows only its title.
-  const fresh = !!current?.start;
   return (
     <div className="tb">
-      {current?.find ? <Find find={current.find} /> : <div className="tt">
+      {current?.find ? <Find find={current.find} /> : <div className="tt session">
         {current && renameId === current.id ? (
           <input
             className="rename"
@@ -50,28 +49,23 @@ export function SessionToolbar({ title, onLogin }: { onLogin: () => void; title:
               }
             }}
           />
+        ) : current && app?.engines ? (
+          <TitleMenu title={title} current={current} agents={app.engines} rename={beginRename} />
         ) : (
           <div className="session-name">
             <b className="ell" onDoubleClick={beginRename}>{title || <Bone w={140} />}</b>
             {current && <button className="ib" title={t.rename()} aria-label={t.rename()} onClick={beginRename}><Pencil /></button>}
           </div>
         )}
-        {current && !fresh && (
+        {running && (
           <span>
-            {running ? (
-              <>
-                <span className="spin" />
-                {t.runningNow()}
-                {current.since ? <Elapsed since={current.since} /> : null}
-              </>
-            ) : (
-              current.subtitle
-            )}
+            <span className="spin" />
+            {t.runningNow()}
+            {current.since ? <Elapsed since={current.since} /> : null}
           </span>
         )}
       </div>}
       <div className="tb-end">
-        {app?.loginEntry && <ToolGroup><ToolButton count onClick={onLogin}>{t.addAccount()}</ToolButton></ToolGroup>}
         <ActionError key={current?.id} message={app?.error} />
         {app && (app.connection === "disconnected" || (app.connection !== "ready" && filled)) && (
           <span className="conn">
@@ -107,6 +101,31 @@ export function SessionToolbar({ title, onLogin }: { onLogin: () => void; title:
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** TitleMenu is the session's title and agent: one button for switching the agent, and for renaming. */
+function TitleMenu({ title, current, agents, rename }: { title: string; current: CurrentView; agents: AgentOption[]; rename: () => void }) {
+  const [open, setOpen] = useState(false);
+  const pop = usePresence(open ? true : null);
+  useDismiss(open, () => setOpen(false));
+  const id = current.engineId ?? "";
+  const agent = agentLabel(agents.find(a => a.id === id), current.provider) || current.external || "Ogma";
+  return (
+    <div className="title-menu">
+      <button className={`popup glass ${open ? "open" : ""}`} title={t.switchAgent()} aria-haspopup="menu" aria-expanded={open}
+        onPointerDown={e => e.stopPropagation()} onClick={() => setOpen(!open)} onDoubleClick={() => { setOpen(false); rename(); }}>
+        <b className="ell">{title || <Bone w={140} />}</b>
+        <span className="ell">{agent}</span>
+        <ChevronDown aria-hidden />
+      </button>
+      {pop.shown && <Menu motion className="menu agent-pop" ref={pop.ref} hidden={pop.hidden} onPointerDown={e => e.stopPropagation()}>
+        <AgentMenu agents={agents} current={id} provider={current.provider}
+          pick={(a, p) => { setOpen(false); act(Versta.switchAgent(a.id, p?.id ?? "")); }}>
+          {!current.start && <><hr /><MenuItem onClick={() => { setOpen(false); rename(); }}>{t.rename()}…</MenuItem></>}
+        </AgentMenu>
+      </Menu>}
     </div>
   );
 }

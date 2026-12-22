@@ -54,7 +54,7 @@ export function useLayer<T extends HTMLElement>(ref: Ref<T> | undefined, hidden:
       'button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex="0"]'
     )).filter(x => x.tabIndex >= 0 && x.getClientRects().length);
     // 菜单刚打开时一项都不选，和系统菜单一样；有搜索框就先进搜索框。
-    const start = menu ? root.querySelector<HTMLElement>("input:enabled") : controls()[0];
+    const start = menu ? root.querySelector<HTMLElement>("input:enabled:not([type=range])") : controls()[0];
     if (!root.contains(document.activeElement)) (start ?? root).focus({ preventScroll: true });
     // 菜单里指针和按键共用一个焦点，所以最多一项是灰的。
     const point = (e: PointerEvent) => {
