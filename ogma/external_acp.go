@@ -88,6 +88,15 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 		return errNotACPv2
 	}
 	cwd := acp.AbsolutePath(t.x.Cwd)
+	if t.x.RemoteID != "" {
+		_, err = agent.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: acp.SessionID(t.x.RemoteID), Cwd: cwd, MCPServers: []acp.MCPServer{}})
+		if lostSession(err) {
+			text, err = t.startOver(ctx, text)
+		}
+		if err != nil {
+			return err
+		}
+	}
 	id := acp.SessionID(t.x.RemoteID)
 	if id == "" {
 		sess, err := agent.NewSession(ctx, &acp.NewSessionRequest{Cwd: cwd, MCPServers: []acp.MCPServer{}})
@@ -98,8 +107,6 @@ func (t *externalTurn) acp(ctx context.Context, text string, images []proto.Imag
 		if err = t.s.opts.Store.SetRemoteID(ctx, t.x.ID, string(id)); err != nil {
 			return err
 		}
-	} else if _, err = agent.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: cwd, MCPServers: []acp.MCPServer{}}); err != nil {
-		return err
 	}
 	blocks := []acp.ContentBlock{}
 	if text != "" {

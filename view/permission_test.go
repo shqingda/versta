@@ -15,15 +15,12 @@ func TestAnswerOptions(t *testing.T) {
 		want proto.ApprovalAnswer
 	}{
 		{optAllow, proto.ApprovalAnswer{ApprovalID: "a", Allow: true, Command: "go test ./..."}},
-		{optSession, proto.ApprovalAnswer{ApprovalID: "a", Allow: true, Always: true}},
-		{optAlways, proto.ApprovalAnswer{ApprovalID: "a", Allow: true, Always: true, Forever: true}},
+		{optSession, proto.ApprovalAnswer{ApprovalID: "a", Allow: true, Always: true, Command: "go test ./..."}},
+		{optAlways, proto.ApprovalAnswer{ApprovalID: "a", Allow: true, Always: true, Forever: true, Command: "go test ./..."}},
 		{optReject, proto.ApprovalAnswer{ApprovalID: "a", Text: "not now"}},
 	}
 	for _, c := range cases {
 		got, ok := answer("a", c.opt, " go test ./... ", " not now ")
-		if c.opt != optAllow {
-			got.Command = ""
-		}
 		if !ok || got != c.want {
 			t.Errorf("%s: %+v", c.opt, got)
 		}

@@ -139,39 +139,8 @@ func main() {
 	// MenuItem and the command palette require the plugin even in dev.
 	mygo.Use(updater.New(updater.Options{DisableAutomaticChecks: demo != ""}))
 
-	// `mygo generate` runs main up to App.Run, so the kernel starts once the
-	// app is ready.
-	mygo.App.WhenReady(func() {
-		// The kernel opens beside the window: neither needs the other yet.
-		opened := make(chan openKernel, 1)
-		go func() { opened <- startKernel(demo) }()
-		w := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "Versta",
-			URL:             "/",
-			Width:           1240,
-			Height:          800,
-			MinWidth:        900,
-			MinHeight:       600,
-			StateKey:        "main",
-			TitleBarStyle:   mygo.TitleBarHiddenInset,
-			Hidden:          true,
-			Transparent:     true,
-			Vibrancy:        mygo.VibrancyGlass,
-			BackgroundColor: "#00000000",
-
-			TrafficLightPosition: trafficLights,
-		})
-		mainWindow.Store(w)
-		systemGlass(w)
-		fullFrameRate(w)
-		showWhenPainted(w, w.Show, func() {
-			painted.Store(true)
-			setMenuOnce("")
-		})
-		k := <-opened
-		if k.err != nil {
-			log.Fatal(k.err)
-		}
+	// connect runs on the main thread once the kernel is open.
+	connect := func(w *mygo.Window, k openKernel) {
 		srv, closeKernel, background, desktop, useDaemon := k.srv, k.close, k.background, k.desktop, k.daemon
 		inBackgroundMode.Store(useDaemon)
 		store.SetCurrentDaemonMode(useDaemon)
@@ -238,7 +207,6 @@ func main() {
 			e.Path = service.DownloadPath(e.SuggestedName)
 		})
 		installQuitBlocker(w, store, useDaemon)
-		handleClose(w, useDaemon)
 		if useDaemon {
 			setupDaemonTray(w, store, func(id string) {
 				if id != "" {
@@ -247,6 +215,52 @@ func main() {
 				showWindow()
 			})
 		}
+	}
+
+	// `mygo generate` runs main up to App.Run, so the kernel starts once the
+	// app is ready.
+	mygo.App.WhenReady(func() {
+		logToFile(demo)
+		// The kernel opens beside the window: neither needs the other yet.
+		opened := make(chan openKernel, 1)
+		go func() { opened <- startKernel(demo) }()
+		w := mygo.NewWindow(mygo.WindowOptions{
+			Title:           "Versta",
+			URL:             "/",
+			Width:           1240,
+			Height:          800,
+			MinWidth:        900,
+			MinHeight:       600,
+			StateKey:        "main",
+			TitleBarStyle:   mygo.TitleBarHiddenInset,
+			Hidden:          true,
+			Transparent:     true,
+			Vibrancy:        mygo.VibrancyGlass,
+			BackgroundColor: "#00000000",
+
+			TrafficLightPosition: trafficLights,
+		})
+		mainWindow.Store(w)
+		systemGlass(w)
+		fullFrameRate(w)
+		showWhenPainted(w, w.Show, func() {
+			painted.Store(true)
+			setMenuOnce("")
+		})
+		handleClose(w)
+		// Off the main thread, so that the window answers while the kernel
+		// opens: updating a large database takes a while.
+		go func() {
+			k := <-opened
+			for k.err != nil {
+				askStartAgain(k.err)
+				if k.desktop != nil {
+					k.desktop.Close()
+				}
+				k = startKernel(demo)
+			}
+			mygo.App.WhenReady(func() { connect(w, k) })
+		}()
 	})
 	mygo.App.SetMenu(mygo.NewMenu(nil)) // in place of the default one, until the page has painted
 	if err := mygo.App.Run(); err != nil {

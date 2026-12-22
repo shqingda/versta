@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"syscall"
+
+	"github.com/shqingda/versta/locales"
 )
 
 // LockRuntime is held by the desktop (or its background process) for the
@@ -17,7 +19,7 @@ func LockRuntime(path string) (*os.File, error) {
 	if err = flock(f, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		f.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
-			return nil, errors.New("Versta 已在使用该数据目录")
+			return nil, errors.New(locales.DataInUse())
 		}
 		return nil, err
 	}

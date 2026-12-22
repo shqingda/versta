@@ -291,16 +291,41 @@ func (s *Store) SetOgmaSession(ctx context.Context, id, ogmaID string) error {
 	return err
 }
 
-// UpdateSession saves a session's settings, folder and title.
-func (s *Store) UpdateSession(ctx context.Context, x Session) error {
-	r, err := s.db.ExecContext(ctx, `UPDATE sessions SET title=?, cwd=?, account=?, model=?, effort=?, mode=?, agent=?, updated_at=? WHERE id=?`,
-		x.Title, x.Cwd, x.Account, x.Model, x.Effort, x.Mode, x.Agent, time.Now().UnixMilli(), x.ID)
-	if err == nil {
-		if n, _ := r.RowsAffected(); n == 0 {
-			err = ErrNotFound
-		}
+// SessionPatch holds the settings of a session to change; nil leaves one as
+// it is, so that two changes under way at once do not undo each other.
+type SessionPatch struct {
+	Title, Cwd, Account, Model, Effort, Mode, Agent *string
+}
+
+// PatchSession saves what p sets and returns the session as it is then.
+func (s *Store) PatchSession(ctx context.Context, id string, p SessionPatch) (Session, error) {
+	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET title=COALESCE(?,title), cwd=COALESCE(?,cwd), account=COALESCE(?,account),
+		model=COALESCE(?,model), effort=COALESCE(?,effort), mode=COALESCE(?,mode), agent=COALESCE(?,agent), updated_at=? WHERE id=?`,
+		p.Title, p.Cwd, p.Account, p.Model, p.Effort, p.Mode, p.Agent, time.Now().UnixMilli(), id)
+	if err != nil {
+		return Session{}, err
 	}
-	return err
+	return s.GetSession(ctx, id)
+}
+
+// ReplaceTitle renames a session still titled old, not one the user has
+// renamed meanwhile, and reports whether it did.
+func (s *Store) ReplaceTitle(ctx context.Context, id, old, title string) (bool, error) {
+	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET title=?, updated_at=? WHERE id=? AND title=?`, title, time.Now().UnixMilli(), id, old))
+}
+
+// ReplaceModel sets the model of a session that still has x's account and
+// model, and reports whether it did.
+func (s *Store) ReplaceModel(ctx context.Context, x Session, model string) (bool, error) {
+	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET model=?, updated_at=? WHERE id=? AND account=? AND model=?`, model, time.Now().UnixMilli(), x.ID, x.Account, x.Model))
+}
+
+func changed(r sql.Result, err error) (bool, error) {
+	if err != nil {
+		return false, err
+	}
+	n, err := r.RowsAffected()
+	return n > 0, err
 }
 
 // SetFlags keeps a session's pin, archive and mark, leaving when it was

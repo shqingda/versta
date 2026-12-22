@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -198,7 +199,13 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 	if cmd.Process != nil {
 		pid = cmd.Process.Pid
 	}
-	initResp, err := ag.Initialize(ctx, &acp.InitializeRequest{
+	wait := s.opts.StartTimeout
+	if wait <= 0 {
+		wait = 30 * time.Second
+	}
+	initCtx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	initResp, err := ag.Initialize(initCtx, &acp.InitializeRequest{
 		ProtocolVersion: acp.CurrentProtocolVersion,
 		Info:            acp.Implementation{Name: "versta", Version: "0.1.0"},
 		Capabilities: &acp.ClientCapabilities{
@@ -210,6 +217,10 @@ func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.I
 		},
 	})
 	if err != nil {
+		if ctx.Err() == nil && initCtx.Err() != nil {
+			_ = ag.CloseTimeout(100 * time.Millisecond)
+			return nil, 0, nil, errors.New(locales.EngineNoResponse())
+		}
 		_ = ag.Close()
 		return nil, 0, nil, fmt.Errorf("ogma: initialize: %w", err)
 	}

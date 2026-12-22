@@ -14349,3 +14349,51 @@ func AgentDecides() string {
 func (msgs Messages) AgentDecides() string {
 	return Catalog.Format(msgs.locale, "agentDecides", nil)
 }
+
+// StartFailed says "Versta 无法启动"
+// in the language the app shows.
+func StartFailed() string {
+	return Catalog.Say("startFailed", nil)
+}
+
+// StartFailed says "Versta 无法启动"
+// in the language of msgs.
+func (msgs Messages) StartFailed() string {
+	return Catalog.Format(msgs.locale, "startFailed", nil)
+}
+
+// DataInUse says "Versta 已在使用该数据目录"
+// in the language the app shows.
+func DataInUse() string {
+	return Catalog.Say("dataInUse", nil)
+}
+
+// DataInUse says "Versta 已在使用该数据目录"
+// in the language of msgs.
+func (msgs Messages) DataInUse() string {
+	return Catalog.Format(msgs.locale, "dataInUse", nil)
+}
+
+// EngineNoResponse says "Ogma 启动后没有响应"
+// in the language the app shows.
+func EngineNoResponse() string {
+	return Catalog.Say("engineNoResponse", nil)
+}
+
+// EngineNoResponse says "Ogma 启动后没有响应"
+// in the language of msgs.
+func (msgs Messages) EngineNoResponse() string {
+	return Catalog.Format(msgs.locale, "engineNoResponse", nil)
+}
+
+// BackgroundNotStarted says "后台没能启动。日志：{path}"
+// in the language the app shows.
+func BackgroundNotStarted(path string) string {
+	return Catalog.Say("backgroundNotStarted", map[string]any{"path": path})
+}
+
+// BackgroundNotStarted says "后台没能启动。日志：{path}"
+// in the language of msgs.
+func (msgs Messages) BackgroundNotStarted(path string) string {
+	return Catalog.Format(msgs.locale, "backgroundNotStarted", map[string]any{"path": path})
+}

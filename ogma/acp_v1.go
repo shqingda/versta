@@ -225,7 +225,7 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 			if strings.TrimSpace(string(m.ID)) == want {
 				timer.Reset(timeout)
 				if m.Error != nil {
-					return nil, errors.New(m.Error.Message)
+					return nil, &externalRPCError{m.Error.Code, m.Error.Message}
 				}
 				return m.Result, nil
 			}
@@ -261,7 +261,11 @@ func (t *externalTurn) runACPTimed(ctx context.Context, label string, args []str
 		if err != nil {
 			return err
 		}
-		if _, err = waitResp(reqID); err != nil {
+		if _, err = waitResp(reqID); lostSession(err) {
+			if text, err = t.startOver(ctx, text); err != nil {
+				return err
+			}
+		} else if err != nil {
 			return err
 		}
 		sid = t.x.RemoteID

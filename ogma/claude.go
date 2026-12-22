@@ -72,7 +72,18 @@ func claudeInput(text string, images []proto.Image) ([]byte, error) {
 // claude runs one turn of the official Claude Code CLI in headless mode. Versta
 // starts the unmodified `claude` binary as a child process with the user's own
 // sign-in; it never reads, copies or relays Claude credentials.
-func (t *externalTurn) claude(ctx context.Context, text string, images []proto.Image) (resultErr error) {
+func (t *externalTurn) claude(ctx context.Context, text string, images []proto.Image) error {
+	resumed := t.x.RemoteID != ""
+	err := t.claudeRun(ctx, text, images)
+	if resumed && t.accepted != nil && ctx.Err() == nil && lostSession(err) {
+		if text, err = t.startOver(ctx, text); err == nil {
+			err = t.claudeRun(ctx, text, images)
+		}
+	}
+	return err
+}
+
+func (t *externalTurn) claudeRun(ctx context.Context, text string, images []proto.Image) (resultErr error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	const setup, idle = 60 * time.Second, 10 * time.Minute
@@ -164,9 +175,13 @@ func (t *externalTurn) claude(ctx context.Context, text string, images []proto.I
 		}
 		return errors.New("Claude Code exited before finishing the turn")
 	}
+	failure := strings.TrimSpace(strings.Join(result.Errors, "\n"))
+	if result.IsError && t.x.RemoteID != "" && lostSession(errors.New(failure)) {
+		return fmt.Errorf("Claude Code: %s", failure) // nothing was sent
+	}
 	t.acceptPrompt()
 	if result.IsError {
-		msg := strings.TrimSpace(result.Result)
+		msg := or(strings.TrimSpace(result.Result), failure)
 		if msg == "" {
 			msg = result.Subtype
 		}
@@ -176,11 +191,12 @@ func (t *externalTurn) claude(ctx context.Context, text string, images []proto.I
 }
 
 type claudeEvent struct {
-	Type      string `json:"type"`
-	Subtype   string `json:"subtype"`
-	SessionID string `json:"session_id"`
-	IsError   bool   `json:"is_error"`
-	Result    string `json:"result"`
+	Type      string   `json:"type"`
+	Subtype   string   `json:"subtype"`
+	SessionID string   `json:"session_id"`
+	IsError   bool     `json:"is_error"`
+	Result    string   `json:"result"`
+	Errors    []string `json:"errors"`
 	Message   struct {
 		Content []struct {
 			Type string `json:"type"`

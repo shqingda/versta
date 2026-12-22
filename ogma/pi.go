@@ -17,6 +17,14 @@ import (
 // pi runs one turn against Pi's dedicated JSON-RPC protocol (`pi --mode rpc`).
 // Session continuity uses `--session <sessionFile>` persisted in RemoteID.
 func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image) error {
+	if t.x.RemoteID != "" && filepath.IsAbs(t.x.RemoteID) {
+		if _, err := os.Stat(t.x.RemoteID); errors.Is(err, os.ErrNotExist) {
+			// Pi would start an empty session in its place.
+			if text, err = t.startOver(ctx, text); err != nil {
+				return err
+			}
+		}
+	}
 	args := []string{"--mode", "rpc"}
 	if t.x.Effort != "" {
 		args = append(args, "--thinking", t.x.Effort)

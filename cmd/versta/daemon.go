@@ -20,6 +20,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/shqingda/versta/daemon"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/proto"
 )
@@ -134,7 +135,7 @@ func readDaemonModePref(demo string) daemonModePref {
 	return p
 }
 
-func runDaemon(demo string) error {
+func runDaemon(demo string) (failed error) {
 	// Keep the long-lived background daemon compact without forced GC.
 	debug.SetMemoryLimit(baseMemory)
 	dir := dataDir(demo)
@@ -142,6 +143,12 @@ func runDaemon(demo string) error {
 	if err == nil {
 		defer rotLog.Close()
 		log.SetOutput(rotLog)
+		// Nobody reads its stderr.
+		defer func() {
+			if failed != nil {
+				log.Printf("background: %v", failed)
+			}
+		}()
 	}
 	kernel, closeKernel, err := startOgma(demo)
 	if err != nil {
@@ -301,9 +308,16 @@ func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 		return nil, fmt.Errorf("start background daemon: %w", err)
 	}
 	// Reaped when it ends: until then it would pass for still running.
-	go func() { _ = cmd.Wait() }()
+	exited := make(chan struct{})
+	go func() {
+		_ = cmd.Wait()
+		close(exited)
+	}()
 
-	deadline := time.Now().Add(5 * time.Second)
+	// It answers only after it updated the database, which it copies first: a
+	// large one takes a while. One that cannot start ends at once.
+	logFile := filepath.Join(dataDir(demo), "runtime.log")
+	deadline := time.Now().Add(2 * time.Minute)
 	for time.Now().Before(deadline) {
 		pctx, pcancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		_, perr := daemon.RequestStatus(pctx, sock, daemonVersion(demo))
@@ -311,7 +325,12 @@ func ensureDaemonRunning(demo string) (*daemon.SocketKernel, error) {
 		if perr == nil {
 			return &daemon.SocketKernel{SocketPath: sock, Version: daemonVersion(demo)}, nil
 		}
-		time.Sleep(50 * time.Millisecond)
+		select {
+		case <-exited:
+			// Another window may have started the one that is in its way.
+			exited, deadline = nil, time.Now().Add(2*time.Second)
+		case <-time.After(50 * time.Millisecond):
+		}
 	}
-	return nil, errors.New("background daemon did not become ready in time")
+	return nil, errors.New(locales.BackgroundNotStarted(logFile))
 }

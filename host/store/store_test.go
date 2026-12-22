@@ -51,9 +51,19 @@ func TestStore(t *testing.T) {
 	if len(list) != 2 || list[0].ID != "s1" {
 		t.Errorf("%+v", list)
 	}
-	x, _ := s.GetSession(ctx, "s2")
-	x.Title, x.Model = "Fix tests", "m"
-	s.UpdateSession(ctx, x)
+	title, model := "Fix tests", "m"
+	if _, err := s.PatchSession(ctx, "s2", SessionPatch{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	if x, err := s.PatchSession(ctx, "s2", SessionPatch{Model: &model}); err != nil || x.Title != title {
+		t.Fatalf("one change undid another: %+v %v", x, err)
+	}
+	if ok, err := s.ReplaceTitle(ctx, "s2", "", "generated"); ok || err != nil {
+		t.Errorf("a generated title replaced the user's: %v %v", ok, err)
+	}
+	if ok, err := s.ReplaceModel(ctx, Session{ID: "s2", Model: "older"}, "x"); ok || err != nil {
+		t.Errorf("a picked model replaced the user's: %v %v", ok, err)
+	}
 	s.Close()
 
 	s, _ = Open(path) // survives reopening

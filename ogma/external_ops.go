@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/shqingda/versta/host"
 	"github.com/shqingda/versta/host/store"
@@ -45,13 +46,15 @@ func externalContextWindow(engine, model string) int {
 	}
 }
 
+// externalTranscriptBefore is the end of the conversation before beforeSeq (0:
+// all of it) in at most maxBytes, and how many messages there are. What does
+// not fit is left out from the start: the latest messages matter most.
 func (s *Server) externalTranscriptBefore(ctx context.Context, sessionID string, beforeSeq int64, maxBytes int) (string, int) {
 	evs, err := s.opts.Store.Events(ctx, sessionID, 0, 0, proto.EventMessage)
 	if err != nil {
 		return "", 0
 	}
-	var sb strings.Builder
-	count := 0
+	var lines []string
 	for _, ev := range evs {
 		if beforeSeq > 0 && ev.Seq >= beforeSeq {
 			continue
@@ -60,23 +63,32 @@ func (s *Server) externalTranscriptBefore(ctx context.Context, sessionID string,
 		if json.Unmarshal(ev.Data, &m) != nil {
 			continue
 		}
-		plain := strings.TrimSpace(m.PlainText())
-		if plain == "" {
-			continue
+		if plain := strings.TrimSpace(m.PlainText()); plain != "" {
+			lines = append(lines, string(m.Role)+": "+plain+"\n")
 		}
-		count++
-		line := string(m.Role) + ": " + plain + "\n"
-		if maxBytes > 0 && sb.Len()+len(line) > maxBytes {
-			rem := maxBytes - sb.Len()
-			if rem > 32 {
-				sb.WriteString(line[:rem])
-				sb.WriteString("...\n")
+	}
+	first, size := len(lines), 0
+	for first > 0 && (maxBytes <= 0 || size+len(lines[first-1]) <= maxBytes) {
+		first--
+		size += len(lines[first])
+	}
+	var sb strings.Builder
+	if first > 0 {
+		// Of the message that only fits in part, its end.
+		role, body, _ := strings.Cut(lines[first-1], ": ")
+		head := role + ": ..."
+		if room := maxBytes - size - len(head); room > 32 {
+			cut := len(body) - room
+			for cut < len(body) && !utf8.RuneStart(body[cut]) {
+				cut++
 			}
-			break
+			sb.WriteString(head + body[cut:])
 		}
+	}
+	for _, line := range lines[first:] {
 		sb.WriteString(line)
 	}
-	return strings.TrimSpace(sb.String()), count
+	return strings.TrimSpace(sb.String()), len(lines)
 }
 
 func (s *Server) externalContextUsage(ctx context.Context, x store.Session) proto.ContextUsage {
@@ -240,11 +252,9 @@ func (s *Server) retitleExternalSession(ctx context.Context, x store.Session) (p
 			}
 		}
 	}
-	if title != "" && title != x.Title {
-		x.Title = title
-		if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
-			return proto.Session{}, err
-		}
+	x, err = s.retitle(ctx, x, title)
+	if err != nil {
+		return proto.Session{}, err
 	}
 	ps := s.host.SessionProto(ctx, x)
 	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)

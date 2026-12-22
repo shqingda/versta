@@ -89,10 +89,11 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
     setCommand(req.subject.command ?? "");
   }, [req.id, req.subject.command]);
 
+  // A rule covers the command as asked, so a changed one is allowed only once.
+  const edited = editing && command.trim() !== (req.subject.command ?? "").trim() ? command : "";
   const respond = (optionId: string) => {
     if (busy) return;
     press(optionId);
-    const edited = editing && command.trim() !== (req.subject.command ?? "").trim() ? command : "";
     submit(() => Versta.respondPermission(req.id, optionId, edited, ""));
   };
 
@@ -156,7 +157,7 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
         <button
           key={o.optionId}
           className={`opt ${i === 0 ? "on" : ""} ${pressed === o.optionId ? "press" : ""}`}
-          disabled={busy}
+          disabled={busy || (i > 0 && !!edited) || (editing && !command.trim())}
           onClick={() => respond(o.optionId)}
         >
           <kbd>{i + 1}</kbd>

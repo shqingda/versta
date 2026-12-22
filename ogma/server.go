@@ -59,6 +59,9 @@ type Options struct {
 	MCPFile   string
 	MCPTokens mcp.TokenStore
 	OpenURL   func(url string) error
+	// StartTimeout is how long Ogma may take to answer once started; 30
+	// seconds when zero.
+	StartTimeout time.Duration
 	// UserDir takes the place of the user's home for skills, plugins and
 	// hooks, so that a demo keeps out of it.
 	UserDir string

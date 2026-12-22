@@ -42,6 +42,7 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 	if err != nil {
 		return err
 	}
+	was := x
 	opts, failed := s.configure(ctx, ag, next, opts, &x)
 	s.mu.Lock()
 	old := ls.ogmaID
@@ -68,6 +69,13 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 	ls.lastUsed = time.Now()
 	ls.startedTC, ls.endedTC = map[acp.ToolCallID]bool{}, map[acp.ToolCallID]bool{}
 	s.mu.Unlock()
+	// What the user chose since x was read went to the old Ogma session.
+	if now, err := s.host.Session(ctx, x.ID); err != nil || now.Account != was.Account || now.Model != was.Model ||
+		now.Effort != was.Effort || now.Mode != was.Mode || now.Agent != was.Agent {
+		s.mu.Lock()
+		ls.stale = true
+		s.mu.Unlock()
+	}
 	if old != "" && old != next {
 		go s.closeOgma(ag, old)
 	}
@@ -193,15 +201,24 @@ func (s *Server) retitleSession(ctx context.Context, id string) (proto.Session, 
 	}, &resp); err != nil {
 		return proto.Session{}, err
 	}
-	if resp.Title != "" && resp.Title != x.Title {
-		x.Title = resp.Title
-		if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
-			return proto.Session{}, err
-		}
+	if x, err = s.retitle(ctx, x, resp.Title); err != nil {
+		return proto.Session{}, err
 	}
 	ps := s.host.SessionProto(ctx, x)
 	_ = s.host.Record(ctx, x.ID, proto.EventSession, ps)
 	return ps, nil
+}
+
+// retitle gives x a generated title, unless the user renamed it meanwhile,
+// and returns it as it is then.
+func (s *Server) retitle(ctx context.Context, x store.Session, title string) (store.Session, error) {
+	if title == "" || title == x.Title {
+		return x, nil
+	}
+	if _, err := s.opts.Store.ReplaceTitle(ctx, x.ID, x.Title, title); err != nil {
+		return x, err
+	}
+	return s.host.Session(ctx, x.ID)
 }
 
 func (s *Server) cancelSideAsk(sessionID string) {

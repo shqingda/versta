@@ -242,7 +242,7 @@ func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSessi
 	if err != nil {
 		return err
 	}
-	model := x.Model
+	was := x
 	// Ogma lets go of a turn just after it says that it ended.
 	for try := 0; ; try++ {
 		opts, err = s.configure(ctx, ag, ogmaID, opts, &x)
@@ -255,8 +255,8 @@ func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSessi
 	ls.state.ConfigOptions = opts
 	ls.stale = ls.stale || err != nil
 	s.mu.Unlock()
-	if model != x.Model {
-		_ = s.opts.Store.UpdateSession(ctx, x) // the one picked for its account
+	if was.Model != x.Model {
+		_, _ = s.opts.Store.ReplaceModel(ctx, was, x.Model) // the one picked for its account
 	}
 	return err
 }
@@ -472,6 +472,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 	if p.Mode != nil && !host.ValidMode(*p.Mode) {
 		return proto.Session{}, proto.Errorf("bad_request", "unknown permission mode %q", *p.Mode)
 	}
+	patch := store.SessionPatch{Title: p.Title, Account: p.Account, Model: p.Model, Effort: p.Effort, Mode: p.Mode, Agent: p.Agent}
 	if p.Worktree != nil {
 		if x.Engine != "" {
 			if x.RemoteID != "" || s.isRunning(x.ID) {
@@ -486,19 +487,12 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 					return proto.Session{}, err
 				}
 			}
+			patch.Cwd = &x.Cwd
 		} else if err := s.moveSession(ctx, &x, *p.Worktree, nil); err != nil {
 			return proto.Session{}, err
 		}
 	}
-	for _, f := range []struct {
-		to   *string
-		from *string
-	}{{&x.Title, p.Title}, {&x.Account, p.Account}, {&x.Model, p.Model}, {&x.Effort, p.Effort}, {&x.Mode, p.Mode}, {&x.Agent, p.Agent}} {
-		if f.from != nil {
-			*f.to = *f.from
-		}
-	}
-	if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
+	if x, err = s.opts.Store.PatchSession(ctx, x.ID, patch); err != nil {
 		return proto.Session{}, err
 	}
 	if ls := s.live(x.ID); ls != nil && x.Engine == "" {
@@ -564,9 +558,11 @@ func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree boo
 		return err
 	}
 	// Kept before the conversation moves: the folder has changed by now.
-	if err := s.opts.Store.UpdateSession(ctx, *x); err != nil {
+	now, err := s.opts.Store.PatchSession(ctx, x.ID, store.SessionPatch{Cwd: &x.Cwd})
+	if err != nil {
 		return err
 	}
+	*x = now
 	var next acp.SessionID
 	if turns, err := s.opts.Store.Events(ctx, x.ID, 0, 1, proto.EventTurnStart); err == nil && len(turns) == 0 {
 		next, _, err = s.newOgma(ctx, ag, x.Cwd)

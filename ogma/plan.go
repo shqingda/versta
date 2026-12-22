@@ -116,8 +116,7 @@ func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID strin
 		s.mu.Lock()
 		ls.state.ConfigOptions = reply.ConfigOptions
 		s.mu.Unlock()
-		x.Agent = ""
-		if err := s.opts.Store.UpdateSession(ctx, x); err != nil {
+		if x, err = s.opts.Store.PatchSession(ctx, x.ID, store.SessionPatch{Agent: new(string)}); err != nil {
 			return err
 		}
 		if err := s.host.Record(ctx, x.ID, proto.EventSession, s.host.SessionProto(ctx, x)); err != nil {

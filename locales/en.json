@@ -1192,5 +1192,9 @@
   "agentLoginCmd": "Sign-in command",
   "agentBuiltin": "Built-in",
   "registryGet": "Get",
-  "agentDecides": "Set by the agent"
+  "agentDecides": "Set by the agent",
+  "startFailed": "Versta couldn’t start",
+  "dataInUse": "Another copy of Versta is using this data folder",
+  "engineNoResponse": "Ogma started but did not respond",
+  "backgroundNotStarted": "The background did not start. Log: {path}"
 }

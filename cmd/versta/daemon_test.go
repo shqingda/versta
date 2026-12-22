@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/daemon"
 )
@@ -89,5 +90,15 @@ func TestBuildsHaveTheirOwnVersion(t *testing.T) {
 	}
 	if a, b := build("a", "one"), build("b", "two"); a == "" || a == b {
 		t.Fatalf("two builds are %q and %q", a, b)
+	}
+}
+
+// A background that ends at once is reported soon, with where its log is.
+func TestBackgroundThatDoesNotStart(t *testing.T) {
+	demo := t.TempDir() // the test binary is what starts: it does not know --daemon
+	start := time.Now()
+	_, err := ensureDaemonRunning(demo)
+	if err == nil || !strings.Contains(err.Error(), "runtime.log") || time.Since(start) > 20*time.Second {
+		t.Fatalf("%v after %v", err, time.Since(start))
 	}
 }

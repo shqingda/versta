@@ -153,9 +153,9 @@ func answer(id, optionID, command, text string) (proto.ApprovalAnswer, bool) {
 	case optAllow:
 		ans.Allow, ans.Command = true, strings.TrimSpace(command)
 	case optSession:
-		ans.Allow, ans.Always = true, true
+		ans.Allow, ans.Always, ans.Command = true, true, strings.TrimSpace(command)
 	case optAlways:
-		ans.Allow, ans.Always, ans.Forever = true, true, true
+		ans.Allow, ans.Always, ans.Forever, ans.Command = true, true, true, strings.TrimSpace(command)
 	case optReject:
 		ans.Text = strings.TrimSpace(text)
 	default:

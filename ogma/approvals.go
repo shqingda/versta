@@ -36,7 +36,10 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 	}
 	// A command the user changed is allowed this once: the rule was for the
 	// one asked about.
-	if r := p.approval.Rule; r != nil && ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command) {
+	if ans.Command != "" && ans.Command != p.approval.Command {
+		ans.Always, ans.Forever = false, false
+	}
+	if r := p.approval.Rule; r != nil && ans.Allow {
 		if ans.Forever {
 			s.host.AddRule(ctx, *r)
 		} else if ans.Always {

@@ -251,12 +251,10 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 			// If a previous turn failed before Codex wrote its rollout file,
 			// thread/resume fails with "no rollout found"; clear RemoteID and
 			// seamlessly recover with a fresh thread/start carrying prior context.
-			if resuming && string(m.ID) == "2" && (strings.Contains(strings.ToLower(m.Error.Message), "no rollout found") || strings.Contains(strings.ToLower(m.Error.Message), "not found")) {
+			if resuming && string(m.ID) == "2" && (lostSession(errors.New(m.Error.Message)) || strings.Contains(strings.ToLower(m.Error.Message), "not found")) {
 				resuming = false
-				t.x.RemoteID = ""
-				_ = t.s.opts.Store.SetRemoteID(ctx, t.x.ID, "")
-				if prior, cnt := t.s.externalTranscriptBefore(ctx, t.x.ID, 0, 12000); cnt > 0 && !strings.Contains(text, "Historical transcript") {
-					text = "Previous conversation context (session resumed after reset):\n" + prior + "\nCurrent request:\n" + text
+				if text, err = t.startOver(ctx, text); err != nil {
+					return err
 				}
 				if err = send(2, "thread/start", buildThreadParams()); err != nil {
 					return err

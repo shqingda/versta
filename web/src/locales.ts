@@ -4775,6 +4775,22 @@ export interface Messages {
    * `由 Agent 决定`
    */
   agentDecides(): string;
+  /**
+   * `Versta 无法启动`
+   */
+  startFailed(): string;
+  /**
+   * `Versta 已在使用该数据目录`
+   */
+  dataInUse(): string;
+  /**
+   * `Ogma 启动后没有响应`
+   */
+  engineNoResponse(): string;
+  /**
+   * `后台没能启动。日志：{path}`
+   */
+  backgroundNotStarted(path: string): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -5978,6 +5994,10 @@ const catalog = createCatalog<Messages>({
     "agentBuiltin": [],
     "registryGet": [],
     "agentDecides": [],
+    "startFailed": [],
+    "dataInUse": [],
+    "engineNoResponse": [],
+    "backgroundNotStarted": ["path"],
   },
   messages: {
     "zh-Hans": {
@@ -7174,6 +7194,10 @@ const catalog = createCatalog<Messages>({
       "agentBuiltin": "内置",
       "registryGet": "获取",
       "agentDecides": "由 Agent 决定",
+      "startFailed": "Versta 无法启动",
+      "dataInUse": "Versta 已在使用该数据目录",
+      "engineNoResponse": "Ogma 启动后没有响应",
+      "backgroundNotStarted": "后台没能启动。日志：{path}",
     },
     "en": {
       "cancel": "Cancel",
@@ -8369,6 +8393,10 @@ const catalog = createCatalog<Messages>({
       "agentBuiltin": "Built-in",
       "registryGet": "Get",
       "agentDecides": "Set by the agent",
+      "startFailed": "Versta couldn’t start",
+      "dataInUse": "Another copy of Versta is using this data folder",
+      "engineNoResponse": "Ogma started but did not respond",
+      "backgroundNotStarted": "The background did not start. Log: {path}",
     },
   },
 });

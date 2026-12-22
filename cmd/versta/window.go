@@ -20,7 +20,7 @@ var (
 // leave the window as it is. In background mode it hides the window instead,
 // so that the app stays in the menu bar, notifies and keeps the machine awake
 // while the background works.
-func handleClose(w *mygo.Window, background bool) {
+func handleClose(w *mygo.Window) {
 	// Main thread only.
 	var quitting, leaving bool
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { quitting = true })
@@ -30,7 +30,7 @@ func handleClose(w *mygo.Window, background bool) {
 			return
 		}
 		e.PreventDefault()
-		if !background {
+		if !inBackgroundMode.Load() {
 			mygo.App.Quit()
 			return
 		}

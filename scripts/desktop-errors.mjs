@@ -28,8 +28,8 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
 `);
   const main = join(dir, "main.go");
   const source = readFileSync("cmd/versta/main.go", "utf8");
-  if (!source.includes("handleClose(w, useDaemon)")) throw Error("Update desktop test overlay");
-  let entry = source.replace("handleClose(w, useDaemon)", "handleClose(w, true)");
+  if (!source.includes("inBackgroundMode.Store(useDaemon)")) throw Error("Update desktop test overlay");
+  let entry = source.replace("inBackgroundMode.Store(useDaemon)", "inBackgroundMode.Store(true)");
   const quiet = {}; // files whose windows must neither show nor take the focus
   if (process.argv.includes("--background")) {
     if (native) throw Error("Native input needs the foreground");
