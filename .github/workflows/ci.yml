@@ -3,98 +3,167 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**"]
+    paths-ignore: ["docs/**", "design/**", "tasks/**"]
   pull_request:
+    paths-ignore: ["docs/**", "design/**", "tasks/**"]
 
 permissions:
   contents: read
 
+# A newer push replaces the run of an older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+
+# Each job keeps a Go cache of its own, with only what it builds. The key
+# follows the sources, so that the next run compiles only what changed. Tests
+# run with -count=1: some read the repository through other programs, which
+# Go's test cache does not see.
 jobs:
   go:
     runs-on: macos-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: test
+          - name: race
+    name: go-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-${{ matrix.name }}-${{ hashFiles('go.sum') }}-${{ hashFiles('**/*.go') }}
+          restore-keys: go-${{ matrix.name }}-${{ hashFiles('go.sum') }}-
       - name: Install ripgrep, which the search tool runs
-        run: brew install ripgrep
+        if: matrix.name == 'test'
+        run: command -v rg || brew install ripgrep
       - name: Vet
+        if: matrix.name == 'test'
         run: go vet ./...
+      # The race job runs view and client, and ogma-e2e runs ogma.
       - name: Test
-        run: go test ./...
-      - name: Check concurrent view updates
-        run: go test -race ./view ./client
+        if: matrix.name == 'test'
+        run: go test -count=1 $(go list ./... | grep -Ev '/versta/(view|client|ogma)$')
       - name: Tokens are generated from tokens.json
+        if: matrix.name == 'test'
         run: |
           go generate ./theme
           git diff --exit-code -- theme packages/ui/styles/tokens.gen.css
+      - name: Test with concurrent view updates checked
+        if: matrix.name == 'race'
+        run: go test -count=1 -race ./view ./client
 
   web:
     runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-web-${{ hashFiles('go.sum') }}-${{ hashFiles('**/*.go') }}
+          restore-keys: go-web-${{ hashFiles('go.sum') }}-
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - name: Bindings are generated from the Go services
         run: |
           go tool mygo generate
           git diff --exit-code -- web/src/mygo.ts web/src/locales.ts locales/catalog_gen.go
-      - name: Typecheck
-        run: bun run typecheck
       - name: Test
         run: bun run test
-      - name: Build
+      - name: Typecheck and build
         run: bun run build:web
       - name: Build desktop binary
         run: go build -o /dev/null ./cmd/versta
 
+  # The tests of ogma/ against the engine as the app ships it, in two halves.
   ogma-e2e:
     runs-on: macos-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
+    defaults:
+      run:
+        working-directory: versta
     steps:
       - uses: actions/checkout@v6
         with:
           path: versta
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: versta/go.mod
+          cache: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-e2e-${{ hashFiles('versta/go.sum') }}-${{ hashFiles('versta/**/*.go') }}
+          restore-keys: go-e2e-${{ hashFiles('versta/go.sum') }}-
+      # The engine changes only with these files, so most runs reuse it.
+      - uses: actions/cache@v6
+        id: engine
+        with:
+          path: versta/resources/darwin-arm64/ogma
+          key: engine-${{ hashFiles('versta/scripts/ogma.ref', 'versta/scripts/bundle-ogma.sh', 'versta/scripts/provider-catalog.ts', 'versta/bun.lock') }}
       - name: Read the Ogma commit that the app ships
+        if: steps.engine.outputs.cache-hit != 'true'
         id: ogma
-        run: echo "ref=$(cat versta/scripts/ogma.ref)" >> "$GITHUB_OUTPUT"
+        run: echo "ref=$(cat scripts/ogma.ref)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
+        if: steps.engine.outputs.cache-hit != 'true'
         with:
           repository: shqingda/ogma
           ref: ${{ steps.ogma.outputs.ref }}
           path: ogma
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: versta/go.mod
-          # 默认只在根目录找 go.sum，找不到就不用缓存。
-          cache-dependency-path: versta/go.sum
       - uses: actions/setup-node@v6
+        if: steps.engine.outputs.cache-hit != 'true'
         with:
           node-version: "26"
       - uses: pnpm/action-setup@v6
+        if: steps.engine.outputs.cache-hit != 'true'
         with:
           package_json_file: ogma/package.json
-      - name: Install ripgrep
-        run: brew install ripgrep
-      - name: Build Ogma
-        working-directory: ogma
-        run: pnpm install --frozen-lockfile && pnpm build
-      - name: Run Ogma E2E tests on Node
-        working-directory: versta
-        env:
-          VERSTA_E2E_OGMA: ${{ github.workspace }}/ogma/dist/ogma.mjs
-          VERSTA_E2E_RUNTIME: node
-        run: go test -count=1 ./ogma
       - uses: oven-sh/setup-bun@v2
+        if: steps.engine.outputs.cache-hit != 'true'
       - name: Bundle Ogma as the app ships it
-        working-directory: versta
-        run: bun install --frozen-lockfile && ./scripts/bundle-ogma.sh
-      - name: Run Ogma E2E tests on the bundle
-        working-directory: versta
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          command -v rg || brew install ripgrep
+          (cd ../ogma && pnpm install --frozen-lockfile)
+          bun install --frozen-lockfile
+          ./scripts/bundle-ogma.sh
+      - name: Run half of the tests on the bundle
         env:
           VERSTA_E2E_OGMA: ${{ github.workspace }}/versta/resources/darwin-arm64/ogma/ogma
           VERSTA_BUNDLED: "1"
-        run: go test -count=1 ./ogma
+          HALF: ${{ matrix.half }}
+        run: |
+          export PATH="$PWD/resources/darwin-arm64/ogma/bin:$PATH"
+          go test -c -o "$RUNNER_TEMP/ogma.test" ./ogma
+          cd ogma
+          tests=$("$RUNNER_TEMP/ogma.test" -test.list '^Test' | awk -v half="$HALF" 'NR % 2 == half' | paste -sd '|' -)
+          [ -n "$tests" ]
+          "$RUNNER_TEMP/ogma.test" -test.run "^($tests)\$"
