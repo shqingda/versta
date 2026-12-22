@@ -567,9 +567,9 @@ go test ./client
 
 1. [external.go](../ogma/external.go) 的 `promptSession` 注释：一眼看清三种方式。
 2. 同一文件的 `beginExternal`：外部智能体一轮的完整外壳。
-3. [external_acp.go](../ogma/external_acp.go)：最短的完整例子，先读它。
+3. [acp_client.go](../ogma/acp_client.go)：最短的完整例子，先读它。
 4. [codex.go](../ogma/codex.go)：最复杂的例子，支持插话和中断。
-5. [claude.go](../ogma/claude.go)、[pi.go](../ogma/pi.go)、[acp_v1.go](../ogma/acp_v1.go)：其他变体，按兴趣读。
+5. [claude.go](../ogma/claude.go)、[pi.go](../ogma/pi.go)、[acp_client.go](../ogma/acp_client.go)：其他变体，按兴趣读。
 
 ### 对照
 
@@ -804,4 +804,4 @@ go run ./cmd/versta --daemon-status
 
 - [README.md](../README.md) 和 `tokens.json` 的说明里，生成的 CSS 位置是 `web/src/styles/tokens.gen.css`。实际在 `packages/ui/styles/tokens.gen.css`，见 [theme/gen.go](../theme/gen.go)。
 - [client_test.go](../client/client_test.go) 开头提到 `kernel_test.go`，这个文件已经不在了。真正和内核一起跑的测试在 `ogma/` 里。
-- `docs/` 里的交接、进度和计划类文档（例如 [handoff.md](handoff.md)、`plans/`）是当时的记录，适合了解来龙去脉，不适合当作现状。
+- `docs/` 里的交接类文档（例如 [handoff.md](handoff.md)）是当时的记录，适合了解来龙去脉，不适合当作现状。

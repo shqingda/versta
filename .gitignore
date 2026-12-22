@@ -3,7 +3,6 @@
 /bin/
 *.test
 .DS_Store
-/design/fidelity/out/
 /screenshot.png
 node_modules/
 /web/dist/

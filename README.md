@@ -53,7 +53,7 @@ there: do not replace or delete the secret, as installed apps accept no other ke
 | `tokens/tokens.json` | the design tokens, the one source of colors, sizes, type and motion |
 | `theme/` | the tokens as Go constants (generated) |
 | `locales/` | message catalogs: `zh-Hans.json` is the source, with each message's placeholders, `en.json` the translation |
-| `design/` | the design the UI follows (`redesign-apple.html`) |
+| `design/` | the source of the app and menu bar icons |
 
 ## The page and the core
 

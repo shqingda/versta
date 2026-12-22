@@ -4,7 +4,7 @@
 
 共 138 项，已迁移 53 项，部分迁移 45 项，遗漏 34 项，有意舍弃 6 项。各项大小不同，不折算成完成率。
 
-“判定”保留 12 月 14 日源码审计结论，“本轮进度”按 [P0–P7 计划](plans/VERSTA-P0-P7.md) 更新。保留项不代表真机验收通过。
+“判定”保留 12 月 14 日源码审计结论，“本轮进度”按 P0–P7 计划更新。保留项不代表真机验收通过。
 
 [项目、会话和搜索](#项目会话和搜索) · [输入、队列和对话](#输入队列和对话) · [接入、账号、权限和计划](#接入账号权限和计划) · [扩展、设置和系统集成](#扩展设置和系统集成) · [工作树、审查和 Git](#工作树审查和-git) · [文件、终端和浏览器](#文件终端和浏览器) · [数据、后台与分发](#数据后台与分发) · [有明确取舍的旧体验](#有明确取舍的旧体验) · [旧内核工具与桌面接口](#旧内核工具与桌面接口)
 
@@ -86,7 +86,7 @@
 | Codex 专用协议 | 部分迁移 | E `electron/providers/codex.ts` | [ogma/codex.go:66](../ogma/codex.go#L66)<br>[ogma/external_test.go:15](../ogma/external_test.go#L15) | 线程创建、恢复、文本流、命令和文件审批已接。旧原生管理功能见下，不能推定完整兼容。 | P3 · 离线通过（`ogma/codex.go` + `ogma/codex_native.go` + 模拟 CLI 测试） |
 | Grok Build 专用接入 | 遗漏 | E `electron/providers/grok.ts` | [ogma/external.go:16](../ogma/external.go#L16) | 无对应适配器。xAI 模型登录不提供 Grok CLI 会话。 | P3 · 离线通过（`ogma/grok.go` 权限三档/Plan/Goal/Billing） |
 | Pi 专用接入 | 遗漏 | E `electron/providers/pi.ts` | [ogma/external.go](../ogma/external.go) | 无 Pi 专用进程和会话接口。 | P3 · 离线通过（`ogma/pi.go` RPC 协议 + 只读 JSONL 历史） |
-| OpenCode 专用接入和 OAuth | 遗漏 | E `electron/providers/opencode.ts`<br>E `electron/providers/opencode-oauth.ts` | [ogma/external.go](../ogma/external.go)<br>[ogma/external_acp.go](../ogma/external_acp.go) | 通用 ACP 不包含原接入的登录和配置管理。 | P3 · 离线通过（`ogma/opencode.go` v2 校验与 ACP 接入） |
+| OpenCode 专用接入和 OAuth | 遗漏 | E `electron/providers/opencode.ts`<br>E `electron/providers/opencode-oauth.ts` | [ogma/external.go](../ogma/external.go)<br>[ogma/acp_client.go](../ogma/acp_client.go) | 通用 ACP 不包含原接入的登录和配置管理。 | P3 · 离线通过（`ogma/opencode.go` v2 校验与 ACP 接入） |
 | CLI 发现、路径和诊断 | 部分迁移 | E `electron/provider-registry.ts`<br>E `src/components/provider-connection.tsx` | [view/engines.go:45](../view/engines.go#L45)<br>[web/src/components/settings/Engines.tsx](../web/src/components/settings/Engines.tsx) | 可扫描、选择、启停，未恢复四种底座分别诊断和配置。 | P3 · 离线通过（`view/engines.go` 四底座路径/版本/能力标签 + `Engines.tsx`） |
 | 浏览、分页读取、导入已有 CLI 线程 | 遗漏 | E `electron/native-history.ts:16`<br>E `src/components/native-tools.tsx` | [ogma/external.go](../ogma/external.go)<br>[ogma/sessions.go](../ogma/sessions.go) | 按 Versta 保存的远端 ID 续聊，未见 nativeList、nativeRead、nativeImport。 | P3 · 离线通过（`ogma/codex_native.go` + `ogma/native_import.go` 防重复导入） |
 | 原生分叉和压缩 | 部分迁移 | E `electron/native-history.ts:16`<br>S `slash.go` | [ogma/session_ops.go:73](../ogma/session_ops.go#L73)<br>[view/slash.go](../view/slash.go) | 内置会话可分叉和压缩，缺按外部原生回合 ID 操作的接口。 | P3 · 离线通过（`ogma/codex_native.go` `CodexForkThread` / `CodexCompactThread`） |

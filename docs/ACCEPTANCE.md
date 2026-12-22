@@ -95,7 +95,7 @@
 
 ### 新一轮 P0 · 离线性能
 
-[本轮计划](plans/VERSTA-P0-P7.md)从 Versta 05a0e6b、Ogma e50d12d、acp-go 914828f 开始。迁移表已给 79 个缺口标明阶段或取舍。Versta 的 go vet、带 VERSTA_E2E_OGMA 的全部 Go 竞态测试、前端类型检查、测试和构建通过。兄弟仓未改。
+本轮从 Versta 05a0e6b、Ogma e50d12d、acp-go 914828f 开始。迁移表已给 79 个缺口标明阶段或取舍。Versta 的 go vet、带 VERSTA_E2E_OGMA 的全部 Go 竞态测试、前端类型检查、测试和构建通过。兄弟仓未改。
 
 运行 `scripts/measure.sh /绝对路径/Versta.app`，只执行包内 Ogma 和临时数据库的 Go 测试，不开客户端。无参数使用同级 Ogma 的 dist。旧包可先用 `bun scripts/provider-catalog.ts "$PWD/../ogma" > /tmp/versta-catalog.json`，再给测量命令设置 `VERSTA_PROVIDER_CATALOG=/tmp/versta-catalog.json` 模拟新包目录。此次用同一旧包和同版新生成的目录做对照。旧包 121.55 MiB，Ogma 86.66 MiB，DMG 38.20 MiB。
 
@@ -118,7 +118,7 @@
 | Ogma | `e50d12d` | 已推送 |
 | acp-go | `914828f` | 已推送 |
 
-三仓重构（R0–R6）已结束，做法和取舍见[重构总结](refactor-summary.md)。接手看[交接](handoff.md)，进度看[路线图](ROADMAP.md)。重构之前的接手卡已删除，以本文为准。
+三仓重构（R0–R6）已结束，接手看[交接](handoff.md)，进度看[路线图](ROADMAP.md)。重构之前的接手卡已删除，以本文为准。
 
 **12 月 14 日独立复核**：下列 10 项修复在表中写明的范围内成立。复核只核对了本地 Git 记录，未联网确认远端和 `159ec3b` 的历史 CI 结果。未打开真实应用。无头 Chrome 复查了浅深色的长对话和菜单，设置页和断线提示的截图来自上次验收。
 

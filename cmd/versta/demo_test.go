@@ -92,7 +92,7 @@ func TestDemoLauncher(t *testing.T) {
 		{"--offline --real", "", "", ""},
 	} {
 		cmd := exec.Command("../../scripts/demo.sh", strings.Fields(tc.args)...)
-		cmd.Env = []string{"HOME=" + dir, "TMPDIR=" + dir, "PATH=" + bin + ":/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "VERSTA_DEMO_MODE=real", "VERSTA_DEMO_FIXTURE=stale"}
+		cmd.Env = []string{"HOME=" + dir, "TMPDIR=" + dir, "PATH=" + bin + ":/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "VERSTA_DEMO_MODE=real", "VERSTA_DEMO_FIXTURE=stale", "VERSTA_OGMA_CMD=/usr/bin/false"}
 		out, err := cmd.CombinedOutput()
 		if tc.mode == "" {
 			if err == nil || strings.Contains(string(out), "selected=") {

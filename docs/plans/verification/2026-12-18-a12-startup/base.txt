@@ -1,7 +1,0 @@
-source=15c84a2dd06e99a24721cb0c9989059fe6eda70b
-1 new_profile 1554.26 ms main=918.8 app=1061.4 kernel=1065.1 window=1183.9 serve=1183.9
-1 reopen 511.47 ms main=21.0 app=127.8 kernel=128.1 window=248.4 serve=257.7
-2 new_profile 514.93 ms main=19.4 app=148.3 kernel=151.6 window=274.5 serve=274.6
-2 reopen 450.59 ms main=24.3 app=146.4 kernel=146.7 window=263.3 serve=272.3
-3 new_profile 472.44 ms main=27.1 app=168.4 kernel=171.8 window=288.2 serve=288.2
-3 reopen 434.5 ms main=22.2 app=132.5 kernel=132.8 window=250.2 serve=259.8

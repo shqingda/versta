@@ -1,7 +1,6 @@
 #!/bin/sh
 # Renders the Versta app icon (option P, "layers"): resources/icon.png (1024),
 # design/icon/Versta.icns, and the menu bar template cmd/versta/tray_icon.png.
-# The Stratum sources and build.sh stay as they were.
 set -e
 cd "$(dirname "$0")"
 python3 layers.py

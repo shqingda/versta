@@ -1,7 +1,0 @@
-=== RUN   TestRegistryParity
-    registry_test.go:36: 297 lexers, 489 aliases
---- PASS: TestRegistryParity (0.19s)
-=== RUN   TestTokenParity
---- PASS: TestTokenParity (5.83s)
-PASS
-ok  	github.com/shqingda/versta/internal/lexers	7.427s
