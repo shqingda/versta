@@ -22,7 +22,6 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -67,21 +66,10 @@ type Manager struct {
 
 	mu     sync.RWMutex
 	latest Snapshot
-	driver Driver // the app's browser, which Open uses when set
 }
 
 // Default is the process-wide preview manager.
 var Default = &Manager{}
-
-// IsLocalURL reports whether rawURL targets localhost / loopback.
-func IsLocalURL(rawURL string) bool {
-	u, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil {
-		return false
-	}
-	h := strings.ToLower(u.Hostname())
-	return h == "localhost" || h == "127.0.0.1" || h == "::1"
-}
 
 // NormalizeURL ensures a valid http/https URL, defaulting to http://localhost:3000.
 func NormalizeURL(raw string) (string, error) {
@@ -109,8 +97,6 @@ func (m *Manager) Open(ctx context.Context, rawURL string) (Snapshot, error) {
 	var snap Snapshot
 	if m.Runner != nil {
 		snap, err = m.Runner(ctx, target)
-	} else if d := m.currentDriver(); d != nil {
-		snap, err = m.openWithDriver(ctx, d, target)
 	} else if os.Getenv("VERSTA_DEMO") != "" {
 		snap = demoSnapshot(target)
 	} else if bin := m.browserBin(); bin != "" {
@@ -670,15 +656,4 @@ func (w *cdpWS) call(ctx context.Context, method string, params any) (json.RawMe
 		w.pmu.Unlock()
 		return nil, ctx.Err()
 	}
-}
-
-// SaveScreenshot writes the latest screenshot PNG to dstPath if non-empty.
-func SaveScreenshot(dstPath string, data []byte) error {
-	if len(data) == 0 {
-		return errors.New("preview: no screenshot available")
-	}
-	if err := os.MkdirAll(filepath.Dir(dstPath), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(dstPath, data, 0o644)
 }

@@ -262,18 +262,6 @@ func (msgs Messages) CloseFind() string {
 	return Catalog.Format(msgs.locale, "closeFind", nil)
 }
 
-// CopyReply says "复制"
-// in the language the app shows.
-func CopyReply() string {
-	return Catalog.Say("copyReply", nil)
-}
-
-// CopyReply says "复制"
-// in the language of msgs.
-func (msgs Messages) CopyReply() string {
-	return Catalog.Format(msgs.locale, "copyReply", nil)
-}
-
 // EngineRefresh says "刷新"
 // in the language the app shows.
 func EngineRefresh() string {
@@ -344,18 +332,6 @@ func EngineChoose() string {
 // in the language of msgs.
 func (msgs Messages) EngineChoose() string {
 	return Catalog.Format(msgs.locale, "engineChoose", nil)
-}
-
-// EngineAdd says "添加 ACP v2 Agent…"
-// in the language the app shows.
-func EngineAdd() string {
-	return Catalog.Say("engineAdd", nil)
-}
-
-// EngineAdd says "添加 ACP v2 Agent…"
-// in the language of msgs.
-func (msgs Messages) EngineAdd() string {
-	return Catalog.Format(msgs.locale, "engineAdd", nil)
 }
 
 // TaskAll says "全部"
@@ -586,30 +562,6 @@ func (msgs Messages) TaskModelID() string {
 	return Catalog.Format(msgs.locale, "taskModelID", nil)
 }
 
-// RegistryLoad says "加载在线目录"
-// in the language the app shows.
-func RegistryLoad() string {
-	return Catalog.Say("registryLoad", nil)
-}
-
-// RegistryLoad says "加载在线目录"
-// in the language of msgs.
-func (msgs Messages) RegistryLoad() string {
-	return Catalog.Format(msgs.locale, "registryLoad", nil)
-}
-
-// RegistryNote says "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。"
-// in the language the app shows.
-func RegistryNote() string {
-	return Catalog.Say("registryNote", nil)
-}
-
-// RegistryNote says "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。"
-// in the language of msgs.
-func (msgs Messages) RegistryNote() string {
-	return Catalog.Format(msgs.locale, "registryNote", nil)
-}
-
 // RegistrySource says "查看仓库"
 // in the language the app shows.
 func RegistrySource() string {
@@ -656,30 +608,6 @@ func EngineRegistry() string {
 // in the language of msgs.
 func (msgs Messages) EngineRegistry() string {
 	return Catalog.Format(msgs.locale, "engineRegistry", nil)
-}
-
-// EngineNote says "仅影响新会话。外部 Agent 使用自己的登录和权限。"
-// in the language the app shows.
-func EngineNote() string {
-	return Catalog.Say("engineNote", nil)
-}
-
-// EngineNote says "仅影响新会话。外部 Agent 使用自己的登录和权限。"
-// in the language of msgs.
-func (msgs Messages) EngineNote() string {
-	return Catalog.Format(msgs.locale, "engineNote", nil)
-}
-
-// EngineHint says "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。"
-// in the language the app shows.
-func EngineHint() string {
-	return Catalog.Say("engineHint", nil)
-}
-
-// EngineHint says "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。"
-// in the language of msgs.
-func (msgs Messages) EngineHint() string {
-	return Catalog.Format(msgs.locale, "engineHint", nil)
 }
 
 // BackupSession says "备份当前会话…"
@@ -1390,18 +1318,6 @@ func (msgs Messages) Enable() string {
 	return Catalog.Format(msgs.locale, "enable", nil)
 }
 
-// Disable says "停用"
-// in the language the app shows.
-func Disable() string {
-	return Catalog.Say("disable", nil)
-}
-
-// Disable says "停用"
-// in the language of msgs.
-func (msgs Messages) Disable() string {
-	return Catalog.Format(msgs.locale, "disable", nil)
-}
-
 // Loading says "加载中…"
 // in the language the app shows.
 func Loading() string {
@@ -1412,18 +1328,6 @@ func Loading() string {
 // in the language of msgs.
 func (msgs Messages) Loading() string {
 	return Catalog.Format(msgs.locale, "loading", nil)
-}
-
-// Reading says "正在读取…"
-// in the language the app shows.
-func Reading() string {
-	return Catalog.Say("reading", nil)
-}
-
-// Reading says "正在读取…"
-// in the language of msgs.
-func (msgs Messages) Reading() string {
-	return Catalog.Format(msgs.locale, "reading", nil)
 }
 
 // Connecting says "连接中"
@@ -1472,18 +1376,6 @@ func Settings() string {
 // in the language of msgs.
 func (msgs Messages) Settings() string {
 	return Catalog.Format(msgs.locale, "settings", nil)
-}
-
-// SettingsMenu says "设置…"
-// in the language the app shows.
-func SettingsMenu() string {
-	return Catalog.Say("settingsMenu", nil)
-}
-
-// SettingsMenu says "设置…"
-// in the language of msgs.
-func (msgs Messages) SettingsMenu() string {
-	return Catalog.Format(msgs.locale, "settingsMenu", nil)
 }
 
 // AccountQuota says "{name}，{quota}"
@@ -1570,18 +1462,6 @@ func (msgs Messages) ApiKey() string {
 	return Catalog.Format(msgs.locale, "apiKey", nil)
 }
 
-// ItemActions says "{name} 的操作"
-// in the language the app shows.
-func ItemActions(name string) string {
-	return Catalog.Say("itemActions", map[string]any{"name": name})
-}
-
-// ItemActions says "{name} 的操作"
-// in the language of msgs.
-func (msgs Messages) ItemActions(name string) string {
-	return Catalog.Format(msgs.locale, "itemActions", map[string]any{"name": name})
-}
-
 // Project says "项目"
 // in the language the app shows.
 func Project() string {
@@ -1604,18 +1484,6 @@ func Global() string {
 // in the language of msgs.
 func (msgs Messages) Global() string {
 	return Catalog.Format(msgs.locale, "global", nil)
-}
-
-// Finder says "访达"
-// in the language the app shows.
-func Finder() string {
-	return Catalog.Say("finder", nil)
-}
-
-// Finder says "访达"
-// in the language of msgs.
-func (msgs Messages) Finder() string {
-	return Catalog.Format(msgs.locale, "finder", nil)
 }
 
 // Terminal says "终端"
@@ -1652,78 +1520,6 @@ func Changes() string {
 // in the language of msgs.
 func (msgs Messages) Changes() string {
 	return Catalog.Format(msgs.locale, "changes", nil)
-}
-
-// ImageTooLarge says "图片太大，存成文件再拖进来"
-// in the language the app shows.
-func ImageTooLarge() string {
-	return Catalog.Say("imageTooLarge", nil)
-}
-
-// ImageTooLarge says "图片太大，存成文件再拖进来"
-// in the language of msgs.
-func (msgs Messages) ImageTooLarge() string {
-	return Catalog.Format(msgs.locale, "imageTooLarge", nil)
-}
-
-// PastedImage says "粘贴的图片"
-// in the language the app shows.
-func PastedImage() string {
-	return Catalog.Say("pastedImage", nil)
-}
-
-// PastedImage says "粘贴的图片"
-// in the language of msgs.
-func (msgs Messages) PastedImage() string {
-	return Catalog.Format(msgs.locale, "pastedImage", nil)
-}
-
-// AttachAdd says "添加附件"
-// in the language the app shows.
-func AttachAdd() string {
-	return Catalog.Say("attachAdd", nil)
-}
-
-// AttachAdd says "添加附件"
-// in the language of msgs.
-func (msgs Messages) AttachAdd() string {
-	return Catalog.Format(msgs.locale, "attachAdd", nil)
-}
-
-// AttachmentsHeader says "附件："
-// in the language the app shows.
-func AttachmentsHeader() string {
-	return Catalog.Say("attachmentsHeader", nil)
-}
-
-// AttachmentsHeader says "附件："
-// in the language of msgs.
-func (msgs Messages) AttachmentsHeader() string {
-	return Catalog.Format(msgs.locale, "attachmentsHeader", nil)
-}
-
-// Attached says "附带"
-// in the language the app shows.
-func Attached() string {
-	return Catalog.Say("attached", nil)
-}
-
-// Attached says "附带"
-// in the language of msgs.
-func (msgs Messages) Attached() string {
-	return Catalog.Format(msgs.locale, "attached", nil)
-}
-
-// AttachRemove says "移除 {name}"
-// in the language the app shows.
-func AttachRemove(name string) string {
-	return Catalog.Say("attachRemove", map[string]any{"name": name})
-}
-
-// AttachRemove says "移除 {name}"
-// in the language of msgs.
-func (msgs Messages) AttachRemove(name string) string {
-	return Catalog.Format(msgs.locale, "attachRemove", map[string]any{"name": name})
 }
 
 // EffortDefault says "默认"
@@ -1856,18 +1652,6 @@ func FollowSkill(name string, path string) string {
 // in the language of msgs.
 func (msgs Messages) FollowSkill(name string, path string) string {
 	return Catalog.Format(msgs.locale, "followSkill", map[string]any{"name": name, "path": path})
-}
-
-// NotAnImage says "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）"
-// in the language the app shows.
-func NotAnImage(name string) string {
-	return Catalog.Say("notAnImage", map[string]any{"name": name})
-}
-
-// NotAnImage says "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）"
-// in the language of msgs.
-func (msgs Messages) NotAnImage(name string) string {
-	return Catalog.Format(msgs.locale, "notAnImage", map[string]any{"name": name})
 }
 
 // AttachedTooMuch says "一次最多附 {mb} MB"
@@ -2024,18 +1808,6 @@ func Local() string {
 // in the language of msgs.
 func (msgs Messages) Local() string {
 	return Catalog.Format(msgs.locale, "local", nil)
-}
-
-// LocalSub says "直接在当前文件夹中运行"
-// in the language the app shows.
-func LocalSub() string {
-	return Catalog.Say("localSub", nil)
-}
-
-// LocalSub says "直接在当前文件夹中运行"
-// in the language of msgs.
-func (msgs Messages) LocalSub() string {
-	return Catalog.Format(msgs.locale, "localSub", nil)
 }
 
 // WtManage says "管理工作树…"
@@ -2218,30 +1990,6 @@ func (msgs Messages) Worktree() string {
 	return Catalog.Format(msgs.locale, "worktree", nil)
 }
 
-// WorktreeSub says "在独立分支和目录中运行，互不干扰"
-// in the language the app shows.
-func WorktreeSub() string {
-	return Catalog.Say("worktreeSub", nil)
-}
-
-// WorktreeSub says "在独立分支和目录中运行，互不干扰"
-// in the language of msgs.
-func (msgs Messages) WorktreeSub() string {
-	return Catalog.Format(msgs.locale, "worktreeSub", nil)
-}
-
-// SandboxOn says "沙箱开启"
-// in the language the app shows.
-func SandboxOn() string {
-	return Catalog.Say("sandboxOn", nil)
-}
-
-// SandboxOn says "沙箱开启"
-// in the language of msgs.
-func (msgs Messages) SandboxOn() string {
-	return Catalog.Format(msgs.locale, "sandboxOn", nil)
-}
-
 // ModeAsk says "请求批准"
 // in the language the app shows.
 func ModeAsk() string {
@@ -2314,54 +2062,6 @@ func (msgs Messages) ModeFullShort() string {
 	return Catalog.Format(msgs.locale, "modeFullShort", nil)
 }
 
-// NoEffortSupport says "这个模型不支持思考强度"
-// in the language the app shows.
-func NoEffortSupport() string {
-	return Catalog.Say("noEffortSupport", nil)
-}
-
-// NoEffortSupport says "这个模型不支持思考强度"
-// in the language of msgs.
-func (msgs Messages) NoEffortSupport() string {
-	return Catalog.Format(msgs.locale, "noEffortSupport", nil)
-}
-
-// ModelsLoadFailed says "加载失败，请重新打开菜单"
-// in the language the app shows.
-func ModelsLoadFailed() string {
-	return Catalog.Say("modelsLoadFailed", nil)
-}
-
-// ModelsLoadFailed says "加载失败，请重新打开菜单"
-// in the language of msgs.
-func (msgs Messages) ModelsLoadFailed() string {
-	return Catalog.Format(msgs.locale, "modelsLoadFailed", nil)
-}
-
-// NoModels says "这个账号没有可用模型"
-// in the language the app shows.
-func NoModels() string {
-	return Catalog.Say("noModels", nil)
-}
-
-// NoModels says "这个账号没有可用模型"
-// in the language of msgs.
-func (msgs Messages) NoModels() string {
-	return Catalog.Format(msgs.locale, "noModels", nil)
-}
-
-// SearchModels says "搜索模型…"
-// in the language the app shows.
-func SearchModels() string {
-	return Catalog.Say("searchModels", nil)
-}
-
-// SearchModels says "搜索模型…"
-// in the language of msgs.
-func (msgs Messages) SearchModels() string {
-	return Catalog.Format(msgs.locale, "searchModels", nil)
-}
-
 // FavoriteModels says "收藏"
 // in the language the app shows.
 func FavoriteModels() string {
@@ -2384,90 +2084,6 @@ func RecentModels() string {
 // in the language of msgs.
 func (msgs Messages) RecentModels() string {
 	return Catalog.Format(msgs.locale, "recentModels", nil)
-}
-
-// AllModels says "全部模型"
-// in the language the app shows.
-func AllModels() string {
-	return Catalog.Say("allModels", nil)
-}
-
-// AllModels says "全部模型"
-// in the language of msgs.
-func (msgs Messages) AllModels() string {
-	return Catalog.Format(msgs.locale, "allModels", nil)
-}
-
-// FavoriteModel says "收藏模型"
-// in the language the app shows.
-func FavoriteModel() string {
-	return Catalog.Say("favoriteModel", nil)
-}
-
-// FavoriteModel says "收藏模型"
-// in the language of msgs.
-func (msgs Messages) FavoriteModel() string {
-	return Catalog.Format(msgs.locale, "favoriteModel", nil)
-}
-
-// UnfavoriteModel says "取消收藏"
-// in the language the app shows.
-func UnfavoriteModel() string {
-	return Catalog.Say("unfavoriteModel", nil)
-}
-
-// UnfavoriteModel says "取消收藏"
-// in the language of msgs.
-func (msgs Messages) UnfavoriteModel() string {
-	return Catalog.Format(msgs.locale, "unfavoriteModel", nil)
-}
-
-// UsageView says "查看用量"
-// in the language the app shows.
-func UsageView() string {
-	return Catalog.Say("usageView", nil)
-}
-
-// UsageView says "查看用量"
-// in the language of msgs.
-func (msgs Messages) UsageView() string {
-	return Catalog.Format(msgs.locale, "usageView", nil)
-}
-
-// UsageTitle says "用量"
-// in the language the app shows.
-func UsageTitle() string {
-	return Catalog.Say("usageTitle", nil)
-}
-
-// UsageTitle says "用量"
-// in the language of msgs.
-func (msgs Messages) UsageTitle() string {
-	return Catalog.Format(msgs.locale, "usageTitle", nil)
-}
-
-// QuotaMissing says "暂无额度数据"
-// in the language the app shows.
-func QuotaMissing() string {
-	return Catalog.Say("quotaMissing", nil)
-}
-
-// QuotaMissing says "暂无额度数据"
-// in the language of msgs.
-func (msgs Messages) QuotaMissing() string {
-	return Catalog.Format(msgs.locale, "quotaMissing", nil)
-}
-
-// QuotaOffline says "该服务商暂不提供可读取的额度。"
-// in the language the app shows.
-func QuotaOffline() string {
-	return Catalog.Say("quotaOffline", nil)
-}
-
-// QuotaOffline says "该服务商暂不提供可读取的额度。"
-// in the language of msgs.
-func (msgs Messages) QuotaOffline() string {
-	return Catalog.Format(msgs.locale, "quotaOffline", nil)
 }
 
 // QuotaError says "读取额度失败，请稍后重试"
@@ -2590,126 +2206,6 @@ func (msgs Messages) UsageQuota() string {
 	return Catalog.Format(msgs.locale, "usageQuota", nil)
 }
 
-// UsageSession says "当前会话上下文"
-// in the language the app shows.
-func UsageSession() string {
-	return Catalog.Say("usageSession", nil)
-}
-
-// UsageSession says "当前会话上下文"
-// in the language of msgs.
-func (msgs Messages) UsageSession() string {
-	return Catalog.Format(msgs.locale, "usageSession", nil)
-}
-
-// UsageNoData says "暂无用量数据"
-// in the language the app shows.
-func UsageNoData() string {
-	return Catalog.Say("usageNoData", nil)
-}
-
-// UsageNoData says "暂无用量数据"
-// in the language of msgs.
-func (msgs Messages) UsageNoData() string {
-	return Catalog.Format(msgs.locale, "usageNoData", nil)
-}
-
-// PhaseStarting says "正在启动"
-// in the language the app shows.
-func PhaseStarting() string {
-	return Catalog.Say("phaseStarting", nil)
-}
-
-// PhaseStarting says "正在启动"
-// in the language of msgs.
-func (msgs Messages) PhaseStarting() string {
-	return Catalog.Format(msgs.locale, "phaseStarting", nil)
-}
-
-// PhaseConnecting says "正在连接"
-// in the language the app shows.
-func PhaseConnecting() string {
-	return Catalog.Say("phaseConnecting", nil)
-}
-
-// PhaseConnecting says "正在连接"
-// in the language of msgs.
-func (msgs Messages) PhaseConnecting() string {
-	return Catalog.Format(msgs.locale, "phaseConnecting", nil)
-}
-
-// PhaseSyncing says "正在同步"
-// in the language the app shows.
-func PhaseSyncing() string {
-	return Catalog.Say("phaseSyncing", nil)
-}
-
-// PhaseSyncing says "正在同步"
-// in the language of msgs.
-func (msgs Messages) PhaseSyncing() string {
-	return Catalog.Format(msgs.locale, "phaseSyncing", nil)
-}
-
-// PhaseReady says "已连接"
-// in the language the app shows.
-func PhaseReady() string {
-	return Catalog.Say("phaseReady", nil)
-}
-
-// PhaseReady says "已连接"
-// in the language of msgs.
-func (msgs Messages) PhaseReady() string {
-	return Catalog.Format(msgs.locale, "phaseReady", nil)
-}
-
-// PhaseDisconnected says "已断开连接"
-// in the language the app shows.
-func PhaseDisconnected() string {
-	return Catalog.Say("phaseDisconnected", nil)
-}
-
-// PhaseDisconnected says "已断开连接"
-// in the language of msgs.
-func (msgs Messages) PhaseDisconnected() string {
-	return Catalog.Format(msgs.locale, "phaseDisconnected", nil)
-}
-
-// PhaseUnknown says "连接状态未知"
-// in the language the app shows.
-func PhaseUnknown() string {
-	return Catalog.Say("phaseUnknown", nil)
-}
-
-// PhaseUnknown says "连接状态未知"
-// in the language of msgs.
-func (msgs Messages) PhaseUnknown() string {
-	return Catalog.Format(msgs.locale, "phaseUnknown", nil)
-}
-
-// KernelDisconnected says "和内核的连接断开了"
-// in the language the app shows.
-func KernelDisconnected() string {
-	return Catalog.Say("kernelDisconnected", nil)
-}
-
-// KernelDisconnected says "和内核的连接断开了"
-// in the language of msgs.
-func (msgs Messages) KernelDisconnected() string {
-	return Catalog.Format(msgs.locale, "kernelDisconnected", nil)
-}
-
-// KernelDisconnectedHint says "重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。"
-// in the language the app shows.
-func KernelDisconnectedHint() string {
-	return Catalog.Say("kernelDisconnectedHint", nil)
-}
-
-// KernelDisconnectedHint says "重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。"
-// in the language of msgs.
-func (msgs Messages) KernelDisconnectedHint() string {
-	return Catalog.Format(msgs.locale, "kernelDisconnectedHint", nil)
-}
-
 // NewFile says "新写入"
 // in the language the app shows.
 func NewFile() string {
@@ -2744,78 +2240,6 @@ func Results(count int) string {
 // in the language of msgs.
 func (msgs Messages) Results(count int) string {
 	return Catalog.Format(msgs.locale, "results", map[string]any{"count": count})
-}
-
-// ReplacedWhole says "整体替换（超过 2000 行）"
-// in the language the app shows.
-func ReplacedWhole() string {
-	return Catalog.Say("replacedWhole", nil)
-}
-
-// ReplacedWhole says "整体替换（超过 2000 行）"
-// in the language of msgs.
-func (msgs Messages) ReplacedWhole() string {
-	return Catalog.Format(msgs.locale, "replacedWhole", nil)
-}
-
-// LineEndingsChanged says "换行格式已变更"
-// in the language the app shows.
-func LineEndingsChanged() string {
-	return Catalog.Say("lineEndingsChanged", nil)
-}
-
-// LineEndingsChanged says "换行格式已变更"
-// in the language of msgs.
-func (msgs Messages) LineEndingsChanged() string {
-	return Catalog.Format(msgs.locale, "lineEndingsChanged", nil)
-}
-
-// LineNumberInArgs says "参数文本中的行号"
-// in the language the app shows.
-func LineNumberInArgs() string {
-	return Catalog.Say("lineNumberInArgs", nil)
-}
-
-// LineNumberInArgs says "参数文本中的行号"
-// in the language of msgs.
-func (msgs Messages) LineNumberInArgs() string {
-	return Catalog.Format(msgs.locale, "lineNumberInArgs", nil)
-}
-
-// NoNewlineAtEnd says "文本末尾无换行"
-// in the language the app shows.
-func NoNewlineAtEnd() string {
-	return Catalog.Say("noNewlineAtEnd", nil)
-}
-
-// NoNewlineAtEnd says "文本末尾无换行"
-// in the language of msgs.
-func (msgs Messages) NoNewlineAtEnd() string {
-	return Catalog.Format(msgs.locale, "noNewlineAtEnd", nil)
-}
-
-// ShowMoreLines says "展开其余 {count} 行"
-// in the language the app shows.
-func ShowMoreLines(count int) string {
-	return Catalog.Say("showMoreLines", map[string]any{"count": count})
-}
-
-// ShowMoreLines says "展开其余 {count} 行"
-// in the language of msgs.
-func (msgs Messages) ShowMoreLines(count int) string {
-	return Catalog.Format(msgs.locale, "showMoreLines", map[string]any{"count": count})
-}
-
-// ShowLess says "收起"
-// in the language the app shows.
-func ShowLess() string {
-	return Catalog.Say("showLess", nil)
-}
-
-// ShowLess says "收起"
-// in the language of msgs.
-func (msgs Messages) ShowLess() string {
-	return Catalog.Format(msgs.locale, "showLess", nil)
 }
 
 // Passed says "通过"
@@ -2866,54 +2290,6 @@ func (msgs Messages) Succeeded() string {
 	return Catalog.Format(msgs.locale, "succeeded", nil)
 }
 
-// OmittedLines says "… 已省略前 {count} 行"
-// in the language the app shows.
-func OmittedLines(count int) string {
-	return Catalog.Say("omittedLines", map[string]any{"count": count})
-}
-
-// OmittedLines says "… 已省略前 {count} 行"
-// in the language of msgs.
-func (msgs Messages) OmittedLines(count int) string {
-	return Catalog.Format(msgs.locale, "omittedLines", map[string]any{"count": count})
-}
-
-// NoMatches says "没有匹配结果"
-// in the language the app shows.
-func NoMatches() string {
-	return Catalog.Say("noMatches", nil)
-}
-
-// NoMatches says "没有匹配结果"
-// in the language of msgs.
-func (msgs Messages) NoMatches() string {
-	return Catalog.Format(msgs.locale, "noMatches", nil)
-}
-
-// EmptyDir says "目录为空"
-// in the language the app shows.
-func EmptyDir() string {
-	return Catalog.Say("emptyDir", nil)
-}
-
-// EmptyDir says "目录为空"
-// in the language of msgs.
-func (msgs Messages) EmptyDir() string {
-	return Catalog.Format(msgs.locale, "emptyDir", nil)
-}
-
-// MoreItems says "… 还有 {count} 项"
-// in the language the app shows.
-func MoreItems(count int) string {
-	return Catalog.Say("moreItems", map[string]any{"count": count})
-}
-
-// MoreItems says "… 还有 {count} 项"
-// in the language of msgs.
-func (msgs Messages) MoreItems(count int) string {
-	return Catalog.Format(msgs.locale, "moreItems", map[string]any{"count": count})
-}
-
 // MoreLines says "… 还有 {count} 行"
 // in the language the app shows.
 func MoreLines(count int) string {
@@ -2924,54 +2300,6 @@ func MoreLines(count int) string {
 // in the language of msgs.
 func (msgs Messages) MoreLines(count int) string {
 	return Catalog.Format(msgs.locale, "moreLines", map[string]any{"count": count})
-}
-
-// TurnChangesLoading says "这一轮的改动还没读到"
-// in the language the app shows.
-func TurnChangesLoading() string {
-	return Catalog.Say("turnChangesLoading", nil)
-}
-
-// TurnChangesLoading says "这一轮的改动还没读到"
-// in the language of msgs.
-func (msgs Messages) TurnChangesLoading() string {
-	return Catalog.Format(msgs.locale, "turnChangesLoading", nil)
-}
-
-// CantRestoreWhileRunning says "运行中不能恢复文件"
-// in the language the app shows.
-func CantRestoreWhileRunning() string {
-	return Catalog.Say("cantRestoreWhileRunning", nil)
-}
-
-// CantRestoreWhileRunning says "运行中不能恢复文件"
-// in the language of msgs.
-func (msgs Messages) CantRestoreWhileRunning() string {
-	return Catalog.Format(msgs.locale, "cantRestoreWhileRunning", nil)
-}
-
-// UndoFileTip says "撤销这一轮对 {path} 的修改"
-// in the language the app shows.
-func UndoFileTip(path string) string {
-	return Catalog.Say("undoFileTip", map[string]any{"path": path})
-}
-
-// UndoFileTip says "撤销这一轮对 {path} 的修改"
-// in the language of msgs.
-func (msgs Messages) UndoFileTip(path string) string {
-	return Catalog.Format(msgs.locale, "undoFileTip", map[string]any{"path": path})
-}
-
-// RedoFileTip says "重做这一轮对 {path} 的修改"
-// in the language the app shows.
-func RedoFileTip(path string) string {
-	return Catalog.Say("redoFileTip", map[string]any{"path": path})
-}
-
-// RedoFileTip says "重做这一轮对 {path} 的修改"
-// in the language of msgs.
-func (msgs Messages) RedoFileTip(path string) string {
-	return Catalog.Format(msgs.locale, "redoFileTip", map[string]any{"path": path})
 }
 
 // BackgroundRestarted says "后台意外退出，已重新启动"
@@ -3034,114 +2362,6 @@ func (msgs Messages) NotifyDone() string {
 	return Catalog.Format(msgs.locale, "notifyDone", nil)
 }
 
-// SignInChatGPTSub says "Plus、Pro、Business 订阅"
-// in the language the app shows.
-func SignInChatGPTSub() string {
-	return Catalog.Say("signInChatGPTSub", nil)
-}
-
-// SignInChatGPTSub says "Plus、Pro、Business 订阅"
-// in the language of msgs.
-func (msgs Messages) SignInChatGPTSub() string {
-	return Catalog.Format(msgs.locale, "signInChatGPTSub", nil)
-}
-
-// SignInXTitle says "X 订阅"
-// in the language the app shows.
-func SignInXTitle() string {
-	return Catalog.Say("signInXTitle", nil)
-}
-
-// SignInXTitle says "X 订阅"
-// in the language of msgs.
-func (msgs Messages) SignInXTitle() string {
-	return Catalog.Format(msgs.locale, "signInXTitle", nil)
-}
-
-// SignInCopilotSub says "Pro、Pro+、Business 订阅"
-// in the language the app shows.
-func SignInCopilotSub() string {
-	return Catalog.Say("signInCopilotSub", nil)
-}
-
-// SignInCopilotSub says "Pro、Pro+、Business 订阅"
-// in the language of msgs.
-func (msgs Messages) SignInCopilotSub() string {
-	return Catalog.Format(msgs.locale, "signInCopilotSub", nil)
-}
-
-// SignInKimiSub says "Kimi Code 订阅"
-// in the language the app shows.
-func SignInKimiSub() string {
-	return Catalog.Say("signInKimiSub", nil)
-}
-
-// SignInKimiSub says "Kimi Code 订阅"
-// in the language of msgs.
-func (msgs Messages) SignInKimiSub() string {
-	return Catalog.Format(msgs.locale, "signInKimiSub", nil)
-}
-
-// SignInOpenRouterSub says "浏览器授权，换一把 key"
-// in the language the app shows.
-func SignInOpenRouterSub() string {
-	return Catalog.Say("signInOpenRouterSub", nil)
-}
-
-// SignInOpenRouterSub says "浏览器授权，换一把 key"
-// in the language of msgs.
-func (msgs Messages) SignInOpenRouterSub() string {
-	return Catalog.Format(msgs.locale, "signInOpenRouterSub", nil)
-}
-
-// ApiKeySub says "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等"
-// in the language the app shows.
-func ApiKeySub() string {
-	return Catalog.Say("apiKeySub", nil)
-}
-
-// ApiKeySub says "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等"
-// in the language of msgs.
-func (msgs Messages) ApiKeySub() string {
-	return Catalog.Format(msgs.locale, "apiKeySub", nil)
-}
-
-// OnboardingTitle says "连接一个模型"
-// in the language the app shows.
-func OnboardingTitle() string {
-	return Catalog.Say("onboardingTitle", nil)
-}
-
-// OnboardingTitle says "连接一个模型"
-// in the language of msgs.
-func (msgs Messages) OnboardingTitle() string {
-	return Catalog.Format(msgs.locale, "onboardingTitle", nil)
-}
-
-// OnboardingLead says "用你已有的订阅登录最省事。之后随时可以在设置里加别的。"
-// in the language the app shows.
-func OnboardingLead() string {
-	return Catalog.Say("onboardingLead", nil)
-}
-
-// OnboardingLead says "用你已有的订阅登录最省事。之后随时可以在设置里加别的。"
-// in the language of msgs.
-func (msgs Messages) OnboardingLead() string {
-	return Catalog.Format(msgs.locale, "onboardingLead", nil)
-}
-
-// OnboardingKeychain says "凭据只存在本机，Versta 没有服务器。"
-// in the language the app shows.
-func OnboardingKeychain() string {
-	return Catalog.Say("onboardingKeychain", nil)
-}
-
-// OnboardingKeychain says "凭据只存在本机，Versta 没有服务器。"
-// in the language of msgs.
-func (msgs Messages) OnboardingKeychain() string {
-	return Catalog.Format(msgs.locale, "onboardingKeychain", nil)
-}
-
 // SignInFailed says "登录失败：{error}"
 // in the language the app shows.
 func SignInFailed(error string) string {
@@ -3152,54 +2372,6 @@ func SignInFailed(error string) string {
 // in the language of msgs.
 func (msgs Messages) SignInFailed(error string) string {
 	return Catalog.Format(msgs.locale, "signInFailed", map[string]any{"error": error})
-}
-
-// DeviceCodeVisit says "访问 {url} 输入："
-// in the language the app shows.
-func DeviceCodeVisit(url string) string {
-	return Catalog.Say("deviceCodeVisit", map[string]any{"url": url})
-}
-
-// DeviceCodeVisit says "访问 {url} 输入："
-// in the language of msgs.
-func (msgs Messages) DeviceCodeVisit(url string) string {
-	return Catalog.Format(msgs.locale, "deviceCodeVisit", map[string]any{"url": url})
-}
-
-// SignInBrowserOpened says "已在浏览器打开登录页，完成后自动回来。"
-// in the language the app shows.
-func SignInBrowserOpened() string {
-	return Catalog.Say("signInBrowserOpened", nil)
-}
-
-// SignInBrowserOpened says "已在浏览器打开登录页，完成后自动回来。"
-// in the language of msgs.
-func (msgs Messages) SignInBrowserOpened() string {
-	return Catalog.Format(msgs.locale, "signInBrowserOpened", nil)
-}
-
-// OpeningBrowser says "正在打开浏览器…"
-// in the language the app shows.
-func OpeningBrowser() string {
-	return Catalog.Say("openingBrowser", nil)
-}
-
-// OpeningBrowser says "正在打开浏览器…"
-// in the language of msgs.
-func (msgs Messages) OpeningBrowser() string {
-	return Catalog.Format(msgs.locale, "openingBrowser", nil)
-}
-
-// UseDeviceCode says "浏览器打不开？用设备码"
-// in the language the app shows.
-func UseDeviceCode() string {
-	return Catalog.Say("useDeviceCode", nil)
-}
-
-// UseDeviceCode says "浏览器打不开？用设备码"
-// in the language of msgs.
-func (msgs Messages) UseDeviceCode() string {
-	return Catalog.Format(msgs.locale, "useDeviceCode", nil)
 }
 
 // PasteKey says "粘贴 API 密钥"
@@ -3238,90 +2410,6 @@ func (msgs Messages) ConnectIt() string {
 	return Catalog.Format(msgs.locale, "connectIt", nil)
 }
 
-// KeySaveFailed says "没存上：{error}"
-// in the language the app shows.
-func KeySaveFailed(error string) string {
-	return Catalog.Say("keySaveFailed", map[string]any{"error": error})
-}
-
-// KeySaveFailed says "没存上：{error}"
-// in the language of msgs.
-func (msgs Messages) KeySaveFailed(error string) string {
-	return Catalog.Format(msgs.locale, "keySaveFailed", map[string]any{"error": error})
-}
-
-// KeyCreateAt says "在 {url} 创建"
-// in the language the app shows.
-func KeyCreateAt(url string) string {
-	return Catalog.Say("keyCreateAt", map[string]any{"url": url})
-}
-
-// KeyCreateAt says "在 {url} 创建"
-// in the language of msgs.
-func (msgs Messages) KeyCreateAt(url string) string {
-	return Catalog.Format(msgs.locale, "keyCreateAt", map[string]any{"url": url})
-}
-
-// SettingsGeneral says "通用"
-// in the language the app shows.
-func SettingsGeneral() string {
-	return Catalog.Say("settingsGeneral", nil)
-}
-
-// SettingsGeneral says "通用"
-// in the language of msgs.
-func (msgs Messages) SettingsGeneral() string {
-	return Catalog.Format(msgs.locale, "settingsGeneral", nil)
-}
-
-// SettingsAccounts says "账号"
-// in the language the app shows.
-func SettingsAccounts() string {
-	return Catalog.Say("settingsAccounts", nil)
-}
-
-// SettingsAccounts says "账号"
-// in the language of msgs.
-func (msgs Messages) SettingsAccounts() string {
-	return Catalog.Format(msgs.locale, "settingsAccounts", nil)
-}
-
-// SettingsModels says "模型"
-// in the language the app shows.
-func SettingsModels() string {
-	return Catalog.Say("settingsModels", nil)
-}
-
-// SettingsModels says "模型"
-// in the language of msgs.
-func (msgs Messages) SettingsModels() string {
-	return Catalog.Format(msgs.locale, "settingsModels", nil)
-}
-
-// SettingsAccountsAndModels says "账号与模型"
-// in the language the app shows.
-func SettingsAccountsAndModels() string {
-	return Catalog.Say("settingsAccountsAndModels", nil)
-}
-
-// SettingsAccountsAndModels says "账号与模型"
-// in the language of msgs.
-func (msgs Messages) SettingsAccountsAndModels() string {
-	return Catalog.Format(msgs.locale, "settingsAccountsAndModels", nil)
-}
-
-// SettingsAccountsAndModelsWords says "账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 …"
-// in the language the app shows.
-func SettingsAccountsAndModelsWords() string {
-	return Catalog.Say("settingsAccountsAndModelsWords", nil)
-}
-
-// SettingsAccountsAndModelsWords says "账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 …"
-// in the language of msgs.
-func (msgs Messages) SettingsAccountsAndModelsWords() string {
-	return Catalog.Format(msgs.locale, "settingsAccountsAndModelsWords", nil)
-}
-
 // SettingsPermissions says "权限"
 // in the language the app shows.
 func SettingsPermissions() string {
@@ -3332,18 +2420,6 @@ func SettingsPermissions() string {
 // in the language of msgs.
 func (msgs Messages) SettingsPermissions() string {
 	return Catalog.Format(msgs.locale, "settingsPermissions", nil)
-}
-
-// SettingsShortcuts says "快捷键"
-// in the language the app shows.
-func SettingsShortcuts() string {
-	return Catalog.Say("settingsShortcuts", nil)
-}
-
-// SettingsShortcuts says "快捷键"
-// in the language of msgs.
-func (msgs Messages) SettingsShortcuts() string {
-	return Catalog.Format(msgs.locale, "settingsShortcuts", nil)
 }
 
 // SettingsMcp says "技能与 MCP"
@@ -3380,90 +2456,6 @@ func Inspect() string {
 // in the language of msgs.
 func (msgs Messages) Inspect() string {
 	return Catalog.Format(msgs.locale, "inspect", nil)
-}
-
-// SettingsGeneralWords says "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台"
-// in the language the app shows.
-func SettingsGeneralWords() string {
-	return Catalog.Say("settingsGeneralWords", nil)
-}
-
-// SettingsGeneralWords says "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台"
-// in the language of msgs.
-func (msgs Messages) SettingsGeneralWords() string {
-	return Catalog.Format(msgs.locale, "settingsGeneralWords", nil)
-}
-
-// SettingsAccountsWords says "登录 退出 订阅 密钥"
-// in the language the app shows.
-func SettingsAccountsWords() string {
-	return Catalog.Say("settingsAccountsWords", nil)
-}
-
-// SettingsAccountsWords says "登录 退出 订阅 密钥"
-// in the language of msgs.
-func (msgs Messages) SettingsAccountsWords() string {
-	return Catalog.Format(msgs.locale, "settingsAccountsWords", nil)
-}
-
-// SettingsModelsWords says "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号"
-// in the language the app shows.
-func SettingsModelsWords() string {
-	return Catalog.Say("settingsModelsWords", nil)
-}
-
-// SettingsModelsWords says "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号"
-// in the language of msgs.
-func (msgs Messages) SettingsModelsWords() string {
-	return Catalog.Format(msgs.locale, "settingsModelsWords", nil)
-}
-
-// SettingsPermissionsWords says "请求批准 帮我批准 手动 自动 完全访问 沙箱"
-// in the language the app shows.
-func SettingsPermissionsWords() string {
-	return Catalog.Say("settingsPermissionsWords", nil)
-}
-
-// SettingsPermissionsWords says "请求批准 帮我批准 手动 自动 完全访问 沙箱"
-// in the language of msgs.
-func (msgs Messages) SettingsPermissionsWords() string {
-	return Catalog.Format(msgs.locale, "settingsPermissionsWords", nil)
-}
-
-// SettingsShortcutsWords says "按键 键盘 快捷键"
-// in the language the app shows.
-func SettingsShortcutsWords() string {
-	return Catalog.Say("settingsShortcutsWords", nil)
-}
-
-// SettingsShortcutsWords says "按键 键盘 快捷键"
-// in the language of msgs.
-func (msgs Messages) SettingsShortcutsWords() string {
-	return Catalog.Format(msgs.locale, "settingsShortcutsWords", nil)
-}
-
-// SettingsMcpWords says "服务器 mcp.json 技能"
-// in the language the app shows.
-func SettingsMcpWords() string {
-	return Catalog.Say("settingsMcpWords", nil)
-}
-
-// SettingsMcpWords says "服务器 mcp.json 技能"
-// in the language of msgs.
-func (msgs Messages) SettingsMcpWords() string {
-	return Catalog.Format(msgs.locale, "settingsMcpWords", nil)
-}
-
-// CloseSettings says "关闭设置"
-// in the language the app shows.
-func CloseSettings() string {
-	return Catalog.Say("closeSettings", nil)
-}
-
-// CloseSettings says "关闭设置"
-// in the language of msgs.
-func (msgs Messages) CloseSettings() string {
-	return Catalog.Format(msgs.locale, "closeSettings", nil)
 }
 
 // SearchSettings says "搜索设置"
@@ -3754,30 +2746,6 @@ func (msgs Messages) FallbackNeedsAccount() string {
 	return Catalog.Format(msgs.locale, "fallbackNeedsAccount", nil)
 }
 
-// FallbackTo says "切换到 {name}。"
-// in the language the app shows.
-func FallbackTo(name string) string {
-	return Catalog.Say("fallbackTo", map[string]any{"name": name})
-}
-
-// FallbackTo says "切换到 {name}。"
-// in the language of msgs.
-func (msgs Messages) FallbackTo(name string) string {
-	return Catalog.Format(msgs.locale, "fallbackTo", map[string]any{"name": name})
-}
-
-// FallbackOrder says "按 {names} 的顺序切换。"
-// in the language the app shows.
-func FallbackOrder(names string) string {
-	return Catalog.Say("fallbackOrder", map[string]any{"names": names})
-}
-
-// FallbackOrder says "按 {names} 的顺序切换。"
-// in the language of msgs.
-func (msgs Messages) FallbackOrder(names string) string {
-	return Catalog.Format(msgs.locale, "fallbackOrder", map[string]any{"names": names})
-}
-
 // SameAsDefault says "与默认模型相同"
 // in the language the app shows.
 func SameAsDefault() string {
@@ -3862,18 +2830,6 @@ func (msgs Messages) SessionsOneToNine() string {
 	return Catalog.Format(msgs.locale, "sessionsOneToNine", nil)
 }
 
-// CommandPalette says "命令面板"
-// in the language the app shows.
-func CommandPalette() string {
-	return Catalog.Say("commandPalette", nil)
-}
-
-// CommandPalette says "命令面板"
-// in the language of msgs.
-func (msgs Messages) CommandPalette() string {
-	return Catalog.Format(msgs.locale, "commandPalette", nil)
-}
-
 // ToggleSidebar says "显示或隐藏边栏"
 // in the language the app shows.
 func ToggleSidebar() string {
@@ -3898,18 +2854,6 @@ func (msgs Messages) Approvals() string {
 	return Catalog.Format(msgs.locale, "approvals", nil)
 }
 
-// WhileWorking says "工作时"
-// in the language the app shows.
-func WhileWorking() string {
-	return Catalog.Say("whileWorking", nil)
-}
-
-// WhileWorking says "工作时"
-// in the language of msgs.
-func (msgs Messages) WhileWorking() string {
-	return Catalog.Format(msgs.locale, "whileWorking", nil)
-}
-
 // PreventSleep says "运行中阻止电脑睡眠"
 // in the language the app shows.
 func PreventSleep() string {
@@ -3932,18 +2876,6 @@ func PromptSuggestions() string {
 // in the language of msgs.
 func (msgs Messages) PromptSuggestions() string {
 	return Catalog.Format(msgs.locale, "promptSuggestions", nil)
-}
-
-// AcceptSuggestion says "按 Tab 接受建议"
-// in the language the app shows.
-func AcceptSuggestion() string {
-	return Catalog.Say("acceptSuggestion", nil)
-}
-
-// AcceptSuggestion says "按 Tab 接受建议"
-// in the language of msgs.
-func (msgs Messages) AcceptSuggestion() string {
-	return Catalog.Format(msgs.locale, "acceptSuggestion", nil)
 }
 
 // RegenerateTitle says "重新生成标题"
@@ -3994,18 +2926,6 @@ func (msgs Messages) SideAskNote() string {
 	return Catalog.Format(msgs.locale, "sideAskNote", nil)
 }
 
-// SideAskPlaceholder says "问一句（只读，不写入主对话）…"
-// in the language the app shows.
-func SideAskPlaceholder() string {
-	return Catalog.Say("sideAskPlaceholder", nil)
-}
-
-// SideAskPlaceholder says "问一句（只读，不写入主对话）…"
-// in the language of msgs.
-func (msgs Messages) SideAskPlaceholder() string {
-	return Catalog.Format(msgs.locale, "sideAskPlaceholder", nil)
-}
-
 // SideAskBadge says "只读 · 不存盘"
 // in the language the app shows.
 func SideAskBadge() string {
@@ -4016,30 +2936,6 @@ func SideAskBadge() string {
 // in the language of msgs.
 func (msgs Messages) SideAskBadge() string {
 	return Catalog.Format(msgs.locale, "sideAskBadge", nil)
-}
-
-// SearchShortcuts says "搜索快捷键"
-// in the language the app shows.
-func SearchShortcuts() string {
-	return Catalog.Say("searchShortcuts", nil)
-}
-
-// SearchShortcuts says "搜索快捷键"
-// in the language of msgs.
-func (msgs Messages) SearchShortcuts() string {
-	return Catalog.Format(msgs.locale, "searchShortcuts", nil)
-}
-
-// NoShortcutMatches says "没有匹配的快捷键。"
-// in the language the app shows.
-func NoShortcutMatches() string {
-	return Catalog.Say("noShortcutMatches", nil)
-}
-
-// NoShortcutMatches says "没有匹配的快捷键。"
-// in the language of msgs.
-func (msgs Messages) NoShortcutMatches() string {
-	return Catalog.Format(msgs.locale, "noShortcutMatches", nil)
 }
 
 // Worked says "已工作"
@@ -4138,54 +3034,6 @@ func (msgs Messages) UndoAll() string {
 	return Catalog.Format(msgs.locale, "undoAll", nil)
 }
 
-// ViewChanges says "查看变更"
-// in the language the app shows.
-func ViewChanges() string {
-	return Catalog.Say("viewChanges", nil)
-}
-
-// ViewChanges says "查看变更"
-// in the language of msgs.
-func (msgs Messages) ViewChanges() string {
-	return Catalog.Format(msgs.locale, "viewChanges", nil)
-}
-
-// TokensIn says "输入 {n}"
-// in the language the app shows.
-func TokensIn(n string) string {
-	return Catalog.Say("tokensIn", map[string]any{"n": n})
-}
-
-// TokensIn says "输入 {n}"
-// in the language of msgs.
-func (msgs Messages) TokensIn(n string) string {
-	return Catalog.Format(msgs.locale, "tokensIn", map[string]any{"n": n})
-}
-
-// TokensOut says "输出 {n}"
-// in the language the app shows.
-func TokensOut(n string) string {
-	return Catalog.Say("tokensOut", map[string]any{"n": n})
-}
-
-// TokensOut says "输出 {n}"
-// in the language of msgs.
-func (msgs Messages) TokensOut(n string) string {
-	return Catalog.Format(msgs.locale, "tokensOut", map[string]any{"n": n})
-}
-
-// TokensCached says "缓存 {n}"
-// in the language the app shows.
-func TokensCached(n string) string {
-	return Catalog.Say("tokensCached", map[string]any{"n": n})
-}
-
-// TokensCached says "缓存 {n}"
-// in the language of msgs.
-func (msgs Messages) TokensCached(n string) string {
-	return Catalog.Format(msgs.locale, "tokensCached", map[string]any{"n": n})
-}
-
 // Thinking says "思考过程"
 // in the language the app shows.
 func Thinking() string {
@@ -4222,54 +3070,6 @@ func (msgs Messages) Detail() string {
 	return Catalog.Format(msgs.locale, "detail", nil)
 }
 
-// DetailPlain says "普通"
-// in the language the app shows.
-func DetailPlain() string {
-	return Catalog.Say("detailPlain", nil)
-}
-
-// DetailPlain says "普通"
-// in the language of msgs.
-func (msgs Messages) DetailPlain() string {
-	return Catalog.Format(msgs.locale, "detailPlain", nil)
-}
-
-// DetailThinking says "含思考"
-// in the language the app shows.
-func DetailThinking() string {
-	return Catalog.Say("detailThinking", nil)
-}
-
-// DetailThinking says "含思考"
-// in the language of msgs.
-func (msgs Messages) DetailThinking() string {
-	return Catalog.Format(msgs.locale, "detailThinking", nil)
-}
-
-// DetailAll says "全部"
-// in the language the app shows.
-func DetailAll() string {
-	return Catalog.Say("detailAll", nil)
-}
-
-// DetailAll says "全部"
-// in the language of msgs.
-func (msgs Messages) DetailAll() string {
-	return Catalog.Format(msgs.locale, "detailAll", nil)
-}
-
-// ContextUsed says "上下文已用 {used} / {window}"
-// in the language the app shows.
-func ContextUsed(used string, window string) string {
-	return Catalog.Say("contextUsed", map[string]any{"used": used, "window": window})
-}
-
-// ContextUsed says "上下文已用 {used} / {window}"
-// in the language of msgs.
-func (msgs Messages) ContextUsed(used string, window string) string {
-	return Catalog.Format(msgs.locale, "contextUsed", map[string]any{"used": used, "window": window})
-}
-
 // McpServers says "MCP 服务器"
 // in the language the app shows.
 func McpServers() string {
@@ -4282,30 +3082,6 @@ func (msgs Messages) McpServers() string {
 	return Catalog.Format(msgs.locale, "mcpServers", nil)
 }
 
-// McpConfigError says "配置没读成：{error}"
-// in the language the app shows.
-func McpConfigError(error string) string {
-	return Catalog.Say("mcpConfigError", map[string]any{"error": error})
-}
-
-// McpConfigError says "配置没读成：{error}"
-// in the language of msgs.
-func (msgs Messages) McpConfigError(error string) string {
-	return Catalog.Format(msgs.locale, "mcpConfigError", map[string]any{"error": error})
-}
-
-// McpEmpty says "还没有 MCP 服务器。配置文件这样写："
-// in the language the app shows.
-func McpEmpty() string {
-	return Catalog.Say("mcpEmpty", nil)
-}
-
-// McpEmpty says "还没有 MCP 服务器。配置文件这样写："
-// in the language of msgs.
-func (msgs Messages) McpEmpty() string {
-	return Catalog.Format(msgs.locale, "mcpEmpty", nil)
-}
-
 // McpConnectFailed says "连接失败：{error}"
 // in the language the app shows.
 func McpConnectFailed(error string) string {
@@ -4316,30 +3092,6 @@ func McpConnectFailed(error string) string {
 // in the language of msgs.
 func (msgs Messages) McpConnectFailed(error string) string {
 	return Catalog.Format(msgs.locale, "mcpConnectFailed", map[string]any{"error": error})
-}
-
-// ToolCount says "{count} 个工具"
-// in the language the app shows.
-func ToolCount(count int) string {
-	return Catalog.Say("toolCount", map[string]any{"count": count})
-}
-
-// ToolCount says "{count} 个工具"
-// in the language of msgs.
-func (msgs Messages) ToolCount(count int) string {
-	return Catalog.Format(msgs.locale, "toolCount", map[string]any{"count": count})
-}
-
-// AddMcpServer says "添加服务器"
-// in the language the app shows.
-func AddMcpServer() string {
-	return Catalog.Say("addMcpServer", nil)
-}
-
-// AddMcpServer says "添加服务器"
-// in the language of msgs.
-func (msgs Messages) AddMcpServer() string {
-	return Catalog.Format(msgs.locale, "addMcpServer", nil)
 }
 
 // Edit says "编辑"
@@ -4366,30 +3118,6 @@ func (msgs Messages) Remove() string {
 	return Catalog.Format(msgs.locale, "remove", nil)
 }
 
-// ServerName says "名称"
-// in the language the app shows.
-func ServerName() string {
-	return Catalog.Say("serverName", nil)
-}
-
-// ServerName says "名称"
-// in the language of msgs.
-func (msgs Messages) ServerName() string {
-	return Catalog.Format(msgs.locale, "serverName", nil)
-}
-
-// CommandOrUrl says "命令或 URL"
-// in the language the app shows.
-func CommandOrUrl() string {
-	return Catalog.Say("commandOrUrl", nil)
-}
-
-// CommandOrUrl says "命令或 URL"
-// in the language of msgs.
-func (msgs Messages) CommandOrUrl() string {
-	return Catalog.Format(msgs.locale, "commandOrUrl", nil)
-}
-
 // Skills says "技能"
 // in the language the app shows.
 func Skills() string {
@@ -4400,90 +3128,6 @@ func Skills() string {
 // in the language of msgs.
 func (msgs Messages) Skills() string {
 	return Catalog.Format(msgs.locale, "skills", nil)
-}
-
-// InstallSkill says "安装…"
-// in the language the app shows.
-func InstallSkill() string {
-	return Catalog.Say("installSkill", nil)
-}
-
-// InstallSkill says "安装…"
-// in the language of msgs.
-func (msgs Messages) InstallSkill() string {
-	return Catalog.Format(msgs.locale, "installSkill", nil)
-}
-
-// NewSkill says "新建技能"
-// in the language the app shows.
-func NewSkill() string {
-	return Catalog.Say("newSkill", nil)
-}
-
-// NewSkill says "新建技能"
-// in the language of msgs.
-func (msgs Messages) NewSkill() string {
-	return Catalog.Format(msgs.locale, "newSkill", nil)
-}
-
-// SkillSource says "本地路径或 Git 仓库地址"
-// in the language the app shows.
-func SkillSource() string {
-	return Catalog.Say("skillSource", nil)
-}
-
-// SkillSource says "本地路径或 Git 仓库地址"
-// in the language of msgs.
-func (msgs Messages) SkillSource() string {
-	return Catalog.Format(msgs.locale, "skillSource", nil)
-}
-
-// SkillName says "技能名"
-// in the language the app shows.
-func SkillName() string {
-	return Catalog.Say("skillName", nil)
-}
-
-// SkillName says "技能名"
-// in the language of msgs.
-func (msgs Messages) SkillName() string {
-	return Catalog.Format(msgs.locale, "skillName", nil)
-}
-
-// SkillDesc says "简述"
-// in the language the app shows.
-func SkillDesc() string {
-	return Catalog.Say("skillDesc", nil)
-}
-
-// SkillDesc says "简述"
-// in the language of msgs.
-func (msgs Messages) SkillDesc() string {
-	return Catalog.Format(msgs.locale, "skillDesc", nil)
-}
-
-// SkillBody says "说明内容"
-// in the language the app shows.
-func SkillBody() string {
-	return Catalog.Say("skillBody", nil)
-}
-
-// SkillBody says "说明内容"
-// in the language of msgs.
-func (msgs Messages) SkillBody() string {
-	return Catalog.Format(msgs.locale, "skillBody", nil)
-}
-
-// SkillsEmpty says "还没有技能。点「新建技能」或「安装…」添加。"
-// in the language the app shows.
-func SkillsEmpty() string {
-	return Catalog.Say("skillsEmpty", nil)
-}
-
-// SkillsEmpty says "还没有技能。点「新建技能」或「安装…」添加。"
-// in the language of msgs.
-func (msgs Messages) SkillsEmpty() string {
-	return Catalog.Format(msgs.locale, "skillsEmpty", nil)
 }
 
 // Install says "安装"
@@ -4520,18 +3164,6 @@ func StopRunning() string {
 // in the language of msgs.
 func (msgs Messages) StopRunning() string {
 	return Catalog.Format(msgs.locale, "stopRunning", nil)
-}
-
-// HideChanges says "隐藏变更"
-// in the language the app shows.
-func HideChanges() string {
-	return Catalog.Say("hideChanges", nil)
-}
-
-// HideChanges says "隐藏变更"
-// in the language of msgs.
-func (msgs Messages) HideChanges() string {
-	return Catalog.Format(msgs.locale, "hideChanges", nil)
 }
 
 // ShowChanges says "显示变更"
@@ -4642,18 +3274,6 @@ func (msgs Messages) NextSession() string {
 	return Catalog.Format(msgs.locale, "nextSession", nil)
 }
 
-// RecallLastPrompt says "调回上一条消息（输入框为空时）"
-// in the language the app shows.
-func RecallLastPrompt() string {
-	return Catalog.Say("recallLastPrompt", nil)
-}
-
-// RecallLastPrompt says "调回上一条消息（输入框为空时）"
-// in the language of msgs.
-func (msgs Messages) RecallLastPrompt() string {
-	return Catalog.Format(msgs.locale, "recallLastPrompt", nil)
-}
-
 // ToolWebFetch says "读取网页"
 // in the language the app shows.
 func ToolWebFetch() string {
@@ -4750,18 +3370,6 @@ func (msgs Messages) ExportMarkdown() string {
 	return Catalog.Format(msgs.locale, "exportMarkdown", nil)
 }
 
-// ExportNote says "把整个对话整理成 Markdown 复制到剪贴板"
-// in the language the app shows.
-func ExportNote() string {
-	return Catalog.Say("exportNote", nil)
-}
-
-// ExportNote says "把整个对话整理成 Markdown 复制到剪贴板"
-// in the language of msgs.
-func (msgs Messages) ExportNote() string {
-	return Catalog.Format(msgs.locale, "exportNote", nil)
-}
-
 // InitNote says "生成或更新项目的 AGENTS.md 指引"
 // in the language the app shows.
 func InitNote() string {
@@ -4810,18 +3418,6 @@ func (msgs Messages) ReviewPrompt() string {
 	return Catalog.Format(msgs.locale, "reviewPrompt", nil)
 }
 
-// NoFilesFound says "没有匹配的文件"
-// in the language the app shows.
-func NoFilesFound() string {
-	return Catalog.Say("noFilesFound", nil)
-}
-
-// NoFilesFound says "没有匹配的文件"
-// in the language of msgs.
-func (msgs Messages) NoFilesFound() string {
-	return Catalog.Format(msgs.locale, "noFilesFound", nil)
-}
-
 // KindNet says "访问网络"
 // in the language the app shows.
 func KindNet() string {
@@ -4846,18 +3442,6 @@ func (msgs Messages) CompactNow() string {
 	return Catalog.Format(msgs.locale, "compactNow", nil)
 }
 
-// UseSkill says "用 {name} 技能："
-// in the language the app shows.
-func UseSkill(name string) string {
-	return Catalog.Say("useSkill", map[string]any{"name": name})
-}
-
-// UseSkill says "用 {name} 技能："
-// in the language of msgs.
-func (msgs Messages) UseSkill(name string) string {
-	return Catalog.Format(msgs.locale, "useSkill", map[string]any{"name": name})
-}
-
 // ChooseFolder says "选择文件夹…"
 // in the language the app shows.
 func ChooseFolder() string {
@@ -4868,114 +3452,6 @@ func ChooseFolder() string {
 // in the language of msgs.
 func (msgs Messages) ChooseFolder() string {
 	return Catalog.Format(msgs.locale, "chooseFolder", nil)
-}
-
-// DefaultModelNote says "你直接对话的那个"
-// in the language the app shows.
-func DefaultModelNote() string {
-	return Catalog.Say("defaultModelNote", nil)
-}
-
-// DefaultModelNote says "你直接对话的那个"
-// in the language of msgs.
-func (msgs Messages) DefaultModelNote() string {
-	return Catalog.Format(msgs.locale, "defaultModelNote", nil)
-}
-
-// SettingsGeneralLede says "新会话的默认做法，和什么时候通知你。"
-// in the language the app shows.
-func SettingsGeneralLede() string {
-	return Catalog.Say("settingsGeneralLede", nil)
-}
-
-// SettingsGeneralLede says "新会话的默认做法，和什么时候通知你。"
-// in the language of msgs.
-func (msgs Messages) SettingsGeneralLede() string {
-	return Catalog.Format(msgs.locale, "settingsGeneralLede", nil)
-}
-
-// SettingsAccountsLede says "凭据只存在本机。订阅账号按额度计，不显示费用。"
-// in the language the app shows.
-func SettingsAccountsLede() string {
-	return Catalog.Say("settingsAccountsLede", nil)
-}
-
-// SettingsAccountsLede says "凭据只存在本机。订阅账号按额度计，不显示费用。"
-// in the language of msgs.
-func (msgs Messages) SettingsAccountsLede() string {
-	return Catalog.Format(msgs.locale, "settingsAccountsLede", nil)
-}
-
-// SettingsModelsLede says "每种工作用哪个模型，想多深。"
-// in the language the app shows.
-func SettingsModelsLede() string {
-	return Catalog.Say("settingsModelsLede", nil)
-}
-
-// SettingsModelsLede says "每种工作用哪个模型，想多深。"
-// in the language of msgs.
-func (msgs Messages) SettingsModelsLede() string {
-	return Catalog.Format(msgs.locale, "settingsModelsLede", nil)
-}
-
-// SettingsAccountsAndModelsLede says "凭据只存在本机，不同工作可分别指定模型与思考深度。"
-// in the language the app shows.
-func SettingsAccountsAndModelsLede() string {
-	return Catalog.Say("settingsAccountsAndModelsLede", nil)
-}
-
-// SettingsAccountsAndModelsLede says "凭据只存在本机，不同工作可分别指定模型与思考深度。"
-// in the language of msgs.
-func (msgs Messages) SettingsAccountsAndModelsLede() string {
-	return Catalog.Format(msgs.locale, "settingsAccountsAndModelsLede", nil)
-}
-
-// SettingsPermissionsLede says "新会话能做什么，什么时候先问你。"
-// in the language the app shows.
-func SettingsPermissionsLede() string {
-	return Catalog.Say("settingsPermissionsLede", nil)
-}
-
-// SettingsPermissionsLede says "新会话能做什么，什么时候先问你。"
-// in the language of msgs.
-func (msgs Messages) SettingsPermissionsLede() string {
-	return Catalog.Format(msgs.locale, "settingsPermissionsLede", nil)
-}
-
-// SettingsAppearanceLede says "主题和文字大小。"
-// in the language the app shows.
-func SettingsAppearanceLede() string {
-	return Catalog.Say("settingsAppearanceLede", nil)
-}
-
-// SettingsAppearanceLede says "主题和文字大小。"
-// in the language of msgs.
-func (msgs Messages) SettingsAppearanceLede() string {
-	return Catalog.Format(msgs.locale, "settingsAppearanceLede", nil)
-}
-
-// SettingsShortcutsLede says "键盘能做的事。"
-// in the language the app shows.
-func SettingsShortcutsLede() string {
-	return Catalog.Say("settingsShortcutsLede", nil)
-}
-
-// SettingsShortcutsLede says "键盘能做的事。"
-// in the language of msgs.
-func (msgs Messages) SettingsShortcutsLede() string {
-	return Catalog.Format(msgs.locale, "settingsShortcutsLede", nil)
-}
-
-// SettingsMcpLede says "Versta 能用的技能和 MCP 服务器。"
-// in the language the app shows.
-func SettingsMcpLede() string {
-	return Catalog.Say("settingsMcpLede", nil)
-}
-
-// SettingsMcpLede says "Versta 能用的技能和 MCP 服务器。"
-// in the language of msgs.
-func (msgs Messages) SettingsMcpLede() string {
-	return Catalog.Format(msgs.locale, "settingsMcpLede", nil)
 }
 
 // ToggleSidebarMenu says "显示或隐藏边栏"
@@ -5014,42 +3490,6 @@ func (msgs Messages) PalettePlaceholder() string {
 	return Catalog.Format(msgs.locale, "palettePlaceholder", nil)
 }
 
-// PaletteNoMatches says "没有匹配的会话、操作或消息"
-// in the language the app shows.
-func PaletteNoMatches() string {
-	return Catalog.Say("paletteNoMatches", nil)
-}
-
-// PaletteNoMatches says "没有匹配的会话、操作或消息"
-// in the language of msgs.
-func (msgs Messages) PaletteNoMatches() string {
-	return Catalog.Format(msgs.locale, "paletteNoMatches", nil)
-}
-
-// NoOpenSession says "没有打开的会话"
-// in the language the app shows.
-func NoOpenSession() string {
-	return Catalog.Say("noOpenSession", nil)
-}
-
-// NoOpenSession says "没有打开的会话"
-// in the language of msgs.
-func (msgs Messages) NoOpenSession() string {
-	return Catalog.Format(msgs.locale, "noOpenSession", nil)
-}
-
-// NotGitRepo says "这个文件夹不在 git 仓库里"
-// in the language the app shows.
-func NotGitRepo() string {
-	return Catalog.Say("notGitRepo", nil)
-}
-
-// NotGitRepo says "这个文件夹不在 git 仓库里"
-// in the language of msgs.
-func (msgs Messages) NotGitRepo() string {
-	return Catalog.Format(msgs.locale, "notGitRepo", nil)
-}
-
 // NoUncommitted says "没有未提交的改动"
 // in the language the app shows.
 func NoUncommitted() string {
@@ -5060,18 +3500,6 @@ func NoUncommitted() string {
 // in the language of msgs.
 func (msgs Messages) NoUncommitted() string {
 	return Catalog.Format(msgs.locale, "noUncommitted", nil)
-}
-
-// ChangesLoadFailed says "读取变更失败：{error}"
-// in the language the app shows.
-func ChangesLoadFailed(error string) string {
-	return Catalog.Say("changesLoadFailed", map[string]any{"error": error})
-}
-
-// ChangesLoadFailed says "读取变更失败：{error}"
-// in the language of msgs.
-func (msgs Messages) ChangesLoadFailed(error string) string {
-	return Catalog.Format(msgs.locale, "changesLoadFailed", map[string]any{"error": error})
 }
 
 // NoChangesYet says "这个会话还没有改动文件"
@@ -5086,18 +3514,6 @@ func (msgs Messages) NoChangesYet() string {
 	return Catalog.Format(msgs.locale, "noChangesYet", nil)
 }
 
-// LastTurn says "本轮"
-// in the language the app shows.
-func LastTurn() string {
-	return Catalog.Say("lastTurn", nil)
-}
-
-// LastTurn says "本轮"
-// in the language of msgs.
-func (msgs Messages) LastTurn() string {
-	return Catalog.Format(msgs.locale, "lastTurn", nil)
-}
-
 // Uncommitted says "未提交"
 // in the language the app shows.
 func Uncommitted() string {
@@ -5110,30 +3526,6 @@ func (msgs Messages) Uncommitted() string {
 	return Catalog.Format(msgs.locale, "uncommitted", nil)
 }
 
-// AgainstBranch says "对分支"
-// in the language the app shows.
-func AgainstBranch() string {
-	return Catalog.Say("againstBranch", nil)
-}
-
-// AgainstBranch says "对分支"
-// in the language of msgs.
-func (msgs Messages) AgainstBranch() string {
-	return Catalog.Format(msgs.locale, "againstBranch", nil)
-}
-
-// AgainstBase says "对 {base}"
-// in the language the app shows.
-func AgainstBase(base string) string {
-	return Catalog.Say("againstBase", map[string]any{"base": base})
-}
-
-// AgainstBase says "对 {base}"
-// in the language of msgs.
-func (msgs Messages) AgainstBase(base string) string {
-	return Catalog.Format(msgs.locale, "againstBase", map[string]any{"base": base})
-}
-
 // NoBranchBase says "找不到这个分支从哪里分出来：仓库里没有 main 或 master。"
 // in the language the app shows.
 func NoBranchBase() string {
@@ -5144,18 +3536,6 @@ func NoBranchBase() string {
 // in the language of msgs.
 func (msgs Messages) NoBranchBase() string {
 	return Catalog.Format(msgs.locale, "noBranchBase", nil)
-}
-
-// NoBranchChanges says "和 {base} 比没有改动"
-// in the language the app shows.
-func NoBranchChanges(base string) string {
-	return Catalog.Say("noBranchChanges", map[string]any{"base": base})
-}
-
-// NoBranchChanges says "和 {base} 比没有改动"
-// in the language of msgs.
-func (msgs Messages) NoBranchChanges(base string) string {
-	return Catalog.Format(msgs.locale, "noBranchChanges", map[string]any{"base": base})
 }
 
 // CollapseAll says "全部折叠"
@@ -5218,18 +3598,6 @@ func (msgs Messages) SwitchEffort() string {
 	return Catalog.Format(msgs.locale, "switchEffort", nil)
 }
 
-// DetailTo says "详略：{level}"
-// in the language the app shows.
-func DetailTo(level string) string {
-	return Catalog.Say("detailTo", map[string]any{"level": level})
-}
-
-// DetailTo says "详略：{level}"
-// in the language of msgs.
-func (msgs Messages) DetailTo(level string) string {
-	return Catalog.Format(msgs.locale, "detailTo", map[string]any{"level": level})
-}
-
 // ThemeTo says "外观：{theme}"
 // in the language the app shows.
 func ThemeTo(theme string) string {
@@ -5242,54 +3610,6 @@ func (msgs Messages) ThemeTo(theme string) string {
 	return Catalog.Format(msgs.locale, "themeTo", map[string]any{"theme": theme})
 }
 
-// SettingTo says "{setting}：{value}"
-// in the language the app shows.
-func SettingTo(setting string, value string) string {
-	return Catalog.Say("settingTo", map[string]any{"setting": setting, "value": value})
-}
-
-// SettingTo says "{setting}：{value}"
-// in the language of msgs.
-func (msgs Messages) SettingTo(setting string, value string) string {
-	return Catalog.Format(msgs.locale, "settingTo", map[string]any{"setting": setting, "value": value})
-}
-
-// SettingOn says "开"
-// in the language the app shows.
-func SettingOn() string {
-	return Catalog.Say("settingOn", nil)
-}
-
-// SettingOn says "开"
-// in the language of msgs.
-func (msgs Messages) SettingOn() string {
-	return Catalog.Format(msgs.locale, "settingOn", nil)
-}
-
-// SettingOff says "关"
-// in the language the app shows.
-func SettingOff() string {
-	return Catalog.Say("settingOff", nil)
-}
-
-// SettingOff says "关"
-// in the language of msgs.
-func (msgs Messages) SettingOff() string {
-	return Catalog.Format(msgs.locale, "settingOff", nil)
-}
-
-// NotifyKind says "{kind}通知"
-// in the language the app shows.
-func NotifyKind(kind string) string {
-	return Catalog.Say("notifyKind", map[string]any{"kind": kind})
-}
-
-// NotifyKind says "{kind}通知"
-// in the language of msgs.
-func (msgs Messages) NotifyKind(kind string) string {
-	return Catalog.Format(msgs.locale, "notifyKind", map[string]any{"kind": kind})
-}
-
 // ShowTerminal says "打开终端面板"
 // in the language the app shows.
 func ShowTerminal() string {
@@ -5300,18 +3620,6 @@ func ShowTerminal() string {
 // in the language of msgs.
 func (msgs Messages) ShowTerminal() string {
 	return Catalog.Format(msgs.locale, "showTerminal", nil)
-}
-
-// ShowPlan says "打开计划面板"
-// in the language the app shows.
-func ShowPlan() string {
-	return Catalog.Say("showPlan", nil)
-}
-
-// ShowPlan says "打开计划面板"
-// in the language of msgs.
-func (msgs Messages) ShowPlan() string {
-	return Catalog.Format(msgs.locale, "showPlan", nil)
 }
 
 // OpenWith says "用 {app} 打开"
@@ -5348,54 +3656,6 @@ func Folders() string {
 // in the language of msgs.
 func (msgs Messages) Folders() string {
 	return Catalog.Format(msgs.locale, "folders", nil)
-}
-
-// McpResources says "MCP 资源"
-// in the language the app shows.
-func McpResources() string {
-	return Catalog.Say("mcpResources", nil)
-}
-
-// McpResources says "MCP 资源"
-// in the language of msgs.
-func (msgs Messages) McpResources() string {
-	return Catalog.Format(msgs.locale, "mcpResources", nil)
-}
-
-// SettingsAppearanceWords says "外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考"
-// in the language the app shows.
-func SettingsAppearanceWords() string {
-	return Catalog.Say("settingsAppearanceWords", nil)
-}
-
-// SettingsAppearanceWords says "外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考"
-// in the language of msgs.
-func (msgs Messages) SettingsAppearanceWords() string {
-	return Catalog.Format(msgs.locale, "settingsAppearanceWords", nil)
-}
-
-// SettingsAbout says "关于"
-// in the language the app shows.
-func SettingsAbout() string {
-	return Catalog.Say("settingsAbout", nil)
-}
-
-// SettingsAbout says "关于"
-// in the language of msgs.
-func (msgs Messages) SettingsAbout() string {
-	return Catalog.Format(msgs.locale, "settingsAbout", nil)
-}
-
-// SettingsAboutWords says "关于 版本 构建 提交"
-// in the language the app shows.
-func SettingsAboutWords() string {
-	return Catalog.Say("settingsAboutWords", nil)
-}
-
-// SettingsAboutWords says "关于 版本 构建 提交"
-// in the language of msgs.
-func (msgs Messages) SettingsAboutWords() string {
-	return Catalog.Format(msgs.locale, "settingsAboutWords", nil)
 }
 
 // ReturnKey says "按回车"
@@ -5456,42 +3716,6 @@ func QueueIt() string {
 // in the language of msgs.
 func (msgs Messages) QueueIt() string {
 	return Catalog.Format(msgs.locale, "queueIt", nil)
-}
-
-// SendRightAway says "立即发送"
-// in the language the app shows.
-func SendRightAway() string {
-	return Catalog.Say("sendRightAway", nil)
-}
-
-// SendRightAway says "立即发送"
-// in the language of msgs.
-func (msgs Messages) SendRightAway() string {
-	return Catalog.Format(msgs.locale, "sendRightAway", nil)
-}
-
-// CmdReturnSteers says "⌘回车 立即发送。"
-// in the language the app shows.
-func CmdReturnSteers() string {
-	return Catalog.Say("cmdReturnSteers", nil)
-}
-
-// CmdReturnSteers says "⌘回车 立即发送。"
-// in the language of msgs.
-func (msgs Messages) CmdReturnSteers() string {
-	return Catalog.Format(msgs.locale, "cmdReturnSteers", nil)
-}
-
-// CmdReturnQueues says "⌘回车 加入队列。"
-// in the language the app shows.
-func CmdReturnQueues() string {
-	return Catalog.Say("cmdReturnQueues", nil)
-}
-
-// CmdReturnQueues says "⌘回车 加入队列。"
-// in the language of msgs.
-func (msgs Messages) CmdReturnQueues() string {
-	return Catalog.Format(msgs.locale, "cmdReturnQueues", nil)
 }
 
 // NotifyWhen says "何时通知"
@@ -5602,42 +3826,6 @@ func (msgs Messages) Conversation() string {
 	return Catalog.Format(msgs.locale, "conversation", nil)
 }
 
-// FinishedTurns says "做完的一轮"
-// in the language the app shows.
-func FinishedTurns() string {
-	return Catalog.Say("finishedTurns", nil)
-}
-
-// FinishedTurns says "做完的一轮"
-// in the language of msgs.
-func (msgs Messages) FinishedTurns() string {
-	return Catalog.Format(msgs.locale, "finishedTurns", nil)
-}
-
-// DetailNote says "…"
-// in the language the app shows.
-func DetailNote() string {
-	return Catalog.Say("detailNote", nil)
-}
-
-// DetailNote says "…"
-// in the language of msgs.
-func (msgs Messages) DetailNote() string {
-	return Catalog.Format(msgs.locale, "detailNote", nil)
-}
-
-// VersionIs says "版本 {version}"
-// in the language the app shows.
-func VersionIs(version string) string {
-	return Catalog.Say("versionIs", map[string]any{"version": version})
-}
-
-// VersionIs says "版本 {version}"
-// in the language of msgs.
-func (msgs Messages) VersionIs(version string) string {
-	return Catalog.Format(msgs.locale, "versionIs", map[string]any{"version": version})
-}
-
 // CheckForUpdates says "检查更新…"
 // in the language the app shows.
 func CheckForUpdates() string {
@@ -5648,30 +3836,6 @@ func CheckForUpdates() string {
 // in the language of msgs.
 func (msgs Messages) CheckForUpdates() string {
 	return Catalog.Format(msgs.locale, "checkForUpdates", nil)
-}
-
-// BuildCommit says "提交"
-// in the language the app shows.
-func BuildCommit() string {
-	return Catalog.Say("buildCommit", nil)
-}
-
-// BuildCommit says "提交"
-// in the language of msgs.
-func (msgs Messages) BuildCommit() string {
-	return Catalog.Format(msgs.locale, "buildCommit", nil)
-}
-
-// BuildTime says "构建时间"
-// in the language the app shows.
-func BuildTime() string {
-	return Catalog.Say("buildTime", nil)
-}
-
-// BuildTime says "构建时间"
-// in the language of msgs.
-func (msgs Messages) BuildTime() string {
-	return Catalog.Format(msgs.locale, "buildTime", nil)
 }
 
 // AddRemark says "批注这一行"
@@ -5722,18 +3886,6 @@ func (msgs Messages) RemoveRemark() string {
 	return Catalog.Format(msgs.locale, "removeRemark", nil)
 }
 
-// RemarkCount says "{n} 条批注"
-// in the language the app shows.
-func RemarkCount(n string) string {
-	return Catalog.Say("remarkCount", map[string]any{"n": n})
-}
-
-// RemarkCount says "{n} 条批注"
-// in the language of msgs.
-func (msgs Messages) RemarkCount(n string) string {
-	return Catalog.Format(msgs.locale, "remarkCount", map[string]any{"n": n})
-}
-
 // SendRemarks says "发给 agent"
 // in the language the app shows.
 func SendRemarks() string {
@@ -5770,18 +3922,6 @@ func (msgs Messages) RemarksIntro() string {
 	return Catalog.Format(msgs.locale, "remarksIntro", nil)
 }
 
-// RemovedLine says "删掉的行"
-// in the language the app shows.
-func RemovedLine() string {
-	return Catalog.Say("removedLine", nil)
-}
-
-// RemovedLine says "删掉的行"
-// in the language of msgs.
-func (msgs Messages) RemovedLine() string {
-	return Catalog.Format(msgs.locale, "removedLine", nil)
-}
-
 // ThisTurn says "这一轮"
 // in the language the app shows.
 func ThisTurn() string {
@@ -5792,54 +3932,6 @@ func ThisTurn() string {
 // in the language of msgs.
 func (msgs Messages) ThisTurn() string {
 	return Catalog.Format(msgs.locale, "thisTurn", nil)
-}
-
-// NoContentChange says "内容没有变化"
-// in the language the app shows.
-func NoContentChange() string {
-	return Catalog.Say("noContentChange", nil)
-}
-
-// NoContentChange says "内容没有变化"
-// in the language of msgs.
-func (msgs Messages) NoContentChange() string {
-	return Catalog.Format(msgs.locale, "noContentChange", nil)
-}
-
-// TooManyChanges says "改动太多，没有显示"
-// in the language the app shows.
-func TooManyChanges() string {
-	return Catalog.Say("tooManyChanges", nil)
-}
-
-// TooManyChanges says "改动太多，没有显示"
-// in the language of msgs.
-func (msgs Messages) TooManyChanges() string {
-	return Catalog.Format(msgs.locale, "tooManyChanges", nil)
-}
-
-// TooManyChangesWhole says "改动太多，按整体替换显示"
-// in the language the app shows.
-func TooManyChangesWhole() string {
-	return Catalog.Say("tooManyChangesWhole", nil)
-}
-
-// TooManyChangesWhole says "改动太多，按整体替换显示"
-// in the language of msgs.
-func (msgs Messages) TooManyChangesWhole() string {
-	return Catalog.Format(msgs.locale, "tooManyChangesWhole", nil)
-}
-
-// MoreHunks says "还有 {count} 处改动未显示"
-// in the language the app shows.
-func MoreHunks(count int) string {
-	return Catalog.Say("moreHunks", map[string]any{"count": count})
-}
-
-// MoreHunks says "还有 {count} 处改动未显示"
-// in the language of msgs.
-func (msgs Messages) MoreHunks(count int) string {
-	return Catalog.Format(msgs.locale, "moreHunks", map[string]any{"count": count})
 }
 
 // HunkUndone says "已撤销 {file} 的一处修改"
@@ -5866,42 +3958,6 @@ func (msgs Messages) UndoHunk() string {
 	return Catalog.Format(msgs.locale, "undoHunk", nil)
 }
 
-// Undone says "已撤销：{note}"
-// in the language the app shows.
-func Undone(note string) string {
-	return Catalog.Say("undone", map[string]any{"note": note})
-}
-
-// Undone says "已撤销：{note}"
-// in the language of msgs.
-func (msgs Messages) Undone(note string) string {
-	return Catalog.Format(msgs.locale, "undone", map[string]any{"note": note})
-}
-
-// UndoTurn says "撤销本轮"
-// in the language the app shows.
-func UndoTurn() string {
-	return Catalog.Say("undoTurn", nil)
-}
-
-// UndoTurn says "撤销本轮"
-// in the language of msgs.
-func (msgs Messages) UndoTurn() string {
-	return Catalog.Format(msgs.locale, "undoTurn", nil)
-}
-
-// RedoTurn says "重做本轮"
-// in the language the app shows.
-func RedoTurn() string {
-	return Catalog.Say("redoTurn", nil)
-}
-
-// RedoTurn says "重做本轮"
-// in the language of msgs.
-func (msgs Messages) RedoTurn() string {
-	return Catalog.Format(msgs.locale, "redoTurn", nil)
-}
-
 // NewTerminal says "新建终端"
 // in the language the app shows.
 func NewTerminal() string {
@@ -5914,18 +3970,6 @@ func (msgs Messages) NewTerminal() string {
 	return Catalog.Format(msgs.locale, "newTerminal", nil)
 }
 
-// OpenInTerminal says "在终端中打开"
-// in the language the app shows.
-func OpenInTerminal() string {
-	return Catalog.Say("openInTerminal", nil)
-}
-
-// OpenInTerminal says "在终端中打开"
-// in the language of msgs.
-func (msgs Messages) OpenInTerminal() string {
-	return Catalog.Format(msgs.locale, "openInTerminal", nil)
-}
-
 // CloseTerminal says "关闭终端"
 // in the language the app shows.
 func CloseTerminal() string {
@@ -5936,18 +3980,6 @@ func CloseTerminal() string {
 // in the language of msgs.
 func (msgs Messages) CloseTerminal() string {
 	return Catalog.Format(msgs.locale, "closeTerminal", nil)
-}
-
-// NoTerminal says "没有打开的终端"
-// in the language the app shows.
-func NoTerminal() string {
-	return Catalog.Say("noTerminal", nil)
-}
-
-// NoTerminal says "没有打开的终端"
-// in the language of msgs.
-func (msgs Messages) NoTerminal() string {
-	return Catalog.Format(msgs.locale, "noTerminal", nil)
 }
 
 // TerminalExited says "进程已退出"
@@ -5984,18 +4016,6 @@ func TerminateTitle() string {
 // in the language of msgs.
 func (msgs Messages) TerminateTitle() string {
 	return Catalog.Format(msgs.locale, "terminateTitle", nil)
-}
-
-// TerminateBody says "关闭这个终端会终止正在运行的进程：{name}。"
-// in the language the app shows.
-func TerminateBody(name string) string {
-	return Catalog.Say("terminateBody", map[string]any{"name": name})
-}
-
-// TerminateBody says "关闭这个终端会终止正在运行的进程：{name}。"
-// in the language of msgs.
-func (msgs Messages) TerminateBody(name string) string {
-	return Catalog.Format(msgs.locale, "terminateBody", map[string]any{"name": name})
 }
 
 // TerminateBodyAny says "关闭这个终端会终止其中正在运行的进程。"
@@ -6260,18 +4280,6 @@ func TaskVerify() string {
 // in the language of msgs.
 func (msgs Messages) TaskVerify() string {
 	return Catalog.Format(msgs.locale, "taskVerify", nil)
-}
-
-// NoPlanYet says "这个会话还没有计划"
-// in the language the app shows.
-func NoPlanYet() string {
-	return Catalog.Say("noPlanYet", nil)
-}
-
-// NoPlanYet says "这个会话还没有计划"
-// in the language of msgs.
-func (msgs Messages) NoPlanYet() string {
-	return Catalog.Format(msgs.locale, "noPlanYet", nil)
 }
 
 // PlanProgress says "{total} 步 · 已完成 {done} 步"
@@ -6598,18 +4606,6 @@ func (msgs Messages) GitLooks(count int) string {
 	return Catalog.Format(msgs.locale, "gitLooks", map[string]any{"count": count})
 }
 
-// RunsInTerminal says "在终端运行"
-// in the language the app shows.
-func RunsInTerminal() string {
-	return Catalog.Say("runsInTerminal", nil)
-}
-
-// RunsInTerminal says "在终端运行"
-// in the language of msgs.
-func (msgs Messages) RunsInTerminal() string {
-	return Catalog.Format(msgs.locale, "runsInTerminal", nil)
-}
-
 // ShellWhileBusy says "这一轮结束后才能运行命令"
 // in the language the app shows.
 func ShellWhileBusy() string {
@@ -6620,18 +4616,6 @@ func ShellWhileBusy() string {
 // in the language of msgs.
 func (msgs Messages) ShellWhileBusy() string {
 	return Catalog.Format(msgs.locale, "shellWhileBusy", nil)
-}
-
-// EditQueued says "改一改再发"
-// in the language the app shows.
-func EditQueued() string {
-	return Catalog.Say("editQueued", nil)
-}
-
-// EditQueued says "改一改再发"
-// in the language of msgs.
-func (msgs Messages) EditQueued() string {
-	return Catalog.Format(msgs.locale, "editQueued", nil)
 }
 
 // SendNow says "立即发送"
@@ -6658,42 +4642,6 @@ func (msgs Messages) Unqueue() string {
 	return Catalog.Format(msgs.locale, "unqueue", nil)
 }
 
-// SteerSoon says "下一步插入"
-// in the language the app shows.
-func SteerSoon() string {
-	return Catalog.Say("steerSoon", nil)
-}
-
-// SteerSoon says "下一步插入"
-// in the language of msgs.
-func (msgs Messages) SteerSoon() string {
-	return Catalog.Format(msgs.locale, "steerSoon", nil)
-}
-
-// EditedFiles says "改了 {count} 个文件"
-// in the language the app shows.
-func EditedFiles(count int) string {
-	return Catalog.Say("editedFiles", map[string]any{"count": count})
-}
-
-// EditedFiles says "改了 {count} 个文件"
-// in the language of msgs.
-func (msgs Messages) EditedFiles(count int) string {
-	return Catalog.Format(msgs.locale, "editedFiles", map[string]any{"count": count})
-}
-
-// RanCommands says "运行 {count} 次"
-// in the language the app shows.
-func RanCommands(count int) string {
-	return Catalog.Say("ranCommands", map[string]any{"count": count})
-}
-
-// RanCommands says "运行 {count} 次"
-// in the language of msgs.
-func (msgs Messages) RanCommands(count int) string {
-	return Catalog.Format(msgs.locale, "ranCommands", map[string]any{"count": count})
-}
-
 // Browse says "浏览"
 // in the language the app shows.
 func Browse() string {
@@ -6706,18 +4654,6 @@ func (msgs Messages) Browse() string {
 	return Catalog.Format(msgs.locale, "browse", nil)
 }
 
-// ExpandSteps says "展开步骤"
-// in the language the app shows.
-func ExpandSteps() string {
-	return Catalog.Say("expandSteps", nil)
-}
-
-// ExpandSteps says "展开步骤"
-// in the language of msgs.
-func (msgs Messages) ExpandSteps() string {
-	return Catalog.Format(msgs.locale, "expandSteps", nil)
-}
-
 // ThinkingNow says "思考中"
 // in the language the app shows.
 func ThinkingNow() string {
@@ -6728,66 +4664,6 @@ func ThinkingNow() string {
 // in the language of msgs.
 func (msgs Messages) ThinkingNow() string {
 	return Catalog.Format(msgs.locale, "thinkingNow", nil)
-}
-
-// StartNewSession says "新建一个会话开始"
-// in the language the app shows.
-func StartNewSession() string {
-	return Catalog.Say("startNewSession", nil)
-}
-
-// StartNewSession says "新建一个会话开始"
-// in the language of msgs.
-func (msgs Messages) StartNewSession() string {
-	return Catalog.Format(msgs.locale, "startNewSession", nil)
-}
-
-// UncommittedCount says "{count} 处未提交"
-// in the language the app shows.
-func UncommittedCount(count int) string {
-	return Catalog.Say("uncommittedCount", map[string]any{"count": count})
-}
-
-// UncommittedCount says "{count} 处未提交"
-// in the language of msgs.
-func (msgs Messages) UncommittedCount(count int) string {
-	return Catalog.Format(msgs.locale, "uncommittedCount", map[string]any{"count": count})
-}
-
-// RecentCommits says "最近提交"
-// in the language the app shows.
-func RecentCommits() string {
-	return Catalog.Say("recentCommits", nil)
-}
-
-// RecentCommits says "最近提交"
-// in the language of msgs.
-func (msgs Messages) RecentCommits() string {
-	return Catalog.Format(msgs.locale, "recentCommits", nil)
-}
-
-// RecentFiles says "最近文件"
-// in the language the app shows.
-func RecentFiles() string {
-	return Catalog.Say("recentFiles", nil)
-}
-
-// RecentFiles says "最近文件"
-// in the language of msgs.
-func (msgs Messages) RecentFiles() string {
-	return Catalog.Format(msgs.locale, "recentFiles", nil)
-}
-
-// HelloLead says "Versta 会先读代码，改动前按你的权限模式询问。"
-// in the language the app shows.
-func HelloLead() string {
-	return Catalog.Say("helloLead", nil)
-}
-
-// HelloLead says "Versta 会先读代码，改动前按你的权限模式询问。"
-// in the language of msgs.
-func (msgs Messages) HelloLead() string {
-	return Catalog.Format(msgs.locale, "helloLead", nil)
 }
 
 // Recent says "继续"
@@ -6812,18 +4688,6 @@ func NeedsApproval() string {
 // in the language of msgs.
 func (msgs Messages) NeedsApproval() string {
 	return Catalog.Format(msgs.locale, "needsApproval", nil)
-}
-
-// CurrentMode says "当前模式：{mode}"
-// in the language the app shows.
-func CurrentMode(mode string) string {
-	return Catalog.Say("currentMode", map[string]any{"mode": mode})
-}
-
-// CurrentMode says "当前模式：{mode}"
-// in the language of msgs.
-func (msgs Messages) CurrentMode(mode string) string {
-	return Catalog.Format(msgs.locale, "currentMode", map[string]any{"mode": mode})
 }
 
 // Question says "提问"
@@ -6862,54 +4726,6 @@ func (msgs Messages) AnswerBelow() string {
 	return Catalog.Format(msgs.locale, "answerBelow", nil)
 }
 
-// WaitedSeconds says "等了 {n} 秒"
-// in the language the app shows.
-func WaitedSeconds(n int) string {
-	return Catalog.Say("waitedSeconds", map[string]any{"n": n})
-}
-
-// WaitedSeconds says "等了 {n} 秒"
-// in the language of msgs.
-func (msgs Messages) WaitedSeconds(n int) string {
-	return Catalog.Format(msgs.locale, "waitedSeconds", map[string]any{"n": n})
-}
-
-// WaitedMinutes says "等了 {n} 分"
-// in the language the app shows.
-func WaitedMinutes(n int) string {
-	return Catalog.Say("waitedMinutes", map[string]any{"n": n})
-}
-
-// WaitedMinutes says "等了 {n} 分"
-// in the language of msgs.
-func (msgs Messages) WaitedMinutes(n int) string {
-	return Catalog.Format(msgs.locale, "waitedMinutes", map[string]any{"n": n})
-}
-
-// LoadingEarlier says "正在加载更早的消息…"
-// in the language the app shows.
-func LoadingEarlier() string {
-	return Catalog.Say("loadingEarlier", nil)
-}
-
-// LoadingEarlier says "正在加载更早的消息…"
-// in the language of msgs.
-func (msgs Messages) LoadingEarlier() string {
-	return Catalog.Format(msgs.locale, "loadingEarlier", nil)
-}
-
-// EarlierSteps says "前面还有 {count} 步"
-// in the language the app shows.
-func EarlierSteps(count int) string {
-	return Catalog.Say("earlierSteps", map[string]any{"count": count})
-}
-
-// EarlierSteps says "前面还有 {count} 步"
-// in the language of msgs.
-func (msgs Messages) EarlierSteps(count int) string {
-	return Catalog.Format(msgs.locale, "earlierSteps", map[string]any{"count": count})
-}
-
 // Skipped says "已跳过"
 // in the language the app shows.
 func Skipped() string {
@@ -6932,66 +4748,6 @@ func WaitingFor(names string) string {
 // in the language of msgs.
 func (msgs Messages) WaitingFor(names string) string {
 	return Catalog.Format(msgs.locale, "waitingFor", map[string]any{"names": names})
-}
-
-// NeedsYou says "需要你"
-// in the language the app shows.
-func NeedsYou() string {
-	return Catalog.Say("needsYou", nil)
-}
-
-// NeedsYou says "需要你"
-// in the language of msgs.
-func (msgs Messages) NeedsYou() string {
-	return Catalog.Format(msgs.locale, "needsYou", nil)
-}
-
-// BadgeApproval says "审批"
-// in the language the app shows.
-func BadgeApproval() string {
-	return Catalog.Say("badgeApproval", nil)
-}
-
-// BadgeApproval says "审批"
-// in the language of msgs.
-func (msgs Messages) BadgeApproval() string {
-	return Catalog.Format(msgs.locale, "badgeApproval", nil)
-}
-
-// BadgeQuestion says "提问"
-// in the language the app shows.
-func BadgeQuestion() string {
-	return Catalog.Say("badgeQuestion", nil)
-}
-
-// BadgeQuestion says "提问"
-// in the language of msgs.
-func (msgs Messages) BadgeQuestion() string {
-	return Catalog.Format(msgs.locale, "badgeQuestion", nil)
-}
-
-// NotSignedIn says "未登录"
-// in the language the app shows.
-func NotSignedIn() string {
-	return Catalog.Say("notSignedIn", nil)
-}
-
-// NotSignedIn says "未登录"
-// in the language of msgs.
-func (msgs Messages) NotSignedIn() string {
-	return Catalog.Format(msgs.locale, "notSignedIn", nil)
-}
-
-// AddAccountInSettings says "在设置里添加账号"
-// in the language the app shows.
-func AddAccountInSettings() string {
-	return Catalog.Say("addAccountInSettings", nil)
-}
-
-// AddAccountInSettings says "在设置里添加账号"
-// in the language of msgs.
-func (msgs Messages) AddAccountInSettings() string {
-	return Catalog.Format(msgs.locale, "addAccountInSettings", nil)
 }
 
 // JustNow says "刚刚"
@@ -7030,30 +4786,6 @@ func (msgs Messages) AgoHours(n int) string {
 	return Catalog.Format(msgs.locale, "agoHours", map[string]any{"n": n})
 }
 
-// MsgAgoMinutes says "{n} 分钟前"
-// in the language the app shows.
-func MsgAgoMinutes(n int) string {
-	return Catalog.Say("msgAgoMinutes", map[string]any{"n": n})
-}
-
-// MsgAgoMinutes says "{n} 分钟前"
-// in the language of msgs.
-func (msgs Messages) MsgAgoMinutes(n int) string {
-	return Catalog.Format(msgs.locale, "msgAgoMinutes", map[string]any{"n": n})
-}
-
-// MsgAgoHours says "{n} 小时前"
-// in the language the app shows.
-func MsgAgoHours(n int) string {
-	return Catalog.Say("msgAgoHours", map[string]any{"n": n})
-}
-
-// MsgAgoHours says "{n} 小时前"
-// in the language of msgs.
-func (msgs Messages) MsgAgoHours(n int) string {
-	return Catalog.Format(msgs.locale, "msgAgoHours", map[string]any{"n": n})
-}
-
 // Yesterday says "昨天"
 // in the language the app shows.
 func Yesterday() string {
@@ -7076,18 +4808,6 @@ func YearOnly(y int) string {
 // in the language of msgs.
 func (msgs Messages) YearOnly(y int) string {
 	return Catalog.Format(msgs.locale, "yearOnly", map[string]any{"y": y})
-}
-
-// CouldntOpen says "打不开 {app}：{error}"
-// in the language the app shows.
-func CouldntOpen(app string, error string) string {
-	return Catalog.Say("couldntOpen", map[string]any{"app": app, "error": error})
-}
-
-// CouldntOpen says "打不开 {app}：{error}"
-// in the language of msgs.
-func (msgs Messages) CouldntOpen(app string, error string) string {
-	return Catalog.Format(msgs.locale, "couldntOpen", map[string]any{"app": app, "error": error})
 }
 
 // StagedKept says "保留暂存"
@@ -7126,18 +4846,6 @@ func (msgs Messages) CommitMessage() string {
 	return Catalog.Format(msgs.locale, "commitMessage", nil)
 }
 
-// CommitChanges says "提交改动"
-// in the language the app shows.
-func CommitChanges() string {
-	return Catalog.Say("commitChanges", nil)
-}
-
-// CommitChanges says "提交改动"
-// in the language of msgs.
-func (msgs Messages) CommitChanges() string {
-	return Catalog.Format(msgs.locale, "commitChanges", nil)
-}
-
 // Push says "推送"
 // in the language the app shows.
 func Push() string {
@@ -7162,18 +4870,6 @@ func (msgs Messages) PushFailed(error string) string {
 	return Catalog.Format(msgs.locale, "pushFailed", map[string]any{"error": error})
 }
 
-// CreatePr says "创建 PR"
-// in the language the app shows.
-func CreatePr() string {
-	return Catalog.Say("createPr", nil)
-}
-
-// CreatePr says "创建 PR"
-// in the language of msgs.
-func (msgs Messages) CreatePr() string {
-	return Catalog.Format(msgs.locale, "createPr", nil)
-}
-
 // PrFailed says "创建 PR 失败：{error}"
 // in the language the app shows.
 func PrFailed(error string) string {
@@ -7196,18 +4892,6 @@ func AheadCommits(count int) string {
 // in the language of msgs.
 func (msgs Messages) AheadCommits(count int) string {
 	return Catalog.Format(msgs.locale, "aheadCommits", map[string]any{"count": count})
-}
-
-// PrNumber says "PR #{number}"
-// in the language the app shows.
-func PrNumber(number int) string {
-	return Catalog.Say("prNumber", map[string]any{"number": number})
-}
-
-// PrNumber says "PR #{number}"
-// in the language of msgs.
-func (msgs Messages) PrNumber(number int) string {
-	return Catalog.Format(msgs.locale, "prNumber", map[string]any{"number": number})
 }
 
 // ChecksPass says "检查通过"
@@ -7460,18 +5144,6 @@ func StepLimit() string {
 // in the language of msgs.
 func (msgs Messages) StepLimit() string {
 	return Catalog.Format(msgs.locale, "stepLimit", nil)
-}
-
-// ContinueTurn says "继续"
-// in the language the app shows.
-func ContinueTurn() string {
-	return Catalog.Say("continueTurn", nil)
-}
-
-// ContinueTurn says "继续"
-// in the language of msgs.
-func (msgs Messages) ContinueTurn() string {
-	return Catalog.Format(msgs.locale, "continueTurn", nil)
 }
 
 // TurnFailed says "本轮执行失败：{error}"
@@ -7846,66 +5518,6 @@ func (msgs Messages) Preview() string {
 	return Catalog.Format(msgs.locale, "preview", nil)
 }
 
-// PreviewUrlPlaceholder says "http://localhost:3000"
-// in the language the app shows.
-func PreviewUrlPlaceholder() string {
-	return Catalog.Say("previewUrlPlaceholder", nil)
-}
-
-// PreviewUrlPlaceholder says "http://localhost:3000"
-// in the language of msgs.
-func (msgs Messages) PreviewUrlPlaceholder() string {
-	return Catalog.Format(msgs.locale, "previewUrlPlaceholder", nil)
-}
-
-// PreviewEmpty says "输入 localhost 地址，或让 Versta 打开本地应用预览。"
-// in the language the app shows.
-func PreviewEmpty() string {
-	return Catalog.Say("previewEmpty", nil)
-}
-
-// PreviewEmpty says "输入 localhost 地址，或让 Versta 打开本地应用预览。"
-// in the language of msgs.
-func (msgs Messages) PreviewEmpty() string {
-	return Catalog.Format(msgs.locale, "previewEmpty", nil)
-}
-
-// PreviewConsole says "控制台与网络"
-// in the language the app shows.
-func PreviewConsole() string {
-	return Catalog.Say("previewConsole", nil)
-}
-
-// PreviewConsole says "控制台与网络"
-// in the language of msgs.
-func (msgs Messages) PreviewConsole() string {
-	return Catalog.Format(msgs.locale, "previewConsole", nil)
-}
-
-// PreviewNoErrors says "无控制台或网络报错。"
-// in the language the app shows.
-func PreviewNoErrors() string {
-	return Catalog.Say("previewNoErrors", nil)
-}
-
-// PreviewNoErrors says "无控制台或网络报错。"
-// in the language of msgs.
-func (msgs Messages) PreviewNoErrors() string {
-	return Catalog.Format(msgs.locale, "previewNoErrors", nil)
-}
-
-// OpenInBrowser says "在浏览器中打开"
-// in the language the app shows.
-func OpenInBrowser() string {
-	return Catalog.Say("openInBrowser", nil)
-}
-
-// OpenInBrowser says "在浏览器中打开"
-// in the language of msgs.
-func (msgs Messages) OpenInBrowser() string {
-	return Catalog.Format(msgs.locale, "openInBrowser", nil)
-}
-
 // Browser says "浏览器"
 // in the language the app shows.
 func Browser() string {
@@ -7954,18 +5566,6 @@ func (msgs Messages) ReasonComputer() string {
 	return Catalog.Format(msgs.locale, "reasonComputer", nil)
 }
 
-// ComputerUseToggle says "让代理查看屏幕并使用鼠标和键盘"
-// in the language the app shows.
-func ComputerUseToggle() string {
-	return Catalog.Say("computerUseToggle", nil)
-}
-
-// ComputerUseToggle says "让代理查看屏幕并使用鼠标和键盘"
-// in the language of msgs.
-func (msgs Messages) ComputerUseToggle() string {
-	return Catalog.Format(msgs.locale, "computerUseToggle", nil)
-}
-
 // ReasonComputerApps says "要在 Versta 退出前查看和使用这些应用"
 // in the language the app shows.
 func ReasonComputerApps() string {
@@ -7978,126 +5578,6 @@ func (msgs Messages) ReasonComputerApps() string {
 	return Catalog.Format(msgs.locale, "reasonComputerApps", nil)
 }
 
-// ComputerUseNote says "…"
-// in the language the app shows.
-func ComputerUseNote() string {
-	return Catalog.Say("computerUseNote", nil)
-}
-
-// ComputerUseNote says "…"
-// in the language of msgs.
-func (msgs Messages) ComputerUseNote() string {
-	return Catalog.Format(msgs.locale, "computerUseNote", nil)
-}
-
-// TierRead says "只能查看"
-// in the language the app shows.
-func TierRead() string {
-	return Catalog.Say("tierRead", nil)
-}
-
-// TierRead says "只能查看"
-// in the language of msgs.
-func (msgs Messages) TierRead() string {
-	return Catalog.Format(msgs.locale, "tierRead", nil)
-}
-
-// TierClick says "只能点按"
-// in the language the app shows.
-func TierClick() string {
-	return Catalog.Say("tierClick", nil)
-}
-
-// TierClick says "只能点按"
-// in the language of msgs.
-func (msgs Messages) TierClick() string {
-	return Catalog.Format(msgs.locale, "tierClick", nil)
-}
-
-// TierFull says "完全控制"
-// in the language the app shows.
-func TierFull() string {
-	return Catalog.Say("tierFull", nil)
-}
-
-// TierFull says "完全控制"
-// in the language of msgs.
-func (msgs Messages) TierFull() string {
-	return Catalog.Format(msgs.locale, "tierFull", nil)
-}
-
-// TierReadNote says "能在截图中看到，不能点按或输入"
-// in the language the app shows.
-func TierReadNote() string {
-	return Catalog.Say("tierReadNote", nil)
-}
-
-// TierReadNote says "能在截图中看到，不能点按或输入"
-// in the language of msgs.
-func (msgs Messages) TierReadNote() string {
-	return Catalog.Format(msgs.locale, "tierReadNote", nil)
-}
-
-// TierClickNote says "能点按和滚动，不能输入或按键"
-// in the language the app shows.
-func TierClickNote() string {
-	return Catalog.Say("tierClickNote", nil)
-}
-
-// TierClickNote says "能点按和滚动，不能输入或按键"
-// in the language of msgs.
-func (msgs Messages) TierClickNote() string {
-	return Catalog.Format(msgs.locale, "tierClickNote", nil)
-}
-
-// TierFullNote says "能点按、输入和按键"
-// in the language the app shows.
-func TierFullNote() string {
-	return Catalog.Say("tierFullNote", nil)
-}
-
-// TierFullNote says "能点按、输入和按键"
-// in the language of msgs.
-func (msgs Messages) TierFullNote() string {
-	return Catalog.Format(msgs.locale, "tierFullNote", nil)
-}
-
-// EscStops says "代理使用电脑时，按 esc 可以随时停止"
-// in the language the app shows.
-func EscStops() string {
-	return Catalog.Say("escStops", nil)
-}
-
-// EscStops says "代理使用电脑时，按 esc 可以随时停止"
-// in the language of msgs.
-func (msgs Messages) EscStops() string {
-	return Catalog.Format(msgs.locale, "escStops", nil)
-}
-
-// AgentUsingComputer says "Versta 正在使用你的电脑"
-// in the language the app shows.
-func AgentUsingComputer() string {
-	return Catalog.Say("agentUsingComputer", nil)
-}
-
-// AgentUsingComputer says "Versta 正在使用你的电脑"
-// in the language of msgs.
-func (msgs Messages) AgentUsingComputer() string {
-	return Catalog.Format(msgs.locale, "agentUsingComputer", nil)
-}
-
-// BrowserAddress says "搜索或输入网站名称"
-// in the language the app shows.
-func BrowserAddress() string {
-	return Catalog.Say("browserAddress", nil)
-}
-
-// BrowserAddress says "搜索或输入网站名称"
-// in the language of msgs.
-func (msgs Messages) BrowserAddress() string {
-	return Catalog.Format(msgs.locale, "browserAddress", nil)
-}
-
 // PageFailed says "网页打不开。"
 // in the language the app shows.
 func PageFailed() string {
@@ -8108,18 +5588,6 @@ func PageFailed() string {
 // in the language of msgs.
 func (msgs Messages) PageFailed() string {
 	return Catalog.Format(msgs.locale, "pageFailed", nil)
-}
-
-// BrowserEmpty says "输入网址或要搜的内容，在这里看网页或预览你的应用。"
-// in the language the app shows.
-func BrowserEmpty() string {
-	return Catalog.Say("browserEmpty", nil)
-}
-
-// BrowserEmpty says "输入网址或要搜的内容，在这里看网页或预览你的应用。"
-// in the language of msgs.
-func (msgs Messages) BrowserEmpty() string {
-	return Catalog.Format(msgs.locale, "browserEmpty", nil)
 }
 
 // Back says "后退"
@@ -8218,42 +5686,6 @@ func (msgs Messages) CloseTab() string {
 	return Catalog.Format(msgs.locale, "closeTab", nil)
 }
 
-// AgentBrowsing says "代理正在使用"
-// in the language the app shows.
-func AgentBrowsing() string {
-	return Catalog.Say("agentBrowsing", nil)
-}
-
-// AgentBrowsing says "代理正在使用"
-// in the language of msgs.
-func (msgs Messages) AgentBrowsing() string {
-	return Catalog.Format(msgs.locale, "agentBrowsing", nil)
-}
-
-// ClearHistory says "清除历史记录"
-// in the language the app shows.
-func ClearHistory() string {
-	return Catalog.Say("clearHistory", nil)
-}
-
-// ClearHistory says "清除历史记录"
-// in the language of msgs.
-func (msgs Messages) ClearHistory() string {
-	return Catalog.Format(msgs.locale, "clearHistory", nil)
-}
-
-// ClearWebTitle says "清除浏览数据"
-// in the language the app shows.
-func ClearWebTitle() string {
-	return Catalog.Say("clearWebTitle", nil)
-}
-
-// ClearWebTitle says "清除浏览数据"
-// in the language of msgs.
-func (msgs Messages) ClearWebTitle() string {
-	return Catalog.Format(msgs.locale, "clearWebTitle", nil)
-}
-
 // ClearWebBody says "清除历史记录会移除浏览器的 Cookie …"
 // in the language the app shows.
 func ClearWebBody() string {
@@ -8264,18 +5696,6 @@ func ClearWebBody() string {
 // in the language of msgs.
 func (msgs Messages) ClearWebBody() string {
 	return Catalog.Format(msgs.locale, "clearWebBody", nil)
-}
-
-// HistoryCleared says "已清除历史记录"
-// in the language the app shows.
-func HistoryCleared() string {
-	return Catalog.Say("historyCleared", nil)
-}
-
-// HistoryCleared says "已清除历史记录"
-// in the language of msgs.
-func (msgs Messages) HistoryCleared() string {
-	return Catalog.Format(msgs.locale, "historyCleared", nil)
 }
 
 // ClearBrowserData says "清除浏览器历史记录和 Cookie"
@@ -8290,90 +5710,6 @@ func (msgs Messages) ClearBrowserData() string {
 	return Catalog.Format(msgs.locale, "clearBrowserData", nil)
 }
 
-// WebHistoryKind says "浏览历史记录"
-// in the language the app shows.
-func WebHistoryKind() string {
-	return Catalog.Say("webHistoryKind", nil)
-}
-
-// WebHistoryKind says "浏览历史记录"
-// in the language of msgs.
-func (msgs Messages) WebHistoryKind() string {
-	return Catalog.Format(msgs.locale, "webHistoryKind", nil)
-}
-
-// WebHistoryKindNote says "访问过的网页，以及各标签页的前进和后退记录。"
-// in the language the app shows.
-func WebHistoryKindNote() string {
-	return Catalog.Say("webHistoryKindNote", nil)
-}
-
-// WebHistoryKindNote says "访问过的网页，以及各标签页的前进和后退记录。"
-// in the language of msgs.
-func (msgs Messages) WebHistoryKindNote() string {
-	return Catalog.Format(msgs.locale, "webHistoryKindNote", nil)
-}
-
-// WebCookiesKind says "Cookie 和网站数据"
-// in the language the app shows.
-func WebCookiesKind() string {
-	return Catalog.Say("webCookiesKind", nil)
-}
-
-// WebCookiesKind says "Cookie 和网站数据"
-// in the language of msgs.
-func (msgs Messages) WebCookiesKind() string {
-	return Catalog.Format(msgs.locale, "webCookiesKind", nil)
-}
-
-// WebCookiesKindNote says "网站存储的数据。会退出大多数网站的登录。"
-// in the language the app shows.
-func WebCookiesKindNote() string {
-	return Catalog.Say("webCookiesKindNote", nil)
-}
-
-// WebCookiesKindNote says "网站存储的数据。会退出大多数网站的登录。"
-// in the language of msgs.
-func (msgs Messages) WebCookiesKindNote() string {
-	return Catalog.Format(msgs.locale, "webCookiesKindNote", nil)
-}
-
-// WebCacheKind says "缓存的图片和文件"
-// in the language the app shows.
-func WebCacheKind() string {
-	return Catalog.Say("webCacheKind", nil)
-}
-
-// WebCacheKind says "缓存的图片和文件"
-// in the language of msgs.
-func (msgs Messages) WebCacheKind() string {
-	return Catalog.Format(msgs.locale, "webCacheKind", nil)
-}
-
-// WebCacheKindNote says "让网页加载更快的副本。网站下次打开时会重新下载。"
-// in the language the app shows.
-func WebCacheKindNote() string {
-	return Catalog.Say("webCacheKindNote", nil)
-}
-
-// WebCacheKindNote says "让网页加载更快的副本。网站下次打开时会重新下载。"
-// in the language of msgs.
-func (msgs Messages) WebCacheKindNote() string {
-	return Catalog.Format(msgs.locale, "webCacheKindNote", nil)
-}
-
-// CantUndo says "此操作无法撤销。"
-// in the language the app shows.
-func CantUndo() string {
-	return Catalog.Say("cantUndo", nil)
-}
-
-// CantUndo says "此操作无法撤销。"
-// in the language of msgs.
-func (msgs Messages) CantUndo() string {
-	return Catalog.Format(msgs.locale, "cantUndo", nil)
-}
-
 // ClearWebOK says "清除"
 // in the language the app shows.
 func ClearWebOK() string {
@@ -8386,42 +5722,6 @@ func (msgs Messages) ClearWebOK() string {
 	return Catalog.Format(msgs.locale, "clearWebOK", nil)
 }
 
-// CookiesCleared says "已清除 Cookie"
-// in the language the app shows.
-func CookiesCleared() string {
-	return Catalog.Say("cookiesCleared", nil)
-}
-
-// CookiesCleared says "已清除 Cookie"
-// in the language of msgs.
-func (msgs Messages) CookiesCleared() string {
-	return Catalog.Format(msgs.locale, "cookiesCleared", nil)
-}
-
-// CacheCleared says "已清除缓存"
-// in the language the app shows.
-func CacheCleared() string {
-	return Catalog.Say("cacheCleared", nil)
-}
-
-// CacheCleared says "已清除缓存"
-// in the language of msgs.
-func (msgs Messages) CacheCleared() string {
-	return Catalog.Format(msgs.locale, "cacheCleared", nil)
-}
-
-// WebDataCleared says "已清除浏览数据"
-// in the language the app shows.
-func WebDataCleared() string {
-	return Catalog.Say("webDataCleared", nil)
-}
-
-// WebDataCleared says "已清除浏览数据"
-// in the language of msgs.
-func (msgs Messages) WebDataCleared() string {
-	return Catalog.Format(msgs.locale, "webDataCleared", nil)
-}
-
 // MoreBrowser says "更多"
 // in the language the app shows.
 func MoreBrowser() string {
@@ -8432,42 +5732,6 @@ func MoreBrowser() string {
 // in the language of msgs.
 func (msgs Messages) MoreBrowser() string {
 	return Catalog.Format(msgs.locale, "moreBrowser", nil)
-}
-
-// ClearCookies says "清除 Cookie"
-// in the language the app shows.
-func ClearCookies() string {
-	return Catalog.Say("clearCookies", nil)
-}
-
-// ClearCookies says "清除 Cookie"
-// in the language of msgs.
-func (msgs Messages) ClearCookies() string {
-	return Catalog.Format(msgs.locale, "clearCookies", nil)
-}
-
-// ClearCache says "清除缓存"
-// in the language the app shows.
-func ClearCache() string {
-	return Catalog.Say("clearCache", nil)
-}
-
-// ClearCache says "清除缓存"
-// in the language of msgs.
-func (msgs Messages) ClearCache() string {
-	return Catalog.Format(msgs.locale, "clearCache", nil)
-}
-
-// ClearWebData says "清除浏览数据"
-// in the language the app shows.
-func ClearWebData() string {
-	return Catalog.Say("clearWebData", nil)
-}
-
-// ClearWebData says "清除浏览数据"
-// in the language of msgs.
-func (msgs Messages) ClearWebData() string {
-	return Catalog.Format(msgs.locale, "clearWebData", nil)
 }
 
 // Downloads says "下载"
@@ -8494,78 +5758,6 @@ func (msgs Messages) BrowserSettings() string {
 	return Catalog.Format(msgs.locale, "browserSettings", nil)
 }
 
-// ClearList says "清除"
-// in the language the app shows.
-func ClearList() string {
-	return Catalog.Say("clearList", nil)
-}
-
-// ClearList says "清除"
-// in the language of msgs.
-func (msgs Messages) ClearList() string {
-	return Catalog.Format(msgs.locale, "clearList", nil)
-}
-
-// NoDownloads says "没有下载"
-// in the language the app shows.
-func NoDownloads() string {
-	return Catalog.Say("noDownloads", nil)
-}
-
-// NoDownloads says "没有下载"
-// in the language of msgs.
-func (msgs Messages) NoDownloads() string {
-	return Catalog.Format(msgs.locale, "noDownloads", nil)
-}
-
-// Downloading says "正在下载…"
-// in the language the app shows.
-func Downloading() string {
-	return Catalog.Say("downloading", nil)
-}
-
-// Downloading says "正在下载…"
-// in the language of msgs.
-func (msgs Messages) Downloading() string {
-	return Catalog.Format(msgs.locale, "downloading", nil)
-}
-
-// DownloadCanceled says "已取消"
-// in the language the app shows.
-func DownloadCanceled() string {
-	return Catalog.Say("downloadCanceled", nil)
-}
-
-// DownloadCanceled says "已取消"
-// in the language of msgs.
-func (msgs Messages) DownloadCanceled() string {
-	return Catalog.Format(msgs.locale, "downloadCanceled", nil)
-}
-
-// ChoosingWhere says "正在选择存放位置…"
-// in the language the app shows.
-func ChoosingWhere() string {
-	return Catalog.Say("choosingWhere", nil)
-}
-
-// ChoosingWhere says "正在选择存放位置…"
-// in the language of msgs.
-func (msgs Messages) ChoosingWhere() string {
-	return Catalog.Format(msgs.locale, "choosingWhere", nil)
-}
-
-// SizeBytes says "{n} 字节"
-// in the language the app shows.
-func SizeBytes(n int) string {
-	return Catalog.Say("sizeBytes", map[string]any{"n": n})
-}
-
-// SizeBytes says "{n} 字节"
-// in the language of msgs.
-func (msgs Messages) SizeBytes(n int) string {
-	return Catalog.Format(msgs.locale, "sizeBytes", map[string]any{"n": n})
-}
-
 // SettingsBrowser says "浏览器"
 // in the language the app shows.
 func SettingsBrowser() string {
@@ -8578,114 +5770,6 @@ func (msgs Messages) SettingsBrowser() string {
 	return Catalog.Format(msgs.locale, "settingsBrowser", nil)
 }
 
-// SettingsBrowserWords says "历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问"
-// in the language the app shows.
-func SettingsBrowserWords() string {
-	return Catalog.Say("settingsBrowserWords", nil)
-}
-
-// SettingsBrowserWords says "历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问"
-// in the language of msgs.
-func (msgs Messages) SettingsBrowserWords() string {
-	return Catalog.Format(msgs.locale, "settingsBrowserWords", nil)
-}
-
-// SettingsBrowserLede says "内置浏览器访问过的网页、存储的数据和下载的文件。"
-// in the language the app shows.
-func SettingsBrowserLede() string {
-	return Catalog.Say("settingsBrowserLede", nil)
-}
-
-// SettingsBrowserLede says "内置浏览器访问过的网页、存储的数据和下载的文件。"
-// in the language of msgs.
-func (msgs Messages) SettingsBrowserLede() string {
-	return Catalog.Format(msgs.locale, "settingsBrowserLede", nil)
-}
-
-// BrowsingHistory says "历史记录"
-// in the language the app shows.
-func BrowsingHistory() string {
-	return Catalog.Say("browsingHistory", nil)
-}
-
-// BrowsingHistory says "历史记录"
-// in the language of msgs.
-func (msgs Messages) BrowsingHistory() string {
-	return Catalog.Format(msgs.locale, "browsingHistory", nil)
-}
-
-// SearchHistory says "搜索历史记录"
-// in the language the app shows.
-func SearchHistory() string {
-	return Catalog.Say("searchHistory", nil)
-}
-
-// SearchHistory says "搜索历史记录"
-// in the language of msgs.
-func (msgs Messages) SearchHistory() string {
-	return Catalog.Format(msgs.locale, "searchHistory", nil)
-}
-
-// NoHistory says "没有历史记录"
-// in the language the app shows.
-func NoHistory() string {
-	return Catalog.Say("noHistory", nil)
-}
-
-// NoHistory says "没有历史记录"
-// in the language of msgs.
-func (msgs Messages) NoHistory() string {
-	return Catalog.Format(msgs.locale, "noHistory", nil)
-}
-
-// NoHistoryFound says "没有找到"
-// in the language the app shows.
-func NoHistoryFound() string {
-	return Catalog.Say("noHistoryFound", nil)
-}
-
-// NoHistoryFound says "没有找到"
-// in the language of msgs.
-func (msgs Messages) NoHistoryFound() string {
-	return Catalog.Format(msgs.locale, "noHistoryFound", nil)
-}
-
-// RemoveFromHistory says "从历史记录中移除"
-// in the language the app shows.
-func RemoveFromHistory() string {
-	return Catalog.Say("removeFromHistory", nil)
-}
-
-// RemoveFromHistory says "从历史记录中移除"
-// in the language of msgs.
-func (msgs Messages) RemoveFromHistory() string {
-	return Catalog.Format(msgs.locale, "removeFromHistory", nil)
-}
-
-// ClearWebDataNote says "可以选择清除历史记录、Cookie 和网站数据，或缓存。"
-// in the language the app shows.
-func ClearWebDataNote() string {
-	return Catalog.Say("clearWebDataNote", nil)
-}
-
-// ClearWebDataNote says "可以选择清除历史记录、Cookie 和网站数据，或缓存。"
-// in the language of msgs.
-func (msgs Messages) ClearWebDataNote() string {
-	return Catalog.Format(msgs.locale, "clearWebDataNote", nil)
-}
-
-// DownloadLocation says "下载位置"
-// in the language the app shows.
-func DownloadLocation() string {
-	return Catalog.Say("downloadLocation", nil)
-}
-
-// DownloadLocation says "下载位置"
-// in the language of msgs.
-func (msgs Messages) DownloadLocation() string {
-	return Catalog.Format(msgs.locale, "downloadLocation", nil)
-}
-
 // ChangeFolder says "更改…"
 // in the language the app shows.
 func ChangeFolder() string {
@@ -8696,78 +5780,6 @@ func ChangeFolder() string {
 // in the language of msgs.
 func (msgs Messages) ChangeFolder() string {
 	return Catalog.Format(msgs.locale, "changeFolder", nil)
-}
-
-// UseDownloadsFolder says "恢复默认"
-// in the language the app shows.
-func UseDownloadsFolder() string {
-	return Catalog.Say("useDownloadsFolder", nil)
-}
-
-// UseDownloadsFolder says "恢复默认"
-// in the language of msgs.
-func (msgs Messages) UseDownloadsFolder() string {
-	return Catalog.Format(msgs.locale, "useDownloadsFolder", nil)
-}
-
-// AskWhereToSave says "下载前询问存放位置"
-// in the language the app shows.
-func AskWhereToSave() string {
-	return Catalog.Say("askWhereToSave", nil)
-}
-
-// AskWhereToSave says "下载前询问存放位置"
-// in the language of msgs.
-func (msgs Messages) AskWhereToSave() string {
-	return Catalog.Format(msgs.locale, "askWhereToSave", nil)
-}
-
-// ClearWebFailed says "未能清除历史记录：{error}"
-// in the language the app shows.
-func ClearWebFailed(error string) string {
-	return Catalog.Say("clearWebFailed", map[string]any{"error": error})
-}
-
-// ClearWebFailed says "未能清除历史记录：{error}"
-// in the language of msgs.
-func (msgs Messages) ClearWebFailed(error string) string {
-	return Catalog.Format(msgs.locale, "clearWebFailed", map[string]any{"error": error})
-}
-
-// Downloaded says "已下载到“下载”：{name}"
-// in the language the app shows.
-func Downloaded(name string) string {
-	return Catalog.Say("downloaded", map[string]any{"name": name})
-}
-
-// Downloaded says "已下载到“下载”：{name}"
-// in the language of msgs.
-func (msgs Messages) Downloaded(name string) string {
-	return Catalog.Format(msgs.locale, "downloaded", map[string]any{"name": name})
-}
-
-// DownloadFailed says "下载失败：{error}"
-// in the language the app shows.
-func DownloadFailed(error string) string {
-	return Catalog.Say("downloadFailed", map[string]any{"error": error})
-}
-
-// DownloadFailed says "下载失败：{error}"
-// in the language of msgs.
-func (msgs Messages) DownloadFailed(error string) string {
-	return Catalog.Format(msgs.locale, "downloadFailed", map[string]any{"error": error})
-}
-
-// RestoredSession says "已恢复之前的内容"
-// in the language the app shows.
-func RestoredSession() string {
-	return Catalog.Say("restoredSession", nil)
-}
-
-// RestoredSession says "已恢复之前的内容"
-// in the language of msgs.
-func (msgs Messages) RestoredSession() string {
-	return Catalog.Format(msgs.locale, "restoredSession", nil)
 }
 
 // Automations says "定时任务"
@@ -8806,18 +5818,6 @@ func (msgs Messages) AutomationName() string {
 	return Catalog.Format(msgs.locale, "automationName", nil)
 }
 
-// AutomationSchedule says "调度（cron、@hourly、@daily 或 @every 30m）"
-// in the language the app shows.
-func AutomationSchedule() string {
-	return Catalog.Say("automationSchedule", nil)
-}
-
-// AutomationSchedule says "调度（cron、@hourly、@daily 或 @every 30m）"
-// in the language of msgs.
-func (msgs Messages) AutomationSchedule() string {
-	return Catalog.Format(msgs.locale, "automationSchedule", nil)
-}
-
 // AutomationPrompt says "任务指令"
 // in the language the app shows.
 func AutomationPrompt() string {
@@ -8828,18 +5828,6 @@ func AutomationPrompt() string {
 // in the language of msgs.
 func (msgs Messages) AutomationPrompt() string {
 	return Catalog.Format(msgs.locale, "automationPrompt", nil)
-}
-
-// AutomationsEmpty says "按 cron 或固定周期在后台自动执行任务。"
-// in the language the app shows.
-func AutomationsEmpty() string {
-	return Catalog.Say("automationsEmpty", nil)
-}
-
-// AutomationsEmpty says "按 cron 或固定周期在后台自动执行任务。"
-// in the language of msgs.
-func (msgs Messages) AutomationsEmpty() string {
-	return Catalog.Format(msgs.locale, "automationsEmpty", nil)
 }
 
 // RunNow says "立即运行"
@@ -8902,18 +5890,6 @@ func (msgs Messages) HookCommand() string {
 	return Catalog.Format(msgs.locale, "hookCommand", nil)
 }
 
-// HooksEmpty says "暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。"
-// in the language the app shows.
-func HooksEmpty() string {
-	return Catalog.Say("hooksEmpty", nil)
-}
-
-// HooksEmpty says "暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。"
-// in the language of msgs.
-func (msgs Messages) HooksEmpty() string {
-	return Catalog.Format(msgs.locale, "hooksEmpty", nil)
-}
-
 // Plugins says "插件包"
 // in the language the app shows.
 func Plugins() string {
@@ -8950,18 +5926,6 @@ func (msgs Messages) PluginSource() string {
 	return Catalog.Format(msgs.locale, "pluginSource", nil)
 }
 
-// PluginsEmpty says "暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。"
-// in the language the app shows.
-func PluginsEmpty() string {
-	return Catalog.Say("pluginsEmpty", nil)
-}
-
-// PluginsEmpty says "暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。"
-// in the language of msgs.
-func (msgs Messages) PluginsEmpty() string {
-	return Catalog.Format(msgs.locale, "pluginsEmpty", nil)
-}
-
 // HandoffToWorktree says "迁移到 Worktree"
 // in the language the app shows.
 func HandoffToWorktree() string {
@@ -8984,30 +5948,6 @@ func HandoffToLocal() string {
 // in the language of msgs.
 func (msgs Messages) HandoffToLocal() string {
 	return Catalog.Format(msgs.locale, "handoffToLocal", nil)
-}
-
-// EmptySessionsTitle says "暂无会话"
-// in the language the app shows.
-func EmptySessionsTitle() string {
-	return Catalog.Say("emptySessionsTitle", nil)
-}
-
-// EmptySessionsTitle says "暂无会话"
-// in the language of msgs.
-func (msgs Messages) EmptySessionsTitle() string {
-	return Catalog.Format(msgs.locale, "emptySessionsTitle", nil)
-}
-
-// EmptySessionsHint says "按 ⌘N 或在下方输入开始新对话。"
-// in the language the app shows.
-func EmptySessionsHint() string {
-	return Catalog.Say("emptySessionsHint", nil)
-}
-
-// EmptySessionsHint says "按 ⌘N 或在下方输入开始新对话。"
-// in the language of msgs.
-func (msgs Messages) EmptySessionsHint() string {
-	return Catalog.Format(msgs.locale, "emptySessionsHint", nil)
 }
 
 // QuotaRemaining says "还剩 {pct}%"
@@ -9070,18 +6010,6 @@ func (msgs Messages) ReduceMotion() string {
 	return Catalog.Format(msgs.locale, "reduceMotion", nil)
 }
 
-// ReduceMotionNote says "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。"
-// in the language the app shows.
-func ReduceMotionNote() string {
-	return Catalog.Say("reduceMotionNote", nil)
-}
-
-// ReduceMotionNote says "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。"
-// in the language of msgs.
-func (msgs Messages) ReduceMotionNote() string {
-	return Catalog.Format(msgs.locale, "reduceMotionNote", nil)
-}
-
 // ScrollToBottom says "回到底部"
 // in the language the app shows.
 func ScrollToBottom() string {
@@ -9092,18 +6020,6 @@ func ScrollToBottom() string {
 // in the language of msgs.
 func (msgs Messages) ScrollToBottom() string {
 	return Catalog.Format(msgs.locale, "scrollToBottom", nil)
-}
-
-// DropToAttach says "松开以添加附件"
-// in the language the app shows.
-func DropToAttach() string {
-	return Catalog.Say("dropToAttach", nil)
-}
-
-// DropToAttach says "松开以添加附件"
-// in the language of msgs.
-func (msgs Messages) DropToAttach() string {
-	return Catalog.Format(msgs.locale, "dropToAttach", nil)
 }
 
 // CopyPath says "复制相对路径"
@@ -9128,18 +6044,6 @@ func ToggleInspector() string {
 // in the language of msgs.
 func (msgs Messages) ToggleInspector() string {
 	return Catalog.Format(msgs.locale, "toggleInspector", nil)
-}
-
-// AutomationsLede says "按 cron 或固定周期在后台自动执行任务，完成后发出通知。"
-// in the language the app shows.
-func AutomationsLede() string {
-	return Catalog.Say("automationsLede", nil)
-}
-
-// AutomationsLede says "按 cron 或固定周期在后台自动执行任务，完成后发出通知。"
-// in the language of msgs.
-func (msgs Messages) AutomationsLede() string {
-	return Catalog.Format(msgs.locale, "automationsLede", nil)
 }
 
 // DeleteAutomationTitle says "删除定时任务「{name}」？"
@@ -9214,18 +6118,6 @@ func (msgs Messages) CloseSheetOrWindow() string {
 	return Catalog.Format(msgs.locale, "closeSheetOrWindow", nil)
 }
 
-// CopyCommand says "复制命令"
-// in the language the app shows.
-func CopyCommand() string {
-	return Catalog.Say("copyCommand", nil)
-}
-
-// CopyCommand says "复制命令"
-// in the language of msgs.
-func (msgs Messages) CopyCommand() string {
-	return Catalog.Format(msgs.locale, "copyCommand", nil)
-}
-
 // CopyOutput says "复制输出"
 // in the language the app shows.
 func CopyOutput() string {
@@ -9274,30 +6166,6 @@ func (msgs Messages) RestorePane() string {
 	return Catalog.Format(msgs.locale, "restorePane", nil)
 }
 
-// ToggleWorkspaceTree says "显示/隐藏目录树"
-// in the language the app shows.
-func ToggleWorkspaceTree() string {
-	return Catalog.Say("toggleWorkspaceTree", nil)
-}
-
-// ToggleWorkspaceTree says "显示/隐藏目录树"
-// in the language of msgs.
-func (msgs Messages) ToggleWorkspaceTree() string {
-	return Catalog.Format(msgs.locale, "toggleWorkspaceTree", nil)
-}
-
-// SelectFileToPreview says "选择文件以预览代码"
-// in the language the app shows.
-func SelectFileToPreview() string {
-	return Catalog.Say("selectFileToPreview", nil)
-}
-
-// SelectFileToPreview says "选择文件以预览代码"
-// in the language of msgs.
-func (msgs Messages) SelectFileToPreview() string {
-	return Catalog.Format(msgs.locale, "selectFileToPreview", nil)
-}
-
 // Branch says "分支"
 // in the language the app shows.
 func Branch() string {
@@ -9334,18 +6202,6 @@ func (msgs Messages) Agents() string {
 	return Catalog.Format(msgs.locale, "agents", nil)
 }
 
-// AgentBuild says "构建"
-// in the language the app shows.
-func AgentBuild() string {
-	return Catalog.Say("agentBuild", nil)
-}
-
-// AgentBuild says "构建"
-// in the language of msgs.
-func (msgs Messages) AgentBuild() string {
-	return Catalog.Format(msgs.locale, "agentBuild", nil)
-}
-
 // AgentPlan says "规划"
 // in the language the app shows.
 func AgentPlan() string {
@@ -9356,102 +6212,6 @@ func AgentPlan() string {
 // in the language of msgs.
 func (msgs Messages) AgentPlan() string {
 	return Catalog.Format(msgs.locale, "agentPlan", nil)
-}
-
-// AgentGeneral says "通用"
-// in the language the app shows.
-func AgentGeneral() string {
-	return Catalog.Say("agentGeneral", nil)
-}
-
-// AgentGeneral says "通用"
-// in the language of msgs.
-func (msgs Messages) AgentGeneral() string {
-	return Catalog.Format(msgs.locale, "agentGeneral", nil)
-}
-
-// AgentExplore says "探索"
-// in the language the app shows.
-func AgentExplore() string {
-	return Catalog.Say("agentExplore", nil)
-}
-
-// AgentExplore says "探索"
-// in the language of msgs.
-func (msgs Messages) AgentExplore() string {
-	return Catalog.Format(msgs.locale, "agentExplore", nil)
-}
-
-// AgentBuildNote says "可以改文件、运行命令"
-// in the language the app shows.
-func AgentBuildNote() string {
-	return Catalog.Say("agentBuildNote", nil)
-}
-
-// AgentBuildNote says "可以改文件、运行命令"
-// in the language of msgs.
-func (msgs Messages) AgentBuildNote() string {
-	return Catalog.Format(msgs.locale, "agentBuildNote", nil)
-}
-
-// AgentPlanNote says "只读：看代码、出计划，不改文件"
-// in the language the app shows.
-func AgentPlanNote() string {
-	return Catalog.Say("agentPlanNote", nil)
-}
-
-// AgentPlanNote says "只读：看代码、出计划，不改文件"
-// in the language of msgs.
-func (msgs Messages) AgentPlanNote() string {
-	return Catalog.Format(msgs.locale, "agentPlanNote", nil)
-}
-
-// AgentGeneralNote says "子代理：多步调研和独立的实现任务"
-// in the language the app shows.
-func AgentGeneralNote() string {
-	return Catalog.Say("agentGeneralNote", nil)
-}
-
-// AgentGeneralNote says "子代理：多步调研和独立的实现任务"
-// in the language of msgs.
-func (msgs Messages) AgentGeneralNote() string {
-	return Catalog.Format(msgs.locale, "agentGeneralNote", nil)
-}
-
-// AgentExploreNote says "子代理：快速搜索和阅读代码，不改文件"
-// in the language the app shows.
-func AgentExploreNote() string {
-	return Catalog.Say("agentExploreNote", nil)
-}
-
-// AgentExploreNote says "子代理：快速搜索和阅读代码，不改文件"
-// in the language of msgs.
-func (msgs Messages) AgentExploreNote() string {
-	return Catalog.Format(msgs.locale, "agentExploreNote", nil)
-}
-
-// NextAgent says "下一个代理"
-// in the language the app shows.
-func NextAgent() string {
-	return Catalog.Say("nextAgent", nil)
-}
-
-// NextAgent says "下一个代理"
-// in the language of msgs.
-func (msgs Messages) NextAgent() string {
-	return Catalog.Format(msgs.locale, "nextAgent", nil)
-}
-
-// PrimaryAgents says "主代理"
-// in the language the app shows.
-func PrimaryAgents() string {
-	return Catalog.Say("primaryAgents", nil)
-}
-
-// PrimaryAgents says "主代理"
-// in the language of msgs.
-func (msgs Messages) PrimaryAgents() string {
-	return Catalog.Format(msgs.locale, "primaryAgents", nil)
 }
 
 // Subagents says "子代理"
@@ -9478,66 +6238,6 @@ func (msgs Messages) BuiltIn() string {
 	return Catalog.Format(msgs.locale, "builtIn", nil)
 }
 
-// Formatters says "格式化"
-// in the language the app shows.
-func Formatters() string {
-	return Catalog.Say("formatters", nil)
-}
-
-// Formatters says "格式化"
-// in the language of msgs.
-func (msgs Messages) Formatters() string {
-	return Catalog.Format(msgs.locale, "formatters", nil)
-}
-
-// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。"
-// in the language the app shows.
-func FormattersNote() string {
-	return Catalog.Say("formattersNote", nil)
-}
-
-// FormattersNote says "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。"
-// in the language of msgs.
-func (msgs Messages) FormattersNote() string {
-	return Catalog.Format(msgs.locale, "formattersNote", nil)
-}
-
-// OpenExternally says "在外部应用打开"
-// in the language the app shows.
-func OpenExternally() string {
-	return Catalog.Say("openExternally", nil)
-}
-
-// OpenExternally says "在外部应用打开"
-// in the language of msgs.
-func (msgs Messages) OpenExternally() string {
-	return Catalog.Format(msgs.locale, "openExternally", nil)
-}
-
-// FindInView says "在当前视图中查找…"
-// in the language the app shows.
-func FindInView() string {
-	return Catalog.Say("findInView", nil)
-}
-
-// FindInView says "在当前视图中查找…"
-// in the language of msgs.
-func (msgs Messages) FindInView() string {
-	return Catalog.Format(msgs.locale, "findInView", nil)
-}
-
-// CommentShort says "批注"
-// in the language the app shows.
-func CommentShort() string {
-	return Catalog.Say("commentShort", nil)
-}
-
-// CommentShort says "批注"
-// in the language of msgs.
-func (msgs Messages) CommentShort() string {
-	return Catalog.Format(msgs.locale, "commentShort", nil)
-}
-
 // Extensions says "扩展"
 // in the language the app shows.
 func Extensions() string {
@@ -9548,306 +6248,6 @@ func Extensions() string {
 // in the language of msgs.
 func (msgs Messages) Extensions() string {
 	return Catalog.Format(msgs.locale, "extensions", nil)
-}
-
-// ColorStyle says "色彩风格"
-// in the language the app shows.
-func ColorStyle() string {
-	return Catalog.Say("colorStyle", nil)
-}
-
-// ColorStyle says "色彩风格"
-// in the language of msgs.
-func (msgs Messages) ColorStyle() string {
-	return Catalog.Format(msgs.locale, "colorStyle", nil)
-}
-
-// ColorStyleSoft says "柔和"
-// in the language the app shows.
-func ColorStyleSoft() string {
-	return Catalog.Say("colorStyleSoft", nil)
-}
-
-// ColorStyleSoft says "柔和"
-// in the language of msgs.
-func (msgs Messages) ColorStyleSoft() string {
-	return Catalog.Format(msgs.locale, "colorStyleSoft", nil)
-}
-
-// ColorStyleVivid says "鲜明"
-// in the language the app shows.
-func ColorStyleVivid() string {
-	return Catalog.Say("colorStyleVivid", nil)
-}
-
-// ColorStyleVivid says "鲜明"
-// in the language of msgs.
-func (msgs Messages) ColorStyleVivid() string {
-	return Catalog.Format(msgs.locale, "colorStyleVivid", nil)
-}
-
-// ColorStyleTinted says "浸染"
-// in the language the app shows.
-func ColorStyleTinted() string {
-	return Catalog.Say("colorStyleTinted", nil)
-}
-
-// ColorStyleTinted says "浸染"
-// in the language of msgs.
-func (msgs Messages) ColorStyleTinted() string {
-	return Catalog.Format(msgs.locale, "colorStyleTinted", nil)
-}
-
-// ColorStyleMonochrome says "单色"
-// in the language the app shows.
-func ColorStyleMonochrome() string {
-	return Catalog.Say("colorStyleMonochrome", nil)
-}
-
-// ColorStyleMonochrome says "单色"
-// in the language of msgs.
-func (msgs Messages) ColorStyleMonochrome() string {
-	return Catalog.Format(msgs.locale, "colorStyleMonochrome", nil)
-}
-
-// PureBlack says "纯黑模式"
-// in the language the app shows.
-func PureBlack() string {
-	return Catalog.Say("pureBlack", nil)
-}
-
-// PureBlack says "纯黑模式"
-// in the language of msgs.
-func (msgs Messages) PureBlack() string {
-	return Catalog.Format(msgs.locale, "pureBlack", nil)
-}
-
-// PureBlackNote says "深色模式下使用 #000000 纯黑底色。"
-// in the language the app shows.
-func PureBlackNote() string {
-	return Catalog.Say("pureBlackNote", nil)
-}
-
-// PureBlackNote says "深色模式下使用 #000000 纯黑底色。"
-// in the language of msgs.
-func (msgs Messages) PureBlackNote() string {
-	return Catalog.Format(msgs.locale, "pureBlackNote", nil)
-}
-
-// SeedColor says "主题种子色"
-// in the language the app shows.
-func SeedColor() string {
-	return Catalog.Say("seedColor", nil)
-}
-
-// SeedColor says "主题种子色"
-// in the language of msgs.
-func (msgs Messages) SeedColor() string {
-	return Catalog.Format(msgs.locale, "seedColor", nil)
-}
-
-// CustomHexColor says "自定义色值"
-// in the language the app shows.
-func CustomHexColor() string {
-	return Catalog.Say("customHexColor", nil)
-}
-
-// CustomHexColor says "自定义色值"
-// in the language of msgs.
-func (msgs Messages) CustomHexColor() string {
-	return Catalog.Format(msgs.locale, "customHexColor", nil)
-}
-
-// PresetBasalt says "玄武钴蓝"
-// in the language the app shows.
-func PresetBasalt() string {
-	return Catalog.Say("presetBasalt", nil)
-}
-
-// PresetBasalt says "玄武钴蓝"
-// in the language of msgs.
-func (msgs Messages) PresetBasalt() string {
-	return Catalog.Format(msgs.locale, "presetBasalt", nil)
-}
-
-// PresetMalachite says "孔雀石绿"
-// in the language the app shows.
-func PresetMalachite() string {
-	return Catalog.Say("presetMalachite", nil)
-}
-
-// PresetMalachite says "孔雀石绿"
-// in the language of msgs.
-func (msgs Messages) PresetMalachite() string {
-	return Catalog.Format(msgs.locale, "presetMalachite", nil)
-}
-
-// PresetOchre says "砂岩赭石"
-// in the language the app shows.
-func PresetOchre() string {
-	return Catalog.Say("presetOchre", nil)
-}
-
-// PresetOchre says "砂岩赭石"
-// in the language of msgs.
-func (msgs Messages) PresetOchre() string {
-	return Catalog.Format(msgs.locale, "presetOchre", nil)
-}
-
-// PresetGarnet says "页岩红榴"
-// in the language the app shows.
-func PresetGarnet() string {
-	return Catalog.Say("presetGarnet", nil)
-}
-
-// PresetGarnet says "页岩红榴"
-// in the language of msgs.
-func (msgs Messages) PresetGarnet() string {
-	return Catalog.Format(msgs.locale, "presetGarnet", nil)
-}
-
-// PresetFeldspar says "长石紫"
-// in the language the app shows.
-func PresetFeldspar() string {
-	return Catalog.Say("presetFeldspar", nil)
-}
-
-// PresetFeldspar says "长石紫"
-// in the language of msgs.
-func (msgs Messages) PresetFeldspar() string {
-	return Catalog.Format(msgs.locale, "presetFeldspar", nil)
-}
-
-// PresetObsidian says "曜石单色"
-// in the language the app shows.
-func PresetObsidian() string {
-	return Catalog.Say("presetObsidian", nil)
-}
-
-// PresetObsidian says "曜石单色"
-// in the language of msgs.
-func (msgs Messages) PresetObsidian() string {
-	return Catalog.Format(msgs.locale, "presetObsidian", nil)
-}
-
-// ThemePreview says "实时预览"
-// in the language the app shows.
-func ThemePreview() string {
-	return Catalog.Say("themePreview", nil)
-}
-
-// ThemePreview says "实时预览"
-// in the language of msgs.
-func (msgs Messages) ThemePreview() string {
-	return Catalog.Format(msgs.locale, "themePreview", nil)
-}
-
-// FilterAll says "全部"
-// in the language the app shows.
-func FilterAll() string {
-	return Catalog.Say("filterAll", nil)
-}
-
-// FilterAll says "全部"
-// in the language of msgs.
-func (msgs Messages) FilterAll() string {
-	return Catalog.Format(msgs.locale, "filterAll", nil)
-}
-
-// FilterRunning says "运行中"
-// in the language the app shows.
-func FilterRunning() string {
-	return Catalog.Say("filterRunning", nil)
-}
-
-// FilterRunning says "运行中"
-// in the language of msgs.
-func (msgs Messages) FilterRunning() string {
-	return Catalog.Format(msgs.locale, "filterRunning", nil)
-}
-
-// FilterPending says "待处理"
-// in the language the app shows.
-func FilterPending() string {
-	return Catalog.Say("filterPending", nil)
-}
-
-// FilterPending says "待处理"
-// in the language of msgs.
-func (msgs Messages) FilterPending() string {
-	return Catalog.Format(msgs.locale, "filterPending", nil)
-}
-
-// FilterArchived says "已归档"
-// in the language the app shows.
-func FilterArchived() string {
-	return Catalog.Say("filterArchived", nil)
-}
-
-// FilterArchived says "已归档"
-// in the language of msgs.
-func (msgs Messages) FilterArchived() string {
-	return Catalog.Format(msgs.locale, "filterArchived", nil)
-}
-
-// FilterSessions says "筛选会话…"
-// in the language the app shows.
-func FilterSessions() string {
-	return Catalog.Say("filterSessions", nil)
-}
-
-// FilterSessions says "筛选会话…"
-// in the language of msgs.
-func (msgs Messages) FilterSessions() string {
-	return Catalog.Format(msgs.locale, "filterSessions", nil)
-}
-
-// FilterChanges says "筛选变更文件…"
-// in the language the app shows.
-func FilterChanges() string {
-	return Catalog.Say("filterChanges", nil)
-}
-
-// FilterChanges says "筛选变更文件…"
-// in the language of msgs.
-func (msgs Messages) FilterChanges() string {
-	return Catalog.Format(msgs.locale, "filterChanges", nil)
-}
-
-// FilterFiles says "筛选工作区文件…"
-// in the language the app shows.
-func FilterFiles() string {
-	return Catalog.Say("filterFiles", nil)
-}
-
-// FilterFiles says "筛选工作区文件…"
-// in the language of msgs.
-func (msgs Messages) FilterFiles() string {
-	return Catalog.Format(msgs.locale, "filterFiles", nil)
-}
-
-// BrowserOmnibox says "搜索或输入网址"
-// in the language the app shows.
-func BrowserOmnibox() string {
-	return Catalog.Say("browserOmnibox", nil)
-}
-
-// BrowserOmnibox says "搜索或输入网址"
-// in the language of msgs.
-func (msgs Messages) BrowserOmnibox() string {
-	return Catalog.Format(msgs.locale, "browserOmnibox", nil)
-}
-
-// KernelReady says "就绪"
-// in the language the app shows.
-func KernelReady() string {
-	return Catalog.Say("kernelReady", nil)
-}
-
-// KernelReady says "就绪"
-// in the language of msgs.
-func (msgs Messages) KernelReady() string {
-	return Catalog.Format(msgs.locale, "kernelReady", nil)
 }
 
 // TurnFilesEdited says "编辑 {count} 个文件"
@@ -9874,18 +6274,6 @@ func (msgs Messages) TurnCommandsRan(count int) string {
 	return Catalog.Format(msgs.locale, "turnCommandsRan", map[string]any{"count": count})
 }
 
-// ReduceMotionNoteM3 says "关闭非必要的位移与过渡动画，保持界面静止清晰。"
-// in the language the app shows.
-func ReduceMotionNoteM3() string {
-	return Catalog.Say("reduceMotionNoteM3", nil)
-}
-
-// ReduceMotionNoteM3 says "关闭非必要的位移与过渡动画，保持界面静止清晰。"
-// in the language of msgs.
-func (msgs Messages) ReduceMotionNoteM3() string {
-	return Catalog.Format(msgs.locale, "reduceMotionNoteM3", nil)
-}
-
 // GroupWaiting says "等你处理"
 // in the language the app shows.
 func GroupWaiting() string {
@@ -9896,18 +6284,6 @@ func GroupWaiting() string {
 // in the language of msgs.
 func (msgs Messages) GroupWaiting() string {
 	return Catalog.Format(msgs.locale, "groupWaiting", nil)
-}
-
-// GroupRunning says "运行中"
-// in the language the app shows.
-func GroupRunning() string {
-	return Catalog.Say("groupRunning", nil)
-}
-
-// GroupRunning says "运行中"
-// in the language of msgs.
-func (msgs Messages) GroupRunning() string {
-	return Catalog.Format(msgs.locale, "groupRunning", nil)
 }
 
 // GroupRecent says "最近"
@@ -10066,30 +6442,6 @@ func (msgs Messages) ContextUncounted() string {
 	return Catalog.Format(msgs.locale, "contextUncounted", nil)
 }
 
-// ContextLeft says "剩余额度"
-// in the language the app shows.
-func ContextLeft() string {
-	return Catalog.Say("contextLeft", nil)
-}
-
-// ContextLeft says "剩余额度"
-// in the language of msgs.
-func (msgs Messages) ContextLeft() string {
-	return Catalog.Format(msgs.locale, "contextLeft", nil)
-}
-
-// EffortNote says "越高想得越久，也越花额度"
-// in the language the app shows.
-func EffortNote() string {
-	return Catalog.Say("effortNote", nil)
-}
-
-// EffortNote says "越高想得越久，也越花额度"
-// in the language of msgs.
-func (msgs Messages) EffortNote() string {
-	return Catalog.Format(msgs.locale, "effortNote", nil)
-}
-
 // TurnFileEdited says "编辑 {name}"
 // in the language the app shows.
 func TurnFileEdited(name string) string {
@@ -10162,30 +6514,6 @@ func (msgs Messages) LoadEarlier() string {
 	return Catalog.Format(msgs.locale, "loadEarlier", nil)
 }
 
-// PickProject says "先选一个项目文件夹"
-// in the language the app shows.
-func PickProject() string {
-	return Catalog.Say("pickProject", nil)
-}
-
-// PickProject says "先选一个项目文件夹"
-// in the language of msgs.
-func (msgs Messages) PickProject() string {
-	return Catalog.Format(msgs.locale, "pickProject", nil)
-}
-
-// PickProjectBody says "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。"
-// in the language the app shows.
-func PickProjectBody() string {
-	return Catalog.Say("pickProjectBody", nil)
-}
-
-// PickProjectBody says "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。"
-// in the language of msgs.
-func (msgs Messages) PickProjectBody() string {
-	return Catalog.Format(msgs.locale, "pickProjectBody", nil)
-}
-
 // AskInProject says "在 {project} 里要做什么？"
 // in the language the app shows.
 func AskInProject(project string) string {
@@ -10196,30 +6524,6 @@ func AskInProject(project string) string {
 // in the language of msgs.
 func (msgs Messages) AskInProject(project string) string {
 	return Catalog.Format(msgs.locale, "askInProject", map[string]any{"project": project})
-}
-
-// StartHere says "从这里开始"
-// in the language the app shows.
-func StartHere() string {
-	return Catalog.Say("startHere", nil)
-}
-
-// StartHere says "从这里开始"
-// in the language of msgs.
-func (msgs Messages) StartHere() string {
-	return Catalog.Format(msgs.locale, "startHere", nil)
-}
-
-// RejectEsc says "拒绝"
-// in the language the app shows.
-func RejectEsc() string {
-	return Catalog.Say("rejectEsc", nil)
-}
-
-// RejectEsc says "拒绝"
-// in the language of msgs.
-func (msgs Messages) RejectEsc() string {
-	return Catalog.Format(msgs.locale, "rejectEsc", nil)
 }
 
 // ComposerFollowUp says "继续追问"
@@ -10486,18 +6790,6 @@ func (msgs Messages) RepeatCron() string {
 	return Catalog.Format(msgs.locale, "repeatCron", nil)
 }
 
-// TriggerAt says "定时"
-// in the language the app shows.
-func TriggerAt() string {
-	return Catalog.Say("triggerAt", nil)
-}
-
-// TriggerAt says "定时"
-// in the language of msgs.
-func (msgs Messages) TriggerAt() string {
-	return Catalog.Format(msgs.locale, "triggerAt", nil)
-}
-
 // TriggerEvery says "间隔"
 // in the language the app shows.
 func TriggerEvery() string {
@@ -10640,18 +6932,6 @@ func PermissionsLabel() string {
 // in the language of msgs.
 func (msgs Messages) PermissionsLabel() string {
 	return Catalog.Format(msgs.locale, "permissionsLabel", nil)
-}
-
-// Advanced says "高级"
-// in the language the app shows.
-func Advanced() string {
-	return Catalog.Say("advanced", nil)
-}
-
-// Advanced says "高级"
-// in the language of msgs.
-func (msgs Messages) Advanced() string {
-	return Catalog.Format(msgs.locale, "advanced", nil)
 }
 
 // CronExpression says "cron 表达式"
@@ -10904,30 +7184,6 @@ func InUse() string {
 // in the language of msgs.
 func (msgs Messages) InUse() string {
 	return Catalog.Format(msgs.locale, "inUse", nil)
-}
-
-// EnterKey says "回车键"
-// in the language the app shows.
-func EnterKey() string {
-	return Catalog.Say("enterKey", nil)
-}
-
-// EnterKey says "回车键"
-// in the language of msgs.
-func (msgs Messages) EnterKey() string {
-	return Catalog.Format(msgs.locale, "enterKey", nil)
-}
-
-// EnterKeyNote says "按回车发送，Shift-回车换行"
-// in the language the app shows.
-func EnterKeyNote() string {
-	return Catalog.Say("enterKeyNote", nil)
-}
-
-// EnterKeyNote says "按回车发送，Shift-回车换行"
-// in the language of msgs.
-func (msgs Messages) EnterKeyNote() string {
-	return Catalog.Format(msgs.locale, "enterKeyNote", nil)
 }
 
 // WhileRunning says "运行中发送的消息"
@@ -11480,18 +7736,6 @@ func DiscardFailed(error string) string {
 // in the language of msgs.
 func (msgs Messages) DiscardFailed(error string) string {
 	return Catalog.Format(msgs.locale, "discardFailed", map[string]any{"error": error})
-}
-
-// MessageDrafted says "提交说明已根据改动生成，可以直接改"
-// in the language the app shows.
-func MessageDrafted() string {
-	return Catalog.Say("messageDrafted", nil)
-}
-
-// MessageDrafted says "提交说明已根据改动生成，可以直接改"
-// in the language of msgs.
-func (msgs Messages) MessageDrafted() string {
-	return Catalog.Format(msgs.locale, "messageDrafted", nil)
 }
 
 // CheckRevision says "测试已提交版本"
@@ -12766,18 +9010,6 @@ func (msgs Messages) ClearIt() string {
 	return Catalog.Format(msgs.locale, "clearIt", nil)
 }
 
-// ClearedNote says "已清除。"
-// in the language the app shows.
-func ClearedNote() string {
-	return Catalog.Say("clearedNote", nil)
-}
-
-// ClearedNote says "已清除。"
-// in the language of msgs.
-func (msgs Messages) ClearedNote() string {
-	return Catalog.Format(msgs.locale, "clearedNote", nil)
-}
-
 // OpenTabs says "{count} 个打开的标签页"
 // in the language the app shows.
 func OpenTabs(count int) string {
@@ -13282,18 +9514,6 @@ func (msgs Messages) ProtocolLog() string {
 	return Catalog.Format(msgs.locale, "protocolLog", nil)
 }
 
-// ProtocolLogNote says "…"
-// in the language the app shows.
-func ProtocolLogNote() string {
-	return Catalog.Say("protocolLogNote", nil)
-}
-
-// ProtocolLogNote says "…"
-// in the language of msgs.
-func (msgs Messages) ProtocolLogNote() string {
-	return Catalog.Format(msgs.locale, "protocolLogNote", nil)
-}
-
 // ProtocolLogShow says "在访达中显示"
 // in the language the app shows.
 func ProtocolLogShow() string {
@@ -13402,18 +9622,6 @@ func (msgs Messages) AgentMissing() string {
 	return Catalog.Format(msgs.locale, "agentMissing", nil)
 }
 
-// AgentMissingHint says "在 PATH 中安装 {binary} 后点刷新即可启用。"
-// in the language the app shows.
-func AgentMissingHint(binary string) string {
-	return Catalog.Say("agentMissingHint", map[string]any{"binary": binary})
-}
-
-// AgentMissingHint says "在 PATH 中安装 {binary} 后点刷新即可启用。"
-// in the language of msgs.
-func (msgs Messages) AgentMissingHint(binary string) string {
-	return Catalog.Format(msgs.locale, "agentMissingHint", map[string]any{"binary": binary})
-}
-
 // AgentInfo says "{name} 详情"
 // in the language the app shows.
 func AgentInfo(name string) string {
@@ -13436,30 +9644,6 @@ func AgentExecutable() string {
 // in the language of msgs.
 func (msgs Messages) AgentExecutable() string {
 	return Catalog.Format(msgs.locale, "agentExecutable", nil)
-}
-
-// AgentDetected says "已检测到的可执行文件"
-// in the language the app shows.
-func AgentDetected() string {
-	return Catalog.Say("agentDetected", nil)
-}
-
-// AgentDetected says "已检测到的可执行文件"
-// in the language of msgs.
-func (msgs Messages) AgentDetected() string {
-	return Catalog.Format(msgs.locale, "agentDetected", nil)
-}
-
-// AgentCopyPath says "拷贝路径"
-// in the language the app shows.
-func AgentCopyPath() string {
-	return Catalog.Say("agentCopyPath", nil)
-}
-
-// AgentCopyPath says "拷贝路径"
-// in the language of msgs.
-func (msgs Messages) AgentCopyPath() string {
-	return Catalog.Format(msgs.locale, "agentCopyPath", nil)
 }
 
 // AgentReveal says "在 Finder 中显示"
@@ -13498,30 +9682,6 @@ func (msgs Messages) AgentCustomPath() string {
 	return Catalog.Format(msgs.locale, "agentCustomPath", nil)
 }
 
-// AgentAutoPath says "自动（从 PATH 查找）"
-// in the language the app shows.
-func AgentAutoPath() string {
-	return Catalog.Say("agentAutoPath", nil)
-}
-
-// AgentAutoPath says "自动（从 PATH 查找）"
-// in the language of msgs.
-func (msgs Messages) AgentAutoPath() string {
-	return Catalog.Format(msgs.locale, "agentAutoPath", nil)
-}
-
-// AgentPathHint says "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。"
-// in the language the app shows.
-func AgentPathHint(binary string) string {
-	return Catalog.Say("agentPathHint", map[string]any{"binary": binary})
-}
-
-// AgentPathHint says "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。"
-// in the language of msgs.
-func (msgs Messages) AgentPathHint(binary string) string {
-	return Catalog.Format(msgs.locale, "agentPathHint", map[string]any{"binary": binary})
-}
-
 // AgentArgs says "参数"
 // in the language the app shows.
 func AgentArgs() string {
@@ -13532,30 +9692,6 @@ func AgentArgs() string {
 // in the language of msgs.
 func (msgs Messages) AgentArgs() string {
 	return Catalog.Format(msgs.locale, "agentArgs", nil)
-}
-
-// AgentArgsHint says "每行一个参数"
-// in the language the app shows.
-func AgentArgsHint() string {
-	return Catalog.Say("agentArgsHint", nil)
-}
-
-// AgentArgsHint says "每行一个参数"
-// in the language of msgs.
-func (msgs Messages) AgentArgsHint() string {
-	return Catalog.Format(msgs.locale, "agentArgsHint", nil)
-}
-
-// AgentDefaultArgs says "留空使用默认参数：{args}"
-// in the language the app shows.
-func AgentDefaultArgs(args string) string {
-	return Catalog.Say("agentDefaultArgs", map[string]any{"args": args})
-}
-
-// AgentDefaultArgs says "留空使用默认参数：{args}"
-// in the language of msgs.
-func (msgs Messages) AgentDefaultArgs(args string) string {
-	return Catalog.Format(msgs.locale, "agentDefaultArgs", map[string]any{"args": args})
 }
 
 // AgentEnv says "环境变量"
@@ -13570,30 +9706,6 @@ func (msgs Messages) AgentEnv() string {
 	return Catalog.Format(msgs.locale, "agentEnv", nil)
 }
 
-// AgentEnvHint says "KEY=VALUE（每行一项）"
-// in the language the app shows.
-func AgentEnvHint() string {
-	return Catalog.Say("agentEnvHint", nil)
-}
-
-// AgentEnvHint says "KEY=VALUE（每行一项）"
-// in the language of msgs.
-func (msgs Messages) AgentEnvHint() string {
-	return Catalog.Format(msgs.locale, "agentEnvHint", nil)
-}
-
-// AgentEnvNote says "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。"
-// in the language the app shows.
-func AgentEnvNote() string {
-	return Catalog.Say("agentEnvNote", nil)
-}
-
-// AgentEnvNote says "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。"
-// in the language of msgs.
-func (msgs Messages) AgentEnvNote() string {
-	return Catalog.Format(msgs.locale, "agentEnvNote", nil)
-}
-
 // AgentTest says "测试连接"
 // in the language the app shows.
 func AgentTest() string {
@@ -13604,18 +9716,6 @@ func AgentTest() string {
 // in the language of msgs.
 func (msgs Messages) AgentTest() string {
 	return Catalog.Format(msgs.locale, "agentTest", nil)
-}
-
-// AgentTestNote says "运行一次这个程序并完成 ACP initialize 握手，随即结束。"
-// in the language the app shows.
-func AgentTestNote() string {
-	return Catalog.Say("agentTestNote", nil)
-}
-
-// AgentTestNote says "运行一次这个程序并完成 ACP initialize 握手，随即结束。"
-// in the language of msgs.
-func (msgs Messages) AgentTestNote() string {
-	return Catalog.Format(msgs.locale, "agentTestNote", nil)
 }
 
 // AgentTestOk says "连接成功：{name}（ACP v{protocol}）"
@@ -13654,18 +9754,6 @@ func (msgs Messages) AgentInstallCmd() string {
 	return Catalog.Format(msgs.locale, "agentInstallCmd", nil)
 }
 
-// AgentLoginHint says "在终端中运行一次 `{command}` 完成登录。"
-// in the language the app shows.
-func AgentLoginHint(command string) string {
-	return Catalog.Say("agentLoginHint", map[string]any{"command": command})
-}
-
-// AgentLoginHint says "在终端中运行一次 `{command}` 完成登录。"
-// in the language of msgs.
-func (msgs Messages) AgentLoginHint(command string) string {
-	return Catalog.Format(msgs.locale, "agentLoginHint", map[string]any{"command": command})
-}
-
 // AgentDocs says "打开官方文档"
 // in the language the app shows.
 func AgentDocs() string {
@@ -13676,18 +9764,6 @@ func AgentDocs() string {
 // in the language of msgs.
 func (msgs Messages) AgentDocs() string {
 	return Catalog.Format(msgs.locale, "agentDocs", nil)
-}
-
-// AgentCopied says "已复制"
-// in the language the app shows.
-func AgentCopied() string {
-	return Catalog.Say("agentCopied", nil)
-}
-
-// AgentCopied says "已复制"
-// in the language of msgs.
-func (msgs Messages) AgentCopied() string {
-	return Catalog.Format(msgs.locale, "agentCopied", nil)
 }
 
 // AgentRemove says "删除此 Agent"
@@ -13714,18 +9790,6 @@ func (msgs Messages) AgentAddCustom() string {
 	return Catalog.Format(msgs.locale, "agentAddCustom", nil)
 }
 
-// AgentBrowse says "从 ACP 目录添加"
-// in the language the app shows.
-func AgentBrowse() string {
-	return Catalog.Say("agentBrowse", nil)
-}
-
-// AgentBrowse says "从 ACP 目录添加"
-// in the language of msgs.
-func (msgs Messages) AgentBrowse() string {
-	return Catalog.Format(msgs.locale, "agentBrowse", nil)
-}
-
 // AgentName says "名称"
 // in the language the app shows.
 func AgentName() string {
@@ -13738,30 +9802,6 @@ func (msgs Messages) AgentName() string {
 	return Catalog.Format(msgs.locale, "agentName", nil)
 }
 
-// AgentNamePlaceholder says "例如 Gemini CLI、OpenCode"
-// in the language the app shows.
-func AgentNamePlaceholder() string {
-	return Catalog.Say("agentNamePlaceholder", nil)
-}
-
-// AgentNamePlaceholder says "例如 Gemini CLI、OpenCode"
-// in the language of msgs.
-func (msgs Messages) AgentNamePlaceholder() string {
-	return Catalog.Format(msgs.locale, "agentNamePlaceholder", nil)
-}
-
-// AgentPathPlaceholder says "PATH 中的命令或可执行文件的绝对路径"
-// in the language the app shows.
-func AgentPathPlaceholder() string {
-	return Catalog.Say("agentPathPlaceholder", nil)
-}
-
-// AgentPathPlaceholder says "PATH 中的命令或可执行文件的绝对路径"
-// in the language of msgs.
-func (msgs Messages) AgentPathPlaceholder() string {
-	return Catalog.Format(msgs.locale, "agentPathPlaceholder", nil)
-}
-
 // AgentAddTitle says "自定义 Agent"
 // in the language the app shows.
 func AgentAddTitle() string {
@@ -13772,18 +9812,6 @@ func AgentAddTitle() string {
 // in the language of msgs.
 func (msgs Messages) AgentAddTitle() string {
 	return Catalog.Format(msgs.locale, "agentAddTitle", nil)
-}
-
-// AgentAddNote says "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。"
-// in the language the app shows.
-func AgentAddNote() string {
-	return Catalog.Say("agentAddNote", nil)
-}
-
-// AgentAddNote says "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。"
-// in the language of msgs.
-func (msgs Messages) AgentAddNote() string {
-	return Catalog.Format(msgs.locale, "agentAddNote", nil)
 }
 
 // AgentAdd says "添加 Agent"
@@ -13832,30 +9860,6 @@ func AgentProtectedOn() string {
 // in the language of msgs.
 func (msgs Messages) AgentProtectedOn() string {
 	return Catalog.Format(msgs.locale, "agentProtectedOn", nil)
-}
-
-// AgentListNote says "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent …"
-// in the language the app shows.
-func AgentListNote() string {
-	return Catalog.Say("agentListNote", nil)
-}
-
-// AgentListNote says "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent …"
-// in the language of msgs.
-func (msgs Messages) AgentListNote() string {
-	return Catalog.Format(msgs.locale, "agentListNote", nil)
-}
-
-// AgentNewSession says "新会话"
-// in the language the app shows.
-func AgentNewSession() string {
-	return Catalog.Say("agentNewSession", nil)
-}
-
-// AgentNewSession says "新会话"
-// in the language of msgs.
-func (msgs Messages) AgentNewSession() string {
-	return Catalog.Format(msgs.locale, "agentNewSession", nil)
 }
 
 // RegistryAll says "全部"
@@ -13966,18 +9970,6 @@ func (msgs Messages) RegistryNeeds(command string) string {
 	return Catalog.Format(msgs.locale, "registryNeeds", map[string]any{"command": command})
 }
 
-// RegistryCount says "共 {count} 个 Agent · {time} 更新"
-// in the language the app shows.
-func RegistryCount(count string, time_ string) string {
-	return Catalog.Say("registryCount", map[string]any{"count": count, "time": time_})
-}
-
-// RegistryCount says "共 {count} 个 Agent · {time} 更新"
-// in the language of msgs.
-func (msgs Messages) RegistryCount(count string, time_ string) string {
-	return Catalog.Format(msgs.locale, "registryCount", map[string]any{"count": count, "time": time_})
-}
-
 // RegistryUseTitle says "添加 {name}？"
 // in the language the app shows.
 func RegistryUseTitle(name string) string {
@@ -14060,18 +10052,6 @@ func AgentBuiltin() string {
 // in the language of msgs.
 func (msgs Messages) AgentBuiltin() string {
 	return Catalog.Format(msgs.locale, "agentBuiltin", nil)
-}
-
-// RegistryGet says "获取"
-// in the language the app shows.
-func RegistryGet() string {
-	return Catalog.Say("registryGet", nil)
-}
-
-// RegistryGet says "获取"
-// in the language of msgs.
-func (msgs Messages) RegistryGet() string {
-	return Catalog.Format(msgs.locale, "registryGet", nil)
 }
 
 // AgentDecides says "由 Agent 决定"

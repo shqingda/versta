@@ -1,6 +1,6 @@
-# 交接（2026-12-12）
+# 交接（2026-12-22）
 
-给接手的编码 agent（Codex、Claude Code 等）。先读完本文，再读 [feature-gaps.md](feature-gaps.md)（还差什么，按顺序排好了）和 [README](../README.md)（目录和架构）。需要查 Ogma 缺口的编号（B1、B6 等）时看 [kernel-swap.md](kernel-swap.md) 2.3 节，那份文档的其余部分是换内核之前写的，已经过时。
+给接手的编码 agent（Codex、Claude Code 等）。先读完本文，再读 [ROADMAP](ROADMAP.md)（进度和还没验证的）和 [README](../README.md)（目录和架构）。[feature-gaps.md](feature-gaps.md) 是和旧版的逐项对照。需要查 Ogma 缺口的编号（B1、B6 等）时看 [kernel-swap.md](kernel-swap.md) 2.3 节，那份文档的其余部分是换内核之前写的，已经过时。
 
 ## 1. 给接手 agent 的提示词
 
@@ -8,13 +8,11 @@
 
 ```text
 你接手 Versta：macOS 上的桌面编码 agent，Go 后端加 React 界面（MyGo 的系统 WebView），
-唯一的内核是同级目录 ../ogma，通过 ACP v2 连接（SDK 在 ../acp-go）。
+默认内核是同级目录 ../ogma，通过 ACP v2 连接（SDK 在 ../acp-go），另可接外部 CLI。
 
-先读 docs/handoff.md 全文，再读 docs/feature-gaps.md 和 README.md。
+先读 docs/handoff.md 全文，再读 docs/ROADMAP.md 和 README.md。
 读完用几句话告诉我你理解的现状和第一步，然后直接开始，不用等我确认。
 
-先看 docs/progress-2026-12-12.md。原第一批已有实现，不要重复开工。
-下一轮按用户确认的 PopAgent 方案让内置 Ogma 与外部 CLI 并存，按会话选择，Ogma 为默认。
 开工前先看最近一次 CI（gh run list --branch main -L 1）。每完成一项跑完整检查并分别在本地提交。
 
 必须遵守：
@@ -26,27 +24,30 @@
 - 界面要统一：先找有没有现成的样式，没有充分理由不要新造一种。
   每个界面改动都要看浅色和深色两种截图。
 - 命令面板和搜索保持即时。保留两侧收展、最大化还原和右栏标签切换动画。不要装饰性的字母块、图标块。
-- 不要动也不要提交 design/ 下未提交的 5 个 HTML；git add 只写具体文件名。
+- 不要动也不要提交 design/ 下未提交的文件；git add 只写具体文件名。
+- 不跑占满 CPU 的压测。不主动开 PR，用户要推送时直接推 main。
 ```
 
 ## 2. 现在的状态
 
-| 仓库 | 状态 |
+已发布到 0.2.1（2026-12-22）。发布步骤见 [README](../README.md#release)，各版内容见[更新记录](../CHANGELOG.md)。
+
+| 仓库 | 怎么被用到 |
 | --- | --- |
-| `versta` | 远端 `366ac6f` 的 CI 通过。之后的本地提交见 `git log origin/main..`，推送前先问用户 |
-| `ogma` | 额度接口 `d4c9064` 已获准本地提交，尚未推送 |
-| `acp-go` | 已全部推送，已打 `v0.1.0` |
+| `versta` | 主干是 `main`，状态看 `git log origin/main..` 和 `gh run list --branch main -L 1` |
+| `ogma` | CI 和发布都用 `scripts/ogma.ref` 里写的提交。要带上 Ogma 的新改动，先推 Ogma，再改这个文件 |
+| `acp-go` | 按 `go.mod` 里的版本，现在是 `v0.1.0` |
 
-三个都在 `~/Projects`，只用 `main` 分支。`versta-electron` 是旧版，只作参考。更早的原生界面叫 Stratum，代码在 `git show 0f4f6ec^:app/…`。
+三个都在 `~/Projects`。`versta-electron` 是旧版，只作参考。更早的原生界面叫 Stratum，代码在 `git show 0f4f6ec^:app/…`。
 
-`git status` 里有 5 个 `design/*.html` 显示为 ` A`，是用户的文件，保持原样。
+`design/` 下未跟踪的文件和根目录的三份 `Versta *.md` 是用户的，保持原样。`design/native-look` 里的 `cap.m` 会让本机的 `go vet ./...` 和 `TestOnlyOgmaImportsACPGo` 失败，CI 里没有这个文件，不受影响。
 
-### 最近做完的
+### 早先做完的
 
 - 换成 Ogma 内核，旧 Go 内核已删除（tag `legacy-go-kernel`）。
 - 窗口打开变快：设置窗口从约 430 毫秒降到约 95 毫秒，主窗口从约 750 毫秒降到约 255 毫秒。是在不显示的真实 WKWebView 里量的。原因是 React 的 Suspense 占位至少停留 300 毫秒，所以懒加载一律用 `web/src/part.tsx`，**不要用 `Suspense`**。
 - 骨架屏：`web/src/components/Bones.tsx`。数据可能晚到的地方都要有，超过 150 毫秒才出现，没有动画。
-- 侧边栏默认悬浮，设置和命令面板可切换贴边。
+- 侧边栏可在悬浮和贴边之间切换，设置和命令面板里都有。0.2.0 起新安装默认贴边。
 - 工具栏按钮统一，见下一节。
 
 ### 没有验证的
@@ -83,7 +84,7 @@
 ## 4. 做事的规矩
 
 - 用中文回复，写短、说白话。
-- 可以在本地提交，**推送前先问用户**，每次都要重新问。Ogma 的改动提交前也要问。两个都改了时先推 Ogma，否则 Versta CI 的 `ogma-e2e` 会失败。
+- 可以在本地提交，**推送前先问用户**，每次都要重新问。Ogma 的改动提交前也要问。两个都改了时先推 Ogma，再把 `scripts/ogma.ref` 改成新提交，否则 Versta CI 测的仍是旧的。
 - **不要自己打开或操作真实的 App 窗口**。
 - 不用用户的真实账号测试，用 `scripts/demo.sh` 的假账号。
 - ACP 用 v2。v1 已有的保留，不新增、不修改。
@@ -106,7 +107,7 @@ go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Proj
 
 看界面：`bun run dev:web` 后在无头浏览器里打开 `?preview=N`，设置窗口加 `?window=settings`。
 
-## 6. 前六项的做法
+## 6. 前六项的做法（都已完成，留作设计依据）
 
 这节记录最初的设计要求，当前实现和限制以[进度报告](progress-2026-12-12.md)为准。
 

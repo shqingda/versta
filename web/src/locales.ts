@@ -80,10 +80,6 @@ export interface Messages {
    */
   closeFind(): string;
   /**
-   * `复制`
-   */
-  copyReply(): string;
-  /**
    * `刷新`
    */
   engineRefresh(): string;
@@ -107,10 +103,6 @@ export interface Messages {
    * `选择文件…`
    */
   engineChoose(): string;
-  /**
-   * `添加 ACP v2 Agent…`
-   */
-  engineAdd(): string;
   /**
    * `全部`
    */
@@ -188,14 +180,6 @@ export interface Messages {
    */
   taskModelID(): string;
   /**
-   * `加载在线目录`
-   */
-  registryLoad(): string;
-  /**
-   * `官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。`
-   */
-  registryNote(): string;
-  /**
    * `查看仓库`
    */
   registrySource(): string;
@@ -211,14 +195,6 @@ export interface Messages {
    * `浏览 ACP 目录`
    */
   engineRegistry(): string;
-  /**
-   * `仅影响新会话。外部 Agent 使用自己的登录和权限。`
-   */
-  engineNote(): string;
-  /**
-   * `选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。`
-   */
-  engineHint(): string;
   /**
    * `备份当前会话…`
    */
@@ -456,17 +432,9 @@ export interface Messages {
    */
   enable(): string;
   /**
-   * `停用`
-   */
-  disable(): string;
-  /**
    * `加载中…`
    */
   loading(): string;
-  /**
-   * `正在读取…`
-   */
-  reading(): string;
   /**
    * `连接中`
    */
@@ -483,10 +451,6 @@ export interface Messages {
    * `设置`
    */
   settings(): string;
-  /**
-   * `设置…`
-   */
-  settingsMenu(): string;
   /**
    * `{name}，{quota}`
    */
@@ -516,10 +480,6 @@ export interface Messages {
    */
   apiKey(): string;
   /**
-   * `{name} 的操作`
-   */
-  itemActions(name: string): string;
-  /**
    * `项目`
    */
   project(): string;
@@ -527,10 +487,6 @@ export interface Messages {
    * `全局`
    */
   global(): string;
-  /**
-   * `访达`
-   */
-  finder(): string;
   /**
    * `终端`
    */
@@ -543,30 +499,6 @@ export interface Messages {
    * `变更`
    */
   changes(): string;
-  /**
-   * `图片太大，存成文件再拖进来`
-   */
-  imageTooLarge(): string;
-  /**
-   * `粘贴的图片`
-   */
-  pastedImage(): string;
-  /**
-   * `添加附件`
-   */
-  attachAdd(): string;
-  /**
-   * `附件：`
-   */
-  attachmentsHeader(): string;
-  /**
-   * `附带`
-   */
-  attached(): string;
-  /**
-   * `移除 {name}`
-   */
-  attachRemove(name: string): string;
   /**
    * `默认`
    */
@@ -611,10 +543,6 @@ export interface Messages {
    * `按技能「{name}」的说明来做，说明在 {path}。`
    */
   followSkill(name: string, path: string): string;
-  /**
-   * `「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）`
-   */
-  notAnImage(name: string): string;
   /**
    * `一次最多附 {mb} MB`
    */
@@ -667,10 +595,6 @@ export interface Messages {
    * `本机`
    */
   local(): string;
-  /**
-   * `直接在当前文件夹中运行`
-   */
-  localSub(): string;
   /**
    * `管理工作树…`
    */
@@ -732,14 +656,6 @@ export interface Messages {
    */
   worktree(): string;
   /**
-   * `在独立分支和目录中运行，互不干扰`
-   */
-  worktreeSub(): string;
-  /**
-   * `沙箱开启`
-   */
-  sandboxOn(): string;
-  /**
    * `请求批准`
    */
   modeAsk(): string;
@@ -764,22 +680,6 @@ export interface Messages {
    */
   modeFullShort(): string;
   /**
-   * `这个模型不支持思考强度`
-   */
-  noEffortSupport(): string;
-  /**
-   * `加载失败，请重新打开菜单`
-   */
-  modelsLoadFailed(): string;
-  /**
-   * `这个账号没有可用模型`
-   */
-  noModels(): string;
-  /**
-   * `搜索模型…`
-   */
-  searchModels(): string;
-  /**
    * `收藏`
    */
   favoriteModels(): string;
@@ -787,34 +687,6 @@ export interface Messages {
    * `最近使用`
    */
   recentModels(): string;
-  /**
-   * `全部模型`
-   */
-  allModels(): string;
-  /**
-   * `收藏模型`
-   */
-  favoriteModel(): string;
-  /**
-   * `取消收藏`
-   */
-  unfavoriteModel(): string;
-  /**
-   * `查看用量`
-   */
-  usageView(): string;
-  /**
-   * `用量`
-   */
-  usageTitle(): string;
-  /**
-   * `暂无额度数据`
-   */
-  quotaMissing(): string;
-  /**
-   * `该服务商暂不提供可读取的额度。`
-   */
-  quotaOffline(): string;
   /**
    * `读取额度失败，请稍后重试`
    */
@@ -856,46 +728,6 @@ export interface Messages {
    */
   usageQuota(): string;
   /**
-   * `当前会话上下文`
-   */
-  usageSession(): string;
-  /**
-   * `暂无用量数据`
-   */
-  usageNoData(): string;
-  /**
-   * `正在启动`
-   */
-  phaseStarting(): string;
-  /**
-   * `正在连接`
-   */
-  phaseConnecting(): string;
-  /**
-   * `正在同步`
-   */
-  phaseSyncing(): string;
-  /**
-   * `已连接`
-   */
-  phaseReady(): string;
-  /**
-   * `已断开连接`
-   */
-  phaseDisconnected(): string;
-  /**
-   * `连接状态未知`
-   */
-  phaseUnknown(): string;
-  /**
-   * `和内核的连接断开了`
-   */
-  kernelDisconnected(): string;
-  /**
-   * `重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。`
-   */
-  kernelDisconnectedHint(): string;
-  /**
    * `新写入`
    */
   newFile(): string;
@@ -907,30 +739,6 @@ export interface Messages {
    * `{count} 个结果`
    */
   results(count: number): string;
-  /**
-   * `整体替换（超过 2000 行）`
-   */
-  replacedWhole(): string;
-  /**
-   * `换行格式已变更`
-   */
-  lineEndingsChanged(): string;
-  /**
-   * `参数文本中的行号`
-   */
-  lineNumberInArgs(): string;
-  /**
-   * `文本末尾无换行`
-   */
-  noNewlineAtEnd(): string;
-  /**
-   * `展开其余 {count} 行`
-   */
-  showMoreLines(count: number): string;
-  /**
-   * `收起`
-   */
-  showLess(): string;
   /**
    * `通过`
    */
@@ -948,41 +756,9 @@ export interface Messages {
    */
   succeeded(): string;
   /**
-   * `… 已省略前 {count} 行`
-   */
-  omittedLines(count: number): string;
-  /**
-   * `没有匹配结果`
-   */
-  noMatches(): string;
-  /**
-   * `目录为空`
-   */
-  emptyDir(): string;
-  /**
-   * `… 还有 {count} 项`
-   */
-  moreItems(count: number): string;
-  /**
    * `… 还有 {count} 行`
    */
   moreLines(count: number): string;
-  /**
-   * `这一轮的改动还没读到`
-   */
-  turnChangesLoading(): string;
-  /**
-   * `运行中不能恢复文件`
-   */
-  cantRestoreWhileRunning(): string;
-  /**
-   * `撤销这一轮对 {path} 的修改`
-   */
-  undoFileTip(path: string): string;
-  /**
-   * `重做这一轮对 {path} 的修改`
-   */
-  redoFileTip(path: string): string;
   /**
    * `后台意外退出，已重新启动`
    */
@@ -1004,61 +780,9 @@ export interface Messages {
    */
   notifyDone(): string;
   /**
-   * `Plus、Pro、Business 订阅`
-   */
-  signInChatGPTSub(): string;
-  /**
-   * `X 订阅`
-   */
-  signInXTitle(): string;
-  /**
-   * `Pro、Pro+、Business 订阅`
-   */
-  signInCopilotSub(): string;
-  /**
-   * `Kimi Code 订阅`
-   */
-  signInKimiSub(): string;
-  /**
-   * `浏览器授权，换一把 key`
-   */
-  signInOpenRouterSub(): string;
-  /**
-   * `Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等`
-   */
-  apiKeySub(): string;
-  /**
-   * `连接一个模型`
-   */
-  onboardingTitle(): string;
-  /**
-   * `用你已有的订阅登录最省事。之后随时可以在设置里加别的。`
-   */
-  onboardingLead(): string;
-  /**
-   * `凭据只存在本机，Versta 没有服务器。`
-   */
-  onboardingKeychain(): string;
-  /**
    * `登录失败：{error}`
    */
   signInFailed(error: string): string;
-  /**
-   * `访问 {url} 输入：`
-   */
-  deviceCodeVisit(url: string): string;
-  /**
-   * `已在浏览器打开登录页，完成后自动回来。`
-   */
-  signInBrowserOpened(): string;
-  /**
-   * `正在打开浏览器…`
-   */
-  openingBrowser(): string;
-  /**
-   * `浏览器打不开？用设备码`
-   */
-  useDeviceCode(): string;
   /**
    * `粘贴 API 密钥`
    */
@@ -1072,41 +796,9 @@ export interface Messages {
    */
   connectIt(): string;
   /**
-   * `没存上：{error}`
-   */
-  keySaveFailed(error: string): string;
-  /**
-   * `在 {url} 创建`
-   */
-  keyCreateAt(url: string): string;
-  /**
-   * `通用`
-   */
-  settingsGeneral(): string;
-  /**
-   * `账号`
-   */
-  settingsAccounts(): string;
-  /**
-   * `模型`
-   */
-  settingsModels(): string;
-  /**
-   * `账号与模型`
-   */
-  settingsAccountsAndModels(): string;
-  /**
-   * `账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号`
-   */
-  settingsAccountsAndModelsWords(): string;
-  /**
    * `权限`
    */
   settingsPermissions(): string;
-  /**
-   * `快捷键`
-   */
-  settingsShortcuts(): string;
   /**
    * `技能与 MCP`
    */
@@ -1119,34 +811,6 @@ export interface Messages {
    * `检查`
    */
   inspect(): string;
-  /**
-   * `语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台`
-   */
-  settingsGeneralWords(): string;
-  /**
-   * `登录 退出 订阅 密钥`
-   */
-  settingsAccountsWords(): string;
-  /**
-   * `默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号`
-   */
-  settingsModelsWords(): string;
-  /**
-   * `请求批准 帮我批准 手动 自动 完全访问 沙箱`
-   */
-  settingsPermissionsWords(): string;
-  /**
-   * `按键 键盘 快捷键`
-   */
-  settingsShortcutsWords(): string;
-  /**
-   * `服务器 mcp.json 技能`
-   */
-  settingsMcpWords(): string;
-  /**
-   * `关闭设置`
-   */
-  closeSettings(): string;
   /**
    * `搜索设置`
    */
@@ -1244,14 +908,6 @@ export interface Messages {
    */
   fallbackNeedsAccount(): string;
   /**
-   * `切换到 {name}。`
-   */
-  fallbackTo(name: string): string;
-  /**
-   * `按 {names} 的顺序切换。`
-   */
-  fallbackOrder(names: string): string;
-  /**
    * `与默认模型相同`
    */
   sameAsDefault(): string;
@@ -1280,10 +936,6 @@ export interface Messages {
    */
   sessionsOneToNine(): string;
   /**
-   * `命令面板`
-   */
-  commandPalette(): string;
-  /**
    * `显示或隐藏边栏`
    */
   toggleSidebar(): string;
@@ -1292,10 +944,6 @@ export interface Messages {
    */
   approvals(): string;
   /**
-   * `工作时`
-   */
-  whileWorking(): string;
-  /**
    * `运行中阻止电脑睡眠`
    */
   preventSleep(): string;
@@ -1303,10 +951,6 @@ export interface Messages {
    * `输入建议`
    */
   promptSuggestions(): string;
-  /**
-   * `按 Tab 接受建议`
-   */
-  acceptSuggestion(): string;
   /**
    * `重新生成标题`
    */
@@ -1324,21 +968,9 @@ export interface Messages {
    */
   sideAskNote(): string;
   /**
-   * `问一句（只读，不写入主对话）…`
-   */
-  sideAskPlaceholder(): string;
-  /**
    * `只读 · 不存盘`
    */
   sideAskBadge(): string;
-  /**
-   * `搜索快捷键`
-   */
-  searchShortcuts(): string;
-  /**
-   * `没有匹配的快捷键。`
-   */
-  noShortcutMatches(): string;
   /**
    * `已工作`
    */
@@ -1372,22 +1004,6 @@ export interface Messages {
    */
   undoAll(): string;
   /**
-   * `查看变更`
-   */
-  viewChanges(): string;
-  /**
-   * `输入 {n}`
-   */
-  tokensIn(n: string): string;
-  /**
-   * `输出 {n}`
-   */
-  tokensOut(n: string): string;
-  /**
-   * `缓存 {n}`
-   */
-  tokensCached(n: string): string;
-  /**
    * `思考过程`
    */
   thinking(): string;
@@ -1400,45 +1016,13 @@ export interface Messages {
    */
   detail(): string;
   /**
-   * `普通`
-   */
-  detailPlain(): string;
-  /**
-   * `含思考`
-   */
-  detailThinking(): string;
-  /**
-   * `全部`
-   */
-  detailAll(): string;
-  /**
-   * `上下文已用 {used} / {window}`
-   */
-  contextUsed(used: string, window: string): string;
-  /**
    * `MCP 服务器`
    */
   mcpServers(): string;
   /**
-   * `配置没读成：{error}`
-   */
-  mcpConfigError(error: string): string;
-  /**
-   * `还没有 MCP 服务器。配置文件这样写：`
-   */
-  mcpEmpty(): string;
-  /**
    * `连接失败：{error}`
    */
   mcpConnectFailed(error: string): string;
-  /**
-   * `{count} 个工具`
-   */
-  toolCount(count: number): string;
-  /**
-   * `添加服务器`
-   */
-  addMcpServer(): string;
   /**
    * `编辑`
    */
@@ -1448,45 +1032,9 @@ export interface Messages {
    */
   remove(): string;
   /**
-   * `名称`
-   */
-  serverName(): string;
-  /**
-   * `命令或 URL`
-   */
-  commandOrUrl(): string;
-  /**
    * `技能`
    */
   skills(): string;
-  /**
-   * `安装…`
-   */
-  installSkill(): string;
-  /**
-   * `新建技能`
-   */
-  newSkill(): string;
-  /**
-   * `本地路径或 Git 仓库地址`
-   */
-  skillSource(): string;
-  /**
-   * `技能名`
-   */
-  skillName(): string;
-  /**
-   * `简述`
-   */
-  skillDesc(): string;
-  /**
-   * `说明内容`
-   */
-  skillBody(): string;
-  /**
-   * `还没有技能。点「新建技能」或「安装…」添加。`
-   */
-  skillsEmpty(): string;
   /**
    * `安装`
    */
@@ -1499,10 +1047,6 @@ export interface Messages {
    * `停止运行`
    */
   stopRunning(): string;
-  /**
-   * `隐藏变更`
-   */
-  hideChanges(): string;
   /**
    * `显示变更`
    */
@@ -1540,10 +1084,6 @@ export interface Messages {
    */
   nextSession(): string;
   /**
-   * `调回上一条消息（输入框为空时）`
-   */
-  recallLastPrompt(): string;
-  /**
    * `读取网页`
    */
   toolWebFetch(): string;
@@ -1576,10 +1116,6 @@ export interface Messages {
    */
   exportMarkdown(): string;
   /**
-   * `把整个对话整理成 Markdown 复制到剪贴板`
-   */
-  exportNote(): string;
-  /**
    * `生成或更新项目的 AGENTS.md 指引`
    */
   initNote(): string;
@@ -1596,10 +1132,6 @@ export interface Messages {
    */
   reviewPrompt(): string;
   /**
-   * `没有匹配的文件`
-   */
-  noFilesFound(): string;
-  /**
    * `访问网络`
    */
   kindNet(): string;
@@ -1608,49 +1140,9 @@ export interface Messages {
    */
   compactNow(): string;
   /**
-   * `用 {name} 技能：`
-   */
-  useSkill(name: string): string;
-  /**
    * `选择文件夹…`
    */
   chooseFolder(): string;
-  /**
-   * `你直接对话的那个`
-   */
-  defaultModelNote(): string;
-  /**
-   * `新会话的默认做法，和什么时候通知你。`
-   */
-  settingsGeneralLede(): string;
-  /**
-   * `凭据只存在本机。订阅账号按额度计，不显示费用。`
-   */
-  settingsAccountsLede(): string;
-  /**
-   * `每种工作用哪个模型，想多深。`
-   */
-  settingsModelsLede(): string;
-  /**
-   * `凭据只存在本机，不同工作可分别指定模型与思考深度。`
-   */
-  settingsAccountsAndModelsLede(): string;
-  /**
-   * `新会话能做什么，什么时候先问你。`
-   */
-  settingsPermissionsLede(): string;
-  /**
-   * `主题和文字大小。`
-   */
-  settingsAppearanceLede(): string;
-  /**
-   * `键盘能做的事。`
-   */
-  settingsShortcutsLede(): string;
-  /**
-   * `Versta 能用的技能和 MCP 服务器。`
-   */
-  settingsMcpLede(): string;
   /**
    * `显示或隐藏边栏`
    */
@@ -1664,53 +1156,21 @@ export interface Messages {
    */
   palettePlaceholder(): string;
   /**
-   * `没有匹配的会话、操作或消息`
-   */
-  paletteNoMatches(): string;
-  /**
-   * `没有打开的会话`
-   */
-  noOpenSession(): string;
-  /**
-   * `这个文件夹不在 git 仓库里`
-   */
-  notGitRepo(): string;
-  /**
    * `没有未提交的改动`
    */
   noUncommitted(): string;
-  /**
-   * `读取变更失败：{error}`
-   */
-  changesLoadFailed(error: string): string;
   /**
    * `这个会话还没有改动文件`
    */
   noChangesYet(): string;
   /**
-   * `本轮`
-   */
-  lastTurn(): string;
-  /**
    * `未提交`
    */
   uncommitted(): string;
   /**
-   * `对分支`
-   */
-  againstBranch(): string;
-  /**
-   * `对 {base}`
-   */
-  againstBase(base: string): string;
-  /**
    * `找不到这个分支从哪里分出来：仓库里没有 main 或 master。`
    */
   noBranchBase(): string;
-  /**
-   * `和 {base} 比没有改动`
-   */
-  noBranchChanges(base: string): string;
   /**
    * `全部折叠`
    */
@@ -1732,37 +1192,13 @@ export interface Messages {
    */
   switchEffort(): string;
   /**
-   * `详略：{level}`
-   */
-  detailTo(level: string): string;
-  /**
    * `外观：{theme}`
    */
   themeTo(theme: string): string;
   /**
-   * `{setting}：{value}`
-   */
-  settingTo(setting: string, value: string): string;
-  /**
-   * `开`
-   */
-  settingOn(): string;
-  /**
-   * `关`
-   */
-  settingOff(): string;
-  /**
-   * `{kind}通知`
-   */
-  notifyKind(kind: string): string;
-  /**
    * `打开终端面板`
    */
   showTerminal(): string;
-  /**
-   * `打开计划面板`
-   */
-  showPlan(): string;
   /**
    * `用 {app} 打开`
    */
@@ -1775,22 +1211,6 @@ export interface Messages {
    * `文件夹`
    */
   folders(): string;
-  /**
-   * `MCP 资源`
-   */
-  mcpResources(): string;
-  /**
-   * `外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考`
-   */
-  settingsAppearanceWords(): string;
-  /**
-   * `关于`
-   */
-  settingsAbout(): string;
-  /**
-   * `关于 版本 构建 提交`
-   */
-  settingsAboutWords(): string;
   /**
    * `按回车`
    */
@@ -1811,18 +1231,6 @@ export interface Messages {
    * `排队`
    */
   queueIt(): string;
-  /**
-   * `立即发送`
-   */
-  sendRightAway(): string;
-  /**
-   * `⌘回车 立即发送。`
-   */
-  cmdReturnSteers(): string;
-  /**
-   * `⌘回车 加入队列。`
-   */
-  cmdReturnQueues(): string;
   /**
    * `何时通知`
    */
@@ -1860,29 +1268,9 @@ export interface Messages {
    */
   conversation(): string;
   /**
-   * `做完的一轮`
-   */
-  finishedTurns(): string;
-  /**
-   * `普通：一轮里的工具调用合并为一行。含思考：显示步骤和思考过程。全部：每一步单独一行。`
-   */
-  detailNote(): string;
-  /**
-   * `版本 {version}`
-   */
-  versionIs(version: string): string;
-  /**
    * `检查更新…`
    */
   checkForUpdates(): string;
-  /**
-   * `提交`
-   */
-  buildCommit(): string;
-  /**
-   * `构建时间`
-   */
-  buildTime(): string;
   /**
    * `批注这一行`
    */
@@ -1900,10 +1288,6 @@ export interface Messages {
    */
   removeRemark(): string;
   /**
-   * `{n} 条批注`
-   */
-  remarkCount(n: string): string;
-  /**
    * `发给 agent`
    */
   sendRemarks(): string;
@@ -1916,29 +1300,9 @@ export interface Messages {
    */
   remarksIntro(): string;
   /**
-   * `删掉的行`
-   */
-  removedLine(): string;
-  /**
    * `这一轮`
    */
   thisTurn(): string;
-  /**
-   * `内容没有变化`
-   */
-  noContentChange(): string;
-  /**
-   * `改动太多，没有显示`
-   */
-  tooManyChanges(): string;
-  /**
-   * `改动太多，按整体替换显示`
-   */
-  tooManyChangesWhole(): string;
-  /**
-   * `还有 {count} 处改动未显示`
-   */
-  moreHunks(count: number): string;
   /**
    * `已撤销 {file} 的一处修改`
    */
@@ -1948,33 +1312,13 @@ export interface Messages {
    */
   undoHunk(): string;
   /**
-   * `已撤销：{note}`
-   */
-  undone(note: string): string;
-  /**
-   * `撤销本轮`
-   */
-  undoTurn(): string;
-  /**
-   * `重做本轮`
-   */
-  redoTurn(): string;
-  /**
    * `新建终端`
    */
   newTerminal(): string;
   /**
-   * `在终端中打开`
-   */
-  openInTerminal(): string;
-  /**
    * `关闭终端`
    */
   closeTerminal(): string;
-  /**
-   * `没有打开的终端`
-   */
-  noTerminal(): string;
   /**
    * `进程已退出`
    */
@@ -1987,10 +1331,6 @@ export interface Messages {
    * `要终止这个终端里的进程吗？`
    */
   terminateTitle(): string;
-  /**
-   * `关闭这个终端会终止正在运行的进程：{name}。`
-   */
-  terminateBody(name: string): string;
   /**
    * `关闭这个终端会终止其中正在运行的进程。`
    */
@@ -2079,10 +1419,6 @@ export interface Messages {
    * `步骤状态由模型报告，请核对改动和验证结果。`
    */
   taskVerify(): string;
-  /**
-   * `这个会话还没有计划`
-   */
-  noPlanYet(): string;
   /**
    * `{total} 步 · 已完成 {done} 步`
    */
@@ -2192,17 +1528,9 @@ export interface Messages {
    */
   gitLooks(count: number): string;
   /**
-   * `在终端运行`
-   */
-  runsInTerminal(): string;
-  /**
    * `这一轮结束后才能运行命令`
    */
   shellWhileBusy(): string;
-  /**
-   * `改一改再发`
-   */
-  editQueued(): string;
   /**
    * `立即发送`
    */
@@ -2212,49 +1540,13 @@ export interface Messages {
    */
   unqueue(): string;
   /**
-   * `下一步插入`
-   */
-  steerSoon(): string;
-  /**
-   * `改了 {count} 个文件`
-   */
-  editedFiles(count: number): string;
-  /**
-   * `运行 {count} 次`
-   */
-  ranCommands(count: number): string;
-  /**
    * `浏览`
    */
   browse(): string;
   /**
-   * `展开步骤`
-   */
-  expandSteps(): string;
-  /**
    * `思考中`
    */
   thinkingNow(): string;
-  /**
-   * `新建一个会话开始`
-   */
-  startNewSession(): string;
-  /**
-   * `{count} 处未提交`
-   */
-  uncommittedCount(count: number): string;
-  /**
-   * `最近提交`
-   */
-  recentCommits(): string;
-  /**
-   * `最近文件`
-   */
-  recentFiles(): string;
-  /**
-   * `Versta 会先读代码，改动前按你的权限模式询问。`
-   */
-  helloLead(): string;
   /**
    * `继续`
    */
@@ -2263,10 +1555,6 @@ export interface Messages {
    * `需要你允许`
    */
   needsApproval(): string;
-  /**
-   * `当前模式：{mode}`
-   */
-  currentMode(mode: string): string;
   /**
    * `提问`
    */
@@ -2280,22 +1568,6 @@ export interface Messages {
    */
   answerBelow(): string;
   /**
-   * `等了 {n} 秒`
-   */
-  waitedSeconds(n: number): string;
-  /**
-   * `等了 {n} 分`
-   */
-  waitedMinutes(n: number): string;
-  /**
-   * `正在加载更早的消息…`
-   */
-  loadingEarlier(): string;
-  /**
-   * `前面还有 {count} 步`
-   */
-  earlierSteps(count: number): string;
-  /**
    * `已跳过`
    */
   skipped(): string;
@@ -2303,26 +1575,6 @@ export interface Messages {
    * `等 {names}`
    */
   waitingFor(names: string): string;
-  /**
-   * `需要你`
-   */
-  needsYou(): string;
-  /**
-   * `审批`
-   */
-  badgeApproval(): string;
-  /**
-   * `提问`
-   */
-  badgeQuestion(): string;
-  /**
-   * `未登录`
-   */
-  notSignedIn(): string;
-  /**
-   * `在设置里添加账号`
-   */
-  addAccountInSettings(): string;
   /**
    * `刚刚`
    */
@@ -2336,14 +1588,6 @@ export interface Messages {
    */
   agoHours(n: number): string;
   /**
-   * `{n} 分钟前`
-   */
-  msgAgoMinutes(n: number): string;
-  /**
-   * `{n} 小时前`
-   */
-  msgAgoHours(n: number): string;
-  /**
    * `昨天`
    */
   yesterday(): string;
@@ -2351,10 +1595,6 @@ export interface Messages {
    * `{y, number, ::group-off} 年`
    */
   yearOnly(y: number): string;
-  /**
-   * `打不开 {app}：{error}`
-   */
-  couldntOpen(app: string, error: string): string;
   /**
    * `保留暂存`
    */
@@ -2368,10 +1608,6 @@ export interface Messages {
    */
   commitMessage(): string;
   /**
-   * `提交改动`
-   */
-  commitChanges(): string;
-  /**
    * `推送`
    */
   push(): string;
@@ -2380,10 +1616,6 @@ export interface Messages {
    */
   pushFailed(error: string): string;
   /**
-   * `创建 PR`
-   */
-  createPr(): string;
-  /**
    * `创建 PR 失败：{error}`
    */
   prFailed(error: string): string;
@@ -2391,10 +1623,6 @@ export interface Messages {
    * `{count} 个本地提交待推送`
    */
   aheadCommits(count: number): string;
-  /**
-   * `PR #{number}`
-   */
-  prNumber(number: number): string;
   /**
    * `检查通过`
    */
@@ -2479,10 +1707,6 @@ export interface Messages {
    * `步数用完了，先停在这里。`
    */
   stepLimit(): string;
-  /**
-   * `继续`
-   */
-  continueTurn(): string;
   /**
    * `本轮执行失败：{error}`
    */
@@ -2608,26 +1832,6 @@ export interface Messages {
    */
   preview(): string;
   /**
-   * `http://localhost:3000`
-   */
-  previewUrlPlaceholder(): string;
-  /**
-   * `输入 localhost 地址，或让 Versta 打开本地应用预览。`
-   */
-  previewEmpty(): string;
-  /**
-   * `控制台与网络`
-   */
-  previewConsole(): string;
-  /**
-   * `无控制台或网络报错。`
-   */
-  previewNoErrors(): string;
-  /**
-   * `在浏览器中打开`
-   */
-  openInBrowser(): string;
-  /**
    * `浏览器`
    */
   browser(): string;
@@ -2644,61 +1848,13 @@ export interface Messages {
    */
   reasonComputer(): string;
   /**
-   * `让代理查看屏幕并使用鼠标和键盘`
-   */
-  computerUseToggle(): string;
-  /**
    * `要在 Versta 退出前查看和使用这些应用`
    */
   reasonComputerApps(): string;
   /**
-   * `代理使用每个应用前都会先问你，权限模式为完全访问时也一样。浏览器只能查看，终端和代码编辑器只能点按。按 esc 可以随时停止。第一次使用时，需要在系统设置中允许辅助功能和屏幕录制。`
-   */
-  computerUseNote(): string;
-  /**
-   * `只能查看`
-   */
-  tierRead(): string;
-  /**
-   * `只能点按`
-   */
-  tierClick(): string;
-  /**
-   * `完全控制`
-   */
-  tierFull(): string;
-  /**
-   * `能在截图中看到，不能点按或输入`
-   */
-  tierReadNote(): string;
-  /**
-   * `能点按和滚动，不能输入或按键`
-   */
-  tierClickNote(): string;
-  /**
-   * `能点按、输入和按键`
-   */
-  tierFullNote(): string;
-  /**
-   * `代理使用电脑时，按 esc 可以随时停止`
-   */
-  escStops(): string;
-  /**
-   * `Versta 正在使用你的电脑`
-   */
-  agentUsingComputer(): string;
-  /**
-   * `搜索或输入网站名称`
-   */
-  browserAddress(): string;
-  /**
    * `网页打不开。`
    */
   pageFailed(): string;
-  /**
-   * `输入网址或要搜的内容，在这里看网页或预览你的应用。`
-   */
-  browserEmpty(): string;
   /**
    * `后退`
    */
@@ -2732,89 +1888,21 @@ export interface Messages {
    */
   closeTab(): string;
   /**
-   * `代理正在使用`
-   */
-  agentBrowsing(): string;
-  /**
-   * `清除历史记录`
-   */
-  clearHistory(): string;
-  /**
-   * `清除浏览数据`
-   */
-  clearWebTitle(): string;
-  /**
    * `清除历史记录会移除浏览器的 Cookie 和其他网站数据，也会清除各标签页的前进和后退记录。此操作无法撤销。`
    */
   clearWebBody(): string;
-  /**
-   * `已清除历史记录`
-   */
-  historyCleared(): string;
   /**
    * `清除浏览器历史记录和 Cookie`
    */
   clearBrowserData(): string;
   /**
-   * `浏览历史记录`
-   */
-  webHistoryKind(): string;
-  /**
-   * `访问过的网页，以及各标签页的前进和后退记录。`
-   */
-  webHistoryKindNote(): string;
-  /**
-   * `Cookie 和网站数据`
-   */
-  webCookiesKind(): string;
-  /**
-   * `网站存储的数据。会退出大多数网站的登录。`
-   */
-  webCookiesKindNote(): string;
-  /**
-   * `缓存的图片和文件`
-   */
-  webCacheKind(): string;
-  /**
-   * `让网页加载更快的副本。网站下次打开时会重新下载。`
-   */
-  webCacheKindNote(): string;
-  /**
-   * `此操作无法撤销。`
-   */
-  cantUndo(): string;
-  /**
    * `清除`
    */
   clearWebOK(): string;
   /**
-   * `已清除 Cookie`
-   */
-  cookiesCleared(): string;
-  /**
-   * `已清除缓存`
-   */
-  cacheCleared(): string;
-  /**
-   * `已清除浏览数据`
-   */
-  webDataCleared(): string;
-  /**
    * `更多`
    */
   moreBrowser(): string;
-  /**
-   * `清除 Cookie`
-   */
-  clearCookies(): string;
-  /**
-   * `清除缓存`
-   */
-  clearCache(): string;
-  /**
-   * `清除浏览数据`
-   */
-  clearWebData(): string;
   /**
    * `下载`
    */
@@ -2824,97 +1912,13 @@ export interface Messages {
    */
   browserSettings(): string;
   /**
-   * `清除`
-   */
-  clearList(): string;
-  /**
-   * `没有下载`
-   */
-  noDownloads(): string;
-  /**
-   * `正在下载…`
-   */
-  downloading(): string;
-  /**
-   * `已取消`
-   */
-  downloadCanceled(): string;
-  /**
-   * `正在选择存放位置…`
-   */
-  choosingWhere(): string;
-  /**
-   * `{n} 字节`
-   */
-  sizeBytes(n: number): string;
-  /**
    * `浏览器`
    */
   settingsBrowser(): string;
   /**
-   * `历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问`
-   */
-  settingsBrowserWords(): string;
-  /**
-   * `内置浏览器访问过的网页、存储的数据和下载的文件。`
-   */
-  settingsBrowserLede(): string;
-  /**
-   * `历史记录`
-   */
-  browsingHistory(): string;
-  /**
-   * `搜索历史记录`
-   */
-  searchHistory(): string;
-  /**
-   * `没有历史记录`
-   */
-  noHistory(): string;
-  /**
-   * `没有找到`
-   */
-  noHistoryFound(): string;
-  /**
-   * `从历史记录中移除`
-   */
-  removeFromHistory(): string;
-  /**
-   * `可以选择清除历史记录、Cookie 和网站数据，或缓存。`
-   */
-  clearWebDataNote(): string;
-  /**
-   * `下载位置`
-   */
-  downloadLocation(): string;
-  /**
    * `更改…`
    */
   changeFolder(): string;
-  /**
-   * `恢复默认`
-   */
-  useDownloadsFolder(): string;
-  /**
-   * `下载前询问存放位置`
-   */
-  askWhereToSave(): string;
-  /**
-   * `未能清除历史记录：{error}`
-   */
-  clearWebFailed(error: string): string;
-  /**
-   * `已下载到“下载”：{name}`
-   */
-  downloaded(name: string): string;
-  /**
-   * `下载失败：{error}`
-   */
-  downloadFailed(error: string): string;
-  /**
-   * `已恢复之前的内容`
-   */
-  restoredSession(): string;
   /**
    * `定时任务`
    */
@@ -2928,17 +1932,9 @@ export interface Messages {
    */
   automationName(): string;
   /**
-   * `调度（cron、@hourly、@daily 或 @every 30m）`
-   */
-  automationSchedule(): string;
-  /**
    * `任务指令`
    */
   automationPrompt(): string;
-  /**
-   * `按 cron 或固定周期在后台自动执行任务。`
-   */
-  automationsEmpty(): string;
   /**
    * `立即运行`
    */
@@ -2960,10 +1956,6 @@ export interface Messages {
    */
   hookCommand(): string;
   /**
-   * `暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。`
-   */
-  hooksEmpty(): string;
-  /**
    * `插件包`
    */
   plugins(): string;
@@ -2976,10 +1968,6 @@ export interface Messages {
    */
   pluginSource(): string;
   /**
-   * `暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。`
-   */
-  pluginsEmpty(): string;
-  /**
    * `迁移到 Worktree`
    */
   handoffToWorktree(): string;
@@ -2987,14 +1975,6 @@ export interface Messages {
    * `迁回本地工作区`
    */
   handoffToLocal(): string;
-  /**
-   * `暂无会话`
-   */
-  emptySessionsTitle(): string;
-  /**
-   * `按 ⌘N 或在下方输入开始新对话。`
-   */
-  emptySessionsHint(): string;
   /**
    * `还剩 {pct}%`
    */
@@ -3016,17 +1996,9 @@ export interface Messages {
    */
   reduceMotion(): string;
   /**
-   * `关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。`
-   */
-  reduceMotionNote(): string;
-  /**
    * `回到底部`
    */
   scrollToBottom(): string;
-  /**
-   * `松开以添加附件`
-   */
-  dropToAttach(): string;
   /**
    * `复制相对路径`
    */
@@ -3035,10 +2007,6 @@ export interface Messages {
    * `切换审阅面板`
    */
   toggleInspector(): string;
-  /**
-   * `按 cron 或固定周期在后台自动执行任务，完成后发出通知。`
-   */
-  automationsLede(): string;
   /**
    * `删除定时任务「{name}」？`
    */
@@ -3064,10 +2032,6 @@ export interface Messages {
    */
   closeSheetOrWindow(): string;
   /**
-   * `复制命令`
-   */
-  copyCommand(): string;
-  /**
    * `复制输出`
    */
   copyOutput(): string;
@@ -3084,14 +2048,6 @@ export interface Messages {
    */
   restorePane(): string;
   /**
-   * `显示/隐藏目录树`
-   */
-  toggleWorkspaceTree(): string;
-  /**
-   * `选择文件以预览代码`
-   */
-  selectFileToPreview(): string;
-  /**
    * `分支`
    */
   branch(): string;
@@ -3104,45 +2060,9 @@ export interface Messages {
    */
   agents(): string;
   /**
-   * `构建`
-   */
-  agentBuild(): string;
-  /**
    * `规划`
    */
   agentPlan(): string;
-  /**
-   * `通用`
-   */
-  agentGeneral(): string;
-  /**
-   * `探索`
-   */
-  agentExplore(): string;
-  /**
-   * `可以改文件、运行命令`
-   */
-  agentBuildNote(): string;
-  /**
-   * `只读：看代码、出计划，不改文件`
-   */
-  agentPlanNote(): string;
-  /**
-   * `子代理：多步调研和独立的实现任务`
-   */
-  agentGeneralNote(): string;
-  /**
-   * `子代理：快速搜索和阅读代码，不改文件`
-   */
-  agentExploreNote(): string;
-  /**
-   * `下一个代理`
-   */
-  nextAgent(): string;
-  /**
-   * `主代理`
-   */
-  primaryAgents(): string;
   /**
    * `子代理`
    */
@@ -3152,129 +2072,9 @@ export interface Messages {
    */
   builtIn(): string;
   /**
-   * `格式化`
-   */
-  formatters(): string;
-  /**
-   * `代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。`
-   */
-  formattersNote(): string;
-  /**
-   * `在外部应用打开`
-   */
-  openExternally(): string;
-  /**
-   * `在当前视图中查找…`
-   */
-  findInView(): string;
-  /**
-   * `批注`
-   */
-  commentShort(): string;
-  /**
    * `扩展`
    */
   extensions(): string;
-  /**
-   * `色彩风格`
-   */
-  colorStyle(): string;
-  /**
-   * `柔和`
-   */
-  colorStyleSoft(): string;
-  /**
-   * `鲜明`
-   */
-  colorStyleVivid(): string;
-  /**
-   * `浸染`
-   */
-  colorStyleTinted(): string;
-  /**
-   * `单色`
-   */
-  colorStyleMonochrome(): string;
-  /**
-   * `纯黑模式`
-   */
-  pureBlack(): string;
-  /**
-   * `深色模式下使用 #000000 纯黑底色。`
-   */
-  pureBlackNote(): string;
-  /**
-   * `主题种子色`
-   */
-  seedColor(): string;
-  /**
-   * `自定义色值`
-   */
-  customHexColor(): string;
-  /**
-   * `玄武钴蓝`
-   */
-  presetBasalt(): string;
-  /**
-   * `孔雀石绿`
-   */
-  presetMalachite(): string;
-  /**
-   * `砂岩赭石`
-   */
-  presetOchre(): string;
-  /**
-   * `页岩红榴`
-   */
-  presetGarnet(): string;
-  /**
-   * `长石紫`
-   */
-  presetFeldspar(): string;
-  /**
-   * `曜石单色`
-   */
-  presetObsidian(): string;
-  /**
-   * `实时预览`
-   */
-  themePreview(): string;
-  /**
-   * `全部`
-   */
-  filterAll(): string;
-  /**
-   * `运行中`
-   */
-  filterRunning(): string;
-  /**
-   * `待处理`
-   */
-  filterPending(): string;
-  /**
-   * `已归档`
-   */
-  filterArchived(): string;
-  /**
-   * `筛选会话…`
-   */
-  filterSessions(): string;
-  /**
-   * `筛选变更文件…`
-   */
-  filterChanges(): string;
-  /**
-   * `筛选工作区文件…`
-   */
-  filterFiles(): string;
-  /**
-   * `搜索或输入网址`
-   */
-  browserOmnibox(): string;
-  /**
-   * `就绪`
-   */
-  kernelReady(): string;
   /**
    * `编辑 {count} 个文件`
    */
@@ -3284,17 +2084,9 @@ export interface Messages {
    */
   turnCommandsRan(count: number): string;
   /**
-   * `关闭非必要的位移与过渡动画，保持界面静止清晰。`
-   */
-  reduceMotionNoteM3(): string;
-  /**
    * `等你处理`
    */
   groupWaiting(): string;
-  /**
-   * `运行中`
-   */
-  groupRunning(): string;
   /**
    * `最近`
    */
@@ -3348,14 +2140,6 @@ export interface Messages {
    */
   contextUncounted(): string;
   /**
-   * `剩余额度`
-   */
-  contextLeft(): string;
-  /**
-   * `越高想得越久，也越花额度`
-   */
-  effortNote(): string;
-  /**
    * `编辑 {name}`
    */
   turnFileEdited(name: string): string;
@@ -3380,25 +2164,9 @@ export interface Messages {
    */
   loadEarlier(): string;
   /**
-   * `先选一个项目文件夹`
-   */
-  pickProject(): string;
-  /**
-   * `Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。`
-   */
-  pickProjectBody(): string;
-  /**
    * `在 {project} 里要做什么？`
    */
   askInProject(project: string): string;
-  /**
-   * `从这里开始`
-   */
-  startHere(): string;
-  /**
-   * `拒绝`
-   */
-  rejectEsc(): string;
   /**
    * `继续追问`
    */
@@ -3488,10 +2256,6 @@ export interface Messages {
    */
   repeatCron(): string;
   /**
-   * `定时`
-   */
-  triggerAt(): string;
-  /**
    * `间隔`
    */
   triggerEvery(): string;
@@ -3539,10 +2303,6 @@ export interface Messages {
    * `权限`
    */
   permissionsLabel(): string;
-  /**
-   * `高级`
-   */
-  advanced(): string;
   /**
    * `cron 表达式`
    */
@@ -3627,14 +2387,6 @@ export interface Messages {
    * `正在使用`
    */
   inUse(): string;
-  /**
-   * `回车键`
-   */
-  enterKey(): string;
-  /**
-   * `按回车发送，Shift-回车换行`
-   */
-  enterKeyNote(): string;
   /**
    * `运行中发送的消息`
    */
@@ -3819,10 +2571,6 @@ export interface Messages {
    * `无法撤销改动：{error}`
    */
   discardFailed(error: string): string;
-  /**
-   * `提交说明已根据改动生成，可以直接改`
-   */
-  messageDrafted(): string;
   /**
    * `测试已提交版本`
    */
@@ -4248,10 +2996,6 @@ export interface Messages {
    */
   clearIt(): string;
   /**
-   * `已清除。`
-   */
-  clearedNote(): string;
-  /**
    * `{count} 个打开的标签页`
    */
   openTabs(count: number): string;
@@ -4420,10 +3164,6 @@ export interface Messages {
    */
   protocolLog(): string;
   /**
-   * `只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。`
-   */
-  protocolLogNote(): string;
-  /**
    * `在访达中显示`
    */
   protocolLogShow(): string;
@@ -4460,10 +3200,6 @@ export interface Messages {
    */
   agentMissing(): string;
   /**
-   * `在 PATH 中安装 {binary} 后点刷新即可启用。`
-   */
-  agentMissingHint(binary: string): string;
-  /**
    * `{name} 详情`
    */
   agentInfo(name: string): string;
@@ -4471,14 +3207,6 @@ export interface Messages {
    * `可执行文件`
    */
   agentExecutable(): string;
-  /**
-   * `已检测到的可执行文件`
-   */
-  agentDetected(): string;
-  /**
-   * `拷贝路径`
-   */
-  agentCopyPath(): string;
   /**
    * `在 Finder 中显示`
    */
@@ -4492,45 +3220,17 @@ export interface Messages {
    */
   agentCustomPath(): string;
   /**
-   * `自动（从 PATH 查找）`
-   */
-  agentAutoPath(): string;
-  /**
-   * `留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。`
-   */
-  agentPathHint(binary: string): string;
-  /**
    * `参数`
    */
   agentArgs(): string;
-  /**
-   * `每行一个参数`
-   */
-  agentArgsHint(): string;
-  /**
-   * `留空使用默认参数：{args}`
-   */
-  agentDefaultArgs(args: string): string;
   /**
    * `环境变量`
    */
   agentEnv(): string;
   /**
-   * `KEY=VALUE（每行一项）`
-   */
-  agentEnvHint(): string;
-  /**
-   * `以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。`
-   */
-  agentEnvNote(): string;
-  /**
    * `测试连接`
    */
   agentTest(): string;
-  /**
-   * `运行一次这个程序并完成 ACP initialize 握手，随即结束。`
-   */
-  agentTestNote(): string;
   /**
    * `连接成功：{name}（ACP v{protocol}）`
    */
@@ -4544,17 +3244,9 @@ export interface Messages {
    */
   agentInstallCmd(): string;
   /**
-   * `在终端中运行一次 \`{command}\` 完成登录。`
-   */
-  agentLoginHint(command: string): string;
-  /**
    * `打开官方文档`
    */
   agentDocs(): string;
-  /**
-   * `已复制`
-   */
-  agentCopied(): string;
   /**
    * `删除此 Agent`
    */
@@ -4564,29 +3256,13 @@ export interface Messages {
    */
   agentAddCustom(): string;
   /**
-   * `从 ACP 目录添加`
-   */
-  agentBrowse(): string;
-  /**
    * `名称`
    */
   agentName(): string;
   /**
-   * `例如 Gemini CLI、OpenCode`
-   */
-  agentNamePlaceholder(): string;
-  /**
-   * `PATH 中的命令或可执行文件的绝对路径`
-   */
-  agentPathPlaceholder(): string;
-  /**
    * `自定义 Agent`
    */
   agentAddTitle(): string;
-  /**
-   * `连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。`
-   */
-  agentAddNote(): string;
   /**
    * `添加 Agent`
    */
@@ -4603,14 +3279,6 @@ export interface Messages {
    * `开启`
    */
   agentProtectedOn(): string;
-  /**
-   * `接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent 会出现在新建会话列表中；已有会话始终可以继续。`
-   */
-  agentListNote(): string;
-  /**
-   * `新会话`
-   */
-  agentNewSession(): string;
   /**
    * `全部`
    */
@@ -4648,10 +3316,6 @@ export interface Messages {
    */
   registryNeeds(command: string): string;
   /**
-   * `共 {count} 个 Agent · {time} 更新`
-   */
-  registryCount(count: string, time: string): string;
-  /**
    * `添加 {name}？`
    */
   registryUseTitle(name: string): string;
@@ -4679,10 +3343,6 @@ export interface Messages {
    * `内置`
    */
   agentBuiltin(): string;
-  /**
-   * `获取`
-   */
-  registryGet(): string;
   /**
    * `由 Agent 决定`
    */
@@ -4732,14 +3392,12 @@ const catalog = createCatalog<Messages>({
     "findPrevious": [],
     "findNext": [],
     "closeFind": [],
-    "copyReply": [],
     "engineRefresh": [],
     "engineSettings": [],
     "engineDefault": [],
     "engineExternal": [],
     "engineMissing": [],
     "engineChoose": [],
-    "engineAdd": [],
     "taskAll": [],
     "taskAttention": [],
     "taskPausedFilter": [],
@@ -4759,14 +3417,10 @@ const catalog = createCatalog<Messages>({
     "taskUnavailable": [],
     "taskModel": [],
     "taskModelID": [],
-    "registryLoad": [],
-    "registryNote": [],
     "registrySource": [],
     "registryEmpty": [],
     "registryOffline": [],
     "engineRegistry": [],
-    "engineNote": [],
-    "engineHint": [],
     "backupSession": [],
     "restoreSession": [],
     "copyMarkdown": [],
@@ -4826,14 +3480,11 @@ const catalog = createCatalog<Messages>({
     "removeRule": ["what"],
     "skip": [],
     "enable": [],
-    "disable": [],
     "loading": [],
-    "reading": [],
     "connecting": [],
     "listSeparator": [],
     "clauseSeparator": [],
     "settings": [],
-    "settingsMenu": [],
     "accountQuota": ["name", "quota"],
     "newSession": [],
     "sessions": [],
@@ -4841,19 +3492,11 @@ const catalog = createCatalog<Messages>({
     "paletteMessages": [],
     "subscription": [],
     "apiKey": [],
-    "itemActions": ["name"],
     "project": [],
     "global": [],
-    "finder": [],
     "terminal": [],
     "plan": [],
     "changes": [],
-    "imageTooLarge": [],
-    "pastedImage": [],
-    "attachAdd": [],
-    "attachmentsHeader": [],
-    "attached": [],
-    "attachRemove": ["name"],
     "effortDefault": [],
     "effortMinimal": [],
     "effortLow": [],
@@ -4865,7 +3508,6 @@ const catalog = createCatalog<Messages>({
     "composerQueueOnlyPlaceholder": [],
     "composerSteerPlaceholder": ["key"],
     "followSkill": ["name", "path"],
-    "notAnImage": ["name"],
     "attachedTooMuch": ["mb"],
     "addToPrompt": [],
     "attachFiles": [],
@@ -4879,7 +3521,6 @@ const catalog = createCatalog<Messages>({
     "composerAnswerPlaceholder": [],
     "noImageSupport": [],
     "local": [],
-    "localSub": [],
     "wtManage": [],
     "wtChanges": [],
     "wtStart": [],
@@ -4895,27 +3536,14 @@ const catalog = createCatalog<Messages>({
     "wtReady": [],
     "wtDiverged": [],
     "worktree": [],
-    "worktreeSub": [],
-    "sandboxOn": [],
     "modeAsk": [],
     "modeAuto": [],
     "modeFull": [],
     "modeAskShort": [],
     "modeAutoShort": [],
     "modeFullShort": [],
-    "noEffortSupport": [],
-    "modelsLoadFailed": [],
-    "noModels": [],
-    "searchModels": [],
     "favoriteModels": [],
     "recentModels": [],
-    "allModels": [],
-    "favoriteModel": [],
-    "unfavoriteModel": [],
-    "usageView": [],
-    "usageTitle": [],
-    "quotaMissing": [],
-    "quotaOffline": [],
     "quotaError": [],
     "quotaRefresh": [],
     "quotaVisit": [],
@@ -4926,79 +3554,27 @@ const catalog = createCatalog<Messages>({
     "quotaLeft": [],
     "quotaUpdated": [],
     "usageQuota": [],
-    "usageSession": [],
-    "usageNoData": [],
-    "phaseStarting": [],
-    "phaseConnecting": [],
-    "phaseSyncing": [],
-    "phaseReady": [],
-    "phaseDisconnected": [],
-    "phaseUnknown": [],
-    "kernelDisconnected": [],
-    "kernelDisconnectedHint": [],
     "newFile": [],
     "replacedTimes": ["count"],
     "results": ["count"],
-    "replacedWhole": [],
-    "lineEndingsChanged": [],
-    "lineNumberInArgs": [],
-    "noNewlineAtEnd": [],
-    "showMoreLines": ["count"],
-    "showLess": [],
     "passed": [],
     "exitCode": ["code"],
     "failed": [],
     "succeeded": [],
-    "omittedLines": ["count"],
-    "noMatches": [],
-    "emptyDir": [],
-    "moreItems": ["count"],
     "moreLines": ["count"],
-    "turnChangesLoading": [],
-    "cantRestoreWhileRunning": [],
-    "undoFileTip": ["path"],
-    "redoFileTip": ["path"],
     "backgroundRestarted": [],
     "backgroundStopped": [],
     "notifyWait": [],
     "notifyFail": [],
     "notifyDone": [],
-    "signInChatGPTSub": [],
-    "signInXTitle": [],
-    "signInCopilotSub": [],
-    "signInKimiSub": [],
-    "signInOpenRouterSub": [],
-    "apiKeySub": [],
-    "onboardingTitle": [],
-    "onboardingLead": [],
-    "onboardingKeychain": [],
     "signInFailed": ["error"],
-    "deviceCodeVisit": ["url"],
-    "signInBrowserOpened": [],
-    "openingBrowser": [],
-    "useDeviceCode": [],
     "pasteKey": [],
     "localKeyOptional": [],
     "connectIt": [],
-    "keySaveFailed": ["error"],
-    "keyCreateAt": ["url"],
-    "settingsGeneral": [],
-    "settingsAccounts": [],
-    "settingsModels": [],
-    "settingsAccountsAndModels": [],
-    "settingsAccountsAndModelsWords": [],
     "settingsPermissions": [],
-    "settingsShortcuts": [],
     "settingsMcp": [],
     "done": [],
     "inspect": [],
-    "settingsGeneralWords": [],
-    "settingsAccountsWords": [],
-    "settingsModelsWords": [],
-    "settingsPermissionsWords": [],
-    "settingsShortcutsWords": [],
-    "settingsMcpWords": [],
-    "closeSettings": [],
     "searchSettings": [],
     "languageSystem": [],
     "language": [],
@@ -5023,8 +3599,6 @@ const catalog = createCatalog<Messages>({
     "whenQuotaRunsOut": [],
     "switchAccount": [],
     "fallbackNeedsAccount": [],
-    "fallbackTo": ["name"],
-    "fallbackOrder": ["names"],
     "sameAsDefault": [],
     "modeFullAccess": [],
     "modeAskSub": [],
@@ -5032,21 +3606,15 @@ const catalog = createCatalog<Messages>({
     "modeFullSub": [],
     "newSessionPermissions": [],
     "sessionsOneToNine": [],
-    "commandPalette": [],
     "toggleSidebar": [],
     "approvals": [],
-    "whileWorking": [],
     "preventSleep": [],
     "promptSuggestions": [],
-    "acceptSuggestion": [],
     "regenerateTitle": [],
     "regenerateTitleNote": [],
     "sideAsk": [],
     "sideAskNote": [],
-    "sideAskPlaceholder": [],
     "sideAskBadge": [],
-    "searchShortcuts": [],
-    "noShortcutMatches": [],
     "worked": [],
     "durationSeconds": ["n"],
     "durationMinutes": ["n"],
@@ -5055,39 +3623,17 @@ const catalog = createCatalog<Messages>({
     "changedFiles": ["count"],
     "undidFiles": ["count"],
     "undoAll": [],
-    "viewChanges": [],
-    "tokensIn": ["n"],
-    "tokensOut": ["n"],
-    "tokensCached": ["n"],
     "thinking": [],
     "thoughtFor": ["duration"],
     "detail": [],
-    "detailPlain": [],
-    "detailThinking": [],
-    "detailAll": [],
-    "contextUsed": ["used", "window"],
     "mcpServers": [],
-    "mcpConfigError": ["error"],
-    "mcpEmpty": [],
     "mcpConnectFailed": ["error"],
-    "toolCount": ["count"],
-    "addMcpServer": [],
     "edit": [],
     "remove": [],
-    "serverName": [],
-    "commandOrUrl": [],
     "skills": [],
-    "installSkill": [],
-    "newSkill": [],
-    "skillSource": [],
-    "skillName": [],
-    "skillDesc": [],
-    "skillBody": [],
-    "skillsEmpty": [],
     "install": [],
     "switchPermissionMode": [],
     "stopRunning": [],
-    "hideChanges": [],
     "showChanges": [],
     "showSidebar": [],
     "menuSession": [],
@@ -5097,7 +3643,6 @@ const catalog = createCatalog<Messages>({
     "actualSize": [],
     "previousSession": [],
     "nextSession": [],
-    "recallLastPrompt": [],
     "toolWebFetch": [],
     "toolWebSearch": [],
     "toolMemory": [],
@@ -5106,68 +3651,35 @@ const catalog = createCatalog<Messages>({
     "forkSession": [],
     "forkNote": [],
     "exportMarkdown": [],
-    "exportNote": [],
     "initNote": [],
     "initPrompt": [],
     "reviewNote": [],
     "reviewPrompt": [],
-    "noFilesFound": [],
     "kindNet": [],
     "compactNow": [],
-    "useSkill": ["name"],
     "chooseFolder": [],
-    "defaultModelNote": [],
-    "settingsGeneralLede": [],
-    "settingsAccountsLede": [],
-    "settingsModelsLede": [],
-    "settingsAccountsAndModelsLede": [],
-    "settingsPermissionsLede": [],
-    "settingsAppearanceLede": [],
-    "settingsShortcutsLede": [],
-    "settingsMcpLede": [],
     "toggleSidebarMenu": [],
     "hideSidebar": [],
     "palettePlaceholder": [],
-    "paletteNoMatches": [],
-    "noOpenSession": [],
-    "notGitRepo": [],
     "noUncommitted": [],
-    "changesLoadFailed": ["error"],
     "noChangesYet": [],
-    "lastTurn": [],
     "uncommitted": [],
-    "againstBranch": [],
-    "againstBase": ["base"],
     "noBranchBase": [],
-    "noBranchChanges": ["base"],
     "collapseAll": [],
     "expandAll": [],
     "openInEditor": [],
     "switchModel": [],
     "switchEffort": [],
-    "detailTo": ["level"],
     "themeTo": ["theme"],
-    "settingTo": ["setting", "value"],
-    "settingOn": [],
-    "settingOff": [],
-    "notifyKind": ["kind"],
     "showTerminal": [],
-    "showPlan": [],
     "openWith": ["app"],
     "files": [],
     "folders": [],
-    "mcpResources": [],
-    "settingsAppearanceWords": [],
-    "settingsAbout": [],
-    "settingsAboutWords": [],
     "returnKey": [],
     "resumeQueue": [],
     "maxConcurrent": [],
     "unlimitedTasks": [],
     "queueIt": [],
-    "sendRightAway": [],
-    "cmdReturnSteers": [],
-    "cmdReturnQueues": [],
     "notifyWhen": [],
     "notifyInBackground": [],
     "notifyAlways": [],
@@ -5177,39 +3689,22 @@ const catalog = createCatalog<Messages>({
     "textDefault": [],
     "textLarge": [],
     "conversation": [],
-    "finishedTurns": [],
-    "detailNote": [],
-    "versionIs": ["version"],
     "checkForUpdates": [],
-    "buildCommit": [],
-    "buildTime": [],
     "addRemark": [],
     "remarkPlaceholder": [],
     "addIt": [],
     "removeRemark": [],
-    "remarkCount": ["n"],
     "sendRemarks": [],
     "clearRemarks": [],
     "remarksIntro": [],
-    "removedLine": [],
     "thisTurn": [],
-    "noContentChange": [],
-    "tooManyChanges": [],
-    "tooManyChangesWhole": [],
-    "moreHunks": ["count"],
     "hunkUndone": ["file"],
     "undoHunk": [],
-    "undone": ["note"],
-    "undoTurn": [],
-    "redoTurn": [],
     "newTerminal": [],
-    "openInTerminal": [],
     "closeTerminal": [],
-    "noTerminal": [],
     "terminalExited": [],
     "terminalFailed": [],
     "terminateTitle": [],
-    "terminateBody": ["name"],
     "terminateBodyAny": [],
     "terminate": [],
     "findInTerminal": [],
@@ -5232,7 +3727,6 @@ const catalog = createCatalog<Messages>({
     "taskIncomplete": [],
     "taskNoEvidence": [],
     "taskVerify": [],
-    "noPlanYet": [],
     "planProgress": ["total", "done"],
     "toolRead": [],
     "toolWrite": [],
@@ -5260,57 +3754,30 @@ const catalog = createCatalog<Messages>({
     "listedDirs": ["count"],
     "searchedTimes": ["count"],
     "gitLooks": ["count"],
-    "runsInTerminal": [],
     "shellWhileBusy": [],
-    "editQueued": [],
     "sendNow": [],
     "unqueue": [],
-    "steerSoon": [],
-    "editedFiles": ["count"],
-    "ranCommands": ["count"],
     "browse": [],
-    "expandSteps": [],
     "thinkingNow": [],
-    "startNewSession": [],
-    "uncommittedCount": ["count"],
-    "recentCommits": [],
-    "recentFiles": [],
-    "helloLead": [],
     "recent": [],
     "needsApproval": [],
-    "currentMode": ["mode"],
     "question": [],
     "needsAnswer": [],
     "answerBelow": [],
-    "waitedSeconds": ["n"],
-    "waitedMinutes": ["n"],
-    "loadingEarlier": [],
-    "earlierSteps": ["count"],
     "skipped": [],
     "waitingFor": ["names"],
-    "needsYou": [],
-    "badgeApproval": [],
-    "badgeQuestion": [],
-    "notSignedIn": [],
-    "addAccountInSettings": [],
     "justNow": [],
     "agoMinutes": ["n"],
     "agoHours": ["n"],
-    "msgAgoMinutes": ["n"],
-    "msgAgoHours": ["n"],
     "yesterday": [],
     "yearOnly": ["y"],
-    "couldntOpen": ["app", "error"],
     "stagedKept": [],
     "commit": [],
     "commitMessage": [],
-    "commitChanges": [],
     "push": [],
     "pushFailed": ["error"],
-    "createPr": [],
     "prFailed": ["error"],
     "aheadCommits": ["count"],
-    "prNumber": ["number"],
     "checksPass": [],
     "checksFail": [],
     "checksPending": [],
@@ -5332,7 +3799,6 @@ const catalog = createCatalog<Messages>({
     "retrying": ["attempt", "error"],
     "stopped": [],
     "stepLimit": [],
-    "continueTurn": [],
     "turnFailed": ["error"],
     "taskCount": ["count"],
     "kernelExited": [],
@@ -5364,29 +3830,12 @@ const catalog = createCatalog<Messages>({
     "toolLsp": [],
     "toolPreview": [],
     "preview": [],
-    "previewUrlPlaceholder": [],
-    "previewEmpty": [],
-    "previewConsole": [],
-    "previewNoErrors": [],
-    "openInBrowser": [],
     "browser": [],
     "computerUse": [],
     "reasonNet": [],
     "reasonComputer": [],
-    "computerUseToggle": [],
     "reasonComputerApps": [],
-    "computerUseNote": [],
-    "tierRead": [],
-    "tierClick": [],
-    "tierFull": [],
-    "tierReadNote": [],
-    "tierClickNote": [],
-    "tierFullNote": [],
-    "escStops": [],
-    "agentUsingComputer": [],
-    "browserAddress": [],
     "pageFailed": [],
-    "browserEmpty": [],
     "back": [],
     "forward": [],
     "upToDate": [],
@@ -5395,147 +3844,56 @@ const catalog = createCatalog<Messages>({
     "newBrowserTab": [],
     "newTab": [],
     "closeTab": [],
-    "agentBrowsing": [],
-    "clearHistory": [],
-    "clearWebTitle": [],
     "clearWebBody": [],
-    "historyCleared": [],
     "clearBrowserData": [],
-    "webHistoryKind": [],
-    "webHistoryKindNote": [],
-    "webCookiesKind": [],
-    "webCookiesKindNote": [],
-    "webCacheKind": [],
-    "webCacheKindNote": [],
-    "cantUndo": [],
     "clearWebOK": [],
-    "cookiesCleared": [],
-    "cacheCleared": [],
-    "webDataCleared": [],
     "moreBrowser": [],
-    "clearCookies": [],
-    "clearCache": [],
-    "clearWebData": [],
     "downloads": [],
     "browserSettings": [],
-    "clearList": [],
-    "noDownloads": [],
-    "downloading": [],
-    "downloadCanceled": [],
-    "choosingWhere": [],
-    "sizeBytes": ["n"],
     "settingsBrowser": [],
-    "settingsBrowserWords": [],
-    "settingsBrowserLede": [],
-    "browsingHistory": [],
-    "searchHistory": [],
-    "noHistory": [],
-    "noHistoryFound": [],
-    "removeFromHistory": [],
-    "clearWebDataNote": [],
-    "downloadLocation": [],
     "changeFolder": [],
-    "useDownloadsFolder": [],
-    "askWhereToSave": [],
-    "clearWebFailed": ["error"],
-    "downloaded": ["name"],
-    "downloadFailed": ["error"],
-    "restoredSession": [],
     "automations": [],
     "newAutomation": [],
     "automationName": [],
-    "automationSchedule": [],
     "automationPrompt": [],
-    "automationsEmpty": [],
     "runNow": [],
     "hooks": [],
     "addHook": [],
     "hookMatcher": [],
     "hookCommand": [],
-    "hooksEmpty": [],
     "plugins": [],
     "installPlugin": [],
     "pluginSource": [],
-    "pluginsEmpty": [],
     "handoffToWorktree": [],
     "handoffToLocal": [],
-    "emptySessionsTitle": [],
-    "emptySessionsHint": [],
     "quotaRemaining": ["pct"],
     "quotaResetsIn": ["time"],
     "automationDone": [],
     "automationFailed": ["error"],
     "reduceMotion": [],
-    "reduceMotionNote": [],
     "scrollToBottom": [],
-    "dropToAttach": [],
     "copyPath": [],
     "toggleInspector": [],
-    "automationsLede": [],
     "deleteAutomationTitle": ["name"],
     "deleteAutomationBody": [],
     "focusComposer": [],
     "copyLastReply": [],
     "switchSessionPrevNext": [],
     "closeSheetOrWindow": [],
-    "copyCommand": [],
     "copyOutput": [],
     "reconnect": [],
     "maximizePane": [],
     "restorePane": [],
-    "toggleWorkspaceTree": [],
-    "selectFileToPreview": [],
     "branch": [],
     "raw": [],
     "agents": [],
-    "agentBuild": [],
     "agentPlan": [],
-    "agentGeneral": [],
-    "agentExplore": [],
-    "agentBuildNote": [],
-    "agentPlanNote": [],
-    "agentGeneralNote": [],
-    "agentExploreNote": [],
-    "nextAgent": [],
-    "primaryAgents": [],
     "subagents": [],
     "builtIn": [],
-    "formatters": [],
-    "formattersNote": [],
-    "openExternally": [],
-    "findInView": [],
-    "commentShort": [],
     "extensions": [],
-    "colorStyle": [],
-    "colorStyleSoft": [],
-    "colorStyleVivid": [],
-    "colorStyleTinted": [],
-    "colorStyleMonochrome": [],
-    "pureBlack": [],
-    "pureBlackNote": [],
-    "seedColor": [],
-    "customHexColor": [],
-    "presetBasalt": [],
-    "presetMalachite": [],
-    "presetOchre": [],
-    "presetGarnet": [],
-    "presetFeldspar": [],
-    "presetObsidian": [],
-    "themePreview": [],
-    "filterAll": [],
-    "filterRunning": [],
-    "filterPending": [],
-    "filterArchived": [],
-    "filterSessions": [],
-    "filterChanges": [],
-    "filterFiles": [],
-    "browserOmnibox": [],
-    "kernelReady": [],
     "turnFilesEdited": ["count"],
     "turnCommandsRan": ["count"],
-    "reduceMotionNoteM3": [],
     "groupWaiting": [],
-    "groupRunning": [],
     "groupRecent": [],
     "allProjects": [],
     "showArchived": [],
@@ -5549,19 +3907,13 @@ const catalog = createCatalog<Messages>({
     "compactsAt": ["pct"],
     "compactButton": [],
     "contextUncounted": [],
-    "contextLeft": [],
-    "effortNote": [],
     "turnFileEdited": ["name"],
     "contextUsage": [],
     "inspector": [],
     "sessionMenu": [],
     "runningNow": [],
     "loadEarlier": [],
-    "pickProject": [],
-    "pickProjectBody": [],
     "askInProject": ["project"],
-    "startHere": [],
-    "rejectEsc": [],
     "composerFollowUp": [],
     "moreOptions": [],
     "disconnectedNote": [],
@@ -5584,7 +3936,6 @@ const catalog = createCatalog<Messages>({
     "repeatHourly": [],
     "repeatEvery": ["every"],
     "repeatCron": [],
-    "triggerAt": [],
     "triggerEvery": [],
     "weekday0": [],
     "weekday1": [],
@@ -5597,7 +3948,6 @@ const catalog = createCatalog<Messages>({
     "tomorrow": [],
     "trigger": [],
     "permissionsLabel": [],
-    "advanced": [],
     "cronExpression": [],
     "nextRunPreview": ["when"],
     "create": [],
@@ -5619,8 +3969,6 @@ const catalog = createCatalog<Messages>({
     "accountsHead": [],
     "noAccounts": [],
     "inUse": [],
-    "enterKey": [],
-    "enterKeyNote": [],
     "whileRunning": [],
     "steerIt": [],
     "input": [],
@@ -5667,7 +4015,6 @@ const catalog = createCatalog<Messages>({
     "mcpSignIn": [],
     "openSignInPage": [],
     "discardFailed": ["error"],
-    "messageDrafted": [],
     "checkRevision": [],
     "publishChecked": [],
     "createPR": [],
@@ -5774,7 +4121,6 @@ const catalog = createCatalog<Messages>({
     "downloadsTo": [],
     "historyHead": [],
     "clearIt": [],
-    "clearedNote": [],
     "openTabs": ["count"],
     "signInWith": ["name"],
     "addAccountTitle": [],
@@ -5817,7 +4163,6 @@ const catalog = createCatalog<Messages>({
     "codexCompacted": [],
     "quotaRefreshFailed": [],
     "protocolLog": [],
-    "protocolLogNote": [],
     "protocolLogShow": [],
     "exitUnknown": [],
     "agentEnvInvalid": [],
@@ -5827,44 +4172,26 @@ const catalog = createCatalog<Messages>({
     "agentNoVersion": [],
     "agentInstalled": [],
     "agentMissing": [],
-    "agentMissingHint": ["binary"],
     "agentInfo": ["name"],
     "agentExecutable": [],
-    "agentDetected": [],
-    "agentCopyPath": [],
     "agentReveal": [],
     "agentCheckVersion": [],
     "agentCustomPath": [],
-    "agentAutoPath": [],
-    "agentPathHint": ["binary"],
     "agentArgs": [],
-    "agentArgsHint": [],
-    "agentDefaultArgs": ["args"],
     "agentEnv": [],
-    "agentEnvHint": [],
-    "agentEnvNote": [],
     "agentTest": [],
-    "agentTestNote": [],
     "agentTestOk": ["name", "protocol"],
     "agentInstallLogin": [],
     "agentInstallCmd": [],
-    "agentLoginHint": ["command"],
     "agentDocs": [],
-    "agentCopied": [],
     "agentRemove": [],
     "agentAddCustom": [],
-    "agentBrowse": [],
     "agentName": [],
-    "agentNamePlaceholder": [],
-    "agentPathPlaceholder": [],
     "agentAddTitle": [],
-    "agentAddNote": [],
     "agentAdd": [],
     "agentProtectedTitle": ["name"],
     "agentProtectedBody": ["name"],
     "agentProtectedOn": [],
-    "agentListNote": [],
-    "agentNewSession": [],
     "registryAll": [],
     "registryAdded": [],
     "registryBinary": [],
@@ -5874,7 +4201,6 @@ const catalog = createCatalog<Messages>({
     "registryAdd": [],
     "registryInstall": [],
     "registryNeeds": ["command"],
-    "registryCount": ["count", "time"],
     "registryUseTitle": ["name"],
     "registryUseBinary": [],
     "registryUsePkg": ["runner"],
@@ -5882,7 +4208,6 @@ const catalog = createCatalog<Messages>({
     "agentTestRun": [],
     "agentLoginCmd": [],
     "agentBuiltin": [],
-    "registryGet": [],
     "agentDecides": [],
     "startFailed": [],
     "dataInUse": [],
@@ -5910,14 +4235,12 @@ const catalog = createCatalog<Messages>({
       "findPrevious": "上一个",
       "findNext": "下一个",
       "closeFind": "关闭查找",
-      "copyReply": "复制",
       "engineRefresh": "刷新",
       "engineSettings": "Agent",
       "engineDefault": "默认 Agent",
       "engineExternal": "外部 Agent",
       "engineMissing": "未找到可执行文件",
       "engineChoose": "选择文件…",
-      "engineAdd": "添加 ACP v2 Agent…",
       "taskAll": "全部",
       "taskAttention": "需处理",
       "taskPausedFilter": "已暂停",
@@ -5937,14 +4260,10 @@ const catalog = createCatalog<Messages>({
       "taskUnavailable": "该 Agent 未启用，请重新选择。",
       "taskModel": "模型",
       "taskModelID": "模型 ID，留空使用默认值",
-      "registryLoad": "加载在线目录",
-      "registryNote": "官方 ACP 目录中发布的本地 Agent。添加前会显示将要运行的命令。",
       "registrySource": "查看仓库",
       "registryEmpty": "没有匹配的 Agent",
       "registryOffline": "离线演示无法加载在线目录。",
       "engineRegistry": "浏览 ACP 目录",
-      "engineNote": "仅影响新会话。外部 Agent 使用自己的登录和权限。",
-      "engineHint": "选择支持 ACP v2 的本地可执行文件，通过标准输入输出连接。",
       "backupSession": "备份当前会话…",
       "restoreSession": "从备份恢复到新会话…",
       "copyMarkdown": "复制为 Markdown",
@@ -6004,14 +4323,11 @@ const catalog = createCatalog<Messages>({
       "removeRule": "移除 {what}",
       "skip": "跳过",
       "enable": "启用",
-      "disable": "停用",
       "loading": "加载中…",
-      "reading": "正在读取…",
       "connecting": "连接中",
       "listSeparator": "、",
       "clauseSeparator": "，",
       "settings": "设置",
-      "settingsMenu": "设置…",
       "accountQuota": "{name}，{quota}",
       "newSession": "新会话",
       "sessions": "会话",
@@ -6019,19 +4335,11 @@ const catalog = createCatalog<Messages>({
       "paletteMessages": "消息",
       "subscription": "订阅",
       "apiKey": "API 密钥",
-      "itemActions": "{name} 的操作",
       "project": "项目",
       "global": "全局",
-      "finder": "访达",
       "terminal": "终端",
       "plan": "计划",
       "changes": "变更",
-      "imageTooLarge": "图片太大，存成文件再拖进来",
-      "pastedImage": "粘贴的图片",
-      "attachAdd": "添加附件",
-      "attachmentsHeader": "附件：",
-      "attached": "附带",
-      "attachRemove": "移除 {name}",
       "effortDefault": "默认",
       "effortMinimal": "最低",
       "effortLow": "低",
@@ -6043,7 +4351,6 @@ const catalog = createCatalog<Messages>({
       "composerQueueOnlyPlaceholder": "排队一条消息",
       "composerSteerPlaceholder": "立即插入一条消息，{key} 改为排队",
       "followSkill": "按技能「{name}」的说明来做，说明在 {path}。",
-      "notAnImage": "「{name}」不是能发送的图片（支持 PNG、JPEG、GIF、WebP）",
       "attachedTooMuch": "一次最多附 {mb} MB",
       "addToPrompt": "添加内容",
       "attachFiles": "图片或文件…",
@@ -6057,7 +4364,6 @@ const catalog = createCatalog<Messages>({
       "composerAnswerPlaceholder": "或者用自己的话回答…",
       "noImageSupport": "当前模型看不了图片，换一个再发",
       "local": "本机",
-      "localSub": "直接在当前文件夹中运行",
       "wtManage": "管理工作树…",
       "wtChanges": "交接预览",
       "wtStart": "合并到工作树",
@@ -6073,27 +4379,14 @@ const catalog = createCatalog<Messages>({
       "wtReady": "确认后将在工作树创建合并提交。",
       "wtDiverged": "分支已分叉。先在工作树合并，本地目录保持不变。",
       "worktree": "Worktree",
-      "worktreeSub": "在独立分支和目录中运行，互不干扰",
-      "sandboxOn": "沙箱开启",
       "modeAsk": "请求批准",
       "modeAuto": "帮我批准",
       "modeFull": "完全访问",
       "modeAskShort": "修改文件或运行命令前，先征得你的同意",
       "modeAutoShort": "在项目内改文件、在沙箱内运行命令时无需批准",
       "modeFullShort": "可访问项目外的文件和网络，无需逐次批准",
-      "noEffortSupport": "这个模型不支持思考强度",
-      "modelsLoadFailed": "加载失败，请重新打开菜单",
-      "noModels": "这个账号没有可用模型",
-      "searchModels": "搜索模型…",
       "favoriteModels": "收藏",
       "recentModels": "最近使用",
-      "allModels": "全部模型",
-      "favoriteModel": "收藏模型",
-      "unfavoriteModel": "取消收藏",
-      "usageView": "查看用量",
-      "usageTitle": "用量",
-      "quotaMissing": "暂无额度数据",
-      "quotaOffline": "该服务商暂不提供可读取的额度。",
       "quotaError": "读取额度失败，请稍后重试",
       "quotaRefresh": "刷新额度",
       "quotaVisit": "查看官方用量",
@@ -6104,79 +4397,27 @@ const catalog = createCatalog<Messages>({
       "quotaLeft": "剩余",
       "quotaUpdated": "更新于",
       "usageQuota": "账号额度",
-      "usageSession": "当前会话上下文",
-      "usageNoData": "暂无用量数据",
-      "phaseStarting": "正在启动",
-      "phaseConnecting": "正在连接",
-      "phaseSyncing": "正在同步",
-      "phaseReady": "已连接",
-      "phaseDisconnected": "已断开连接",
-      "phaseUnknown": "连接状态未知",
-      "kernelDisconnected": "和内核的连接断开了",
-      "kernelDisconnectedHint": "重新打开 Versta 会重启内核，没写完的轮次会从日志里恢复。",
       "newFile": "新写入",
       "replacedTimes": "同一片段替换 {count} 处 · 下方显示一处",
       "results": "{count} 个结果",
-      "replacedWhole": "整体替换（超过 2000 行）",
-      "lineEndingsChanged": "换行格式已变更",
-      "lineNumberInArgs": "参数文本中的行号",
-      "noNewlineAtEnd": "文本末尾无换行",
-      "showMoreLines": "展开其余 {count} 行",
-      "showLess": "收起",
       "passed": "通过",
       "exitCode": "退出码 {code}",
       "failed": "失败",
       "succeeded": "成功",
-      "omittedLines": "… 已省略前 {count} 行",
-      "noMatches": "没有匹配结果",
-      "emptyDir": "目录为空",
-      "moreItems": "… 还有 {count} 项",
       "moreLines": "… 还有 {count} 行",
-      "turnChangesLoading": "这一轮的改动还没读到",
-      "cantRestoreWhileRunning": "运行中不能恢复文件",
-      "undoFileTip": "撤销这一轮对 {path} 的修改",
-      "redoFileTip": "重做这一轮对 {path} 的修改",
       "backgroundRestarted": "后台意外退出，已重新启动",
       "backgroundStopped": "后台反复意外退出，已停止。打开 Versta 可重新启动。",
       "notifyWait": "等你确认",
       "notifyFail": "这一轮出错了",
       "notifyDone": "这一轮做完了",
-      "signInChatGPTSub": "Plus、Pro、Business 订阅",
-      "signInXTitle": "X 订阅",
-      "signInCopilotSub": "Pro、Pro+、Business 订阅",
-      "signInKimiSub": "Kimi Code 订阅",
-      "signInOpenRouterSub": "浏览器授权，换一把 key",
-      "apiKeySub": "Anthropic、Gemini、DeepSeek、Kimi、智谱、通义、MiniMax、Fireworks 等",
-      "onboardingTitle": "连接一个模型",
-      "onboardingLead": "用你已有的订阅登录最省事。之后随时可以在设置里加别的。",
-      "onboardingKeychain": "凭据只存在本机，Versta 没有服务器。",
       "signInFailed": "登录失败：{error}",
-      "deviceCodeVisit": "访问 {url} 输入：",
-      "signInBrowserOpened": "已在浏览器打开登录页，完成后自动回来。",
-      "openingBrowser": "正在打开浏览器…",
-      "useDeviceCode": "浏览器打不开？用设备码",
       "pasteKey": "粘贴 API 密钥",
       "localKeyOptional": "API 密钥（可选，本机服务一般不需要）",
       "connectIt": "连接",
-      "keySaveFailed": "没存上：{error}",
-      "keyCreateAt": "在 {url} 创建",
-      "settingsGeneral": "通用",
-      "settingsAccounts": "账号",
-      "settingsModels": "模型",
-      "settingsAccountsAndModels": "账号与模型",
-      "settingsAccountsAndModelsWords": "账号 模型 登录 退出 订阅 密钥 默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号",
       "settingsPermissions": "权限",
-      "settingsShortcuts": "快捷键",
       "settingsMcp": "技能与 MCP",
       "done": "完成",
       "inspect": "检查",
-      "settingsGeneralWords": "语言 回车 队列 立即发送 通知 确认 完成 出错 程序坞 数字 后台",
-      "settingsAccountsWords": "登录 退出 订阅 密钥",
-      "settingsModelsWords": "默认模型 推理强度 后台任务 子任务 标题 摘要 额度 切换账号",
-      "settingsPermissionsWords": "请求批准 帮我批准 手动 自动 完全访问 沙箱",
-      "settingsShortcutsWords": "按键 键盘 快捷键",
-      "settingsMcpWords": "服务器 mcp.json 技能",
-      "closeSettings": "关闭设置",
       "searchSettings": "搜索设置",
       "languageSystem": "跟随系统",
       "language": "语言",
@@ -6201,8 +4442,6 @@ const catalog = createCatalog<Messages>({
       "whenQuotaRunsOut": "额度用尽时",
       "switchAccount": "切换到其他账号",
       "fallbackNeedsAccount": "添加其他账号后才能切换。",
-      "fallbackTo": "切换到 {name}。",
-      "fallbackOrder": "按 {names} 的顺序切换。",
       "sameAsDefault": "与默认模型相同",
       "modeFullAccess": "完全访问权限",
       "modeAskSub": "修改文件或运行命令前，先征得你的同意",
@@ -6210,21 +4449,15 @@ const catalog = createCatalog<Messages>({
       "modeFullSub": "可访问项目外的文件和网络，无需逐次批准",
       "newSessionPermissions": "新会话的权限",
       "sessionsOneToNine": "第 1–9 个会话",
-      "commandPalette": "命令面板",
       "toggleSidebar": "显示或隐藏边栏",
       "approvals": "审批",
-      "whileWorking": "工作时",
       "preventSleep": "运行中阻止电脑睡眠",
       "promptSuggestions": "输入建议",
-      "acceptSuggestion": "按 Tab 接受建议",
       "regenerateTitle": "重新生成标题",
       "regenerateTitleNote": "根据对话内容重新生成会话标题",
       "sideAsk": "旁支对话",
       "sideAskNote": "问一句，不打断当前对话，只读不存盘",
-      "sideAskPlaceholder": "问一句（只读，不写入主对话）…",
       "sideAskBadge": "只读 · 不存盘",
-      "searchShortcuts": "搜索快捷键",
-      "noShortcutMatches": "没有匹配的快捷键。",
       "worked": "已工作",
       "durationSeconds": "{n} 秒",
       "durationMinutes": "{n} 分",
@@ -6233,39 +4466,17 @@ const catalog = createCatalog<Messages>({
       "changedFiles": "改了 {count} 个文件",
       "undidFiles": "已撤销 {count} 个文件的改动",
       "undoAll": "全部撤销",
-      "viewChanges": "查看变更",
-      "tokensIn": "输入 {n}",
-      "tokensOut": "输出 {n}",
-      "tokensCached": "缓存 {n}",
       "thinking": "思考过程",
       "thoughtFor": "思考了 {duration}",
       "detail": "详略",
-      "detailPlain": "普通",
-      "detailThinking": "含思考",
-      "detailAll": "全部",
-      "contextUsed": "上下文已用 {used} / {window}",
       "mcpServers": "MCP 服务器",
-      "mcpConfigError": "配置没读成：{error}",
-      "mcpEmpty": "还没有 MCP 服务器。配置文件这样写：",
       "mcpConnectFailed": "连接失败：{error}",
-      "toolCount": "{count} 个工具",
-      "addMcpServer": "添加服务器",
       "edit": "编辑",
       "remove": "移除",
-      "serverName": "名称",
-      "commandOrUrl": "命令或 URL",
       "skills": "技能",
-      "installSkill": "安装…",
-      "newSkill": "新建技能",
-      "skillSource": "本地路径或 Git 仓库地址",
-      "skillName": "技能名",
-      "skillDesc": "简述",
-      "skillBody": "说明内容",
-      "skillsEmpty": "还没有技能。点「新建技能」或「安装…」添加。",
       "install": "安装",
       "switchPermissionMode": "切换权限模式",
       "stopRunning": "停止运行",
-      "hideChanges": "隐藏变更",
       "showChanges": "显示变更",
       "showSidebar": "显示边栏",
       "menuSession": "会话",
@@ -6275,7 +4486,6 @@ const catalog = createCatalog<Messages>({
       "actualSize": "实际大小",
       "previousSession": "上一个会话",
       "nextSession": "下一个会话",
-      "recallLastPrompt": "调回上一条消息（输入框为空时）",
       "toolWebFetch": "读取网页",
       "toolWebSearch": "搜索网页",
       "toolMemory": "记忆",
@@ -6284,68 +4494,35 @@ const catalog = createCatalog<Messages>({
       "forkSession": "分叉会话",
       "forkNote": "从当前对话复制出一个新会话继续",
       "exportMarkdown": "复制会话为 Markdown",
-      "exportNote": "把整个对话整理成 Markdown 复制到剪贴板",
       "initNote": "生成或更新项目的 AGENTS.md 指引",
       "initPrompt": "请分析当前仓库的技术栈、目录结构、常用构建与测试命令以及代码规范，在工作区根目录生成或更新简洁实用的 AGENTS.md。",
       "reviewNote": "审查当前未提交改动",
       "reviewPrompt": "请对当前工作区未提交的改动做一次严格的代码审查，重点关注正确性、边界条件、安全性和缺失测试，按严重程度列出问题。",
-      "noFilesFound": "没有匹配的文件",
       "kindNet": "访问网络",
       "compactNow": "压缩上下文：把之前的对话总结成摘要",
-      "useSkill": "用 {name} 技能：",
       "chooseFolder": "选择文件夹…",
-      "defaultModelNote": "你直接对话的那个",
-      "settingsGeneralLede": "新会话的默认做法，和什么时候通知你。",
-      "settingsAccountsLede": "凭据只存在本机。订阅账号按额度计，不显示费用。",
-      "settingsModelsLede": "每种工作用哪个模型，想多深。",
-      "settingsAccountsAndModelsLede": "凭据只存在本机，不同工作可分别指定模型与思考深度。",
-      "settingsPermissionsLede": "新会话能做什么，什么时候先问你。",
-      "settingsAppearanceLede": "主题和文字大小。",
-      "settingsShortcutsLede": "键盘能做的事。",
-      "settingsMcpLede": "Versta 能用的技能和 MCP 服务器。",
       "toggleSidebarMenu": "显示或隐藏边栏",
       "hideSidebar": "隐藏边栏",
       "palettePlaceholder": "搜索会话，或输入命令",
-      "paletteNoMatches": "没有匹配的会话、操作或消息",
-      "noOpenSession": "没有打开的会话",
-      "notGitRepo": "这个文件夹不在 git 仓库里",
       "noUncommitted": "没有未提交的改动",
-      "changesLoadFailed": "读取变更失败：{error}",
       "noChangesYet": "这个会话还没有改动文件",
-      "lastTurn": "本轮",
       "uncommitted": "未提交",
-      "againstBranch": "对分支",
-      "againstBase": "对 {base}",
       "noBranchBase": "找不到这个分支从哪里分出来：仓库里没有 main 或 master。",
-      "noBranchChanges": "和 {base} 比没有改动",
       "collapseAll": "全部折叠",
       "expandAll": "全部展开",
       "openInEditor": "在编辑器里打开",
       "switchModel": "切换模型…",
       "switchEffort": "调整推理强度…",
-      "detailTo": "详略：{level}",
       "themeTo": "外观：{theme}",
-      "settingTo": "{setting}：{value}",
-      "settingOn": "开",
-      "settingOff": "关",
-      "notifyKind": "{kind}通知",
       "showTerminal": "打开终端面板",
-      "showPlan": "打开计划面板",
       "openWith": "用 {app} 打开",
       "files": "文件",
       "folders": "文件夹",
-      "mcpResources": "MCP 资源",
-      "settingsAppearanceWords": "外观 主题 浅色 深色 字号 文字大小 缩放 详略 工具调用 思考",
-      "settingsAbout": "关于",
-      "settingsAboutWords": "关于 版本 构建 提交",
       "returnKey": "按回车",
       "resumeQueue": "恢复队列",
       "maxConcurrent": "同时运行的任务数",
       "unlimitedTasks": "不限",
       "queueIt": "排队",
-      "sendRightAway": "立即发送",
-      "cmdReturnSteers": "⌘回车 立即发送。",
-      "cmdReturnQueues": "⌘回车 加入队列。",
       "notifyWhen": "何时通知",
       "notifyInBackground": "只在 Versta 在后台时",
       "notifyAlways": "总是",
@@ -6355,39 +4532,22 @@ const catalog = createCatalog<Messages>({
       "textDefault": "默认",
       "textLarge": "大",
       "conversation": "对话",
-      "finishedTurns": "做完的一轮",
-      "detailNote": "普通：一轮里的工具调用合并为一行。含思考：显示步骤和思考过程。全部：每一步单独一行。",
-      "versionIs": "版本 {version}",
       "checkForUpdates": "检查更新…",
-      "buildCommit": "提交",
-      "buildTime": "构建时间",
       "addRemark": "批注这一行",
       "remarkPlaceholder": "写下对这一行的意见，回车添加",
       "addIt": "添加",
       "removeRemark": "删掉这条批注",
-      "remarkCount": "{n} 条批注",
       "sendRemarks": "发给 agent",
       "clearRemarks": "清空",
       "remarksIntro": "我在改动上留了几条批注，请按批注改：",
-      "removedLine": "删掉的行",
       "thisTurn": "这一轮",
-      "noContentChange": "内容没有变化",
-      "tooManyChanges": "改动太多，没有显示",
-      "tooManyChangesWhole": "改动太多，按整体替换显示",
-      "moreHunks": "还有 {count} 处改动未显示",
       "hunkUndone": "已撤销 {file} 的一处修改",
       "undoHunk": "撤销此块",
-      "undone": "已撤销：{note}",
-      "undoTurn": "撤销本轮",
-      "redoTurn": "重做本轮",
       "newTerminal": "新建终端",
-      "openInTerminal": "在终端中打开",
       "closeTerminal": "关闭终端",
-      "noTerminal": "没有打开的终端",
       "terminalExited": "进程已退出",
       "terminalFailed": "终端没有启动",
       "terminateTitle": "要终止这个终端里的进程吗？",
-      "terminateBody": "关闭这个终端会终止正在运行的进程：{name}。",
       "terminateBodyAny": "关闭这个终端会终止其中正在运行的进程。",
       "terminate": "终止",
       "findInTerminal": "在终端中查找",
@@ -6410,7 +4570,6 @@ const catalog = createCatalog<Messages>({
       "taskIncomplete": "仅显示部分记录",
       "taskNoEvidence": "暂无执行记录",
       "taskVerify": "步骤状态由模型报告，请核对改动和验证结果。",
-      "noPlanYet": "这个会话还没有计划",
       "planProgress": "{total} 步 · 已完成 {done} 步",
       "toolRead": "读取",
       "toolWrite": "写入",
@@ -6438,57 +4597,30 @@ const catalog = createCatalog<Messages>({
       "listedDirs": "列出 {count} 个目录",
       "searchedTimes": "搜索 {count} 次",
       "gitLooks": "查看 git {count} 次",
-      "runsInTerminal": "在终端运行",
       "shellWhileBusy": "这一轮结束后才能运行命令",
-      "editQueued": "改一改再发",
       "sendNow": "立即发送",
       "unqueue": "不发了",
-      "steerSoon": "下一步插入",
-      "editedFiles": "改了 {count} 个文件",
-      "ranCommands": "运行 {count} 次",
       "browse": "浏览",
-      "expandSteps": "展开步骤",
       "thinkingNow": "思考中",
-      "startNewSession": "新建一个会话开始",
-      "uncommittedCount": "{count} 处未提交",
-      "recentCommits": "最近提交",
-      "recentFiles": "最近文件",
-      "helloLead": "Versta 会先读代码，改动前按你的权限模式询问。",
       "recent": "继续",
       "needsApproval": "需要你允许",
-      "currentMode": "当前模式：{mode}",
       "question": "提问",
       "needsAnswer": "需要你回答",
       "answerBelow": "也可以在下方输入框里回答",
-      "waitedSeconds": "等了 {n} 秒",
-      "waitedMinutes": "等了 {n} 分",
-      "loadingEarlier": "正在加载更早的消息…",
-      "earlierSteps": "前面还有 {count} 步",
       "skipped": "已跳过",
       "waitingFor": "等 {names}",
-      "needsYou": "需要你",
-      "badgeApproval": "审批",
-      "badgeQuestion": "提问",
-      "notSignedIn": "未登录",
-      "addAccountInSettings": "在设置里添加账号",
       "justNow": "刚刚",
       "agoMinutes": "{n} 分钟",
       "agoHours": "{n} 小时",
-      "msgAgoMinutes": "{n} 分钟前",
-      "msgAgoHours": "{n} 小时前",
       "yesterday": "昨天",
       "yearOnly": "{y, number, ::group-off} 年",
-      "couldntOpen": "打不开 {app}：{error}",
       "stagedKept": "保留暂存",
       "commit": "提交",
       "commitMessage": "提交说明",
-      "commitChanges": "提交改动",
       "push": "推送",
       "pushFailed": "推送失败：{error}",
-      "createPr": "创建 PR",
       "prFailed": "创建 PR 失败：{error}",
       "aheadCommits": "{count} 个本地提交待推送",
-      "prNumber": "PR #{number}",
       "checksPass": "检查通过",
       "checksFail": "检查失败",
       "checksPending": "检查运行中",
@@ -6510,7 +4642,6 @@ const catalog = createCatalog<Messages>({
       "retrying": "正在重试（第 {attempt} 次）：{error}",
       "stopped": "已停止。",
       "stepLimit": "步数用完了，先停在这里。",
-      "continueTurn": "继续",
       "turnFailed": "本轮执行失败：{error}",
       "taskCount": "{count} 个任务",
       "kernelExited": "内核已退出。",
@@ -6542,29 +4673,12 @@ const catalog = createCatalog<Messages>({
       "toolLsp": "语言服务",
       "toolPreview": "预览",
       "preview": "预览",
-      "previewUrlPlaceholder": "http://localhost:3000",
-      "previewEmpty": "输入 localhost 地址，或让 Versta 打开本地应用预览。",
-      "previewConsole": "控制台与网络",
-      "previewNoErrors": "无控制台或网络报错。",
-      "openInBrowser": "在浏览器中打开",
       "browser": "浏览器",
       "computerUse": "电脑操控",
       "reasonNet": "要访问网上的网站",
       "reasonComputer": "要查看屏幕，并使用鼠标和键盘",
-      "computerUseToggle": "让代理查看屏幕并使用鼠标和键盘",
       "reasonComputerApps": "要在 Versta 退出前查看和使用这些应用",
-      "computerUseNote": "代理使用每个应用前都会先问你，权限模式为完全访问时也一样。浏览器只能查看，终端和代码编辑器只能点按。按 esc 可以随时停止。第一次使用时，需要在系统设置中允许辅助功能和屏幕录制。",
-      "tierRead": "只能查看",
-      "tierClick": "只能点按",
-      "tierFull": "完全控制",
-      "tierReadNote": "能在截图中看到，不能点按或输入",
-      "tierClickNote": "能点按和滚动，不能输入或按键",
-      "tierFullNote": "能点按、输入和按键",
-      "escStops": "代理使用电脑时，按 esc 可以随时停止",
-      "agentUsingComputer": "Versta 正在使用你的电脑",
-      "browserAddress": "搜索或输入网站名称",
       "pageFailed": "网页打不开。",
-      "browserEmpty": "输入网址或要搜的内容，在这里看网页或预览你的应用。",
       "back": "后退",
       "forward": "前进",
       "upToDate": "已是最新",
@@ -6573,147 +4687,56 @@ const catalog = createCatalog<Messages>({
       "newBrowserTab": "新建浏览器标签页",
       "newTab": "新建标签页",
       "closeTab": "关闭标签页",
-      "agentBrowsing": "代理正在使用",
-      "clearHistory": "清除历史记录",
-      "clearWebTitle": "清除浏览数据",
       "clearWebBody": "清除历史记录会移除浏览器的 Cookie 和其他网站数据，也会清除各标签页的前进和后退记录。此操作无法撤销。",
-      "historyCleared": "已清除历史记录",
       "clearBrowserData": "清除浏览器历史记录和 Cookie",
-      "webHistoryKind": "浏览历史记录",
-      "webHistoryKindNote": "访问过的网页，以及各标签页的前进和后退记录。",
-      "webCookiesKind": "Cookie 和网站数据",
-      "webCookiesKindNote": "网站存储的数据。会退出大多数网站的登录。",
-      "webCacheKind": "缓存的图片和文件",
-      "webCacheKindNote": "让网页加载更快的副本。网站下次打开时会重新下载。",
-      "cantUndo": "此操作无法撤销。",
       "clearWebOK": "清除",
-      "cookiesCleared": "已清除 Cookie",
-      "cacheCleared": "已清除缓存",
-      "webDataCleared": "已清除浏览数据",
       "moreBrowser": "更多",
-      "clearCookies": "清除 Cookie",
-      "clearCache": "清除缓存",
-      "clearWebData": "清除浏览数据",
       "downloads": "下载",
       "browserSettings": "浏览器设置",
-      "clearList": "清除",
-      "noDownloads": "没有下载",
-      "downloading": "正在下载…",
-      "downloadCanceled": "已取消",
-      "choosingWhere": "正在选择存放位置…",
-      "sizeBytes": "{n} 字节",
       "settingsBrowser": "浏览器",
-      "settingsBrowserWords": "历史记录 网站数据 Cookie 缓存 清除 下载 位置 询问",
-      "settingsBrowserLede": "内置浏览器访问过的网页、存储的数据和下载的文件。",
-      "browsingHistory": "历史记录",
-      "searchHistory": "搜索历史记录",
-      "noHistory": "没有历史记录",
-      "noHistoryFound": "没有找到",
-      "removeFromHistory": "从历史记录中移除",
-      "clearWebDataNote": "可以选择清除历史记录、Cookie 和网站数据，或缓存。",
-      "downloadLocation": "下载位置",
       "changeFolder": "更改…",
-      "useDownloadsFolder": "恢复默认",
-      "askWhereToSave": "下载前询问存放位置",
-      "clearWebFailed": "未能清除历史记录：{error}",
-      "downloaded": "已下载到“下载”：{name}",
-      "downloadFailed": "下载失败：{error}",
-      "restoredSession": "已恢复之前的内容",
       "automations": "定时任务",
       "newAutomation": "新建定时任务",
       "automationName": "名称",
-      "automationSchedule": "调度（cron、@hourly、@daily 或 @every 30m）",
       "automationPrompt": "任务指令",
-      "automationsEmpty": "按 cron 或固定周期在后台自动执行任务。",
       "runNow": "立即运行",
       "hooks": "Hooks",
       "addHook": "添加 Hook",
       "hookMatcher": "工具匹配（如 shell、write_file、*）",
       "hookCommand": "Shell 命令",
-      "hooksEmpty": "暂无 Hook。Hook 可在工具调用前后或轮次结束时运行命令。",
       "plugins": "插件包",
       "installPlugin": "安装插件",
       "pluginSource": "本地目录或 Git 地址",
-      "pluginsEmpty": "暂无已安装插件。插件可打包技能、Hooks 与 MCP 服务。",
       "handoffToWorktree": "迁移到 Worktree",
       "handoffToLocal": "迁回本地工作区",
-      "emptySessionsTitle": "暂无会话",
-      "emptySessionsHint": "按 ⌘N 或在下方输入开始新对话。",
       "quotaRemaining": "还剩 {pct}%",
       "quotaResetsIn": "{time}后重置",
       "automationDone": "定时任务已完成",
       "automationFailed": "定时任务失败：{error}",
       "reduceMotion": "减少动态效果",
-      "reduceMotionNote": "关闭弹簧、流光与脉冲动画，改用温和的淡入淡出。",
       "scrollToBottom": "回到底部",
-      "dropToAttach": "松开以添加附件",
       "copyPath": "复制相对路径",
       "toggleInspector": "切换审阅面板",
-      "automationsLede": "按 cron 或固定周期在后台自动执行任务，完成后发出通知。",
       "deleteAutomationTitle": "删除定时任务「{name}」？",
       "deleteAutomationBody": "删除后将停止该定时调度，此操作不可撤销。",
       "focusComposer": "聚焦输入框",
       "copyLastReply": "复制最新回复",
       "switchSessionPrevNext": "切换上/下一个会话",
       "closeSheetOrWindow": "关闭浮层或窗口",
-      "copyCommand": "复制命令",
       "copyOutput": "复制输出",
       "reconnect": "重新连接",
       "maximizePane": "最大化面板",
       "restorePane": "还原面板",
-      "toggleWorkspaceTree": "显示/隐藏目录树",
-      "selectFileToPreview": "选择文件以预览代码",
       "branch": "分支",
       "raw": "源码",
       "agents": "代理",
-      "agentBuild": "构建",
       "agentPlan": "规划",
-      "agentGeneral": "通用",
-      "agentExplore": "探索",
-      "agentBuildNote": "可以改文件、运行命令",
-      "agentPlanNote": "只读：看代码、出计划，不改文件",
-      "agentGeneralNote": "子代理：多步调研和独立的实现任务",
-      "agentExploreNote": "子代理：快速搜索和阅读代码，不改文件",
-      "nextAgent": "下一个代理",
-      "primaryAgents": "主代理",
       "subagents": "子代理",
       "builtIn": "内置",
-      "formatters": "格式化",
-      "formattersNote": "代理写完文件后，按扩展名运行格式化程序。规则写在项目的 .versta/formatters.json。",
-      "openExternally": "在外部应用打开",
-      "findInView": "在当前视图中查找…",
-      "commentShort": "批注",
       "extensions": "扩展",
-      "colorStyle": "色彩风格",
-      "colorStyleSoft": "柔和",
-      "colorStyleVivid": "鲜明",
-      "colorStyleTinted": "浸染",
-      "colorStyleMonochrome": "单色",
-      "pureBlack": "纯黑模式",
-      "pureBlackNote": "深色模式下使用 #000000 纯黑底色。",
-      "seedColor": "主题种子色",
-      "customHexColor": "自定义色值",
-      "presetBasalt": "玄武钴蓝",
-      "presetMalachite": "孔雀石绿",
-      "presetOchre": "砂岩赭石",
-      "presetGarnet": "页岩红榴",
-      "presetFeldspar": "长石紫",
-      "presetObsidian": "曜石单色",
-      "themePreview": "实时预览",
-      "filterAll": "全部",
-      "filterRunning": "运行中",
-      "filterPending": "待处理",
-      "filterArchived": "已归档",
-      "filterSessions": "筛选会话…",
-      "filterChanges": "筛选变更文件…",
-      "filterFiles": "筛选工作区文件…",
-      "browserOmnibox": "搜索或输入网址",
-      "kernelReady": "就绪",
       "turnFilesEdited": "编辑 {count} 个文件",
       "turnCommandsRan": "运行 {count} 条命令",
-      "reduceMotionNoteM3": "关闭非必要的位移与过渡动画，保持界面静止清晰。",
       "groupWaiting": "等你处理",
-      "groupRunning": "运行中",
       "groupRecent": "最近",
       "allProjects": "全部项目",
       "showArchived": "显示已归档",
@@ -6727,19 +4750,13 @@ const catalog = createCatalog<Messages>({
       "compactsAt": "用到 {pct}% 时自动压缩较早的对话",
       "compactButton": "立即压缩",
       "contextUncounted": "还没有统计",
-      "contextLeft": "剩余额度",
-      "effortNote": "越高想得越久，也越花额度",
       "turnFileEdited": "编辑 {name}",
       "contextUsage": "上下文",
       "inspector": "检查器",
       "sessionMenu": "重命名、置顶、归档、删除",
       "runningNow": "正在运行",
       "loadEarlier": "加载更早的消息",
-      "pickProject": "先选一个项目文件夹",
-      "pickProjectBody": "Versta 会在这个文件夹里读写文件、运行命令。每次要做有风险的操作前，都会先问你。",
       "askInProject": "在 {project} 里要做什么？",
-      "startHere": "从这里开始",
-      "rejectEsc": "拒绝",
       "composerFollowUp": "继续追问",
       "moreOptions": "更多",
       "disconnectedNote": "和内核的连接断开了",
@@ -6762,7 +4779,6 @@ const catalog = createCatalog<Messages>({
       "repeatHourly": "每小时",
       "repeatEvery": "每 {every}",
       "repeatCron": "自定义",
-      "triggerAt": "定时",
       "triggerEvery": "间隔",
       "weekday0": "周日",
       "weekday1": "周一",
@@ -6775,7 +4791,6 @@ const catalog = createCatalog<Messages>({
       "tomorrow": "明天",
       "trigger": "触发",
       "permissionsLabel": "权限",
-      "advanced": "高级",
       "cronExpression": "cron 表达式",
       "nextRunPreview": "下次运行：{when}",
       "create": "创建",
@@ -6797,8 +4812,6 @@ const catalog = createCatalog<Messages>({
       "accountsHead": "账号",
       "noAccounts": "还没有账号。",
       "inUse": "正在使用",
-      "enterKey": "回车键",
-      "enterKeyNote": "按回车发送，Shift-回车换行",
       "whileRunning": "运行中发送的消息",
       "steerIt": "立即插入",
       "input": "输入",
@@ -6845,7 +4858,6 @@ const catalog = createCatalog<Messages>({
       "mcpSignIn": "登录",
       "openSignInPage": "打开登录页",
       "discardFailed": "无法撤销改动：{error}",
-      "messageDrafted": "提交说明已根据改动生成，可以直接改",
       "checkRevision": "测试已提交版本",
       "publishChecked": "推送并创建 PR",
       "createPR": "创建 PR",
@@ -6952,7 +4964,6 @@ const catalog = createCatalog<Messages>({
       "downloadsTo": "保存到",
       "historyHead": "历史记录",
       "clearIt": "清除…",
-      "clearedNote": "已清除。",
       "openTabs": "{count} 个打开的标签页",
       "signInWith": "用 {name} 登录",
       "addAccountTitle": "添加账号",
@@ -6995,7 +5006,6 @@ const catalog = createCatalog<Messages>({
       "codexCompacted": "Codex 已压缩这段对话，线程继续",
       "quotaRefreshFailed": "刷新失败，显示的是上次读取的额度",
       "protocolLog": "记录协议日志",
-      "protocolLogNote": "只记录外部智能体上报的用量、额度和状态，对话、代码和命令只记名称，令牌、邮箱、路径等会被抹掉。日志只存在本机，可随时关闭。",
       "protocolLogShow": "在访达中显示",
       "exitUnknown": "可能仍在进行的任务",
       "agentEnvInvalid": "环境变量要写成 KEY=VALUE",
@@ -7005,44 +5015,26 @@ const catalog = createCatalog<Messages>({
       "agentNoVersion": "没有读到版本号",
       "agentInstalled": "已安装",
       "agentMissing": "未安装",
-      "agentMissingHint": "在 PATH 中安装 {binary} 后点刷新即可启用。",
       "agentInfo": "{name} 详情",
       "agentExecutable": "可执行文件",
-      "agentDetected": "已检测到的可执行文件",
-      "agentCopyPath": "拷贝路径",
       "agentReveal": "在 Finder 中显示",
       "agentCheckVersion": "查看版本",
       "agentCustomPath": "自定义可执行文件路径",
-      "agentAutoPath": "自动（从 PATH 查找）",
-      "agentPathHint": "留空将从 PATH 中查找 {binary}。指定路径后只用这个文件，不会回退到 PATH。",
       "agentArgs": "参数",
-      "agentArgsHint": "每行一个参数",
-      "agentDefaultArgs": "留空使用默认参数：{args}",
       "agentEnv": "环境变量",
-      "agentEnvHint": "KEY=VALUE（每行一项）",
-      "agentEnvNote": "以明文保存在本机。请勿在这里填写 API Key 或密钥，应通过该 Agent 自己的 CLI 登录。",
       "agentTest": "测试连接",
-      "agentTestNote": "运行一次这个程序并完成 ACP initialize 握手，随即结束。",
       "agentTestOk": "连接成功：{name}（ACP v{protocol}）",
       "agentInstallLogin": "安装与登录",
       "agentInstallCmd": "安装命令",
-      "agentLoginHint": "在终端中运行一次 `{command}` 完成登录。",
       "agentDocs": "打开官方文档",
-      "agentCopied": "已复制",
       "agentRemove": "删除此 Agent",
       "agentAddCustom": "添加自定义 Agent",
-      "agentBrowse": "从 ACP 目录添加",
       "agentName": "名称",
-      "agentNamePlaceholder": "例如 Gemini CLI、OpenCode",
-      "agentPathPlaceholder": "PATH 中的命令或可执行文件的绝对路径",
       "agentAddTitle": "自定义 Agent",
-      "agentAddNote": "连接任何通过 stdio 使用 Agent Client Protocol (ACP) 的本地 Agent CLI。",
       "agentAdd": "添加 Agent",
       "agentProtectedTitle": "开启 {name}？",
       "agentProtectedBody": "将使用官方 {name} 和你自己的登录。",
       "agentProtectedOn": "开启",
-      "agentListNote": "接入你 Mac 上已安装的工具，继续使用它们各自的账号和模型。仅已开启的 Agent 会出现在新建会话列表中；已有会话始终可以继续。",
-      "agentNewSession": "新会话",
       "registryAll": "全部",
       "registryAdded": "已添加",
       "registryBinary": "二进制",
@@ -7052,7 +5044,6 @@ const catalog = createCatalog<Messages>({
       "registryAdd": "添加",
       "registryInstall": "安装说明",
       "registryNeeds": "需要先安装 {command}",
-      "registryCount": "共 {count} 个 Agent · {time} 更新",
       "registryUseTitle": "添加 {name}？",
       "registryUseBinary": "将使用本机已安装的程序，以这条命令启动：",
       "registryUsePkg": "首次启动时 {runner} 会下载并运行这个第三方软件包，命令如下。请确认你信任它的来源：",
@@ -7060,7 +5051,6 @@ const catalog = createCatalog<Messages>({
       "agentTestRun": "测试",
       "agentLoginCmd": "登录命令",
       "agentBuiltin": "内置",
-      "registryGet": "获取",
       "agentDecides": "由 Agent 决定",
       "startFailed": "Versta 无法启动",
       "dataInUse": "Versta 已在使用该数据目录",
@@ -7087,14 +5077,12 @@ const catalog = createCatalog<Messages>({
       "findPrevious": "Previous",
       "findNext": "Next",
       "closeFind": "Close find",
-      "copyReply": "Copy",
       "engineRefresh": "Refresh",
       "engineSettings": "Agents",
       "engineDefault": "Default agent",
       "engineExternal": "External Agents",
       "engineMissing": "Executable not found",
       "engineChoose": "Choose file…",
-      "engineAdd": "Add ACP v2 agent…",
       "taskAll": "All",
       "taskAttention": "Needs attention",
       "taskPausedFilter": "Paused",
@@ -7114,14 +5102,10 @@ const catalog = createCatalog<Messages>({
       "taskUnavailable": "This agent is disabled. Choose another agent.",
       "taskModel": "Model",
       "taskModelID": "Model ID, blank for default",
-      "registryLoad": "Load online registry",
-      "registryNote": "Local agents published in the official ACP directory. Adding one shows the command it will run first.",
       "registrySource": "Repository",
       "registryEmpty": "No matching agents",
       "registryOffline": "The online registry is unavailable in the offline demo.",
       "engineRegistry": "Browse ACP registry",
-      "engineNote": "Applies to new sessions. External agents use their own login and permissions.",
-      "engineHint": "Select a local executable that supports ACP v2 over stdio.",
       "backupSession": "Back Up Current Session…",
       "restoreSession": "Restore Backup as New Session…",
       "copyMarkdown": "Copy as Markdown",
@@ -7181,14 +5165,11 @@ const catalog = createCatalog<Messages>({
       "removeRule": "Remove {what}",
       "skip": "Skip",
       "enable": "Enable",
-      "disable": "Disable",
       "loading": "Loading…",
-      "reading": "Loading…",
       "connecting": "Connecting",
       "listSeparator": ", ",
       "clauseSeparator": ", ",
       "settings": "Settings",
-      "settingsMenu": "Settings…",
       "accountQuota": "{name}, {quota}",
       "newSession": "New Session",
       "sessions": "Sessions",
@@ -7196,19 +5177,11 @@ const catalog = createCatalog<Messages>({
       "paletteMessages": "Messages",
       "subscription": "Subscription",
       "apiKey": "API key",
-      "itemActions": "{name} Actions",
       "project": "Project",
       "global": "Global",
-      "finder": "Finder",
       "terminal": "Terminal",
       "plan": "Plan",
       "changes": "Changes",
-      "imageTooLarge": "This image is too large. Save it as a file and drag that in.",
-      "pastedImage": "Pasted image",
-      "attachAdd": "Add Attachment",
-      "attachmentsHeader": "Attachments:",
-      "attached": "With",
-      "attachRemove": "Remove {name}",
       "effortDefault": "Default",
       "effortMinimal": "Minimal",
       "effortLow": "Low",
@@ -7220,7 +5193,6 @@ const catalog = createCatalog<Messages>({
       "composerQueueOnlyPlaceholder": "Queue a message",
       "composerSteerPlaceholder": "Steer the running turn; {key} queues",
       "followSkill": "Follow the instructions of the skill “{name}”, in {path}.",
-      "notAnImage": "“{name}” is not an image that can be sent (PNG, JPEG, GIF or WebP)",
       "attachedTooMuch": "At most {mb} MB at a time",
       "addToPrompt": "Add",
       "attachFiles": "Images or files…",
@@ -7234,7 +5206,6 @@ const catalog = createCatalog<Messages>({
       "composerAnswerPlaceholder": "Answer the question above and press Return",
       "noImageSupport": "This model can’t read images. Choose another to send them.",
       "local": "This Mac",
-      "localSub": "Run directly in the project folder",
       "wtManage": "Manage Worktrees…",
       "wtChanges": "Review changes",
       "wtStart": "Merge into worktree",
@@ -7250,27 +5221,14 @@ const catalog = createCatalog<Messages>({
       "wtReady": "This will create a merge commit in the worktree.",
       "wtDiverged": "Branches diverged. Merge in the worktree first. Your local folder stays untouched.",
       "worktree": "Worktree",
-      "worktreeSub": "Run in an isolated branch and directory",
-      "sandboxOn": "Sandbox on",
       "modeAsk": "Ask for approval",
       "modeAuto": "Approve for me",
       "modeFull": "Full access",
       "modeAskShort": "Ask before editing files or running commands",
       "modeAutoShort": "Allow project edits and sandboxed commands",
       "modeFullShort": "Allow network and file access beyond the project",
-      "noEffortSupport": "This model doesn’t support reasoning effort",
-      "modelsLoadFailed": "Couldn’t load. Open the menu again.",
-      "noModels": "No models available for this account",
-      "searchModels": "Search models…",
       "favoriteModels": "Favorites",
       "recentModels": "Recent",
-      "allModels": "All Models",
-      "favoriteModel": "Favorite model",
-      "unfavoriteModel": "Remove from favorites",
-      "usageView": "View Usage",
-      "usageTitle": "Usage",
-      "quotaMissing": "Usage unavailable",
-      "quotaOffline": "This provider does not report a balance here.",
       "quotaError": "Unable to load usage. Try again.",
       "quotaRefresh": "Refresh usage",
       "quotaVisit": "View provider usage",
@@ -7281,79 +5239,27 @@ const catalog = createCatalog<Messages>({
       "quotaLeft": "Remaining",
       "quotaUpdated": "Updated",
       "usageQuota": "Account Quota",
-      "usageSession": "Session Context",
-      "usageNoData": "No usage data yet",
-      "phaseStarting": "Starting",
-      "phaseConnecting": "Connecting",
-      "phaseSyncing": "Syncing",
-      "phaseReady": "Connected",
-      "phaseDisconnected": "Disconnected",
-      "phaseUnknown": "Connection state unknown",
-      "kernelDisconnected": "Lost the connection to the kernel",
-      "kernelDisconnectedHint": "Reopen Versta to restart it. Unfinished turns resume from the log.",
       "newFile": "New file",
       "replacedTimes": "Replaced in {count} places · one shown below",
       "results": "{count, plural, one {# result} other {# results}}",
-      "replacedWhole": "Replaced whole (over 2,000 lines)",
-      "lineEndingsChanged": "Line endings changed",
-      "lineNumberInArgs": "Line number in the arguments",
-      "noNewlineAtEnd": "No newline at end of text",
-      "showMoreLines": "{count, plural, one {Show # More Line} other {Show # More Lines}}",
-      "showLess": "Show Less",
       "passed": "Passed",
       "exitCode": "Exit code {code}",
       "failed": "Failed",
       "succeeded": "Succeeded",
-      "omittedLines": "… {count, plural, one {# earlier line omitted} other {# earlier lines omitted}}",
-      "noMatches": "No matches",
-      "emptyDir": "Empty folder",
-      "moreItems": "… {count} more",
       "moreLines": "… {count, plural, one {# more line} other {# more lines}}",
-      "turnChangesLoading": "This turn’s changes haven’t loaded yet",
-      "cantRestoreWhileRunning": "Files can’t be restored while it’s working",
-      "undoFileTip": "Undo this turn’s changes to {path}",
-      "redoFileTip": "Redo this turn’s changes to {path}",
       "backgroundRestarted": "The background quit unexpectedly and was restarted",
       "backgroundStopped": "The background keeps quitting unexpectedly and was left stopped. Open Versta to start it again.",
       "notifyWait": "Needs your approval",
       "notifyFail": "This turn failed",
       "notifyDone": "Finished",
-      "signInChatGPTSub": "Plus, Pro or Business plan",
-      "signInXTitle": "X subscription",
-      "signInCopilotSub": "Pro, Pro+ or Business plan",
-      "signInKimiSub": "Kimi Code plan",
-      "signInOpenRouterSub": "Authorize in the browser to get a key",
-      "apiKeySub": "Anthropic, Gemini, DeepSeek, Kimi, Z.AI, Qwen, MiniMax, Fireworks and more",
-      "onboardingTitle": "Connect a model",
-      "onboardingLead": "Signing in with a plan you already have is easiest. You can add others in Settings later.",
-      "onboardingKeychain": "Credentials stay on this Mac. Versta has no server.",
       "signInFailed": "Sign-in failed: {error}",
-      "deviceCodeVisit": "Go to {url} and enter:",
-      "signInBrowserOpened": "The sign-in page is open in your browser. Versta continues when you’re done.",
-      "openingBrowser": "Opening your browser…",
-      "useDeviceCode": "Browser won’t open? Use a device code",
       "pasteKey": "Paste an API key",
       "localKeyOptional": "API key (optional, local servers rarely need one)",
       "connectIt": "Connect",
-      "keySaveFailed": "Couldn’t save: {error}",
-      "keyCreateAt": "Create one at {url}",
-      "settingsGeneral": "General",
-      "settingsAccounts": "Accounts",
-      "settingsModels": "Models",
-      "settingsAccountsAndModels": "Accounts & Models",
-      "settingsAccountsAndModelsWords": "accounts models sign in sign out subscription key default model reasoning effort background subtasks titles summaries quota switch account",
       "settingsPermissions": "Permissions",
-      "settingsShortcuts": "Keyboard",
       "settingsMcp": "Skills & MCP",
       "done": "Done",
       "inspect": "Inspect",
-      "settingsGeneralWords": "language return enter queue send notifications approval finished failed dock badge background",
-      "settingsAccountsWords": "sign in sign out subscription key",
-      "settingsModelsWords": "default model reasoning effort background subtasks titles summaries quota switch account",
-      "settingsPermissionsWords": "manual auto full access sandbox",
-      "settingsShortcutsWords": "keys keyboard shortcuts",
-      "settingsMcpWords": "servers mcp.json skills",
-      "closeSettings": "Close Settings",
       "searchSettings": "Search Settings",
       "languageSystem": "System",
       "language": "Language",
@@ -7378,8 +5284,6 @@ const catalog = createCatalog<Messages>({
       "whenQuotaRunsOut": "When quota runs out",
       "switchAccount": "Switch to another account",
       "fallbackNeedsAccount": "Add another account to switch to.",
-      "fallbackTo": "Switches to {name}.",
-      "fallbackOrder": "In order: {names}.",
       "sameAsDefault": "Same as default",
       "modeFullAccess": "Full access",
       "modeAskSub": "Ask before editing files or running commands",
@@ -7387,21 +5291,15 @@ const catalog = createCatalog<Messages>({
       "modeFullSub": "Allow network and file access beyond the project",
       "newSessionPermissions": "Permissions for new sessions",
       "sessionsOneToNine": "Sessions 1–9",
-      "commandPalette": "Command palette",
       "toggleSidebar": "Show or hide the sidebar",
       "approvals": "Approvals",
-      "whileWorking": "While working",
       "preventSleep": "Prevent sleep while running",
       "promptSuggestions": "Prompt suggestions",
-      "acceptSuggestion": "Press Tab to accept",
       "regenerateTitle": "Regenerate Title",
       "regenerateTitleNote": "Summarize the conversation into a new title",
       "sideAsk": "Side Question",
       "sideAskNote": "Ask without interrupting; read-only and not saved",
-      "sideAskPlaceholder": "Ask without adding to session…",
       "sideAskBadge": "Read-only · Ephemeral",
-      "searchShortcuts": "Search Shortcuts",
-      "noShortcutMatches": "No matching shortcuts.",
       "worked": "Worked",
       "durationSeconds": "{n}s",
       "durationMinutes": "{n}m",
@@ -7410,39 +5308,17 @@ const catalog = createCatalog<Messages>({
       "changedFiles": "Changed {count, plural, one {# file} other {# files}}",
       "undidFiles": "Undid changes to {count, plural, one {# file} other {# files}}",
       "undoAll": "Undo All",
-      "viewChanges": "View Changes",
-      "tokensIn": "Input {n}",
-      "tokensOut": "Output {n}",
-      "tokensCached": "Cached {n}",
       "thinking": "Thinking",
       "thoughtFor": "Thought for {duration}",
       "detail": "Detail",
-      "detailPlain": "Plain",
-      "detailThinking": "With thinking",
-      "detailAll": "Everything",
-      "contextUsed": "Context used: {used} of {window}",
       "mcpServers": "MCP servers",
-      "mcpConfigError": "Couldn’t read the config: {error}",
-      "mcpEmpty": "No MCP servers yet. Write the config file like this:",
       "mcpConnectFailed": "Couldn’t connect: {error}",
-      "toolCount": "{count, plural, one {# tool} other {# tools}}",
-      "addMcpServer": "Add Server",
       "edit": "Edit",
       "remove": "Remove",
-      "serverName": "Name",
-      "commandOrUrl": "Command or URL",
       "skills": "Skills",
-      "installSkill": "Install…",
-      "newSkill": "New Skill",
-      "skillSource": "Folder path or Git repository URL",
-      "skillName": "Skill name",
-      "skillDesc": "Description",
-      "skillBody": "Instructions",
-      "skillsEmpty": "No skills yet. Click New Skill or Install… to add one.",
       "install": "Install",
       "switchPermissionMode": "Change Permission Mode",
       "stopRunning": "Stop",
-      "hideChanges": "Hide Changes",
       "showChanges": "Show Changes",
       "showSidebar": "Show Sidebar",
       "menuSession": "Session",
@@ -7452,7 +5328,6 @@ const catalog = createCatalog<Messages>({
       "actualSize": "Actual Size",
       "previousSession": "Previous Session",
       "nextSession": "Next Session",
-      "recallLastPrompt": "Recall last message (empty composer)",
       "toolWebFetch": "Fetch",
       "toolWebSearch": "Search the web",
       "toolMemory": "Memory",
@@ -7461,68 +5336,35 @@ const catalog = createCatalog<Messages>({
       "forkSession": "Fork Session",
       "forkNote": "Branch off a copy of this conversation",
       "exportMarkdown": "Copy Session as Markdown",
-      "exportNote": "Copy the conversation to the clipboard as Markdown",
       "initNote": "Generate or update AGENTS.md for this project",
       "initPrompt": "Inspect this repository's stack, layout, build/test commands, and conventions, then create or update a concise AGENTS.md at the workspace root.",
       "reviewNote": "Review current uncommitted changes",
       "reviewPrompt": "Review the current uncommitted changes in this workspace for correctness, edge cases, safety, and missing tests, ordered by severity.",
-      "noFilesFound": "No matching files",
       "kindNet": "Use the network",
       "compactNow": "Compact: summarize the conversation so far",
-      "useSkill": "Use the {name} skill: ",
       "chooseFolder": "Choose Folder…",
-      "defaultModelNote": "The one you talk to",
-      "settingsGeneralLede": "What new sessions start with, and when Versta tells you.",
-      "settingsAccountsLede": "Credentials stay on this Mac. Subscriptions count against their limits, so no costs are shown.",
-      "settingsModelsLede": "Which model does each kind of work, and how hard it thinks.",
-      "settingsAccountsAndModelsLede": "Credentials stay on this Mac. Assign models and reasoning effort per role.",
-      "settingsPermissionsLede": "What new sessions may do, and when they ask first.",
-      "settingsAppearanceLede": "Theme and text size.",
-      "settingsShortcutsLede": "What the keyboard does.",
-      "settingsMcpLede": "The skills and MCP servers Versta can use.",
       "toggleSidebarMenu": "Show or Hide Sidebar",
       "hideSidebar": "Hide Sidebar",
       "palettePlaceholder": "Search sessions, actions and messages",
-      "paletteNoMatches": "No matching sessions, actions or messages",
-      "noOpenSession": "No session is open",
-      "notGitRepo": "This folder isn’t in a git repository",
       "noUncommitted": "No uncommitted changes",
-      "changesLoadFailed": "Couldn’t load changes: {error}",
       "noChangesYet": "This session hasn’t changed any files",
-      "lastTurn": "Last Turn",
       "uncommitted": "Uncommitted",
-      "againstBranch": "Branch",
-      "againstBase": "vs {base}",
       "noBranchBase": "No base for this branch: the repository has no main or master.",
-      "noBranchChanges": "Nothing changed since {base}",
       "collapseAll": "Collapse All",
       "expandAll": "Expand All",
       "openInEditor": "Open in Editor",
       "switchModel": "Switch Model…",
       "switchEffort": "Change Reasoning Effort…",
-      "detailTo": "Detail: {level}",
       "themeTo": "Appearance: {theme}",
-      "settingTo": "{setting}: {value}",
-      "settingOn": "On",
-      "settingOff": "Off",
-      "notifyKind": "{kind} notifications",
       "showTerminal": "Show Terminal",
-      "showPlan": "Show Plan",
       "openWith": "Open in {app}",
       "files": "Files",
       "folders": "Folders",
-      "mcpResources": "MCP resources",
-      "settingsAppearanceWords": "appearance theme light dark text size zoom detail tool calls thinking",
-      "settingsAbout": "About",
-      "settingsAboutWords": "about version build commit",
       "returnKey": "Return key",
       "resumeQueue": "Resume queue",
       "maxConcurrent": "Concurrent tasks",
       "unlimitedTasks": "Unlimited",
       "queueIt": "Queue",
-      "sendRightAway": "Send right away",
-      "cmdReturnSteers": "⌘Return sends right away.",
-      "cmdReturnQueues": "⌘Return queues the message.",
       "notifyWhen": "When to notify",
       "notifyInBackground": "In background",
       "notifyAlways": "Always",
@@ -7532,39 +5374,22 @@ const catalog = createCatalog<Messages>({
       "textDefault": "Default",
       "textLarge": "Large",
       "conversation": "Conversation",
-      "finishedTurns": "Finished turns",
-      "detailNote": "Plain folds a turn’s tool calls into one line. With thinking shows the steps and the reasoning. Everything gives every step its own row.",
-      "versionIs": "Version {version}",
       "checkForUpdates": "Check for Updates…",
-      "buildCommit": "Commit",
-      "buildTime": "Built",
       "addRemark": "Comment on This Line",
       "remarkPlaceholder": "Say what to change here, Return to add",
       "addIt": "Add",
       "removeRemark": "Remove Comment",
-      "remarkCount": "{n} comments",
       "sendRemarks": "Send to Agent",
       "clearRemarks": "Clear",
       "remarksIntro": "I left comments on the changes. Please address them:",
-      "removedLine": "removed line",
       "thisTurn": "This turn",
-      "noContentChange": "The content didn’t change",
-      "tooManyChanges": "Too many changes to show",
-      "tooManyChangesWhole": "Too many changes; shown as a whole replacement",
-      "moreHunks": "{count, plural, one {# more change not shown} other {# more changes not shown}}",
       "hunkUndone": "Undid a change in {file}",
       "undoHunk": "Undo This Change",
-      "undone": "Undone: {note}",
-      "undoTurn": "Undo Turn",
-      "redoTurn": "Redo Turn",
       "newTerminal": "New Terminal",
-      "openInTerminal": "Open in Terminal",
       "closeTerminal": "Close Terminal",
-      "noTerminal": "No terminal is open",
       "terminalExited": "Process exited",
       "terminalFailed": "The terminal didn’t start",
       "terminateTitle": "Terminate the process running in this terminal?",
-      "terminateBody": "Closing this terminal will terminate the running process: {name}.",
       "terminateBodyAny": "Closing this terminal will terminate the processes running in it.",
       "terminate": "Terminate",
       "findInTerminal": "Find in Terminal",
@@ -7587,7 +5412,6 @@ const catalog = createCatalog<Messages>({
       "taskIncomplete": "Partial evidence",
       "taskNoEvidence": "No execution recorded",
       "taskVerify": "Step status is model-reported. Review changes and verification results.",
-      "noPlanYet": "This session has no plan yet",
       "planProgress": "{done} of {total} steps done",
       "toolRead": "Read",
       "toolWrite": "Write",
@@ -7615,57 +5439,30 @@ const catalog = createCatalog<Messages>({
       "listedDirs": "Listed {count, plural, one {# folder} other {# folders}}",
       "searchedTimes": "Searched {count, plural, one {once} other {# times}}",
       "gitLooks": "Checked git {count, plural, one {once} other {# times}}",
-      "runsInTerminal": "Runs in terminal",
       "shellWhileBusy": "Commands can run once this turn ends",
-      "editQueued": "Edit before sending",
       "sendNow": "Send Now",
       "unqueue": "Remove",
-      "steerSoon": "Joins next step",
-      "editedFiles": "Changed {count, plural, one {# file} other {# files}}",
-      "ranCommands": "Ran {count, plural, one {# command} other {# commands}}",
       "browse": "Browsed",
-      "expandSteps": "Show Steps",
       "thinkingNow": "Thinking",
-      "startNewSession": "Start a new session",
-      "uncommittedCount": "{count, plural, one {# uncommitted change} other {# uncommitted changes}}",
-      "recentCommits": "Recent Commits",
-      "recentFiles": "Recent Files",
-      "helloLead": "Versta reads the code first, and asks before changes as your permission mode says.",
       "recent": "Continue",
       "needsApproval": "Needs your approval",
-      "currentMode": "Current mode: {mode}",
       "question": "Question",
       "needsAnswer": "Needs your answer",
       "answerBelow": "Or answer in the box below",
-      "waitedSeconds": "Waited {n}s",
-      "waitedMinutes": "Waited {n}m",
-      "loadingEarlier": "Loading earlier messages…",
-      "earlierSteps": "{count, plural, one {# earlier step} other {# earlier steps}}",
       "skipped": "Skipped",
       "waitingFor": "Waiting for {names}",
-      "needsYou": "Needs you",
-      "badgeApproval": "Approval",
-      "badgeQuestion": "Question",
-      "notSignedIn": "Not signed in",
-      "addAccountInSettings": "Add an account in Settings",
       "justNow": "now",
       "agoMinutes": "{n}m",
       "agoHours": "{n}h",
-      "msgAgoMinutes": "{n}m ago",
-      "msgAgoHours": "{n}h ago",
       "yesterday": "Yesterday",
       "yearOnly": "{y, number, ::group-off}",
-      "couldntOpen": "Couldn’t open {app}: {error}",
       "stagedKept": "Staged · preserved",
       "commit": "Commit",
       "commitMessage": "Commit message",
-      "commitChanges": "Commit Changes",
       "push": "Push",
       "pushFailed": "Couldn’t push: {error}",
-      "createPr": "Create PR",
       "prFailed": "Couldn’t create PR: {error}",
       "aheadCommits": "{count, plural, one {# commit ahead} other {# commits ahead}}",
-      "prNumber": "PR #{number}",
       "checksPass": "Checks passed",
       "checksFail": "Checks failed",
       "checksPending": "Checks running",
@@ -7687,7 +5484,6 @@ const catalog = createCatalog<Messages>({
       "retrying": "Retrying (attempt {attempt}): {error}",
       "stopped": "Stopped.",
       "stepLimit": "Stopped after its step limit.",
-      "continueTurn": "Continue",
       "turnFailed": "This turn failed: {error}",
       "taskCount": "{count, plural, one {# task} other {# tasks}}",
       "kernelExited": "The kernel quit.",
@@ -7719,29 +5515,12 @@ const catalog = createCatalog<Messages>({
       "toolLsp": "LSP",
       "toolPreview": "Preview",
       "preview": "Preview",
-      "previewUrlPlaceholder": "http://localhost:3000",
-      "previewEmpty": "Enter a localhost URL or ask Versta to preview your app.",
-      "previewConsole": "Console & Network",
-      "previewNoErrors": "No console or network errors.",
-      "openInBrowser": "Open in Browser",
       "browser": "Browser",
       "computerUse": "Computer Use",
       "reasonNet": "Reaches a site on the web",
       "reasonComputer": "Sees the screen and uses the mouse and keyboard",
-      "computerUseToggle": "Let the agent see the screen and use the mouse and keyboard",
       "reasonComputerApps": "Sees and uses these apps until Versta quits",
-      "computerUseNote": "The agent asks before it uses each app, in Full Access too. Browsers are view only; terminals and code editors take clicks only. Press esc to stop it at any time. The first time, allow Accessibility and Screen Recording in System Settings.",
-      "tierRead": "View Only",
-      "tierClick": "Click Only",
-      "tierFull": "Full Control",
-      "tierReadNote": "Shows in screenshots; no clicks or typing",
-      "tierClickNote": "Clicks and scrolls; no typing or keys",
-      "tierFullNote": "Clicks, types and presses keys",
-      "escStops": "While the agent uses the computer, press esc to stop it",
-      "agentUsingComputer": "Versta Is Using Your Computer",
-      "browserAddress": "Search or enter website name",
       "pageFailed": "The page did not load.",
-      "browserEmpty": "Enter an address or a search to see a site here, or preview your app.",
       "back": "Back",
       "forward": "Forward",
       "upToDate": "Up to date",
@@ -7750,147 +5529,56 @@ const catalog = createCatalog<Messages>({
       "newBrowserTab": "New Browser Tab",
       "newTab": "New Tab",
       "closeTab": "Close Tab",
-      "agentBrowsing": "Agent browsing",
-      "clearHistory": "Clear History",
-      "clearWebTitle": "Clear Browsing Data",
       "clearWebBody": "Clearing history removes the browser's cookies and other website data, and each tab's back and forward history. You can't undo this action.",
-      "historyCleared": "History Cleared",
       "clearBrowserData": "Clear Browser History and Cookies",
-      "webHistoryKind": "Browsing history",
-      "webHistoryKindNote": "Pages you visited, and each tab's back and forward history.",
-      "webCookiesKind": "Cookies and website data",
-      "webCookiesKindNote": "What sites store. Signs you out of most sites.",
-      "webCacheKind": "Cached images and files",
-      "webCacheKindNote": "Copies that make pages load faster. Sites download them again next time.",
-      "cantUndo": "You can't undo this action.",
       "clearWebOK": "Clear",
-      "cookiesCleared": "Cookies Cleared",
-      "cacheCleared": "Cache Cleared",
-      "webDataCleared": "Browsing Data Cleared",
       "moreBrowser": "More",
-      "clearCookies": "Clear Cookies",
-      "clearCache": "Clear Cache",
-      "clearWebData": "Clear Browsing Data",
       "downloads": "Downloads",
       "browserSettings": "Browser Settings",
-      "clearList": "Clear",
-      "noDownloads": "No Downloads",
-      "downloading": "Downloading…",
-      "downloadCanceled": "Canceled",
-      "choosingWhere": "Choosing where to save…",
-      "sizeBytes": "{n} bytes",
       "settingsBrowser": "Browser",
-      "settingsBrowserWords": "history website data cookies cache clear downloads location ask",
-      "settingsBrowserLede": "The pages the built-in browser visited, the data it stores, and the files it downloads.",
-      "browsingHistory": "History",
-      "searchHistory": "Search History",
-      "noHistory": "No History",
-      "noHistoryFound": "No Results",
-      "removeFromHistory": "Remove from History",
-      "clearWebDataNote": "Choose to clear history, cookies and website data, or the cache.",
-      "downloadLocation": "Download location",
       "changeFolder": "Change…",
-      "useDownloadsFolder": "Use Default",
-      "askWhereToSave": "Ask where to save each download",
-      "clearWebFailed": "Couldn’t clear history: {error}",
-      "downloaded": "Downloaded to Downloads: {name}",
-      "downloadFailed": "Download failed: {error}",
-      "restoredSession": "Restored session",
       "automations": "Automations",
       "newAutomation": "New Automation",
       "automationName": "Name",
-      "automationSchedule": "Schedule (cron, @hourly, @daily, @every 30m)",
       "automationPrompt": "Prompt",
-      "automationsEmpty": "Schedule background tasks on a cron or interval.",
       "runNow": "Run Now",
       "hooks": "Hooks",
       "addHook": "Add Hook",
       "hookMatcher": "Tool matcher (e.g. shell, write_file, *)",
       "hookCommand": "Shell command",
-      "hooksEmpty": "No hooks configured yet. Hooks run shell commands before or after tools.",
       "plugins": "Plugins",
       "installPlugin": "Install Plugin",
       "pluginSource": "Local directory or Git URL",
-      "pluginsEmpty": "No plugins installed yet. Plugins bundle skills, hooks, and MCP servers.",
       "handoffToWorktree": "Hand off to Worktree",
       "handoffToLocal": "Hand off to Local",
-      "emptySessionsTitle": "No conversations yet",
-      "emptySessionsHint": "Press ⌘N or type below to start.",
       "quotaRemaining": "{pct}% left",
       "quotaResetsIn": "resets in {time}",
       "automationDone": "Automation finished",
       "automationFailed": "Automation failed: {error}",
       "reduceMotion": "Reduce Motion",
-      "reduceMotionNote": "Replaces springs, shimmers, and pulses with gentle cross-fades.",
       "scrollToBottom": "Back to Latest",
-      "dropToAttach": "Drop files to attach",
       "copyPath": "Copy Relative Path",
       "toggleInspector": "Toggle Inspector",
-      "automationsLede": "Run recurring tasks in the background and get notified when they finish.",
       "deleteAutomationTitle": "Delete Automation “{name}”?",
       "deleteAutomationBody": "This schedule will stop running and cannot be undone.",
       "focusComposer": "Focus Composer",
       "copyLastReply": "Copy Last Reply",
       "switchSessionPrevNext": "Previous / Next Session",
       "closeSheetOrWindow": "Close Panel or Window",
-      "copyCommand": "Copy Command",
       "copyOutput": "Copy Output",
       "reconnect": "Reconnect",
       "maximizePane": "Maximize Pane",
       "restorePane": "Restore Pane",
-      "toggleWorkspaceTree": "Toggle Workspace Tree",
-      "selectFileToPreview": "Select a file to preview",
       "branch": "Branch",
       "raw": "Raw",
       "agents": "Agents",
-      "agentBuild": "Build",
       "agentPlan": "Plan",
-      "agentGeneral": "General",
-      "agentExplore": "Explore",
-      "agentBuildNote": "Edits files and runs commands",
-      "agentPlanNote": "Read-only: studies the code and plans, changes nothing",
-      "agentGeneralNote": "Subagent for research and self-contained tasks",
-      "agentExploreNote": "Subagent that searches and reads code, changes nothing",
-      "nextAgent": "Next Agent",
-      "primaryAgents": "Primary Agents",
       "subagents": "Subagents",
       "builtIn": "Built-in",
-      "formatters": "Formatters",
-      "formattersNote": "After the agent writes a file, the formatter for its extension runs. Rules go in the project’s .versta/formatters.json.",
-      "openExternally": "Open externally",
-      "findInView": "Find in view…",
-      "commentShort": "Comment",
       "extensions": "Extensions",
-      "colorStyle": "Color Style",
-      "colorStyleSoft": "Soft",
-      "colorStyleVivid": "Vivid",
-      "colorStyleTinted": "Tinted",
-      "colorStyleMonochrome": "Monochrome",
-      "pureBlack": "Pure Black",
-      "pureBlackNote": "Use true #000000 surface in dark mode.",
-      "seedColor": "Seed Color",
-      "customHexColor": "Custom Hex",
-      "presetBasalt": "Cobalt Basalt",
-      "presetMalachite": "Malachite Vein",
-      "presetOchre": "Ochre Sandstone",
-      "presetGarnet": "Garnet Shale",
-      "presetFeldspar": "Feldspar Iris",
-      "presetObsidian": "Obsidian",
-      "themePreview": "Live Preview",
-      "filterAll": "All",
-      "filterRunning": "Running",
-      "filterPending": "Pending",
-      "filterArchived": "Archived",
-      "filterSessions": "Filter sessions…",
-      "filterChanges": "Filter changed files…",
-      "filterFiles": "Filter workspace files…",
-      "browserOmnibox": "Search or type a URL",
-      "kernelReady": "Ready",
       "turnFilesEdited": "{count, plural, one {edited 1 file} other {edited # files}}",
       "turnCommandsRan": "{count, plural, one {ran 1 command} other {ran # commands}}",
-      "reduceMotionNoteM3": "Disables expressive slide and resize motion for calmer navigation.",
       "groupWaiting": "Waiting on You",
-      "groupRunning": "Running",
       "groupRecent": "Recent",
       "allProjects": "All Projects",
       "showArchived": "Show Archived",
@@ -7904,19 +5592,13 @@ const catalog = createCatalog<Messages>({
       "compactsAt": "Earlier messages are summarized at {pct}%",
       "compactButton": "Compact now",
       "contextUncounted": "Not counted yet",
-      "contextLeft": "Quota left",
-      "effortNote": "Higher thinks longer and uses more quota",
       "turnFileEdited": "edited {name}",
       "contextUsage": "Context",
       "inspector": "Inspector",
       "sessionMenu": "Rename, pin, archive, delete",
       "runningNow": "Running",
       "loadEarlier": "Load earlier messages",
-      "pickProject": "Choose a project folder first",
-      "pickProjectBody": "Versta reads and writes files and runs commands in this folder. It asks you before anything risky.",
       "askInProject": "What should we do in {project}?",
-      "startHere": "Start here",
-      "rejectEsc": "Reject",
       "composerFollowUp": "Ask a follow-up",
       "moreOptions": "More",
       "disconnectedNote": "Lost the connection to the kernel",
@@ -7939,7 +5621,6 @@ const catalog = createCatalog<Messages>({
       "repeatHourly": "Every hour",
       "repeatEvery": "Every {every}",
       "repeatCron": "Custom",
-      "triggerAt": "At a time",
       "triggerEvery": "At intervals",
       "weekday0": "Sunday",
       "weekday1": "Monday",
@@ -7952,7 +5633,6 @@ const catalog = createCatalog<Messages>({
       "tomorrow": "Tomorrow",
       "trigger": "Trigger",
       "permissionsLabel": "Permissions",
-      "advanced": "Advanced",
       "cronExpression": "Cron expression",
       "nextRunPreview": "Next run: {when}",
       "create": "Create",
@@ -7974,8 +5654,6 @@ const catalog = createCatalog<Messages>({
       "accountsHead": "Accounts",
       "noAccounts": "No accounts yet.",
       "inUse": "In use",
-      "enterKey": "Return key",
-      "enterKeyNote": "Return sends, Shift-Return adds a line",
       "whileRunning": "Messages sent while running",
       "steerIt": "Steer",
       "input": "Input",
@@ -8022,7 +5700,6 @@ const catalog = createCatalog<Messages>({
       "mcpSignIn": "Sign In",
       "openSignInPage": "Open sign-in page",
       "discardFailed": "Couldn’t discard the changes: {error}",
-      "messageDrafted": "Drafted from the changes; edit it as you like",
       "checkRevision": "Test committed revision",
       "publishChecked": "Push and create PR",
       "createPR": "Create Pull Request",
@@ -8129,7 +5806,6 @@ const catalog = createCatalog<Messages>({
       "downloadsTo": "Save To",
       "historyHead": "History",
       "clearIt": "Clear…",
-      "clearedNote": "Cleared.",
       "openTabs": "{count, plural, one {# open tab} other {# open tabs}}",
       "signInWith": "Sign in with {name}",
       "addAccountTitle": "Add Account",
@@ -8172,7 +5848,6 @@ const catalog = createCatalog<Messages>({
       "codexCompacted": "Codex compacted the conversation; the thread goes on",
       "quotaRefreshFailed": "Refresh failed; showing the last reading",
       "protocolLog": "Protocol log",
-      "protocolLogNote": "Keeps only what external agents report about usage, limits and state; conversation, code and commands by name only, tokens, emails and paths blanked. Stays on this Mac; turn off anytime.",
       "protocolLogShow": "Show in Finder",
       "exitUnknown": "work that may still be running",
       "agentEnvInvalid": "Environment variables must be KEY=VALUE",
@@ -8182,44 +5857,26 @@ const catalog = createCatalog<Messages>({
       "agentNoVersion": "No version number found",
       "agentInstalled": "Installed",
       "agentMissing": "Not installed",
-      "agentMissingHint": "Install {binary} on your PATH, then refresh to turn it on.",
       "agentInfo": "{name} details",
       "agentExecutable": "Executable",
-      "agentDetected": "Detected executable",
-      "agentCopyPath": "Copy Path",
       "agentReveal": "Show in Finder",
       "agentCheckVersion": "Check Version",
       "agentCustomPath": "Custom executable path",
-      "agentAutoPath": "Automatic (found on PATH)",
-      "agentPathHint": "Leave empty to find {binary} on PATH. With a path set, only that file is used, with no fallback to PATH.",
       "agentArgs": "Arguments",
-      "agentArgsHint": "One argument per line",
-      "agentDefaultArgs": "Leave empty for the defaults: {args}",
       "agentEnv": "Environment Variables",
-      "agentEnvHint": "KEY=VALUE (one per line)",
-      "agentEnvNote": "Stored in plain text on this Mac. Don't put API keys or secrets here; sign in with the agent's own CLI instead.",
       "agentTest": "Test connection",
-      "agentTestNote": "Runs the program once for the ACP initialize handshake, then stops it.",
       "agentTestOk": "Connected: {name} (ACP v{protocol})",
       "agentInstallLogin": "Install and Sign In",
       "agentInstallCmd": "Install command",
-      "agentLoginHint": "Run `{command}` once in a terminal to sign in.",
       "agentDocs": "Open Official Docs",
-      "agentCopied": "Copied",
       "agentRemove": "Remove This Agent",
       "agentAddCustom": "Add Custom Agent",
-      "agentBrowse": "Add from ACP Directory",
       "agentName": "Name",
-      "agentNamePlaceholder": "e.g. Gemini CLI, OpenCode",
-      "agentPathPlaceholder": "A command on PATH or an absolute path",
       "agentAddTitle": "Custom Agent",
-      "agentAddNote": "Connect any local agent CLI that speaks the Agent Client Protocol (ACP) over stdio.",
       "agentAdd": "Add Agent",
       "agentProtectedTitle": "Turn on {name}?",
       "agentProtectedBody": "Uses the official {name} with your own sign-in.",
       "agentProtectedOn": "Turn On",
-      "agentListNote": "Use tools installed on your Mac with their own accounts and models. Only agents that are on appear when you start a session; existing sessions can always continue.",
-      "agentNewSession": "New Sessions",
       "registryAll": "All",
       "registryAdded": "Added",
       "registryBinary": "Binary",
@@ -8229,7 +5886,6 @@ const catalog = createCatalog<Messages>({
       "registryAdd": "Add",
       "registryInstall": "How to Install",
       "registryNeeds": "Install {command} first",
-      "registryCount": "{count} agents · updated {time}",
       "registryUseTitle": "Add {name}?",
       "registryUseBinary": "Uses the program already installed on this Mac, started with:",
       "registryUsePkg": "The first time it starts, {runner} downloads and runs this third-party package with the command below. Make sure you trust its source:",
@@ -8237,7 +5893,6 @@ const catalog = createCatalog<Messages>({
       "agentTestRun": "Test",
       "agentLoginCmd": "Sign-in command",
       "agentBuiltin": "Built-in",
-      "registryGet": "Get",
       "agentDecides": "Set by the agent",
       "startFailed": "Versta couldn’t start",
       "dataInUse": "Another copy of Versta is using this data folder",

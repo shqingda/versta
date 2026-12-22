@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       ogma_ref:
-        description: "Ogma tag or commit SHA to bundle (defaults to main)"
+        description: "Ogma tag or commit SHA to bundle (defaults to scripts/ogma.ref)"
         required: false
-        default: "main"
+        default: ""
 
 concurrency:
   group: release-${{ github.ref }}
@@ -66,10 +66,20 @@ jobs:
           grep -Fxq "  version: \"$version\"," mygo.config.ts || { echo "::error::Tag and mygo.config.ts disagree"; exit 1; }
           grep -Fxq "## $version" CHANGELOG.md || { echo "::error::Missing release notes"; exit 1; }
           [[ "$HAS_KEY" == true ]] || { echo "::error::Missing MYGO_UPDATER_PRIVATE_KEY"; exit 1; }
+      - name: Read the Ogma commit to bundle
+        id: ogma
+        working-directory: versta
+        env:
+          REF: ${{ inputs.ogma_ref }}
+        run: |
+          set -euo pipefail
+          ref="${REF:-$(cat scripts/ogma.ref)}"
+          [[ "$ref" =~ ^[0-9A-Za-z._/-]+$ ]] || { echo "::error::Not a tag or commit: $ref"; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
           repository: shqingda/ogma
-          ref: ${{ inputs.ogma_ref || 'main' }}
+          ref: ${{ steps.ogma.outputs.ref }}
           path: ogma
 
       - uses: actions/setup-go@v6

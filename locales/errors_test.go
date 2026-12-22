@@ -1,11 +1,14 @@
 package locales
 
 import (
+	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -88,5 +91,47 @@ func TestErrorsHaveWords(t *testing.T) {
 			})
 			return nil
 		})
+	}
+}
+
+// Every message is shown somewhere: one that nothing asks for still ships.
+func TestMessagesAreUsed(t *testing.T) {
+	raw, err := os.ReadFile("en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var messages map[string]any
+	if err := json.Unmarshal(raw, &messages); err != nil {
+		t.Fatal(err)
+	}
+	word := regexp.MustCompile(`\w+`)
+	used := map[string]bool{}
+	for _, dir := range []string{"../client", "../cmd", "../host", "../ogma", "../view", "../web/src", "."} {
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			switch filepath.Base(path) {
+			case "catalog_gen.go", "locales.ts", "mygo.ts": // these name them all
+				return nil
+			}
+			switch filepath.Ext(path) {
+			case ".go", ".ts", ".tsx":
+				b, err := os.ReadFile(path)
+				for _, w := range word.FindAll(b, -1) {
+					used[string(w)] = true
+				}
+				return err
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for key := range messages {
+		if key != "@@locale" && !used[key] && !used[strings.ToUpper(key[:1])+key[1:]] {
+			t.Errorf("nothing shows %q", key)
+		}
 	}
 }

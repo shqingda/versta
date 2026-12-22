@@ -82,10 +82,6 @@ var errorWords = [][2]string{
 	{"invalid GitHub merge request", "合并请求无效"},
 	{"cannot verify open PR for this branch and HEAD", "没有找到与当前分支和提交对应的拉取请求"},
 	{"GitHub merge not confirmed: %s", "GitHub 没有确认合并：%s"},
-	{"cannot remove main repository worktree", "不能移除仓库的主文件夹"},
-	{"worktree is marked kept; unmark before cleaning", "这个工作树已标记为保留"},
-	{"worktree has uncommitted or unmerged work", "工作树里有未提交或未合并的内容"},
-	{"worktree not found", "没有找到这个工作树"},
 	// Plugins, skills, hooks and servers.
 	{"cwd is required for project hooks", "没有选择项目"},
 	{"cwd is required for project plugin", "没有选择项目"},

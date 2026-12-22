@@ -84,7 +84,9 @@ R6 删掉了确实没人用的部分：五个前端转导出文件，`Client` �
 | `host/preview` | [Host.Handle](../host/commands.go) 仍处理 `preview.open` 和 `preview.state`。要退役得先改协议。 |
 | 两套文件搜索 | 桌面搜索走 [searchProjectFiles](../view/panes.go)，文件名优先且限制扫描量。协议 `files.find` 走 [Match](../host/workspace/find.go)，按字符顺序打分。合并会改变候选顺序。 |
 | `Versta.ReloadFiles / RevertTurn` | [MyGo 绑定](../web/src/mygo.ts)仍导出两者。前者清空文件树缓存，后者和 `RevertFile` 都转交 `Client.Revert`。未发现对应的手写前端调用。 |
-| `workspace.Resolve` | [测试](../host/workspace/workspace_test.go)覆盖符号链接和不存在的路径。单纯拼接路径无法判断解析后的目标是否在工作区内。 |
-| `Store.RecordFileChange` 等三个方法 | 找到[存储测试](../host/store/changes_test.go)，未找到生产调用。历史表仍区分文件不存在和内容为空，保留读写语义。 |
+
+2026-12-22 又删掉一批从主程序走不到的代码：`host/preview` 的浏览器自动化、`workspace.Resolve`、`Store.RecordFileChange` 和它的两张表、Codex 与 Pi 的原生历史导入、`view` 的浏览历史。需要时从 `dc7ad83` 找回。剩下走不到的只有自迭代演练（`host/selfiter.go`）和后台测试用的入口。
+
+数据库由 [Tidy](../host/store/tidy.go) 每天清理一次：30 天前的命令回执、旧版本留下的空表，以及升级前的旧备份。最近一份备份一直保留。
 
 另外，`view.Versta.Prompt` 有离线端到端用例调用，`theme/` 是生成和一致性检查入口。两者都在使用。

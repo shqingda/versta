@@ -804,4 +804,4 @@ go run ./cmd/versta --daemon-status
 
 - [README.md](../README.md) 和 `tokens.json` 的说明里，生成的 CSS 位置是 `web/src/styles/tokens.gen.css`。实际在 `packages/ui/styles/tokens.gen.css`，见 [theme/gen.go](../theme/gen.go)。
 - [client_test.go](../client/client_test.go) 开头提到 `kernel_test.go`，这个文件已经不在了。真正和内核一起跑的测试在 `ogma/` 里。
-- `docs/` 里的交接、进度和计划类文档（例如 [handoff.md](handoff.md)、[next-agent.md](next-agent.md)、`plans/`）是当时的记录，适合了解来龙去脉，不适合当作现状。
+- `docs/` 里的交接、进度和计划类文档（例如 [handoff.md](handoff.md)、`plans/`）是当时的记录，适合了解来龙去脉，不适合当作现状。

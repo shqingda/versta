@@ -48,7 +48,7 @@ run_sandboxed() {
 cd "$ROOT"
 
 echo "=== A0 Audit 1: Kernel-enforced no-egress A0 unit & integration tests ==="
-run_sandboxed go test -race -count=1 -timeout 90s ./view -run 'TestA0|TestBrowserAction|TestExecuteAuthorizedBrowserAction'
+run_sandboxed go test -race -count=1 -timeout 90s ./view -run TestA0
 run_sandboxed go test -race -count=1 -timeout 90s ./ogma -run 'TestA0|TestOfflineDemo|TestFallbackModelsAlwaysDisabled'
 run_sandboxed go test -race -count=1 -timeout 90s ./host ./host/mcp -run 'TestA0|TestRedactSecrets'
 

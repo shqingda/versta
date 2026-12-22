@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/shqingda/acp-go/jsonrpc"
@@ -66,15 +67,15 @@ func (t *externalTurn) startOver(ctx context.Context, text string) (string, erro
 	if len(t.seed) > 0 {
 		return text, nil // the prompt has it already
 	}
-	starts, err := t.s.opts.Store.Events(ctx, t.x.ID, 0, 0, proto.EventTurnStart)
+	starts, err := t.s.opts.Store.EventsBefore(ctx, t.x.ID, math.MaxInt64, 1, proto.EventTurnStart)
 	if err != nil {
 		return "", err
 	}
 	if len(starts) == 0 {
 		return text, nil
 	}
-	prior, n := t.s.externalTranscriptBefore(ctx, t.x.ID, starts[len(starts)-1].Seq, 12000)
-	if n == 0 {
+	prior := t.s.externalTranscript(ctx, t.x.ID, 0, starts[0].Seq, 12000)
+	if prior == "" {
 		return text, nil
 	}
 	return fmt.Sprintf("Previous conversation context (session resumed after reset):\n%s\nCurrent request:\n%s", prior, text), nil

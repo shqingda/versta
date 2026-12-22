@@ -59,8 +59,6 @@ type paletteCommand struct {
 	run     func(s *Store) ([]proto.Command, error)
 }
 
-func ogmaSession(s *Store) bool { return hasSession(s) && s.c.Current.Engine == "" }
-
 func hasSession(s *Store) bool { return s.c.Current != nil }
 
 // withEntries asks for a session with something in it, and a kernel that

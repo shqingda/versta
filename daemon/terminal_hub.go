@@ -241,14 +241,6 @@ func (h *TerminalHub) ClaimControl(id, clientID string, takeover bool) error {
 	return nil
 }
 
-func (h *TerminalHub) ReleaseControl(id, clientID string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if m := h.shells[id]; m != nil && m.lease.ClientID == clientID {
-		m.lease = TerminalLease{}
-	}
-}
-
 func (h *TerminalHub) Write(id, clientID, text string) error {
 	return h.input(id, clientID, text, 0, 0, false)
 }

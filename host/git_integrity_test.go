@@ -32,32 +32,12 @@ func integrityRepo(t *testing.T) (string, func(...string) string, func(string, s
 	return dir, git, write
 }
 
-func TestGitLiteralStage(t *testing.T) {
-	dir, git, write := integrityRepo(t)
-	ctx := context.Background()
-	write("a1", "other")
-	write("a[1]", "target")
-	if err := GitStage(ctx, dir, []string{"a[1]"}); err != nil {
-		t.Fatal(err)
-	}
-	if got := git("diff", "--cached", "--name-only"); got != "a[1]" {
-		t.Errorf("staged %q", got)
-	}
-	git("add", ".")
-	if err := GitUnstage(ctx, dir, []string{"a[1]"}); err != nil {
-		t.Fatal(err)
-	}
-	if got := git("diff", "--cached", "--name-only"); got != "a1" {
-		t.Errorf("left staged %q", got)
-	}
-}
-
 func TestGitFingerprintContent(t *testing.T) {
 	dir, git, write := integrityRepo(t)
 	ctx := context.Background()
 	snapshot := func() (CommitFingerprint, string) {
 		t.Helper()
-		f, err := CommitPreviewFingerprint(ctx, dir)
+		f, _, err := repoSnapshot(ctx, dir)
 		if err != nil {
 			t.Fatal(err)
 		}

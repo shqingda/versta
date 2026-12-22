@@ -126,22 +126,6 @@ func grokAccountQuota(ctx context.Context, path, cwd string) (proto.AccountQuota
 	return proto.AccountQuota{Status: "unavailable", RemainingPct: -1}, err
 }
 
-// GrokQuota queries Grok Build's plan usage via `grok usage`.
-func GrokQuota(ctx context.Context, path, cwd string) (NativeQuota, error) {
-	q, err := grokAccountQuota(ctx, path, cwd)
-	if err != nil {
-		return NativeQuota{Engine: "grok", RemainingPct: -1}, err
-	}
-	summary := q.Plan
-	if q.RemainingPct >= 0 {
-		if summary != "" {
-			summary += " · "
-		}
-		summary += fmt.Sprintf("%d%%", q.RemainingPct)
-	}
-	return NativeQuota{Engine: "grok", Summary: summary, RemainingPct: q.RemainingPct, Detail: q.Detail}, nil
-}
-
 // FormatGrokGoal formats a native Grok /goal prompt with optional token budget.
 func FormatGrokGoal(goal string, tokenBudget int) string {
 	if tokenBudget > 0 {

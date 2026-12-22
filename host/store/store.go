@@ -83,21 +83,6 @@ CREATE TABLE IF NOT EXISTS command_keys (
  unseen INTEGER NOT NULL DEFAULT 1
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS command_unseen ON command_keys(unseen) WHERE unseen=1;
-CREATE TABLE IF NOT EXISTS change_blobs (
-	hash TEXT PRIMARY KEY,
-	data BLOB NOT NULL
-) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS file_changes (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-	turn_seq INTEGER NOT NULL,
-	path TEXT NOT NULL,
-	before_hash TEXT REFERENCES change_blobs(hash),
-	after_hash TEXT REFERENCES change_blobs(hash),
-	mode INTEGER NOT NULL,
-	reverted INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS file_changes_turn ON file_changes(session_id, turn_seq, id);
 CREATE TABLE IF NOT EXISTS settings (
 	key   TEXT PRIMARY KEY,
 	value BLOB NOT NULL
@@ -264,20 +249,6 @@ func (s *Store) CreateSession(ctx context.Context, x Session) error {
 func (s *Store) SetRemoteID(ctx context.Context, id, remote string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE sessions SET remote_id=? WHERE id=?", remote, id)
 	return err
-}
-
-func (s *Store) SetEngine(ctx context.Context, id, engine string) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE sessions SET engine=? WHERE id=?", engine, id)
-	return err
-}
-
-// FindSessionByRemoteID looks up an existing session already bound to an
-// external engine's native thread/session ID to prevent duplicate imports.
-func (s *Store) FindSessionByRemoteID(ctx context.Context, engine, remoteID string) (Session, error) {
-	if engine == "" || remoteID == "" {
-		return Session{}, ErrNotFound
-	}
-	return scanSession(s.db.QueryRowContext(ctx, `SELECT `+sessionReadCols+` FROM sessions WHERE engine=? AND remote_id=? LIMIT 1`, engine, remoteID))
 }
 
 // SetOgmaSession records the Ogma ACP session ID backing a Versta session.
@@ -530,7 +501,7 @@ func (s *Store) Events(ctx context.Context, sessionID string, after int64, limit
 }
 
 // Truncate drops a session's log from seq on, and the search rows of
-// those messages. File-change records stay, so a restore can still find them.
+// those messages.
 func (s *Store) Truncate(ctx context.Context, sessionID string, fromSeq int64) error {
 	if fromSeq <= 0 {
 		return errors.New("store: truncate needs a positive seq")

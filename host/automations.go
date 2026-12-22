@@ -23,18 +23,25 @@ type Runner interface {
 }
 
 // StartAutomations starts the background scheduler loop until ctx is cancelled.
+// The loop also tidies the database: soon after the start, not during it, and
+// then once a day.
 func (h *Host) StartAutomations(ctx context.Context) {
 	h.wg.Add(1)
 	go func() {
 		defer h.wg.Done()
 		t := time.NewTicker(30 * time.Second)
 		defer t.Stop()
+		var tidied time.Time
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case now := <-t.C:
 				h.tickAutomations(ctx, now)
+				if now.Sub(tidied) >= 24*time.Hour {
+					tidied = now
+					_ = h.Store.Tidy(ctx, now) // what is left goes the next day
+				}
 			}
 		}
 	}()

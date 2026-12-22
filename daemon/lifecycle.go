@@ -213,12 +213,6 @@ func (p *ProcessTracker) Register(pid int, label string) {
 	}
 }
 
-func (p *ProcessTracker) Unregister(pid int) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	delete(p.procs, pid)
-}
-
 func (p *ProcessTracker) AlivePIDs() []int {
 	p.mu.Lock()
 	defer p.mu.Unlock()

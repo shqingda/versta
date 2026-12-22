@@ -45,19 +45,3 @@ func (s *Server) ActivitySnapshot(ctx context.Context) ActivitySnapshot {
 	}
 	return snap
 }
-
-// StopAllRunning cancels all currently active sessions cleanly.
-func (s *Server) StopAllRunning(ctx context.Context) int {
-	s.mu.Lock()
-	var ids []string
-	for id, ls := range s.byVersta {
-		if ls.running {
-			ids = append(ids, id)
-		}
-	}
-	s.mu.Unlock()
-	for _, id := range ids {
-		_ = s.cancel(ctx, id)
-	}
-	return len(ids)
-}

@@ -25,6 +25,11 @@ if [ ! -x "$BUN" ]; then
 fi
 
 echo "Building Ogma in $OGMA_DIR..."
+# Releases bundle the commit in ogma.ref; a build here takes what is checked out.
+pinned=$(cat "$ROOT/scripts/ogma.ref")
+if [ "$(git -C "$OGMA_DIR" rev-parse HEAD 2>/dev/null)" != "$pinned" ]; then
+  echo "note: this is not the Ogma that releases bundle ($pinned)" >&2
+fi
 (cd "$OGMA_DIR" && pnpm build)
 
 rm -rf "$OUT"
@@ -48,9 +53,10 @@ if [ "$(echo "$quickjs" | wc -l)" -ne 1 ]; then
 fi
 
 echo "Compiling Ogma with Bun $("$BUN" --version)..."
-# Plugins are loaded from disk at run time.
+# Plugins are loaded from disk at run time. Nothing reads a function's source
+# with toString, and leaving it out makes the executable 5 MB smaller.
 # shellcheck disable=SC2086
-(cd "$OGMA_DIR" && "$BUN" compile --minify --aot-allow-code-from-disk \
+(cd "$OGMA_DIR" && "$BUN" compile --minify --aot-allow-code-from-disk --no-compile-function-source \
   --external=node-pty \
   --external=playwright \
   --external=playwright-core \

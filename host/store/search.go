@@ -151,22 +151,22 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 }
 
 func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
-	q := `SELECT f.session_id,f.seq,f.role,snippet(message_search,3,'[',']','…',24),e.at
-		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq`
+	// Rank and cut first, then read the times of what is left: a common word
+	// matches thousands of messages. Equal ranks go newest first.
+	q := `SELECT h.session_id,h.seq,h.role,h.snip,e.at FROM (
+		SELECT session_id,seq,role,snippet(message_search,3,'[',']','…',24) AS snip,rank AS score,rowid AS id
+		FROM message_search WHERE message_search MATCH ?`
 	args := []any{query}
-	if cwd != "" {
-		q += ` JOIN sessions s ON s.id=f.session_id`
-	}
-	q += ` WHERE message_search MATCH ?`
 	if sessionID != "" {
-		q += ` AND f.session_id=?`
+		q += ` AND session_id=?`
 		args = append(args, sessionID)
 	}
 	if cwd != "" {
-		q += ` AND s.cwd=?`
+		q += ` AND session_id IN (SELECT id FROM sessions WHERE cwd=?)`
 		args = append(args, cwd)
 	}
-	q += ` ORDER BY f.rank,e.at DESC,f.session_id,f.seq DESC LIMIT ? OFFSET ?`
+	q += ` ORDER BY rank,rowid DESC LIMIT ? OFFSET ?) h
+		JOIN events e ON e.session_id=h.session_id AND e.seq=h.seq ORDER BY h.score,h.id DESC`
 	args = append(args, limit, offset)
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {

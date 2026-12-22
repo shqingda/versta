@@ -3,6 +3,7 @@ package ogma
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -46,63 +47,80 @@ func externalContextWindow(engine, model string) int {
 	}
 }
 
-// externalTranscriptBefore is the end of the conversation before beforeSeq (0:
-// all of it) in at most maxBytes, and how many messages there are. What does
-// not fit is left out from the start: the latest messages matter most.
-func (s *Server) externalTranscriptBefore(ctx context.Context, sessionID string, beforeSeq int64, maxBytes int) (string, int) {
-	return s.externalTranscript(ctx, sessionID, 0, beforeSeq, maxBytes)
-}
+// transcriptPage is how many messages externalTranscript reads at a time.
+const transcriptPage = 64
 
-// externalTranscript is externalTranscriptBefore for the messages after since.
-func (s *Server) externalTranscript(ctx context.Context, sessionID string, since, beforeSeq int64, maxBytes int) (string, int) {
-	evs, err := s.opts.Store.Events(ctx, sessionID, since, 0, proto.EventMessage)
-	if err != nil {
-		return "", 0
+// externalTranscript is the end of the conversation after since and before
+// beforeSeq (0: to the end) in at most maxBytes. What does not fit is left out
+// from the start: the latest messages matter most. It reads from the end back,
+// and no further than what fits.
+func (s *Server) externalTranscript(ctx context.Context, sessionID string, since, beforeSeq int64, maxBytes int) string {
+	before := beforeSeq
+	if before <= 0 {
+		before = math.MaxInt64
 	}
-	var lines []string
-	for _, ev := range evs {
-		if beforeSeq > 0 && ev.Seq >= beforeSeq {
-			continue
+	var parts []string // the latest first
+	size := 0
+read:
+	for {
+		evs, err := s.opts.Store.EventsBefore(ctx, sessionID, before, transcriptPage, proto.EventMessage)
+		if err != nil {
+			return ""
 		}
-		var m proto.Message
-		if json.Unmarshal(ev.Data, &m) != nil {
-			continue
-		}
-		if plain := strings.TrimSpace(m.PlainText()); plain != "" {
-			lines = append(lines, string(m.Role)+": "+plain+"\n")
-		}
-	}
-	first, size := len(lines), 0
-	for first > 0 && (maxBytes <= 0 || size+len(lines[first-1]) <= maxBytes) {
-		first--
-		size += len(lines[first])
-	}
-	var sb strings.Builder
-	if first > 0 {
-		// Of the message that only fits in part, its end.
-		role, body, _ := strings.Cut(lines[first-1], ": ")
-		head := role + ": ..."
-		if room := maxBytes - size - len(head); room > 32 {
-			cut := len(body) - room
-			for cut < len(body) && !utf8.RuneStart(body[cut]) {
-				cut++
+		for _, ev := range slices.Backward(evs) {
+			if ev.Seq <= since {
+				break read
 			}
-			sb.WriteString(head + body[cut:])
+			before = ev.Seq
+			var m proto.Message
+			if json.Unmarshal(ev.Data, &m) != nil {
+				continue
+			}
+			plain := strings.TrimSpace(m.PlainText())
+			if plain == "" {
+				continue
+			}
+			line := string(m.Role) + ": " + plain + "\n"
+			if size+len(line) <= maxBytes {
+				parts = append(parts, line)
+				size += len(line)
+				continue
+			}
+			// Of the message that only fits in part, its end.
+			head := string(m.Role) + ": ..."
+			if room := maxBytes - size - len(head); room > 32 {
+				body := plain + "\n"
+				cut := len(body) - room
+				for cut < len(body) && !utf8.RuneStart(body[cut]) {
+					cut++
+				}
+				parts = append(parts, head+body[cut:])
+			}
+			break read
+		}
+		if len(evs) < transcriptPage {
+			break
 		}
 	}
-	for _, line := range lines[first:] {
-		sb.WriteString(line)
-	}
-	return strings.TrimSpace(sb.String()), len(lines)
+	slices.Reverse(parts)
+	return strings.TrimSpace(strings.Join(parts, ""))
 }
 
 func (s *Server) externalContextUsage(ctx context.Context, x store.Session) proto.ContextUsage {
 	window := externalContextWindow(x.Engine, x.Model)
-	evs, err := s.opts.Store.Events(ctx, x.ID, 0, 0)
+	// A compaction's summary stands for everything before it.
+	var msgTok, toolTok, imgTok int
+	var from int64
+	if last, err := s.opts.Store.EventsBefore(ctx, x.ID, math.MaxInt64, 1, proto.EventCompaction); err == nil && len(last) == 1 {
+		var cp proto.Compaction
+		if json.Unmarshal(last[0].Data, &cp) == nil {
+			from, msgTok = last[0].Seq, estimateTokens(cp.Summary)
+		}
+	}
+	evs, err := s.opts.Store.Events(ctx, x.ID, from, 0, proto.EventMessage, proto.EventToolStart, proto.EventToolEnd)
 	if err != nil {
 		return proto.ContextUsage{Window: window, CompactAt: window * 75 / 100}
 	}
-	var msgTok, toolTok, imgTok int
 	for _, ev := range evs {
 		switch ev.Type {
 		case proto.EventMessage:
@@ -129,14 +147,6 @@ func (s *Server) externalContextUsage(ctx context.Context, x store.Session) prot
 			}
 		case proto.EventToolStart, proto.EventToolEnd:
 			toolTok += estimateTokens(string(ev.Data))
-		case proto.EventCompaction:
-			// After compaction, only count messages from the compaction onward.
-			var cp proto.Compaction
-			if json.Unmarshal(ev.Data, &cp) == nil {
-				msgTok = estimateTokens(cp.Summary)
-				toolTok = 0
-				imgTok = 0
-			}
 		}
 	}
 	if seed, err := s.opts.Store.Setting(ctx, store.HistorySeedKey(x.ID)); err == nil && len(seed) > 0 && msgTok == 0 {
@@ -196,8 +206,8 @@ func (s *Server) compactExternalSession(ctx context.Context, x store.Session, fo
 			Asked:   true,
 		})
 	}
-	transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 6000)
-	if count == 0 {
+	transcript := s.externalTranscript(ctx, x.ID, 0, 0, 6000)
+	if transcript == "" {
 		return proto.Errorf("bad_request", "nothing to compact yet")
 	}
 	summary := transcript
@@ -235,7 +245,7 @@ func (s *Server) forkExternalSession(ctx context.Context, x store.Session) (prot
 	if err := s.copyLog(ctx, x.ID, newID); err != nil {
 		return proto.Session{}, err
 	}
-	if transcript, count := s.externalTranscriptBefore(ctx, x.ID, 0, 12000); count > 0 {
+	if transcript := s.externalTranscript(ctx, x.ID, 0, 0, 12000); transcript != "" {
 		_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(newID), []byte(transcript))
 	}
 	ps := s.host.SessionProto(ctx, child)
@@ -302,15 +312,15 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 		return proto.RewindResult{}, proto.Errorf("unsupported", "external agent session has no verifiable code snapshot for turn %d", p.TurnSeq)
 	}
 
-	transcript, count := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 12000)
+	transcript := s.externalTranscript(ctx, x.ID, 0, p.TurnSeq, 12000)
 	if p.Action == "summarize_before" {
-		if count == 0 {
+		if transcript == "" {
 			return proto.RewindResult{}, proto.Errorf("bad_request", "nothing to compact yet")
 		}
 		// What came before is cut short, and the turns since stay whole: the
 		// agent goes on with that in a session of its own.
-		before, _ := s.externalTranscriptBefore(ctx, x.ID, p.TurnSeq, 4000)
-		since, _ := s.externalTranscript(ctx, x.ID, p.TurnSeq, 0, 24000)
+		before := s.externalTranscript(ctx, x.ID, 0, p.TurnSeq, 4000)
+		since := s.externalTranscript(ctx, x.ID, p.TurnSeq, 0, 24000)
 		summary := strings.TrimSpace(before + "\n" + since)
 		if err := s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(summary)); err != nil {
 			return proto.RewindResult{}, err
@@ -321,11 +331,11 @@ func (s *Server) rewindExternalSession(ctx context.Context, x store.Session, p p
 		return out, s.host.Record(ctx, x.ID, proto.EventCompaction, proto.Compaction{Summary: summary, Partial: true})
 	}
 	if p.Action == "summarize" {
-		afterTranscript, _ := s.externalTranscriptBefore(ctx, x.ID, 0, 8000)
+		afterTranscript := s.externalTranscript(ctx, x.ID, 0, 0, 8000)
 		if afterTranscript != "" {
 			_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(afterTranscript))
 		}
-	} else if count > 0 {
+	} else if transcript != "" {
 		_ = s.opts.Store.SetSetting(ctx, store.HistorySeedKey(x.ID), []byte(transcript))
 	} else {
 		_ = s.opts.Store.DeleteSetting(ctx, store.HistorySeedKey(x.ID))

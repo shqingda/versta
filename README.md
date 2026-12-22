@@ -22,8 +22,9 @@ Click New Session in the sidebar to choose an enabled agent. ⌘N uses the defau
 
 ## Release
 
-Push Ogma changes to its `main` first. Commit the version in `mygo.config.ts`
-and its `CHANGELOG.md` section to Versta's `main` and push. Run
+Releases bundle the Ogma commit in `scripts/ogma.ref`, which CI tests too. To
+ship Ogma changes, push them first and put the new commit there. Commit the
+version in `mygo.config.ts` and its `CHANGELOG.md` section to Versta's `main` and push. Run
 `./scripts/release.sh -upload` once CI starts. It waits for CI, pushes the
 version tag and follows the [Release workflow](https://github.com/shqingda/versta/actions/workflows/release.yml).
 GitHub Actions builds, signs, uploads and verifies the draft on macOS.

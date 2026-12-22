@@ -5,11 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -167,95 +165,4 @@ func (t *externalTurn) pi(ctx context.Context, text string, images []proto.Image
 		return ctx.Err()
 	}
 	return sc.Err()
-}
-
-// ReadPiHistory reads a Pi v2/v3 JSONL session file read-only with strict
-// path, file-size (10 MiB), and record limits. Never mutates the source file.
-func ReadPiHistory(sessionFile, allowedDir string) (NativeThreadDetail, error) {
-	var detail NativeThreadDetail
-	clean, err := filepath.Abs(sessionFile)
-	if err != nil {
-		return detail, err
-	}
-	if allowedDir != "" {
-		base, err := filepath.Abs(allowedDir)
-		if err != nil {
-			return detail, err
-		}
-		rel, err := filepath.Rel(base, clean)
-		if err != nil || strings.HasPrefix(rel, "..") {
-			return detail, errors.New("Pi history file is outside allowed directory")
-		}
-	}
-	fi, err := os.Stat(clean)
-	if err != nil {
-		return detail, err
-	}
-	if fi.IsDir() || fi.Size() > 10<<20 {
-		return detail, errors.New("Pi history file is invalid or exceeds 10 MiB")
-	}
-	f, err := os.Open(clean)
-	if err != nil {
-		return detail, err
-	}
-	defer f.Close()
-
-	detail.Thread = NativeThread{
-		Engine: "pi",
-		ID:     clean,
-		Title:  strings.TrimSuffix(filepath.Base(clean), filepath.Ext(clean)),
-	}
-	sc := bufio.NewScanner(f)
-	sc.Buffer(nil, 2<<20)
-	const maxRecords = 5000
-	count := 0
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" {
-			continue
-		}
-		count++
-		if count > maxRecords {
-			return detail, errors.New("Pi history exceeds record limit")
-		}
-		var rec struct {
-			Type    string `json:"type"`
-			Role    string `json:"role"`
-			Text    string `json:"text"`
-			Content string `json:"content"`
-			Summary string `json:"summary"`
-			Cwd     string `json:"cwd"`
-			Title   string `json:"title"`
-			At      int64  `json:"timestamp"`
-		}
-		if err := json.Unmarshal([]byte(line), &rec); err != nil {
-			return detail, fmt.Errorf("corrupt Pi history at line %d: %w", count, err)
-		}
-		if rec.Cwd != "" && detail.Thread.Cwd == "" {
-			detail.Thread.Cwd = rec.Cwd
-		}
-		if rec.Title != "" {
-			detail.Thread.Title = rec.Title
-		}
-		body := rec.Text
-		if body == "" {
-			body = rec.Content
-		}
-		if body == "" && rec.Summary != "" {
-			body = "[Compaction Summary]\n" + rec.Summary
-		}
-		if body == "" {
-			continue
-		}
-		role := rec.Role
-		if role == "" {
-			if rec.Type == "user" {
-				role = "user"
-			} else {
-				role = "assistant"
-			}
-		}
-		detail.Messages = append(detail.Messages, NativeMessage{Role: role, Text: body, At: rec.At})
-	}
-	return detail, sc.Err()
 }

@@ -58,9 +58,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: versta
+      - name: Read the Ogma commit that the app ships
+        id: ogma
+        run: echo "ref=$(cat versta/scripts/ogma.ref)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
           repository: shqingda/ogma
+          ref: ${{ steps.ogma.outputs.ref }}
           path: ogma
       - uses: actions/setup-go@v6
         with:
