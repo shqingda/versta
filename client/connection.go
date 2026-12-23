@@ -363,7 +363,13 @@ func (c *Client) fail(msg string) {
 // become unknown; nothing is resent.
 func (c *Client) Disconnected(err error) {
 	c.endStream()
-	c.quotaReq, c.QuotaReading = "", ""
+	clear(c.quotaReq)
+	clear(c.EngineQuotas)
+	for i, a := range c.Accounts {
+		if a.Email == "" || a.Provider == "xai" {
+			c.Accounts[i].Quota = nil
+		}
+	}
 	c.olderRequest = ""
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {

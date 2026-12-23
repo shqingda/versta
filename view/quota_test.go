@@ -1,6 +1,7 @@
 package view
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -60,7 +61,7 @@ func TestSubscriptionQuotaRetry(t *testing.T) {
 	s.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true, Quota: q}}
 	now := time.Now()
 	s.now = func() time.Time { return now }
-	s.quotaAt, s.quotaFor = now, "xai"
+	s.quotaAt["xai"] = now
 	v := s.appView().Quota
 	if v == nil || v.Summary == "" || v.Percent != nil || v.URL == "" {
 		t.Fatalf("missing retry or dashboard link: %+v", v)
@@ -100,14 +101,14 @@ func TestSavedQuotaShowsAtOnce(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "quota-cache.json")
 	s := composing(t)
 	s.InitQuotaCache(path)
-	s.c.Current.Account = "xai"
-	s.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
-	s.c.QuotaRead("xai", proto.AccountQuota{RemainingPct: 64, UpdatedAt: s.now().Add(-time.Minute)})
+	s.c.Current.Account = "openai"
+	s.c.Accounts = []proto.Account{{ID: "openai", Provider: "openai", Email: "a@example.org", Subscription: true}}
+	s.c.QuotaRead("openai", proto.AccountQuota{RemainingPct: 64, UpdatedAt: s.now().Add(-time.Minute)})
 
 	s2 := composing(t)
 	s2.InitQuotaCache(path)
-	s2.c.Current.Account = "xai"
-	s2.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	s2.c.Current.Account = "openai"
+	s2.c.Accounts = []proto.Account{{ID: "openai", Provider: "openai", Email: "a@example.org", Subscription: true}}
 	if n := len(s2.readQuota(false)); n != 0 {
 		t.Fatalf("a minute-old reading was read again (%d)", n)
 	}
@@ -118,8 +119,8 @@ func TestSavedQuotaShowsAtOnce(t *testing.T) {
 	s3 := composing(t)
 	s3.InitQuotaCache(path)
 	s3.now = func() time.Time { return time.Now().Add(time.Hour) }
-	s3.c.Current.Account = "xai"
-	s3.c.Accounts = []proto.Account{{ID: "xai", Provider: "xai", Subscription: true}}
+	s3.c.Current.Account = "openai"
+	s3.c.Accounts = []proto.Account{{ID: "openai", Provider: "openai", Email: "a@example.org", Subscription: true}}
 	if n := len(s3.readQuota(false)); n != 1 {
 		t.Fatalf("an hour-old reading was not refreshed (%d)", n)
 	}
@@ -154,5 +155,51 @@ func TestQuotaOfPiAndOpenCode(t *testing.T) {
 	s.c.EngineQuotas["engine:opencode"] = &proto.AccountQuota{RemainingPct: -1, Plan: "OpenCode", Detail: "activity"}
 	if v := s.appView(); v.Quota != nil || v.Plan != "" {
 		t.Errorf("OpenCode: %q %+v", v.Plan, v.Quota)
+	}
+}
+
+func TestBrokenQuotaCache(t *testing.T) {
+	for _, raw := range []string{"null", "", `{`, `{"old":{},"bad":false}`} {
+		s := composing(t)
+		path := filepath.Join(t.TempDir(), "quota.json")
+		if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s.InitQuotaCache(path)
+		if len(s.quotaSaved) != 0 {
+			t.Fatal("partial cache restored")
+		}
+		s.c.Accounts = []proto.Account{{ID: "x", Email: "a@example.org"}}
+		s.c.QuotaRead("x", proto.AccountQuota{RemainingPct: 12})
+		s.InitQuotaCache(path)
+		if s.quotaSaved[s.quotaKey("x")].RemainingPct != 12 {
+			t.Fatal("cache not recovered")
+		}
+	}
+}
+
+func TestQuotaCacheIdentity(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "quota.json")
+	s := composing(t)
+	s.InitQuotaCache(path)
+	s.c.Accounts = []proto.Account{{ID: "openai", Provider: "openai"}}
+	q := proto.AccountQuota{RemainingPct: 10, UpdatedAt: s.now()}
+	s.c.QuotaRead("engine:codex", q)
+	s.c.QuotaRead("openai", q)
+	if len(s.quotaSaved) != 0 {
+		t.Fatal("persisted unidentified quota")
+	}
+	s.c.Accounts[0].Email = "first@example.org"
+	s.c.QuotaRead("openai", q)
+	s.c.Accounts[0].Email = "second@example.org"
+	s.restoreQuota("openai")
+	if s.c.Quota("openai") != nil {
+		t.Fatal("restored another identity")
+	}
+	s.c.Accounts[0].Email = "first@example.org"
+	s.c.QuotaInvalidated("openai")
+	s.InitQuotaCache(path)
+	if len(s.quotaSaved) != 0 {
+		t.Fatal("invalidation not persisted")
 	}
 }

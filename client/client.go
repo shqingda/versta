@@ -245,11 +245,11 @@ type catalog struct {
 	Accounts    []proto.Account
 	AccountsErr string
 	// Providers are what an account can be added from.
-	Providers    []proto.Provider
-	SignIn       *SignIn
-	quotaReq     string
-	QuotaReading string
-	EngineQuotas map[string]*proto.AccountQuota
+	Providers        []proto.Provider
+	SignIn           *SignIn
+	quotaReq         map[string]string
+	QuotaInvalidated func(string)
+	EngineQuotas     map[string]*proto.AccountQuota
 	// SignedOut are the external agents ("engine:codex") that need a sign-in.
 	SignedOut map[string]bool
 	// QuotaRead, when set, hears each good quota reading, to keep it.

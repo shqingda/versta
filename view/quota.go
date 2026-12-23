@@ -60,17 +60,16 @@ func (s *Store) readQuota(force bool) []proto.Command {
 		return nil
 	}
 	id := s.activeEngineQuotaID()
-	q := s.c.EngineQuotas[id]
 	if id == "" {
 		a := s.activeAccount()
 		if a == nil || a.Provider == "" {
 			return nil
 		}
-		id, q = a.ID, a.Quota
+		id = a.ID
 	}
 	s.restoreQuota(id)
-	q = s.c.Quota(id)
-	if s.c.QuotaReading == id {
+	q := s.c.Quota(id)
+	if s.c.QuotaReading(id) {
 		return nil
 	}
 	// A good reading is fresh by when it was taken, which also covers one
@@ -78,16 +77,16 @@ func (s *Store) readQuota(force bool) []proto.Command {
 	if !force && q != nil && q.Status == "" && !q.RefreshFailed && !q.UpdatedAt.IsZero() && s.now().Sub(q.UpdatedAt) < 5*time.Minute {
 		return nil
 	}
-	if !force && q != nil && s.quotaFor == id {
+	if !force && q != nil {
 		ttl := 5 * time.Minute
 		if q.Status == "unavailable" {
 			ttl = 30 * time.Second
 		}
-		if s.now().Sub(s.quotaAt) < ttl {
+		if s.now().Sub(s.quotaAt[id]) < ttl {
 			return nil
 		}
 	}
-	s.quotaAt, s.quotaFor = s.now(), id
+	s.quotaAt[id] = s.now()
 	return s.c.ReadQuota(id)
 }
 
@@ -184,7 +183,7 @@ func (s *Store) accountFooter(app *AppView) {
 		eng := cur.Engine
 		engID := s.engineQuotaID(*cur)
 		app.Account = engineName(eng)
-		v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == engID}
+		v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading(engID)}
 		if cur.Model != "" {
 			v.Model = cur.Model
 		}
@@ -228,7 +227,7 @@ func (s *Store) accountFooter(app *AppView) {
 	if a.Subscription {
 		app.Plan = locales.Subscription()
 	}
-	v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading == a.ID}
+	v := &QuotaView{Label: locales.UsageQuota(), Loading: s.c.QuotaReading(a.ID)}
 	app.Quota = v
 	if c := s.c.Current; c != nil {
 		v.Model = c.Model

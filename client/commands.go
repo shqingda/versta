@@ -512,6 +512,9 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 			c.ModelLists = map[string][]proto.Model{}
 		}
 		c.ModelLists[account] = models
+		if c.SignedOut[account] {
+			c.InvalidateAgentQuota(account)
+		}
 		delete(c.SignedOut, account)
 		if c.modelsReq == cmd.ID {
 			c.Models, c.ModelsFor, c.ModelsFailed = models, account, ""
@@ -525,6 +528,7 @@ func (c *Client) ListModels(account string) ([]proto.Command, error) {
 			if c.SignedOut == nil {
 				c.SignedOut = map[string]bool{}
 			}
+			c.InvalidateAgentQuota(account)
 			c.SignedOut[account] = true
 		}
 		if c.modelsReq == cmd.ID {

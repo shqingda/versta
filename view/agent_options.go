@@ -315,6 +315,7 @@ func (s *Store) signInAgent(id string) ([]proto.Command, error) {
 		return nil, errNoRequest
 	}
 	s.page = PageSession
+	s.c.InvalidateAgentQuota("engine:" + id)
 	cmds, err := s.showTab(TabTerminal)
 	if err != nil {
 		return nil, err

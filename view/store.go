@@ -118,11 +118,10 @@ type undo struct {
 type fetched struct {
 	engineRows     []EngineRow
 	enginesOf      *proto.Settings // what engineRows was read for
-	quotaAt        time.Time
+	quotaAt        map[string]time.Time
 	quotaSaved     map[string]proto.AccountQuota
 	quotaPath      string
 	protocolLogDir string
-	quotaFor       string
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
@@ -145,13 +144,14 @@ type fetched struct {
 // page; it is called on the store's loop.
 func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 	s := &Store{
-		c:      client.New(cwd),
-		host:   host,
-		emit:   emit,
-		jobs:   make(chan func(), 64),
-		outlet: outlet{out: make(chan []proto.Command, 256)},
-		diff:   newDiffer(),
-		now:    time.Now,
+		c:       client.New(cwd),
+		fetched: fetched{quotaAt: make(map[string]time.Time)},
+		host:    host,
+		emit:    emit,
+		jobs:    make(chan func(), 64),
+		outlet:  outlet{out: make(chan []proto.Command, 256)},
+		diff:    newDiffer(),
+		now:     time.Now,
 	}
 	if host != nil {
 		s.version = host.Version()

@@ -14,19 +14,21 @@ func (c *Client) keepAccounts(accs []proto.Account) {
 	if accs == nil {
 		accs = []proto.Account{}
 	}
-	// A new list keeps what was read of each account's quota, and a read in
-	// flight still lands: the list is refreshed often (logins, Ogma's start),
-	// and dropping either showed a quota as never read, or a read that
-	// never ended.
-	for i := range accs {
-		if accs[i].Quota != nil {
-			continue
-		}
-		for _, old := range c.Accounts {
-			if old.ID == accs[i].ID {
-				accs[i].Quota = old.Quota
+	// A provider label can survive an identity change. Only carry over an
+	// in-flight read when the identity fields still match.
+	for _, old := range c.Accounts {
+		same := false
+		for i, a := range accs {
+			if old.ID == a.ID && old.Provider == a.Provider && old.Email == a.Email && old.Subscription == a.Subscription && old.Name == a.Name {
+				same = true
+				if a.Quota == nil {
+					accs[i].Quota = old.Quota
+				}
 				break
 			}
+		}
+		if !same {
+			c.invalidateQuota(old.ID)
 		}
 	}
 	c.Accounts, c.AccountsErr = accs, ""

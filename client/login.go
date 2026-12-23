@@ -32,6 +32,7 @@ func (c *Client) Login(q proto.Login) ([]proto.Command, error) {
 		if c.SignIn == s {
 			c.SignIn = nil
 		}
+		c.invalidateQuota(a.ID)
 		i := len(c.Accounts)
 		for j := range c.Accounts {
 			if c.Accounts[j].ID == a.ID {

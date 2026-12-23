@@ -7,20 +7,58 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+func (c *Client) QuotaReading(id string) bool { return c.quotaReq[id] != "" }
+
+func (c *Client) invalidateQuota(id string) {
+	delete(c.quotaReq, id)
+	delete(c.EngineQuotas, id)
+	for i := range c.Accounts {
+		if c.Accounts[i].ID == id {
+			c.Accounts[i].Quota = nil
+		}
+	}
+	if c.QuotaInvalidated != nil {
+		c.QuotaInvalidated(id)
+	}
+}
+
+// InvalidateAgentQuota includes other sources backed by the same CLI.
+func (c *Client) InvalidateAgentQuota(id string) {
+	c.invalidateQuota(id)
+	switch id {
+	case "engine:codex":
+		c.invalidateQuota("engine:pi/openai-codex")
+	case "engine:grok":
+		c.invalidateQuota("engine:pi/xai")
+		for _, a := range c.Accounts {
+			if a.Provider == "xai" {
+				c.invalidateQuota(a.ID)
+			}
+		}
+	case "engine:pi":
+		c.invalidateQuota("engine:pi/xai")
+		c.invalidateQuota("engine:pi/openai-codex")
+	}
+}
+
 // ReadQuota never blocks login or a turn. Discard replies superseded by
 // another request or an account list change (including logout).
 func (c *Client) ReadQuota(id string) []proto.Command {
-	if id == "" || c.Phase != Ready || c.QuotaReading == id {
+	engine, _, _ := strings.Cut(id, "/")
+	if id == "" || c.SignedOut[engine] || c.Phase != Ready || c.QuotaReading(id) {
 		return nil
 	}
 	p := &pending{}
 	cmd := c.send(proto.MethodQuota, proto.AccountRef{Account: id}, p)
-	c.quotaReq, c.QuotaReading = cmd.ID, id
+	if c.quotaReq == nil {
+		c.quotaReq = make(map[string]string)
+	}
+	c.quotaReq[id] = cmd.ID
 	finish := func(q proto.AccountQuota) []proto.Command {
-		if c.quotaReq != cmd.ID {
+		if c.quotaReq[id] != cmd.ID {
 			return nil
 		}
-		c.quotaReq, c.QuotaReading = "", ""
+		delete(c.quotaReq, id)
 		if q.Status != "" && q.Status != "unsupported" {
 			// A failed refresh does not wipe a good reading: it stays, as of
 			// when it was read, marked as not refreshed.
@@ -100,7 +138,7 @@ func (c *Client) putQuota(id string, q proto.AccountQuota) {
 // what was known, and a read under way for the same account is left to
 // land, which is at least as new.
 func (c *Client) quotaPushed(u proto.QuotaUpdate) {
-	if u.Account == "" || u.Quota.Status != "" {
+	if u.Account == "" || c.SignedOut[u.Account] || u.Quota.Status != "" {
 		return
 	}
 	c.putQuota(u.Account, u.Quota)
