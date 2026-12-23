@@ -139,7 +139,29 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 		offset = 0
 	}
 	if utf8.RuneCountInString(strings.TrimSpace(query)) < 3 {
-		return s.searchShort(ctx, strings.TrimSpace(query), sessionID, cwd, limit, offset)
+		return s.searchShort(ctx, []string{strings.TrimSpace(query)}, sessionID, cwd, limit, offset)
+	}
+	// Trigram MATCH silently drops two-character tokens. Split plain keyword
+	// lists only; leave quoted phrases, operators and column filters to FTS.
+	if terms := strings.Fields(query); len(terms) > 1 && !strings.ContainsAny(query, `"()*:{}^+`) {
+		var short, long []string
+		for _, term := range terms {
+			if term == "OR" || term == "AND" || term == "NOT" {
+				short = nil
+				break
+			}
+			if utf8.RuneCountInString(term) < 3 {
+				short = append(short, term)
+			} else {
+				long = append(long, `"`+term+`"`)
+			}
+		}
+		if len(short) > 0 {
+			if len(long) == 0 {
+				return s.searchShort(ctx, short, sessionID, cwd, limit, offset)
+			}
+			return s.search(ctx, strings.Join(long, " AND "), sessionID, cwd, limit, offset, short...)
+		}
 	}
 	hits, err := s.search(ctx, query, sessionID, cwd, limit, offset)
 	var sqlErr *sqlite.Error
@@ -150,13 +172,17 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 	return hits, err
 }
 
-func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
+func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit, offset int, short ...string) ([]SearchHit, error) {
 	// Rank and cut first, then read the times of what is left: a common word
 	// matches thousands of messages. Equal ranks go newest first.
 	q := `SELECT h.session_id,h.seq,h.role,h.snip,e.at FROM (
 		SELECT session_id,seq,role,snippet(message_search,3,'[',']','…',24) AS snip,rank AS score,rowid AS id
 		FROM message_search WHERE message_search MATCH ?`
 	args := []any{query}
+	for _, term := range short {
+		q += ` AND text LIKE ? ESCAPE '\'`
+		args = append(args, likeKeyword(term))
+	}
 	if sessionID != "" {
 		q += ` AND session_id=?`
 		args = append(args, sessionID)
@@ -186,16 +212,23 @@ func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit,
 	return hits, rows.Err()
 }
 
-// searchShort finds query as a substring, newest first.
-func (s *Store) searchShort(ctx context.Context, query, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
-	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query)
+var keywordEscape = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func likeKeyword(term string) string { return "%" + keywordEscape.Replace(term) + "%" }
+
+// searchShort requires every literal keyword, newest first.
+func (s *Store) searchShort(ctx context.Context, terms []string, sessionID, cwd string, limit, offset int) ([]SearchHit, error) {
 	q := `SELECT f.session_id,f.seq,f.role,f.text,e.at
 		FROM message_search f JOIN events e ON e.session_id=f.session_id AND e.seq=f.seq`
-	args := []any{"%" + esc + "%"}
+	args := make([]any, 0, len(terms)+4)
 	if cwd != "" {
 		q += ` JOIN sessions s ON s.id=f.session_id`
 	}
-	q += ` WHERE f.text LIKE ? ESCAPE '\'`
+	q += ` WHERE 1`
+	for _, term := range terms {
+		q += ` AND f.text LIKE ? ESCAPE '\'`
+		args = append(args, likeKeyword(term))
+	}
 	if sessionID != "" {
 		q += ` AND f.session_id=?`
 		args = append(args, sessionID)
@@ -219,7 +252,7 @@ func (s *Store) searchShort(ctx context.Context, query, sessionID, cwd string, l
 		if err := rows.Scan(&hit.SessionID, &hit.Seq, &hit.Role, &text, &at); err != nil {
 			return nil, err
 		}
-		hit.Snippet, hit.At = snippet(text, query, 12), time.UnixMilli(at)
+		hit.Snippet, hit.At = snippet(text, terms[0], 12), time.UnixMilli(at)
 		hits = append(hits, hit)
 	}
 	return hits, rows.Err()

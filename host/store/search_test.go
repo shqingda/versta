@@ -280,3 +280,23 @@ func TestOpenTurnSessions(t *testing.T) {
 		t.Fatalf("OpenTurnSessions = %v, want [first]", ids)
 	}
 }
+
+func TestShortKeywords(t *testing.T) {
+	s := searchStore(t)
+	for _, id := range []string{"first", "second"} {
+		searchAppend(t, s, id, MessageEvent, proto.Text(proto.User, "go test 报错 修复 100%"))
+	}
+	searchAppend(t, s, "first", MessageEvent, proto.Text(proto.User, "test 修复"))
+	for _, q := range []string{"报错 修复", "修复 报错", "test 报错", "go test", "% 报错"} {
+		searchHits(t, s, q, "", 2)
+		searchHits(t, s, q, "first", 1)
+	}
+	searchHits(t, s, "_ 修复", "", 0)
+	searchHits(t, s, "test 未知", "", 0)
+	for i := 0; i < 2; i++ {
+		h, e := s.SearchScoped(context.Background(), "报错 修复", "", "/workspace", 1, i)
+		if e != nil || len(h) != 1 || h[0].SessionID != searchHits(t, s, "报错 修复", "", 2)[i].SessionID {
+			t.Fatal(h, e)
+		}
+	}
+}

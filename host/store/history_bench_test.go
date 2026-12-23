@@ -69,6 +69,7 @@ func BenchmarkLongHistory(b *testing.B) {
 		name, text, session string
 	}{
 		{"rare", "needle", ""}, {"common", "parser", ""}, {"chinese", "边界判断", ""},
+		{"multi-short", "测试 修改", ""}, {"mixed", "needle 罕见", ""},
 		{"short", "测试", ""}, {"short-rare", "罕见", ""}, {"short-none", "没有", ""},
 		{"in-session", "parser", "long"}, {"in-session-short", "测试", "long"},
 	} {
