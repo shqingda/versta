@@ -27,14 +27,14 @@ export function AccountFooter() {
     if (e || !inMenu.current) setOpen(false);
     setPicking(false);
   });
-  // Switching agent or provider with the popover open reads the new one's quota (the
-  // saved reading shows at once; a fresh one is not read again).
-  const accountId = current?.engineId ? `${current.engineId}/${current.provider ?? ""}` : app?.accountId;
-  const shown = useRef(accountId);
+  // Read once when the footer becomes ready or its quota source changes.
+  // The store restores the disk cache and skips fresh or in-flight reads.
+  const quotaSource = app?.connection === "ready" && q
+    ? current?.engineId ? `engine:${current.engineId}/${current.provider ?? ""}` : app.accountId
+    : undefined;
   useEffect(() => {
-    if (open && shown.current !== accountId) act(Versta.quotaOpened());
-    shown.current = accountId;
-  }, [open, accountId]);
+    if (quotaSource) act(Versta.quotaOpened());
+  }, [quotaSource]);
   // Nothing is left to show once the switch is to one without a quota.
   useEffect(() => { if (open && !direct && onlyPick) setOpen(false); }, [open, direct, onlyPick]);
   const pick = (a: AgentOption, p?: AgentProvider) => {

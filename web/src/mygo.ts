@@ -1879,12 +1879,7 @@ export const Versta = {
    * subprocesses cleanly (reporting residue on timeout, never faking success).
    */
   quitDaemon: bind<[], void>("Versta.QuitDaemon", () => []),
-  /**
-   * QuotaOpened reads the quota when the user opens the usage popover, unless a
-   * recent reading is still fresh. Versta never reads quotas on its own at
-   * start, in the background or on a timer (VERSTA-FINAL §0.1); opening the
-   * popover is the user asking.
-   */
+  /** QuotaOpened loads the active quota for the sidebar or popover, reusing fresh readings. */
   quotaOpened: bind<[], void>("Versta.QuotaOpened", () => []),
   /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */
   readDiff: bind<[string], void>("Versta.ReadDiff", (id: string) => [id]),

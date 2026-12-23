@@ -77,8 +77,7 @@ func TestSubscriptionQuotaRetry(t *testing.T) {
 	}
 }
 
-// Nothing reads a quota by itself (§0.1); a quota never read must still offer
-// the refresh button, and opening the popover reads it once.
+// The footer can render before its first quota read and still offer refresh.
 func TestUnreadQuotaOffersRefreshAndReadsOnOpen(t *testing.T) {
 	s := composing(t)
 	s.c.Current.Account = "xai"
