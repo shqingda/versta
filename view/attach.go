@@ -2,10 +2,12 @@ package view
 
 import (
 	"crypto/rand"
+	"io"
 	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -55,40 +57,75 @@ func addAttachment(attachments []proto.Image, name string, data []byte) ([]proto
 	return append(attachments, proto.Image{ID: rand.Text(), Name: name, MediaType: kind, Data: data}), nil
 }
 
-// attachPaths persists regular files among paths as attachments and returns
-// directories or non-existent paths as mentions (relative to cwd when inside it).
-func (v *Versta) attachPaths(sessionID string, paths []string) ([]string, error) {
-	mention := []string{}
-	return mention, v.s.act(func() ([]proto.Command, error) {
-		if v.s.isCurrent(sessionID) != nil {
+// Capture the binding, not just its ID: switching away and back invalidates a picker.
+func (v *Versta) attachmentTarget(id string) (*proto.Session, string) {
+	var target *proto.Session
+	var cwd string
+	v.s.call(func() {
+		if v.s.isCurrent(id) == nil {
+			target = v.s.c.Current
+			cwd = target.Cwd
+		}
+	})
+	return target, cwd
+}
+
+func (v *Versta) commitAttachments(target *proto.Session, batch []proto.Image) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if target == nil || v.s.c.Current != target {
 			return nil, errNoSession
 		}
-		attachments := v.s.c.DraftImages
-		for _, p := range paths {
-			if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
-				if st.Size() > maxAttached {
-					return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
-				}
-				data, err := os.ReadFile(p)
-				if err != nil {
-					return nil, err
-				}
-				attachments, err = addAttachment(attachments, filepath.Base(p), data)
-				if err != nil {
-					return nil, err
-				}
-				continue
-			}
-			if rel, err := filepath.Rel(v.s.c.Current.Cwd, p); err == nil && !strings.HasPrefix(rel, "..") {
-				p = rel
-			}
-			mention = append(mention, p)
-		}
-		if len(attachments) == len(v.s.c.DraftImages) {
+		if len(batch) == 0 {
 			return nil, nil
 		}
-		return v.s.c.SetDraftImages(attachments)
+		all := append(slices.Clone(v.s.c.DraftImages), batch...)
+		total := 0
+		for _, image := range all {
+			total += len(image.Data)
+		}
+		if total > maxAttached {
+			return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
+		}
+		return v.s.c.SetDraftImages(all)
 	})
+}
+
+// Read a bounded batch outside the serial view loop. Only commit complete batches.
+func (v *Versta) attachPaths(target *proto.Session, cwd string, paths []string) ([]string, error) {
+	mention := []string{}
+	var batch []proto.Image
+	left := maxAttached
+	for _, p := range paths {
+		st, err := os.Stat(p)
+		if err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
+		if err == nil && st.Mode().IsRegular() {
+			if st.Size() > int64(left) {
+				return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
+			}
+			f, err := os.Open(p)
+			if err != nil {
+				return nil, err
+			}
+			data, err := io.ReadAll(io.LimitReader(f, int64(left)+1))
+			f.Close()
+			if err != nil {
+				return nil, err
+			}
+			batch, err = addAttachment(batch, filepath.Base(p), data)
+			if err != nil {
+				return nil, err
+			}
+			left -= len(data)
+			continue
+		}
+		if rel, err := filepath.Rel(cwd, p); err == nil && !strings.HasPrefix(rel, "..") {
+			p = rel
+		}
+		mention = append(mention, p)
+	}
+	return mention, v.commitAttachments(target, batch)
 }
 
 func attachmentKind(a proto.Image) string {

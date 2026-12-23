@@ -1648,6 +1648,8 @@ export const Versta = {
   attachFiles: bind<[string], string[]>("Versta.AttachFiles", (sessionID: string) => [sessionID]),
   /** AttachImage attaches an image or file pasted or dropped into the page, as base64. */
   attachImage: bind<[string, string, string], void>("Versta.AttachImage", (sessionID: string, name: string, data: string) => [sessionID, name, data]),
+  /** AttachImages appends a dropped or pasted batch in selection order. */
+  attachImages: bind<[string, string[], string[]], void>("Versta.AttachImages", (sessionID: string, names: string[], data: string[]) => [sessionID, names, data]),
   /**
    * AutomationForm is the sheet for the scheduled task id, or for a new one
    * when id is empty.

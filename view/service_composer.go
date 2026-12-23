@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"os"
 	"slices"
 	"strconv"
@@ -92,29 +93,43 @@ func (v *Versta) AttachFiles(ctx context.Context, sessionID string) ([]string, e
 	if v.s.host == nil {
 		return []string{}, nil
 	}
+	target, cwd := v.attachmentTarget(sessionID)
+	if target == nil {
+		return nil, errNoSession
+	}
 	paths, err := v.s.host.ChooseFiles(ctx)
 	if err != nil {
 		return []string{}, err
 	}
-	return v.attachPaths(sessionID, paths)
+	return v.attachPaths(target, cwd, paths)
 }
 
 // AttachImage attaches an image or file pasted or dropped into the page, as base64.
 func (v *Versta) AttachImage(sessionID, name, data string) error {
-	b, err := base64.StdEncoding.DecodeString(data)
-	if err != nil {
-		return err
+	return v.AttachImages(sessionID, []string{name}, []string{data})
+}
+
+// AttachImages appends a dropped or pasted batch in selection order.
+func (v *Versta) AttachImages(sessionID string, names, data []string) error {
+	if len(names) != len(data) {
+		return errors.New("invalid attachment batch")
 	}
-	return v.s.act(func() ([]proto.Command, error) {
-		if err := v.s.isCurrent(sessionID); err != nil {
-			return nil, err
-		}
-		images, err := addAttachment(v.s.c.DraftImages, name, b)
+	target, _ := v.attachmentTarget(sessionID)
+	if target == nil {
+		return errNoSession
+	}
+	var batch []proto.Image
+	for i, encoded := range data {
+		b, err := base64.StdEncoding.DecodeString(encoded)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		return v.s.c.SetDraftImages(images)
-	})
+		batch, err = addAttachment(batch, names[i], b)
+		if err != nil {
+			return err
+		}
+	}
+	return v.commitAttachments(target, batch)
 }
 
 // Detach takes an attachment back.

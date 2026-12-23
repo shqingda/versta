@@ -52,7 +52,17 @@ export function Composer({ tall }: { tall: boolean }) {
   const images = composer?.attachments ?? [];
   const ready = text.trim() !== "" || images.length > 0;
   const canSend = !!composer?.canSend && !!sessionId;
-  const sendable = ready && canSend && !composer?.imageWarning;
+  /** 在光标处插入选中的文件，前面没有空白就补一个空格。 */
+  const mention = (paths: string[]) => {
+    const at = area.current?.selectionStart ?? text.length;
+    const before = text.slice(0, at);
+    const add = (before && !/\s$/.test(before) ? " " : "") + paths.map((p) => "@" + p + " ").join("");
+    place(before + add + text.slice(at), at + add.length);
+  };
+
+  const target = useContext(ComposerTarget);
+  const { attachImages, attachFiles, pending, blocked } = useAttachments(sessionId, mention);
+  const sendable = !pending && ready && canSend && !composer?.imageWarning;
 
   const [expanded, setExpanded] = useState(false);
   useLayoutEffect(() => setExpanded(false), [sessionId]);
@@ -75,7 +85,7 @@ export function Composer({ tall }: { tall: boolean }) {
   // 两个菜单不同时出现，/ 优先。
   const mentions = useMentions({ text, cursor, place, sessionId, blocked: slash.items.length > 0 });
 
-  const { send, lastSentBySession } = useComposerSubmit(sessionId, text, sendable, busy, () => {
+  const { send: submit, lastSentBySession } = useComposerSubmit(sessionId, text, sendable, busy, () => {
     setExpanded(false);
     clearDraft();
     setCursor(0);
@@ -84,16 +94,7 @@ export function Composer({ tall }: { tall: boolean }) {
   });
 
   const [adding, setAdding] = useState(false);
-  /** 在光标处插入选中的文件，前面没有空白就补一个空格。 */
-  const mention = (paths: string[]) => {
-    const at = area.current?.selectionStart ?? text.length;
-    const before = text.slice(0, at);
-    const add = (before && !/\s$/.test(before) ? " " : "") + paths.map((p) => "@" + p + " ").join("");
-    place(before + add + text.slice(at), at + add.length);
-  };
-
-  const target = useContext(ComposerTarget);
-  const { attachImages, attachFiles } = useAttachments(sessionId, mention);
+  const send = (steer = false) => { if (!blocked()) submit(steer); };
   useLayoutEffect(() => {
     if (!target) return;
     target.current = {
