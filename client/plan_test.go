@@ -8,23 +8,22 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-func TestActOnPlanExpectedBindingAndPendingLifecycle(t *testing.T) {
+func TestActOnPlanPendingLifecycle(t *testing.T) {
 	c, _ := connected(t, []proto.Event{})
 	c.Plan = &proto.Plan{
 		ID:       "plan-1",
-		Title:    "Strict Plan",
+		Title:    "Plan",
 		Approved: true,
-		Binding:  proto.PlanBinding{Digest: "digest-abc"},
 	}
 
-	// Turn-starting action (resume) attaches ExpectedBinding and keeps PlanPending
+	// Turn-starting action (resume) keeps PlanPending
 	// true after RPC ACK until EventTurnStart or EventPlanChanged arrives.
 	cmds, err := c.ActOnPlan("plan-1", "resume")
 	if err != nil {
 		t.Fatal(err)
 	}
 	act := params[proto.PlanAction](t, cmds[0])
-	if act.ExpectedBinding != "digest-abc" || act.Action != "resume" || !c.PlanPending {
+	if act.Action != "resume" || !c.PlanPending {
 		t.Fatalf("unexpected plan action: %+v pending=%v", act, c.PlanPending)
 	}
 	// Double-click while PlanPending must be rejected.
@@ -34,36 +33,17 @@ func TestActOnPlanExpectedBindingAndPendingLifecycle(t *testing.T) {
 	// RPC ACK keeps PlanPending true until EventTurnStart arrives.
 	c.Receive(resp(cmds[0].ID, nil))
 	if !c.PlanPending {
-		t.Fatal("PlanPending cleared before EventTurnStart for turn-starting action")
+		t.Fatal("PlanPending cleared before EventTurnStart")
 	}
 	c.Receive(ev(1, proto.EventTurnStart, nil))
 	if c.PlanPending {
 		t.Fatal("PlanPending did not clear on EventTurnStart")
 	}
 
-	// Non-turn action (accept) clears PlanPending on RPC ACK and passes ExpectedBinding.
 	c.Receive(ev(2, proto.EventTurnEnd, proto.TurnEnd{}))
-	cmds, err = c.ActOnPlan("plan-1", "accept")
+	cmds, err = c.ActOnPlan("plan-1", "resume")
 	if err != nil {
 		t.Fatal(err)
-	}
-	act = params[proto.PlanAction](t, cmds[0])
-	if act.ExpectedBinding != "digest-abc" || act.Action != "accept" {
-		t.Fatalf("unexpected accept action: %+v", act)
-	}
-	c.Receive(resp(cmds[0].ID, nil))
-	if c.PlanPending {
-		t.Fatal("PlanPending did not clear on non-turn action ACK")
-	}
-
-	// Rework with note clears PlanPending on error or disconnect.
-	cmds, err = c.ActOnPlanWithNote("plan-1", "rework", "fix lint")
-	if err != nil {
-		t.Fatal(err)
-	}
-	act = params[proto.PlanAction](t, cmds[0])
-	if act.Note != "fix lint" || !c.PlanPending {
-		t.Fatalf("unexpected rework action: %+v pending=%v", act, c.PlanPending)
 	}
 	c.Receive(errResp(cmds[0].ID, "conflict", "stale"))
 	if c.PlanPending {
@@ -169,28 +149,5 @@ func TestSnapshotReconcilesOrphanOpenTurnAndRunningTrimmedTurn(t *testing.T) {
 	}}))
 	if !c3.Busy || c3.Turns[0].MissingEnd {
 		t.Fatalf("gap catchUp corrupted live running turn: busy=%v turn=%+v", c3.Busy, c3.Turns[0])
-	}
-}
-
-func TestPlanCommandsAndStop(t *testing.T) {
-	c, _ := connected(t, []proto.Event{})
-	c.Plan = &proto.Plan{ID: "p1", Approved: true, Binding: proto.PlanBinding{Digest: "d"}}
-	if _, err := c.StopPlanWork("p1"); err == nil {
-		t.Fatal("stopped nothing")
-	}
-	cmds, err := c.ConfirmPlanCommands("p1", "verify", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// None confirmed is not the same as leaving them as they are.
-	if act := params[proto.PlanAction](t, cmds[0]); act.Commands == nil || len(act.Commands) != 0 || act.ExpectedBinding != "d" {
-		t.Fatalf("%+v", act)
-	}
-	if _, err := c.ExpectPlanFailure("p1", "c1"); err != ErrNotReady {
-		t.Fatal("acted twice at once")
-	}
-	c.Plan.Acceptance.Running = "verify"
-	if cmds, err := c.StopPlanWork("p1"); err != nil || cmds[0].Method != proto.MethodCancel {
-		t.Fatalf("%+v, %v", cmds, err)
 	}
 }

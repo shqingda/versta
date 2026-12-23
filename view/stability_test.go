@@ -116,20 +116,6 @@ func TestAuditOfflineAndReconnectCanEdit(t *testing.T) {
 	}
 }
 
-func TestAuditANSI(t *testing.T) {
-	s := composing(t)
-	var p proto.Plan
-	if err := json.Unmarshal([]byte(`{"id":"p","approved":true,"steps":[{"text":"step","status":"completed","evidence":{"tools":[{"name":"terminal_read","status":"completed","preview":"\u001b[0m测试"}]}}]}`), &p); err != nil {
-		t.Fatal(err)
-	}
-	s.c.Plan = &p
-	var v View
-	s.projectPlan(&v)
-	if strings.Contains(v.Items[0].Detail, "\x1b") {
-		t.Errorf("raw=%q", v.Items[0].Detail)
-	}
-}
-
 func TestAuditRejectedPrompt(t *testing.T) {
 	s := composing(t)
 	v := NewService(s)

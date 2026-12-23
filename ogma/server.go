@@ -69,14 +69,6 @@ type Options struct {
 	// IdleTimeout, when positive, exits the Ogma subprocess after all sessions
 	// have been idle for that long; the next prompt or automation wakes it up.
 	IdleTimeout time.Duration
-	// PlanCheckRunner runs mandatory verification checks authoritatively on the
-	// host against the current workspace snapshot (never self-reported).
-	PlanCheckRunner PlanCheckRunner
-	// PlanReviewer performs an independent, read-only review in a separate
-	// context with a distinct reviewer identity.
-	PlanReviewer PlanReviewer
-	// ReviewPlans has another Ogma process review them when it is nil.
-	ReviewPlans bool
 }
 
 // Server answers Versta proto commands by driving an Ogma ACP v2 subprocess.
@@ -107,8 +99,6 @@ type Server struct {
 	rules       map[string][]proto.Rule        // what the user allowed for the rest of a session, by session
 	opening     map[string]*sync.Mutex         // held while a session is opened in Ogma, by session
 	sideCancel  map[string]*context.CancelFunc // cancels in-flight /btw side question, by session
-
-	planWork sync.WaitGroup // verifications and reviews under way
 
 	settingsMu sync.Mutex
 	catalogMu  sync.Mutex
@@ -162,9 +152,6 @@ type liveSession struct {
 	stop      context.CancelFunc // of the user's command under way
 	halt      func()             // asks the agent to end its turn; stop is what follows
 	held      bool               // running, but not a turn: see hold
-	planWork  string             // "verify" or "review" while one runs; see workOnPlan
-	planStop  context.CancelFunc // ends it
-	planRows  []proto.PlanCheck  // the checks as they come along
 	stale     bool               // its settings have yet to reach Ogma; see settle
 	confMu    sync.Mutex         // held while its settings go to Ogma, which takes one change at a time
 	seenRun   bool
@@ -251,9 +238,6 @@ func New(opts Options) *Server {
 	h.UseSkills(opts.UserDir)
 	h.UseMCP(opts.MCPFile)
 	h.MCP.Tokens, h.MCP.OpenURL, h.MCP.Ready = opts.MCPTokens, opts.OpenURL, opts.Ready
-	if opts.ReviewPlans && opts.PlanReviewer == nil {
-		s.opts.PlanReviewer = sessionReviewer{s}
-	}
 	h.Running = s.inTurn
 	h.Runner = s
 	return s
@@ -288,12 +272,8 @@ func (s *Server) Close() error {
 		if ls.engine != "" && ls.stop != nil {
 			ls.stop()
 		}
-		if ls.planStop != nil {
-			ls.planStop()
-		}
 	}
 	s.mu.Unlock()
-	s.planWork.Wait() // leaves no command or reviewer behind
 	s.cancelAllApprovals(false)
 	s.closeLinks()
 	s.host.MCP.Close()

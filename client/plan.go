@@ -38,37 +38,6 @@ func (c *Client) ReadPlan() []proto.Command {
 }
 
 func (c *Client) ActOnPlan(id, action string) ([]proto.Command, error) {
-	return c.ActOnPlanWithNote(id, action, "")
-}
-
-func (c *Client) ActOnPlanWithNote(id, action, note string) ([]proto.Command, error) {
-	return c.planAction(id, proto.PlanAction{Action: action, Note: note})
-}
-
-// ConfirmPlanCommands approves or verifies a plan with the verification
-// commands the user saw and confirmed.
-func (c *Client) ConfirmPlanCommands(id, action string, commands []string) ([]proto.Command, error) {
-	if commands == nil {
-		commands = []string{}
-	}
-	return c.planAction(id, proto.PlanAction{Action: action, Commands: commands})
-}
-
-// ExpectPlanFailure says that a failed command was meant to fail.
-func (c *Client) ExpectPlanFailure(id, callID string) ([]proto.Command, error) {
-	return c.planAction(id, proto.PlanAction{Action: "expect_failure", CallID: callID})
-}
-
-// StopPlanWork ends the verification or review of the plan.
-func (c *Client) StopPlanWork(id string) ([]proto.Command, error) {
-	if !c.CanAct() || c.Plan == nil || c.Plan.ID != id || c.Plan.Acceptance.Running == "" {
-		return nil, ErrNotReady
-	}
-	return c.mutation(proto.MethodCancel, proto.SessionRef{SessionID: sessionID(c.Current)}, nil)
-}
-
-func (c *Client) planAction(id string, act proto.PlanAction) ([]proto.Command, error) {
-	action := act.Action
 	if !c.CanAct() || c.Plan == nil || c.Plan.ID != id || c.PlanPending {
 		return nil, ErrNotReady
 	}
@@ -76,19 +45,10 @@ func (c *Client) planAction(id string, act proto.PlanAction) ([]proto.Command, e
 		return c.Cancel()
 	}
 	session := c.Current.ID
-	startsTurn := action == "approve" || action == "resume" || action == "rework"
 	c.PlanPending = true
-	c.planPendingTurn = startsTurn
-	act.SessionID, act.PlanID, act.ExpectedBinding = session, id, c.Plan.Binding.Digest
-	if action == "accept" && c.Plan.Acceptance.Review != nil {
-		act.ExpectedReviewID = c.Plan.Acceptance.Review.ID
-	}
-	cmd := c.mutate(proto.MethodPlanAction, act, func(json.RawMessage) []proto.Command {
+	c.planPendingTurn = true
+	cmd := c.mutate(proto.MethodPlanAction, proto.PlanAction{SessionID: session, PlanID: id, Action: action}, func(json.RawMessage) []proto.Command {
 		if c.Current != nil && c.Current.ID == session {
-			if !startsTurn {
-				c.PlanPending = false
-				c.planPendingTurn = false
-			}
 			c.planDirty = true
 		}
 		return nil

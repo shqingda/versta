@@ -63,7 +63,7 @@ func (s *Server) ensureAgent(ctx context.Context) (*acp.AgentProcess, error) {
 		settingsCh <- settingsRes{p, err}
 	}()
 
-	ag, pid, info, err := s.startAgent(ctx, s)
+	ag, pid, info, err := s.startAgent(ctx)
 	var settingsDone chan struct{}
 	if err == nil {
 		// Pipeline fallback-clearing settings sync over stdio so callers like
@@ -129,8 +129,7 @@ func (s *Server) waitSettingsSynced(ctx context.Context) error {
 	}
 }
 
-// startAgent starts an Ogma process whose requests and updates go to client.
-func (s *Server) startAgent(ctx context.Context, client acp.Client) (*acp.AgentProcess, int, *acp.InitializeResponse, error) {
+func (s *Server) startAgent(ctx context.Context) (*acp.AgentProcess, int, *acp.InitializeResponse, error) {
 	if len(s.opts.Command) == 0 {
 		return nil, 0, nil, errors.New("ogma: Command is empty")
 	}
@@ -191,7 +190,7 @@ func (s *Server) startAgent(ctx context.Context, client acp.Client) (*acp.AgentP
 	// ~15-20 MiB of compiler RAM while keeping baseline JIT startup fast.
 	cmd.Env = append(env, "BUN_JSC_useDFGJIT=0", "BUN_JSC_useFTLJIT=0")
 
-	ag, err := acp.StartAgent(cmd, client)
+	ag, err := acp.StartAgent(cmd, s)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("ogma: start: %w", err)
 	}
@@ -352,9 +351,6 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 			continue
 		}
 		delete(s.byVersta, ls.verstaID)
-		if ls.planStop != nil {
-			ls.planStop()
-		}
 		ls.pauseQueueLocked()
 		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), flushAssistantParts(ls), ls.running && !ls.held})
 		ls.queue, ls.running = nil, false

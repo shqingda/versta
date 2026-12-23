@@ -731,7 +731,7 @@ export interface Item {
 }
 
 /** ItemKind is what an Item is. */
-export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "plan_output" | "fold" | "turn_summary" | "turn_actions" | "older";
+export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
 
 /** LSPServer describes an auto-discovered language server on PATH. */
 export interface LSPServer {
@@ -1375,25 +1375,6 @@ export interface Subject {
   text?: string;
 }
 
-/** TaskCheckRow is one mandatory verification check row in TaskView. */
-export interface TaskCheckRow {
-  id: string;
-  title: string;
-  status: string;
-  state: string;
-  reason?: string;
-  target?: string;
-}
-
-/**
- * TaskFailureRow is a command of the agent that failed, and that the user may
- * say was meant to.
- */
-export interface TaskFailureRow {
-  callId: string;
-  command: string;
-}
-
 /** TaskModels is what the agent and model that the sheet has picked offer. */
 export interface TaskModels {
   engine: string;
@@ -1415,20 +1396,11 @@ export interface TaskNode {
   steps?: string[];
 }
 
-/** TaskReviewView summarizes the latest independent read-only review in TaskView. */
-export interface TaskReviewView {
-  status: string;
-  state: string;
-  summary?: string;
-  target?: string;
-}
-
-/** TaskRow is one plan step in the compact dock card. */
+/** TaskRow is one step of a plan. */
 export interface TaskRow {
   text: string;
   status: string;
   state: string;
-  target?: string;
 }
 
 /**
@@ -1445,36 +1417,18 @@ export interface TaskRun {
 
 /** TaskView is the compact dock plan progress card. */
 export interface TaskView {
-  binding?: string;
-  reviewId?: string;
   id: string;
   title: string;
-  /** review_plan | executing | paused | blocked | pending_review | pending_acceptance | accepted */
-  stage?: string;
-  /** concise badge/progress text */
+  /** proposed, not approved yet */
+  review?: boolean;
   status: string;
-  /** single-line collapsed summary: stopped step + reason, top blocker, or review-passed prompt */
+  /** why it stopped */
   summary?: string;
-  /** "", "ok", "warn", "bad" */
   tone?: Tone;
-  paused?: boolean;
-  accepted?: boolean;
   rows: TaskRow[];
-  checks?: TaskCheckRow[];
-  review?: TaskReviewView;
   action?: string;
   label?: string;
-  secondaryAction?: string;
-  secondaryLabel?: string;
   pending?: boolean;
-  /**
-   * Commands verify the plan: those the user confirmed, or else those that
-   * the plan suggests.
-   */
-  commands?: string[];
-  confirmed?: boolean;
-  editCommands?: boolean;
-  failures?: TaskFailureRow[];
 }
 
 export interface TerminalOutput {
@@ -1692,7 +1646,7 @@ export const Versta = {
   acpRegistry: bind<[], RegistryAgent[]>("Versta.ACPRegistry", () => []),
   /** AbortLegacyAdoption safely undoes a verified legacy adoption merge. */
   abortLegacyAdoption: bind<[LegacyAdoption], void>("Versta.AbortLegacyAdoption", (a: LegacyAdoption) => [a]),
-  actOnPlan: bind<[string, string, string, string], void>("Versta.ActOnPlan", (id: string, action: string, binding: string, reviewID: string) => [id, action, binding, reviewID]),
+  actOnPlan: bind<[string, string], void>("Versta.ActOnPlan", (id: string, action: string) => [id, action]),
   /**
    * AddMCP adds an MCP server: target is an http(s) address, or a command
    * and its arguments.
@@ -1773,11 +1727,6 @@ export const Versta = {
   /** CompleteLegacyAdoption finishes a verified legacy adoption merge. */
   completeLegacyAdoption: bind<[LegacyAdoption], void>("Versta.CompleteLegacyAdoption", (a: LegacyAdoption) => [a]),
   /**
-   * ConfirmPlanCommands approves or verifies a plan with the verification
-   * commands as the user sees them, one a line.
-   */
-  confirmPlanCommands: bind<[string, string, string], void>("Versta.ConfirmPlanCommands", (id: string, action: string, commands: string) => [id, action, commands]),
-  /**
    * ContinueTurn dispatches a localized continuation prompt without sweeping
    * staged DraftImages from the composer.
    */
@@ -1831,8 +1780,6 @@ export const Versta = {
   /** EnableAutomation turns the scheduled task id on or off. */
   enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
   enableEngine: bind<[string, boolean], void>("Versta.EnableEngine", (id: string, on: boolean) => [id, on]),
-  /** ExpectPlanFailure says that a command of the plan was meant to fail. */
-  expectPlanFailure: bind<[string, string], void>("Versta.ExpectPlanFailure", (id: string, callID: string) => [id, callID]),
   /**
    * ExportLegacyNotes writes rescued notes/drafts to a user-chosen folder,
    * splitting large exports into sequential parts when needed.
@@ -1866,13 +1813,6 @@ export const Versta = {
    * a GitHub owner/name.
    */
   installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
-  /**
-   * JumpToPlanItem jumps to a top-level plan item belonging to the active plan
-   * (step output, verification checks, review report, or pause/blocker note).
-   */
-  jumpToPlanItem: bind<[string, string], void>("Versta.JumpToPlanItem", (id: string, target: string) => [id, target]),
-  /** JumpToPlanStep uses the same virtualized transcript jump as search. */
-  jumpToPlanStep: bind<[string, number], void>("Versta.JumpToPlanStep", (id: string, step: number) => [id, step]),
   lastReply: bind<[], string>("Versta.LastReply", () => []),
   /** LoadAgents is called when a menu of agents opens. */
   loadAgents: bind<[], void>("Versta.LoadAgents", () => []),

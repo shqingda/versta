@@ -394,8 +394,6 @@ func startOgma(demo string) (view.Kernel, func(), error) {
 		}
 		opts.MCPFile, opts.OpenURL = "", nil
 	}
-	opts.PlanCheckRunner = &ogma.CommandRunner{Env: opts.Env, Private: []string{dir}}
-	opts.ReviewPlans = true
 	srv := ogma.New(opts)
 	return srv, func() {
 		_ = srv.Close()

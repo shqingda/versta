@@ -49,7 +49,7 @@ func (s *Store) projectSession(v *View) {
 			v.Current.JumpID, v.Current.JumpRequest = s.jump.target, s.jump.request
 		}
 		v.Items = s.items()
-		s.projectPlan(v)
+		v.Composer.Task = s.taskView()
 	}
 }
 

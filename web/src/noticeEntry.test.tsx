@@ -83,7 +83,6 @@ vi.mock("./locales", () => ({
 }));
 
 import { NoticeEntry } from "./components/transcript/NoticeEntry";
-import { Node } from "./components/transcript/Entries";
 import { ToolEntry } from "./components/transcript/ToolEntry";
 
 function collectElements(
@@ -198,61 +197,6 @@ describe("NoticeEntry", () => {
     expect(btn).toBeDefined();
     (btn!.props.onClick as () => void)();
     expect(mocks.cancel).toHaveBeenCalledWith("sess-1");
-  });
-});
-
-describe("Entries plan_output", () => {
-  test("renders plan_output items with tone and redacted text/detail while preserving Chinese and literal [0m", () => {
-    const items: Item[] = [
-      {
-        id: "plan:p1:1",
-        kind: "plan_output",
-        text: "1. 运行测试 \x1b[32m测试\x1b[0m [0m",
-        detail: "token=\x1b[31msecret123\x1b[0m",
-      },
-      {
-        id: "plan-checks:p1",
-        kind: "plan_output",
-        tone: "bad",
-        text: "Verification & Blockers",
-        detail: "Unverified · go test",
-      },
-      {
-        id: "plan-review:p1",
-        kind: "plan_output",
-        tone: "ok",
-        text: "Independent Review · Approved",
-        detail: "Read-only independent review passed",
-      },
-      {
-        id: "plan-note:p1",
-        kind: "plan_output",
-        tone: "warn",
-        text: "Paused · Plan",
-        detail: "Stopped at step 2",
-      },
-    ];
-    for (const it of items) {
-      viewState.itemsById[it.id] = it;
-    }
-    const kids = new Map<string, string[]>();
-    const stepHtml = renderToStaticMarkup(<Node id="plan:p1:1" kids={kids} />);
-    expect(stepHtml).toContain("1. 运行测试 测试 [0m");
-    expect(stepHtml).toContain("token=•••");
-    expect(stepHtml).not.toContain("secret123");
-    expect(stepHtml).not.toContain("\x1b");
-
-    const checksHtml = renderToStaticMarkup(<Node id="plan-checks:p1" kids={kids} />);
-    expect(checksHtml).toContain('data-plan-item="plan-checks:p1"');
-    expect(checksHtml).toContain("plan-output sel bad");
-
-    const reviewHtml = renderToStaticMarkup(<Node id="plan-review:p1" kids={kids} />);
-    expect(reviewHtml).toContain('data-plan-item="plan-review:p1"');
-    expect(reviewHtml).toContain("plan-output sel ok");
-
-    const noteHtml = renderToStaticMarkup(<Node id="plan-note:p1" kids={kids} />);
-    expect(noteHtml).toContain('data-plan-item="plan-note:p1"');
-    expect(noteHtml).toContain("plan-output sel warn");
   });
 });
 

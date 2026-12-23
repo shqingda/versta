@@ -32,32 +32,9 @@ export function SideCard() {
   );
 }
 
-const ALLOWED_PLAN_ACTIONS = new Set([
-  "approve",
-  "pause",
-  "resume",
-  "verify",
-  "review",
-  "accept",
-  "rework",
-  "stop",
-]);
-
-/** 这里只列进度。执行记录在会话中，收起列表也能继续执行。 */
+/** 计划就是一份清单：批准后逐条完成，做完就结束。 */
 export function TaskCard({ task }: { task: TaskView }) {
-  const [open, setOpen] = useState(task.stage === "review_plan" || task.action === "approve");
-  const [edited, setEdited] = useState<string>();
-  const field = useRef<HTMLTextAreaElement>(null);
-  const commands = edited ?? (task.commands ?? []).join("\n");
-  const editing = !!task.editCommands && (!task.confirmed || edited !== undefined);
-  const run = (action: string) => {
-    if (action !== "approve" && action !== "verify")
-      return act(Versta.actOnPlan(task.id, action, task.binding ?? "", task.reviewId ?? ""));
-    // Commands run only once they were in sight.
-    if (editing && !open && (action === "verify" || commands.trim())) return setOpen(true);
-    if (action === "verify" && !commands.trim()) return field.current?.focus();
-    act(Versta.confirmPlanCommands(task.id, action, commands).then(() => setEdited(undefined)));
-  };
+  const [open, setOpen] = useState(!!task.review);
   const active = useRef<HTMLDivElement>(null);
   const current = task.rows.findIndex(r => r.state === "in_progress");
   useLayoutEffect(() => {
@@ -65,132 +42,32 @@ export function TaskCard({ task }: { task: TaskView }) {
     const list = row?.parentElement;
     if (open && row && list) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
   }, [open, current]);
-
-  // Strict fail-closed policy: never render waive/skip/force-accept buttons,
-  // and never render accept while stage is blocked.
-  const canRenderAction = (action?: string): action is string =>
-    !!action &&
-    ALLOWED_PLAN_ACTIONS.has(action) &&
-    !(task.stage === "blocked" && action === "accept");
-
-  const primaryAction = canRenderAction(task.action) ? task.action : undefined;
-  const secondaryAction =
-    canRenderAction(task.secondaryAction) && task.secondaryAction !== primaryAction
-      ? task.secondaryAction
-      : undefined;
-  const pausedLabel = t.taskPaused();
-  const showPausedPrefix = !!task.paused && !task.status.startsWith(pausedLabel);
-
   return (
-    <section
-      className={`ask side lg task-card ${task.stage ? `stage-${task.stage}` : ""}`}
-      aria-label={t.plan()}
-    >
+    <section className="ask side lg task-card" aria-label={t.plan()}>
       <div className="task-head">
         <button className="q" aria-expanded={open} onClick={() => setOpen(!open)}>
           <ListChecks />
           <span className="ell grow" title={task.title}>{task.title}</span>
-          <span className={`l2 task-status ${task.tone ?? ""}`} role="status">
-            {showPausedPrefix && <strong>{pausedLabel} · </strong>}
-            {task.status}
-          </span>
+          <span className={`l2 task-status ${task.tone ?? ""}`} role="status">{task.status}</span>
           <ChevronDown className="l2" />
         </button>
-        {(secondaryAction || primaryAction) && (
-          <div className="task-actions">
-            {secondaryAction && task.secondaryLabel && (
-              <Button small disabled={task.pending} onClick={() => run(secondaryAction)}>
-                {task.secondaryLabel}
-              </Button>
-            )}
-            {primaryAction && task.label && (
-              <Button
-                small
-                primary={primaryAction !== "pause" && primaryAction !== "stop"}
-                disabled={task.pending && primaryAction !== "stop"}
-                onClick={() => run(primaryAction)}
-              >
-                {task.label}
-              </Button>
-            )}
-          </div>
+        {task.action && (
+          <Button small primary={task.action !== "pause"} disabled={task.pending}
+            onClick={() => act(Versta.actOnPlan(task.id, task.action!))}>
+            {task.label}
+          </Button>
         )}
       </div>
-      {task.summary && (
-        <div className={`task-summary ell ${task.tone ?? ""}`} title={task.summary}>
-          {task.summary}
-        </div>
-      )}
+      {task.summary && <div className={`task-summary ell ${task.tone ?? ""}`} title={task.summary}>{task.summary}</div>}
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open}><div>
         <div className="said">
           {task.rows.map((r, i) => (
             <div className="task-row" key={i} ref={current === i ? active : undefined}>
-              <button className="task-step" disabled={!r.target} title={r.text}
-                onClick={() => act(Versta.jumpToPlanStep(task.id, i + 1))}>
-                <span className="l2">{i + 1}.</span>
-                <span className="grow ell">{r.text}</span>
-                <span className={"l2 " + r.state}>{r.status}</span>
-              </button>
+              <span className="l2">{i + 1}.</span>
+              <span className="grow ell" title={r.text}>{r.text}</span>
+              <span className={"l2 " + r.state}>{r.status}</span>
             </div>
           ))}
-          {editing && (
-            <div className="task-commands">
-              <div className="task-section-head">{t.planCommands()}</div>
-              <textarea ref={field} aria-label={t.planCommands()} rows={1} spellCheck={false} value={commands}
-                onChange={(e) => setEdited(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape" && !composing(e.nativeEvent)) { e.stopPropagation(); setEdited(undefined); } }} />
-              {edited !== undefined && task.stage !== "review_plan" && primaryAction !== "verify" && secondaryAction !== "verify" && (
-                <Button small disabled={task.pending || !commands.trim()} onClick={() => run("verify")}>{t.taskVerify()}</Button>
-              )}
-            </div>
-          )}
-          {(!!task.checks?.length || !!task.failures?.length) && (
-            <div className="task-checks">
-              <div className="task-section-head">
-                <span className="grow">{t.planVerificationTitle()}</span>
-                {task.editCommands && !editing && (
-                  <IconButton title={t.planCommands()} onClick={() => setEdited(commands)}><Pencil /></IconButton>
-                )}
-              </div>
-              {task.checks?.map((chk) => (
-                <div className="task-row" key={chk.id}>
-                  <button
-                    className="task-step task-check"
-                    disabled={!chk.target}
-                    title={chk.reason ? `${chk.title} — ${chk.reason}` : chk.title}
-                    onClick={() => chk.target && act(Versta.jumpToPlanItem(task.id, chk.target))}
-                  >
-                    <span className="grow ell">{chk.title}</span>
-                    <span className={`l2 ${chk.state}`}>{chk.status}</span>
-                  </button>
-                </div>
-              ))}
-              {task.failures?.map((f) => (
-                <div className="task-row task-failure" key={f.callId}>
-                  <span className="grow ell bad" title={f.command}>{f.command}</span>
-                  <Button small disabled={task.pending} onClick={() => act(Versta.expectPlanFailure(task.id, f.callId))}>
-                    {t.taskExpectFailure()}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-          {task.review && (
-            <div className="task-review">
-              <div className="task-section-head">{t.planReviewTitle()}</div>
-              <div className="task-row">
-                <button
-                  className="task-step"
-                  disabled={!task.review.target}
-                  title={task.review.summary || task.review.status}
-                  onClick={() => task.review?.target && act(Versta.jumpToPlanItem(task.id, task.review.target))}
-                >
-                  <span className="grow ell">{task.review.summary || t.planReviewTitle()}</span>
-                  <span className={`l2 ${task.review.state}`}>{task.review.status}</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div></div>
     </section>

@@ -1,4 +1,3 @@
-import { redact } from "../../errors";
 import { itemAt } from "../../state/stream";
 import { ChevronDown } from "lucide-react";
 import { memo, useContext, useState } from "react";
@@ -68,13 +67,6 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
       return <Thought item={item} />;
     case "tool_call":
       return item.tool ? <ToolEntry tool={item.tool} turn={item.turnSeq ?? 0} /> : null;
-    case "plan_output":
-      return (
-        <section className={`plan-output sel ${item.tone ?? ""}`} data-plan-item={item.id}>
-          <strong>{redact(item.text ?? "")}</strong>
-          {item.detail && <div>{redact(item.detail)}</div>}
-        </section>
-      );
     case "notice":
       return <NoticeEntry item={item} />;
     case "turn_summary":

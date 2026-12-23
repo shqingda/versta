@@ -252,9 +252,6 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	var halt func()
 	if ls != nil {
 		stop, link, halt = ls.stop, ls.codex, ls.halt
-		if ls.planStop != nil {
-			stop, link, halt = ls.planStop, nil, nil
-		}
 	}
 	s.mu.Unlock()
 	if stop != nil && link != nil {

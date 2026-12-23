@@ -418,42 +418,15 @@
   "findInTerminal": "在终端中查找",
   "taskGoal": "输入目标和验收条件，先生成只读计划",
   "taskRevise": "输入修改意见，重新制定计划",
-  "taskNoChecks": "未记录命令执行",
-  "taskFailedChecks": "有失败的命令，请核对结果",
   "taskTurnEnded": "本轮已结束，计划尚未完成。",
   "taskPaused": "已暂停",
   "taskPending": "待执行",
   "taskBlocked": "受阻",
   "taskUnknown": "结果未知",
-  "taskChanges": "记录改动 {edits} · 观察到 {observed}",
-  "taskOther": "未归入步骤",
   "taskReview": "待审阅",
   "taskApprove": "批准并执行",
   "taskPause": "暂停",
   "taskResume": "继续执行",
-  "taskIncomplete": "仅显示部分记录",
-  "taskNoEvidence": "暂无执行记录",
-  "@taskChanges": {
-    "placeholders": {
-      "edits": {
-        "type": "int"
-      },
-      "observed": {
-        "type": "int"
-      }
-    }
-  },
-  "planProgress": "{total} 步 · 已完成 {done} 步",
-  "@planProgress": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      },
-      "done": {
-        "type": "int"
-      }
-    }
-  },
   "toolRead": "读取",
   "toolWrite": "写入",
   "toolEdit": "编辑",
@@ -1152,66 +1125,6 @@
   "dataInUse": "Versta 已在使用该数据目录",
   "engineNoResponse": "Ogma 启动后没有响应",
   "backgroundNotStarted": "后台没能启动。日志：{path}",
-  "taskAccepted": "已验收",
-  "taskPendingReview": "待独立复核",
-  "taskPendingAcceptance": "待确认验收",
-  "taskExecuting": "执行中",
-  "taskVerify": "重新验证",
-  "taskReviewNow": "独立复核",
-  "taskAccept": "确认验收",
-  "taskRework": "继续返工",
-  "taskSendBackRework": "退回返工",
-  "planCommands": "验证命令",
-  "taskExpectFailure": "预期失败",
-  "taskVerifying": "验证中",
-  "checkUnrun": "未运行",
-  "checkRunning": "运行中",
-  "checkPassed": "通过",
-  "checkFailed": "失败",
-  "checkSkipped": "已跳过",
-  "checkUnverified": "未验证",
-  "checkUnavailable": "不可用",
-  "checkStale": "已过期",
-  "checkPassedExit": "通过（退出码 {code}）",
-  "@checkPassedExit": {
-    "placeholders": {
-      "code": {
-        "type": "int"
-      }
-    }
-  },
-  "checkSkippedTests": "含跳过用例（未验证）",
-  "checkFinishedUnverified": "已结束（退出码未确认）",
-  "terminalReadOnly": "已读取输出（不代表命令通过）",
-  "terminalStartedOnly": "已启动（结果未确认）",
-  "terminalSentInput": "已发送输入",
-  "terminalStopped": "已停止终端",
-  "outputPreviewOnly": "（仅预览）",
-  "outputUnavailable": "（输出不可用）",
-  "outputEmpty": "（无输出）",
-  "outputTruncated": "（已截断）",
-  "attributionUnverified": "归属未确认",
-  "terminalOnlyWarning": "仅读取了终端输出，不能证明命令已通过。",
-  "planVerificationTitle": "验证与阻塞项",
-  "planReviewTitle": "独立复核报告",
-  "reviewStatusNone": "未复核",
-  "reviewStatusRunning": "复核中…",
-  "reviewStatusApproved": "复核通过",
-  "reviewStatusChangesRequested": "退回返工",
-  "reviewStatusBlocked": "复核受阻",
-  "reviewStatusStale": "复核已过期",
-  "reviewerUnavailable": "独立审查代理不可用，无法确认审查独立性。",
-  "selfReviewRejected": "已拒绝：执行者不能自审。",
-  "sameContextRejected": "已拒绝：复核必须在独立上下文中执行。",
-  "reviewNotReadOnly": "已拒绝：独立复核必须为只读模式。",
-  "reviewChangesRequested": "独立复核发现缺陷，需退回返工。",
-  "reviewStale": "计划、代码或证据已变化，需重新验证并再次独立复核。",
-  "reviewPassedSummary": "必验项与独立复核均已通过，请确认验收。",
-  "missingExitCode": "缺少可信退出码，无法确认验证通过。",
-  "blockerStepsIncomplete": "仍有计划步骤未完成。",
-  "blockerEvidenceIncomplete": "执行证据不完整。",
-  "blockerWorkspaceFingerprint": "无法校验工作区快照。",
-  "blockerUserConfirmation": "等待用户显式确认验收。",
   "pauseReasonUnknown": "暂停原因未知。",
   "pauseReasonCancelled": "已由用户暂停。",
   "pauseReasonStepLimit": "达到步数上限，已暂停。",

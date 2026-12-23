@@ -1372,14 +1372,6 @@ export interface Messages {
    */
   taskRevise(): string;
   /**
-   * `未记录命令执行`
-   */
-  taskNoChecks(): string;
-  /**
-   * `有失败的命令，请核对结果`
-   */
-  taskFailedChecks(): string;
-  /**
    * `本轮已结束，计划尚未完成。`
    */
   taskTurnEnded(): string;
@@ -1400,14 +1392,6 @@ export interface Messages {
    */
   taskUnknown(): string;
   /**
-   * `记录改动 {edits} · 观察到 {observed}`
-   */
-  taskChanges(edits: number, observed: number): string;
-  /**
-   * `未归入步骤`
-   */
-  taskOther(): string;
-  /**
    * `待审阅`
    */
   taskReview(): string;
@@ -1423,18 +1407,6 @@ export interface Messages {
    * `继续执行`
    */
   taskResume(): string;
-  /**
-   * `仅显示部分记录`
-   */
-  taskIncomplete(): string;
-  /**
-   * `暂无执行记录`
-   */
-  taskNoEvidence(): string;
-  /**
-   * `{total} 步 · 已完成 {done} 步`
-   */
-  planProgress(total: number, done: number): string;
   /**
    * `读取`
    */
@@ -3376,218 +3348,6 @@ export interface Messages {
    */
   backgroundNotStarted(path: string): string;
   /**
-   * `已验收`
-   */
-  taskAccepted(): string;
-  /**
-   * `待独立复核`
-   */
-  taskPendingReview(): string;
-  /**
-   * `待确认验收`
-   */
-  taskPendingAcceptance(): string;
-  /**
-   * `执行中`
-   */
-  taskExecuting(): string;
-  /**
-   * `重新验证`
-   */
-  taskVerify(): string;
-  /**
-   * `独立复核`
-   */
-  taskReviewNow(): string;
-  /**
-   * `确认验收`
-   */
-  taskAccept(): string;
-  /**
-   * `继续返工`
-   */
-  taskRework(): string;
-  /**
-   * `退回返工`
-   */
-  taskSendBackRework(): string;
-  /**
-   * `验证命令`
-   */
-  planCommands(): string;
-  /**
-   * `预期失败`
-   */
-  taskExpectFailure(): string;
-  /**
-   * `验证中`
-   */
-  taskVerifying(): string;
-  /**
-   * `未运行`
-   */
-  checkUnrun(): string;
-  /**
-   * `运行中`
-   */
-  checkRunning(): string;
-  /**
-   * `通过`
-   */
-  checkPassed(): string;
-  /**
-   * `失败`
-   */
-  checkFailed(): string;
-  /**
-   * `已跳过`
-   */
-  checkSkipped(): string;
-  /**
-   * `未验证`
-   */
-  checkUnverified(): string;
-  /**
-   * `不可用`
-   */
-  checkUnavailable(): string;
-  /**
-   * `已过期`
-   */
-  checkStale(): string;
-  /**
-   * `通过（退出码 {code}）`
-   */
-  checkPassedExit(code: number): string;
-  /**
-   * `含跳过用例（未验证）`
-   */
-  checkSkippedTests(): string;
-  /**
-   * `已结束（退出码未确认）`
-   */
-  checkFinishedUnverified(): string;
-  /**
-   * `已读取输出（不代表命令通过）`
-   */
-  terminalReadOnly(): string;
-  /**
-   * `已启动（结果未确认）`
-   */
-  terminalStartedOnly(): string;
-  /**
-   * `已发送输入`
-   */
-  terminalSentInput(): string;
-  /**
-   * `已停止终端`
-   */
-  terminalStopped(): string;
-  /**
-   * `（仅预览）`
-   */
-  outputPreviewOnly(): string;
-  /**
-   * `（输出不可用）`
-   */
-  outputUnavailable(): string;
-  /**
-   * `（无输出）`
-   */
-  outputEmpty(): string;
-  /**
-   * `（已截断）`
-   */
-  outputTruncated(): string;
-  /**
-   * `归属未确认`
-   */
-  attributionUnverified(): string;
-  /**
-   * `仅读取了终端输出，不能证明命令已通过。`
-   */
-  terminalOnlyWarning(): string;
-  /**
-   * `验证与阻塞项`
-   */
-  planVerificationTitle(): string;
-  /**
-   * `独立复核报告`
-   */
-  planReviewTitle(): string;
-  /**
-   * `未复核`
-   */
-  reviewStatusNone(): string;
-  /**
-   * `复核中…`
-   */
-  reviewStatusRunning(): string;
-  /**
-   * `复核通过`
-   */
-  reviewStatusApproved(): string;
-  /**
-   * `退回返工`
-   */
-  reviewStatusChangesRequested(): string;
-  /**
-   * `复核受阻`
-   */
-  reviewStatusBlocked(): string;
-  /**
-   * `复核已过期`
-   */
-  reviewStatusStale(): string;
-  /**
-   * `独立审查代理不可用，无法确认审查独立性。`
-   */
-  reviewerUnavailable(): string;
-  /**
-   * `已拒绝：执行者不能自审。`
-   */
-  selfReviewRejected(): string;
-  /**
-   * `已拒绝：复核必须在独立上下文中执行。`
-   */
-  sameContextRejected(): string;
-  /**
-   * `已拒绝：独立复核必须为只读模式。`
-   */
-  reviewNotReadOnly(): string;
-  /**
-   * `独立复核发现缺陷，需退回返工。`
-   */
-  reviewChangesRequested(): string;
-  /**
-   * `计划、代码或证据已变化，需重新验证并再次独立复核。`
-   */
-  reviewStale(): string;
-  /**
-   * `必验项与独立复核均已通过，请确认验收。`
-   */
-  reviewPassedSummary(): string;
-  /**
-   * `缺少可信退出码，无法确认验证通过。`
-   */
-  missingExitCode(): string;
-  /**
-   * `仍有计划步骤未完成。`
-   */
-  blockerStepsIncomplete(): string;
-  /**
-   * `执行证据不完整。`
-   */
-  blockerEvidenceIncomplete(): string;
-  /**
-   * `无法校验工作区快照。`
-   */
-  blockerWorkspaceFingerprint(): string;
-  /**
-   * `等待用户显式确认验收。`
-   */
-  blockerUserConfirmation(): string;
-  /**
    * `暂停原因未知。`
    */
   pauseReasonUnknown(): string;
@@ -4075,22 +3835,15 @@ const catalog = createCatalog<Messages>({
     "findInTerminal": [],
     "taskGoal": [],
     "taskRevise": [],
-    "taskNoChecks": [],
-    "taskFailedChecks": [],
     "taskTurnEnded": [],
     "taskPaused": [],
     "taskPending": [],
     "taskBlocked": [],
     "taskUnknown": [],
-    "taskChanges": ["edits", "observed"],
-    "taskOther": [],
     "taskReview": [],
     "taskApprove": [],
     "taskPause": [],
     "taskResume": [],
-    "taskIncomplete": [],
-    "taskNoEvidence": [],
-    "planProgress": ["total", "done"],
     "toolRead": [],
     "toolWrite": [],
     "toolEdit": [],
@@ -4576,59 +4329,6 @@ const catalog = createCatalog<Messages>({
     "dataInUse": [],
     "engineNoResponse": [],
     "backgroundNotStarted": ["path"],
-    "taskAccepted": [],
-    "taskPendingReview": [],
-    "taskPendingAcceptance": [],
-    "taskExecuting": [],
-    "taskVerify": [],
-    "taskReviewNow": [],
-    "taskAccept": [],
-    "taskRework": [],
-    "taskSendBackRework": [],
-    "planCommands": [],
-    "taskExpectFailure": [],
-    "taskVerifying": [],
-    "checkUnrun": [],
-    "checkRunning": [],
-    "checkPassed": [],
-    "checkFailed": [],
-    "checkSkipped": [],
-    "checkUnverified": [],
-    "checkUnavailable": [],
-    "checkStale": [],
-    "checkPassedExit": ["code"],
-    "checkSkippedTests": [],
-    "checkFinishedUnverified": [],
-    "terminalReadOnly": [],
-    "terminalStartedOnly": [],
-    "terminalSentInput": [],
-    "terminalStopped": [],
-    "outputPreviewOnly": [],
-    "outputUnavailable": [],
-    "outputEmpty": [],
-    "outputTruncated": [],
-    "attributionUnverified": [],
-    "terminalOnlyWarning": [],
-    "planVerificationTitle": [],
-    "planReviewTitle": [],
-    "reviewStatusNone": [],
-    "reviewStatusRunning": [],
-    "reviewStatusApproved": [],
-    "reviewStatusChangesRequested": [],
-    "reviewStatusBlocked": [],
-    "reviewStatusStale": [],
-    "reviewerUnavailable": [],
-    "selfReviewRejected": [],
-    "sameContextRejected": [],
-    "reviewNotReadOnly": [],
-    "reviewChangesRequested": [],
-    "reviewStale": [],
-    "reviewPassedSummary": [],
-    "missingExitCode": [],
-    "blockerStepsIncomplete": [],
-    "blockerEvidenceIncomplete": [],
-    "blockerWorkspaceFingerprint": [],
-    "blockerUserConfirmation": [],
     "pauseReasonUnknown": [],
     "pauseReasonCancelled": [],
     "pauseReasonStepLimit": [],
@@ -5008,22 +4708,15 @@ const catalog = createCatalog<Messages>({
       "findInTerminal": "在终端中查找",
       "taskGoal": "输入目标和验收条件，先生成只读计划",
       "taskRevise": "输入修改意见，重新制定计划",
-      "taskNoChecks": "未记录命令执行",
-      "taskFailedChecks": "有失败的命令，请核对结果",
       "taskTurnEnded": "本轮已结束，计划尚未完成。",
       "taskPaused": "已暂停",
       "taskPending": "待执行",
       "taskBlocked": "受阻",
       "taskUnknown": "结果未知",
-      "taskChanges": "记录改动 {edits} · 观察到 {observed}",
-      "taskOther": "未归入步骤",
       "taskReview": "待审阅",
       "taskApprove": "批准并执行",
       "taskPause": "暂停",
       "taskResume": "继续执行",
-      "taskIncomplete": "仅显示部分记录",
-      "taskNoEvidence": "暂无执行记录",
-      "planProgress": "{total} 步 · 已完成 {done} 步",
       "toolRead": "读取",
       "toolWrite": "写入",
       "toolEdit": "编辑",
@@ -5509,59 +5202,6 @@ const catalog = createCatalog<Messages>({
       "dataInUse": "Versta 已在使用该数据目录",
       "engineNoResponse": "Ogma 启动后没有响应",
       "backgroundNotStarted": "后台没能启动。日志：{path}",
-      "taskAccepted": "已验收",
-      "taskPendingReview": "待独立复核",
-      "taskPendingAcceptance": "待确认验收",
-      "taskExecuting": "执行中",
-      "taskVerify": "重新验证",
-      "taskReviewNow": "独立复核",
-      "taskAccept": "确认验收",
-      "taskRework": "继续返工",
-      "taskSendBackRework": "退回返工",
-      "planCommands": "验证命令",
-      "taskExpectFailure": "预期失败",
-      "taskVerifying": "验证中",
-      "checkUnrun": "未运行",
-      "checkRunning": "运行中",
-      "checkPassed": "通过",
-      "checkFailed": "失败",
-      "checkSkipped": "已跳过",
-      "checkUnverified": "未验证",
-      "checkUnavailable": "不可用",
-      "checkStale": "已过期",
-      "checkPassedExit": "通过（退出码 {code}）",
-      "checkSkippedTests": "含跳过用例（未验证）",
-      "checkFinishedUnverified": "已结束（退出码未确认）",
-      "terminalReadOnly": "已读取输出（不代表命令通过）",
-      "terminalStartedOnly": "已启动（结果未确认）",
-      "terminalSentInput": "已发送输入",
-      "terminalStopped": "已停止终端",
-      "outputPreviewOnly": "（仅预览）",
-      "outputUnavailable": "（输出不可用）",
-      "outputEmpty": "（无输出）",
-      "outputTruncated": "（已截断）",
-      "attributionUnverified": "归属未确认",
-      "terminalOnlyWarning": "仅读取了终端输出，不能证明命令已通过。",
-      "planVerificationTitle": "验证与阻塞项",
-      "planReviewTitle": "独立复核报告",
-      "reviewStatusNone": "未复核",
-      "reviewStatusRunning": "复核中…",
-      "reviewStatusApproved": "复核通过",
-      "reviewStatusChangesRequested": "退回返工",
-      "reviewStatusBlocked": "复核受阻",
-      "reviewStatusStale": "复核已过期",
-      "reviewerUnavailable": "独立审查代理不可用，无法确认审查独立性。",
-      "selfReviewRejected": "已拒绝：执行者不能自审。",
-      "sameContextRejected": "已拒绝：复核必须在独立上下文中执行。",
-      "reviewNotReadOnly": "已拒绝：独立复核必须为只读模式。",
-      "reviewChangesRequested": "独立复核发现缺陷，需退回返工。",
-      "reviewStale": "计划、代码或证据已变化，需重新验证并再次独立复核。",
-      "reviewPassedSummary": "必验项与独立复核均已通过，请确认验收。",
-      "missingExitCode": "缺少可信退出码，无法确认验证通过。",
-      "blockerStepsIncomplete": "仍有计划步骤未完成。",
-      "blockerEvidenceIncomplete": "执行证据不完整。",
-      "blockerWorkspaceFingerprint": "无法校验工作区快照。",
-      "blockerUserConfirmation": "等待用户显式确认验收。",
       "pauseReasonUnknown": "暂停原因未知。",
       "pauseReasonCancelled": "已由用户暂停。",
       "pauseReasonStepLimit": "达到步数上限，已暂停。",
@@ -5940,22 +5580,15 @@ const catalog = createCatalog<Messages>({
       "findInTerminal": "Find in Terminal",
       "taskGoal": "Describe your goal and success criteria for a read-only plan",
       "taskRevise": "Describe how to revise the plan",
-      "taskNoChecks": "No command execution recorded",
-      "taskFailedChecks": "Command failure recorded. Check the result.",
       "taskTurnEnded": "This turn ended before the plan was complete.",
       "taskPaused": "Paused",
       "taskPending": "Pending",
       "taskBlocked": "Blocked",
       "taskUnknown": "Unknown",
-      "taskChanges": "Recorded edits {edits} · Observed {observed}",
-      "taskOther": "Other activity",
       "taskReview": "Review plan",
       "taskApprove": "Approve and run",
       "taskPause": "Pause",
       "taskResume": "Resume",
-      "taskIncomplete": "Partial evidence",
-      "taskNoEvidence": "No execution recorded",
-      "planProgress": "{done} of {total} steps done",
       "toolRead": "Read",
       "toolWrite": "Write",
       "toolEdit": "Edit",
@@ -6441,59 +6074,6 @@ const catalog = createCatalog<Messages>({
       "dataInUse": "Another copy of Versta is using this data folder",
       "engineNoResponse": "Ogma started but did not respond",
       "backgroundNotStarted": "The background did not start. Log: {path}",
-      "taskAccepted": "Accepted",
-      "taskPendingReview": "Pending review",
-      "taskPendingAcceptance": "Pending acceptance",
-      "taskExecuting": "Executing",
-      "taskVerify": "Verify",
-      "taskReviewNow": "Independent Review",
-      "taskAccept": "Confirm Acceptance",
-      "taskRework": "Rework",
-      "taskSendBackRework": "Send Back",
-      "planCommands": "Verification Commands",
-      "taskExpectFailure": "Expected to Fail",
-      "taskVerifying": "Verifying",
-      "checkUnrun": "Not run",
-      "checkRunning": "Running",
-      "checkPassed": "Passed",
-      "checkFailed": "Failed",
-      "checkSkipped": "Skipped",
-      "checkUnverified": "Unverified",
-      "checkUnavailable": "Unavailable",
-      "checkStale": "Stale",
-      "checkPassedExit": "Passed (exit {code})",
-      "checkSkippedTests": "Skipped tests (unverified)",
-      "checkFinishedUnverified": "Finished (exit code unverified)",
-      "terminalReadOnly": "Output read (not command pass)",
-      "terminalStartedOnly": "Started (exit unconfirmed)",
-      "terminalSentInput": "Input sent",
-      "terminalStopped": "Terminal stopped",
-      "outputPreviewOnly": "(Preview only)",
-      "outputUnavailable": "(Output unavailable)",
-      "outputEmpty": "(No output)",
-      "outputTruncated": "(Truncated)",
-      "attributionUnverified": "Unattributed",
-      "terminalOnlyWarning": "Only terminal output was read; command pass is not verified.",
-      "planVerificationTitle": "Verification & Blockers",
-      "planReviewTitle": "Independent Review",
-      "reviewStatusNone": "Not reviewed",
-      "reviewStatusRunning": "Reviewing…",
-      "reviewStatusApproved": "Review passed",
-      "reviewStatusChangesRequested": "Changes requested",
-      "reviewStatusBlocked": "Review blocked",
-      "reviewStatusStale": "Review stale",
-      "reviewerUnavailable": "Independent reviewer is unavailable; independence cannot be verified.",
-      "selfReviewRejected": "Rejected: executor cannot review its own work.",
-      "sameContextRejected": "Rejected: review must run in an independent context.",
-      "reviewNotReadOnly": "Rejected: independent review must be read-only.",
-      "reviewChangesRequested": "Independent review found issues that must be fixed.",
-      "reviewStale": "Plan, files, or evidence changed; re-verification and fresh review are required.",
-      "reviewPassedSummary": "All mandatory checks and independent review passed. Ready for your confirmation.",
-      "missingExitCode": "Command exit code is unavailable; verification cannot be confirmed.",
-      "blockerStepsIncomplete": "Some plan steps are not finished yet.",
-      "blockerEvidenceIncomplete": "Execution evidence is incomplete.",
-      "blockerWorkspaceFingerprint": "Could not verify workspace snapshot.",
-      "blockerUserConfirmation": "Waiting for explicit user acceptance.",
       "pauseReasonUnknown": "Stop reason unknown.",
       "pauseReasonCancelled": "Paused by user.",
       "pauseReasonStepLimit": "Stopped after reaching the step limit.",
