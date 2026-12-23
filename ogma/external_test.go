@@ -81,9 +81,11 @@ require("readline").createInterface({input:process.stdin}).on("line",line=>{
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "slow"}, nil)
 	h.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
 	waitUntil(t, 5*time.Second, "stop", func() bool { return h.countEvents(sid, proto.EventTurnEnd) == 2 })
-	h.call(proto.MethodSetSettings, proto.Settings{}, nil)
-	if _, err := h.try(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "disabled"}, nil); err == nil {
-		t.Fatal("disabled CLI still accepted prompts")
+	// Empty settings re-enable Codex on PATH. Disable the working fixture
+	// explicitly so a missing executable cannot satisfy this assertion.
+	h.call(proto.MethodSetSettings, proto.Settings{External: []proto.ExternalAgent{{ID: "codex", Enabled: false, Path: path}}}, nil)
+	if _, err := h.try(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "disabled"}, nil); err == nil || !strings.Contains(err.Message, "external agent disabled") {
+		t.Fatalf("expected disabled CLI rejection, got %v", err)
 	}
 }
 
