@@ -283,6 +283,7 @@ export interface ComposerView {
    * opens that session.
    */
   draftFor?: string;
+  draftBase?: string;
   /** Placeholder is the composer's hint, which says what sending does now. */
   placeholder: string;
   /** CanSend is sending being possible now. */
@@ -2018,7 +2019,7 @@ export const Versta = {
    * SetDraft keeps what is being written to the session sessionID, so that
    * it is there when the session opens again.
    */
-  setDraft: bind<[string, string], void>("Versta.SetDraft", (sessionID: string, text: string) => [sessionID, text]),
+  setDraft: bind<[string, string, string], string>("Versta.SetDraft", (sessionID: string, text: string, base: string) => [sessionID, text, base]),
   setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /**

@@ -27,7 +27,7 @@ export function Composer({ tall }: { tall: boolean }) {
   const current = useView((s) => s.current);
   const sessionId = current?.id ?? "";
   const area = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useDraft(area);
+  const [text, setText, clearDraft] = useDraft(area);
   const [cursor, setCursor] = useState(0);
   useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
@@ -77,7 +77,7 @@ export function Composer({ tall }: { tall: boolean }) {
 
   const { send, lastSentBySession } = useComposerSubmit(sessionId, text, sendable, busy, () => {
     setExpanded(false);
-    setText("");
+    clearDraft();
     setCursor(0);
     slash.reopen();
     mentions.reopen();

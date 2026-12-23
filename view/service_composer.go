@@ -182,8 +182,23 @@ func (v *Versta) AnswerQuestion(requestID, optionID, text string) error {
 
 // SetDraft keeps what is being written to the session sessionID, so that
 // it is there when the session opens again.
-func (v *Versta) SetDraft(sessionID, text string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.c.SetDraft(sessionID, text) })
+func (v *Versta) SetDraft(ctx context.Context, sessionID, text, base string) (string, error) {
+	done := make(chan error, 1)
+	err := v.s.act(func() ([]proto.Command, error) {
+		return v.s.c.SaveDraft(sessionID, text, base, func(e error) { done <- e })
+	})
+	if err != nil {
+		return "", err
+	}
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case err = <-done:
+		if err != nil {
+			return "", err
+		}
+		return proto.DraftRevision([]byte(text)), nil
+	}
 }
 
 func (v *Versta) ChangeQueued(id, text string) error {

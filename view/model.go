@@ -274,7 +274,8 @@ type ComposerView struct {
 	Draft string `json:"draft"`
 	// DraftFor is the session Draft belongs to: the page takes it when it
 	// opens that session.
-	DraftFor string `json:"draftFor,omitempty"`
+	DraftFor  string `json:"draftFor,omitempty"`
+	DraftBase string `json:"draftBase,omitempty"`
 	// Placeholder is the composer's hint, which says what sending does now.
 	Placeholder string `json:"placeholder"`
 	// CanSend is sending being possible now.

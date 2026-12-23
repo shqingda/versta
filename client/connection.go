@@ -24,11 +24,12 @@ type Unknown struct {
 }
 
 type pending struct {
-	method   string
-	mutation bool
-	text     string // the user's own, see Unknown
-	done     func(json.RawMessage) []proto.Command
-	failed   func(*proto.Error) []proto.Command
+	interrupted func()
+	method      string
+	mutation    bool
+	text        string // the user's own, see Unknown
+	done        func(json.RawMessage) []proto.Command
+	failed      func(*proto.Error) []proto.Command
 }
 
 func (c *Client) send(method string, params any, p *pending) proto.Command {
@@ -366,6 +367,9 @@ func (c *Client) Disconnected(err error) {
 	c.olderRequest = ""
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {
+		if p.interrupted != nil {
+			p.interrupted()
+		}
 		if p.mutation {
 			c.Unknown = append(c.Unknown, Unknown{ID: id, Method: p.method, Text: p.text})
 		}

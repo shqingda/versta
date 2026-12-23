@@ -273,30 +273,48 @@ func (c *Client) Shell(command string) ([]proto.Command, error) {
 // SetDraft keeps what the user is writing to a session.
 // It needs no session open: it is sent as the user leaves one.
 func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
+	return c.SaveDraft(sessionID, text, c.DraftBase(sessionID), nil)
+}
+
+// DraftBase is the last confirmed revision, not a queued write.
+func (c *Client) DraftBase(id string) string {
+	if v := c.draftVersions[id]; v != "" {
+		return v
+	}
+	return proto.DraftRevision(nil)
+}
+
+// SaveDraft compares against the revision the editor actually saw, even after reconnect.
+func (c *Client) SaveDraft(id, text, base string, notify func(error)) ([]proto.Command, error) {
 	if c.Phase != Syncing && c.Phase != Ready {
 		return nil, ErrNotReady
 	}
-	if c.Current != nil && c.Current.ID == sessionID {
+	if base == "" {
+		base = proto.DraftRevision(nil)
+	}
+	if c.Current != nil && c.Current.ID == id {
 		c.Draft = text
 	}
-	if c.draftVersions == nil {
-		c.draftVersions = make(map[string]string)
-	}
-	expected := c.draftVersions[sessionID]
-	if expected == "" {
-		expected = proto.DraftRevision(nil)
-	}
-	next := proto.DraftRevision([]byte(text))
-	// Draft writes are processed in wire order, including the last write on detach.
-	c.draftVersions[sessionID] = next
-	p := &pending{failed: func(e *proto.Error) []proto.Command {
-		if c.draftVersions[sessionID] == next {
-			c.draftVersions[sessionID] = expected
+	finish := func(err error) {
+		if notify != nil {
+			notify(err)
+		} else if err != nil {
+			c.notice("fail", "%s", err.Error())
 		}
-		c.notice("fail", "%s", e.Message)
+	}
+	p := &pending{interrupted: func() { finish(ErrNotReady) }}
+	p.done = func(json.RawMessage) []proto.Command {
+		if c.draftVersions == nil {
+			c.draftVersions = map[string]string{}
+		}
+		if c.DraftBase(id) == base {
+			c.draftVersions[id] = proto.DraftRevision([]byte(text))
+		}
+		finish(nil)
 		return nil
-	}}
-	return []proto.Command{c.send(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID, Text: text, Expected: expected}, p)}, nil
+	}
+	p.failed = func(e *proto.Error) []proto.Command { finish(e); return nil }
+	return []proto.Command{c.send(proto.MethodDraftSet, proto.DraftSet{SessionID: id, Text: text, Expected: base}, p)}, nil
 }
 
 func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {

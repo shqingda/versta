@@ -311,6 +311,7 @@ func (s *Store) composer() ComposerView {
 		}
 		return v
 	}
+	v.DraftBase = c.DraftBase(c.Current.ID)
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
 	v.Plan = c.Current.Agent == proto.AgentPlan
 	v.Goal = c.Current.Agent == proto.AgentGoal
