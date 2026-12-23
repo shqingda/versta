@@ -22,9 +22,11 @@ func TestDefaultAgentReplacesFreshSession(t *testing.T) {
 			s.c.Settings.DefaultEngine, s.c.Current.Engine = "pi", "pi"
 			patch.Model = &model
 		}
-		if _, err := s.c.SetDraft("s", "keep this draft"); err != nil {
+		draftCmds, err := s.c.SetDraft("s", "keep this draft")
+		if err != nil {
 			t.Fatal(err)
 		}
+		s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: draftCmds[0].ID})
 		s.c.DraftImages = []proto.Image{{Name: "note.txt"}}
 		cmds, err := s.updateSettings(patch)
 		if err != nil || len(cmds) != 2 || cmds[0].Method != proto.MethodSetSettings || cmds[1].Method != proto.MethodSessionCreate || !s.movingFresh {

@@ -2,6 +2,7 @@ package ogma
 
 import (
 	"context"
+	"time"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -63,9 +64,11 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 	}
 	s.mu.Lock()
 	running := false
+	var lastActivity time.Time
 	var queued []proto.Queued
 	if ls := s.byVersta[id]; ls != nil {
 		running = ls.running
+		lastActivity = ls.lastActivity()
 		queued = s.queueSnapshotLocked(ls)
 	} else {
 		q, err := s.pausedQueue(ctx, id)
@@ -86,13 +89,19 @@ func (s *Server) getSession(ctx context.Context, id string) (proto.Snapshot, err
 	if err != nil {
 		return proto.Snapshot{}, err
 	}
+	draft, base, err := s.opts.Store.DraftSnapshot(ctx, id)
+	if err != nil {
+		return proto.Snapshot{}, err
+	}
 	return proto.Snapshot{
-		DraftImages: images,
-		Session:     s.host.SessionProto(ctx, x),
-		Revision:    rev,
-		Running:     running,
-		Queued:      queued,
-		Approvals:   pending,
-		Draft:       s.host.Draft(ctx, id),
+		DraftBase:      base,
+		DraftImages:    images,
+		Session:        s.host.SessionProto(ctx, x),
+		Revision:       rev,
+		Running:        running,
+		LastActivityAt: lastActivity,
+		Queued:         queued,
+		Approvals:      pending,
+		Draft:          draft,
 	}, nil
 }

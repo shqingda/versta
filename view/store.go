@@ -46,6 +46,11 @@ const frameInterval = 30 * time.Millisecond
 //
 // 因此这里的字段都不加锁。别的 goroutine 想读写，要经 call、act 或 post 排进循环。
 type Store struct {
+	composerWrites   map[string]uint64
+	composerWriteSeq uint64
+	pendingDrafts    int
+	lastStallState   bool
+	lastStallAt      time.Time
 	outlet
 	sidebar
 	undo
@@ -166,13 +171,15 @@ func (s *Store) SetCurrentDaemonMode(on bool) {
 }
 
 // ExitState is the work quitting now would cut off: turns running, turns
-// waiting for an approval or an answer, terminal tabs running a command, and
-// automations that would no longer fire. Idle shell prompts do not count.
+// waiting for an approval or an answer, terminal tabs running a command,
+// automations that would no longer fire, and unsaved local offline drafts.
+// Idle shell prompts do not count.
 type ExitState struct {
-	Running     int
-	Waiting     int
-	Terminals   int
-	Automations int
+	Running       int
+	Waiting       int
+	Terminals     int
+	Automations   int
+	UnsavedDrafts int
 	// RunningIDs are the sessions with a running turn; WaitingID is the
 	// first session waiting for the user.
 	RunningIDs []string
@@ -183,7 +190,7 @@ type ExitState struct {
 
 // Blocked says whether anything would be cut off.
 func (e ExitState) Blocked() bool {
-	return e.Unknown || e.Running+e.Waiting+e.Terminals+e.Automations > 0
+	return e.Unknown || e.Running+e.Waiting+e.Terminals+e.Automations+e.UnsavedDrafts > 0
 }
 
 // ExitState reports what quitting now would interrupt. proto.Session.State
@@ -249,6 +256,7 @@ func (s *Store) exitState() (e ExitState) {
 			}
 		}
 	}
+	e.UnsavedDrafts = s.pendingDrafts
 	return e
 }
 
@@ -375,6 +383,7 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 		}
 		s.post(parent, func() {
 			if closed == s.outClosed {
+				clear(s.composerWrites)
 				s.c.Disconnected(err)
 				if s.lost != nil {
 					go s.lost()
@@ -391,6 +400,8 @@ func (s *Store) loop(ctx context.Context) {
 	defer s.preview.stop()
 	sidebarTick := time.NewTicker(time.Minute)
 	defer sidebarTick.Stop()
+	stallTick := time.NewTicker(5 * time.Second)
+	defer stallTick.Stop()
 	tick := time.NewTicker(frameInterval)
 	defer tick.Stop()
 	for {
@@ -400,6 +411,19 @@ func (s *Store) loop(ctx context.Context) {
 			s.dirty = true
 		case <-sidebarTick.C:
 			if len(s.c.Sessions) > 0 {
+				s.dirty = true
+			}
+		case <-stallTick.C:
+			if s.c.Busy && len(s.c.Approvals) == 0 {
+				status, _, _ := s.turnStatus()
+				stalled := status == "stalled"
+				if stalled != s.lastStallState || (stalled && s.now().Sub(s.lastStallAt) >= 30*time.Second) {
+					s.lastStallState = stalled
+					s.lastStallAt = s.now()
+					s.dirty = true
+				}
+			} else if s.lastStallState {
+				s.lastStallState = false
 				s.dirty = true
 			}
 		case <-tick.C:

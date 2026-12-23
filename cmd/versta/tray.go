@@ -30,6 +30,9 @@ func exitReasons(e view.ExitState) string {
 	if e.Automations > 0 {
 		r = append(r, locales.ExitAutomations(e.Automations))
 	}
+	if e.UnsavedDrafts > 0 {
+		r = append(r, locales.ExitUnsavedDrafts(e.UnsavedDrafts))
+	}
 	if len(r) == 0 && e.Unknown {
 		r = append(r, locales.ExitUnknown())
 	}
@@ -42,11 +45,19 @@ func confirmInterrupt(w *mygo.Window, e view.ExitState, proceed string) bool {
 	if !e.Blocked() {
 		return true
 	}
+	detail := locales.QuitInterruptsNote()
+	if e.UnsavedDrafts > 0 {
+		if e.Running+e.Waiting+e.Terminals+e.Automations == 0 && !e.Unknown {
+			detail = locales.UnsavedDraftCloseWarning()
+		} else {
+			detail = locales.UnsavedDraftCloseWarning() + "\n" + detail
+		}
+	}
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:             w,
 		Title:              locales.QuitInterruptsTitle(),
 		Message:            locales.QuitInterruptsBody(exitReasons(e)),
-		Detail:             locales.QuitInterruptsNote(),
+		Detail:             detail,
 		Buttons:            []string{locales.Cancel(), proceed},
 		DefaultButton:      0,
 		CancelButton:       0,
@@ -215,14 +226,23 @@ func setupDaemonTray(w *mygo.Window, store *view.Store, open func(id string)) *m
 }
 
 // installQuitBlocker asks before ⌘Q cuts off work in in-process mode, naming
-// it. In background mode the work goes on without the desktop,
-// so nothing is asked; an OS session end is never held up.
+// it. In background mode the work goes on without the desktop, except unsaved
+// local offline drafts in the window which would be discarded on quit; an OS
+// session end is never held up.
 func installQuitBlocker(w *mygo.Window, store *view.Store, useDaemon bool) {
 	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
-		if e.SessionEnding || useDaemon || quittingDaemon {
+		if e.SessionEnding || quittingDaemon {
 			return
 		}
-		if !confirmInterrupt(w, store.ExitState(), locales.QuitAnyway()) {
+		st := store.ExitState()
+		if useDaemon {
+			st = view.ExitState{UnsavedDrafts: st.UnsavedDrafts}
+		}
+		parent := w
+		if windowHidden.Load() {
+			parent = nil
+		}
+		if !confirmInterrupt(parent, st, locales.QuitAnyway()) {
 			e.PreventDefault()
 		}
 	})

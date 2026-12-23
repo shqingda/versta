@@ -1380,6 +1380,10 @@ export interface Messages {
    */
   taskFailedChecks(): string;
   /**
+   * `本轮已结束，计划尚未完成。`
+   */
+  taskTurnEnded(): string;
+  /**
    * `已暂停`
    */
   taskPaused(): string;
@@ -1404,10 +1408,6 @@ export interface Messages {
    */
   taskOther(): string;
   /**
-   * `已验收`
-   */
-  taskAccepted(): string;
-  /**
    * `待审阅`
    */
   taskReview(): string;
@@ -1424,10 +1424,6 @@ export interface Messages {
    */
   taskResume(): string;
   /**
-   * `验收`
-   */
-  taskAccept(): string;
-  /**
    * `仅显示部分记录`
    */
   taskIncomplete(): string;
@@ -1435,10 +1431,6 @@ export interface Messages {
    * `暂无执行记录`
    */
   taskNoEvidence(): string;
-  /**
-   * `步骤状态由模型报告，请核对改动和验证结果。`
-   */
-  taskVerify(): string;
   /**
    * `{total} 步 · 已完成 {done} 步`
    */
@@ -3383,6 +3375,354 @@ export interface Messages {
    * `后台没能启动。日志：{path}`
    */
   backgroundNotStarted(path: string): string;
+  /**
+   * `已验收`
+   */
+  taskAccepted(): string;
+  /**
+   * `待独立复核`
+   */
+  taskPendingReview(): string;
+  /**
+   * `待确认验收`
+   */
+  taskPendingAcceptance(): string;
+  /**
+   * `执行中`
+   */
+  taskExecuting(): string;
+  /**
+   * `重新验证`
+   */
+  taskVerify(): string;
+  /**
+   * `独立复核`
+   */
+  taskReviewNow(): string;
+  /**
+   * `确认验收`
+   */
+  taskAccept(): string;
+  /**
+   * `继续返工`
+   */
+  taskRework(): string;
+  /**
+   * `退回返工`
+   */
+  taskSendBackRework(): string;
+  /**
+   * `验证命令`
+   */
+  planCommands(): string;
+  /**
+   * `预期失败`
+   */
+  taskExpectFailure(): string;
+  /**
+   * `验证中`
+   */
+  taskVerifying(): string;
+  /**
+   * `未运行`
+   */
+  checkUnrun(): string;
+  /**
+   * `运行中`
+   */
+  checkRunning(): string;
+  /**
+   * `通过`
+   */
+  checkPassed(): string;
+  /**
+   * `失败`
+   */
+  checkFailed(): string;
+  /**
+   * `已跳过`
+   */
+  checkSkipped(): string;
+  /**
+   * `未验证`
+   */
+  checkUnverified(): string;
+  /**
+   * `不可用`
+   */
+  checkUnavailable(): string;
+  /**
+   * `已过期`
+   */
+  checkStale(): string;
+  /**
+   * `通过（退出码 {code}）`
+   */
+  checkPassedExit(code: number): string;
+  /**
+   * `含跳过用例（未验证）`
+   */
+  checkSkippedTests(): string;
+  /**
+   * `已结束（退出码未确认）`
+   */
+  checkFinishedUnverified(): string;
+  /**
+   * `已读取输出（不代表命令通过）`
+   */
+  terminalReadOnly(): string;
+  /**
+   * `已启动（结果未确认）`
+   */
+  terminalStartedOnly(): string;
+  /**
+   * `已发送输入`
+   */
+  terminalSentInput(): string;
+  /**
+   * `已停止终端`
+   */
+  terminalStopped(): string;
+  /**
+   * `（仅预览）`
+   */
+  outputPreviewOnly(): string;
+  /**
+   * `（输出不可用）`
+   */
+  outputUnavailable(): string;
+  /**
+   * `（无输出）`
+   */
+  outputEmpty(): string;
+  /**
+   * `（已截断）`
+   */
+  outputTruncated(): string;
+  /**
+   * `归属未确认`
+   */
+  attributionUnverified(): string;
+  /**
+   * `仅读取了终端输出，不能证明命令已通过。`
+   */
+  terminalOnlyWarning(): string;
+  /**
+   * `验证与阻塞项`
+   */
+  planVerificationTitle(): string;
+  /**
+   * `独立复核报告`
+   */
+  planReviewTitle(): string;
+  /**
+   * `未复核`
+   */
+  reviewStatusNone(): string;
+  /**
+   * `复核中…`
+   */
+  reviewStatusRunning(): string;
+  /**
+   * `复核通过`
+   */
+  reviewStatusApproved(): string;
+  /**
+   * `退回返工`
+   */
+  reviewStatusChangesRequested(): string;
+  /**
+   * `复核受阻`
+   */
+  reviewStatusBlocked(): string;
+  /**
+   * `复核已过期`
+   */
+  reviewStatusStale(): string;
+  /**
+   * `独立审查代理不可用，无法确认审查独立性。`
+   */
+  reviewerUnavailable(): string;
+  /**
+   * `已拒绝：执行者不能自审。`
+   */
+  selfReviewRejected(): string;
+  /**
+   * `已拒绝：复核必须在独立上下文中执行。`
+   */
+  sameContextRejected(): string;
+  /**
+   * `已拒绝：独立复核必须为只读模式。`
+   */
+  reviewNotReadOnly(): string;
+  /**
+   * `独立复核发现缺陷，需退回返工。`
+   */
+  reviewChangesRequested(): string;
+  /**
+   * `计划、代码或证据已变化，需重新验证并再次独立复核。`
+   */
+  reviewStale(): string;
+  /**
+   * `必验项与独立复核均已通过，请确认验收。`
+   */
+  reviewPassedSummary(): string;
+  /**
+   * `缺少可信退出码，无法确认验证通过。`
+   */
+  missingExitCode(): string;
+  /**
+   * `仍有计划步骤未完成。`
+   */
+  blockerStepsIncomplete(): string;
+  /**
+   * `执行证据不完整。`
+   */
+  blockerEvidenceIncomplete(): string;
+  /**
+   * `无法校验工作区快照。`
+   */
+  blockerWorkspaceFingerprint(): string;
+  /**
+   * `等待用户显式确认验收。`
+   */
+  blockerUserConfirmation(): string;
+  /**
+   * `暂停原因未知。`
+   */
+  pauseReasonUnknown(): string;
+  /**
+   * `已由用户暂停。`
+   */
+  pauseReasonCancelled(): string;
+  /**
+   * `达到步数上限，已暂停。`
+   */
+  pauseReasonStepLimit(): string;
+  /**
+   * `达到输出上限，已暂停。`
+   */
+  pauseReasonMaxTokens(): string;
+  /**
+   * `模型拒绝继续，已暂停。`
+   */
+  pauseReasonRefusal(): string;
+  /**
+   * `执行出错，已暂停：{reason}`
+   */
+  pauseReasonError(reason: string): string;
+  /**
+   * `任务在完成前中断：{reason}`
+   */
+  pauseReasonInterrupted(reason: string): string;
+  /**
+   * `停在第 {step} 步：{reason}`
+   */
+  pausedAtStep(step: number, reason: string): string;
+  /**
+   * `本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。`
+   */
+  turnNoFinalReply(): string;
+  /**
+   * `本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。`
+   */
+  turnNoFinalReplyFailed(): string;
+  /**
+   * `本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。`
+   */
+  turnNoFinalReplyReason(reason: string): string;
+  /**
+   * `仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。`
+   */
+  turnStalled(duration: string): string;
+  /**
+   * `未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。`
+   */
+  turnMissingEnd(): string;
+  /**
+   * `继续`
+   */
+  continueAction(): string;
+  /**
+   * `停止`
+   */
+  stopAction(): string;
+  /**
+   * `请继续完成未结束的步骤。`
+   */
+  continuePrompt(): string;
+  /**
+   * `保存草稿或附件`
+   */
+  actionDraft(): string;
+  /**
+   * `不支持的附件类型`
+   */
+  attachmentUnsupported(): string;
+  /**
+   * `所选文件无法读取或已不存在。`
+   */
+  attachmentMissing(): string;
+  /**
+   * `附件未确认，请核对附件列表，移除失败批次后再重新添加。`
+   */
+  attachmentFailedBanner(): string;
+  /**
+   * `附件未确认（{files}），请核对附件列表，移除失败批次后再重新添加。`
+   */
+  attachmentFailedFiles(files: string): string;
+  /**
+   * `移除失败批次`
+   */
+  attachmentDiscardBatch(): string;
+  /**
+   * `当前离线或正在写入，暂时无法添加附件。`
+   */
+  attachmentOffline(): string;
+  /**
+   * `{count} 份未保存的草稿`
+   */
+  exitUnsavedDrafts(count: number): string;
+  /**
+   * `还有尚未保存的离线草稿，请保持窗口打开直到保存完成。`
+   */
+  unsavedDraftCloseWarning(): string;
+  /**
+   * `已离线，草稿待保存，请保持窗口打开。`
+   */
+  draftOfflinePending(): string;
+  /**
+   * `正在保存草稿…`
+   */
+  draftPending(): string;
+  /**
+   * `正在重试保存草稿…`
+   */
+  draftRetrying(): string;
+  /**
+   * `草稿已在另一窗口修改，请选择要保留的版本。`
+   */
+  draftConflict(): string;
+  /**
+   * `保留本地副本`
+   */
+  draftKeepLocal(): string;
+  /**
+   * `采用最新版本`
+   */
+  draftUseServer(): string;
+  /**
+   * `草稿未保存，请复制文字、重试或重新打开会话。`
+   */
+  draftSaveFailed(): string;
+  /**
+   * `发送结果未确认，请先核对会话后再决定是否重发。`
+   */
+  sendUnconfirmed(): string;
+  /**
+   * `搜索最多支持 {limit} 个不同关键词`
+   */
+  searchTooManyTerms(limit: number): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -3737,21 +4077,19 @@ const catalog = createCatalog<Messages>({
     "taskRevise": [],
     "taskNoChecks": [],
     "taskFailedChecks": [],
+    "taskTurnEnded": [],
     "taskPaused": [],
     "taskPending": [],
     "taskBlocked": [],
     "taskUnknown": [],
     "taskChanges": ["edits", "observed"],
     "taskOther": [],
-    "taskAccepted": [],
     "taskReview": [],
     "taskApprove": [],
     "taskPause": [],
     "taskResume": [],
-    "taskAccept": [],
     "taskIncomplete": [],
     "taskNoEvidence": [],
-    "taskVerify": [],
     "planProgress": ["total", "done"],
     "toolRead": [],
     "toolWrite": [],
@@ -4238,6 +4576,93 @@ const catalog = createCatalog<Messages>({
     "dataInUse": [],
     "engineNoResponse": [],
     "backgroundNotStarted": ["path"],
+    "taskAccepted": [],
+    "taskPendingReview": [],
+    "taskPendingAcceptance": [],
+    "taskExecuting": [],
+    "taskVerify": [],
+    "taskReviewNow": [],
+    "taskAccept": [],
+    "taskRework": [],
+    "taskSendBackRework": [],
+    "planCommands": [],
+    "taskExpectFailure": [],
+    "taskVerifying": [],
+    "checkUnrun": [],
+    "checkRunning": [],
+    "checkPassed": [],
+    "checkFailed": [],
+    "checkSkipped": [],
+    "checkUnverified": [],
+    "checkUnavailable": [],
+    "checkStale": [],
+    "checkPassedExit": ["code"],
+    "checkSkippedTests": [],
+    "checkFinishedUnverified": [],
+    "terminalReadOnly": [],
+    "terminalStartedOnly": [],
+    "terminalSentInput": [],
+    "terminalStopped": [],
+    "outputPreviewOnly": [],
+    "outputUnavailable": [],
+    "outputEmpty": [],
+    "outputTruncated": [],
+    "attributionUnverified": [],
+    "terminalOnlyWarning": [],
+    "planVerificationTitle": [],
+    "planReviewTitle": [],
+    "reviewStatusNone": [],
+    "reviewStatusRunning": [],
+    "reviewStatusApproved": [],
+    "reviewStatusChangesRequested": [],
+    "reviewStatusBlocked": [],
+    "reviewStatusStale": [],
+    "reviewerUnavailable": [],
+    "selfReviewRejected": [],
+    "sameContextRejected": [],
+    "reviewNotReadOnly": [],
+    "reviewChangesRequested": [],
+    "reviewStale": [],
+    "reviewPassedSummary": [],
+    "missingExitCode": [],
+    "blockerStepsIncomplete": [],
+    "blockerEvidenceIncomplete": [],
+    "blockerWorkspaceFingerprint": [],
+    "blockerUserConfirmation": [],
+    "pauseReasonUnknown": [],
+    "pauseReasonCancelled": [],
+    "pauseReasonStepLimit": [],
+    "pauseReasonMaxTokens": [],
+    "pauseReasonRefusal": [],
+    "pauseReasonError": ["reason"],
+    "pauseReasonInterrupted": ["reason"],
+    "pausedAtStep": ["step", "reason"],
+    "turnNoFinalReply": [],
+    "turnNoFinalReplyFailed": [],
+    "turnNoFinalReplyReason": ["reason"],
+    "turnStalled": ["duration"],
+    "turnMissingEnd": [],
+    "continueAction": [],
+    "stopAction": [],
+    "continuePrompt": [],
+    "actionDraft": [],
+    "attachmentUnsupported": [],
+    "attachmentMissing": [],
+    "attachmentFailedBanner": [],
+    "attachmentFailedFiles": ["files"],
+    "attachmentDiscardBatch": [],
+    "attachmentOffline": [],
+    "exitUnsavedDrafts": ["count"],
+    "unsavedDraftCloseWarning": [],
+    "draftOfflinePending": [],
+    "draftPending": [],
+    "draftRetrying": [],
+    "draftConflict": [],
+    "draftKeepLocal": [],
+    "draftUseServer": [],
+    "draftSaveFailed": [],
+    "sendUnconfirmed": [],
+    "searchTooManyTerms": ["limit"],
   },
   messages: {
     "zh-Hans": {
@@ -4585,21 +5010,19 @@ const catalog = createCatalog<Messages>({
       "taskRevise": "输入修改意见，重新制定计划",
       "taskNoChecks": "未记录命令执行",
       "taskFailedChecks": "有失败的命令，请核对结果",
+      "taskTurnEnded": "本轮已结束，计划尚未完成。",
       "taskPaused": "已暂停",
       "taskPending": "待执行",
       "taskBlocked": "受阻",
       "taskUnknown": "结果未知",
       "taskChanges": "记录改动 {edits} · 观察到 {observed}",
       "taskOther": "未归入步骤",
-      "taskAccepted": "已验收",
       "taskReview": "待审阅",
       "taskApprove": "批准并执行",
       "taskPause": "暂停",
       "taskResume": "继续执行",
-      "taskAccept": "验收",
       "taskIncomplete": "仅显示部分记录",
       "taskNoEvidence": "暂无执行记录",
-      "taskVerify": "步骤状态由模型报告，请核对改动和验证结果。",
       "planProgress": "{total} 步 · 已完成 {done} 步",
       "toolRead": "读取",
       "toolWrite": "写入",
@@ -5086,6 +5509,93 @@ const catalog = createCatalog<Messages>({
       "dataInUse": "Versta 已在使用该数据目录",
       "engineNoResponse": "Ogma 启动后没有响应",
       "backgroundNotStarted": "后台没能启动。日志：{path}",
+      "taskAccepted": "已验收",
+      "taskPendingReview": "待独立复核",
+      "taskPendingAcceptance": "待确认验收",
+      "taskExecuting": "执行中",
+      "taskVerify": "重新验证",
+      "taskReviewNow": "独立复核",
+      "taskAccept": "确认验收",
+      "taskRework": "继续返工",
+      "taskSendBackRework": "退回返工",
+      "planCommands": "验证命令",
+      "taskExpectFailure": "预期失败",
+      "taskVerifying": "验证中",
+      "checkUnrun": "未运行",
+      "checkRunning": "运行中",
+      "checkPassed": "通过",
+      "checkFailed": "失败",
+      "checkSkipped": "已跳过",
+      "checkUnverified": "未验证",
+      "checkUnavailable": "不可用",
+      "checkStale": "已过期",
+      "checkPassedExit": "通过（退出码 {code}）",
+      "checkSkippedTests": "含跳过用例（未验证）",
+      "checkFinishedUnverified": "已结束（退出码未确认）",
+      "terminalReadOnly": "已读取输出（不代表命令通过）",
+      "terminalStartedOnly": "已启动（结果未确认）",
+      "terminalSentInput": "已发送输入",
+      "terminalStopped": "已停止终端",
+      "outputPreviewOnly": "（仅预览）",
+      "outputUnavailable": "（输出不可用）",
+      "outputEmpty": "（无输出）",
+      "outputTruncated": "（已截断）",
+      "attributionUnverified": "归属未确认",
+      "terminalOnlyWarning": "仅读取了终端输出，不能证明命令已通过。",
+      "planVerificationTitle": "验证与阻塞项",
+      "planReviewTitle": "独立复核报告",
+      "reviewStatusNone": "未复核",
+      "reviewStatusRunning": "复核中…",
+      "reviewStatusApproved": "复核通过",
+      "reviewStatusChangesRequested": "退回返工",
+      "reviewStatusBlocked": "复核受阻",
+      "reviewStatusStale": "复核已过期",
+      "reviewerUnavailable": "独立审查代理不可用，无法确认审查独立性。",
+      "selfReviewRejected": "已拒绝：执行者不能自审。",
+      "sameContextRejected": "已拒绝：复核必须在独立上下文中执行。",
+      "reviewNotReadOnly": "已拒绝：独立复核必须为只读模式。",
+      "reviewChangesRequested": "独立复核发现缺陷，需退回返工。",
+      "reviewStale": "计划、代码或证据已变化，需重新验证并再次独立复核。",
+      "reviewPassedSummary": "必验项与独立复核均已通过，请确认验收。",
+      "missingExitCode": "缺少可信退出码，无法确认验证通过。",
+      "blockerStepsIncomplete": "仍有计划步骤未完成。",
+      "blockerEvidenceIncomplete": "执行证据不完整。",
+      "blockerWorkspaceFingerprint": "无法校验工作区快照。",
+      "blockerUserConfirmation": "等待用户显式确认验收。",
+      "pauseReasonUnknown": "暂停原因未知。",
+      "pauseReasonCancelled": "已由用户暂停。",
+      "pauseReasonStepLimit": "达到步数上限，已暂停。",
+      "pauseReasonMaxTokens": "达到输出上限，已暂停。",
+      "pauseReasonRefusal": "模型拒绝继续，已暂停。",
+      "pauseReasonError": "执行出错，已暂停：{reason}",
+      "pauseReasonInterrupted": "任务在完成前中断：{reason}",
+      "pausedAtStep": "停在第 {step} 步：{reason}",
+      "turnNoFinalReply": "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。",
+      "turnNoFinalReplyFailed": "本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。",
+      "turnNoFinalReplyReason": "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。",
+      "turnStalled": "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。",
+      "turnMissingEnd": "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。",
+      "continueAction": "继续",
+      "stopAction": "停止",
+      "continuePrompt": "请继续完成未结束的步骤。",
+      "actionDraft": "保存草稿或附件",
+      "attachmentUnsupported": "不支持的附件类型",
+      "attachmentMissing": "所选文件无法读取或已不存在。",
+      "attachmentFailedBanner": "附件未确认，请核对附件列表，移除失败批次后再重新添加。",
+      "attachmentFailedFiles": "附件未确认（{files}），请核对附件列表，移除失败批次后再重新添加。",
+      "attachmentDiscardBatch": "移除失败批次",
+      "attachmentOffline": "当前离线或正在写入，暂时无法添加附件。",
+      "exitUnsavedDrafts": "{count} 份未保存的草稿",
+      "unsavedDraftCloseWarning": "还有尚未保存的离线草稿，请保持窗口打开直到保存完成。",
+      "draftOfflinePending": "已离线，草稿待保存，请保持窗口打开。",
+      "draftPending": "正在保存草稿…",
+      "draftRetrying": "正在重试保存草稿…",
+      "draftConflict": "草稿已在另一窗口修改，请选择要保留的版本。",
+      "draftKeepLocal": "保留本地副本",
+      "draftUseServer": "采用最新版本",
+      "draftSaveFailed": "草稿未保存，请复制文字、重试或重新打开会话。",
+      "sendUnconfirmed": "发送结果未确认，请先核对会话后再决定是否重发。",
+      "searchTooManyTerms": "搜索最多支持 {limit} 个不同关键词",
     },
     "en": {
       "cancel": "Cancel",
@@ -5432,21 +5942,19 @@ const catalog = createCatalog<Messages>({
       "taskRevise": "Describe how to revise the plan",
       "taskNoChecks": "No command execution recorded",
       "taskFailedChecks": "Command failure recorded. Check the result.",
+      "taskTurnEnded": "This turn ended before the plan was complete.",
       "taskPaused": "Paused",
       "taskPending": "Pending",
       "taskBlocked": "Blocked",
       "taskUnknown": "Unknown",
       "taskChanges": "Recorded edits {edits} · Observed {observed}",
       "taskOther": "Other activity",
-      "taskAccepted": "Accepted",
       "taskReview": "Review plan",
       "taskApprove": "Approve and run",
       "taskPause": "Pause",
       "taskResume": "Resume",
-      "taskAccept": "Accept",
       "taskIncomplete": "Partial evidence",
       "taskNoEvidence": "No execution recorded",
-      "taskVerify": "Step status is model-reported. Review changes and verification results.",
       "planProgress": "{done} of {total} steps done",
       "toolRead": "Read",
       "toolWrite": "Write",
@@ -5933,6 +6441,93 @@ const catalog = createCatalog<Messages>({
       "dataInUse": "Another copy of Versta is using this data folder",
       "engineNoResponse": "Ogma started but did not respond",
       "backgroundNotStarted": "The background did not start. Log: {path}",
+      "taskAccepted": "Accepted",
+      "taskPendingReview": "Pending review",
+      "taskPendingAcceptance": "Pending acceptance",
+      "taskExecuting": "Executing",
+      "taskVerify": "Verify",
+      "taskReviewNow": "Independent Review",
+      "taskAccept": "Confirm Acceptance",
+      "taskRework": "Rework",
+      "taskSendBackRework": "Send Back",
+      "planCommands": "Verification Commands",
+      "taskExpectFailure": "Expected to Fail",
+      "taskVerifying": "Verifying",
+      "checkUnrun": "Not run",
+      "checkRunning": "Running",
+      "checkPassed": "Passed",
+      "checkFailed": "Failed",
+      "checkSkipped": "Skipped",
+      "checkUnverified": "Unverified",
+      "checkUnavailable": "Unavailable",
+      "checkStale": "Stale",
+      "checkPassedExit": "Passed (exit {code})",
+      "checkSkippedTests": "Skipped tests (unverified)",
+      "checkFinishedUnverified": "Finished (exit code unverified)",
+      "terminalReadOnly": "Output read (not command pass)",
+      "terminalStartedOnly": "Started (exit unconfirmed)",
+      "terminalSentInput": "Input sent",
+      "terminalStopped": "Terminal stopped",
+      "outputPreviewOnly": "(Preview only)",
+      "outputUnavailable": "(Output unavailable)",
+      "outputEmpty": "(No output)",
+      "outputTruncated": "(Truncated)",
+      "attributionUnverified": "Unattributed",
+      "terminalOnlyWarning": "Only terminal output was read; command pass is not verified.",
+      "planVerificationTitle": "Verification & Blockers",
+      "planReviewTitle": "Independent Review",
+      "reviewStatusNone": "Not reviewed",
+      "reviewStatusRunning": "Reviewing…",
+      "reviewStatusApproved": "Review passed",
+      "reviewStatusChangesRequested": "Changes requested",
+      "reviewStatusBlocked": "Review blocked",
+      "reviewStatusStale": "Review stale",
+      "reviewerUnavailable": "Independent reviewer is unavailable; independence cannot be verified.",
+      "selfReviewRejected": "Rejected: executor cannot review its own work.",
+      "sameContextRejected": "Rejected: review must run in an independent context.",
+      "reviewNotReadOnly": "Rejected: independent review must be read-only.",
+      "reviewChangesRequested": "Independent review found issues that must be fixed.",
+      "reviewStale": "Plan, files, or evidence changed; re-verification and fresh review are required.",
+      "reviewPassedSummary": "All mandatory checks and independent review passed. Ready for your confirmation.",
+      "missingExitCode": "Command exit code is unavailable; verification cannot be confirmed.",
+      "blockerStepsIncomplete": "Some plan steps are not finished yet.",
+      "blockerEvidenceIncomplete": "Execution evidence is incomplete.",
+      "blockerWorkspaceFingerprint": "Could not verify workspace snapshot.",
+      "blockerUserConfirmation": "Waiting for explicit user acceptance.",
+      "pauseReasonUnknown": "Stop reason unknown.",
+      "pauseReasonCancelled": "Paused by user.",
+      "pauseReasonStepLimit": "Stopped after reaching the step limit.",
+      "pauseReasonMaxTokens": "Stopped after reaching the output limit.",
+      "pauseReasonRefusal": "Stopped because the model declined to continue.",
+      "pauseReasonError": "Stopped due to an error: {reason}",
+      "pauseReasonInterrupted": "Interrupted before finishing: {reason}",
+      "pausedAtStep": "Paused at step {step}: {reason}",
+      "turnNoFinalReply": "Turn ended without a final reply. Completion is unknown—check the activity above.",
+      "turnNoFinalReplyFailed": "Turn ended without a final reply and a tool call failed. Completion is unknown—check the activity above.",
+      "turnNoFinalReplyReason": "Turn ended without a final reply ({reason}). Completion is unknown—check the activity above.",
+      "turnStalled": "Still running with no output or end event for {duration}. It may be waiting or stalled.",
+      "turnMissingEnd": "No turn end event was received and the session is no longer running. Completion is unknown.",
+      "continueAction": "Continue",
+      "stopAction": "Stop",
+      "continuePrompt": "Please continue and finish the remaining steps.",
+      "actionDraft": "Save draft or attachments",
+      "attachmentUnsupported": "Unsupported attachment type",
+      "attachmentMissing": "Selected file could not be read or no longer exists.",
+      "attachmentFailedBanner": "Attachments were not confirmed. Check the list and discard the failed batch before retrying.",
+      "attachmentFailedFiles": "Attachments not confirmed ({files}). Check the list and discard the failed batch before retrying.",
+      "attachmentDiscardBatch": "Discard failed batch",
+      "attachmentOffline": "Offline or busy: cannot add attachments right now.",
+      "exitUnsavedDrafts": "{count, plural, one {1 unsaved draft} other {# unsaved drafts}}",
+      "unsavedDraftCloseWarning": "You have unsaved offline drafts. Keep this window open until they finish saving.",
+      "draftOfflinePending": "Offline. Draft pending—keep this window open.",
+      "draftPending": "Saving draft…",
+      "draftRetrying": "Retrying draft save…",
+      "draftConflict": "This draft changed in another window. Choose which copy to keep.",
+      "draftKeepLocal": "Keep local copy",
+      "draftUseServer": "Use latest copy",
+      "draftSaveFailed": "Draft not saved. Copy the text, retry, or reopen this session.",
+      "sendUnconfirmed": "Send unconfirmed. Check the conversation before retrying.",
+      "searchTooManyTerms": "Search supports at most {limit} distinct keywords",
     },
   },
 });

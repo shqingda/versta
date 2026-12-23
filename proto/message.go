@@ -70,7 +70,9 @@ type ToolResult struct {
 	Images  []Image `json:"images,omitempty"`
 	IsError bool    `json:"isError,omitempty"`
 	// Skipped is a call the user declined: it did not run.
-	Skipped bool `json:"skipped,omitempty"`
+	Skipped       bool  `json:"skipped,omitempty"`
+	ExitCode      *int  `json:"exitCode,omitempty"`
+	ProcessExited *bool `json:"processExited,omitempty"`
 }
 
 // Text returns a message of plain text.

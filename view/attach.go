@@ -2,6 +2,7 @@ package view
 
 import (
 	"crypto/rand"
+	"errors"
 	"io"
 	"mime"
 	"net/http"
@@ -71,8 +72,11 @@ func (v *Versta) attachmentTarget(id string) (*proto.Session, string) {
 }
 
 func (v *Versta) commitAttachments(target *proto.Session, batch []proto.Image) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		if target == nil || v.s.c.Current != target {
+	if target == nil {
+		return errNoSession
+	}
+	return v.s.composerAction(target.ID, func() ([]proto.Command, error) {
+		if v.s.c.Current != target {
 			return nil, errNoSession
 		}
 		if len(batch) == 0 {
@@ -97,15 +101,21 @@ func (v *Versta) attachPaths(target *proto.Session, cwd string, paths []string) 
 	left := maxAttached
 	for _, p := range paths {
 		st, err := os.Stat(p)
-		if err != nil && !os.IsNotExist(err) {
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, errorString(locales.AttachmentMissing())
+			}
 			return nil, err
 		}
-		if err == nil && st.Mode().IsRegular() {
+		if st.Mode().IsRegular() {
 			if st.Size() > int64(left) {
 				return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
 			}
 			f, err := os.Open(p)
 			if err != nil {
+				if errors.Is(err, os.ErrNotExist) {
+					return nil, errorString(locales.AttachmentMissing())
+				}
 				return nil, err
 			}
 			data, err := io.ReadAll(io.LimitReader(f, int64(left)+1))
@@ -120,7 +130,10 @@ func (v *Versta) attachPaths(target *proto.Session, cwd string, paths []string) 
 			left -= len(data)
 			continue
 		}
-		if rel, err := filepath.Rel(cwd, p); err == nil && !strings.HasPrefix(rel, "..") {
+		if !st.IsDir() {
+			return nil, errorString(locales.AttachmentUnsupported())
+		}
+		if rel, err := filepath.Rel(cwd, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			p = rel
 		}
 		mention = append(mention, p)

@@ -32,10 +32,12 @@ func (s *Server) endInterruptedTurns(ctx context.Context) error {
 // endInterruptedTurn 先把没有结果的工具调用记为失败，再结束回合。what 是打断它的事。
 // 工具是否已经生效无从得知，所以只说没有完成，不重做。
 func (s *Server) endInterruptedTurn(ctx context.Context, id, what string) error {
+	reason := what + " before the turn finished."
+	s.recordPlanPause(ctx, id, "interrupted", reason, s.lastTurnStartSeq(ctx, id))
 	// 工具结果补不上也要结束回合，否则会话一直显示“进行中”。
 	return errors.Join(
 		s.failOpenCalls(ctx, id, what+" before this call finished."),
-		s.host.Record(ctx, id, proto.EventTurnEnd, proto.TurnEnd{Error: what + " before the turn finished."}),
+		s.host.Record(ctx, id, proto.EventTurnEnd, proto.TurnEnd{Error: reason}),
 	)
 }
 

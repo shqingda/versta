@@ -85,13 +85,15 @@ type SessionUpdate struct {
 
 // Snapshot is a session's state at a revision.
 type Snapshot struct {
-	DraftImages []Image    `json:"draftImages,omitempty"`
-	Session     Session    `json:"session"`
-	Revision    int64      `json:"revision"`
-	Running     bool       `json:"running"`
-	Queued      []Queued   `json:"queued,omitempty"`    // prompts waiting for the turn to take them
-	Approvals   []Approval `json:"approvals,omitempty"` // waiting for the user
-	Draft       string     `json:"draft,omitempty"`     // what the user was writing to it
+	DraftBase      string     `json:"draftBase,omitempty"`
+	DraftImages    []Image    `json:"draftImages,omitempty"`
+	Session        Session    `json:"session"`
+	Revision       int64      `json:"revision"`
+	Running        bool       `json:"running"`
+	LastActivityAt time.Time  `json:"lastActivityAt,omitempty"`
+	Queued         []Queued   `json:"queued,omitempty"`    // prompts waiting for the turn to take them
+	Approvals      []Approval `json:"approvals,omitempty"` // waiting for the user
+	Draft          string     `json:"draft,omitempty"`     // what the user was writing to it
 }
 
 // MethodFilesFind finds the files of a workspace a query names, for the
@@ -135,12 +137,19 @@ type RewindResult struct {
 	Conflicts []string `json:"conflicts,omitempty"`
 }
 
+func DraftBase(data []byte, token string) string {
+	if token == "" {
+		return DraftRevision(data)
+	}
+	return DraftRevision(data) + ":" + token
+}
 func DraftRevision(data []byte) string {
 	return fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
 // DraftSet is a session's draft; empty forgets it.
 type DraftSet struct {
+	WriteID string `json:"writeId,omitempty"`
 	// Expected is the content revision of the text or attachments being edited.
 	Expected string `json:"expected,omitempty"`
 	// A non-nil Images replaces only attachments, leaving the text alone.

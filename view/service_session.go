@@ -256,7 +256,11 @@ func (v *Versta) ToolOutput(session string, key int) (string, error) {
 		}
 		for _, e := range v.s.c.Entries {
 			if e.Key == key && e.Role == client.Tool {
-				out = e.Output
+				if isTerminalTool(e.Text) {
+					out = terminalText(e.Output)
+				} else {
+					out = e.Output
+				}
 				return
 			}
 		}

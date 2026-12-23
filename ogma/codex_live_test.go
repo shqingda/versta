@@ -83,7 +83,9 @@ func TestCodexSteerAndInterruptTheRunningTurn(t *testing.T) {
       echo '{"method":"turn/completed","params":{"threadId":"th","turn":{"id":"t1","items":[],"status":"interrupted"}}}'`)
 	h, sid := codexSession(t, bin)
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "start"}, nil)
-	waitUntil(t, 15*time.Second, "the turn to run", func() bool { return strings.Contains(mustRead(t, log), `"turn/start"`) && h.countEvents(sid, proto.EventTextDelta) > 0 })
+	waitUntil(t, 15*time.Second, "the turn to run", func() bool {
+		return strings.Contains(mustRead(t, log), `"turn/start"`) && h.countEvents(sid, proto.EventTextDelta) > 0
+	})
 
 	var res proto.PromptResult
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "also check tests", Steer: true}, &res)

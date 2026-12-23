@@ -90,12 +90,27 @@ type Entry struct {
 	Began time.Time
 }
 
+// ResolvedSend records the reconnect receipt outcome of an interrupted send
+// mutation so the UI can clear a confirmed prompt snapshot without duplicating
+// it, or preserve an unconfirmed/failed one for explicit user recovery.
+type ResolvedSend struct {
+	ID        string
+	SessionID string
+	Method    string
+	Status    string // "completed", "failed", "unknown", "accepted"
+	Text      string
+	Error     string
+}
+
 // Turn is one turn of the current session, as its log tells it.
 type Turn struct {
-	Seq        int64 // of its turn.start event, as proto.ChangeTurn.TurnSeq
-	Start, End time.Time
-	Done       bool
-	Usage      proto.Usage
+	Seq          int64 // of its turn.start event, as proto.ChangeTurn.TurnSeq
+	Start, End   time.Time
+	LastActivity time.Time
+	Done         bool
+	StopReason   string
+	MissingEnd   bool
+	Usage        proto.Usage
 }
 
 const (
@@ -159,8 +174,9 @@ type connection struct {
 	Err      string
 	Instance string
 	// Missing are the capabilities the kernel last connected to lacks.
-	Missing []proto.Capability
-	Unknown []Unknown
+	Missing       []proto.Capability
+	Unknown       []Unknown
+	ResolvedSends []ResolvedSend
 
 	draftVersions map[string]string
 	ackReceipts   bool
@@ -200,11 +216,15 @@ type sessionState struct {
 	Older, LoadingOlder bool
 	olderRequest        string
 
-	cursor   int64 // last durable event applied
-	first    int64 // seq of the oldest of them
-	trim     bool  // the next read starts mid-log
-	buffer   []proto.Event
-	overflow bool
+	cursor           int64 // last durable event applied
+	first            int64 // seq of the oldest of them
+	trim             bool  // the next read starts mid-log
+	snapshotSync     bool
+	snapshotRunning  bool
+	snapshotActivity time.Time
+	snapshotRevision int64
+	buffer           []proto.Event
+	overflow         bool
 	// afterSync 在记录读完后执行一次，例如重试时要等回退后的记录到齐再发送。
 	afterSync func() []proto.Command
 
@@ -220,11 +240,12 @@ type sessionState struct {
 // planState 是当前会话的计划。planDirty 表示该重读；
 // planReq 记住最后一次请求，迟到的旧回应据此丢弃。
 type planState struct {
-	Plan        *proto.Plan
-	PlanPending bool
-	PlanStop    string
-	planReq     string
-	planDirty   bool
+	Plan            *proto.Plan
+	PlanPending     bool
+	planPendingTurn bool
+	PlanStop        string
+	planReq         string
+	planDirty       bool
 }
 
 // sideState is the ephemeral /btw side question (read-only, never persisted).
@@ -248,6 +269,7 @@ type catalog struct {
 	Providers        []proto.Provider
 	SignIn           *SignIn
 	quotaReq         map[string]string
+	accountEpoch     uint64
 	QuotaInvalidated func(string)
 	EngineQuotas     map[string]*proto.AccountQuota
 	// SignedOut are the external agents ("engine:codex") that need a sign-in.

@@ -131,6 +131,8 @@ var errorWords = [][2]string{
 	{"command already received; check its receipt", "这个操作已经发出过，结果未知，请先核对"},
 	{"command ID already used for another request", "这个操作没有发出，请再试一次"},
 	{"the draft was changed elsewhere and was not overwritten; copy this text, then reopen the session", "草稿已在别处更改，未覆盖。请复制当前内容后重新打开会话。"},
+	{"invalid draft identity", "草稿标识无效"},
+	{"Search supports at most 256 distinct keywords", "搜索最多支持 256 个不同关键词"},
 	{"no pending approval %s", "这个请求已经处理过或已失效"},
 	{"not a command: %v", "无法识别这个操作：%s"},
 	{"unsupported method %q", "当前版本不支持这个操作：%s"},
@@ -145,6 +147,35 @@ var errorWords = [][2]string{
 	{"plan requires approval", "计划还没有批准"},
 	{"unfinished plan", "计划还没有写完"},
 	{"unknown plan action", "不支持这个计划操作"},
+	{"invalid plan acceptance record", "计划验收记录无效"},
+	{"plan is already accepted for this version", "当前版本的计划已验收"},
+	{"workspace fingerprint failed: %v", "获取工作区快照失败：%s"},
+	{"plan state unreadable: %v", "无法读取计划状态：%s"},
+	{"verification check runner unavailable", "验证检查执行器不可用"},
+	{"no verification command", "没有验证命令"},
+	{"invalid verification command", "验证命令无效"},
+	{"too many verification commands", "验证命令太多"},
+	{"verification commands need the macOS sandbox", "验证命令需要 macOS 沙箱"},
+	{"timed out after %s", "超过 %s 未完成"},
+	{"not a failed command of this plan", "这不是计划中失败的命令"},
+	{"read-only mode is not on", "未能进入只读模式"},
+	{"review ended with an error: %s", "复核出错：%s"},
+	{"review ended early: %s", "复核提前结束：%s"},
+	{"Ogma exited during the review", "复核期间 Ogma 退出了"},
+	{"the reviewer gave no verdict", "审查代理没有给出结论"},
+	{"the reviewer gave an unknown verdict: %q", "审查代理的结论无法识别：%s"},
+	{"the reviewer did not say what it found", "审查代理没有说明结论"},
+	{"plan steps are not complete", "计划步骤尚未全部完成"},
+	{"plan, workspace, or evidence changed since viewed; refresh and retry", "计划、工作区或证据已变化，请刷新后重试"},
+	{"mandatory verification checks must pass before review: %s", "独立复核前必须先通过全部必验项：%s"},
+	{"independent reviewer unavailable; independence cannot be verified", "独立审查代理不可用，无法确认审查独立性"},
+	{"independent review failed: %v", "独立复核失败：%s"},
+	{"independent review rejected (%s): %s", "独立复核被拒绝（%s）：%s"},
+	{"Versta quit before the turn finished.", "Versta 在本轮结束前退出了"},
+	{"Ogma exited unexpectedly before the turn finished.", "Ogma 在本轮结束前意外退出了"},
+	{"review changed since viewed", "审查结果已变化，请刷新后重试"},
+	{"plan, workspace, or evidence changed since viewed; refresh and re-verify", "计划、工作区或证据已变化，请刷新后重新验证"},
+	{"cannot accept plan in stage %s: %s", "当前阶段（%s）无法验收计划：%s"},
 	{"this version of Ogma does not give the text of a change", "当前的 Ogma 版本不能显示这个改动"},
 	{"this Ogma has no plan mode", "当前的 Ogma 版本没有计划模式"},
 	{"this action requires Ogma", "这个操作只有 Ogma 支持"},
@@ -247,12 +278,21 @@ var (
 	})
 )
 
+// IsChinese tells whether the app shows Chinese.
+func IsChinese() bool {
+	lang := i18n.Locale()
+	return lang == "" || strings.HasPrefix(lang, "zh")
+}
+
 // Error says an error of the host or the engine in the language the app
 // shows; one it does not know, as what a program printed, stays as it is.
 func Error(msg string) string {
 	msg = errorCode.ReplaceAllString(msg, "")
-	if lang := i18n.Locale(); lang != "" && !strings.HasPrefix(lang, "zh") {
+	if !IsChinese() {
 		return msg
+	}
+	if msg == "Search supports at most 256 distinct keywords" {
+		return SearchTooManyTerms(256)
 	}
 	for _, p := range errorPatterns() {
 		m := p.re.FindStringSubmatch(msg)

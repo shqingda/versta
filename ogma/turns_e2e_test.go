@@ -1,6 +1,7 @@
 package ogma_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shqingda/versta/ogma"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -442,6 +444,44 @@ func TestPlanMode(t *testing.T) {
 	holds(t, filepath.Join(work, "a.txt"), "one\n")
 }
 
+// The page sends "/plan TEXT" as a settings change and a prompt, back to
+// back. The prompt must find plan mode on, not race it.
+func TestPromptWaitsForPlanMode(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	for i := range 6 {
+		sid := h.session(work).ID
+		name := fmt.Sprintf("race-%d.txt", i)
+		var lines []byte
+		for n, c := range []struct {
+			method string
+			params any
+		}{
+			{proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: sid, Agent: new(proto.AgentPlan)}},
+			{proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "write " + name + " one"}},
+		} {
+			params, _ := json.Marshal(c.params)
+			line, _ := json.Marshal(proto.Command{ID: fmt.Sprintf("race-%s-%d", sid, n), Method: c.method, Params: params})
+			lines = append(append(lines, line...), '\n')
+		}
+		if _, err := h.cw.Write(lines); err != nil {
+			t.Fatal(err)
+		}
+		waitUntil(t, 20*time.Second, "turn end", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > 0 })
+		h.mu.Lock()
+		for _, e := range h.events {
+			var end proto.TurnEnd
+			if e.SessionID == sid && e.Type == proto.EventTurnEnd && json.Unmarshal(e.Data, &end) == nil && end.Error != "" {
+				t.Errorf("session %d: turn failed: %s", i, end.Error)
+			}
+		}
+		h.mu.Unlock()
+		if _, err := os.Stat(filepath.Join(work, name)); !os.IsNotExist(err) {
+			t.Errorf("session %d: the prompt ran before plan mode (%v)", i, err)
+		}
+	}
+}
+
 func TestPlanReviewAndResume(t *testing.T) {
 	work := t.TempDir()
 	h := startHarness(t, work)
@@ -468,20 +508,228 @@ func TestPlanReviewAndResume(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(work, "demo.txt")); !os.IsNotExist(err) {
 		t.Fatal("ran before resume")
 	}
-	if got := read(); !got.Approved || got.Complete() {
-		t.Fatalf("not paused %+v", got)
+	if got := read(); !got.Approved || got.Complete() || got.Accepted || got.Acceptance.Stage != proto.PlanStagePaused || got.Pause == nil || got.Pause.Kind != "cancelled" || got.Pause.StepIndex != 1 {
+		t.Fatalf("not paused with durable reason %+v", got)
 	}
 	action("resume")
 	waitUntil(t, 10*time.Second, "write approval", func() bool { return h.countEvents(sid, proto.EventApprovalRequest) > 0 })
 	h.call(proto.MethodApprovalRespond, proto.ApprovalAnswer{SessionID: sid, ApprovalID: h.asked(sid).ID, Allow: true}, nil)
 	waitUntil(t, 10*time.Second, "completed", func() bool { return h.countEvents(sid, proto.EventTurnEnd) >= 3 })
 	holds(t, filepath.Join(work, "demo.txt"), "done")
-	if got := read(); !got.Complete() || got.Accepted || len(got.Steps[0].Evidence.Tools) == 0 {
-		t.Fatalf("evidence %+v", got)
+	if got := read(); !got.Complete() || got.Accepted || got.Acceptance.Stage != proto.PlanStageBlocked || len(got.Acceptance.Blockers) == 0 || len(got.Steps[0].Evidence.Tools) == 0 {
+		t.Fatalf("expected strict blocked acceptance (no auto-accept), got %+v", got)
 	}
-	action("accept")
-	if !read().Accepted {
-		t.Fatal("acceptance lost")
+}
+
+type stubCheckRunner struct {
+	run func(ctx context.Context, req ogma.PlanCheckRequest) (proto.PlanCheck, error)
+}
+
+func (s *stubCheckRunner) RunCheck(ctx context.Context, req ogma.PlanCheckRequest) (proto.PlanCheck, error) {
+	return s.run(ctx, req)
+}
+
+type stubPlanReviewer struct {
+	review func(ctx context.Context, req ogma.PlanReviewRequest) (proto.PlanReview, error)
+}
+
+func (s *stubPlanReviewer) Review(ctx context.Context, req ogma.PlanReviewRequest) (proto.PlanReview, error) {
+	return s.review(ctx, req)
+}
+
+// TestPlanStrictAcceptanceLifecycleE2E covers end-to-end strict acceptance
+// through real Ogma ACP RPCs: no auto-accept, verify, anti-self-review,
+// changes_requested, independent approval, explicit user confirm, double-click
+// rejection, restart persistence, and immediate invalidation on 1-byte edit.
+func TestPlanStrictAcceptanceLifecycleE2E(t *testing.T) {
+	cmd, home := ogmaFixtureEnv(t)
+	work := t.TempDir()
+	db := filepath.Join(t.TempDir(), "versta.db")
+
+	zero := 0
+	runner := &stubCheckRunner{
+		run: func(_ context.Context, req ogma.PlanCheckRequest) (proto.PlanCheck, error) {
+			return proto.PlanCheck{
+				ID:            req.Check.ID,
+				Title:         req.Check.Title,
+				Required:      true,
+				Phase:         "verification",
+				Status:        proto.CheckPassed,
+				ExitCode:      &zero,
+				OutputState:   "full",
+				PlanHash:      req.PlanHash,
+				WorkspaceHash: req.WorkspaceHash,
+			}, nil
+		},
+	}
+
+	reviewMode := "self"
+	reviewer := &stubPlanReviewer{
+		review: func(_ context.Context, req ogma.PlanReviewRequest) (proto.PlanReview, error) {
+			switch reviewMode {
+			case "self":
+				return proto.PlanReview{
+					ID:                 "rev-self",
+					Status:             "approved",
+					ExecutorActorID:    req.ExecutorActorID,
+					ExecutorSessionID:  req.ExecutorSessionID,
+					ReviewerActorID:    req.ExecutorActorID, // forbidden self-review
+					ReviewerSessionID:  "rev-sess-other",
+					ReadOnly:           true,
+					IndependentContext: true,
+					Binding:            req.Binding,
+				}, nil
+			case "changes":
+				return proto.PlanReview{
+					ID:                 "rev-changes",
+					Status:             "changes_requested",
+					Summary:            "Needs fix",
+					ExecutorActorID:    req.ExecutorActorID,
+					ExecutorSessionID:  req.ExecutorSessionID,
+					ReviewerActorID:    "reviewer:independent",
+					ReviewerSessionID:  "rev-sess-1",
+					ReadOnly:           true,
+					IndependentContext: true,
+					Binding:            req.Binding,
+					Findings: []proto.PlanFinding{
+						{Severity: "P2", Title: "minor"},
+						{Severity: "P0", Title: "critical"},
+					},
+				}, nil
+			default:
+				return proto.PlanReview{
+					ID:                 "rev-approved",
+					Status:             "approved",
+					Summary:            "Independent review passed",
+					ExecutorActorID:    req.ExecutorActorID,
+					ExecutorSessionID:  req.ExecutorSessionID,
+					ReviewerActorID:    "reviewer:independent",
+					ReviewerSessionID:  "rev-sess-2",
+					ReadOnly:           true,
+					IndependentContext: true,
+					Binding:            req.Binding,
+				}, nil
+			}
+		},
+	}
+
+	h := harnessAt(t, work, cmd, home, db, func(o *ogma.Options) {
+		o.PlanCheckRunner = runner
+		o.PlanReviewer = reviewer
+	})
+	sid := h.session(work).ID
+	agent := proto.AgentPlan
+	h.call(proto.MethodSessionUpdate, proto.SessionUpdate{SessionID: sid, Agent: &agent}, nil)
+	h.turn(sid, "plan demo")
+
+	read := func(cur *rpcHarness) proto.Plan {
+		t.Helper()
+		var p proto.Plan
+		cur.call(proto.MethodReadPlan, proto.SessionRef{SessionID: sid}, &p)
+		return p
+	}
+
+	p := read(h)
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "approve"}, nil)
+	waitUntil(t, 10*time.Second, "step in progress", func() bool { return h.countEvents(sid, proto.EventPlanChanged) >= 2 })
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: sid}, nil)
+	waitUntil(t, 10*time.Second, "paused turn", func() bool { return h.countEvents(sid, proto.EventTurnEnd) >= 2 })
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "resume"}, nil)
+	waitUntil(t, 10*time.Second, "write approval", func() bool { return h.countEvents(sid, proto.EventApprovalRequest) > 0 })
+	h.call(proto.MethodApprovalRespond, proto.ApprovalAnswer{SessionID: sid, ApprovalID: h.asked(sid).ID, Allow: true}, nil)
+	waitUntil(t, 10*time.Second, "completed steps", func() bool { return h.countEvents(sid, proto.EventTurnEnd) >= 3 })
+
+	// Step complete, but strictly blocked before verify/review/accept.
+	got := read(h)
+	if !got.Complete() || got.Accepted || got.Acceptance.Stage != proto.PlanStageBlocked || !got.Acceptance.CanVerify {
+		t.Fatalf("after steps complete: %+v", got)
+	}
+	if _, err := h.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "accept", ExpectedBinding: got.Binding.Digest}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("accept before verification must fail with conflict, got %v", err)
+	}
+	if _, err := h.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "review", ExpectedBinding: got.Binding.Digest}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("review before verification must fail with conflict, got %v", err)
+	}
+
+	// Host-verified check runs and passes -> pending_review.
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "verify"}, nil)
+	got = read(h)
+	if got.Acceptance.Stage != proto.PlanStagePendingReview || got.Acceptance.VerificationState != "passed" || !got.Acceptance.CanReview || got.Accepted {
+		t.Fatalf("after verify: %+v", got.Acceptance)
+	}
+
+	// Executor self-review rejected.
+	if _, err := h.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "review", ExpectedBinding: got.Binding.Digest}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("self-review must fail with conflict, got %v", err)
+	}
+	got = read(h)
+	if got.Acceptance.Stage != proto.PlanStageBlocked || got.Accepted {
+		t.Fatalf("after rejected self-review: %+v", got.Acceptance)
+	}
+
+	// Independent changes_requested blocks and sorts findings by severity.
+	reviewMode = "changes"
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "review", ExpectedBinding: got.Binding.Digest}, nil)
+	got = read(h)
+	if got.Acceptance.Stage != proto.PlanStageBlocked || got.Acceptance.ReviewState != "changes_requested" || got.Accepted {
+		t.Fatalf("after changes_requested: %+v", got.Acceptance)
+	}
+	if got.Acceptance.Review == nil || len(got.Acceptance.Review.Findings) != 2 || got.Acceptance.Review.Findings[0].Severity != "P0" {
+		t.Fatalf("findings not sorted: %+v", got.Acceptance.Review)
+	}
+
+	// Independent approved review advances to pending_acceptance (NOT yet accepted!).
+	reviewMode = "approved"
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "review", ExpectedBinding: got.Binding.Digest}, nil)
+	got = read(h)
+	if got.Acceptance.Stage != proto.PlanStagePendingAcceptance || !got.Acceptance.CanAccept || got.Accepted {
+		t.Fatalf("after independent review approved: %+v", got.Acceptance)
+	}
+
+	// Stale ExpectedBinding rejected.
+	if _, err := h.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "accept", ExpectedBinding: "wrong-digest", ExpectedReviewID: got.Acceptance.Review.ID}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("stale accept must fail with conflict, got %v", err)
+	}
+
+	// Explicit user confirmation succeeds.
+	acceptedDigest := got.Binding.Digest
+	acceptedReviewID := got.Acceptance.Review.ID
+	h.call(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "accept", ExpectedBinding: acceptedDigest, ExpectedReviewID: acceptedReviewID}, nil)
+	got = read(h)
+	if got.Acceptance.Stage != proto.PlanStageAccepted || !got.Accepted || got.Acceptance.Record == nil || got.Acceptance.Record.ReviewID != "rev-approved" {
+		t.Fatalf("after explicit accept: %+v", got)
+	}
+
+	// Double-click duplicate accept rejected cleanly.
+	if _, err := h.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "accept", ExpectedBinding: acceptedDigest, ExpectedReviewID: acceptedReviewID}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("duplicate accept must fail with conflict, got %v", err)
+	}
+
+	// Close first harness and reopen fresh server against same DB & workspace.
+	h.cancel()
+	_ = h.cw.Close()
+	_ = h.srv.Close()
+	_ = h.st.Close()
+
+	h2 := harnessAt(t, work, cmd, home, db, func(o *ogma.Options) {
+		o.PlanCheckRunner = runner
+		o.PlanReviewer = reviewer
+	})
+	reopened := read(h2)
+	if !reopened.Accepted || reopened.Acceptance.Stage != proto.PlanStageAccepted || reopened.Binding.Digest != acceptedDigest {
+		t.Fatalf("acceptance did not persist across restart: %+v", reopened)
+	}
+
+	// Modifying 1 byte in workspace immediately invalidates acceptance to historical-only.
+	if err := os.WriteFile(filepath.Join(work, "demo.txt"), []byte("donE"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stale := read(h2)
+	if stale.Accepted || stale.Acceptance.Stage != proto.PlanStageBlocked || stale.Acceptance.UserState != "stale" || stale.Acceptance.ReviewState != "stale" {
+		t.Fatalf("1-byte workspace edit did not invalidate acceptance: %+v", stale)
+	}
+	if _, err := h2.try(proto.MethodPlanAction, proto.PlanAction{SessionID: sid, PlanID: p.ID, Action: "accept", ExpectedBinding: acceptedDigest, ExpectedReviewID: acceptedReviewID}, nil); err == nil || err.Code != "conflict" {
+		t.Fatalf("accept after 1-byte edit must fail with conflict, got %v", err)
 	}
 }
 

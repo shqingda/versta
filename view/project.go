@@ -49,6 +49,7 @@ func (s *Store) projectSession(v *View) {
 			v.Current.JumpID, v.Current.JumpRequest = s.jump.target, s.jump.request
 		}
 		v.Items = s.items()
+		s.projectPlan(v)
 	}
 }
 
@@ -134,6 +135,11 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	if c.Busy && len(c.Turns) > 0 && !c.Turns[len(c.Turns)-1].Done {
 		v.Since = c.Turns[len(c.Turns)-1].Start.UnixMilli()
+	}
+	turnStatus, lastAct, _ := s.turnStatus()
+	v.TurnStatus = turnStatus
+	if !lastAct.IsZero() {
+		v.LastActivity = lastAct.UnixMilli()
 	}
 	if e, ok := preferredEditor(); ok {
 		v.Editor = locales.OpenWith(e.label)
@@ -305,17 +311,27 @@ func (s *Store) composer() ComposerView {
 	if c.Current == nil {
 		v.Placeholder = locales.ComposerPlaceholder()
 		v.CanSend = c.Phase == client.Ready
+		v.CanEdit = c.Phase == client.Ready
 		if c.Cwd == "" {
 			// Nothing to work in until a folder is picked.
-			v.Placeholder, v.CanSend = locales.PickProjectFirst(), false
+			v.Placeholder, v.CanSend, v.CanEdit = locales.PickProjectFirst(), false, false
 		}
 		return v
 	}
 	v.DraftBase = c.DraftBase(c.Current.ID)
 	v.Draft, v.DraftFor, v.DraftRev = c.Draft, c.Current.ID, c.Redrafts
+	if r := c.LastResolvedSend(c.Current.ID); r != nil {
+		v.ResolvedSend = &SendResolutionView{
+			ID:        r.ID,
+			SessionID: r.SessionID,
+			Method:    r.Method,
+			Status:    r.Status,
+			Text:      r.Text,
+			Error:     r.Error,
+		}
+	}
 	v.Plan = c.Current.Agent == proto.AgentPlan
 	v.Goal = c.Current.Agent == proto.AgentGoal
-	v.Task = s.taskView()
 	hasImage := false
 	for i, a := range c.DraftImages {
 		kind := attachmentKind(a)
@@ -336,7 +352,8 @@ func (s *Store) composer() ComposerView {
 		v.Side = &SideView{Question: c.SideQuestion, Answer: c.SideAnswer, Err: c.SideErr}
 	}
 	v.Busy = c.Busy
-	v.CanSend = c.Phase == client.Ready
+	v.CanEdit = true
+	v.CanSend = c.Phase == client.Ready && s.composerWrites[c.Current.ID] == 0
 	for _, q := range c.Queued {
 		label := client.QueuedLabel(q)
 		if q.WaitingFor != "" {

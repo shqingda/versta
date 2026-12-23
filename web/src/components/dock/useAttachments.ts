@@ -1,19 +1,55 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { reportFailure } from "../../actions";
+import { failure } from "../../errors";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
 import { getState } from "../../store";
 
 const maxAttached = 10 << 20;
-type Batch = { readers: Set<FileReader>; tail?: Promise<void> };
+export const maxFailedSessions = 64;
+
+export type FailedAttachmentBatch = { files: string[]; message: string };
+
+const failedSessions = new Map<string, FailedAttachmentBatch>();
+const failureListeners = new Set<(session: string) => void>();
+
+function notifyFailureListeners(session: string) {
+  for (const listener of [...failureListeners]) listener(session);
+}
+
+class AbortReadError extends Error {
+  constructor() {
+    super("aborted");
+  }
+}
+
+type Batch = {
+  session: string;
+  readers: Set<FileReader>;
+  tail?: Promise<void>;
+  failed?: boolean;
+  aborted?: boolean;
+};
+
+function recordFailedSession(session: string, info: FailedAttachmentBatch) {
+  if (!session) return;
+  failedSessions.delete(session);
+  failedSessions.set(session, info);
+  while (failedSessions.size > maxFailedSessions) {
+    const oldest = failedSessions.keys().next().value;
+    if (oldest === undefined) break;
+    failedSessions.delete(oldest);
+  }
+  notifyFailureListeners(session);
+}
 
 function readFile(batch: Batch, file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     batch.readers.add(reader);
     reader.onloadend = () => batch.readers.delete(reader);
-    reader.onerror = () => reject(reader.error);
-    reader.onabort = () => reject(new Error("aborted"));
+    reader.onerror = () => reject(reader.error ?? new Error(`failed to read ${file.name}`));
+    reader.onabort = () => reject(new AbortReadError());
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
     reader.readAsDataURL(file);
   });
@@ -21,30 +57,75 @@ function readFile(batch: Batch, file: File) {
 
 export function useAttachments(session: string, mention: (paths: string[]) => void) {
   const latest = useRef(mention);
-  useLayoutEffect(() => { latest.current = mention; });
-  const current = useRef<Batch>({ readers: new Set() });
-  const [pending, setPending] = useState(false);
   useLayoutEffect(() => {
-    const owned: Batch = { readers: new Set() };
+    latest.current = mention;
+  });
+  const current = useRef<Batch>({
+    session,
+    readers: new Set(),
+    failed: !!session && failedSessions.has(session),
+  });
+  const [failedBatch, setFailedBatch] = useState<FailedAttachmentBatch | null>(() =>
+    session ? (failedSessions.get(session) ?? null) : null,
+  );
+  const [pending, setPending] = useState(false);
+
+  useLayoutEffect(() => {
+    const saved = session ? (failedSessions.get(session) ?? null) : null;
+    const owned: Batch = { session, readers: new Set(), failed: !!saved };
     current.current = owned;
     setPending(false);
+    setFailedBatch(saved);
+    const sync = (changedSession: string) => {
+      if (!session || changedSession !== session || current.current !== owned) return;
+      const next = failedSessions.get(session) ?? null;
+      owned.failed = !!next;
+      setFailedBatch(next);
+    };
+    failureListeners.add(sync);
     return () => {
-      current.current = { readers: new Set() };
+      failureListeners.delete(sync);
+      owned.aborted = true;
+      current.current = { session: "", readers: new Set() };
       for (const reader of owned.readers) reader.abort();
     };
   }, [session]);
 
   // Serialize batches, but read files within one batch in parallel. The ref
   // also gates Enter pressed before React has rendered the disabled button.
-  function enqueue(run: (batch: Batch, active: () => boolean) => Promise<void>) {
+  function enqueue(
+    files: string[],
+    run: (batch: Batch, active: () => boolean, markInvoked: () => void) => Promise<void>,
+  ) {
+    const targetSession = session;
     const batch = current.current;
-    const active = () => !!session && current.current === batch && getState()?.current?.id === session;
-    if (!active()) return;
+    const active = () =>
+      !!targetSession &&
+      current.current === batch &&
+      getState()?.current?.id === targetSession;
+    if (!active() || batch.failed || failedSessions.has(targetSession)) return;
     setPending(true);
     const start = async () => {
-      if (!active()) return;
-      try { await run(batch, active); }
-      catch (error) { if (active()) reportFailure(error); }
+      if (!active() || batch.failed || failedSessions.has(targetSession)) return;
+      let invoked = false;
+      const markInvoked = () => {
+        invoked = true;
+      };
+      try {
+        await run(batch, active, markInvoked);
+      } catch (error) {
+        // Ignore only client-side unmount aborts before Go was invoked.
+        if (error instanceof AbortReadError || (batch.aborted && !invoked)) return;
+        const message = failure(error).message || (error instanceof Error ? error.message : String(error));
+        const info: FailedAttachmentBatch = { files: [...files], message };
+        recordFailedSession(targetSession, info);
+        batch.failed = true;
+        if (current.current.session === targetSession && getState()?.current?.id === targetSession) {
+          current.current.failed = true;
+          setFailedBatch(info);
+          reportFailure(error);
+        }
+      }
     };
     const work = batch.tail ? batch.tail.then(start) : start();
     batch.tail = work;
@@ -55,20 +136,50 @@ export function useAttachments(session: string, mention: (paths: string[]) => vo
       }
     });
   }
+
   function attachImages(files: File[]) {
-    return enqueue(async (batch, active) => {
+    if (!files.length) return;
+    const names = files.map((f) => f.name);
+    return enqueue(names, async (batch, active, markInvoked) => {
       if (files.reduce((sum, f) => sum + f.size, 0) > maxAttached) {
         throw new Error(t.attachedTooMuch(String(maxAttached >> 20)));
       }
-      const data = await Promise.all(files.map(file => readFile(batch, file)));
-      if (active()) await Versta.attachImages(session, files.map(f => f.name), data);
+      const data = await Promise.all(files.map((file) => readFile(batch, file)));
+      if (!active()) return;
+      markInvoked();
+      await Versta.attachImages(session, names, data);
     });
   }
+
   function attachFiles() {
-    return enqueue(async (_, active) => {
+    return enqueue([], async (_, active, markInvoked) => {
+      if (!active()) return;
+      markInvoked();
       const paths = await Versta.attachFiles(session);
       if (paths?.length && active()) latest.current(paths);
     });
   }
-  return { attachImages, attachFiles, pending, blocked: () => !!current.current.tail };
+
+  function dismissFailure() {
+    current.current.failed = false;
+    setFailedBatch(null);
+    if (session) {
+      failedSessions.delete(session);
+      notifyFailureListeners(session);
+    }
+  }
+
+  const failed = failedBatch !== null;
+  return {
+    attachImages,
+    attachFiles,
+    pending,
+    failed,
+    failedBatch,
+    dismissFailure,
+    blocked: () =>
+      !!current.current.tail ||
+      !!current.current.failed ||
+      (!!session && failedSessions.has(session)),
+  };
 }

@@ -109,7 +109,7 @@ func TestAttachments(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s.host = files{picked: []string{shot, code, "/elsewhere/b.txt"}}
+	s.host = files{picked: []string{shot, code, filepath.Dir(code)}}
 	go func() {
 		for fn := range s.jobs {
 			fn()
@@ -117,6 +117,17 @@ func TestAttachments(t *testing.T) {
 	}()
 	defer close(s.jobs)
 	v := &Versta{s: s}
+	go func() {
+		for range 2 {
+			select {
+			case <-t.Context().Done():
+				return
+			case cmds := <-s.out:
+				cmd := cmds[0]
+				s.call(func() { s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID}) })
+			}
+		}
+	}()
 	if _, err := v.AttachFiles(t.Context(), "stale"); err == nil {
 		t.Fatal("picked files crossed sessions")
 	}
@@ -124,7 +135,7 @@ func TestAttachments(t *testing.T) {
 		t.Fatal("late drop crossed sessions")
 	}
 	mention, err := v.AttachFiles(t.Context(), "s")
-	if err != nil || !reflect.DeepEqual(mention, []string{"/elsewhere/b.txt"}) {
+	if err != nil || !reflect.DeepEqual(mention, []string{"src"}) {
 		t.Fatalf("%q, %v", mention, err)
 	}
 	if err := v.AttachImage("s", "notes.txt", "aGVsbG8="); err != nil {
@@ -133,18 +144,29 @@ func TestAttachments(t *testing.T) {
 	if _, err := addAttachment(nil, "big.png", append(png, make([]byte, maxAttached)...)); err == nil {
 		t.Error("more than a line holds was attached")
 	}
-	if got := s.composer().Attachments; len(got) != 3 || got[0].Name != "shot.png" || got[0].Kind != "image" || got[1].Name != "a.go" || got[1].Kind != "file" || got[2].Name != "notes.txt" || got[2].Kind != "file" {
+	var got []Attachment
+	s.call(func() { got = s.composer().Attachments })
+	if len(got) != 3 || got[0].Name != "shot.png" || got[0].Kind != "image" || got[1].Name != "a.go" || got[1].Kind != "file" || got[2].Name != "notes.txt" || got[2].Kind != "file" {
 		t.Fatalf("%+v", got)
 	}
 
 	// Attachments make a prompt without words, and wait for a turn of their own.
-	s.c.Busy, s.c.Settings.EnterSteers = true, true
-	cmds, err := s.submit("")
-	p := prompt(t, cmds, err)
+	var cmds []proto.Command
+	var submitErr error
+	s.call(func() {
+		s.c.Busy, s.c.Settings.EnterSteers = true, true
+		cmds, submitErr = s.submit("")
+	})
+	p := prompt(t, cmds, submitErr)
 	if p.Steer || len(p.Images) != 3 || p.Images[0].MediaType != "image/png" || p.Images[1].IsImage() || p.Images[2].IsImage() {
 		t.Fatalf("%+v", p)
 	}
-	if len(s.composer().Attachments) != 0 {
+	var remaining int
+	s.call(func() {
+		s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmds[0].ID})
+		remaining = len(s.composer().Attachments)
+	})
+	if remaining != 0 {
 		t.Error("the attachments would go twice")
 	}
 }

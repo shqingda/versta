@@ -9,6 +9,8 @@ type InputProps = {
   text: string;
   placeholder?: string;
   canSend: boolean;
+  canEdit: boolean;
+  failed?: boolean;
   stacked: boolean;
   expanded: boolean;
   setText: (value: string) => void;
@@ -16,12 +18,13 @@ type InputProps = {
   reopen: () => void;
   dismiss: () => void;
   attachImages: (files: File[]) => void;
+  onAttachBlocked?: (reason: "offline" | "failed") => void;
   onKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement>;
 };
 
 export function ComposerInput({
-  area, text, placeholder, canSend, stacked, expanded,
-  setText, setCursor, reopen, dismiss, attachImages, onKeyDown,
+  area, text, placeholder, canSend, canEdit, failed = false, stacked, expanded,
+  setText, setCursor, reopen, dismiss, attachImages, onAttachBlocked, onKeyDown,
 }: InputProps) {
   const hlRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +58,7 @@ export function ComposerInput({
         value={text}
         aria-label={placeholder || t.composerPlaceholder()}
         placeholder={placeholder}
-        disabled={!canSend}
+        disabled={!canEdit}
         onChange={(e) => {
           const val = e.target.value;
           const pos = e.target.selectionStart;
@@ -82,6 +85,14 @@ export function ComposerInput({
           const files = [...e.clipboardData.files];
           if (!files.length) return;
           e.preventDefault();
+          if (failed) {
+            onAttachBlocked?.("failed");
+            return;
+          }
+          if (!canSend) {
+            onAttachBlocked?.("offline");
+            return;
+          }
           attachImages(files);
         }}
         onScroll={syncScroll}

@@ -339,8 +339,13 @@ func (s *Store) sendPrompt(text string, steer bool) ([]proto.Command, error) {
 		prompt = s.c.Steer
 	}
 	cmds, err := prompt(text, images...)
-	if err == nil {
-		s.c.DraftImages = nil
+	if err == nil && len(images) > 0 {
+		target := s.c.Current
+		s.c.OnResult(cmds[0].ID, func(e error) {
+			if e == nil && s.c.Current == target {
+				s.c.DraftImages = nil
+			}
+		})
 	}
 	return cmds, err
 }

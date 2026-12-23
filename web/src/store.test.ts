@@ -10,7 +10,7 @@ const empty: View = {
   rev: 0,
   app: session.view.app as View["app"],
   current: null,
-  composer: session.view.composer as View["composer"],
+  composer: { ...session.view.composer, canEdit: true } as View["composer"],
   sessions: [],
   projects: [],
   items: [],

@@ -15,7 +15,7 @@ import (
 
 // Unknown is a mutation whose outcome a disconnect left unknown.
 type Unknown struct {
-	ID, Method string
+	ID, SessionID, Method string
 	// Text is what the user wrote, which a lost prompt leaves nowhere else.
 	Text string
 	// Outcome is empty until a receipt was read: then the receipt's status,
@@ -24,8 +24,9 @@ type Unknown struct {
 }
 
 type pending struct {
-	interrupted func()
+	interrupted func(error)
 	method      string
+	sessionID   string
 	mutation    bool
 	text        string // the user's own, see Unknown
 	done        func(json.RawMessage) []proto.Command
@@ -42,6 +43,100 @@ func (c *Client) send(method string, params any, p *pending) proto.Command {
 		cmd.Params, _ = json.Marshal(params)
 	}
 	return cmd
+}
+
+// OnResult connects the bridge to an actual kernel reply. All callbacks
+// run on the client loop, before a waiting editor is released.
+func (c *Client) OnResult(id string, finish func(error)) {
+	if finish == nil {
+		return
+	}
+	p := c.pending[id]
+	if p == nil {
+		finish(ErrNotReady)
+		return
+	}
+	done, failed, interrupted := p.done, p.failed, p.interrupted
+	called := false
+	once := func(err error) {
+		if called {
+			return
+		}
+		called = true
+		finish(err)
+	}
+	p.done = func(raw json.RawMessage) []proto.Command {
+		var cmds []proto.Command
+		if done != nil {
+			cmds = done(raw)
+		}
+		once(nil)
+		return cmds
+	}
+	p.failed = func(e *proto.Error) []proto.Command {
+		var cmds []proto.Command
+		if failed != nil {
+			cmds = failed(e)
+		} else {
+			c.failed(p.method, e)
+		}
+		once(e)
+		return cmds
+	}
+	p.interrupted = func(err error) {
+		if interrupted != nil {
+			interrupted(err)
+		}
+		if err == nil {
+			err = ErrNotReady
+		}
+		once(err)
+	}
+}
+
+// LastResolvedSend returns the most recent unresolved reconnect receipt
+// outcome for sessionID (or any session when sessionID is empty).
+func (c *Client) LastResolvedSend(sessionID string) *ResolvedSend {
+	for i := len(c.ResolvedSends) - 1; i >= 0; i-- {
+		if sessionID == "" || c.ResolvedSends[i].SessionID == sessionID {
+			r := c.ResolvedSends[i]
+			return &r
+		}
+	}
+	return nil
+}
+
+// DismissResolvedSend removes the resolved send with id once the UI has
+// reconciled its local state.
+func (c *Client) DismissResolvedSend(id string) {
+	if id == "" {
+		return
+	}
+	c.ResolvedSends = slices.DeleteFunc(c.ResolvedSends, func(r ResolvedSend) bool {
+		return r.ID == id
+	})
+}
+
+func (c *Client) recordResolvedSend(u Unknown) {
+	switch u.Method {
+	case proto.MethodPrompt, proto.MethodShell, proto.MethodDraftSet:
+	default:
+		return
+	}
+	c.ResolvedSends = slices.DeleteFunc(c.ResolvedSends, func(r ResolvedSend) bool {
+		return r.ID == u.ID
+	})
+	c.ResolvedSends = append(c.ResolvedSends, ResolvedSend{
+		ID:        u.ID,
+		SessionID: u.SessionID,
+		Method:    u.Method,
+		Status:    u.Outcome,
+		Text:      u.Text,
+		Error:     u.Error,
+	})
+	if len(c.ResolvedSends) > 32 {
+		c.ResolvedSends = c.ResolvedSends[len(c.ResolvedSends)-32:]
+	}
 }
 
 func (c *Client) read(method string, params any, done func(json.RawMessage) []proto.Command) proto.Command {
@@ -90,15 +185,15 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 			c.loginProgress(*f.Event)
 			return nil
 		case proto.EventAccounts:
-			var accs []proto.Account
-			if json.Unmarshal(f.Event.Data, &accs) == nil {
-				c.keepAccounts(accs)
+			// A broadcast has no login generation, so fetch a fresh snapshot.
+			if c.Phase == Ready || c.Phase == Syncing {
+				return []proto.Command{c.listAccounts()}
 			}
 			return nil
 		case proto.EventQuota:
 			var u proto.QuotaUpdate
 			if json.Unmarshal(f.Event.Data, &u) == nil {
-				c.quotaPushed(u)
+				return c.quotaPushed(u)
 			}
 			return nil
 		case proto.EventAutomation:
@@ -233,6 +328,7 @@ func (c *Client) tellOutcomes() {
 		if u.Outcome == "" {
 			return false
 		}
+		c.recordResolvedSend(u)
 		what := actionName(u.Method)
 		if u.Text != "" {
 			what = locales.ActionWithText(what, u.Text)
@@ -259,6 +355,8 @@ func actionName(method string) string {
 	switch method {
 	case proto.MethodPrompt, proto.MethodQueueEdit:
 		return locales.ActionSend()
+	case proto.MethodDraftSet:
+		return locales.ActionDraft()
 	case proto.MethodCancel:
 		return locales.Stop()
 	case proto.MethodApprovalRespond:
@@ -373,17 +471,25 @@ func (c *Client) Disconnected(err error) {
 	c.olderRequest = ""
 	c.searching, c.LoadingOlder = "", false // their answers are lost
 	for id, p := range c.pending {
-		if p.interrupted != nil {
-			p.interrupted()
-		}
+		var interruptErr error = ErrNotReady
 		if p.mutation {
-			c.Unknown = append(c.Unknown, Unknown{ID: id, Method: p.method, Text: p.text})
+			interruptErr = proto.Errorf("uncertain", "%s (%s)", locales.SendUnconfirmed(), id)
+			c.Unknown = append(c.Unknown, Unknown{
+				ID:        id,
+				SessionID: p.sessionID,
+				Method:    p.method,
+				Text:      p.text,
+			})
+		}
+		if p.interrupted != nil {
+			p.interrupted(interruptErr)
 		}
 	}
 	clear(c.pending)
 	slices.SortFunc(c.Unknown, func(a, b Unknown) int { return cmp.Or(cmp.Compare(len(a.ID), len(b.ID)), cmp.Compare(a.ID, b.ID)) })
 	clear(c.Answering)
 	c.Busy, c.SignIn = false, nil
+	c.PlanPending, c.planPendingTurn = false, false
 	if c.SidePending { // 旁问不留记录，回答丢了就是丢了
 		c.SidePending, c.SideErr = false, locales.DisconnectedNote()
 	}

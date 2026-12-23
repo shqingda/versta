@@ -54,13 +54,18 @@ func TestQuotaSurvivesAccountRefreshAndFailedRead(t *testing.T) {
 	}
 }
 
-func TestPushedQuotaIsKeptAndSaved(t *testing.T) {
+func TestUnboundQuotaPushRequestsFreshReading(t *testing.T) {
 	c := New("")
 	c.Phase = Ready
 	var saved []string
 	c.QuotaRead = func(id string, q proto.AccountQuota) { saved = append(saved, id) }
 	data, _ := json.Marshal(proto.QuotaUpdate{Account: "engine:codex", Quota: proto.AccountQuota{RemainingPct: 63}})
-	c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{Type: proto.EventQuota, Data: data}})
+	event := proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{Type: proto.EventQuota, Data: data}}
+	cmds := c.Receive(event)
+	if len(cmds) != 1 || len(c.Receive(event)) != 0 || c.Quota("engine:codex") != nil || len(saved) > 0 {
+		t.Fatal("unverified push was trusted or not deduplicated")
+	}
+	c.Receive(resp(cmds[0].ID, proto.AccountQuota{RemainingPct: 63}))
 	if q := c.Quota("engine:codex"); q == nil || q.RemainingPct != 63 || len(saved) != 1 {
 		t.Fatalf("%+v %v", q, saved)
 	}

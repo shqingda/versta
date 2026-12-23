@@ -53,7 +53,7 @@ function MessageList({ currentId, firstSend }: { currentId?: string; firstSend: 
     if (target && request !== handled.current) {
       handled.current = request;
       stick.current = false;
-      target.scrollIntoView({ block: "center" });
+      target.scrollIntoView({ block: jump.id?.startsWith("plan:") ? "start" : "center" });
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight >= 40);
       setViewport({ top: el.scrollTop, height: el.clientHeight });
     } else if (stick.current) pin(el);

@@ -37,6 +37,7 @@ func (s *Server) Prompt(ctx context.Context, p proto.Prompt, receipt string) (pr
 // ogmaProviders are the providers Ogma knows and the accounts signed in.
 type ogmaProviders struct {
 	Providers []struct {
+		Email          string `json:"email"`
 		ID             string `json:"id"`
 		Name           string `json:"name"`
 		Configured     bool   `json:"configured"`
@@ -48,6 +49,7 @@ type ogmaProviders struct {
 	} `json:"providers"`
 	// Accounts are those beside each provider's default one.
 	Accounts []struct {
+		Email          string `json:"email"`
 		ProviderID     string `json:"providerId"`
 		Account        string `json:"account"`
 		CredentialType string `json:"credentialType"`
@@ -302,15 +304,23 @@ func (got ogmaProviders) accounts() []proto.Account {
 	for _, p := range got.Providers {
 		if p.Configured {
 			out = append(out, proto.Account{
-				ID: p.ID, Provider: p.ID, Name: or(p.Name, p.ID), Model: p.DefaultModel,
+				Email:        strings.TrimSpace(p.Email),
+				ID:           p.ID,
+				Provider:     p.ID,
+				Name:         or(p.Name, p.ID),
+				Model:        p.DefaultModel,
 				Subscription: p.CredentialType == "oauth",
 			})
 		}
 		for _, a := range got.Accounts {
 			if a.ProviderID == p.ID && a.Account != "" {
 				out = append(out, proto.Account{
-					ID: p.ID + "/" + a.Account, Provider: p.ID, Name: or(p.Name, p.ID) + " (" + a.Account + ")",
-					Model: p.DefaultModel, Subscription: a.CredentialType == "oauth",
+					Email:        strings.TrimSpace(a.Email),
+					ID:           p.ID + "/" + a.Account,
+					Provider:     p.ID,
+					Name:         or(p.Name, p.ID) + " (" + a.Account + ")",
+					Model:        p.DefaultModel,
+					Subscription: a.CredentialType == "oauth",
 				})
 			}
 		}
@@ -355,6 +365,7 @@ func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error
 	var resp struct {
 		ProviderID string `json:"providerId"`
 		Account    string `json:"account"`
+		Email      string `json:"email"`
 	}
 	if err := ag.CallExtension(loginCtx, "_ogma/accounts/login", map[string]any{
 		"providerId": q.Provider, "method": method,
@@ -380,7 +391,7 @@ func (s *Server) login(ctx context.Context, q proto.Login) (proto.Account, error
 			}
 		}
 	}
-	return proto.Account{ID: id, Provider: q.Provider, Name: id, Subscription: method == "oauth"}, nil
+	return proto.Account{ID: id, Provider: q.Provider, Name: id, Email: strings.TrimSpace(resp.Email), Subscription: method == "oauth"}, nil
 }
 
 func or(a, b string) string {

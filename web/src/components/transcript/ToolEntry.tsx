@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { redact } from "../../errors";
 import { act } from "../../actions";
 import { bi } from "../../prefs";
 import { useView } from "../../hooks";
@@ -6,6 +7,45 @@ import { messages as t } from "../../locales";
 import { type ToolCall, Versta } from "../../mygo";
 import { Diff } from "../Code";
 import { CopyButton } from "@versta/ui";
+
+const TERMINAL_TOOLS = new Set([
+  "shell",
+  "bash",
+  "exec",
+  "execute",
+  "exec_command",
+  "run_command",
+  "run_shell_command",
+  "run_terminal_cmd",
+  "run_terminal_command",
+  "terminal_start",
+  "terminal_read",
+  "terminal_send",
+  "terminal_stop",
+  "terminal_run",
+]);
+
+function isTerminalToolOutput(tool: ToolCall, contentType: string): boolean {
+  return (
+    contentType === "terminal" ||
+    tool.kind === "execute" ||
+    TERMINAL_TOOLS.has(tool.name.trim().toLowerCase())
+  );
+}
+
+// Preserve raw non-terminal file/diff/search contents (including literal ESC
+// bytes in source code) while still masking credentials safely.
+function redactSecretsOnly(text: string): string {
+  return text
+    .replace(/(authorization\s*:\s*(?:bearer|basic)\s+)[^\s,]+/gi, "$1•••")
+    .replace(/(bearer\s+|\bsk-)[\w.+/=-]+/gi, "$1•••")
+    .replace(/(["']?(?:api[_-]?key|access_token|refresh_token|token|password|secret|authorization)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,}]+)/gi, "$1•••")
+    .replace(/(https?:\/\/)[^\s/]+@/gi, "$1•••@");
+}
+
+function formatToolOutput(text: string, terminal: boolean): string {
+  return terminal ? redact(text) : redactSecretsOnly(text);
+}
 
 export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
   const [open, setOpen] = useState(false);
@@ -66,9 +106,22 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
                   <Diff key={i} diff={c.diff} />
                 ) : (
                   <div key={i} className="out">
-                    <CopyButton title={t.copyOutput()} text={tool.outputKey != null && session
-                      ? () => Versta.toolOutput(session, tool.outputKey!) : c.text ?? ""} />
-                    <pre>{c.text}</pre>
+                    {(() => {
+                      const terminal = isTerminalToolOutput(tool, c.type);
+                      return (
+                        <>
+                          <CopyButton
+                            title={t.copyOutput()}
+                            text={
+                              tool.outputKey != null && session
+                                ? async () => formatToolOutput(await Versta.toolOutput(session, tool.outputKey!), terminal)
+                                : formatToolOutput(c.text ?? "", terminal)
+                            }
+                          />
+                          <pre>{formatToolOutput(c.text ?? "", terminal)}</pre>
+                        </>
+                      );
+                    })()}
                   </div>
                 ),
               )}

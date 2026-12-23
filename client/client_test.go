@@ -75,7 +75,16 @@ func connected(t *testing.T, log []proto.Event) (*Client, proto.Command) {
 	if p := params[proto.SessionRef](t, get); p.SessionID != sid || c.Phase != Syncing {
 		t.Fatalf("bound %+v, phase %s", p, c.Phase)
 	}
-	events := one(t, c.Receive(resp(get.ID, proto.Snapshot{Session: sess(sid, "/w")})), proto.MethodEvents)
+	running := false
+	for _, e := range log {
+		switch e.Type {
+		case proto.EventTurnStart:
+			running = true
+		case proto.EventTurnEnd:
+			running = false
+		}
+	}
+	events := one(t, c.Receive(resp(get.ID, proto.Snapshot{Session: sess(sid, "/w"), Running: running})), proto.MethodEvents)
 	if log == nil {
 		return c, events
 	}
@@ -596,6 +605,24 @@ func TestMarks(t *testing.T) {
 	}
 	if c.Marks["s9"] != "" || c.Marks[sid] != "run" {
 		t.Fatalf("marks after opening s9: %v", c.Marks)
+	}
+}
+
+// A turn goes on when the user starts a new session, and the list says so.
+func TestMarksKeptByNewSession(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	c.Busy = true
+	if _, err := c.NewSession(); err != nil {
+		t.Fatal(err)
+	}
+	if c.Marks[sid] != "run" {
+		t.Fatalf("mark %q while running, want run", c.Marks[sid])
+	}
+	f := ev(0, proto.EventTurnEnd, proto.TurnEnd{})
+	f.Event.SessionID = sid
+	c.Receive(f)
+	if c.Marks[sid] != "unread" {
+		t.Fatalf("mark %q after the end, want unread", c.Marks[sid])
 	}
 }
 

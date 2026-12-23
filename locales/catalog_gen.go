@@ -4162,6 +4162,18 @@ func (msgs Messages) TaskFailedChecks() string {
 	return Catalog.Format(msgs.locale, "taskFailedChecks", nil)
 }
 
+// TaskTurnEnded says "本轮已结束，计划尚未完成。"
+// in the language the app shows.
+func TaskTurnEnded() string {
+	return Catalog.Say("taskTurnEnded", nil)
+}
+
+// TaskTurnEnded says "本轮已结束，计划尚未完成。"
+// in the language of msgs.
+func (msgs Messages) TaskTurnEnded() string {
+	return Catalog.Format(msgs.locale, "taskTurnEnded", nil)
+}
+
 // TaskPaused says "已暂停"
 // in the language the app shows.
 func TaskPaused() string {
@@ -4234,18 +4246,6 @@ func (msgs Messages) TaskOther() string {
 	return Catalog.Format(msgs.locale, "taskOther", nil)
 }
 
-// TaskAccepted says "已验收"
-// in the language the app shows.
-func TaskAccepted() string {
-	return Catalog.Say("taskAccepted", nil)
-}
-
-// TaskAccepted says "已验收"
-// in the language of msgs.
-func (msgs Messages) TaskAccepted() string {
-	return Catalog.Format(msgs.locale, "taskAccepted", nil)
-}
-
 // TaskReview says "待审阅"
 // in the language the app shows.
 func TaskReview() string {
@@ -4294,18 +4294,6 @@ func (msgs Messages) TaskResume() string {
 	return Catalog.Format(msgs.locale, "taskResume", nil)
 }
 
-// TaskAccept says "验收"
-// in the language the app shows.
-func TaskAccept() string {
-	return Catalog.Say("taskAccept", nil)
-}
-
-// TaskAccept says "验收"
-// in the language of msgs.
-func (msgs Messages) TaskAccept() string {
-	return Catalog.Format(msgs.locale, "taskAccept", nil)
-}
-
 // TaskIncomplete says "仅显示部分记录"
 // in the language the app shows.
 func TaskIncomplete() string {
@@ -4328,18 +4316,6 @@ func TaskNoEvidence() string {
 // in the language of msgs.
 func (msgs Messages) TaskNoEvidence() string {
 	return Catalog.Format(msgs.locale, "taskNoEvidence", nil)
-}
-
-// TaskVerify says "步骤状态由模型报告，请核对改动和验证结果。"
-// in the language the app shows.
-func TaskVerify() string {
-	return Catalog.Say("taskVerify", nil)
-}
-
-// TaskVerify says "步骤状态由模型报告，请核对改动和验证结果。"
-// in the language of msgs.
-func (msgs Messages) TaskVerify() string {
-	return Catalog.Format(msgs.locale, "taskVerify", nil)
 }
 
 // PlanProgress says "{total} 步 · 已完成 {done} 步"
@@ -10172,4 +10148,1048 @@ func BackgroundNotStarted(path string) string {
 // in the language of msgs.
 func (msgs Messages) BackgroundNotStarted(path string) string {
 	return Catalog.Format(msgs.locale, "backgroundNotStarted", map[string]any{"path": path})
+}
+
+// TaskAccepted says "已验收"
+// in the language the app shows.
+func TaskAccepted() string {
+	return Catalog.Say("taskAccepted", nil)
+}
+
+// TaskAccepted says "已验收"
+// in the language of msgs.
+func (msgs Messages) TaskAccepted() string {
+	return Catalog.Format(msgs.locale, "taskAccepted", nil)
+}
+
+// TaskPendingReview says "待独立复核"
+// in the language the app shows.
+func TaskPendingReview() string {
+	return Catalog.Say("taskPendingReview", nil)
+}
+
+// TaskPendingReview says "待独立复核"
+// in the language of msgs.
+func (msgs Messages) TaskPendingReview() string {
+	return Catalog.Format(msgs.locale, "taskPendingReview", nil)
+}
+
+// TaskPendingAcceptance says "待确认验收"
+// in the language the app shows.
+func TaskPendingAcceptance() string {
+	return Catalog.Say("taskPendingAcceptance", nil)
+}
+
+// TaskPendingAcceptance says "待确认验收"
+// in the language of msgs.
+func (msgs Messages) TaskPendingAcceptance() string {
+	return Catalog.Format(msgs.locale, "taskPendingAcceptance", nil)
+}
+
+// TaskExecuting says "执行中"
+// in the language the app shows.
+func TaskExecuting() string {
+	return Catalog.Say("taskExecuting", nil)
+}
+
+// TaskExecuting says "执行中"
+// in the language of msgs.
+func (msgs Messages) TaskExecuting() string {
+	return Catalog.Format(msgs.locale, "taskExecuting", nil)
+}
+
+// TaskVerify says "重新验证"
+// in the language the app shows.
+func TaskVerify() string {
+	return Catalog.Say("taskVerify", nil)
+}
+
+// TaskVerify says "重新验证"
+// in the language of msgs.
+func (msgs Messages) TaskVerify() string {
+	return Catalog.Format(msgs.locale, "taskVerify", nil)
+}
+
+// TaskReviewNow says "独立复核"
+// in the language the app shows.
+func TaskReviewNow() string {
+	return Catalog.Say("taskReviewNow", nil)
+}
+
+// TaskReviewNow says "独立复核"
+// in the language of msgs.
+func (msgs Messages) TaskReviewNow() string {
+	return Catalog.Format(msgs.locale, "taskReviewNow", nil)
+}
+
+// TaskAccept says "确认验收"
+// in the language the app shows.
+func TaskAccept() string {
+	return Catalog.Say("taskAccept", nil)
+}
+
+// TaskAccept says "确认验收"
+// in the language of msgs.
+func (msgs Messages) TaskAccept() string {
+	return Catalog.Format(msgs.locale, "taskAccept", nil)
+}
+
+// TaskRework says "继续返工"
+// in the language the app shows.
+func TaskRework() string {
+	return Catalog.Say("taskRework", nil)
+}
+
+// TaskRework says "继续返工"
+// in the language of msgs.
+func (msgs Messages) TaskRework() string {
+	return Catalog.Format(msgs.locale, "taskRework", nil)
+}
+
+// TaskSendBackRework says "退回返工"
+// in the language the app shows.
+func TaskSendBackRework() string {
+	return Catalog.Say("taskSendBackRework", nil)
+}
+
+// TaskSendBackRework says "退回返工"
+// in the language of msgs.
+func (msgs Messages) TaskSendBackRework() string {
+	return Catalog.Format(msgs.locale, "taskSendBackRework", nil)
+}
+
+// PlanCommands says "验证命令"
+// in the language the app shows.
+func PlanCommands() string {
+	return Catalog.Say("planCommands", nil)
+}
+
+// PlanCommands says "验证命令"
+// in the language of msgs.
+func (msgs Messages) PlanCommands() string {
+	return Catalog.Format(msgs.locale, "planCommands", nil)
+}
+
+// TaskExpectFailure says "预期失败"
+// in the language the app shows.
+func TaskExpectFailure() string {
+	return Catalog.Say("taskExpectFailure", nil)
+}
+
+// TaskExpectFailure says "预期失败"
+// in the language of msgs.
+func (msgs Messages) TaskExpectFailure() string {
+	return Catalog.Format(msgs.locale, "taskExpectFailure", nil)
+}
+
+// TaskVerifying says "验证中"
+// in the language the app shows.
+func TaskVerifying() string {
+	return Catalog.Say("taskVerifying", nil)
+}
+
+// TaskVerifying says "验证中"
+// in the language of msgs.
+func (msgs Messages) TaskVerifying() string {
+	return Catalog.Format(msgs.locale, "taskVerifying", nil)
+}
+
+// CheckUnrun says "未运行"
+// in the language the app shows.
+func CheckUnrun() string {
+	return Catalog.Say("checkUnrun", nil)
+}
+
+// CheckUnrun says "未运行"
+// in the language of msgs.
+func (msgs Messages) CheckUnrun() string {
+	return Catalog.Format(msgs.locale, "checkUnrun", nil)
+}
+
+// CheckRunning says "运行中"
+// in the language the app shows.
+func CheckRunning() string {
+	return Catalog.Say("checkRunning", nil)
+}
+
+// CheckRunning says "运行中"
+// in the language of msgs.
+func (msgs Messages) CheckRunning() string {
+	return Catalog.Format(msgs.locale, "checkRunning", nil)
+}
+
+// CheckPassed says "通过"
+// in the language the app shows.
+func CheckPassed() string {
+	return Catalog.Say("checkPassed", nil)
+}
+
+// CheckPassed says "通过"
+// in the language of msgs.
+func (msgs Messages) CheckPassed() string {
+	return Catalog.Format(msgs.locale, "checkPassed", nil)
+}
+
+// CheckFailed says "失败"
+// in the language the app shows.
+func CheckFailed() string {
+	return Catalog.Say("checkFailed", nil)
+}
+
+// CheckFailed says "失败"
+// in the language of msgs.
+func (msgs Messages) CheckFailed() string {
+	return Catalog.Format(msgs.locale, "checkFailed", nil)
+}
+
+// CheckSkipped says "已跳过"
+// in the language the app shows.
+func CheckSkipped() string {
+	return Catalog.Say("checkSkipped", nil)
+}
+
+// CheckSkipped says "已跳过"
+// in the language of msgs.
+func (msgs Messages) CheckSkipped() string {
+	return Catalog.Format(msgs.locale, "checkSkipped", nil)
+}
+
+// CheckUnverified says "未验证"
+// in the language the app shows.
+func CheckUnverified() string {
+	return Catalog.Say("checkUnverified", nil)
+}
+
+// CheckUnverified says "未验证"
+// in the language of msgs.
+func (msgs Messages) CheckUnverified() string {
+	return Catalog.Format(msgs.locale, "checkUnverified", nil)
+}
+
+// CheckUnavailable says "不可用"
+// in the language the app shows.
+func CheckUnavailable() string {
+	return Catalog.Say("checkUnavailable", nil)
+}
+
+// CheckUnavailable says "不可用"
+// in the language of msgs.
+func (msgs Messages) CheckUnavailable() string {
+	return Catalog.Format(msgs.locale, "checkUnavailable", nil)
+}
+
+// CheckStale says "已过期"
+// in the language the app shows.
+func CheckStale() string {
+	return Catalog.Say("checkStale", nil)
+}
+
+// CheckStale says "已过期"
+// in the language of msgs.
+func (msgs Messages) CheckStale() string {
+	return Catalog.Format(msgs.locale, "checkStale", nil)
+}
+
+// CheckPassedExit says "通过（退出码 {code}）"
+// in the language the app shows.
+func CheckPassedExit(code int) string {
+	return Catalog.Say("checkPassedExit", map[string]any{"code": code})
+}
+
+// CheckPassedExit says "通过（退出码 {code}）"
+// in the language of msgs.
+func (msgs Messages) CheckPassedExit(code int) string {
+	return Catalog.Format(msgs.locale, "checkPassedExit", map[string]any{"code": code})
+}
+
+// CheckSkippedTests says "含跳过用例（未验证）"
+// in the language the app shows.
+func CheckSkippedTests() string {
+	return Catalog.Say("checkSkippedTests", nil)
+}
+
+// CheckSkippedTests says "含跳过用例（未验证）"
+// in the language of msgs.
+func (msgs Messages) CheckSkippedTests() string {
+	return Catalog.Format(msgs.locale, "checkSkippedTests", nil)
+}
+
+// CheckFinishedUnverified says "已结束（退出码未确认）"
+// in the language the app shows.
+func CheckFinishedUnverified() string {
+	return Catalog.Say("checkFinishedUnverified", nil)
+}
+
+// CheckFinishedUnverified says "已结束（退出码未确认）"
+// in the language of msgs.
+func (msgs Messages) CheckFinishedUnverified() string {
+	return Catalog.Format(msgs.locale, "checkFinishedUnverified", nil)
+}
+
+// TerminalReadOnly says "已读取输出（不代表命令通过）"
+// in the language the app shows.
+func TerminalReadOnly() string {
+	return Catalog.Say("terminalReadOnly", nil)
+}
+
+// TerminalReadOnly says "已读取输出（不代表命令通过）"
+// in the language of msgs.
+func (msgs Messages) TerminalReadOnly() string {
+	return Catalog.Format(msgs.locale, "terminalReadOnly", nil)
+}
+
+// TerminalStartedOnly says "已启动（结果未确认）"
+// in the language the app shows.
+func TerminalStartedOnly() string {
+	return Catalog.Say("terminalStartedOnly", nil)
+}
+
+// TerminalStartedOnly says "已启动（结果未确认）"
+// in the language of msgs.
+func (msgs Messages) TerminalStartedOnly() string {
+	return Catalog.Format(msgs.locale, "terminalStartedOnly", nil)
+}
+
+// TerminalSentInput says "已发送输入"
+// in the language the app shows.
+func TerminalSentInput() string {
+	return Catalog.Say("terminalSentInput", nil)
+}
+
+// TerminalSentInput says "已发送输入"
+// in the language of msgs.
+func (msgs Messages) TerminalSentInput() string {
+	return Catalog.Format(msgs.locale, "terminalSentInput", nil)
+}
+
+// TerminalStopped says "已停止终端"
+// in the language the app shows.
+func TerminalStopped() string {
+	return Catalog.Say("terminalStopped", nil)
+}
+
+// TerminalStopped says "已停止终端"
+// in the language of msgs.
+func (msgs Messages) TerminalStopped() string {
+	return Catalog.Format(msgs.locale, "terminalStopped", nil)
+}
+
+// OutputPreviewOnly says "（仅预览）"
+// in the language the app shows.
+func OutputPreviewOnly() string {
+	return Catalog.Say("outputPreviewOnly", nil)
+}
+
+// OutputPreviewOnly says "（仅预览）"
+// in the language of msgs.
+func (msgs Messages) OutputPreviewOnly() string {
+	return Catalog.Format(msgs.locale, "outputPreviewOnly", nil)
+}
+
+// OutputUnavailable says "（输出不可用）"
+// in the language the app shows.
+func OutputUnavailable() string {
+	return Catalog.Say("outputUnavailable", nil)
+}
+
+// OutputUnavailable says "（输出不可用）"
+// in the language of msgs.
+func (msgs Messages) OutputUnavailable() string {
+	return Catalog.Format(msgs.locale, "outputUnavailable", nil)
+}
+
+// OutputEmpty says "（无输出）"
+// in the language the app shows.
+func OutputEmpty() string {
+	return Catalog.Say("outputEmpty", nil)
+}
+
+// OutputEmpty says "（无输出）"
+// in the language of msgs.
+func (msgs Messages) OutputEmpty() string {
+	return Catalog.Format(msgs.locale, "outputEmpty", nil)
+}
+
+// OutputTruncated says "（已截断）"
+// in the language the app shows.
+func OutputTruncated() string {
+	return Catalog.Say("outputTruncated", nil)
+}
+
+// OutputTruncated says "（已截断）"
+// in the language of msgs.
+func (msgs Messages) OutputTruncated() string {
+	return Catalog.Format(msgs.locale, "outputTruncated", nil)
+}
+
+// AttributionUnverified says "归属未确认"
+// in the language the app shows.
+func AttributionUnverified() string {
+	return Catalog.Say("attributionUnverified", nil)
+}
+
+// AttributionUnverified says "归属未确认"
+// in the language of msgs.
+func (msgs Messages) AttributionUnverified() string {
+	return Catalog.Format(msgs.locale, "attributionUnverified", nil)
+}
+
+// TerminalOnlyWarning says "仅读取了终端输出，不能证明命令已通过。"
+// in the language the app shows.
+func TerminalOnlyWarning() string {
+	return Catalog.Say("terminalOnlyWarning", nil)
+}
+
+// TerminalOnlyWarning says "仅读取了终端输出，不能证明命令已通过。"
+// in the language of msgs.
+func (msgs Messages) TerminalOnlyWarning() string {
+	return Catalog.Format(msgs.locale, "terminalOnlyWarning", nil)
+}
+
+// PlanVerificationTitle says "验证与阻塞项"
+// in the language the app shows.
+func PlanVerificationTitle() string {
+	return Catalog.Say("planVerificationTitle", nil)
+}
+
+// PlanVerificationTitle says "验证与阻塞项"
+// in the language of msgs.
+func (msgs Messages) PlanVerificationTitle() string {
+	return Catalog.Format(msgs.locale, "planVerificationTitle", nil)
+}
+
+// PlanReviewTitle says "独立复核报告"
+// in the language the app shows.
+func PlanReviewTitle() string {
+	return Catalog.Say("planReviewTitle", nil)
+}
+
+// PlanReviewTitle says "独立复核报告"
+// in the language of msgs.
+func (msgs Messages) PlanReviewTitle() string {
+	return Catalog.Format(msgs.locale, "planReviewTitle", nil)
+}
+
+// ReviewStatusNone says "未复核"
+// in the language the app shows.
+func ReviewStatusNone() string {
+	return Catalog.Say("reviewStatusNone", nil)
+}
+
+// ReviewStatusNone says "未复核"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusNone() string {
+	return Catalog.Format(msgs.locale, "reviewStatusNone", nil)
+}
+
+// ReviewStatusRunning says "复核中…"
+// in the language the app shows.
+func ReviewStatusRunning() string {
+	return Catalog.Say("reviewStatusRunning", nil)
+}
+
+// ReviewStatusRunning says "复核中…"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusRunning() string {
+	return Catalog.Format(msgs.locale, "reviewStatusRunning", nil)
+}
+
+// ReviewStatusApproved says "复核通过"
+// in the language the app shows.
+func ReviewStatusApproved() string {
+	return Catalog.Say("reviewStatusApproved", nil)
+}
+
+// ReviewStatusApproved says "复核通过"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusApproved() string {
+	return Catalog.Format(msgs.locale, "reviewStatusApproved", nil)
+}
+
+// ReviewStatusChangesRequested says "退回返工"
+// in the language the app shows.
+func ReviewStatusChangesRequested() string {
+	return Catalog.Say("reviewStatusChangesRequested", nil)
+}
+
+// ReviewStatusChangesRequested says "退回返工"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusChangesRequested() string {
+	return Catalog.Format(msgs.locale, "reviewStatusChangesRequested", nil)
+}
+
+// ReviewStatusBlocked says "复核受阻"
+// in the language the app shows.
+func ReviewStatusBlocked() string {
+	return Catalog.Say("reviewStatusBlocked", nil)
+}
+
+// ReviewStatusBlocked says "复核受阻"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusBlocked() string {
+	return Catalog.Format(msgs.locale, "reviewStatusBlocked", nil)
+}
+
+// ReviewStatusStale says "复核已过期"
+// in the language the app shows.
+func ReviewStatusStale() string {
+	return Catalog.Say("reviewStatusStale", nil)
+}
+
+// ReviewStatusStale says "复核已过期"
+// in the language of msgs.
+func (msgs Messages) ReviewStatusStale() string {
+	return Catalog.Format(msgs.locale, "reviewStatusStale", nil)
+}
+
+// ReviewerUnavailable says "独立审查代理不可用，无法确认审查独立性。"
+// in the language the app shows.
+func ReviewerUnavailable() string {
+	return Catalog.Say("reviewerUnavailable", nil)
+}
+
+// ReviewerUnavailable says "独立审查代理不可用，无法确认审查独立性。"
+// in the language of msgs.
+func (msgs Messages) ReviewerUnavailable() string {
+	return Catalog.Format(msgs.locale, "reviewerUnavailable", nil)
+}
+
+// SelfReviewRejected says "已拒绝：执行者不能自审。"
+// in the language the app shows.
+func SelfReviewRejected() string {
+	return Catalog.Say("selfReviewRejected", nil)
+}
+
+// SelfReviewRejected says "已拒绝：执行者不能自审。"
+// in the language of msgs.
+func (msgs Messages) SelfReviewRejected() string {
+	return Catalog.Format(msgs.locale, "selfReviewRejected", nil)
+}
+
+// SameContextRejected says "已拒绝：复核必须在独立上下文中执行。"
+// in the language the app shows.
+func SameContextRejected() string {
+	return Catalog.Say("sameContextRejected", nil)
+}
+
+// SameContextRejected says "已拒绝：复核必须在独立上下文中执行。"
+// in the language of msgs.
+func (msgs Messages) SameContextRejected() string {
+	return Catalog.Format(msgs.locale, "sameContextRejected", nil)
+}
+
+// ReviewNotReadOnly says "已拒绝：独立复核必须为只读模式。"
+// in the language the app shows.
+func ReviewNotReadOnly() string {
+	return Catalog.Say("reviewNotReadOnly", nil)
+}
+
+// ReviewNotReadOnly says "已拒绝：独立复核必须为只读模式。"
+// in the language of msgs.
+func (msgs Messages) ReviewNotReadOnly() string {
+	return Catalog.Format(msgs.locale, "reviewNotReadOnly", nil)
+}
+
+// ReviewChangesRequested says "独立复核发现缺陷，需退回返工。"
+// in the language the app shows.
+func ReviewChangesRequested() string {
+	return Catalog.Say("reviewChangesRequested", nil)
+}
+
+// ReviewChangesRequested says "独立复核发现缺陷，需退回返工。"
+// in the language of msgs.
+func (msgs Messages) ReviewChangesRequested() string {
+	return Catalog.Format(msgs.locale, "reviewChangesRequested", nil)
+}
+
+// ReviewStale says "计划、代码或证据已变化，需重新验证并再次独立复核。"
+// in the language the app shows.
+func ReviewStale() string {
+	return Catalog.Say("reviewStale", nil)
+}
+
+// ReviewStale says "计划、代码或证据已变化，需重新验证并再次独立复核。"
+// in the language of msgs.
+func (msgs Messages) ReviewStale() string {
+	return Catalog.Format(msgs.locale, "reviewStale", nil)
+}
+
+// ReviewPassedSummary says "必验项与独立复核均已通过，请确认验收。"
+// in the language the app shows.
+func ReviewPassedSummary() string {
+	return Catalog.Say("reviewPassedSummary", nil)
+}
+
+// ReviewPassedSummary says "必验项与独立复核均已通过，请确认验收。"
+// in the language of msgs.
+func (msgs Messages) ReviewPassedSummary() string {
+	return Catalog.Format(msgs.locale, "reviewPassedSummary", nil)
+}
+
+// MissingExitCode says "缺少可信退出码，无法确认验证通过。"
+// in the language the app shows.
+func MissingExitCode() string {
+	return Catalog.Say("missingExitCode", nil)
+}
+
+// MissingExitCode says "缺少可信退出码，无法确认验证通过。"
+// in the language of msgs.
+func (msgs Messages) MissingExitCode() string {
+	return Catalog.Format(msgs.locale, "missingExitCode", nil)
+}
+
+// BlockerStepsIncomplete says "仍有计划步骤未完成。"
+// in the language the app shows.
+func BlockerStepsIncomplete() string {
+	return Catalog.Say("blockerStepsIncomplete", nil)
+}
+
+// BlockerStepsIncomplete says "仍有计划步骤未完成。"
+// in the language of msgs.
+func (msgs Messages) BlockerStepsIncomplete() string {
+	return Catalog.Format(msgs.locale, "blockerStepsIncomplete", nil)
+}
+
+// BlockerEvidenceIncomplete says "执行证据不完整。"
+// in the language the app shows.
+func BlockerEvidenceIncomplete() string {
+	return Catalog.Say("blockerEvidenceIncomplete", nil)
+}
+
+// BlockerEvidenceIncomplete says "执行证据不完整。"
+// in the language of msgs.
+func (msgs Messages) BlockerEvidenceIncomplete() string {
+	return Catalog.Format(msgs.locale, "blockerEvidenceIncomplete", nil)
+}
+
+// BlockerWorkspaceFingerprint says "无法校验工作区快照。"
+// in the language the app shows.
+func BlockerWorkspaceFingerprint() string {
+	return Catalog.Say("blockerWorkspaceFingerprint", nil)
+}
+
+// BlockerWorkspaceFingerprint says "无法校验工作区快照。"
+// in the language of msgs.
+func (msgs Messages) BlockerWorkspaceFingerprint() string {
+	return Catalog.Format(msgs.locale, "blockerWorkspaceFingerprint", nil)
+}
+
+// BlockerUserConfirmation says "等待用户显式确认验收。"
+// in the language the app shows.
+func BlockerUserConfirmation() string {
+	return Catalog.Say("blockerUserConfirmation", nil)
+}
+
+// BlockerUserConfirmation says "等待用户显式确认验收。"
+// in the language of msgs.
+func (msgs Messages) BlockerUserConfirmation() string {
+	return Catalog.Format(msgs.locale, "blockerUserConfirmation", nil)
+}
+
+// PauseReasonUnknown says "暂停原因未知。"
+// in the language the app shows.
+func PauseReasonUnknown() string {
+	return Catalog.Say("pauseReasonUnknown", nil)
+}
+
+// PauseReasonUnknown says "暂停原因未知。"
+// in the language of msgs.
+func (msgs Messages) PauseReasonUnknown() string {
+	return Catalog.Format(msgs.locale, "pauseReasonUnknown", nil)
+}
+
+// PauseReasonCancelled says "已由用户暂停。"
+// in the language the app shows.
+func PauseReasonCancelled() string {
+	return Catalog.Say("pauseReasonCancelled", nil)
+}
+
+// PauseReasonCancelled says "已由用户暂停。"
+// in the language of msgs.
+func (msgs Messages) PauseReasonCancelled() string {
+	return Catalog.Format(msgs.locale, "pauseReasonCancelled", nil)
+}
+
+// PauseReasonStepLimit says "达到步数上限，已暂停。"
+// in the language the app shows.
+func PauseReasonStepLimit() string {
+	return Catalog.Say("pauseReasonStepLimit", nil)
+}
+
+// PauseReasonStepLimit says "达到步数上限，已暂停。"
+// in the language of msgs.
+func (msgs Messages) PauseReasonStepLimit() string {
+	return Catalog.Format(msgs.locale, "pauseReasonStepLimit", nil)
+}
+
+// PauseReasonMaxTokens says "达到输出上限，已暂停。"
+// in the language the app shows.
+func PauseReasonMaxTokens() string {
+	return Catalog.Say("pauseReasonMaxTokens", nil)
+}
+
+// PauseReasonMaxTokens says "达到输出上限，已暂停。"
+// in the language of msgs.
+func (msgs Messages) PauseReasonMaxTokens() string {
+	return Catalog.Format(msgs.locale, "pauseReasonMaxTokens", nil)
+}
+
+// PauseReasonRefusal says "模型拒绝继续，已暂停。"
+// in the language the app shows.
+func PauseReasonRefusal() string {
+	return Catalog.Say("pauseReasonRefusal", nil)
+}
+
+// PauseReasonRefusal says "模型拒绝继续，已暂停。"
+// in the language of msgs.
+func (msgs Messages) PauseReasonRefusal() string {
+	return Catalog.Format(msgs.locale, "pauseReasonRefusal", nil)
+}
+
+// PauseReasonError says "执行出错，已暂停：{reason}"
+// in the language the app shows.
+func PauseReasonError(reason string) string {
+	return Catalog.Say("pauseReasonError", map[string]any{"reason": reason})
+}
+
+// PauseReasonError says "执行出错，已暂停：{reason}"
+// in the language of msgs.
+func (msgs Messages) PauseReasonError(reason string) string {
+	return Catalog.Format(msgs.locale, "pauseReasonError", map[string]any{"reason": reason})
+}
+
+// PauseReasonInterrupted says "任务在完成前中断：{reason}"
+// in the language the app shows.
+func PauseReasonInterrupted(reason string) string {
+	return Catalog.Say("pauseReasonInterrupted", map[string]any{"reason": reason})
+}
+
+// PauseReasonInterrupted says "任务在完成前中断：{reason}"
+// in the language of msgs.
+func (msgs Messages) PauseReasonInterrupted(reason string) string {
+	return Catalog.Format(msgs.locale, "pauseReasonInterrupted", map[string]any{"reason": reason})
+}
+
+// PausedAtStep says "停在第 {step} 步：{reason}"
+// in the language the app shows.
+func PausedAtStep(step int, reason string) string {
+	return Catalog.Say("pausedAtStep", map[string]any{"step": step, "reason": reason})
+}
+
+// PausedAtStep says "停在第 {step} 步：{reason}"
+// in the language of msgs.
+func (msgs Messages) PausedAtStep(step int, reason string) string {
+	return Catalog.Format(msgs.locale, "pausedAtStep", map[string]any{"step": step, "reason": reason})
+}
+
+// TurnNoFinalReply says "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。"
+// in the language the app shows.
+func TurnNoFinalReply() string {
+	return Catalog.Say("turnNoFinalReply", nil)
+}
+
+// TurnNoFinalReply says "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。"
+// in the language of msgs.
+func (msgs Messages) TurnNoFinalReply() string {
+	return Catalog.Format(msgs.locale, "turnNoFinalReply", nil)
+}
+
+// TurnNoFinalReplyFailed says "…"
+// in the language the app shows.
+func TurnNoFinalReplyFailed() string {
+	return Catalog.Say("turnNoFinalReplyFailed", nil)
+}
+
+// TurnNoFinalReplyFailed says "…"
+// in the language of msgs.
+func (msgs Messages) TurnNoFinalReplyFailed() string {
+	return Catalog.Format(msgs.locale, "turnNoFinalReplyFailed", nil)
+}
+
+// TurnNoFinalReplyReason says "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。"
+// in the language the app shows.
+func TurnNoFinalReplyReason(reason string) string {
+	return Catalog.Say("turnNoFinalReplyReason", map[string]any{"reason": reason})
+}
+
+// TurnNoFinalReplyReason says "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。"
+// in the language of msgs.
+func (msgs Messages) TurnNoFinalReplyReason(reason string) string {
+	return Catalog.Format(msgs.locale, "turnNoFinalReplyReason", map[string]any{"reason": reason})
+}
+
+// TurnStalled says "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。"
+// in the language the app shows.
+func TurnStalled(duration string) string {
+	return Catalog.Say("turnStalled", map[string]any{"duration": duration})
+}
+
+// TurnStalled says "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。"
+// in the language of msgs.
+func (msgs Messages) TurnStalled(duration string) string {
+	return Catalog.Format(msgs.locale, "turnStalled", map[string]any{"duration": duration})
+}
+
+// TurnMissingEnd says "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。"
+// in the language the app shows.
+func TurnMissingEnd() string {
+	return Catalog.Say("turnMissingEnd", nil)
+}
+
+// TurnMissingEnd says "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。"
+// in the language of msgs.
+func (msgs Messages) TurnMissingEnd() string {
+	return Catalog.Format(msgs.locale, "turnMissingEnd", nil)
+}
+
+// ContinueAction says "继续"
+// in the language the app shows.
+func ContinueAction() string {
+	return Catalog.Say("continueAction", nil)
+}
+
+// ContinueAction says "继续"
+// in the language of msgs.
+func (msgs Messages) ContinueAction() string {
+	return Catalog.Format(msgs.locale, "continueAction", nil)
+}
+
+// StopAction says "停止"
+// in the language the app shows.
+func StopAction() string {
+	return Catalog.Say("stopAction", nil)
+}
+
+// StopAction says "停止"
+// in the language of msgs.
+func (msgs Messages) StopAction() string {
+	return Catalog.Format(msgs.locale, "stopAction", nil)
+}
+
+// ContinuePrompt says "请继续完成未结束的步骤。"
+// in the language the app shows.
+func ContinuePrompt() string {
+	return Catalog.Say("continuePrompt", nil)
+}
+
+// ContinuePrompt says "请继续完成未结束的步骤。"
+// in the language of msgs.
+func (msgs Messages) ContinuePrompt() string {
+	return Catalog.Format(msgs.locale, "continuePrompt", nil)
+}
+
+// ActionDraft says "保存草稿或附件"
+// in the language the app shows.
+func ActionDraft() string {
+	return Catalog.Say("actionDraft", nil)
+}
+
+// ActionDraft says "保存草稿或附件"
+// in the language of msgs.
+func (msgs Messages) ActionDraft() string {
+	return Catalog.Format(msgs.locale, "actionDraft", nil)
+}
+
+// AttachmentUnsupported says "不支持的附件类型"
+// in the language the app shows.
+func AttachmentUnsupported() string {
+	return Catalog.Say("attachmentUnsupported", nil)
+}
+
+// AttachmentUnsupported says "不支持的附件类型"
+// in the language of msgs.
+func (msgs Messages) AttachmentUnsupported() string {
+	return Catalog.Format(msgs.locale, "attachmentUnsupported", nil)
+}
+
+// AttachmentMissing says "所选文件无法读取或已不存在。"
+// in the language the app shows.
+func AttachmentMissing() string {
+	return Catalog.Say("attachmentMissing", nil)
+}
+
+// AttachmentMissing says "所选文件无法读取或已不存在。"
+// in the language of msgs.
+func (msgs Messages) AttachmentMissing() string {
+	return Catalog.Format(msgs.locale, "attachmentMissing", nil)
+}
+
+// AttachmentFailedBanner says "附件未确认，请核对附件列表，移除失败批次后再重新添加。"
+// in the language the app shows.
+func AttachmentFailedBanner() string {
+	return Catalog.Say("attachmentFailedBanner", nil)
+}
+
+// AttachmentFailedBanner says "附件未确认，请核对附件列表，移除失败批次后再重新添加。"
+// in the language of msgs.
+func (msgs Messages) AttachmentFailedBanner() string {
+	return Catalog.Format(msgs.locale, "attachmentFailedBanner", nil)
+}
+
+// AttachmentFailedFiles says "附件未确认（{files}），请核对附件列表，移除失败批次后再重新添加。"
+// in the language the app shows.
+func AttachmentFailedFiles(files string) string {
+	return Catalog.Say("attachmentFailedFiles", map[string]any{"files": files})
+}
+
+// AttachmentFailedFiles says "附件未确认（{files}），请核对附件列表，移除失败批次后再重新添加。"
+// in the language of msgs.
+func (msgs Messages) AttachmentFailedFiles(files string) string {
+	return Catalog.Format(msgs.locale, "attachmentFailedFiles", map[string]any{"files": files})
+}
+
+// AttachmentDiscardBatch says "移除失败批次"
+// in the language the app shows.
+func AttachmentDiscardBatch() string {
+	return Catalog.Say("attachmentDiscardBatch", nil)
+}
+
+// AttachmentDiscardBatch says "移除失败批次"
+// in the language of msgs.
+func (msgs Messages) AttachmentDiscardBatch() string {
+	return Catalog.Format(msgs.locale, "attachmentDiscardBatch", nil)
+}
+
+// AttachmentOffline says "当前离线或正在写入，暂时无法添加附件。"
+// in the language the app shows.
+func AttachmentOffline() string {
+	return Catalog.Say("attachmentOffline", nil)
+}
+
+// AttachmentOffline says "当前离线或正在写入，暂时无法添加附件。"
+// in the language of msgs.
+func (msgs Messages) AttachmentOffline() string {
+	return Catalog.Format(msgs.locale, "attachmentOffline", nil)
+}
+
+// ExitUnsavedDrafts says "{count} 份未保存的草稿"
+// in the language the app shows.
+func ExitUnsavedDrafts(count int) string {
+	return Catalog.Say("exitUnsavedDrafts", map[string]any{"count": count})
+}
+
+// ExitUnsavedDrafts says "{count} 份未保存的草稿"
+// in the language of msgs.
+func (msgs Messages) ExitUnsavedDrafts(count int) string {
+	return Catalog.Format(msgs.locale, "exitUnsavedDrafts", map[string]any{"count": count})
+}
+
+// UnsavedDraftCloseWarning says "还有尚未保存的离线草稿，请保持窗口打开直到保存完成。"
+// in the language the app shows.
+func UnsavedDraftCloseWarning() string {
+	return Catalog.Say("unsavedDraftCloseWarning", nil)
+}
+
+// UnsavedDraftCloseWarning says "还有尚未保存的离线草稿，请保持窗口打开直到保存完成。"
+// in the language of msgs.
+func (msgs Messages) UnsavedDraftCloseWarning() string {
+	return Catalog.Format(msgs.locale, "unsavedDraftCloseWarning", nil)
+}
+
+// DraftOfflinePending says "已离线，草稿待保存，请保持窗口打开。"
+// in the language the app shows.
+func DraftOfflinePending() string {
+	return Catalog.Say("draftOfflinePending", nil)
+}
+
+// DraftOfflinePending says "已离线，草稿待保存，请保持窗口打开。"
+// in the language of msgs.
+func (msgs Messages) DraftOfflinePending() string {
+	return Catalog.Format(msgs.locale, "draftOfflinePending", nil)
+}
+
+// DraftPending says "正在保存草稿…"
+// in the language the app shows.
+func DraftPending() string {
+	return Catalog.Say("draftPending", nil)
+}
+
+// DraftPending says "正在保存草稿…"
+// in the language of msgs.
+func (msgs Messages) DraftPending() string {
+	return Catalog.Format(msgs.locale, "draftPending", nil)
+}
+
+// DraftRetrying says "正在重试保存草稿…"
+// in the language the app shows.
+func DraftRetrying() string {
+	return Catalog.Say("draftRetrying", nil)
+}
+
+// DraftRetrying says "正在重试保存草稿…"
+// in the language of msgs.
+func (msgs Messages) DraftRetrying() string {
+	return Catalog.Format(msgs.locale, "draftRetrying", nil)
+}
+
+// DraftConflict says "草稿已在另一窗口修改，请选择要保留的版本。"
+// in the language the app shows.
+func DraftConflict() string {
+	return Catalog.Say("draftConflict", nil)
+}
+
+// DraftConflict says "草稿已在另一窗口修改，请选择要保留的版本。"
+// in the language of msgs.
+func (msgs Messages) DraftConflict() string {
+	return Catalog.Format(msgs.locale, "draftConflict", nil)
+}
+
+// DraftKeepLocal says "保留本地副本"
+// in the language the app shows.
+func DraftKeepLocal() string {
+	return Catalog.Say("draftKeepLocal", nil)
+}
+
+// DraftKeepLocal says "保留本地副本"
+// in the language of msgs.
+func (msgs Messages) DraftKeepLocal() string {
+	return Catalog.Format(msgs.locale, "draftKeepLocal", nil)
+}
+
+// DraftUseServer says "采用最新版本"
+// in the language the app shows.
+func DraftUseServer() string {
+	return Catalog.Say("draftUseServer", nil)
+}
+
+// DraftUseServer says "采用最新版本"
+// in the language of msgs.
+func (msgs Messages) DraftUseServer() string {
+	return Catalog.Format(msgs.locale, "draftUseServer", nil)
+}
+
+// DraftSaveFailed says "草稿未保存，请复制文字、重试或重新打开会话。"
+// in the language the app shows.
+func DraftSaveFailed() string {
+	return Catalog.Say("draftSaveFailed", nil)
+}
+
+// DraftSaveFailed says "草稿未保存，请复制文字、重试或重新打开会话。"
+// in the language of msgs.
+func (msgs Messages) DraftSaveFailed() string {
+	return Catalog.Format(msgs.locale, "draftSaveFailed", nil)
+}
+
+// SendUnconfirmed says "发送结果未确认，请先核对会话后再决定是否重发。"
+// in the language the app shows.
+func SendUnconfirmed() string {
+	return Catalog.Say("sendUnconfirmed", nil)
+}
+
+// SendUnconfirmed says "发送结果未确认，请先核对会话后再决定是否重发。"
+// in the language of msgs.
+func (msgs Messages) SendUnconfirmed() string {
+	return Catalog.Format(msgs.locale, "sendUnconfirmed", nil)
+}
+
+// SearchTooManyTerms says "搜索最多支持 {limit} 个不同关键词"
+// in the language the app shows.
+func SearchTooManyTerms(limit int) string {
+	return Catalog.Say("searchTooManyTerms", map[string]any{"limit": limit})
+}
+
+// SearchTooManyTerms says "搜索最多支持 {limit} 个不同关键词"
+// in the language of msgs.
+func (msgs Messages) SearchTooManyTerms(limit int) string {
+	return Catalog.Format(msgs.locale, "searchTooManyTerms", map[string]any{"limit": limit})
 }

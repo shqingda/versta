@@ -101,7 +101,9 @@ func (s *Server) failTurn(ls *liveSession, err error) {
 	ls.running = false
 	s.mu.Unlock()
 	if was {
-		_ = s.host.Record(context.Background(), ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
+		bg := context.Background()
+		s.recordPlanPause(bg, ls.verstaID, "error", err.Error(), s.lastTurnStartSeq(bg, ls.verstaID))
+		_ = s.host.Record(bg, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
 	}
 	s.drainNextQueued(ls, false)
 }
@@ -114,6 +116,7 @@ func (ls *liveSession) beginTurnLocked() {
 	ls.thinkBuf.Reset()
 	ls.usage = proto.Usage{}
 	ls.turnTokens, ls.haveTokens = proto.Usage{}, false
+	ls.markActivity(time.Now())
 }
 
 // withShells 把用户上次提问后自己运行的 ! 命令和输出放在提问前面，让模型看得到。
@@ -161,6 +164,8 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	if label == "" {
 		label = text
 	}
+	s.clearPlanPause(ctx, verstaID)
+	ls.markActivity(time.Now())
 	_ = s.host.Record(ctx, verstaID, proto.EventTurnStart, proto.TurnStart{Text: label})
 	parts := make([]proto.Part, 0, 1+len(images))
 	if text != "" {
@@ -247,6 +252,9 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 	var halt func()
 	if ls != nil {
 		stop, link, halt = ls.stop, ls.codex, ls.halt
+		if ls.planStop != nil {
+			stop, link, halt = ls.planStop, nil, nil
+		}
 	}
 	s.mu.Unlock()
 	if stop != nil && link != nil {

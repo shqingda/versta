@@ -39,3 +39,44 @@ func TestRedactSecrets(t *testing.T) {
 		t.Fatalf("non-secret text was corrupted:\n%s", out)
 	}
 }
+
+func TestRedactSecretsANSISplit(t *testing.T) {
+	in := strings.Join([]string{
+		"token=\x1b[31msecret_value_123\x1b[0m",
+		"Authorization: Bearer \x1b[1meyJhbGciOiJIUzI1NiJ9.ansi_split_payload.sig\x1b[0m",
+		"sk-ant-\x1b[32mapi03-1234567890abcdef\x1b[0m",
+		"api_key=\x1b[33mcolor_key_9876\x1b[0m",
+		"\x1b(Bcharset normal",
+		"ok\x1b]0;unterminated-title\nline2 token=after_osc_secret",
+		"abc\x1b[3\ndef",
+		"literal [0m and 中文日志 🎉 max_tokens=4096 tokens: 100",
+	}, "\n")
+
+	out := RedactSecrets(in)
+	for _, leaked := range []string{
+		"secret_value_123",
+		"ansi_split_payload",
+		"api03-1234567890abcdef",
+		"color_key_9876",
+		"after_osc_secret",
+		"\x1b",
+	} {
+		if strings.Contains(out, leaked) {
+			t.Fatalf("leaked %q in redacted output:\n%s", leaked, out)
+		}
+	}
+	for _, want := range []string{
+		"token=[REDACTED]",
+		"charset normal",
+		"ok\nline2 token=[REDACTED]",
+		"abc\ndef",
+		"literal [0m and 中文日志 🎉 max_tokens=4096 tokens: 100",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("expected %q in redacted output:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Bcharset") {
+		t.Fatalf("ESC ( B leaked 'B':\n%s", out)
+	}
+}

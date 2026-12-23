@@ -29,14 +29,17 @@ func (c *Client) Login(q proto.Login) ([]proto.Command, error) {
 		if json.Unmarshal(r, &a) != nil || a.ID == "" {
 			return nil
 		}
-		if c.SignIn == s {
+		sameSignIn := c.SignIn == s
+		if sameSignIn {
 			c.SignIn = nil
 		}
+		c.accountEpoch++
 		c.invalidateQuota(a.ID)
 		i := len(c.Accounts)
 		for j := range c.Accounts {
 			if c.Accounts[j].ID == a.ID {
 				i = j
+				break
 			}
 		}
 		if i == len(c.Accounts) {
@@ -44,7 +47,7 @@ func (c *Client) Login(q proto.Login) ([]proto.Command, error) {
 		} else {
 			c.Accounts[i] = a
 		}
-		if c.Current != nil && c.Current.Account == "" {
+		if sameSignIn && c.Current != nil && c.Current.Account == "" {
 			cmds, _ := c.Update(proto.SessionUpdate{Account: &a.ID, Model: &a.Model})
 			return cmds
 		}

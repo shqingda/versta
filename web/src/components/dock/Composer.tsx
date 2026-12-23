@@ -1,5 +1,7 @@
+import { bi } from "../../prefs";
 import { Plus } from "lucide-react";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, CopyButton } from "@versta/ui";
 import { useControl, useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { MentionMenu } from "../MentionMenu";
@@ -23,11 +25,26 @@ import { ComposerToolbar } from "./ComposerToolbar";
  * 回答问题、带理由的拒绝、命令，或者一次提问。
  */
 export function Composer({ tall }: { tall: boolean }) {
+  const connection = useView((s) => s.app.connection);
   const composer = useView((s) => s.composer);
   const current = useView((s) => s.current);
   const sessionId = current?.id ?? "";
   const area = useRef<HTMLTextAreaElement>(null);
-  const [text, setText, clearDraft] = useDraft(area);
+  const {
+    text,
+    setText,
+    beginSubmit,
+    commitSubmit,
+    restoreSubmit,
+    clearMatchingDraft,
+    draftStatus,
+    draftConflict,
+    unsavedText,
+    retryDraft,
+    keepLocalDraft,
+    useServerDraft,
+    dismissDraftFailure,
+  } = useDraft(area);
   const [cursor, setCursor] = useState(0);
   useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
@@ -61,11 +78,56 @@ export function Composer({ tall }: { tall: boolean }) {
   };
 
   const target = useContext(ComposerTarget);
-  const { attachImages, attachFiles, pending, blocked } = useAttachments(sessionId, mention);
-  const sendable = !pending && ready && canSend && !composer?.imageWarning;
+  const { attachImages, attachFiles, pending, blocked, failed, failedBatch, dismissFailure } = useAttachments(sessionId, mention);
+  const sendable = !failed && !pending && ready && canSend && !composer?.imageWarning;
 
   const [expanded, setExpanded] = useState(false);
-  useLayoutEffect(() => setExpanded(false), [sessionId]);
+  const [adding, setAdding] = useState(false);
+  const [attachFeedback, setAttachFeedback] = useState("");
+  useLayoutEffect(() => {
+    setExpanded(false);
+    setAdding(false);
+    setAttachFeedback("");
+  }, [sessionId]);
+  useEffect(() => {
+    if (!canSend || failed || pending) setAdding(false);
+    else setAttachFeedback("");
+  }, [canSend, failed, pending]);
+
+  const handleAttachBlocked = useCallback((reason: "offline" | "failed") => {
+    setAttachFeedback(reason === "failed" ? t.attachmentFailedBanner() : t.attachmentOffline());
+  }, []);
+
+  const tryAttachImages = useCallback(
+    (files: File[]) => {
+      if (!files.length) return;
+      if (failed) {
+        handleAttachBlocked("failed");
+        return;
+      }
+      if (!canSend || pending) {
+        handleAttachBlocked("offline");
+        return;
+      }
+      setAttachFeedback("");
+      void attachImages(files);
+    },
+    [failed, canSend, pending, handleAttachBlocked, attachImages],
+  );
+
+  const tryAttachFiles = useCallback(() => {
+    if (failed) {
+      handleAttachBlocked("failed");
+      return;
+    }
+    if (!canSend || pending) {
+      handleAttachBlocked("offline");
+      return;
+    }
+    setAttachFeedback("");
+    void attachFiles();
+  }, [failed, canSend, pending, handleAttachBlocked, attachFiles]);
+
   const returnBreaks = useView((s) => s.app.returnKey === "newline") || expanded;
   const showSize = expanded || (sendable && !!text.trim());
   const { measure, wrapped } = useComposerMeasure();
@@ -85,56 +147,201 @@ export function Composer({ tall }: { tall: boolean }) {
   // 两个菜单不同时出现，/ 优先。
   const mentions = useMentions({ text, cursor, place, sessionId, blocked: slash.items.length > 0 });
 
-  const { send: submit, lastSentBySession } = useComposerSubmit(sessionId, text, sendable, busy, () => {
-    setExpanded(false);
-    clearDraft();
-    setCursor(0);
-    slash.reopen();
-    mentions.reopen();
+  const { send: submit, lastSentBySession, recoveryItems, dismissRecovery, restoreRecovery } = useComposerSubmit({
+    sessionId,
+    text,
+    sendable,
+    busy,
+    resolvedSend: composer?.resolvedSend,
+    onSubmitStart: () => {
+      const previousDraft = beginSubmit();
+      setExpanded(false);
+      setCursor(0);
+      slash.reopen();
+      mentions.reopen();
+      return previousDraft;
+    },
+    onSubmitCommit: commitSubmit,
+    onRestoreDirect: restoreSubmit,
+    onClearMatchingDraft: clearMatchingDraft,
   });
 
-  const [adding, setAdding] = useState(false);
-  const send = (steer = false) => { if (!blocked()) submit(steer); };
+  const send = (steer = false) => {
+    if (!blocked()) submit(steer);
+  };
   useLayoutEffect(() => {
     if (!target) return;
     target.current = {
-      session: sessionId, attachFiles,
+      session: sessionId,
+      attachFiles: tryAttachFiles,
       appendSelection(value) {
         if (getState()?.current?.id !== sessionId) return;
-        setText(prev => prev ? prev + "\n" + value : value);
+        setText((prev) => (prev ? prev + "\n" + value : value));
         area.current?.focus();
       },
     };
-    return () => { target.current = null; };
-  }, [target, sessionId, attachFiles, setText]);
+    return () => {
+      target.current = null;
+    };
+  }, [target, sessionId, tryAttachFiles, setText]);
   const onKeyDown = useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, slash, mentions, send, place, setText, lastSentBySession });
+
+  const failedBannerText = failedBatch?.files.length
+    ? t.attachmentFailedFiles(failedBatch.files.join(", "))
+    : t.attachmentFailedBanner();
+  const recovery = recoveryItems[0];
 
   return (
     <div style={{ position: "relative" }}>
-    <AddMenu open={adding} plan={!!composer?.plan} goal={!!composer?.goal} onClose={() => setAdding(false)} onAttach={attachFiles} />
+    <AddMenu open={adding} plan={!!composer?.plan} goal={!!composer?.goal} onClose={() => setAdding(false)} onAttach={tryAttachFiles} />
     <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onSelect={slash.setSel} onPick={slash.pick} />
     <MentionMenu items={mentions.items} sel={mentions.sel} onSelect={mentions.setSel} onPick={mentions.pick} />
-    <SendFailure session={sessionId} draft={text} restore={value => place(value, value.length)} />
+    {draftStatus === "conflict" && draftConflict ? (
+      <div role="alert" className="composer-banner warn draft-conflict-banner">
+        <div className="notice-row">
+          <strong>{draftConflict.serverBase ? t.draftConflict() : t.draftSaveFailed()}</strong>
+          <div className="notice-acts">
+            <Button small disabled={!draftConflict.serverBase} primary onClick={keepLocalDraft}>{t.draftKeepLocal()}</Button>
+            <Button small disabled={!draftConflict.serverBase} onClick={useServerDraft}>{t.draftUseServer()}</Button>
+          </div>
+        </div>
+        <div className="draft-conflict-diff">
+          <div className="draft-conflict-pane">
+            <div className="draft-pane-label">{t.draftKeepLocal()}</div>
+            <pre>{draftConflict.localText || "—"}</pre>
+          </div>
+          <div className="draft-conflict-pane">
+            <div className="draft-pane-label">{t.draftUseServer()}</div>
+            <pre>{draftConflict.serverText || "—"}</pre>
+          </div>
+        </div>
+      </div>
+    ) : draftStatus === "failed" ? (
+      <div role="alert" className="composer-banner warn draft-failed-banner">
+        <div className="notice-row">
+          <strong>{t.draftSaveFailed()}</strong>
+          <div className="notice-acts">
+            <Button small primary onClick={retryDraft}>{t.retry()}</Button>
+            {(unsavedText ?? text) && <CopyButton title={t.copy()} text={unsavedText ?? text} />}
+            <Button small onClick={dismissDraftFailure}>{t.close()}</Button>
+          </div>
+        </div>
+        {unsavedText && (
+          <details>
+            <summary>{bi("查看详情", "Details")}</summary>
+            <div className="failure-detail sel">{unsavedText}</div>
+          </details>
+        )}
+      </div>
+    ) : connection === "disconnected" && (composer?.canEdit || draftStatus === "pending" || draftStatus === "retrying") ? (
+      <div role="status" className="composer-banner warn draft-status-banner">{t.draftOfflinePending()}</div>
+    ) : draftStatus === "retrying" ? (
+      <div role="status" className="composer-banner warn draft-status-banner">{t.draftRetrying()}</div>
+    ) : draftStatus === "pending" ? (
+      <div role="status" className="composer-banner info draft-status-banner">{t.draftPending()}</div>
+    ) : null}
+    {failed && (
+      <div role="alert" className="composer-banner warn attach-failed-banner">
+        <div className="notice-row">
+          <strong>{failedBannerText}</strong>
+          <div className="notice-acts">
+            <Button
+              small
+              disabled={pending}
+              onClick={() => {
+                setAttachFeedback("");
+                dismissFailure();
+              }}
+            >
+              {t.attachmentDiscardBatch()}
+            </Button>
+          </div>
+        </div>
+        {failedBatch?.message && <div className="draft-detail">{failedBatch.message}</div>}
+      </div>
+    )}
+    {attachFeedback && (!failed || attachFeedback !== failedBannerText) && (
+      <div role="status" className="composer-banner warn attach-feedback">
+        {attachFeedback}
+      </div>
+    )}
+    {recovery && (
+      <div className="send-failure" data-recovery-kind={recovery.kind}>
+        <div className="notice-row">
+          <strong role="alert">
+            {recovery.kind === "uncertain" || recovery.kind === "unknown"
+              ? t.sendUnconfirmed()
+              : (recovery.reason || t.sendUnconfirmed())}
+          </strong>
+          <div className="notice-acts">
+            {recovery.text && <CopyButton title={t.copy()} text={recovery.text} />}
+            {recovery.text && (
+              <Button
+                small
+                className="restore"
+                onClick={() => restoreRecovery(recovery, text, (value) => place(value, value.length))}
+              >
+                {text && text !== recovery.text ? bi("追加到草稿", "Append to draft") : bi("恢复文字", "Restore text")}
+              </Button>
+            )}
+            <Button small onClick={() => dismissRecovery(recovery)}>{bi("忽略", "Dismiss")}</Button>
+          </div>
+        </div>
+        {(recovery.reason || recovery.text) && (
+          <details>
+            <summary>
+              {bi("查看详情", "Details")}
+              {recoveryItems.length > 1 && ` (1/${recoveryItems.length})`}
+            </summary>
+            <div className="failure-detail sel">
+              {recovery.reason}
+              {recovery.text && (recovery.reason ? "\n\n" + recovery.text : recovery.text)}
+            </div>
+          </details>
+        )}
+      </div>
+    )}
+    <SendFailure session={sessionId} draft={text} restore={(value) => place(value, value.length)} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
-      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${canSend ? "" : "dis"}`}
+      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${composer?.canEdit ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
         e.preventDefault(); // 否则浏览器会直接打开这个文件
-        if (canSend) attachImages([...e.dataTransfer.files]);
+        tryAttachImages([...e.dataTransfer.files]);
       }}
     >
       <div ref={measure} className="composer-measure" aria-hidden="true">{text.slice(0, 512)}</div>
       <span className="edge" aria-hidden="true"><i /></span>
-      <ComposerAttachments images={images} />
-      <button className="plus" title={t.addToPrompt()} disabled={!canSend} aria-expanded={adding} onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)}>
+      <ComposerAttachments images={images} disabled={!canSend || pending} />
+      <button
+        className="plus"
+        title={t.addToPrompt()}
+        disabled={!canSend || failed || pending}
+        aria-expanded={adding}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setAdding(!adding)}
+      >
         <Plus />
       </button>
-      <ComposerInput area={area} text={text} placeholder={composer?.placeholder} canSend={canSend}
-        stacked={stacked} expanded={expanded} setText={setText} setCursor={setCursor}
-        reopen={() => { slash.reopen(); mentions.reopen(); }} dismiss={mentions.dismiss}
-        attachImages={attachImages} onKeyDown={onKeyDown} />
+      <ComposerInput
+        area={area}
+        text={text}
+        placeholder={composer?.placeholder}
+        canSend={canSend}
+        canEdit={!!sessionId && !!composer?.canEdit}
+        failed={failed}
+        stacked={stacked}
+        expanded={expanded}
+        setText={setText}
+        setCursor={setCursor}
+        reopen={() => { slash.reopen(); mentions.reopen(); }}
+        dismiss={mentions.dismiss}
+        attachImages={tryAttachImages}
+        onAttachBlocked={handleAttachBlocked}
+        onKeyDown={onKeyDown}
+      />
       <ComposerToolbar sessionId={sessionId} showSize={showSize} expanded={expanded}
         toggleSize={() => { setExpanded(!expanded); area.current?.focus(); }}
         stop={running && !ready} sendable={sendable} send={send} />

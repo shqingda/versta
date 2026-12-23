@@ -284,10 +284,14 @@ export interface ComposerView {
    */
   draftFor?: string;
   draftBase?: string;
+  /** ResolvedSend reports the latest reconnect receipt outcome for this session. */
+  resolvedSend?: SendResolutionView;
   /** Placeholder is the composer's hint, which says what sending does now. */
   placeholder: string;
   /** CanSend is sending being possible now. */
   canSend: boolean;
+  /** CanEdit is typing in the composer being allowed now (including offline). */
+  canEdit: boolean;
   /** Busy makes the send button stop the turn. */
   busy: boolean;
   /** Queued are prompts waiting for the turn to end. */
@@ -416,6 +420,10 @@ export interface CurrentView {
    * when none runs: the toolbar counts up from it.
    */
   since?: number;
+  /** TurnStatus is "", "running", "stalled", or "missing_end". */
+  turnStatus?: string;
+  /** LastActivity is the Unix milliseconds timestamp of the latest turn activity. */
+  lastActivity?: number;
   /** Editor is the menu's "用 VS Code 打开", "" with no editor installed. */
   editor?: string;
   /** Handoff is the menu's move to or from a worktree, "" when it can't. */
@@ -723,7 +731,7 @@ export interface Item {
 }
 
 /** ItemKind is what an Item is. */
-export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
+export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "plan_output" | "fold" | "turn_summary" | "turn_actions" | "older";
 
 /** LSPServer describes an auto-discovered language server on PATH. */
 export interface LSPServer {
@@ -1062,6 +1070,20 @@ export interface RunHistory {
   canRun: boolean;
 }
 
+/**
+ * SendResolutionView reports the reconnect receipt outcome of an interrupted
+ * send mutation so the composer can reconcile its local draft and banner.
+ */
+export interface SendResolutionView {
+  id: string;
+  sessionId?: string;
+  method: string;
+  /** "completed", "failed", "unknown", "accepted" */
+  status: string;
+  text?: string;
+  error?: string;
+}
+
 /** SessionGroup is a section of the sidebar. */
 export type SessionGroup = "waiting" | "running" | "recent" | "archived";
 
@@ -1353,6 +1375,25 @@ export interface Subject {
   text?: string;
 }
 
+/** TaskCheckRow is one mandatory verification check row in TaskView. */
+export interface TaskCheckRow {
+  id: string;
+  title: string;
+  status: string;
+  state: string;
+  reason?: string;
+  target?: string;
+}
+
+/**
+ * TaskFailureRow is a command of the agent that failed, and that the user may
+ * say was meant to.
+ */
+export interface TaskFailureRow {
+  callId: string;
+  command: string;
+}
+
 /** TaskModels is what the agent and model that the sheet has picked offer. */
 export interface TaskModels {
   engine: string;
@@ -1374,12 +1415,20 @@ export interface TaskNode {
   steps?: string[];
 }
 
+/** TaskReviewView summarizes the latest independent read-only review in TaskView. */
+export interface TaskReviewView {
+  status: string;
+  state: string;
+  summary?: string;
+  target?: string;
+}
+
+/** TaskRow is one plan step in the compact dock card. */
 export interface TaskRow {
   text: string;
   status: string;
   state: string;
-  note?: string;
-  evidence?: string[];
+  target?: string;
 }
 
 /**
@@ -1394,17 +1443,38 @@ export interface TaskRun {
   error: string;
 }
 
+/** TaskView is the compact dock plan progress card. */
 export interface TaskView {
+  binding?: string;
+  reviewId?: string;
   id: string;
   title: string;
+  /** review_plan | executing | paused | blocked | pending_review | pending_acceptance | accepted */
+  stage?: string;
+  /** concise badge/progress text */
   status: string;
-  checks: string;
-  note?: string;
+  /** single-line collapsed summary: stopped step + reason, top blocker, or review-passed prompt */
+  summary?: string;
+  /** "", "ok", "warn", "bad" */
+  tone?: Tone;
+  paused?: boolean;
+  accepted?: boolean;
   rows: TaskRow[];
+  checks?: TaskCheckRow[];
+  review?: TaskReviewView;
   action?: string;
   label?: string;
-  accept?: boolean;
+  secondaryAction?: string;
+  secondaryLabel?: string;
   pending?: boolean;
+  /**
+   * Commands verify the plan: those the user confirmed, or else those that
+   * the plan suggests.
+   */
+  commands?: string[];
+  confirmed?: boolean;
+  editCommands?: boolean;
+  failures?: TaskFailureRow[];
 }
 
 export interface TerminalOutput {
@@ -1622,7 +1692,7 @@ export const Versta = {
   acpRegistry: bind<[], RegistryAgent[]>("Versta.ACPRegistry", () => []),
   /** AbortLegacyAdoption safely undoes a verified legacy adoption merge. */
   abortLegacyAdoption: bind<[LegacyAdoption], void>("Versta.AbortLegacyAdoption", (a: LegacyAdoption) => [a]),
-  actOnPlan: bind<[string, string], void>("Versta.ActOnPlan", (id: string, action: string) => [id, action]),
+  actOnPlan: bind<[string, string, string, string], void>("Versta.ActOnPlan", (id: string, action: string, binding: string, reviewID: string) => [id, action, binding, reviewID]),
   /**
    * AddMCP adds an MCP server: target is an http(s) address, or a command
    * and its arguments.
@@ -1702,6 +1772,16 @@ export const Versta = {
   commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
   /** CompleteLegacyAdoption finishes a verified legacy adoption merge. */
   completeLegacyAdoption: bind<[LegacyAdoption], void>("Versta.CompleteLegacyAdoption", (a: LegacyAdoption) => [a]),
+  /**
+   * ConfirmPlanCommands approves or verifies a plan with the verification
+   * commands as the user sees them, one a line.
+   */
+  confirmPlanCommands: bind<[string, string, string], void>("Versta.ConfirmPlanCommands", (id: string, action: string, commands: string) => [id, action, commands]),
+  /**
+   * ContinueTurn dispatches a localized continuation prompt without sweeping
+   * staged DraftImages from the composer.
+   */
+  continueTurn: bind<[string], void>("Versta.ContinueTurn", (sessionID: string) => [sessionID]),
   controlShown: bind<[number], void>("Versta.ControlShown", (rev: number) => [rev]),
   /** CreateSkill writes a SKILL.md file under the project or user skills folder. */
   createSkill: bind<[boolean, string, string], void>("Versta.CreateSkill", (project: boolean, name: string, body: string) => [project, name, body]),
@@ -1723,6 +1803,11 @@ export const Versta = {
    */
   discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
   discoverLSP: bind<[], LSPServer[]>("Versta.DiscoverLSP", () => []),
+  /**
+   * DismissSendResolution clears a reconnect receipt resolution once the
+   * composer has reconciled its local draft and banner state.
+   */
+  dismissSendResolution: bind<[string], void>("Versta.DismissSendResolution", (id: string) => [id]),
   /**
    * DismissSide puts the answer to a question asked aside away and cancels any
    * in-flight side question.
@@ -1746,6 +1831,8 @@ export const Versta = {
   /** EnableAutomation turns the scheduled task id on or off. */
   enableAutomation: bind<[string, boolean], void>("Versta.EnableAutomation", (id: string, on: boolean) => [id, on]),
   enableEngine: bind<[string, boolean], void>("Versta.EnableEngine", (id: string, on: boolean) => [id, on]),
+  /** ExpectPlanFailure says that a command of the plan was meant to fail. */
+  expectPlanFailure: bind<[string, string], void>("Versta.ExpectPlanFailure", (id: string, callID: string) => [id, callID]),
   /**
    * ExportLegacyNotes writes rescued notes/drafts to a user-chosen folder,
    * splitting large exports into sequential parts when needed.
@@ -1779,6 +1866,13 @@ export const Versta = {
    * a GitHub owner/name.
    */
   installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
+  /**
+   * JumpToPlanItem jumps to a top-level plan item belonging to the active plan
+   * (step output, verification checks, review report, or pause/blocker note).
+   */
+  jumpToPlanItem: bind<[string, string], void>("Versta.JumpToPlanItem", (id: string, target: string) => [id, target]),
+  /** JumpToPlanStep uses the same virtualized transcript jump as search. */
+  jumpToPlanStep: bind<[string, number], void>("Versta.JumpToPlanStep", (id: string, step: number) => [id, step]),
   lastReply: bind<[], string>("Versta.LastReply", () => []),
   /** LoadAgents is called when a menu of agents opens. */
   loadAgents: bind<[], void>("Versta.LoadAgents", () => []),
@@ -1871,7 +1965,7 @@ export const Versta = {
   projectRemovalInfo: bind<[string], ProjectRemovalInfo>("Versta.ProjectRemovalInfo", (cwd: string) => [cwd]),
   /**
    * Prompt sends text to the open session. It returns once the kernel has
-   * it: the turn runs on, and its progress arrives as patches.
+   * confirmed it: the turn runs on, and its progress arrives as patches.
    */
   prompt: bind<[string, string], void>("Versta.Prompt", (sessionID: string, text: string) => [sessionID, text]),
   publishChecked: bind<[string], void>("Versta.PublishChecked", (head: string) => [head]),
@@ -2021,7 +2115,7 @@ export const Versta = {
    * SetDraft keeps what is being written to the session sessionID, so that
    * it is there when the session opens again.
    */
-  setDraft: bind<[string, string, string], string>("Versta.SetDraft", (sessionID: string, text: string, base: string) => [sessionID, text, base]),
+  setDraft: bind<[string, string, string, string], string>("Versta.SetDraft", (sessionID: string, text: string, base: string, writeID: string) => [sessionID, text, base, writeID]),
   setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /**
@@ -2029,6 +2123,12 @@ export const Versta = {
    * remember recent choices for new sessions.
    */
   setModel: bind<[string], void>("Versta.SetModel", (model: string) => [model]),
+  /**
+   * SetPendingDrafts reports how many sessions currently have unsaved local
+   * drafts so native desktop close/quit confirmation can warn before discarding
+   * them.
+   */
+  setPendingDrafts: bind<[number], void>("Versta.SetPendingDrafts", (count: number) => [count]),
   /** SetPlan has the open session read and plan only, or work again. */
   setPlan: bind<[boolean], void>("Versta.SetPlan", (on: boolean) => [on]),
   /**

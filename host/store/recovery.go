@@ -100,6 +100,22 @@ func (s *Store) Acknowledge(ctx context.Context, id string) error {
 // SaveDraft compares and replaces a single slot in the same transaction.
 // A text save cannot clobber an attachment change or vice versa.
 func (s *Store) SaveDraft(ctx context.Context, key string, data []byte, expected string) error {
+	return s.WriteDraft(ctx, key, data, expected, "")
+}
+
+// DraftSnapshot reads both draft content and revision token in one statement
+// so a concurrent writer cannot change the base between reads.
+func (s *Store) DraftSnapshot(ctx context.Context, id string) (string, string, error) {
+	key := DraftKey(id)
+	var data, token []byte
+	err := s.db.QueryRowContext(ctx,
+		"SELECT (SELECT value FROM settings WHERE key=?),(SELECT value FROM settings WHERE key=?)",
+		key, "revision:"+key,
+	).Scan(&data, &token)
+	return string(data), proto.DraftBase(data, string(token)), err
+}
+
+func (s *Store) WriteDraft(ctx context.Context, key string, data []byte, expected, writeID string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -111,8 +127,27 @@ func (s *Store) SaveDraft(ctx context.Context, key string, data []byte, expected
 		if err != nil && err != sql.ErrNoRows {
 			return err
 		}
-		if current := proto.DraftRevision(old); current != expected && current != proto.DraftRevision(data) {
+		var previous []byte
+		if err = tx.QueryRowContext(ctx, "SELECT value FROM settings WHERE key=?", "revision:"+key).Scan(&previous); err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		current := proto.DraftBase(old, string(previous))
+		// Only an exact tokenized replay can succeed with a stale base.
+		// Without a writeID, identical content does not prove write ownership.
+		if current != expected && (writeID == "" || current != proto.DraftBase(data, writeID)) {
 			return proto.Errorf("draft_conflict", "the draft was changed elsewhere and was not overwritten; copy this text, then reopen the session")
+		}
+	}
+	if writeID != "" {
+		if expected == "" || len(writeID) > 80 {
+			return proto.Errorf("bad_request", "invalid draft identity")
+		}
+		if _, err = tx.ExecContext(ctx, "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", "revision:"+key, []byte(writeID)); err != nil {
+			return err
+		}
+	} else {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM settings WHERE key=?", "revision:"+key); err != nil {
+			return err
 		}
 	}
 	if len(data) == 0 {

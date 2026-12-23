@@ -42,6 +42,7 @@ func (c *Client) createSession(req proto.SessionCreate, carryDraft bool) proto.C
 	if carryDraft {
 		draft, images = c.Draft, c.DraftImages
 	}
+	c.leave()
 	c.Phase = Syncing
 	c.ClearSide()
 	c.resetTranscript()
@@ -77,15 +78,22 @@ func (c *Client) createSession(req proto.SessionCreate, carryDraft bool) proto.C
 	return c.send(proto.MethodSessionCreate, req, p)
 }
 
+// leave has the list go on showing how the open session stands once another
+// takes its place. It must come before resetTranscript, which forgets that.
+func (c *Client) leave() {
+	switch {
+	case c.Current == nil:
+	case len(c.Approvals) > 0:
+		c.Marks[c.Current.ID] = "wait"
+	case c.Busy:
+		c.Marks[c.Current.ID] = "run"
+	}
+}
+
 // bind shows a session: it reads the session, then its whole log.
 func (c *Client) bind(id string) proto.Command {
 	if c.Current != nil && c.Current.ID != id {
-		switch {
-		case len(c.Approvals) > 0:
-			c.Marks[c.Current.ID] = "wait"
-		case c.Busy:
-			c.Marks[c.Current.ID] = "run"
-		}
+		c.leave()
 	}
 	delete(c.Marks, id)
 	c.Phase = Syncing
@@ -108,10 +116,17 @@ func (c *Client) bind(id string) proto.Command {
 		c.upsertSession(s.Session)
 		c.Queued = s.Queued
 		c.Draft, c.DraftImages = s.Draft, s.DraftImages
+		c.snapshotSync = true
+		c.snapshotRunning = s.Running
+		c.snapshotActivity = s.LastActivityAt
+		c.snapshotRevision = s.Revision
 		if c.draftVersions == nil {
 			c.draftVersions = make(map[string]string)
 		}
-		c.draftVersions[id] = proto.DraftRevision([]byte(s.Draft))
+		c.draftVersions[id] = s.DraftBase
+		if s.DraftBase == "" {
+			c.draftVersions[id] = proto.DraftRevision([]byte(s.Draft))
+		}
 		if c.redraft != "" {
 			c.Draft, c.redraft = c.redraft, ""
 			c.Redrafts++
@@ -171,6 +186,28 @@ func (c *Client) catchUp() proto.Command {
 		}
 		if page.More {
 			return []proto.Command{c.catchUp()}
+		}
+		if c.snapshotSync {
+			c.snapshotSync = false
+			if !c.snapshotRunning {
+				if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {
+					if c.snapshotRevision == 0 || c.Turns[n-1].Seq <= c.snapshotRevision {
+						c.Busy = false
+						c.Turns[n-1].MissingEnd = true
+						c.endStream()
+					}
+				}
+			} else {
+				c.Busy = true
+				if n := len(c.Turns); n == 0 || c.Turns[n-1].Done {
+					c.Turns = append(c.Turns, Turn{
+						Start:        c.snapshotActivity,
+						LastActivity: c.snapshotActivity,
+					})
+				} else if c.snapshotActivity.After(c.Turns[n-1].LastActivity) {
+					c.Turns[n-1].LastActivity = c.snapshotActivity
+				}
+			}
 		}
 		buffered, overflow := c.buffer, c.overflow
 		c.buffer, c.overflow = nil, false

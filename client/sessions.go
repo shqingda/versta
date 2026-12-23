@@ -64,7 +64,9 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 
 // mark follows a session that is not shown.
 func (c *Client) mark(e proto.Event) {
-	if e.SessionID == c.want {
+	// want is still the session just left while a new one is created; bind,
+	// unlike leave, takes the mark away.
+	if e.SessionID == c.want && c.Marks[e.SessionID] == "" {
 		return // being opened
 	}
 	switch e.Type {

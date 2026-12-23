@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
@@ -33,12 +34,17 @@ func (c *Client) event(e proto.Event) []proto.Command {
 	switch e.Type {
 	case proto.EventPlanChanged:
 		c.planDirty = true
+		c.PlanPending = false
+		c.planPendingTurn = false
 	case proto.EventTurnStart:
 		c.PlanStop = ""
 		c.Busy = true
 		c.Suggestion = ""
-		c.Turns = append(c.Turns, Turn{Seq: e.Seq, Start: e.At})
+		c.PlanPending = false
+		c.planPendingTurn = false
+		c.Turns = append(c.Turns, Turn{Seq: e.Seq, Start: e.At, LastActivity: e.At})
 	case proto.EventThinkingDelta:
+		c.touchTurn(e.At)
 		if c.thinking == nil {
 			c.endStream()
 			c.thinking = c.add(&Entry{Role: Thinking, at: e.At})
@@ -49,6 +55,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.thinking.Text = c.thinkBuf.String()
 		c.thinking.Took = e.At.Sub(c.thinking.at)
 	case proto.EventUsage:
+		c.touchTurn(e.At)
 		var u proto.Usage
 		if json.Unmarshal(e.Data, &u) == nil {
 			c.LastInput = u.Input
@@ -58,6 +65,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			}
 		}
 	case proto.EventTextDelta:
+		c.touchTurn(e.At)
 		c.endThinking()
 		if c.streaming == nil {
 			c.streaming = c.add(&Entry{Role: Assistant})
@@ -66,11 +74,13 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		appendDeltaText(&c.streamBuf, e.Data)
 		c.streaming.Text = c.streamBuf.String()
 	case proto.EventMessage:
+		c.touchTurn(e.At)
 		var m proto.Message
 		if json.Unmarshal(e.Data, &m) == nil {
 			c.message(e.Seq, m)
 		}
 	case proto.EventToolStart, proto.EventToolEnd:
+		c.touchTurn(e.At)
 		var t proto.ToolEvent
 		if json.Unmarshal(e.Data, &t) == nil {
 			c.endStream()
@@ -90,6 +100,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			}
 		}
 	case proto.EventTaskStep:
+		c.touchTurn(e.At)
 		var st proto.TaskStep
 		if json.Unmarshal(e.Data, &st) == nil {
 			if i := slices.IndexFunc(c.Entries, func(x *Entry) bool { return x.CallID == st.CallID }); i >= 0 {
@@ -104,6 +115,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			}
 		}
 	case proto.EventTaskState:
+		c.touchTurn(e.At)
 		var st proto.TaskState
 		if json.Unmarshal(e.Data, &st) == nil {
 			if i := slices.IndexFunc(c.Entries, func(x *Entry) bool { return x.CallID == st.CallID }); i >= 0 {
@@ -113,11 +125,13 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			}
 		}
 	case proto.EventApprovalRequest:
+		c.touchTurn(e.At)
 		var a proto.Approval
 		if json.Unmarshal(e.Data, &a) == nil && !slices.ContainsFunc(c.Approvals, func(x proto.Approval) bool { return x.ID == a.ID }) {
 			c.Approvals = append(c.Approvals, a)
 		}
 	case proto.EventApprovalResolved:
+		c.touchTurn(e.At)
 		var a proto.ApprovalAnswer
 		if json.Unmarshal(e.Data, &a) == nil {
 			if a.Allow && a.Command != "" {
@@ -170,6 +184,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			c.Queued = q.Items
 		}
 	case proto.EventRetry:
+		c.touchTurn(e.At)
 		var r proto.Retry
 		_ = json.Unmarshal(e.Data, &r)
 		c.notice("retry", "%s", locales.Retrying(r.Attempt, r.Error))
@@ -188,13 +203,25 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		}
 		t.Error = locales.Error(t.Error)
 		c.PlanStop = t.Error
-		if t.Stopped {
+		switch {
+		case t.Stopped:
 			c.PlanStop = locales.Stopped()
-		} else if t.Limit {
+		case t.Limit:
 			c.PlanStop = locales.StepLimit()
+		case c.PlanStop == "" && t.StopReason == "max_tokens":
+			c.PlanStop = locales.PauseReasonMaxTokens()
+		case c.PlanStop == "" && t.StopReason == "refusal":
+			c.PlanStop = locales.PauseReasonRefusal()
 		}
 		if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {
-			c.Turns[n-1].End, c.Turns[n-1].Done, c.Turns[n-1].Usage = e.At, true, t.Usage
+			c.Turns[n-1].End = e.At
+			c.Turns[n-1].Done = true
+			c.Turns[n-1].MissingEnd = false
+			c.Turns[n-1].StopReason = t.StopReason
+			c.Turns[n-1].Usage = t.Usage
+			if !e.At.IsZero() && e.At.After(c.Turns[n-1].LastActivity) {
+				c.Turns[n-1].LastActivity = e.At
+			}
 		}
 		switch {
 		case t.Stopped:
@@ -218,6 +245,15 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		}
 	}
 	return nil
+}
+
+// touchTurn updates the open turn's last observed activity timestamp.
+func (c *Client) touchTurn(at time.Time) {
+	if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {
+		if !at.IsZero() && at.After(c.Turns[n-1].LastActivity) {
+			c.Turns[n-1].LastActivity = at
+		}
+	}
 }
 
 // mentionAttach is the block expandMentions appends for the model.

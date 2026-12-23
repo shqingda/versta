@@ -116,6 +116,71 @@ func (t *transcript) call(e *client.Entry) *ToolCall {
 	return m.call
 }
 
+const (
+	stallThresholdIdle = 90 * time.Second
+	stallThresholdTool = 180 * time.Second
+)
+
+// turnStatus classifies the latest turn of the open session into "",
+// "running", "stalled", or "missing_end", returning the last observed
+// activity timestamp and silence duration when stalled.
+func (s *Store) turnStatus() (string, time.Time, time.Duration) {
+	c := s.c
+	if c.Current == nil || len(c.Turns) == 0 {
+		return "", time.Time{}, 0
+	}
+	lastIdx := len(c.Turns) - 1
+	last := c.Turns[lastIdx]
+	lastActivity := last.LastActivity
+	if lastActivity.IsZero() {
+		lastActivity = last.Start
+	}
+	hasActiveTool := false
+	for _, e := range c.Entries {
+		if e.Role == client.Tool && !e.Done && (e.Turn == lastIdx || e.Typed) {
+			hasActiveTool = true
+			if e.Began.After(lastActivity) {
+				lastActivity = e.Began
+			}
+		}
+	}
+	if c.Busy && !last.Done {
+		if len(c.Approvals) > 0 {
+			return "running", lastActivity, 0
+		}
+		threshold := stallThresholdIdle
+		if hasActiveTool {
+			threshold = stallThresholdTool
+		}
+		if !lastActivity.IsZero() {
+			idle := s.now().Sub(lastActivity)
+			if idle >= threshold {
+				return "stalled", lastActivity, idle
+			}
+		}
+		return "running", lastActivity, 0
+	}
+	if !c.Busy && !last.Done && last.MissingEnd {
+		return "missing_end", lastActivity, 0
+	}
+	return "", lastActivity, 0
+}
+
+func stopReasonLabel(reason string) string {
+	switch reason {
+	case "max_tokens":
+		return locales.PauseReasonMaxTokens()
+	case "refusal":
+		return locales.PauseReasonRefusal()
+	case "max_turn_requests":
+		return locales.PauseReasonStepLimit()
+	case "cancelled":
+		return locales.PauseReasonCancelled()
+	default:
+		return reason
+	}
+}
+
 func (s *Store) items() []Item {
 	c := s.c
 	t := &transcript{s: s, c: c, out: []Item{}}
@@ -144,6 +209,29 @@ func (s *Store) items() []Item {
 			continue
 		}
 		i = t.row(es, i, "")
+	}
+	if len(c.Turns) > 0 {
+		lastTurn := c.Turns[len(c.Turns)-1]
+		switch status, _, stalledFor := s.turnStatus(); status {
+		case "stalled":
+			t.add(Item{
+				ID:      fmt.Sprintf("turn-stalled:%d", lastTurn.Seq),
+				Kind:    ItemNotice,
+				Tone:    ToneWarn,
+				TurnSeq: lastTurn.Seq,
+				Text:    locales.TurnStalled(span(stalledFor)),
+				Detail:  "stalled",
+			})
+		case "missing_end":
+			t.add(Item{
+				ID:      fmt.Sprintf("turn-missing-end:%d", lastTurn.Seq),
+				Kind:    ItemNotice,
+				Tone:    ToneWarn,
+				TurnSeq: lastTurn.Seq,
+				Text:    locales.TurnMissingEnd(),
+				Detail:  "missing_end",
+			})
+		}
 	}
 	return t.out
 }
@@ -258,7 +346,43 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	for _, e := range plans {
 		t.add(t.entry(e, ""))
 	}
-	if last >= 0 {
+	// A clean turn.end only describes transport termination. Do not
+	// mistake a last tool call (or a blank assistant row) for a final answer.
+	hasReply := last >= 0 && strings.TrimSpace(body[last].Text) != ""
+	hasSubmitPlan := len(plans) > 0 || slices.ContainsFunc(body, func(e *client.Entry) bool {
+		return e.Role == client.Tool && e.Text == "submit_plan" && e.Done && !e.Failed && !e.Skipped
+	})
+	hasTerminalNotice := slices.ContainsFunc(body[tail:], func(e *client.Entry) bool {
+		return e.Note == "stop" || e.Note == "limit" || e.Note == "turn_fail" || e.Note == "compact"
+	}) || slices.ContainsFunc(body, func(e *client.Entry) bool {
+		return e.Role == client.Notice && e.Note == "compact"
+	})
+	if !hasReply && !hasSubmitPlan && !hasTerminalNotice {
+		hasFailedTool := slices.ContainsFunc(body, func(e *client.Entry) bool {
+			return e.Role == client.Tool && e.Failed
+		})
+		var text string
+		switch {
+		case turn.StopReason != "" && turn.StopReason != "end_turn":
+			text = locales.TurnNoFinalReplyReason(stopReasonLabel(turn.StopReason))
+		case hasFailedTool:
+			text = locales.TurnNoFinalReplyFailed()
+		default:
+			text = locales.TurnNoFinalReply()
+		}
+		it := Item{
+			ID:      fmt.Sprintf("no-reply:%d", turn.Seq),
+			Kind:    ItemNotice,
+			Tone:    ToneWarn,
+			TurnSeq: turn.Seq,
+			Text:    text,
+		}
+		if tn == len(t.c.Turns)-1 && !t.c.Busy && t.c.Plan == nil && len(t.c.Queued) == 0 {
+			it.Detail = "continue"
+		}
+		t.add(it)
+	}
+	if hasReply {
 		t.add(t.entry(body[last], ""))
 		if tn == len(t.c.Turns)-1 && turn.Done && !t.c.Busy {
 			acts := Item{ID: fmt.Sprintf("acts:%d", turn.Seq), Kind: ItemTurnActions, TurnSeq: turn.Seq, Text: body[last].Text}
@@ -503,8 +627,12 @@ func toolCall(e *client.Entry) *ToolCall {
 	if e.Output == "" {
 		return tc
 	}
-	out := clip(e.Output, 40)
-	if out != e.Output {
+	display := e.Output
+	if isTerminalTool(e.Text) {
+		display = terminalText(e.Output)
+	}
+	out := clip(display, 40)
+	if out != display {
 		tc.OutputKey = &e.Key
 	}
 	switch {

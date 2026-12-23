@@ -106,3 +106,23 @@ func TestDraftVisibilityFromHistory(t *testing.T) {
 		}
 	}
 }
+
+// A prompt that waits its turn is kept over a restart, and its session has to
+// be in the list for the user to find it.
+func TestQueuedSessionIsNotEmpty(t *testing.T) {
+	ctx := t.Context()
+	db, err := Open(filepath.Join(t.TempDir(), "queued.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = db.CreateSession(ctx, Session{ID: "waits"}); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Enqueue(ctx, "waits", PendingPrompt{ID: "p", Text: "hello"}); err != nil {
+		t.Fatal(err)
+	}
+	if x, err := db.GetSession(ctx, "waits"); err != nil || x.Empty {
+		t.Fatalf("%+v %v", x, err)
+	}
+}

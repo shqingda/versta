@@ -45,6 +45,7 @@ func (c *Client) Logout(id string) ([]proto.Command, error) {
 		return nil, ErrNotReady
 	}
 	return []proto.Command{c.mutate(proto.MethodLogout, proto.AccountRef{Account: id}, func(json.RawMessage) []proto.Command {
+		c.accountEpoch++
 		c.invalidateQuota(id)
 		c.Accounts = slices.DeleteFunc(c.Accounts, func(a proto.Account) bool { return a.ID == id })
 		if c.Settings != nil && c.Settings.Account == id {

@@ -259,6 +259,10 @@ func busyWith(err error) bool {
 // settle brings the Ogma session in line with what the user chose while a
 // turn ran, which Ogma takes between turns only.
 func (s *Server) settle(ctx context.Context, ag *acp.AgentProcess, ls *liveSession) error {
+	// Whoever comes second waits for the change under way, not just for stale
+	// to be cleared: a prompt must not go out before plan mode is on.
+	ls.confMu.Lock()
+	defer ls.confMu.Unlock()
 	s.mu.Lock()
 	stale, ogmaID, opts := ls.stale, ls.ogmaID, ls.state.ConfigOptions
 	ls.stale = false
@@ -538,6 +542,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 				// The mode counts from the next call; the rest waits for a
 				// turn under way to end.
 				if s.isRunning(x.ID) {
+					ls.confMu.Lock()
 					s.mu.Lock()
 					opts := ls.state.ConfigOptions
 					s.mu.Unlock()
@@ -545,6 +550,7 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 					s.mu.Lock()
 					ls.state.ConfigOptions = opts
 					s.mu.Unlock()
+					ls.confMu.Unlock()
 				} else if err := s.settle(ctx, ag, ls); err != nil {
 					return proto.Session{}, err
 				} else if x, err = s.host.Session(ctx, x.ID); err != nil {

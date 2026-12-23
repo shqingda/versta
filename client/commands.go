@@ -84,6 +84,12 @@ func (c *Client) Prompt(text string, images ...proto.Image) ([]proto.Command, er
 	return c.prompt(false, text, images)
 }
 
+// ContinuePrompt sends a continuation prompt without attaching or modifying
+// staged DraftImages.
+func (c *Client) ContinuePrompt(text string) ([]proto.Command, error) {
+	return c.prompt(false, text, nil)
+}
+
 // Steer sends text and images into the running turn, after its current
 // tool calls; with none running it is a prompt.
 func (c *Client) Steer(text string, images ...proto.Image) ([]proto.Command, error) {
@@ -99,6 +105,7 @@ func (c *Client) prompt(steer bool, text string, images []proto.Image) ([]proto.
 	cmds, err := c.mutation(proto.MethodPrompt, p, nil) // the queue streams what became of it
 	if err == nil {
 		c.pending[cmds[0].ID].text = text
+		c.pending[cmds[0].ID].sessionID = p.SessionID
 	}
 	return cmds, err
 }
@@ -263,9 +270,11 @@ func (c *Client) Shell(command string) ([]proto.Command, error) {
 	if strings.TrimSpace(command) == "" {
 		return nil, errors.New(locales.NothingToSend())
 	}
-	cmds, err := c.mutation(proto.MethodShell, proto.ShellRun{SessionID: sessionID(c.Current), Command: command}, nil)
+	sid := sessionID(c.Current)
+	cmds, err := c.mutation(proto.MethodShell, proto.ShellRun{SessionID: sid, Command: command}, nil)
 	if err == nil {
 		c.pending[cmds[0].ID].text = command
+		c.pending[cmds[0].ID].sessionID = sid
 	}
 	return cmds, err
 }
@@ -273,7 +282,7 @@ func (c *Client) Shell(command string) ([]proto.Command, error) {
 // SetDraft keeps what the user is writing to a session.
 // It needs no session open: it is sent as the user leaves one.
 func (c *Client) SetDraft(sessionID, text string) ([]proto.Command, error) {
-	return c.SaveDraft(sessionID, text, c.DraftBase(sessionID), nil)
+	return c.SaveDraft(sessionID, text, c.DraftBase(sessionID), "", nil)
 }
 
 // DraftBase is the last confirmed revision, not a queued write.
@@ -285,15 +294,12 @@ func (c *Client) DraftBase(id string) string {
 }
 
 // SaveDraft compares against the revision the editor actually saw, even after reconnect.
-func (c *Client) SaveDraft(id, text, base string, notify func(error)) ([]proto.Command, error) {
+func (c *Client) SaveDraft(id, text, base, writeID string, notify func(error)) ([]proto.Command, error) {
 	if c.Phase != Syncing && c.Phase != Ready {
 		return nil, ErrNotReady
 	}
 	if base == "" {
 		base = proto.DraftRevision(nil)
-	}
-	if c.Current != nil && c.Current.ID == id {
-		c.Draft = text
 	}
 	finish := func(err error) {
 		if notify != nil {
@@ -302,19 +308,25 @@ func (c *Client) SaveDraft(id, text, base string, notify func(error)) ([]proto.C
 			c.notice("fail", "%s", err.Error())
 		}
 	}
-	p := &pending{interrupted: func() { finish(ErrNotReady) }}
+	p := &pending{
+		sessionID:   id,
+		interrupted: func(err error) { finish(err) },
+	}
 	p.done = func(json.RawMessage) []proto.Command {
 		if c.draftVersions == nil {
 			c.draftVersions = map[string]string{}
 		}
 		if c.DraftBase(id) == base {
-			c.draftVersions[id] = proto.DraftRevision([]byte(text))
+			c.draftVersions[id] = proto.DraftBase([]byte(text), writeID)
+			if c.Current != nil && c.Current.ID == id {
+				c.Draft = text
+			}
 		}
 		finish(nil)
 		return nil
 	}
 	p.failed = func(e *proto.Error) []proto.Command { finish(e); return nil }
-	return []proto.Command{c.send(proto.MethodDraftSet, proto.DraftSet{SessionID: id, Text: text, Expected: base}, p)}, nil
+	return []proto.Command{c.send(proto.MethodDraftSet, proto.DraftSet{SessionID: id, Text: text, Expected: base, WriteID: writeID}, p)}, nil
 }
 
 func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {
@@ -325,9 +337,17 @@ func (c *Client) SetDraftImages(images []proto.Image) ([]proto.Command, error) {
 	if len(c.DraftImages) > 0 {
 		previous, _ = json.Marshal(c.DraftImages)
 	}
-	cmds, err := c.mutation(proto.MethodDraftSet, proto.DraftSet{SessionID: sessionID(c.Current), Images: &images, Expected: proto.DraftRevision(previous)}, nil)
+	sid := sessionID(c.Current)
+	cmds, err := c.mutation(proto.MethodDraftSet, proto.DraftSet{SessionID: sid, Images: &images, Expected: proto.DraftRevision(previous)}, nil)
 	if err == nil {
-		c.DraftImages = images
+		target := c.Current
+		c.pending[cmds[0].ID].sessionID = sid
+		c.pending[cmds[0].ID].done = func(json.RawMessage) []proto.Command {
+			if c.Current == target {
+				c.DraftImages = images
+			}
+			return nil
+		}
 	}
 	return cmds, err
 }

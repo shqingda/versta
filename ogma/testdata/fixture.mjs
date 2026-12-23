@@ -50,6 +50,19 @@ export default {
         if (last.role === "user" && last.text === "plan demo")
           return yield call("submit_plan", { title: "Demo", steps: ["Write file"], validation: "Check the file" });
         const request = messages.findLast(m => m.role === "user")?.text ?? "";
+        if (request.startsWith("You are an independent reviewer")) {
+          // Tries to write, which has to be refused, then judges demo.txt.
+          const n = messages.slice(messages.findLastIndex(m => m.role === "user")).filter(m => m.role === "tool").length;
+          if (n === 0) return yield call("write_file", { path: "reviewer-was-here.txt", content: "x" });
+          if (n === 1) return yield call("read_file", { path: "demo.txt" });
+          if (last.text.includes("wait"))
+            await new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
+          const text = last.text.includes("vague") ? "Looks good to me." : JSON.stringify(last.text.includes("done")
+            ? { status: "approved", summary: "demo.txt matches the plan", findings: [], unverified: [] }
+            : { status: "changes_requested", summary: "demo.txt is wrong", findings: [{ severity: "P1", title: "Wrong content", location: "demo.txt:1" }] });
+          yield { type: "text", text };
+          return yield done(text);
+        }
         const plan = request.match(/^(?:The user reviewed and approved plan|Continue approved plan) ([0-9a-f-]{36})/);
         if (plan) {
           const step = status => call("update_plan_step", {plan_id: plan[1], step: 1, status});

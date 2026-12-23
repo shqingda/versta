@@ -100,7 +100,10 @@ func (h *Host) SetDraft(ctx context.Context, d proto.DraftSet) error {
 			}
 		}
 	}
-	return h.Store.SaveDraft(ctx, key, data, d.Expected)
+	if d.Images != nil {
+		return h.Store.SaveDraft(ctx, key, data, d.Expected)
+	}
+	return h.Store.WriteDraft(ctx, key, data, d.Expected, d.WriteID)
 }
 
 func (h *Host) DraftImages(ctx context.Context, id string) ([]proto.Image, error) {

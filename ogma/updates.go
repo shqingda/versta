@@ -155,6 +155,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 					if in, ok := link.parent.graphCalls[acp.ToolCallID(link.callID)]; ok {
 						step.CallID, step.Task = in.CallID, in.Task
 					}
+					link.parent.markActivity(time.Now())
 					s.mu.Unlock()
 					s.host.Stream(parentID, proto.EventTaskStep, step)
 					return nil
@@ -169,10 +170,12 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 
 	switch u := n.Update.Variant.(type) {
 	case *acp.PlanUpdate:
+		ls.markActivity(time.Now())
 		s.mu.Unlock()
 		s.host.Stream(verstaID, proto.EventPlanChanged, struct{}{})
 		return nil
 	case *acp.SubagentUpdate:
+		ls.markActivity(time.Now())
 		// A sub-agent is told of again with each change of its state.
 		link, known := s.childParent[u.SessionID]
 		if !known {
@@ -190,6 +193,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		text, ok := u.Content.Text()
 		if ok && text != "" {
 			ls.thinkBuf.WriteString(text)
+			ls.markActivity(time.Now())
 			s.mu.Unlock()
 			s.host.Stream(verstaID, proto.EventThinkingDelta, proto.Delta{Text: text})
 			return nil
@@ -201,6 +205,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		text, ok := u.Content.Text()
 		if ok && text != "" {
 			ls.textBuf.WriteString(text)
+			ls.markActivity(time.Now())
 			s.mu.Unlock()
 			s.host.Stream(verstaID, proto.EventTextDelta, proto.Delta{Text: text})
 			return nil
@@ -209,11 +214,14 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		return nil
 
 	case *acp.ToolCallUpdate:
+		ls.markActivity(time.Now())
 		s.toolCallLocked(ctx, ls, u)
 		return nil
 
 	case *acp.UsageUpdate:
-		ls.lastUsed = time.Now()
+		now := time.Now()
+		ls.lastUsed = now
+		ls.markActivity(now)
 		if used, ok := u.Used.Get(); ok {
 			ls.usage.Input = int(used)
 		}
@@ -266,6 +274,7 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			}
 			ls.running = true
 			ls.seenRun = true
+			ls.markActivity(time.Now())
 			s.mu.Unlock()
 			return nil
 		case *acp.IdleStateUpdate:
@@ -328,11 +337,14 @@ func (s *Server) toolCallLocked(ctx context.Context, ls *liveSession, u *acp.Too
 		ls.endedTC[tc.ID] = true
 		content, diff := extractToolContent(tc.Content)
 		endDiff = diff
+		exitCode, processExited := extractToolOutcomeMeta(tc.RawOutput, tc.Meta)
 		endRes = &proto.ToolResult{
-			CallID:  string(tc.ID),
-			Name:    normName,
-			Content: content,
-			IsError: tc.Status == acp.ToolCallStatusFailed,
+			CallID:        string(tc.ID),
+			Name:          normName,
+			Content:       content,
+			IsError:       tc.Status == acp.ToolCallStatusFailed,
+			ExitCode:      exitCode,
+			ProcessExited: processExited,
 		}
 	}
 	s.mu.Unlock()
@@ -360,7 +372,7 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 		return
 	}
 	wasRunning := ls.running || ls.seenRun
-	if wasRunning && (st.Error != nil || st.StopReason != nil && *st.StopReason == acp.StopReasonCancelled) {
+	if wasRunning && (st.Error != nil || (st.StopReason != nil && (*st.StopReason == acp.StopReasonCancelled || *st.StopReason == acp.StopReasonError))) {
 		ls.pauseQueueLocked()
 	}
 	ls.running = false
@@ -380,14 +392,41 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 		_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: parts})
 	}
 	end := proto.TurnEnd{Usage: usage}
-	if st.StopReason != nil && *st.StopReason == acp.StopReasonCancelled {
-		end.Stopped = true
+	pauseKind := "turn_ended"
+	pauseReason := ""
+	if st.StopReason != nil {
+		end.StopReason = string(*st.StopReason)
+		switch *st.StopReason {
+		case acp.StopReasonCancelled:
+			end.Stopped = true
+			pauseKind = "cancelled"
+			pauseReason = "turn cancelled"
+		case acp.StopReasonMaxTurnRequests:
+			end.Limit = true
+			pauseKind = "step_limit"
+			pauseReason = "reached maximum turn requests"
+		case acp.StopReasonMaxTokens:
+			pauseKind = "max_tokens"
+			pauseReason = "reached maximum token limit"
+		case acp.StopReasonRefusal:
+			pauseKind = "refusal"
+			pauseReason = "model refused to continue"
+		case acp.StopReasonError:
+			pauseKind = "error"
+			if st.Error == nil {
+				end.Error = "turn ended with error"
+				pauseReason = end.Error
+			}
+		}
 	}
 	if st.Error != nil {
 		end.Error = st.Error.Message
+		pauseKind = "error"
+		pauseReason = st.Error.Message
 	}
+	s.recordPlanPause(ctx, verstaID, pauseKind, pauseReason, s.lastTurnStartSeq(ctx, verstaID))
 	_ = s.host.Record(ctx, verstaID, proto.EventTurnEnd, end)
-	endedCleanly := !end.Stopped && end.Error == ""
+	endedCleanly := !end.Stopped && !end.Limit && end.Error == "" && end.StopReason != string(acp.StopReasonRefusal) && end.StopReason != string(acp.StopReasonMaxTokens)
 	if endedCleanly {
 		go s.runStopHooks(verstaID)
 	}
@@ -395,6 +434,49 @@ func (s *Server) endTurnLocked(ctx context.Context, ls *liveSession, st *acp.Idl
 	if set, err := s.host.Settings(ctx); endedCleanly && err == nil && !set.NoSuggestions {
 		go s.fetchSuggestion(verstaID, ogmaID)
 	}
+}
+
+// extractToolOutcomeMeta extracts optional structured exitCode and processExited
+// metadata when an ACP engine reports them. Absent values stay nil (fail-closed).
+func extractToolOutcomeMeta(rawOutput json.RawMessage, meta acp.Meta) (*int, *bool) {
+	var exitCode *int
+	var processExited *bool
+	parseMap := func(m map[string]any) {
+		if m == nil {
+			return
+		}
+		if exitCode == nil {
+			for _, key := range []string{"exitCode", "exit_code"} {
+				if v, ok := m[key].(float64); ok && float64(int(v)) == v {
+					n := int(v)
+					exitCode = &n
+					break
+				}
+			}
+		}
+		if processExited == nil {
+			for _, key := range []string{"processExited", "process_exited"} {
+				if v, ok := m[key].(bool); ok {
+					b := v
+					processExited = &b
+					break
+				}
+			}
+		}
+	}
+	if len(rawOutput) > 0 {
+		var m map[string]any
+		if json.Unmarshal(rawOutput, &m) == nil {
+			parseMap(m)
+		}
+	}
+	if meta != nil {
+		if ext, ok := meta[OgmaMetaKey].(map[string]any); ok {
+			parseMap(ext)
+		}
+		parseMap(map[string]any(meta))
+	}
+	return exitCode, processExited
 }
 
 func flushAssistantParts(ls *liveSession) []proto.Part {

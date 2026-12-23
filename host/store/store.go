@@ -218,9 +218,11 @@ type Session struct {
 	OgmaSession string `json:"ogmaSession,omitempty"`
 }
 
-// Empty sessions still back the composer, but have no conversation history.
+// Empty sessions still back the composer, but have no conversation history
+// and no prompt waiting to start one.
 const sessionReadCols = sessionCols + `, NOT EXISTS (SELECT 1 FROM events
- WHERE session_id=sessions.id AND type IN ('turn.start','message'))`
+ WHERE session_id=sessions.id AND type IN ('turn.start','message'))
+ AND NOT EXISTS (SELECT 1 FROM queued_prompts WHERE session_id=sessions.id)`
 
 const sessionCols = `id, title, cwd, account, model, effort, mode, parent_id, created_at, updated_at, pinned, archived, mark, agent, ogma_session, engine, remote_id`
 
@@ -334,6 +336,8 @@ func HistorySeedKey(id string) string { return "restored-history:" + id }
 
 func AcceptedPlanKey(id string) string { return "accepted-plan:" + id }
 
+func PlanStateKey(id string) string { return "plan-state:" + id }
+
 func DraftImagesKey(id string) string { return "draft-images:" + id }
 
 // ClearSentImages leaves a newer draft entered during dispatch alone.
@@ -389,7 +393,8 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?,?)`, DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id), HistorySeedKey(id)); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?,?,?,?)`,
+		"revision:"+DraftKey(id), DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id), PlanStateKey(id), HistorySeedKey(id)); err != nil {
 		return err
 	}
 	return tx.Commit()

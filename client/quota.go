@@ -104,6 +104,9 @@ func (c *Client) SetQuota(id string, q proto.AccountQuota) {
 		return
 	}
 	if strings.HasPrefix(id, "engine:") {
+		if c.EngineQuotas == nil {
+			c.EngineQuotas = map[string]*proto.AccountQuota{}
+		}
 		c.EngineQuotas[id] = &q
 		return
 	}
@@ -134,12 +137,11 @@ func (c *Client) putQuota(id string, q proto.AccountQuota) {
 	}
 }
 
-// quotaPushed takes a quota an agent reported during a turn. It replaces
-// what was known, and a read under way for the same account is left to
-// land, which is at least as new.
-func (c *Client) quotaPushed(u proto.QuotaUpdate) {
-	if u.Account == "" || c.SignedOut[u.Account] || u.Quota.Status != "" {
-		return
+// Unbound quota broadcasts lack an authenticated login identity. Use them as a
+// refresh hint only; ReadQuota deduplicates and checks the request ID.
+func (c *Client) quotaPushed(u proto.QuotaUpdate) []proto.Command {
+	if u.Account == "" || u.Quota.Status != "" {
+		return nil
 	}
-	c.putQuota(u.Account, u.Quota)
+	return c.ReadQuota(u.Account)
 }

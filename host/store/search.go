@@ -143,12 +143,16 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 	}
 	// Trigram MATCH silently drops two-character tokens. Split plain keyword
 	// lists only; leave quoted phrases, operators and column filters to FTS.
-	if terms := strings.Fields(query); len(terms) > 1 && !strings.ContainsAny(query, `"()*:{}^+`) {
+	if terms := strings.Fields(query); len(terms) > 1 && !advancedSearch(terms) {
+		seen := map[string]bool{}
 		var short, long []string
 		for _, term := range terms {
-			if term == "OR" || term == "AND" || term == "NOT" {
-				short = nil
-				break
+			if seen[term] {
+				continue
+			}
+			seen[term] = true
+			if len(seen) > 256 {
+				return nil, proto.Errorf("bad_request", "Search supports at most 256 distinct keywords")
 			}
 			if utf8.RuneCountInString(term) < 3 {
 				short = append(short, term)
@@ -156,12 +160,10 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 				long = append(long, `"`+term+`"`)
 			}
 		}
-		if len(short) > 0 {
-			if len(long) == 0 {
-				return s.searchShort(ctx, short, sessionID, cwd, limit, offset)
-			}
-			return s.search(ctx, strings.Join(long, " AND "), sessionID, cwd, limit, offset, short...)
+		if len(long) == 0 {
+			return s.searchShort(ctx, short, sessionID, cwd, limit, offset)
 		}
+		return s.search(ctx, strings.Join(long, " AND "), sessionID, cwd, limit, offset, short...)
 	}
 	hits, err := s.search(ctx, query, sessionID, cwd, limit, offset)
 	var sqlErr *sqlite.Error
@@ -170,6 +172,27 @@ func (s *Store) SearchScoped(ctx context.Context, query, sessionID, cwd string, 
 		return s.search(ctx, `"`+strings.ReplaceAll(query, `"`, `""`)+`"`, sessionID, cwd, limit, offset)
 	}
 	return hits, err
+}
+
+// Reserve FTS operators and actual column filters, not language names
+// like C++ or literal identifiers such as A:B or :8080.
+func advancedSearch(terms []string) bool {
+	for _, term := range terms {
+		switch term {
+		case "OR", "AND", "NOT", "+":
+			return true
+		}
+		if strings.ContainsAny(term, `"()*{}^`) {
+			return true
+		}
+		if field, _, ok := strings.Cut(term, ":"); ok {
+			switch strings.ToLower(strings.TrimPrefix(field, "-")) {
+			case "text", "role", "seq", "session_id":
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (s *Store) search(ctx context.Context, query, sessionID, cwd string, limit, offset int, short ...string) ([]SearchHit, error) {

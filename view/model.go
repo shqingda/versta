@@ -225,6 +225,10 @@ type CurrentView struct {
 	// Since is when the running turn started, in Unix milliseconds, 0
 	// when none runs: the toolbar counts up from it.
 	Since int64 `json:"since,omitempty"`
+	// TurnStatus is "", "running", "stalled", or "missing_end".
+	TurnStatus string `json:"turnStatus,omitempty"`
+	// LastActivity is the Unix milliseconds timestamp of the latest turn activity.
+	LastActivity int64 `json:"lastActivity,omitempty"`
 	// Editor is the menu's "用 VS Code 打开", "" with no editor installed.
 	Editor string `json:"editor,omitempty"`
 	// Handoff is the menu's move to or from a worktree, "" when it can't.
@@ -265,6 +269,78 @@ type ChangeSummary struct {
 	Removed int `json:"removed"`
 }
 
+// TaskView is the compact dock plan progress card.
+type TaskView struct {
+	Binding         string          `json:"binding,omitempty"`
+	ReviewID        string          `json:"reviewId,omitempty"`
+	ID              string          `json:"id"`
+	Title           string          `json:"title"`
+	Stage           string          `json:"stage,omitempty"`   // review_plan | executing | paused | blocked | pending_review | pending_acceptance | accepted
+	Status          string          `json:"status"`            // concise badge/progress text
+	Summary         string          `json:"summary,omitempty"` // single-line collapsed summary: stopped step + reason, top blocker, or review-passed prompt
+	Tone            Tone            `json:"tone,omitempty"`    // "", "ok", "warn", "bad"
+	Paused          bool            `json:"paused,omitempty"`
+	Accepted        bool            `json:"accepted,omitempty"`
+	Rows            []TaskRow       `json:"rows"`
+	Checks          []TaskCheckRow  `json:"checks,omitempty"`
+	Review          *TaskReviewView `json:"review,omitempty"`
+	Action          string          `json:"action,omitempty"`
+	Label           string          `json:"label,omitempty"`
+	SecondaryAction string          `json:"secondaryAction,omitempty"`
+	SecondaryLabel  string          `json:"secondaryLabel,omitempty"`
+	Pending         bool            `json:"pending,omitempty"`
+	// Commands verify the plan: those the user confirmed, or else those that
+	// the plan suggests.
+	Commands     []string         `json:"commands,omitempty"`
+	Confirmed    bool             `json:"confirmed,omitempty"`
+	EditCommands bool             `json:"editCommands,omitempty"`
+	Failures     []TaskFailureRow `json:"failures,omitempty"`
+}
+
+// TaskFailureRow is a command of the agent that failed, and that the user may
+// say was meant to.
+type TaskFailureRow struct {
+	CallID  string `json:"callId"`
+	Command string `json:"command"`
+}
+
+// TaskRow is one plan step in the compact dock card.
+type TaskRow struct {
+	Text   string `json:"text"`
+	Status string `json:"status"`
+	State  string `json:"state"`
+	Target string `json:"target,omitempty"`
+}
+
+// TaskCheckRow is one mandatory verification check row in TaskView.
+type TaskCheckRow struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Status string `json:"status"`
+	State  string `json:"state"`
+	Reason string `json:"reason,omitempty"`
+	Target string `json:"target,omitempty"`
+}
+
+// TaskReviewView summarizes the latest independent read-only review in TaskView.
+type TaskReviewView struct {
+	Status  string `json:"status"`
+	State   string `json:"state"`
+	Summary string `json:"summary,omitempty"`
+	Target  string `json:"target,omitempty"`
+}
+
+// SendResolutionView reports the reconnect receipt outcome of an interrupted
+// send mutation so the composer can reconcile its local draft and banner.
+type SendResolutionView struct {
+	ID        string `json:"id"`
+	SessionID string `json:"sessionId,omitempty"`
+	Method    string `json:"method"`
+	Status    string `json:"status"` // "completed", "failed", "unknown", "accepted"
+	Text      string `json:"text,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
 // ComposerView is the state of the composer: what it holds and offers.
 type ComposerView struct {
 	ResumeQueue bool      `json:"resumeQueue,omitempty"`
@@ -276,10 +352,14 @@ type ComposerView struct {
 	// opens that session.
 	DraftFor  string `json:"draftFor,omitempty"`
 	DraftBase string `json:"draftBase,omitempty"`
+	// ResolvedSend reports the latest reconnect receipt outcome for this session.
+	ResolvedSend *SendResolutionView `json:"resolvedSend,omitempty"`
 	// Placeholder is the composer's hint, which says what sending does now.
 	Placeholder string `json:"placeholder"`
 	// CanSend is sending being possible now.
 	CanSend bool `json:"canSend"`
+	// CanEdit is typing in the composer being allowed now (including offline).
+	CanEdit bool `json:"canEdit"`
 	// Busy makes the send button stop the turn.
 	Busy bool `json:"busy"`
 	// Queued are prompts waiting for the turn to end.
@@ -358,6 +438,7 @@ const (
 	ItemAgentThought ItemKind = "agent_thought"
 	ItemToolCall     ItemKind = "tool_call"
 	ItemNotice       ItemKind = "notice"
+	ItemPlanOutput   ItemKind = "plan_output"
 	// ItemFold is a line that folds the items whose Parent it is: a
 	// finished turn's work ("已工作 18 秒"), or a run of browsing steps.
 	ItemFold ItemKind = "fold"

@@ -9,19 +9,56 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
 // 输入框和它上方的卡片：发送、打断、附件、草稿、审批和提问。
 
 // Prompt sends text to the open session. It returns once the kernel has
-// it: the turn runs on, and its progress arrives as patches.
+// confirmed it: the turn runs on, and its progress arrives as patches.
 func (v *Versta) Prompt(sessionID, text string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}
 		return v.s.c.Prompt(text)
+	})
+}
+
+// ContinueTurn dispatches a localized continuation prompt without sweeping
+// staged DraftImages from the composer.
+func (v *Versta) ContinueTurn(sessionID string) error {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(sessionID); err != nil {
+			return nil, err
+		}
+		if v.s.c.Busy {
+			return nil, proto.Errorf("busy", "a turn is already running")
+		}
+		return v.s.c.ContinuePrompt(locales.ContinuePrompt())
+	})
+}
+
+// DismissSendResolution clears a reconnect receipt resolution once the
+// composer has reconciled its local draft and banner state.
+func (v *Versta) DismissSendResolution(id string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.c.DismissResolvedSend(id)
+		return nil, nil
+	})
+}
+
+// SetPendingDrafts reports how many sessions currently have unsaved local
+// drafts so native desktop close/quit confirmation can warn before discarding
+// them.
+func (v *Versta) SetPendingDrafts(count int) error {
+	if count < 0 {
+		count = 0
+	}
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.pendingDrafts = count
+		return nil, nil
 	})
 }
 
@@ -45,12 +82,106 @@ func (s *Store) asks(id string) bool {
 	return false
 }
 
+func isComposerMutation(cmd proto.Command) bool {
+	if !cmd.Receipt {
+		return false
+	}
+	switch cmd.Method {
+	case proto.MethodSideAsk, proto.MethodSideCancel:
+		return false
+	}
+	return true
+}
+
+// composerAction serializes attachment mutations and prompt/command dispatch
+// for the same session. Wait outside the loop so replies can still be applied.
+func (s *Store) composerAction(id string, fn func() ([]proto.Command, error)) error {
+	done := make(chan error, 1)
+	var closed <-chan struct{}
+	var token uint64
+	var lastID string
+	waiting := false
+	err := s.act(func() ([]proto.Command, error) {
+		if id != "" && s.composerWrites[id] != 0 {
+			return nil, proto.Errorf("busy", "composer request still pending")
+		}
+		cmds, err := fn()
+		if err != nil {
+			return nil, err
+		}
+		var watched []proto.Command
+		for _, cmd := range cmds {
+			if isComposerMutation(cmd) {
+				watched = append(watched, cmd)
+			}
+		}
+		if len(watched) == 0 {
+			return cmds, nil
+		}
+		if id != "" {
+			if s.composerWrites == nil {
+				s.composerWrites = map[string]uint64{}
+			}
+			s.composerWriteSeq++
+			token = s.composerWriteSeq
+			s.composerWrites[id] = token
+		}
+		closed = s.outClosed
+		waiting = true
+		lastID = watched[len(watched)-1].ID
+		rem := len(watched)
+		var firstErr error
+		for _, cmd := range watched {
+			s.c.OnResult(cmd.ID, func(e error) {
+				if e != nil && firstErr == nil {
+					firstErr = e
+				}
+				rem--
+				if rem > 0 {
+					return
+				}
+				if id != "" && s.composerWrites[id] == token {
+					delete(s.composerWrites, id)
+				}
+				s.dirty = true
+				done <- firstErr
+			})
+		}
+		return cmds, nil
+	})
+	if err != nil || !waiting {
+		return err
+	}
+	if closed == nil {
+		return <-done
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-closed:
+		if id != "" {
+			cleanup := func() {
+				if s.composerWrites[id] == token {
+					delete(s.composerWrites, id)
+					s.dirty = true
+				}
+			}
+			select {
+			case s.jobs <- cleanup:
+			default:
+				go func() { s.jobs <- cleanup }()
+			}
+		}
+		return proto.Errorf("uncertain", "%s (%s)", locales.SendUnconfirmed(), lastID)
+	}
+}
+
 // Submit sends what the composer holds to the session sessionID, as what
 // it means now: the answer to the model's question, words declining the
 // step waiting for approval, a / command, a ! shell command, or a prompt,
 // queued while a turn runs.
 func (v *Versta) Submit(sessionID, text string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}
@@ -62,7 +193,7 @@ func (v *Versta) Submit(sessionID, text string) error {
 // the turn, after its current tool calls, or, when the user has Return do
 // that, queued for the next.
 func (v *Versta) Steer(sessionID, text string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}
@@ -134,7 +265,12 @@ func (v *Versta) AttachImages(sessionID string, names, data []string) error {
 
 // Detach takes an attachment back.
 func (v *Versta) Detach(id string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	var session string
+	v.s.call(func() { session = v.s.currentID() })
+	return v.s.composerAction(session, func() ([]proto.Command, error) {
+		if err := v.s.isCurrent(session); err != nil {
+			return nil, err
+		}
 		images := v.s.c.DraftImages
 		i := slices.IndexFunc(images, func(a proto.Image) bool { return a.ID == id })
 		if i < 0 {
@@ -147,7 +283,7 @@ func (v *Versta) Detach(id string) error {
 // RunCommand carries out the / command name of the open session with
 // args, the text after it.
 func (v *Versta) RunCommand(sessionID, name, args string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if name != "new" {
 			if err := v.s.isCurrent(sessionID); err != nil {
 				return nil, err
@@ -197,10 +333,10 @@ func (v *Versta) AnswerQuestion(requestID, optionID, text string) error {
 
 // SetDraft keeps what is being written to the session sessionID, so that
 // it is there when the session opens again.
-func (v *Versta) SetDraft(ctx context.Context, sessionID, text, base string) (string, error) {
+func (v *Versta) SetDraft(ctx context.Context, sessionID, text, base, writeID string) (string, error) {
 	done := make(chan error, 1)
 	err := v.s.act(func() ([]proto.Command, error) {
-		return v.s.c.SaveDraft(sessionID, text, base, func(e error) { done <- e })
+		return v.s.c.SaveDraft(sessionID, text, base, writeID, func(e error) { done <- e })
 	})
 	if err != nil {
 		return "", err
@@ -212,7 +348,7 @@ func (v *Versta) SetDraft(ctx context.Context, sessionID, text, base string) (st
 		if err != nil {
 			return "", err
 		}
-		return proto.DraftRevision([]byte(text)), nil
+		return proto.DraftBase([]byte(text), writeID), nil
 	}
 }
 
@@ -527,7 +663,7 @@ func (v *Versta) update(u proto.SessionUpdate) error {
 
 // RunShell runs a command in the open session's folder, as !command does.
 func (v *Versta) RunShell(sessionID, command string) error {
-	return v.s.act(func() ([]proto.Command, error) {
+	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}

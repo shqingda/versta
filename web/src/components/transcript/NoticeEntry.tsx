@@ -23,20 +23,39 @@ const ERROR_LABELS: Record<string, [string, string]> = {
 export function NoticeEntry({ item }: { item: Item }) {
   const [openSummary, setOpenSummary] = useState(false);
   const busy = useView((s) => !!s.composer?.busy);
+  const canSend = useView((s) => !!s.composer?.canSend);
   const sessionId = useView((s) => s.current?.id ?? "");
   const err = item.tone === "bad" ? item.error : undefined;
   if (item.tone === "bad") item = { ...item, text: redact(item.text ?? ""), detail: item.detail && redact(item.detail) };
   if (!err) {
-    if (item.detail === "continue") {
+    if (item.detail === "continue" || item.detail === "missing_end") {
       return (
         <div className={`notice m-in ${item.tone ?? ""}`}>
           <div className="notice-row">
             <span>{item.text}</span>
-            {!busy && sessionId && (
-              <Button small onClick={() => act(Versta.submit(sessionId, bi("请继续完成未结束的步骤。", "Please continue and finish the remaining steps.")))}>
-                {bi("继续", "Continue")}
-              </Button>
-            )}
+            <Button
+              small
+              disabled={!canSend || busy || !sessionId}
+              onClick={() => sessionId && act(Versta.continueTurn(sessionId))}
+            >
+              {t.continueAction()}
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    if (item.detail === "stalled") {
+      return (
+        <div className={`notice m-in ${item.tone ?? ""}`}>
+          <div className="notice-row">
+            <span>{item.text}</span>
+            <Button
+              small
+              disabled={!sessionId}
+              onClick={() => sessionId && act(Versta.cancel(sessionId))}
+            >
+              {t.stopAction()}
+            </Button>
           </div>
         </div>
       );

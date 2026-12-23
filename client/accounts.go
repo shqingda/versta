@@ -35,14 +35,24 @@ func (c *Client) keepAccounts(accs []proto.Account) {
 }
 
 func (c *Client) listAccounts() proto.Command {
+	c.accountEpoch++
+	epoch := c.accountEpoch
 	p := &pending{}
 	p.done = func(r json.RawMessage) []proto.Command {
+		if epoch != c.accountEpoch {
+			return nil
+		}
 		var accs []proto.Account
-		_ = json.Unmarshal(r, &accs)
+		if json.Unmarshal(r, &accs) != nil {
+			return nil
+		}
 		c.keepAccounts(accs)
 		return nil
 	}
 	p.failed = func(e *proto.Error) []proto.Command {
+		if epoch != c.accountEpoch {
+			return nil
+		}
 		c.AccountsErr = e.Message
 		c.failed(proto.MethodAccounts, e)
 		return nil

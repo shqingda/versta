@@ -114,10 +114,11 @@ type Suggestion struct {
 
 // TurnEnd ends one. Error is empty for a turn that finished.
 type TurnEnd struct {
-	Usage   Usage  `json:"usage"`
-	Stopped bool   `json:"stopped,omitempty"` // the user cancelled
-	Limit   bool   `json:"limit,omitempty"`   // it ran out of steps
-	Error   string `json:"error,omitempty"`
+	Usage      Usage  `json:"usage"`
+	Stopped    bool   `json:"stopped,omitempty"`    // the user cancelled
+	Limit      bool   `json:"limit,omitempty"`      // it ran out of steps
+	StopReason string `json:"stopReason,omitempty"` // raw ACP/engine stop reason: end_turn, max_tokens, max_turn_requests, refusal, cancelled, error
+	Error      string `json:"error,omitempty"`
 }
 
 // Delta is streamed text.
