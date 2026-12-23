@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
@@ -233,6 +234,30 @@ func (v *Versta) AttachFiles(ctx context.Context, sessionID string) ([]string, e
 		return []string{}, err
 	}
 	return v.attachPaths(target, cwd, paths)
+}
+
+// AttachDropped attaches the files just dropped on the window from where they
+// are: the page has only their names and what is in them. It says whether it
+// knew them.
+func (v *Versta) AttachDropped(sessionID string, names []string) (bool, error) {
+	target, cwd := v.attachmentTarget(sessionID)
+	if target == nil {
+		return false, errNoSession
+	}
+	var paths []string
+	for range 10 { // the drop reaches the page and here on ways of their own
+		v.s.call(func() {
+			if len(names) > 0 && len(names) == len(v.s.dropped) && time.Since(v.s.droppedAt) < 2*time.Second {
+				paths, v.s.dropped = v.s.dropped, nil
+			}
+		})
+		if paths != nil {
+			_, err := v.attachPaths(target, cwd, paths)
+			return true, err
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return false, nil
 }
 
 // AttachImage attaches an image or file pasted or dropped into the page, as base64.

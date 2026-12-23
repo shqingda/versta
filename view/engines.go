@@ -60,7 +60,7 @@ func engineCapabilities(id string) []string {
 	case "codex":
 		return []string{"steer", "history", "fork", "compact", "subagents", "review", "goal", "quota"}
 	case "grok":
-		return []string{"history", "goal", "quota"}
+		return []string{"steer", "history", "goal", "quota"}
 	case "pi":
 		return []string{"history"}
 	case "opencode":

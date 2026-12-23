@@ -109,6 +109,33 @@ func TestWatchAfterCrash(t *testing.T) {
 	}
 }
 
+// A finished turn is told by what the agent said last.
+func TestNotificationShowsReply(t *testing.T) {
+	d := &noteDesktop{}
+	s := NewStore("", nil, func(Patch) {})
+	s.host = d
+	s.c.Phase, s.c.Settings = client.Ready, &proto.Settings{}
+	s.c.Sessions = []proto.Session{{ID: "x"}}
+	event := func(typ string, data any) {
+		raw, err := json.Marshal(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{SessionID: "x", Type: typ, Data: raw}})
+		s.watch()
+	}
+	s.watch()
+	event(proto.EventTurnStart, struct{}{})
+	event(proto.EventMessage, proto.Text(proto.Assistant, "Looking."))
+	event(proto.EventMessage, proto.Text(proto.Assistant, "## Fixed\n\nThe **bug** was in [a.go](a.go:3).\n\n```go\nx := 1\n```\n- Tests pass\n"))
+	event(proto.EventTurnEnd, proto.TurnEnd{})
+	event(proto.EventTurnStart, struct{}{})
+	event(proto.EventTurnEnd, proto.TurnEnd{}) // said nothing
+	if want := []string{"x Fixed The bug was in a.go. Tests pass", "x " + locales.NotifyDone()}; !slices.Equal(d.notes, want) {
+		t.Fatalf("%q", d.notes)
+	}
+}
+
 type noteDesktop struct {
 	s3Desktop
 	notes []string

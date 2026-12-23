@@ -171,6 +171,7 @@ type externalTurn struct {
 	steps    map[string]*externalStep
 	order    []string
 	acpSteps map[string]*acpStep
+	plan     string // what the agent itself calls its plan
 }
 
 // Consume restored context only after the agent acknowledges the prompt,
@@ -204,6 +205,13 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
 	t := &externalTurn{s: s, ls: ls, x: x, path: path, agent: agent, accepted: accepted, seed: seed}
+	s.mu.Lock()
+	ls.keepSaid = func() {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		t.saveLocked()
+	}
+	s.mu.Unlock()
 	go func() {
 		defer cancel()
 		var err error
@@ -242,7 +250,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 func (s *Server) endExternal(ls *liveSession, t *externalTurn, stopped bool, err error) {
 	x := t.x
 	s.mu.Lock()
-	ls.stop = nil
+	ls.stop, ls.keepSaid = nil, nil
 	s.mu.Unlock()
 	bg := context.Background()
 	t.finish()
@@ -256,6 +264,7 @@ func (s *Server) endExternal(ls *liveSession, t *externalTurn, stopped bool, err
 	if err != nil && !end.Stopped {
 		end.Error = err.Error()
 	}
+	s.endExternalPlan(bg, t, end)
 	_ = s.host.Record(bg, x.ID, proto.EventTurnEnd, end)
 	if x.Title == "" && !end.Stopped {
 		if cur, gerr := s.host.Session(bg, x.ID); gerr == nil && cur.Title == "" {

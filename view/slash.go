@@ -331,11 +331,11 @@ func (s *Store) submit(text string) ([]proto.Command, error) {
 }
 
 // sendPrompt sends a prompt with what is attached: into the running turn, or for
-// a turn of its own. Images always wait for their own.
+// a turn of its own.
 func (s *Store) sendPrompt(text string, steer bool) ([]proto.Command, error) {
 	images := s.c.DraftImages
 	prompt := s.c.Prompt
-	if steer && s.c.Busy && len(images) == 0 {
+	if steer && s.c.Busy {
 		prompt = s.c.Steer
 	}
 	cmds, err := prompt(text, images...)

@@ -42,6 +42,9 @@ type Image struct {
 	Name      string `json:"name,omitempty"`
 	MediaType string `json:"mediaType"` // image/png, text/plain, application/pdf…
 	Data      []byte `json:"data"`
+	// Path is where the file is on this computer: the agent reads it there.
+	// A video or a large file has only this, and no Data.
+	Path string `json:"path,omitempty"`
 }
 
 // IsImage reports whether the attachment is a model-supported raster image.

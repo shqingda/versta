@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -133,6 +134,7 @@ type acpRun struct {
 	idle    bool // v2: the turn is over
 	prompts bool // the prompt was sent: what comes is the turn's
 	answers chan error
+	replies map[string]chan acpMsg // to what others than the turn ask; under t.mu
 }
 
 // runACPTimed bounds silence, not the turn: a user deciding has no deadline.
@@ -213,6 +215,9 @@ func (r *acpRun) turn(warm bool, text string, images []proto.Image, idle time.Du
 	r.halted = t.halting(func() error {
 		return r.p.send(obj{"jsonrpc": "2.0", "method": "session/cancel", "params": obj{"sessionId": r.p.session}})
 	})
+	if r.label == grokLabel {
+		defer r.takeInterjections()()
+	}
 	raw, err := r.call("session/prompt", obj{"sessionId": r.p.session, "prompt": blocks})
 	if err != nil {
 		if r.halted() && r.ctx.Err() == nil {
@@ -236,6 +241,49 @@ func (r *acpRun) turn(warm bool, text string, images []proto.Image, idle time.Du
 		return agentError{fmt.Errorf("%s: the model refused to go on", r.label)}
 	}
 	return nil
+}
+
+// takeInterjections lets messages into the running turn, through Grok's own
+// method for it, until the function returned is called.
+func (r *acpRun) takeInterjections() (stop func()) {
+	over := make(chan struct{})
+	set := func(f func(context.Context, string) error) {
+		r.t.s.mu.Lock()
+		r.t.ls.interject = f
+		r.t.s.mu.Unlock()
+	}
+	set(func(ctx context.Context, text string) error {
+		id := fmt.Sprintf("interject-%d", r.p.id())
+		key, ch := strconv.Quote(id), make(chan acpMsg, 1)
+		r.t.mu.Lock()
+		if r.replies == nil {
+			r.replies = map[string]chan acpMsg{}
+		}
+		r.replies[key] = ch
+		r.t.mu.Unlock()
+		if err := r.p.send(obj{"jsonrpc": "2.0", "id": id, "method": "_x.ai/interject", "params": obj{"sessionId": r.p.session, "text": text, "interjectionId": id}}); err != nil {
+			return err
+		}
+		select {
+		case m := <-ch:
+			if m.Error != nil {
+				return errors.New(m.Error.Message)
+			}
+			return nil
+		case <-over:
+			select {
+			case m := <-ch:
+				if m.Error == nil {
+					return nil
+				}
+			default:
+			}
+			return errNotStarted
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	})
+	return func() { set(nil); close(over) }
 }
 
 type acpAuth struct {
@@ -474,6 +522,13 @@ func (r *acpRun) message() (m acpMsg, err error) {
 		}
 		switch {
 		case m.Method == "":
+			r.t.mu.Lock()
+			ch := r.replies[string(m.ID)]
+			delete(r.replies, string(m.ID))
+			r.t.mu.Unlock()
+			if ch != nil {
+				ch <- m
+			}
 			return m, nil
 		case len(m.ID) > 0:
 			r.ask(m)
@@ -500,6 +555,7 @@ func (r *acpRun) update(params json.RawMessage) error {
 		State         json.RawMessage `json:"state"`
 		StopReason    *string         `json:"stopReason"`
 		Error         *acpFailure     `json:"error"`
+		Entries       []agentTodo     `json:"entries"`
 		ModeID        string          `json:"currentModeId"`
 	}
 	if json.Unmarshal(p.Update, &u) != nil {
@@ -526,6 +582,9 @@ func (r *acpRun) update(params json.RawMessage) error {
 	case "agent_thought_chunk":
 		t.acceptPrompt()
 		t.think(blockText(u.Content))
+	case "plan":
+		t.acceptPrompt()
+		t.progress(u.Entries)
 	case "tool_call", "tool_call_update":
 		t.acceptPrompt()
 		t.acpUpdate(p.Update)

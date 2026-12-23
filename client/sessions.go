@@ -2,6 +2,7 @@ package client
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/shqingda/versta/proto"
 )
@@ -60,6 +61,23 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 		c.Phase = Ready
 		return nil
 	})
+}
+
+// said keeps what the agent last said, of any session.
+func (c *Client) said(e proto.Event) {
+	switch e.Type {
+	case proto.EventTurnStart:
+		delete(c.Said, e.SessionID)
+	case proto.EventMessage:
+		var m proto.Message
+		if json.Unmarshal(e.Data, &m) != nil || m.Role != proto.Assistant {
+			return
+		}
+		if text := strings.TrimSpace(m.PlainText()); text != "" {
+			// Its beginning will do; the background keeps one for each session.
+			c.Said[e.SessionID] = strings.Clone(strings.ToValidUTF8(text[:min(len(text), 4096)], ""))
+		}
+	}
 }
 
 // mark follows a session that is not shown.

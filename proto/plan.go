@@ -33,6 +33,8 @@ type Plan struct {
 	Steps      []PlanStep `json:"steps"`
 	Approved   bool       `json:"approved"`
 	Pause      *PlanPause `json:"pause,omitempty"`
+	// TurnSeq is the turn that last worked on it, 0 where that is not kept.
+	TurnSeq int64 `json:"turnSeq,omitempty"`
 }
 
 type PlanStep struct {

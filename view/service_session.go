@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/host"
@@ -324,7 +325,7 @@ func (v *Versta) RetryTurn(sessionID string, seq int64) error {
 // it did.
 func (v *Versta) DropFolder(paths []string) (bool, error) {
 	var cwd string
-	v.s.call(func() { cwd = v.s.c.Cwd })
+	v.s.call(func() { cwd, v.s.dropped, v.s.droppedAt = v.s.c.Cwd, paths, time.Now() })
 	if cwd != "" && !isNoProject(cwd) {
 		return false, nil
 	}

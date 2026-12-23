@@ -200,6 +200,12 @@ func (t *externalTurn) claudeTurn(ctx context.Context, cancel context.CancelCaus
 					t.think(c.Thinking)
 				case c.Type == "tool_use":
 					t.step(c.ID, name, args)
+					if c.Name == "TodoWrite" {
+						var in struct{ Todos []agentTodo }
+						if raw, err := json.Marshal(c.Input); err == nil && json.Unmarshal(raw, &in) == nil {
+							t.progress(in.Todos)
+						}
+					}
 				}
 			}
 		case "user":
@@ -316,6 +322,7 @@ func (t *externalTurn) claudeAsk(ctx context.Context, r claudeRequest) claudeAns
 		input["answers"] = answers
 		return allow(input)
 	case t.x.Agent == proto.AgentPlan && r.ToolName == "ExitPlanMode":
+		t.plan, _ = r.Input["plan"].(string)
 		return deny("The user reads the plan first. Give it as your answer and stop here.")
 	case t.x.Agent == proto.AgentPlan:
 		return deny("Only reading is allowed while planning.")

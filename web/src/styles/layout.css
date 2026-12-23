@@ -6,6 +6,7 @@
   --sb-width: clamp(var(--size-sidebarMin), var(--left-preview, var(--left-pref, var(--size-sidebar))), var(--left-limit));
   --left-space: calc(var(--sb-width) + 2 * var(--sb-gap));
   --right-width: clamp(var(--size-inspectorMin), var(--right-preview, var(--right-pref, var(--size-inspector))), 100vw - var(--left-space) - var(--size-sessionMin));
+  --size-overview: 264px;
   position: fixed;
   inset: 0;
   overflow: hidden;

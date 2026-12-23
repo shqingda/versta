@@ -12,6 +12,9 @@ import { Transcript } from "./components/transcript/Transcript";
 import { part } from "./part";
 import { TranscriptBones } from "./components/Bones";
 import { usePanelWidth } from "./app/usePanelWidth";
+import { usePendingValue } from "./app/usePendingValue";
+import { useNarrow } from "./app/useNarrow";
+import { Overview } from "./components/Overview";
 import { useWindowLayout } from "./app/useWindowLayout";
 import { useWindowShortcuts } from "./app/useWindowShortcuts";
 import { WindowTools } from "./app/WindowTools";
@@ -81,6 +84,10 @@ function Session() {
   const current = useView((s) => s.current);
   const empty = useView((s) => s.items.order.length === 0);
 
+  const [overview, commitOverview] = usePendingValue(!!app?.overview);
+  const toggleOverview = () => commitOverview(!overview, () => Versta.updateSettings({ overview: !overview }));
+  const [stage, narrow] = useNarrow();
+  const beside = overview && !!current;
   const previous = useRef<string | undefined>(undefined);
   const fresh = empty && !!current?.start;
   useEffect(() => { previous.current = fresh ? current?.id : undefined; }, [fresh, current?.id]);
@@ -107,7 +114,7 @@ function Session() {
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   const centered = !loading && (!current || empty);
   return (
-    <div className={centered ? "empty-stage" : "session-stage"}>
+    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${beside ? narrow ? "over-overview" : "with-overview" : ""}`}>
       {loading ? (
         <TranscriptBones />
       ) : centered ? (
@@ -120,8 +127,9 @@ function Session() {
           <div className="edge" />
         </>
       )}
-      <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} />
+      <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={overview} onOverview={toggleOverview} />
       <Dock centered={centered} />
+      <Overview open={beside} />
     </div>
   );
 }

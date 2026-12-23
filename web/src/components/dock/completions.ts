@@ -19,6 +19,12 @@ const walk = (i: number, by: number, count: number) => (Math.max(i, by < 0 ? 0 :
 /** 刚弹出时一行都不选，写了内容才选中第一个匹配。 */
 const first = (query: string | null) => (query ? 0 : -1);
 
+/** 把补全的内容放进 start 到 end 之间，后面隔一个空格，光标停在空格后。已有空格就不再加。 */
+export function completed(text: string, start: number, end: number, inserted: string): [next: string, pos: number] {
+  const after = text.slice(end);
+  return [text.slice(0, start) + inserted + (after.startsWith(" ") ? "" : " ") + after, start + inserted.length + 1];
+}
+
 /** / 菜单：光标停在 /单词 上时出现。 */
 export function useSlash({ text, cursor, setText, place, sessionId, commands }: {
   text: string;
@@ -38,9 +44,7 @@ export function useSlash({ text, cursor, setText, place, sessionId, commands }: 
 
   /** 只把命令名补进输入框，等用户接着写参数。 */
   const complete = (c: SlashCommand) => {
-    const start = token?.start ?? 0;
-    const after = token ? text.slice(token.end) : "";
-    place(text.slice(0, start) + "/" + c.name + " " + after, start + c.name.length + 2);
+    place(...completed(text, token?.start ?? 0, token?.end ?? text.length, "/" + c.name));
   };
 
   const pick = (c: SlashCommand) => {
@@ -110,8 +114,7 @@ export function useMentions({ text, cursor, place, sessionId, blocked }: {
 
   const pick = (raw: string) => {
     if (!token) return;
-    const inserted = formatMentionToken(raw);
-    place(text.slice(0, token.start) + "@" + inserted + " " + text.slice(token.end), token.start + inserted.length + 2);
+    place(...completed(text, token.start, token.end, "@" + formatMentionToken(raw)));
     setShut("");
   };
 

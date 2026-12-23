@@ -416,6 +416,15 @@ func (r *codexRun) take(m codexMsg) {
 		return
 	}
 	switch m.Method {
+	case "turn/plan/updated":
+		var p struct {
+			ThreadID string
+			Plan     []agentTodo
+		}
+		if json.Unmarshal(m.Params, &p) == nil && (p.ThreadID == "" || p.ThreadID == r.l.thread) {
+			t.progress(p.Plan)
+		}
+		return
 	case "account/rateLimits/updated":
 		t.s.codexLimits(m.Params)
 		return
@@ -474,6 +483,9 @@ func (r *codexRun) take(m codexMsg) {
 		if p.Item.Type == "exitedReviewMode" && r.review {
 			r.reviewText = p.Item.Review
 			t.delta(r.reviewText)
+		}
+		if p.Item.Type == "plan" {
+			t.plan = p.Item.Text
 		}
 		if p.Item.Type == "plan" || p.Item.Type == "agentMessage" && !r.review {
 			if !r.emitted {

@@ -26,7 +26,7 @@ func TestEngineCapabilitiesSteer(t *testing.T) {
 		for _, c := range engineCapabilities(id) {
 			has = has || c == "steer"
 		}
-		if has != (id == "codex") {
+		if has != (id == "codex" || id == "grok") {
 			t.Errorf("%s lists steer: %v", id, has)
 		}
 	}

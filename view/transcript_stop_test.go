@@ -41,6 +41,32 @@ func TestTranscriptStopStates(t *testing.T) {
 		}
 	})
 
+	t.Run("a message sent during the turn does not end it", func(t *testing.T) {
+		s := composing(t)
+		s.c.Turns = []client.Turn{{Seq: 1, Start: t0, End: t0.Add(5 * time.Second), Done: true}}
+		s.c.Changes.Turns = []proto.ChangeTurn{{TurnSeq: 1, Files: []proto.ChangeFile{{Path: "a.go"}}}}
+		s.c.Entries = []*client.Entry{
+			{Key: 1, Role: client.User, Text: "fix", Turn: 0},
+			{Key: 2, Role: client.Tool, Text: "shell", CallID: "c1", Done: true, Turn: 0},
+			{Key: 3, Role: client.User, Text: "keep it short", Turn: 0},
+			{Key: 4, Role: client.Tool, Text: "shell", CallID: "c2", Done: true, Turn: 0},
+			{Key: 5, Role: client.Assistant, Text: "Done", Done: true, Turn: 0},
+		}
+		items := s.items()
+		seen := map[string]int{}
+		for _, it := range items {
+			seen[it.ID]++
+		}
+		if seen["no-reply:1"] != 0 || seen["acts:1"] != 1 || seen["sum:1"] != 1 {
+			t.Fatalf("%v", seen)
+		}
+		// Nor is a turn that then said nothing taken for one that did.
+		s.c.Entries = s.c.Entries[:4]
+		if findItem(s.items(), "no-reply:1") == nil {
+			t.Fatal("no notice for a turn without a reply")
+		}
+	})
+
 	t.Run("whitespace-only assistant message emits no-reply and suppresses blank bubble and actions", func(t *testing.T) {
 		s := composing(t)
 		s.c.Turns = []client.Turn{{Seq: 2, Start: t0, End: t0.Add(3 * time.Second), Done: true}}

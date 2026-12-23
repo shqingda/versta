@@ -14,7 +14,7 @@ import { SessionMenu } from "../components/SessionMenu";
 import { Find } from "../components/Find";
 import { Bone } from "../components/Bones";
 
-export function SessionToolbar({ title }: { title: string }) {
+export function SessionToolbar({ title, overview, onOverview }: { title: string; overview?: boolean; onOverview?: () => void }) {
   const app = useView((s) => s.app);
   const current = useView((s) => s.current);
   const inspector = useView((s) => s.inspector);
@@ -81,16 +81,16 @@ export function SessionToolbar({ title }: { title: string }) {
             )}
             <SessionMenu current={current} onRename={beginRename}>
               <ToolButton
-                className={inspector?.tab === "summary" ? "on" : ""}
-                title={bi("会话摘要", "Session summary")}
-                onClick={() => act(inspector?.tab === "summary" ? Versta.showInspector(false, "") : Versta.showInspectorTab("summary"))}
+                className={overview ? "on" : ""}
+                title={bi("概览", "Overview")}
+                onClick={onOverview}
               >
                 <ListTree />
               </ToolButton>
               <ToolButton
-                className={inspector && inspector.tab !== "summary" ? "on" : ""}
+                className={inspector ? "on" : ""}
                 title={t.toggleInspector() + " ⇧⌘B"}
-                onClick={() => act(inspector?.tab === "summary" ? Versta.showInspectorTab("changes") : Versta.showInspector(!inspector, inspector?.scope ?? ""))}
+                onClick={() => act(Versta.showInspector(!inspector, inspector?.scope ?? ""))}
               >
                 <PanelRight />
               </ToolButton>

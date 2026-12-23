@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeWindow, VIRTUALIZE_THRESHOLD } from "./components/transcript/window";
 import { mentionQuery, mentionFilePath } from "./components/MentionMenu";
+import { completed } from "./components/dock/completions";
 import { slashQuery } from "./components/SlashMenu";
 import { fileLink, splitStableMarkdown, toChatHTML, toHTML } from "./markdown";
 
@@ -67,6 +68,13 @@ describe("slashQuery", () => {
     expect(slashQuery("@go.mod /rev", 12)).toEqual({ start: 8, end: 12, query: "rev" });
     expect(slashQuery("a/b", 3)).toBeNull();
   });
+});
+
+it("completes with one space after, reusing the one there is", () => {
+  expect(completed("/rev", 0, 4, "/review")).toEqual(["/review ", 8]);
+  expect(completed("/rev main", 0, 4, "/review")).toEqual(["/review main", 8]);
+  expect(completed("see @go now", 4, 7, "@go.mod")).toEqual(["see @go.mod now", 12]);
+  expect(completed("see @go", 4, 7, "@go.mod")).toEqual(["see @go.mod ", 12]);
 });
 
 it("only previews file mentions in the composer", () => {

@@ -13,6 +13,8 @@ import (
 type PlanStateRecord struct {
 	PlanID string           `json:"planId"`
 	Pause  *proto.PlanPause `json:"pause,omitempty"`
+	// Plan is the whole plan where the agent keeps none itself.
+	Plan *proto.Plan `json:"plan,omitempty"`
 }
 
 // ReadPlanState loads why the plan of a session stopped for sessionID.

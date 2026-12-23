@@ -3,12 +3,16 @@ package ogma
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -49,7 +53,7 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		item := queuedPrompt{
 			PendingPrompt: store.PendingPrompt{ID: qid, Text: p.Text, Images: p.Images, CommandID: cmdID},
 			order:         s.queueOrder,
-			steer:         (ls.engine == "" || ls.codex != nil) && ls.running && !ls.held && p.Steer && len(p.Images) == 0,
+			steer:         canSteer(ls.engine) && ls.running && !ls.held && p.Steer,
 		}
 		if err := s.opts.Store.Enqueue(ctx, x.ID, item.PendingPrompt); err != nil {
 			s.mu.Unlock()
@@ -57,19 +61,10 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 		}
 		ls.queue = append(ls.queue, item)
 		snap := s.queueSnapshotLocked(ls)
-		ogmaID, link := ls.ogmaID, ls.codex
 		s.mu.Unlock()
 		s.emitQueue(x.ID, snap)
 		if item.steer {
-			var err error
-			if link != nil {
-				err = s.steerCodex(ctx, link, ls, item)
-			} else {
-				err = s.sendSteer(ctx, ag, ls, ogmaID, qid, p.Text)
-			}
-			if err != nil {
-				s.unsteer(ls, qid)
-			}
+			go s.steerQueued(context.WithoutCancel(ctx), ag, ls, item)
 		}
 		return proto.PromptResult{Queued: true, ID: qid}, nil
 	}
@@ -148,10 +143,48 @@ func formatFileAttachment(a proto.Image) string {
 		if len(body) > maxInlineFileBytes {
 			body = body[:maxInlineFileBytes]
 			note = fmt.Sprintf("\n...[truncated %d of %d bytes]", len(a.Data)-maxInlineFileBytes, len(a.Data))
+			if a.Path != "" {
+				note += "\n[Whole file at " + a.Path + "]"
+			}
 		}
 		return fmt.Sprintf("[Attached file %q (%s, %d bytes)]\n%s%s", name, a.MediaType, len(a.Data), string(body), note)
 	}
+	if a.Path != "" {
+		return fmt.Sprintf("[Attached file %q (%s) at %s]", name, a.MediaType, a.Path)
+	}
 	return fmt.Sprintf("[Attached binary file %q (%s, %d bytes)]", name, a.MediaType, len(a.Data))
+}
+
+// keepFile gives an attachment that the agent cannot take in the prompt a
+// place on disk to read it from.
+func (s *Server) keepFile(session string, a *proto.Image) error {
+	if a.Path != "" || len(a.Data) == 0 {
+		return nil
+	}
+	dir := s.attachmentDir(session)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	name := filepath.Base(a.Name)
+	if name == "." || name == "/" || name == ".." {
+		name = "attachment"
+	}
+	sum := sha256.Sum256(a.Data)
+	path := filepath.Join(dir, hex.EncodeToString(sum[:6])+"-"+name)
+	if err := os.WriteFile(path, a.Data, 0o600); err != nil {
+		return err
+	}
+	a.Path = path
+	return nil
+}
+
+func (s *Server) attachmentDir(session string) string {
+	return filepath.Join(or(s.opts.Home, filepath.Join(os.TempDir(), "versta")), "attachments", session)
+}
+
+// isText reports whether an attachment goes into the prompt as it is.
+func isText(a proto.Image) bool {
+	return len(a.Data) > 0 && len(a.Data) <= maxInlineFileBytes && !bytes.ContainsRune(a.Data, 0) && utf8.Valid(a.Data)
 }
 
 // dispatchPrompt 先记下 turn.start 和用户消息，再交给智能体。
@@ -200,7 +233,13 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	if promptText != "" {
 		blocks = append(blocks, acp.TextBlock(promptText))
 	}
+	images = slices.Clone(images)
 	for i := range images {
+		if !images[i].IsImage() && !isText(images[i]) {
+			if err := s.keepFile(verstaID, &images[i]); err != nil {
+				return err
+			}
+		}
 		img := images[i]
 		parts = append(parts, proto.Part{Image: &img})
 		if img.IsImage() {

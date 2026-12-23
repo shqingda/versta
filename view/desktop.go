@@ -1,6 +1,7 @@
 package view
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -146,7 +147,7 @@ func (s *Store) watch() {
 		case (was == "run" || restarted) && st == "fail" && !quiet("fail"):
 			d.Notify(x.ID, sessionTitle(x), locales.NotifyFail())
 		case was == "run" && (st == "unread" || st == "") && !quiet("done"):
-			d.Notify(x.ID, sessionTitle(x), locales.NotifyDone())
+			d.Notify(x.ID, sessionTitle(x), or(excerpt(c.Said[x.ID]), locales.NotifyDone()))
 		}
 	}
 	if restarted && !cut && !active && set.NotifyWhen != "never" {
@@ -172,7 +173,7 @@ func (s *Store) watch() {
 			if quiet("done") || it.Notify == "attention" {
 				continue
 			}
-			body = locales.AutomationDone()
+			body = or(excerpt(c.Said[it.LastSessionID]), locales.AutomationDone())
 		default:
 			continue
 		}
@@ -195,4 +196,37 @@ func (s *Store) watch() {
 		s.desk.awake = awake
 		d.SetAwake(awake)
 	}
+}
+
+// maxExcerpt is more than a notification shows, in runes.
+const maxExcerpt = 200
+
+var (
+	mdLink  = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
+	mdStart = regexp.MustCompile(`^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?)`)
+	mdRule  = regexp.MustCompile(`^[\s|:*_-]*$`)
+)
+
+// excerpt is the beginning of a reply in Markdown as plain text on one line,
+// without its code blocks.
+func excerpt(md string) string {
+	var out []string
+	fenced := false
+	for line := range strings.Lines(md) {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			fenced = !fenced
+			continue
+		}
+		if fenced || mdRule.MatchString(line) {
+			continue
+		}
+		line = mdLink.ReplaceAllString(mdStart.ReplaceAllString(line, ""), "$1")
+		line = strings.NewReplacer("**", "", "__", "", "`", "").Replace(line)
+		out = append(out, strings.TrimSpace(line))
+	}
+	r := []rune(strings.Join(out, " "))
+	if len(r) > maxExcerpt {
+		return strings.TrimSpace(string(r[:maxExcerpt])) + "…"
+	}
+	return string(r)
 }

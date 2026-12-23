@@ -347,11 +347,9 @@ func (s *Store) follow() []proto.Command {
 	if c.ContextStale && !c.Busy && len(c.Entries) > 0 {
 		add(c.ReadContext())
 	}
-	if !s.insp.open {
-		return out
-	}
 	// Opening or refreshing the inspector must not send the diff to a model.
-	if s.insp.scope != ScopeBase && s.insp.scope != ScopeUncommitted && c.Changes.Stale && !c.Changes.Loading {
+	shown := s.insp.open && s.insp.scope != ScopeBase && s.insp.scope != ScopeUncommitted
+	if (shown || c.Settings != nil && c.Settings.Overview) && c.Changes.Stale && !c.Changes.Loading {
 		add(c.ListChanges())
 	}
 	return out
@@ -372,9 +370,6 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 	}
 	s.insp.jumpSession = ""
 	reopen := open && (!s.insp.open || s.insp.scope != scope)
-	if !open && s.insp.tab == TabSummary {
-		s.insp.tab = TabChanges
-	}
 	if !open || !s.insp.open {
 		s.insp.maximized = false
 	}
@@ -419,10 +414,6 @@ func tabName(tab string) string {
 
 // showTab puts tab in front, opening the inspector.
 func (s *Store) showTab(tab string) ([]proto.Command, error) {
-	if tab == TabSummary {
-		s.insp.tab = tab
-		return s.showInspector(true, ScopeSession)
-	}
 	if !slices.Contains(inspectorTabs, tab) {
 		return nil, errNoRequest
 	}

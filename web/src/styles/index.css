@@ -5,6 +5,7 @@
 @import "@versta/ui/styles/undo.css";
 @import "./session.css";
 @import "./inspector.css";
+@import "./overview.css";
 @import "@versta/ui/styles/tabs.css";
 @import "./panels.css";
 @import "@versta/ui/styles/layers.css";

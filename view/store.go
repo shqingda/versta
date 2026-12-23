@@ -58,8 +58,11 @@ type Store struct {
 
 	c    *client.Client
 	host Host
-	emit func(Patch)
-	now  func() time.Time
+	// dropped are the files last dropped on the window; see AttachDropped.
+	dropped   []string
+	droppedAt time.Time
+	emit      func(Patch)
+	now       func() time.Time
 
 	preview     previewTasks
 	jobs        chan func()

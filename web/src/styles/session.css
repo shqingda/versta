@@ -652,6 +652,7 @@
 .task-card .q[aria-expanded=false] svg:last-child { transform: rotate(-90deg); }
 .task-card .said { position: relative; line-height: 1.5; }
 .task-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; }
+.task-row .grow { overflow-wrap: anywhere; }
 .task-row + .task-row { box-shadow: inset 0 .5px var(--sep); }
 .task-row .l2 { flex: none; font-size: var(--text-sm); }
 .task-row .l2:first-child { min-width: 2ch; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"bytes"
 	"crypto/rand"
 	"errors"
 	"io"
@@ -108,6 +109,12 @@ func (v *Versta) attachPaths(target *proto.Session, cwd string, paths []string) 
 			return nil, err
 		}
 		if st.Mode().IsRegular() {
+			kind := or(mime.TypeByExtension(filepath.Ext(p)), "application/octet-stream")
+			if strings.HasPrefix(kind, "video/") || st.Size() > int64(left) && !strings.HasPrefix(kind, "image/") {
+				// The agent reads it from where it is.
+				batch = append(batch, proto.Image{ID: rand.Text(), Name: filepath.Base(p), MediaType: kind, Path: p})
+				continue
+			}
 			if st.Size() > int64(left) {
 				return nil, errorString(locales.AttachedTooMuch(strconv.Itoa(maxAttached >> 20)))
 			}
@@ -149,7 +156,7 @@ func attachmentKind(a proto.Image) string {
 }
 
 func attachmentKey(session string, entry, index int, a proto.Image) string {
-	if len(a.Data) == 0 || session == "" {
+	if len(a.Data) == 0 && a.Path == "" || session == "" {
 		return ""
 	}
 	if a.ID != "" {
@@ -181,8 +188,20 @@ func (v *Versta) DownloadAttachment(key string) (string, error) {
 			}
 		}
 	})
+	var in io.Reader = bytes.NewReader(file.Data)
 	if len(file.Data) == 0 {
-		return "", nil
+		if file.Path == "" {
+			return "", nil
+		}
+		f, err := os.Open(file.Path)
+		if errors.Is(err, os.ErrNotExist) {
+			return "", nil
+		}
+		if err != nil {
+			return "", err
+		}
+		defer f.Close()
+		in = f
 	}
 	name := filepath.Base(file.Name)
 	if name == "" || name == "." || name == "/" || name == ".." {
@@ -199,7 +218,7 @@ func (v *Versta) DownloadAttachment(key string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	_, err = out.Write(file.Data)
+	_, err = io.Copy(out, in)
 	if closeErr := out.Close(); err == nil {
 		err = closeErr
 	}

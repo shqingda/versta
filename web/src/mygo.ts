@@ -125,6 +125,8 @@ export interface AppView {
   undoLabel?: string;
   sidebarWidth?: number;
   inspectorWidth?: number;
+  /** the summary shows beside the session */
+  overview?: boolean;
   sidebar?: string;
   /**
    * ReturnKey is what Return does in the composer: "" sends, "newline"
@@ -379,6 +381,7 @@ export interface CurrentView {
   state: SessionState;
   /** Subtitle is the line under the title: "calc · main", or "正在运行". */
   subtitle: string;
+  branch?: string;
   /**
    * Model, Mode and Effort are the session's settings, as the pickers
    * under the composer show them.
@@ -1159,6 +1162,7 @@ export interface SettingsPatch {
   glass?: string;
   sidebarWidth?: number;
   inspectorWidth?: number;
+  overview?: boolean;
   sidebar?: string;
   accent?: string;
   mode?: string;
@@ -1665,6 +1669,12 @@ export const Versta = {
   applyRewind: bind<[string, number, string, string], void>("Versta.ApplyRewind", (session: string, seq: number, action: string, text: string) => [session, seq, action, text]),
   /** Archive archives or unarchives the session id. */
   archive: bind<[string, boolean], void>("Versta.Archive", (id: string, archived: boolean) => [id, archived]),
+  /**
+   * AttachDropped attaches the files just dropped on the window from where they
+   * are: the page has only their names and what is in them. It says whether it
+   * knew them.
+   */
+  attachDropped: bind<[string, string[]], boolean>("Versta.AttachDropped", (sessionID: string, names: string[]) => [sessionID, names]),
   /**
    * AttachFiles asks the user for files. Images wait to go with the next
    * prompt; of the others it returns the paths, for the prompt to mention.

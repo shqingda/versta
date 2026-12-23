@@ -8,7 +8,7 @@ import (
 )
 
 // Send Now shows only where the kernel would take the prompt: in an idle
-// session, or into a running turn of Ogma or Codex, as text.
+// session, or into a running turn of Ogma, Codex or Grok.
 func TestQueuedSendable(t *testing.T) {
 	text, image := proto.Queued{ID: "a", Text: "x"}, proto.Queued{ID: "b", Text: "x", Images: 1}
 	for _, tc := range []struct {
@@ -18,12 +18,12 @@ func TestQueuedSendable(t *testing.T) {
 		want   bool
 	}{
 		{"grok", false, text, true},
-		{"grok", true, text, false},
+		{"grok", true, text, true},
 		{"pi", true, text, false},
 		{"codex", true, text, true},
-		{"codex", true, image, false},
+		{"codex", true, image, true},
 		{"", true, text, true},
-		{"", true, image, false},
+		{"", true, image, true},
 		{"", false, image, true},
 		{"", false, proto.Queued{ID: "c", WaitingFor: "other"}, false},
 		{"", true, proto.Queued{ID: "d", Steer: true}, false},

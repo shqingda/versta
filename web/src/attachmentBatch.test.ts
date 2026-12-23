@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({ currentSession: "s" }));
 const mocks = vi.hoisted(() => ({
   attachImages: vi.fn<(...args: unknown[]) => Promise<void>>(),
   attachFiles: vi.fn<(...args: unknown[]) => Promise<string[]>>(),
+  attachDropped: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   reportFailure: vi.fn(),
 }));
 
@@ -76,6 +77,7 @@ vi.mock("./mygo", () => ({
   Versta: {
     attachImages: mocks.attachImages,
     attachFiles: mocks.attachFiles,
+    attachDropped: mocks.attachDropped,
   },
 }));
 
@@ -132,6 +134,7 @@ beforeEach(() => {
   readers = [];
   mocks.attachImages.mockReset().mockResolvedValue(undefined);
   mocks.attachFiles.mockReset().mockResolvedValue([]);
+  mocks.attachDropped.mockReset().mockResolvedValue(false);
   mocks.reportFailure.mockReset();
   vi.stubGlobal(
     "FileReader",
@@ -476,6 +479,20 @@ test("A -> B -> A before in-flight Go call rejects updates active session A imme
     expect(mocks.reportFailure).toHaveBeenCalledTimes(1);
 
     hook.dismissFailure();
+  } finally {
+    app.unmount();
+  }
+});
+
+test("a dropped video or large file is attached by its path, not read", async () => {
+  const app = mountAttachments("s-video");
+  try {
+    mocks.attachDropped.mockResolvedValue(true);
+    await app.render("s-video").attachImages(makeFiles(["clip.mov"], (10 << 20) + 1));
+    expect(mocks.attachDropped).toHaveBeenCalledWith("s-video", ["clip.mov"]);
+    expect(readers.length).toBe(0);
+    expect(mocks.attachImages).not.toHaveBeenCalled();
+    expect(app.render("s-video").failed).toBe(false);
   } finally {
     app.unmount();
   }

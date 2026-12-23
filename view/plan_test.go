@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -40,5 +41,20 @@ func TestPlanCard(t *testing.T) {
 				t.Fatalf("over: %+v", v)
 			}
 		}
+	}
+
+	// It stays while its turn is the last one, and then makes room.
+	over := proto.Plan{Approved: true, Steps: steps("completed")}
+	s.c.Turns = []client.Turn{{Seq: 1, Done: true}}
+	s.c.Entries = []*client.Entry{{Role: client.Tool, Text: "update_plan_step", Turn: 0}}
+	if task(over, false) == nil {
+		t.Fatal("gone with its own turn")
+	}
+	s.c.Turns = append(s.c.Turns, client.Turn{Seq: 2})
+	if task(over, true) != nil {
+		t.Fatal("in the way of the next turn")
+	}
+	if task(proto.Plan{Approved: true, Steps: steps("completed", "pending")}, false) == nil {
+		t.Fatal("lost an unfinished plan")
 	}
 }

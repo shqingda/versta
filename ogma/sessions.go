@@ -3,6 +3,7 @@ package ogma
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -667,6 +668,9 @@ func (s *Server) deleteSession(ctx context.Context, id string) error {
 	}
 	_ = s.host.DisableWorktree(ctx, &x, false)
 	_ = s.opts.Store.DeleteSetting(ctx, pastKey(id))
+	if id == filepath.Base(id) {
+		_ = os.RemoveAll(s.attachmentDir(id))
+	}
 	return s.opts.Store.DeleteSession(ctx, id)
 }
 

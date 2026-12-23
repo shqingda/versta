@@ -150,7 +150,7 @@ func TestAttachments(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 
-	// Attachments make a prompt without words, and wait for a turn of their own.
+	// Attachments make a prompt without words, and go into the running turn too.
 	var cmds []proto.Command
 	var submitErr error
 	s.call(func() {
@@ -158,7 +158,7 @@ func TestAttachments(t *testing.T) {
 		cmds, submitErr = s.submit("")
 	})
 	p := prompt(t, cmds, submitErr)
-	if p.Steer || len(p.Images) != 3 || p.Images[0].MediaType != "image/png" || p.Images[1].IsImage() || p.Images[2].IsImage() {
+	if !p.Steer || len(p.Images) != 3 || p.Images[0].MediaType != "image/png" || p.Images[1].IsImage() || p.Images[2].IsImage() {
 		t.Fatalf("%+v", p)
 	}
 	var remaining int

@@ -1,21 +1,31 @@
-import { itemAt } from "../../state/stream";
-import { useComposerActions } from "../../composerActions";
-import { AttachmentDownload, AttachmentIcon } from "../AttachmentDownload";
-import { GitBranch, Plus, X } from "lucide-react";
-import { useContext, useMemo, useState } from "react";
-import { IconButton } from "@versta/ui";
-import { act } from "../../actions";
-import { PanelContent, useView } from "../../hooks";
-import { type Attachment, Versta } from "../../mygo";
-import { bi } from "../../prefs";
-import { ImagePreview } from "../ImagePreview";
+import { itemAt } from "../state/stream";
+import { useComposerActions } from "../composerActions";
+import { AttachmentDownload, AttachmentIcon } from "./AttachmentDownload";
+import { GitBranch, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { IconButton, usePresence } from "@versta/ui";
+import { act } from "../actions";
+import { useView } from "../hooks";
+import { type Attachment, Versta } from "../mygo";
+import { bi } from "../prefs";
+import { ImagePreview } from "./ImagePreview";
 
-export function Summary() {
+/** 概览占主界面右侧一列，主界面太窄时浮在对话上。与右侧边栏互不相干。 */
+export function Overview({ open }: { open: boolean }) {
+  const panel = usePresence(open || null);
+  if (!panel.shown) return null;
+  return (
+    <aside className="overview" aria-label={bi("概览", "Overview")} ref={panel.ref} inert={panel.hidden} data-leaving={panel.hidden || undefined}>
+      <Contents />
+    </aside>
+  );
+}
+
+function Contents() {
   const current = useView(s => s.current);
   const composer = useComposerActions(current?.id);
   const items = useView(s => s.items);
   const draft = useView(s => s.composer?.attachments);
-  const insp = useContext(PanelContent)?.inspector;
   const sources = useMemo(() => {
     const list: Attachment[] = [...(draft ?? [])];
     if (!items) return list;
@@ -28,27 +38,19 @@ export function Summary() {
     }
     return list;
   }, [items, draft]);
-  if (!current || !insp) return null;
-  const counts = current.changes ?? insp;
-  const status = !current.changes && insp.loading ? "…"
-    : !current.changes && insp.error ? bi("读取失败", "Unavailable")
-    : !counts.files && !counts.added && !counts.removed ? bi("暂无更改", "No changes")
-    : "";
+  if (!current) return null;
+  const changes = current.changes;
   return (
-    <div className="session-summary">
-      <div className="summary-head">
-        {bi("摘要", "Summary")}
-        <IconButton title={bi("关闭", "Close")} onClick={() => act(Versta.showInspector(false, ""))}><X /></IconButton>
-      </div>
+    <>
       {current.project && <>
         <h3>{bi("更改", "Changes")}</h3>
         <button className="source-row" onClick={() => act(Versta.showInspector(true, "session"))}>
           <GitBranch />
-          <span className="ell grow">{[current.project, insp.branch].filter(Boolean).join(" · ")}</span>
-          {status ? <span className="summary-status">{status}</span> : <>
-            <span className="add">+{counts.added}</span>
-            <span className="del">−{counts.removed}</span>
-          </>}
+          <span className="ell">{current.project}</span>
+          {current.branch && <span className="ell overview-branch">{current.branch}</span>}
+          {changes ? <span className="overview-counts">
+            <span className="add">+{changes.added}</span> <span className="del">−{changes.removed}</span>
+          </span> : <span className="overview-counts">{bi("暂无更改", "No changes")}</span>}
         </button>
       </>}
       <h3>{bi("来源", "Sources")}
@@ -56,7 +58,7 @@ export function Summary() {
       </h3>
       <Sources key={current.id} sources={sources} />
       {current.older && <button className="source-row l2" onClick={() => act(Versta.loadOlder())}>{bi("加载更早的消息", "Load earlier messages")}</button>}
-    </div>
+    </>
   );
 }
 

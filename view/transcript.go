@@ -204,7 +204,7 @@ func (s *Store) items() []Item {
 				j++
 			}
 			t.add(t.entry(e, ""))
-			t.finished(es[i+1:j], tn)
+			t.finished(es[i+1:j], tn, j < len(es) && es[j].Turn == tn)
 			i = j
 			continue
 		}
@@ -305,7 +305,9 @@ func browseSummary(steps []*client.Entry) string {
 
 // finished adds the rows of a finished turn after its prompt: the steps
 // folded, the last thing it said, the notes after it, and what it changed.
-func (t *transcript) finished(body []*client.Entry, tn int) {
+// With more, the user wrote again during the turn and body is only the part
+// before that: what ends a turn comes with the last part.
+func (t *transcript) finished(body []*client.Entry, tn int, more bool) {
 	tail := len(body)
 	for tail > 0 && body[tail-1].Role == client.Notice {
 		tail--
@@ -357,7 +359,7 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	}) || slices.ContainsFunc(body, func(e *client.Entry) bool {
 		return e.Role == client.Notice && e.Note == "compact"
 	})
-	if !hasReply && !hasSubmitPlan && !hasTerminalNotice {
+	if !more && !hasReply && !hasSubmitPlan && !hasTerminalNotice {
 		hasFailedTool := slices.ContainsFunc(body, func(e *client.Entry) bool {
 			return e.Role == client.Tool && e.Failed
 		})
@@ -384,7 +386,7 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	}
 	if hasReply {
 		t.add(t.entry(body[last], ""))
-		if tn == len(t.c.Turns)-1 && turn.Done && !t.c.Busy {
+		if !more && tn == len(t.c.Turns)-1 && turn.Done && !t.c.Busy {
 			acts := Item{ID: fmt.Sprintf("acts:%d", turn.Seq), Kind: ItemTurnActions, TurnSeq: turn.Seq, Text: body[last].Text}
 			if !turn.End.IsZero() {
 				acts.Detail = turn.End.Local().Format("15:04")
@@ -394,6 +396,9 @@ func (t *transcript) finished(body []*client.Entry, tn int) {
 	}
 	for _, e := range body[tail:] {
 		t.add(t.entry(e, ""))
+	}
+	if more {
+		return
 	}
 	if sum := t.summary(turn); sum != nil {
 		t.add(Item{ID: fmt.Sprintf("sum:%d", turn.Seq), Kind: ItemTurnSummary, TurnSeq: turn.Seq, Summary: sum})

@@ -9,7 +9,7 @@ import (
 // ReadPlan refreshes on bind and on Ogma plan notifications. A late reply
 // belongs to the original session and must not overwrite a newer plan.
 func (c *Client) ReadPlan() []proto.Command {
-	if !c.CanAct() || c.Current.Engine != "" || !c.planDirty || c.PlanPending || len(c.Entries) == 0 && c.Current.Agent != proto.AgentPlan {
+	if !c.CanAct() || !c.planDirty || c.PlanPending || len(c.Entries) == 0 && c.Current.Agent != proto.AgentPlan {
 		return nil
 	}
 	c.planDirty = false

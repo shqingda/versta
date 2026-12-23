@@ -171,6 +171,9 @@ type liveSession struct {
 	queue         []queuedPrompt
 	settledSteers map[string]string
 	codex         *codexLink // the running Codex turn's connection, see codex.go
+	// interject gives the running turn of another agent a message, once it can.
+	interject func(ctx context.Context, text string) error
+	keepSaid  func() // records what the running turn of another agent said so far
 
 	// 已经交给 Ogma 的 MCP 服务器，见 resources.go。
 	mcp              sentMCP

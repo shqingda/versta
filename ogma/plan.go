@@ -17,6 +17,9 @@ func (s *Server) readPlan(ctx context.Context, id string) (proto.Plan, error) {
 	if err != nil {
 		return proto.Plan{}, err
 	}
+	if x.Engine != "" {
+		return s.externalPlan(ctx, x)
+	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {
 		return proto.Plan{}, err
@@ -67,6 +70,9 @@ func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID strin
 	x, err := s.host.Session(ctx, p.SessionID)
 	if err != nil {
 		return err
+	}
+	if x.Engine != "" {
+		return s.externalPlanAction(ctx, x, p, cmdID)
 	}
 	ag, ls, err := s.ensureLive(ctx, x)
 	if err != nil {

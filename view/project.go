@@ -91,7 +91,7 @@ func (s *Store) appView() AppView {
 		}
 		setLanguage(set.Language)
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
-		a.SidebarWidth, a.InspectorWidth = set.SidebarWidth, set.InspectorWidth
+		a.SidebarWidth, a.InspectorWidth, a.Overview = set.SidebarWidth, set.InspectorWidth, set.Overview
 		a.Sidebar = set.Sidebar
 		a.WindowTheme = or(set.Theme, "system")
 		a.ReduceTransparency, a.Glass, a.Accent = set.ReduceTransparency, set.Glass, set.Accent
@@ -123,6 +123,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	v.Subtitle = v.Project
 	if b := c.Workspace.Branch; b != "" {
 		v.Subtitle += " · " + b
+		v.Branch = b
 	}
 	if cur.Engine != "" {
 		v.EngineID = cur.Engine
@@ -497,10 +498,10 @@ func (s *Store) modelSupportsImages(account, modelID string) bool {
 
 // sendable is whether the kernel would take a queued prompt now rather than
 // refuse it: one already going in, or one waiting for another session, it
-// refuses; into a running turn only text, and only where the agent steers.
+// refuses; into a running turn only where the agent steers.
 func sendable(c *client.Client, q proto.Queued) bool {
 	if q.Steer || q.WaitingFor != "" {
 		return false
 	}
-	return !c.Busy || c.Can(proto.CanSteer) && q.Images == 0
+	return !c.Busy || c.Can(proto.CanSteer)
 }

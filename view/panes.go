@@ -22,7 +22,6 @@ import (
 
 // The inspector's tabs.
 const (
-	TabSummary  = "summary"
 	TabChanges  = "changes"
 	TabFiles    = "files"
 	TabTerminal = "terminal"

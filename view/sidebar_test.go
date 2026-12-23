@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -93,19 +94,20 @@ func TestDraftSidebarLifecycle(t *testing.T) {
 	}
 }
 
-func TestSummaryUsesSessionChanges(t *testing.T) {
+// The overview shows what the session changed, with the inspector shut.
+func TestOverviewReadsSessionChanges(t *testing.T) {
 	s := composing(t)
 	s.page = PageSession
-	s.insp.scope = ScopeUncommitted
-	if _, err := s.showTab(TabSummary); err != nil {
-		t.Fatal(err)
+	reads := func() bool {
+		s.c.Changes.Stale, s.c.Changes.Loading = true, false
+		return slices.ContainsFunc(s.follow(), func(c proto.Command) bool { return c.Method == proto.MethodChangesList })
 	}
-	panel, _ := s.inspectorView()
-	if panel == nil || panel.Tab != TabSummary || panel.Scope != ScopeSession {
-		t.Fatalf("summary: %+v", panel)
+	if reads() {
+		t.Fatal("read with nothing to show them")
 	}
-	if _, err := s.showTab(TabChanges); err != nil || s.insp.tab != TabChanges || s.insp.scope != ScopeSession {
-		t.Fatalf("review: %v", err)
+	s.c.Settings.Overview = true
+	if !reads() {
+		t.Fatal("not read for the overview")
 	}
 }
 

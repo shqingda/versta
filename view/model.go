@@ -104,6 +104,7 @@ type AppView struct {
 	UndoLabel          string  `json:"undoLabel,omitempty"`
 	SidebarWidth       float32 `json:"sidebarWidth,omitempty"`
 	InspectorWidth     float32 `json:"inspectorWidth,omitempty"`
+	Overview           bool    `json:"overview,omitempty"` // the summary shows beside the session
 	Sidebar            string  `json:"sidebar,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
@@ -192,6 +193,7 @@ type CurrentView struct {
 	State      SessionState `json:"state"`
 	// Subtitle is the line under the title: "calc · main", or "正在运行".
 	Subtitle string `json:"subtitle"`
+	Branch   string `json:"branch,omitempty"`
 	// Model, Mode and Effort are the session's settings, as the pickers
 	// under the composer show them.
 	Model  string `json:"model"`

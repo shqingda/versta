@@ -141,7 +141,13 @@ export function useAttachments(session: string, mention: (paths: string[]) => vo
     if (!files.length) return;
     const names = files.map((f) => f.name);
     return enqueue(names, async (batch, active, markInvoked) => {
-      if (files.reduce((sum, f) => sum + f.size, 0) > maxAttached) {
+      const large = files.reduce((sum, f) => sum + f.size, 0) > maxAttached;
+      // 视频和大文件不读进来，由 Agent 按原路径读取。
+      if (large || files.some((f) => f.type?.startsWith("video/"))) {
+        markInvoked();
+        if (await Versta.attachDropped(session, names)) return;
+      }
+      if (large) {
         throw new Error(t.attachedTooMuch(String(maxAttached >> 20)));
       }
       const data = await Promise.all(files.map((file) => readFile(batch, file)));

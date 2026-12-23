@@ -209,6 +209,7 @@ type SettingsPatch struct {
 	Glass              *string              `json:"glass,omitempty"`
 	SidebarWidth       *float32             `json:"sidebarWidth,omitempty"`
 	InspectorWidth     *float32             `json:"inspectorWidth,omitempty"`
+	Overview           *bool                `json:"overview,omitempty"`
 	Sidebar            *string              `json:"sidebar,omitempty"`
 	Accent             *string              `json:"accent,omitempty"`
 	Mode               *string              `json:"mode,omitempty"`
@@ -545,6 +546,9 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	if p.SidebarWidth != nil {
 		set.SidebarWidth = max(0, min(480, *p.SidebarWidth))
+	}
+	if p.Overview != nil {
+		set.Overview = *p.Overview
 	}
 	if p.InspectorWidth != nil {
 		set.InspectorWidth = max(0, min(2000, *p.InspectorWidth))

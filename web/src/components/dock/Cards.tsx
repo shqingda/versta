@@ -64,7 +64,7 @@ export function TaskCard({ task }: { task: TaskView }) {
           {task.rows.map((r, i) => (
             <div className="task-row" key={i} ref={current === i ? active : undefined}>
               <span className="l2">{i + 1}.</span>
-              <span className="grow ell" title={r.text}>{r.text}</span>
+              <span className="grow" title={r.text}>{r.text}</span>
               <span className={"l2 " + r.state}>{r.status}</span>
             </div>
           ))}

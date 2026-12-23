@@ -138,6 +138,9 @@ type Client struct {
 	// Marks is what the list shows by sessions other than Current: "run",
 	// "wait", "unread" or "fail".
 	Marks map[string]string
+	// Said is the last thing the agent said in a session's latest turn, of
+	// those seen since this client connected: a notification shows it.
+	Said map[string]string
 
 	// 草稿不随会话一起清空：新会话读回来之前，输入框仍要有内容可显示。
 	//
@@ -309,7 +312,7 @@ func New(cwd string) *Client {
 }
 
 func newClient(cwd, launch string) *Client {
-	c := &Client{Cwd: cwd, Marks: map[string]string{}, EngineQuotas: map[string]*proto.AccountQuota{}}
+	c := &Client{Cwd: cwd, Marks: map[string]string{}, Said: map[string]string{}, EngineQuotas: map[string]*proto.AccountQuota{}}
 	c.launch, c.pending = launch, map[string]*pending{}
 	c.Answering = map[string]bool{}
 	c.resetChanges()
@@ -327,8 +330,9 @@ func (c *Client) Can(x proto.Capability) bool {
 		case proto.CanCompact, proto.CanFork, proto.CanRetitle, proto.CanShell, proto.CanRevert:
 			return true
 		case proto.CanSteer:
-			// Only Codex takes a prompt into its running turn (turn/steer).
-			return c.Current.Engine == "codex"
+			// Codex (turn/steer) and Grok (_x.ai/interject) take a prompt into
+			// their running turn.
+			return c.Current.Engine == "codex" || c.Current.Engine == "grok"
 		default:
 			return false
 		}

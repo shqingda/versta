@@ -271,14 +271,14 @@ func (l *codexLink) goalActive() bool {
 
 // steer adds text to the running turn (turn/steer). Codex refuses it once the
 // turn it names has ended, so the text never lands in the next one.
-func (l *codexLink) steer(ctx context.Context, text string) error {
+func (l *codexLink) steer(ctx context.Context, text string, images []proto.Image) error {
 	thread, turn, ok := l.running()
 	if !ok {
 		return errors.New("Codex has not started the turn yet")
 	}
 	_, err := l.call(ctx, "turn/steer", map[string]any{
 		"threadId":       thread,
-		"input":          []map[string]any{{"type": "text", "text": text, "text_elements": []string{}}},
+		"input":          codexInput(text, images),
 		"expectedTurnId": turn,
 	})
 	return err

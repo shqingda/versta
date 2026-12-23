@@ -2,8 +2,10 @@ package view
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -69,7 +71,10 @@ func pauseReasonText(pause *proto.PlanPause, fallbackStop string) string {
 func (s *Store) taskView() *TaskView {
 	c := s.c
 	p := c.Plan
-	if p == nil || c.Current == nil || c.Current.Engine != "" || len(c.Approvals) > 0 {
+	if p == nil || c.Current == nil || len(c.Approvals) > 0 {
+		return nil
+	}
+	if (p.Complete() || p.TurnSeq > 0) && s.pastPlan() {
 		return nil
 	}
 	v := &TaskView{ID: p.ID, Title: p.Title, Pending: c.PlanPending}
@@ -113,4 +118,18 @@ func (s *Store) taskView() *TaskView {
 		v.Action, v.Label = "resume", locales.TaskResume()
 	}
 	return v
+}
+
+// pastPlan tells whether a turn began after the one that worked on the plan
+// last: a plan that is over then makes room.
+func (s *Store) pastPlan() bool {
+	if seq := s.c.Plan.TurnSeq; seq > 0 && len(s.c.Turns) > 0 {
+		return s.c.Turns[len(s.c.Turns)-1].Seq > seq
+	}
+	for _, e := range slices.Backward(s.c.Entries) {
+		if e.Role == client.Tool && e.Text == "update_plan_step" {
+			return e.Turn < len(s.c.Turns)-1
+		}
+	}
+	return len(s.c.Turns) > 0
 }

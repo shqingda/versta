@@ -222,30 +222,16 @@ func (s *Server) editQueue(ctx context.Context, p proto.QueueEdit) error {
 		s.startQueuedLocked(ls, target, snap)
 		return nil
 	}
-	if len(target.Images) > 0 {
-		s.mu.Unlock()
-		return proto.Errorf("bad_request", "a prompt with images waits for the next turn")
-	}
-	link := ls.codex
-	if ls.engine != "" && link == nil {
+	if !canSteer(ls.engine) {
 		s.mu.Unlock()
 		return proto.Errorf("bad_request", "this agent takes the prompt in its next turn")
 	}
-	ls.queue[i].steer = true
+	ls.queue[i].steer, ls.queue[i].paused = true, false
 	snap := s.queueSnapshotLocked(ls)
 	s.mu.Unlock()
 	s.emitQueue(p.SessionID, snap)
-	if link != nil {
-		err = s.steerCodex(ctx, link, ls, target)
-	} else {
-		err = s.sendSteer(ctx, ag, ls, ls.ogmaID, target.ID, target.Text)
-	}
-	if err != nil {
-		s.unsteer(ls, target.ID)
-		if target.paused {
-			return err
-		}
-	}
+	target.steer, target.paused = true, false
+	go s.steerQueued(context.WithoutCancel(ctx), ag, ls, target)
 	return nil
 }
 
