@@ -91,7 +91,11 @@ func (t *externalTurn) codex(ctx context.Context, text string, images []proto.Im
 		method = "review/start"
 		params["target"], params["delivery"] = obj{"type": "uncommittedChanges"}, "inline"
 	} else {
-		params["input"] = codexInput(text, images)
+		input := codexInput(text, images)
+		if note := uiNote(text, t.uiDue); note != "" {
+			input = append(input, codexInput(note, nil)...)
+		}
+		params["input"] = input
 	}
 	model, effort := t.codexModel(ctx, link, reply, warm)
 	if !review {

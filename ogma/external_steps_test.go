@@ -213,9 +213,9 @@ sleep 300 &
 echo $! > ` + pidFile + `
 while read -r line; do
  case "$line" in
-  *'"initialize"'*) id=$(echo "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{"protocolVersion":2,"info":{"name":"f","version":"1"},"capabilities":{}}}' ;;
-  *'"session/new"'*) id=$(echo "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{"sessionId":"s"}}' ;;
-  *'"session/prompt"'*) id=$(echo "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{}}' ;;
+  *'"initialize"'*) id=$(printf '%s' "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{"protocolVersion":2,"info":{"name":"f","version":"1"},"capabilities":{}}}' ;;
+  *'"session/new"'*) id=$(printf '%s' "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{"sessionId":"s"}}' ;;
+  *'"session/prompt"'*) id=$(printf '%s' "$line" | sed 's/.*"id":\([0-9]*\).*/\1/'); echo '{"jsonrpc":"2.0","id":'$id',"result":{}}' ;;
  esac
 done
 `

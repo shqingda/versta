@@ -3,12 +3,15 @@
 package main
 
 import (
+	_ "embed"
+	"encoding/json"
 	"sync"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	"github.com/egoist/mygo"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/view"
 )
 
@@ -30,6 +33,7 @@ type webPane struct {
 	w        *mygo.Window
 	ops      chan func()
 	download func(name string) string
+	marked   func(tab int, notes string, shot []byte)
 
 	// Main thread only.
 	main  objc.ID
@@ -53,6 +57,7 @@ type webTab struct {
 	// did not come, failed its address.
 	starting    bool
 	err, failed string
+	marking     bool // the user marks the page, which may say what
 }
 
 // thePane is whom the delegate, of which there is one, tells.
@@ -63,8 +68,8 @@ type desktopWebPane interface {
 	SetWindow(*mygo.Window)
 }
 
-func newWebPane(w *mygo.Window, changed func(view.WebState), download func(string) string) desktopWebPane {
-	p := &webPane{w: w, download: download, ops: make(chan func(), 256), tabs: map[int]*webTab{}, latest: map[int]view.WebState{}, news: make(chan struct{}, 1)}
+func newWebPane(w *mygo.Window, changed func(view.WebState), download func(string) string, marked func(int, string, []byte)) desktopWebPane {
+	p := &webPane{w: w, download: download, marked: marked, ops: make(chan func(), 256), tabs: map[int]*webTab{}, latest: map[int]view.WebState{}, news: make(chan struct{}, 1)}
 	thePane = p
 	go func() {
 		for op := range p.ops {
@@ -196,6 +201,7 @@ func (p *webPane) Close(tab int) {
 		for _, key := range watched {
 			t.web.Send(sel("removeObserver:forKeyPath:"), p.ears, nsString(key))
 		}
+		t.web.Send(sel("configuration")).Send(sel("userContentController")).Send(sel("removeAllScriptMessageHandlers"))
 		t.web.Send(sel("setNavigationDelegate:"), uintptr(0))
 		t.web.Send(sel("setUIDelegate:"), uintptr(0))
 		t.web.Send(sel("removeFromSuperview"))
@@ -234,13 +240,14 @@ func (p *webPane) make(tab int) *webTab {
 	conf := class("WKWebViewConfiguration").Send(sel("new"))
 	// As Safari says it: some sites give a web view that does not a lesser page.
 	conf.Send(sel("setApplicationNameForUserAgent:"), nsString("Version/18.0 Safari/605.1.15"))
+	if p.ears == 0 {
+		p.ears = webDelegate().Send(sel("new"))
+	}
+	conf.Send(sel("userContentController")).Send(sel("addScriptMessageHandler:contentWorld:name:"), p.ears, marksWorld(), nsString("verstaMarks"))
 	web := class("WKWebView").Send(sel("alloc")).Send(sel("initWithFrame:configuration:"), p.frame, conf)
 	conf.Send(sel("release"))
 	if web == 0 {
 		return nil
-	}
-	if p.ears == 0 {
-		p.ears = webDelegate().Send(sel("new"))
 	}
 	web.Send(sel("setNavigationDelegate:"), p.ears)
 	web.Send(sel("setUIDelegate:"), p.ears)
@@ -254,6 +261,117 @@ func (p *webPane) make(tab int) *webTab {
 	t := &webTab{id: tab, web: web}
 	p.tabs[tab] = t
 	return t
+}
+
+//go:embed annotate.js
+var annotate string
+
+// marksWorld is where the tools to mark a page run, apart from its scripts.
+func marksWorld() objc.ID {
+	return class("WKContentWorld").Send(sel("worldWithName:"), nsString("versta-marks"))
+}
+
+func (t *webTab) run(script string) {
+	t.web.Send(sel("evaluateJavaScript:inFrame:inContentWorld:completionHandler:"), nsString(script), uintptr(0), marksWorld(), uintptr(0))
+}
+
+func (p *webPane) Mark(tab int, on bool) {
+	words, _ := json.Marshal(map[string]string{
+		"pick": locales.MarkPick(), "pen": locales.MarkPen(), "box": locales.MarkBox(), "text": locales.MarkText(),
+		"undo": locales.Undo(), "close": locales.Close(), "done": locales.Done(),
+	})
+	p.ops <- func() {
+		t := p.tabs[tab]
+		if t == nil {
+			go p.marked(tab, "", nil)
+			return
+		}
+		t.marking = on
+		if !on {
+			t.run("globalThis.verstaMarks?.end()")
+			return
+		}
+		t.run("(" + annotate + ")(" + string(words) + "); undefined")
+		if win := t.web.Send(sel("window")); win != 0 {
+			win.Send(sel("makeFirstResponder:"), t.web)
+		}
+	}
+}
+
+// maxMarks bounds what the tools say of the marks.
+const maxMarks = 256 << 10
+
+// hearMarks takes what the tools to mark a page say, while they are in use.
+func (p *webPane) hearMarks(message objc.ID) {
+	if !objc.Send[bool](message.Send(sel("frameInfo")), sel("isMainFrame")) {
+		return
+	}
+	body := message.Send(sel("body"))
+	if !objc.Send[bool](body, sel("isKindOfClass:"), class("NSString")) || objc.Send[uint](body, sel("length")) > maxMarks {
+		return
+	}
+	var said struct {
+		Type  string
+		Notes json.RawMessage
+	}
+	if json.Unmarshal([]byte(goString(body)), &said) != nil {
+		return
+	}
+	heard(message.Send(sel("webView")), func(t *webTab) {
+		if !t.marking {
+			return
+		}
+		t.marking = false
+		if said.Type != "done" {
+			go p.marked(t.id, "", nil)
+			return
+		}
+		p.shoot(t, 0, pngImage, func(shot []byte) {
+			t.run("globalThis.verstaMarks?.end()")
+			go p.marked(t.id, string(said.Notes), shot)
+		})
+	})
+}
+
+func (p *webPane) Shoot(tab int, width float64, done func([]byte)) {
+	p.ops <- func() {
+		t := p.tabs[tab]
+		if t == nil || !p.shown || p.front != tab {
+			go done(nil)
+			return
+		}
+		p.shoot(t, width, jpegImage, func(b []byte) { go done(b) })
+	}
+}
+
+const jpegImage, pngImage = 3, 4 // NSBitmapImageFileType
+
+// shoot calls done, on the main thread, with a picture of what t shows, width
+// points wide or as wide as it is.
+func (p *webPane) shoot(t *webTab, width float64, kind uint, done func([]byte)) {
+	conf := class("WKSnapshotConfiguration").Send(sel("new"))
+	if width > 0 {
+		conf.Send(sel("setSnapshotWidth:"), class("NSNumber").Send(sel("numberWithDouble:"), width))
+	}
+	var block objc.Block
+	block = objc.NewBlock(func(_ objc.Block, image, _ objc.ID) {
+		defer block.Release()
+		var b []byte
+		if image != 0 {
+			if tiff := image.Send(sel("TIFFRepresentation")); tiff != 0 {
+				if bits := class("NSBitmapImageRep").Send(sel("imageRepWithData:"), tiff); bits != 0 {
+					data := bits.Send(sel("representationUsingType:properties:"), kind, class("NSDictionary").Send(sel("dictionary")))
+					if n := objc.Send[uint](data, sel("length")); data != 0 && n > 0 {
+						b = make([]byte, n)
+						data.Send(sel("getBytes:length:"), unsafe.Pointer(&b[0]), n)
+					}
+				}
+			}
+		}
+		done(b)
+	})
+	t.web.Send(sel("takeSnapshotWithConfiguration:completionHandler:"), conf, block)
+	conf.Send(sel("release"))
 }
 
 // heard calls fn for the tab whose web view the delegate hears.
@@ -316,13 +434,14 @@ var webDelegate = sync.OnceValue(func() objc.ID {
 		}},
 		{Cmd: sel("webView:didCommitNavigation:"), Fn: func(_ objc.ID, _ objc.SEL, web, _ objc.ID) {
 			heard(web, func(t *webTab) {
-				t.starting = false
+				t.starting, t.marking = false, false
 				thePane.tell(t)
 			})
 		}},
 		{Cmd: sel("webView:didFailProvisionalNavigation:withError:"), Fn: func(_ objc.ID, _ objc.SEL, web, _, err objc.ID) {
 			heard(web, func(t *webTab) { thePane.fail(t, err) })
 		}},
+		{Cmd: sel("userContentController:didReceiveScriptMessage:"), Fn: func(_ objc.ID, _ objc.SEL, _, message objc.ID) { thePane.hearMarks(message) }},
 		// A link to a new window opens here.
 		{Cmd: sel("webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:"), Fn: func(_ objc.ID, _ objc.SEL, web, _, action, _ objc.ID) objc.ID {
 			web.Send(sel("loadRequest:"), action.Send(sel("request")))

@@ -4,6 +4,8 @@
 @import "./layout.css";
 @import "@versta/ui/styles/undo.css";
 @import "./session.css";
+@import "loomkit/styles.css";
+@import "./loom.css";
 @import "./inspector.css";
 @import "./overview.css";
 @import "@versta/ui/styles/tabs.css";

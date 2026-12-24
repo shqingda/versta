@@ -77,16 +77,16 @@
 /* A picture whole, in the middle of the panel. */
 .image-file { height: 100%; min-height: 220px; padding: 10px 12px 4px 16px; display: flex; flex-direction: column; gap: 12px; }
 .image-room { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
-/* A page fills the panel. Over the session it goes on under the composer,
-   with room below to scroll its end out from there. */
+/* A page fills the panel. Over the session it goes on under the composer;
+   pageRoom.ts lets its end scroll out from there. */
 .page-preview { display: block; width: 100%; border: 0; background: #fff; }
-.fview:has(> .page-preview) { padding: 0; }
+.fview:has(> .page-preview) { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.fview > .page-preview { flex: 1; min-height: 0; }
 .win.expanded-files .fcol:has(.fview > .page-preview) { padding-bottom: 0; }
 .win.expanded-files:has(.fview > .page-preview) .dcol::before { display: none; }
 /* A page has any color: what floats on it needs a fill of its own to read. */
-.win.expanded-files:has(.fview > .page-preview) .dock :is(.composer, .popup.glass) { --fill-over: color-mix(in srgb, var(--bg) 88%, transparent); }
+.win.expanded-files:has(.fview > .page-preview) .dock .popup.glass { --fill-over: color-mix(in srgb, var(--bg) 88%, transparent); }
 .win.expanded-files:has(.fview > .page-preview) .dock .slash { background: color-mix(in srgb, var(--bg) 94%, transparent); }
-.win.expanded-files .fview:has(> .page-preview)::after { content: ""; display: block; height: var(--dock-h, 120px); }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
 /* As wide as its longest line, so that the line clicked lights up all along;
    what is right of a line's text belongs to it. */

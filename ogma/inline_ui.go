@@ -1,23 +1,69 @@
 package ogma
 
 import (
+	"context"
 	_ "embed"
+	"math"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/shqingda/acp-go/acp"
+	"github.com/shqingda/versta/host/store"
+	"github.com/shqingda/versta/proto"
 )
+
+// What an agent is told of the panels its replies may hold (loomkit). Ogma,
+// Claude and Pi have it in their system prompt. The others take none that
+// leaves the user's own in place, so it goes along with the first prompt, and
+// again once a compaction dropped it.
 
 //go:embed loomkit-prompt.txt
 var loomkitPrompt string
 
 // wantsUI is a reply asked for as something to operate. Ordinary words such as
-// compare, chart or 交互 are not enough: work on code is full of them, and the
-// format would only distract the agent from it.
+// compare, chart or 交互 are not enough: work on code is full of them.
 var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面)|\b(with|as|using) an interactive (chart|panel|card)\b`)
 
-// Add a rendering capability only to relevant outgoing turns. Keep history verbatim.
-func uiPrompt(text string) string {
-	if !wantsUI.MatchString(text) {
-		return text
-	}
-	return "[" + strings.TrimSpace(loomkitPrompt) + "]\n\n" + text
+func uiSystemPrompt() *acp.SystemPrompt {
+	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(strings.TrimSpace(loomkitPrompt))}}
 }
+
+// uiArgs are the arguments that give a CLI the instructions; none when the
+// user's own arguments use the same one.
+func uiArgs(user []string) []string {
+	const flag = "--append-system-prompt"
+	if slices.ContainsFunc(user, func(a string) bool { return strings.HasPrefix(a, flag) }) {
+		return nil
+	}
+	return []string{flag, strings.TrimSpace(loomkitPrompt)}
+}
+
+// uiNote is the instructions as a part of their own beside the prompt, which
+// stays the user's: agents name a session or a goal by it. "" when they are
+// neither due nor asked for, or would become a command's arguments.
+func uiNote(text string, due bool) string {
+	if strings.TrimSpace(text) == "" || strings.HasPrefix(text, "/") || !due && !wantsUI.MatchString(text) {
+		return ""
+	}
+	return "[" + strings.TrimSpace(loomkitPrompt) + "]"
+}
+
+// uiDue reports whether an external agent has yet to read the instructions.
+// It is asked before the turn that is about to start is recorded.
+func (s *Server) uiDue(ctx context.Context, id string) bool {
+	if x, err := s.host.Session(ctx, id); err != nil || x.Engine == "" {
+		return false
+	} else if x.RemoteID == "" {
+		return true
+	}
+	last, err := s.opts.Store.EventsBefore(ctx, id, math.MaxInt64, 1, proto.EventCompaction)
+	if err != nil || len(last) == 0 {
+		return false
+	}
+	asked, err := s.opts.Store.EventsBefore(ctx, id, math.MaxInt64, 1, proto.EventMessage)
+	return err == nil && !after(asked, last)
+}
+
+// after reports whether a's event came later than b's.
+func after(a, b []store.Event) bool { return len(a) > 0 && a[0].Seq > b[0].Seq }

@@ -304,7 +304,7 @@ export function Composer({ tall }: { tall: boolean }) {
     <SendFailure session={sessionId} draft={text} restore={(value) => place(value, value.length)} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
-      className={`composer lg ${running ? "edge-run" : lap ? "edge-done" : ""} ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${composer?.canEdit ? "" : "dis"}`}
+      className={`composer ${running ? "edge-run" : lap ? "edge-done" : ""} ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${composer?.canEdit ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;

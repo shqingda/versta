@@ -41,12 +41,14 @@ func TestWebAddress(t *testing.T) {
 
 type fakePane struct{ did []string }
 
-func (p *fakePane) say(a ...any)             { p.did = append(p.did, strings.TrimSpace(fmt.Sprintln(a...))) }
-func (p *fakePane) Show(tab int, a string)   { p.say("show", tab, a) }
-func (p *fakePane) Load(tab int, a string)   { p.say("load", tab, a) }
-func (p *fakePane) Close(tab int)            { p.say("close", tab) }
-func (p *fakePane) Step(how string)          { p.say(how) }
-func (p *fakePane) Place(_, _, w, _ float64) { p.say("place", w) }
+func (p *fakePane) say(a ...any)                                { p.did = append(p.did, strings.TrimSpace(fmt.Sprintln(a...))) }
+func (p *fakePane) Show(tab int, a string)                      { p.say("show", tab, a) }
+func (p *fakePane) Load(tab int, a string)                      { p.say("load", tab, a) }
+func (p *fakePane) Close(tab int)                               { p.say("close", tab) }
+func (p *fakePane) Step(how string)                             { p.say(how) }
+func (p *fakePane) Place(_, _, w, _ float64)                    { p.say("place", w) }
+func (p *fakePane) Mark(tab int, on bool)                       { p.say("mark", tab, on) }
+func (p *fakePane) Shoot(tab int, w float64, done func([]byte)) { p.say("shoot", tab, w) }
 
 func TestWebPane(t *testing.T) {
 	s := NewStore(t.TempDir(), nil, nil)

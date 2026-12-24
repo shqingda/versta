@@ -45,6 +45,42 @@ int nativeTest(void *handle, const char *command) {
         [w makeKeyAndOrderFront:nil];
         return web != nil;
     }
+    if ([action isEqual:@"look-dark"] || [action isEqual:@"look-light"]) {
+        NSApp.appearance = [NSAppearance appearanceNamed:[action isEqual:@"look-dark"] ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+        return 1;
+    }
+    // The browser's page is the last web view, over the window's own.
+    WKWebView *page = nil;
+    for (NSView *v in web.superview.subviews)
+        if (v != web && !v.hidden && [v isKindOfClass:WKWebView.class]) page = (WKWebView *)v;
+    char name[200];
+    int which, kind;
+    double px, py;
+    // "snap 0 FILE" keeps a picture of the window's page, "snap 1 FILE" of the browser's.
+    if (sscanf(command, "snap %d %199s", &which, name) == 2) {
+        WKWebView *v = which ? page : web;
+        NSString *dir = @(getenv("VERSTA_TEST_SHOTS") ?: ""), *file = @(name);
+        if (!v || !dir.length) return 0;
+        [v takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *image, NSError *error) {
+            NSBitmapImageRep *bits = [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation];
+            [[bits representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[dir stringByAppendingPathComponent:file] atomically:YES];
+        }];
+        return 1;
+    }
+    // "page TYPE X Y" gives the browser's page a mouse event, "page-key CODE" a key.
+    if (sscanf(command, "page %d %lf %lf", &kind, &px, &py) == 3) {
+        if (!page) return 0;
+        NSPoint at = [page convertPoint:NSMakePoint(px, page.isFlipped ? py : page.bounds.size.height - py) toView:nil];
+        NSEvent *e = [NSEvent mouseEventWithType:kind location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+            windowNumber:w.windowNumber context:nil eventNumber:1 clickCount:1 pressure:kind == NSEventTypeLeftMouseUp ? 0 : 1];
+        if (kind == NSEventTypeLeftMouseDown) [page mouseDown:e];
+        else if (kind == NSEventTypeLeftMouseUp) [page mouseUp:e];
+        else if (kind == NSEventTypeLeftMouseDragged) [page mouseDragged:e];
+        else [page mouseMoved:e];
+        return 1;
+    }
+    if ([action isEqual:@"page?"]) return page != nil;
+    if ([action hasPrefix:@"page-title "]) return page && [page.title isEqual:[action substringFromIndex:11]];
     static TISInputSourceRef pinyin;
     if ([action isEqual:@"restore"]) {
         if (previous) TISSelectInputSource(previous);

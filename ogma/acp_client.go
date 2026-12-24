@@ -198,6 +198,7 @@ func (r *acpRun) turn(warm bool, text string, images []proto.Image, idle time.Du
 			text = "[Goal mode: keep working step by step until all requirements are verified and complete.]\n\n" + text
 		}
 	}
+	note := uiNote(text, t.uiDue)
 	blocks := []obj{}
 	if text != "" {
 		blocks = append(blocks, obj{"type": "text", "text": text})
@@ -208,6 +209,9 @@ func (r *acpRun) turn(warm bool, text string, images []proto.Image, idle time.Du
 		} else {
 			blocks = append(blocks, obj{"type": "text", "text": formatFileAttachment(im)})
 		}
+	}
+	if note != "" {
+		blocks = append(blocks, obj{"type": "text", "text": note})
 	}
 
 	r.prompts, r.quiet = true, idle

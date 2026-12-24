@@ -3483,6 +3483,42 @@ export interface Messages {
    * `搜索最多支持 {limit} 个不同关键词`
    */
   searchTooManyTerms(limit: number): string;
+  /**
+   * `运行`
+   */
+  runPage(): string;
+  /**
+   * `标注`
+   */
+  markPage(): string;
+  /**
+   * `页面标注`
+   */
+  markedPage(): string;
+  /**
+   * `{name} 上的标注（见附图）：`
+   */
+  marksOn(name: string): string;
+  /**
+   * `{name} 上的标注：`
+   */
+  marksOnly(name: string): string;
+  /**
+   * `点选元素`
+   */
+  markPick(): string;
+  /**
+   * `画笔`
+   */
+  markPen(): string;
+  /**
+   * `方框`
+   */
+  markBox(): string;
+  /**
+   * `文字`
+   */
+  markText(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -4363,6 +4399,15 @@ const catalog = createCatalog<Messages>({
     "draftSaveFailed": [],
     "sendUnconfirmed": [],
     "searchTooManyTerms": ["limit"],
+    "runPage": [],
+    "markPage": [],
+    "markedPage": [],
+    "marksOn": ["name"],
+    "marksOnly": ["name"],
+    "markPick": [],
+    "markPen": [],
+    "markBox": [],
+    "markText": [],
   },
   messages: {
     "zh-Hans": {
@@ -5236,6 +5281,15 @@ const catalog = createCatalog<Messages>({
       "draftSaveFailed": "草稿未保存，请复制文字、重试或重新打开会话。",
       "sendUnconfirmed": "发送结果未确认，请先核对会话后再决定是否重发。",
       "searchTooManyTerms": "搜索最多支持 {limit} 个不同关键词",
+      "runPage": "运行",
+      "markPage": "标注",
+      "markedPage": "页面标注",
+      "marksOn": "{name} 上的标注（见附图）：",
+      "marksOnly": "{name} 上的标注：",
+      "markPick": "点选元素",
+      "markPen": "画笔",
+      "markBox": "方框",
+      "markText": "文字",
     },
     "en": {
       "cancel": "Cancel",
@@ -6108,6 +6162,15 @@ const catalog = createCatalog<Messages>({
       "draftSaveFailed": "Draft not saved. Copy the text, retry, or reopen this session.",
       "sendUnconfirmed": "Send unconfirmed. Check the conversation before retrying.",
       "searchTooManyTerms": "Search supports at most {limit} distinct keywords",
+      "runPage": "Run",
+      "markPage": "Mark Up",
+      "markedPage": "Marked page",
+      "marksOn": "Marks on {name} (see the attached picture):",
+      "marksOnly": "Marks on {name}:",
+      "markPick": "Pick Element",
+      "markPen": "Pen",
+      "markBox": "Box",
+      "markText": "Text",
     },
   },
 });

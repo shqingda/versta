@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -28,6 +29,12 @@ type WebPane interface {
 	// Place puts the pane somewhere in the window, in fractions of its size
 	// from its top left; no width hides it.
 	Place(x, y, w, h float64)
+	// Mark has the user mark tab's page, or ends that; the app tells
+	// PageMarked when they are done.
+	Mark(tab int, on bool)
+	// Shoot calls done with a JPEG of what tab shows, width points wide, or
+	// with nothing.
+	Shoot(tab int, width float64, done func([]byte))
 }
 
 // WebState is what a tab of a WebPane shows.
@@ -49,6 +56,7 @@ type webPane struct {
 	front  int
 	tabs   map[int]*webTab // the ones whose page the pane has
 	titles map[string]string
+	local  localPages
 }
 
 type webTab struct {
@@ -83,6 +91,7 @@ func (v *Versta) PlaceBrowser(x, y, w, h float64) {
 			s.showWeb()
 		}
 		s.web.pane.Place(x, y, w, h)
+		s.watchPage(w > 0)
 	})
 }
 
@@ -112,16 +121,31 @@ func (w *webPane) sync(n int) {
 
 func (w *webPane) close(id int) {
 	if w.tabs[id] != nil {
+		if m := w.local.mark; m != nil && m.tab == id {
+			w.local.mark = nil
+			m.done <- pageMarks{}
+		}
 		delete(w.tabs, id)
 		w.pane.Close(id)
 	}
 }
 
-func (w *webPane) load(id int, address string) {
+// load has tab id open an address, and returns the one to ask the pane for:
+// a file of the user's is served from this machine.
+func (w *webPane) load(id int, address string) string {
 	if w.tabs == nil {
 		w.tabs = map[int]*webTab{}
 	}
-	w.tabs[id] = &webTab{asked: address, url: address, state: WebState{URL: address, Loading: true}}
+	t := &webTab{asked: address, url: address, state: WebState{URL: address, Loading: true}}
+	if file, ok := pageFile(address); ok {
+		served, err := w.local.server.Address(file)
+		if err != nil {
+			served, t.state = "about:blank", WebState{URL: address, Err: locales.FileUnreadable()}
+		}
+		t.asked = served
+	}
+	w.tabs[id] = t
+	return t.asked
 }
 
 // showWeb has the pane show the tab in front, as it was left.
@@ -137,8 +161,7 @@ func (s *Store) showWeb() {
 		i := min(max(s.c.Settings.BrowserTab, 0), len(tabs)-1)
 		id = w.ids[i]
 		if w.tabs[id] == nil && tabs[i] != "about:blank" {
-			address = tabs[i]
-			w.load(id, address)
+			address = w.load(id, tabs[i])
 		}
 	}
 	if id != w.front || address != "" {
@@ -152,12 +175,23 @@ func (s *Store) showWeb() {
 func (s *Store) webChanged(st WebState) ([]proto.Command, error) {
 	w := &s.web
 	t, i := w.tabs[st.Tab], slices.Index(w.ids, st.Tab)
-	if t == nil || i < 0 || st.Asked != t.asked {
+	if t == nil || i < 0 || st.Asked != t.asked || t.asked == "about:blank" {
 		return nil, nil
 	}
+	file, local := w.local.server.File(st.URL)
+	if local {
+		st.URL = pageURL(file)
+	}
+	loaded := t.state.Loading && !st.Loading && st.Err == ""
 	t.state = st
+	if m := w.local.mark; m != nil && m.tab == st.Tab && st.Loading {
+		s.endMark(m) // the marks went with the page
+	}
+	if local && loaded {
+		s.pageLoaded(st.Tab, file)
+	}
 	u, err := url.Parse(st.URL)
-	if st.Loading || st.Err != "" || err != nil || u.Scheme != "http" && u.Scheme != "https" {
+	if st.Loading || st.Err != "" || err != nil || u.Scheme != "http" && u.Scheme != "https" && !local {
 		return nil, nil
 	}
 	if st.Title != "" {

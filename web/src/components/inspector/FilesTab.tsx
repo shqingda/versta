@@ -1,8 +1,8 @@
-import { ChevronRight, ExternalLink, File as GenericFile, FileCode2, FileCog, FileImage, FileJson, FileTerminal, FileText, FlaskConical, Folder, FolderOpen, Search } from "lucide-react";
+import { ChevronRight, ExternalLink, File as GenericFile, FileCode2, FileCog, FileImage, FileJson, FileTerminal, FileText, FlaskConical, Folder, FolderOpen, Play, Search } from "lucide-react";
 import { useContext, useMemo, useRef, useState } from "react";
 import { usePendingValue } from "../../app/usePendingValue";
 import { act } from "../../actions";
-import { PanelContent, useDismiss } from "../../hooks";
+import { PanelContent, useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
 import { FormBones } from "../Bones";
@@ -14,6 +14,7 @@ import { FileContextMenu, type FileContextTarget } from "./FileContextMenu";
 /** 会话目录的文件树，以及打开的文件。 */
 export function FilesTab() {
   const tree = useContext(PanelContent)?.inspector?.tree;
+  const session = useView((s) => s.current?.id);
   const [ctx, setCtx] = useState<FileContextTarget | null>(null);
   useDismiss(!!ctx, () => setCtx(null));
   const actual = tree?.file;
@@ -51,6 +52,7 @@ export function FilesTab() {
                 {shown.source ? t.markdownPreview() : t.markdownSource()}
               </Button>
             )}
+            {shown.html && session && <IconButton title={t.runPage()} onClick={() => act(Versta.openPage(session, target))}><Play /></IconButton>}
             <CopyButton title={t.copyPath()} text={target} />
             <IconButton title={t.revealInEditor()} onClick={() => act(Versta.openFileInEditor(target))}><ExternalLink /></IconButton>
           </>

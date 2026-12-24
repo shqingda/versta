@@ -408,6 +408,9 @@ const (
 	// ItemTurnActions is the row under the last reply: copy it, retry
 	// the turn, and when it ended.
 	ItemTurnActions ItemKind = "turn_actions"
+	// ItemPreview is an HTML page the turn wrote: Text is its path in the
+	// session's folder, and Detail changes when it is to be read again.
+	ItemPreview ItemKind = "preview"
 	// ItemOlder loads what came before.
 	ItemOlder ItemKind = "older"
 )

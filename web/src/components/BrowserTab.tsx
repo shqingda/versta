@@ -1,7 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Globe, Plus, RotateCw, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Globe, PencilLine, Plus, RotateCw, Search } from "lucide-react";
 import { act } from "../actions";
-import { PanelContent, useDismiss } from "../hooks";
+import { useComposerActions } from "../composerActions";
+import { PanelContent, useDismiss, useView } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
 import { Field, IconButton, Menu, MenuItem, TabTrack, usePresence } from "@versta/ui";
@@ -18,6 +19,8 @@ const blank = "about:blank";
 export function BrowserTab() {
   const b = useContext(PanelContent)?.inspector?.browser;
   const [reloads, setReloads] = useState(0);
+  const session = useView((s) => s.current?.id);
+  const composer = useComposerActions(session);
   if (!b) return null;
   const empty = !b.url || b.url === blank;
   const step = (how: string) => act(Versta.stepBrowser(how));
@@ -28,7 +31,12 @@ export function BrowserTab() {
         {b.forward && <IconButton title={t.forward()} onClick={() => step("forward")}><ArrowRight /></IconButton>}
         <Tabs b={b} onReload={() => b.native ? step(b.loading ? "stop" : "reload") : setReloads(reloads + 1)} />
         <IconButton title={t.newTab() + " ⌘T"} onClick={() => act(Versta.browse("new", 0, ""))}><Plus /></IconButton>
-        <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openLink(b.url))}><ExternalLink /></IconButton>
+        {b.native && session && (
+          <IconButton title={t.markPage()} disabled={empty || !!b.err} aria-pressed={!!b.marking} onClick={() => act(b.marking
+            ? Versta.stopMarking()
+            : Versta.markPage(session).then((text) => { if (text) composer()?.appendSelection(text); }))}><PencilLine /></IconButton>
+        )}
+        <IconButton title={t.openOutside()} disabled={empty} onClick={() => act(Versta.openOutside(b.url))}><ExternalLink /></IconButton>
         <More native={!!b.native} />
       </div>
       {empty ? null

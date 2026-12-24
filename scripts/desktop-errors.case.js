@@ -162,9 +162,10 @@ async function run() {
   if (requests.length !== 1) throw Error("automatic resend");
   send();
   requests[1].reject(Error("second failure"));
-  await until(() => document.querySelector(".send-failure button.restore"), "second failure missing");
-  document.querySelector(".send-failure button.restore").click();
+  // Nothing was typed since: the text goes straight back.
+  await wait(100);
   await until(() => area.value === requests[1].text, "failed to restore exact draft");
+  await until(() => document.querySelector(".composer .send.ready"), "restored text cannot be sent");
   send();
   requests[2].resolve();
   await wait(500);
@@ -234,7 +235,7 @@ async function run() {
   const slider = await until(() => scroll.querySelector(".loom-panel input"), "missing panel");
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "6");
   slider.dispatchEvent(new Event("input", { bubbles: true }));
-  await until(() => scroll.innerText.includes("Guests × 6"), "panel did not change");
+  await until(() => scroll.innerText.includes("× 6"), "panel did not change");
   globalThis.testView({ ...base, items, current: { ...base.current, jumpId: "row12", jumpRequest: 100 } });
   await until(() => scroll.querySelector("[data-jump]")?.innerText.includes("row 12"), "jump lost");
   await wait(150);
@@ -242,7 +243,7 @@ async function run() {
   if (slider.getClientRects().length) throw Error("offscreen panel still visible");
   document.querySelector(".to-bottom button").click();
   await until(() => scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 40, "return to bottom failed");
-  await until(() => scroll.innerText.includes("Guests × 6"), "panel state lost");
+  await until(() => scroll.innerText.includes("× 6"), "panel state lost");
   scroll.querySelector(".loom-panel button").click();
   await until(() => area.value.includes("Guest count"), "selection lost");
   if (area.value.split("Guest count").length !== 2) throw Error("duplicate selection");

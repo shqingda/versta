@@ -162,6 +162,7 @@ type externalTurn struct {
 	agent    proto.ExternalAgent
 	accepted chan error
 	seed     []byte
+	uiDue    bool // the agent has yet to read what panels it can answer with
 
 	mu       sync.Mutex
 	answer   strings.Builder // all it said in the turn
@@ -187,7 +188,7 @@ func (t *externalTurn) acceptPrompt() {
 	t.accepted = nil
 }
 
-func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string, images []proto.Image, seed []byte) error {
+func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string, images []proto.Image, seed []byte, uiDue bool) error {
 	x, err := s.host.Session(ctx, ls.verstaID)
 	if err != nil {
 		return err
@@ -204,7 +205,7 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	ls.stop = cancel
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
-	t := &externalTurn{s: s, ls: ls, x: x, path: path, agent: agent, accepted: accepted, seed: seed}
+	t := &externalTurn{s: s, ls: ls, x: x, path: path, agent: agent, accepted: accepted, seed: seed, uiDue: uiDue}
 	s.mu.Lock()
 	ls.keepSaid = func() {
 		t.mu.Lock()

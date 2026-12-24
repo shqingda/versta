@@ -10473,3 +10473,111 @@ func SearchTooManyTerms(limit int) string {
 func (msgs Messages) SearchTooManyTerms(limit int) string {
 	return Catalog.Format(msgs.locale, "searchTooManyTerms", map[string]any{"limit": limit})
 }
+
+// RunPage says "运行"
+// in the language the app shows.
+func RunPage() string {
+	return Catalog.Say("runPage", nil)
+}
+
+// RunPage says "运行"
+// in the language of msgs.
+func (msgs Messages) RunPage() string {
+	return Catalog.Format(msgs.locale, "runPage", nil)
+}
+
+// MarkPage says "标注"
+// in the language the app shows.
+func MarkPage() string {
+	return Catalog.Say("markPage", nil)
+}
+
+// MarkPage says "标注"
+// in the language of msgs.
+func (msgs Messages) MarkPage() string {
+	return Catalog.Format(msgs.locale, "markPage", nil)
+}
+
+// MarkedPage says "页面标注"
+// in the language the app shows.
+func MarkedPage() string {
+	return Catalog.Say("markedPage", nil)
+}
+
+// MarkedPage says "页面标注"
+// in the language of msgs.
+func (msgs Messages) MarkedPage() string {
+	return Catalog.Format(msgs.locale, "markedPage", nil)
+}
+
+// MarksOn says "{name} 上的标注（见附图）："
+// in the language the app shows.
+func MarksOn(name string) string {
+	return Catalog.Say("marksOn", map[string]any{"name": name})
+}
+
+// MarksOn says "{name} 上的标注（见附图）："
+// in the language of msgs.
+func (msgs Messages) MarksOn(name string) string {
+	return Catalog.Format(msgs.locale, "marksOn", map[string]any{"name": name})
+}
+
+// MarksOnly says "{name} 上的标注："
+// in the language the app shows.
+func MarksOnly(name string) string {
+	return Catalog.Say("marksOnly", map[string]any{"name": name})
+}
+
+// MarksOnly says "{name} 上的标注："
+// in the language of msgs.
+func (msgs Messages) MarksOnly(name string) string {
+	return Catalog.Format(msgs.locale, "marksOnly", map[string]any{"name": name})
+}
+
+// MarkPick says "点选元素"
+// in the language the app shows.
+func MarkPick() string {
+	return Catalog.Say("markPick", nil)
+}
+
+// MarkPick says "点选元素"
+// in the language of msgs.
+func (msgs Messages) MarkPick() string {
+	return Catalog.Format(msgs.locale, "markPick", nil)
+}
+
+// MarkPen says "画笔"
+// in the language the app shows.
+func MarkPen() string {
+	return Catalog.Say("markPen", nil)
+}
+
+// MarkPen says "画笔"
+// in the language of msgs.
+func (msgs Messages) MarkPen() string {
+	return Catalog.Format(msgs.locale, "markPen", nil)
+}
+
+// MarkBox says "方框"
+// in the language the app shows.
+func MarkBox() string {
+	return Catalog.Say("markBox", nil)
+}
+
+// MarkBox says "方框"
+// in the language of msgs.
+func (msgs Messages) MarkBox() string {
+	return Catalog.Format(msgs.locale, "markBox", nil)
+}
+
+// MarkText says "文字"
+// in the language the app shows.
+func MarkText() string {
+	return Catalog.Say("markText", nil)
+}
+
+// MarkText says "文字"
+// in the language of msgs.
+func (msgs Messages) MarkText() string {
+	return Catalog.Format(msgs.locale, "markText", nil)
+}

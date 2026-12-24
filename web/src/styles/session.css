@@ -109,6 +109,14 @@
 .chgline .s { color: var(--label2); }
 .chgline code { color: var(--label2); font: var(--text-sm)/1 var(--font-mono); min-width: 0; background: none; padding: 0; }
 .chgline .link { color: var(--tint); font-weight: 500; flex: none; }
+/* An HTML page a turn wrote. */
+.page-card { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 8px 10px 8px 8px; border-radius: var(--radius-group); background: var(--fill2); }
+.page-card .page-thumb { flex: none; position: relative; width: 116px; height: 74px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #fff; color: #0006; box-shadow: 0 0 0 .5px var(--sep); }
+.page-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.page-thumb iframe { position: absolute; left: 0; top: 0; width: 725px; height: 463px; border: 0; scale: .16; transform-origin: 0 0; pointer-events: none; background: #fff; }
+.page-card .page-name { flex: 1; min-width: 0; display: grid; gap: 3px; text-align: left; font-size: var(--text-md); }
+.page-card .page-name strong { font-weight: 550; }
+.page-card .page-name .l2 { font-size: var(--text-sm); }
 /* Under the last reply: copy, retry, when it ended. */
 .acts { display: flex; align-items: center; margin: -5px 0 19px -5px; }
 .acts .ib { color: var(--label3); }
@@ -121,12 +129,16 @@
    the dock's 12px) and beside the composer's lower corners. Only as wide as
    the text, so the scrollbar stays visible. */
 .dcol::before { content: ""; position: absolute; z-index: -1; inset: auto -12px -12px; height: calc(46px + var(--radius-composer)); background: var(--bg); }
-.composer { border-radius: 17px; padding: 8px 8px 8px 10px; display: flex; align-items: flex-end; gap: 6px; }
-.composer.lg {
-  background: light-dark(color-mix(in srgb, var(--bg) 62%, transparent), rgba(50,50,54,.6));
-  backdrop-filter: blur(var(--blur-composer)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--blur-composer)) saturate(190%);
-  box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 12px 36px -10px rgba(0,0,0,.22), 0 12px 36px -10px rgba(0,0,0,.7));
+/* A plain surface, not glass: text is written here, and a rim that catches
+   the light draws the eye from it. */
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 17px;
+  background: light-dark(var(--bg), color-mix(in srgb, var(--bg), white 7%));
+  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.14)), 0 4px 16px -6px light-dark(rgba(0,0,0,.12), rgba(0,0,0,.5));
 }
 .composer-field {
   position: relative;
@@ -199,6 +211,18 @@
 .composer textarea::placeholder {
   color: var(--label3);
   -webkit-text-fill-color: var(--label3);
+}
+/* The field grows with what is written, not with a hint that wraps in a narrow panel. */
+.composer textarea:placeholder-shown {
+  field-sizing: fixed;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.composer textarea::placeholder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .composer.tall { flex-wrap: wrap; padding: 12px 8px 8px 10px; }
 .composer.tall .composer-field { flex-basis: 100%; order: -1; }
@@ -693,13 +717,13 @@
 /* A turn under way: a light runs round the composer's edge at an even
    speed, the way the eye catches it while reading the transcript. When the
    turn ends it goes round once more and fades. Only a 1.5px ring shows it;
-   the text, the buttons and the glass under them are untouched. The light
+   the text, the buttons and the surface under them are untouched. The light
    moves by offset-distance, so nothing is repainted but the ring. */
 .composer { position: relative; }
 .composer:not(.edge-run, .edge-done) > .edge { display: none; }
 .composer > .edge {
   /* Override the toolbar fade's 80px height and keep the moving light
-     inside the ring so it cannot expand WebKit's glass bounds. */
+     inside the ring. */
   height: auto; overflow: hidden;
   position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);

@@ -63,7 +63,7 @@ func (t *externalTurn) startOver(ctx context.Context, text string) (string, erro
 	if err := t.s.opts.Store.SetRemoteID(ctx, t.x.ID, ""); err != nil {
 		return "", err
 	}
-	t.x.RemoteID = ""
+	t.x.RemoteID, t.uiDue = "", true
 	if len(t.seed) > 0 {
 		return text, nil // the prompt has it already
 	}

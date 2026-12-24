@@ -1,7 +1,8 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FileDiff } from "../mygo";
 import { bi } from "../prefs";
 import { messages as t } from "../locales";
+import { leavePageRoom } from "./pageRoom";
 
 // Parse inertly. Even sandboxed frames can navigate themselves via links or refresh.
 export function staticDocument(html: string) {
@@ -25,6 +26,8 @@ export function staticDocument(html: string) {
 /** fill takes all the room of the file's panel; without it the preview is one part of a longer page. */
 export function Preview({ image, html, title, fill }: { image?: string; html?: string; title: string; fill?: boolean }) {
   const [failed, setFailed] = useState<string>();
+  const leave = useRef<() => void>(undefined);
+  const frame = useCallback((el: HTMLIFrameElement | null) => { if (!el) leave.current?.(); }, []);
   const doc = useMemo(() => {
     try { return html == null ? undefined : staticDocument(html); }
     catch { return undefined; }
@@ -34,7 +37,12 @@ export function Preview({ image, html, title, fill }: { image?: string; html?: s
   const error = () => setFailed(src);
   return image
     ? <img src={image} alt={title} onError={error} style={{ maxWidth: "100%", maxHeight: fill ? "100cqh" : "70vh", borderRadius: 8 }} />
-    : <iframe sandbox="" referrerPolicy="no-referrer" title={title} srcDoc={doc} onError={error}
+    // Without allow-scripts nothing in the page runs. The same origin only lets leavePageRoom reach in.
+    : <iframe ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title={title} srcDoc={doc} onError={error}
+        onLoad={(e) => {
+          leave.current?.();
+          leave.current = fill ? leavePageRoom(e.currentTarget) : undefined;
+        }}
         className="page-preview" style={{ height: fill ? "100%" : "65vh" }} />;
 }
 

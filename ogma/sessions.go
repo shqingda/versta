@@ -23,7 +23,7 @@ import (
 
 // newOgma starts an Ogma session in the folder cwd.
 func (s *Server) newOgma(ctx context.Context, ag *acp.AgentProcess, cwd string) (acp.SessionID, []acp.SessionConfigOption, error) {
-	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{Cwd: acp.AbsolutePath(cwd), MCPServers: []acp.MCPServer{}})
+	resp, err := ag.NewSession(ctx, &acp.NewSessionRequest{Cwd: acp.AbsolutePath(cwd), MCPServers: []acp.MCPServer{}, SystemPrompt: uiSystemPrompt()})
 	if err != nil {
 		return "", nil, fmt.Errorf("ogma: session/new: %w", err)
 	}
@@ -36,7 +36,7 @@ func (s *Server) resume(ctx context.Context, ag *acp.AgentProcess, id acp.Sessio
 	if servers == nil {
 		servers = []acp.MCPServer{}
 	}
-	resp, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: acp.AbsolutePath(cwd), MCPServers: servers})
+	resp, err := ag.ResumeSession(ctx, &acp.ResumeSessionRequest{SessionID: id, Cwd: acp.AbsolutePath(cwd), MCPServers: servers, SystemPrompt: uiSystemPrompt()})
 	if err != nil {
 		return nil, fmt.Errorf("ogma: session/resume: %w", err)
 	}

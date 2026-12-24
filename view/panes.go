@@ -92,6 +92,8 @@ type BrowserPane struct {
 	Forward bool   `json:"forward,omitempty"`
 	Loading bool   `json:"loading,omitempty"`
 	Err     string `json:"err,omitempty"`
+	// Marking is the user marking the page in front.
+	Marking bool `json:"marking,omitempty"`
 }
 
 // BrowserTabRow is a tab. ID stays while others come and go; Title is the
@@ -626,6 +628,7 @@ func (s *Store) browserPane() *BrowserPane {
 		if len(p.Tabs) > 0 {
 			if t := s.web.tabs[s.web.ids[p.Tab]]; t != nil {
 				p.Back, p.Forward, p.Loading, p.Err = t.state.Back, t.state.Forward, t.state.Loading, t.state.Err
+				p.Marking = s.web.local.mark != nil && s.web.local.mark.tab == s.web.ids[p.Tab]
 			}
 		}
 	}
@@ -634,6 +637,9 @@ func (s *Store) browserPane() *BrowserPane {
 
 // site is what tells whose page an address is: "example.com".
 func site(u string) string {
+	if file, ok := pageFile(u); ok {
+		return filepath.Base(file)
+	}
 	p, err := url.Parse(u)
 	if err != nil {
 		return ""
@@ -644,6 +650,9 @@ func site(u string) string {
 func tabTitle(u string) string {
 	if u == "about:blank" {
 		return locales.NewTab()
+	}
+	if file, ok := pageFile(u); ok {
+		return filepath.Base(file)
 	}
 	if p, err := url.Parse(u); err == nil && p.Host != "" {
 		return strings.TrimSuffix(p.Host+p.EscapedPath(), "/")
@@ -672,14 +681,21 @@ func (s *Store) browse(op string, i int, address string) ([]proto.Command, error
 		if err != nil {
 			return nil, err
 		}
+		if _, ok := pageFile(address); ok && len(tabs) > 0 && tabs[cur] == address {
+			u = address // left as it was
+		}
 		if len(tabs) == 0 {
 			tabs, cur = []string{u}, 0
 		} else {
 			tabs[cur] = u
 		}
 		if w.sync(len(tabs)); w.pane != nil {
-			w.load(w.ids[cur], u)
-			w.pane.Load(w.ids[cur], u)
+			w.pane.Load(w.ids[cur], w.load(w.ids[cur], u))
+		}
+	case "page": // of the user's own, which OpenPage vouches for
+		if cur = slices.Index(tabs, address); cur < 0 {
+			tabs = append(tabs, address)
+			cur = len(tabs) - 1
 		}
 	case "new":
 		u := "about:blank"

@@ -10,6 +10,7 @@ import { Button } from "@versta/ui";
 import { ToolEntry } from "./ToolEntry";
 import { Jump } from "./jump";
 import { NoticeEntry } from "./NoticeEntry";
+import { PreviewCard } from "./PreviewCard";
 import { UserMessage } from "./UserMessage";
 import { Thought } from "./Thought";
 import { TurnActions } from "./TurnActions";
@@ -86,6 +87,8 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
           </button>
         </div>
       ) : null;
+    case "preview":
+      return <PreviewCard item={item} />;
     case "turn_actions":
       return <TurnActions item={item} />;
     case "older":

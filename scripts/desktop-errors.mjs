@@ -1,4 +1,5 @@
 // Run from the repository root on macOS. No production entry point or account is modified.
+import { crc32, deflateSync } from "node:zlib";
 import { build } from "vite";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
@@ -10,7 +11,8 @@ import { once } from "node:events";
 const native = process.argv.includes("--native");
 const motion = process.argv.includes("--motion");
 // A dark system needs the native driver too.
-const driven = native || !!process.env.VERSTA_TEST_DARK;
+const preview = process.argv.includes("--preview");
+const driven = native || preview || !!process.env.VERSTA_TEST_DARK;
 const bench = process.argv.includes("--bench");
 const dir = mkdtempSync(join(tmpdir(), "versta-errors-"));
 const bin = join(dir, "VerstaErrorTest");
@@ -94,7 +96,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       if (id === resolve("web/src/state/store.ts") || (id === resolve("web/src/store.ts") && code.includes("function set(")))
         // While a motion case draws its own views, a real patch must not replace them.
         return code.replace("synchronize(set)", motion || native ? "synchronize(next => { if (!globalThis.testOwnsView) set(next); })" : "synchronize(set)") + "\nglobalThis.testView = set;";
-      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
+      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
     } }],
   });
   // --repeat=n runs the one build n times, each with its own data unless --same-data, for checks that depend on timing.
@@ -103,6 +105,24 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
   for (let n = 0; n < runs; n++) {
   const home = join(dir, process.argv.includes("--same-data") ? "run" : "run" + n);
   mkdirSync(join(home, "calc"), { recursive: true });
+  if (preview) {
+    // A page that needs its scripts and the files beside it.
+    mkdirSync(join(home, "calc", "design"));
+    writeFileSync(join(home, "calc", "design", "index.html"), `<!doctype html><meta charset="utf-8"><title>waiting</title><link rel="stylesheet" href="look.css">
+<body><header><h1>Plans</h1><p>Now at VERSION</p></header><main><button id="buy" style="width:200px;height:60px">Buy now</button><div id="made"></div></main><div style="height:1400px"></div><footer>End</footer><script src="/app.js"></script></body>`);
+    writeFileSync(join(home, "calc", "design", "look.css"), "body{margin:0;font:16px system-ui;background:#fff;color:#222}header{padding:24px;background:#dfe8f7}main{padding:24px}footer{padding:60px;background:rgb(20, 40, 60);color:#fff}");
+    writeFileSync(join(home, "calc", "design", "app.js"), `document.getElementById("made").textContent = "made by a script"; document.title = "ran " + document.querySelector("header p").textContent.split(" ").at(-1);`);
+    // A wide picture: a gray PNG of 1600×400.
+    const chunk = (name, data) => {
+      const body = Buffer.concat([Buffer.from(name), data]), out = Buffer.alloc(body.length + 8);
+      out.writeUInt32BE(data.length); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4);
+      return out;
+    };
+    const size = Buffer.alloc(13); size.writeUInt32BE(1600); size.writeUInt32BE(400, 4); size[8] = 8;
+    writeFileSync(join(home, "calc", "wide.png"), Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+      chunk("IHDR", size), chunk("IDAT", deflateSync(Buffer.alloc(1601 * 400, 120))), chunk("IEND", Buffer.alloc(0))]));
+    writeFileSync(join(home, "calc", "still.html"), `<style>body{margin:0;font:16px system-ui}footer{background:rgb(20, 40, 60);height:200px}</style><body><div style="height:1600px">Top</div><footer>End</footer></body>`);
+  }
   const started = performance.now();
   const child = spawn(bin, [], { cwd: join(home, "calc"), env: {
     ...process.env, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: "offline", VERSTA_FRONTEND: join(dir, "web"),
@@ -139,7 +159,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     console.log("run " + n + " failed: " + error);
     continue;
   }
-  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
+  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
   }
   if (failures) throw new Error(failures + " of " + runs + " runs failed");
 } finally {

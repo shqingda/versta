@@ -217,6 +217,8 @@ export interface BrowserPane {
   forward?: boolean;
   loading?: boolean;
   err?: string;
+  /** Marking is the user marking the page in front. */
+  marking?: boolean;
 }
 
 /**
@@ -734,7 +736,7 @@ export interface Item {
 }
 
 /** ItemKind is what an Item is. */
-export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "older";
+export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "preview" | "older";
 
 /** LSPServer describes an auto-discovered language server on PATH. */
 export interface LSPServer {
@@ -857,6 +859,16 @@ export interface OpenApp {
 export interface Option {
   id: string;
   name: string;
+}
+
+/**
+ * PagePreview is what the card of a page shows: how it looked when it last
+ * ran, else its HTML to show without running it.
+ */
+export interface PagePreview {
+  title: string;
+  shot?: string;
+  html?: string;
 }
 
 /**
@@ -1837,6 +1849,11 @@ export const Versta = {
   /** LoginMCP signs in to a remote MCP server in the browser. */
   loginMCP: bind<[string], void>("Versta.LoginMCP", (name: string) => [name]),
   lookupPR: bind<[], void>("Versta.LookupPR", () => []),
+  /**
+   * MarkPage has the user mark the page in front, and returns what they marked
+   * as text for the prompt, with a picture of it attached; "" when they gave up.
+   */
+  markPage: bind<[string], string>("Versta.MarkPage", (session: string) => [session]),
   /** MarkUnread marks the session id unread, or read. */
   markUnread: bind<[string, boolean], void>("Versta.MarkUnread", (id: string, unread: boolean) => [id, unread]),
   maximizeInspector: bind<[boolean], void>("Versta.MaximizeInspector", (full: boolean) => [full]),
@@ -1874,6 +1891,18 @@ export const Versta = {
    * made, or a sign-in page to open again.
    */
   openLink: bind<[string], void>("Versta.OpenLink", (url: string) => [url]),
+  /** OpenOutside opens what a tab of the browser shows in the default browser. */
+  openOutside: bind<[string], void>("Versta.OpenOutside", (address: string) => [address]),
+  /**
+   * OpenPage runs an HTML file of the session's folder in the browser beside
+   * it, in the tab that has it already if one does.
+   */
+  openPage: bind<[string, string], void>("Versta.OpenPage", (session: string, path: string) => [session, path]),
+  /**
+   * OpenPageOutside opens an HTML file of the session's folder in the default
+   * browser.
+   */
+  openPageOutside: bind<[string, string], void>("Versta.OpenPageOutside", (session: string, path: string) => [session, path]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings window and reads what it shows. */
@@ -1887,6 +1916,16 @@ export const Versta = {
   openTreeFolder: bind<[string, boolean], void>("Versta.OpenTreeFolder", (path: string, open: boolean) => [path, open]),
   /** OpenWithApp opens relPath with a chosen macOS application (`open -a`). */
   openWithApp: bind<[string, string], void>("Versta.OpenWithApp", (relPath: string, appName: string) => [relPath, appName]),
+  /**
+   * PageMarked tells what the user marked in a tab: notes as JSON, and a
+   * picture of the page with the marks on it; none when they gave up.
+   */
+  pageMarked: bind<[number, string, string], void>("Versta.PageMarked", (tab: number, notes: string, shot: string) => [tab, notes, shot]),
+  /**
+   * PagePreview reads the card of an HTML file of the session's folder, nil
+   * when the file is gone.
+   */
+  pagePreview: bind<[string, string], PagePreview | null>("Versta.PagePreview", (session: string, path: string) => [session, path]),
   /** PickFile shows a file of the files tab; "" shows none. */
   pickFile: bind<[string], void>("Versta.PickFile", (path: string) => [path]),
   /** PickFolder asks the user for a folder and returns it, "" when canceled. */
@@ -2139,6 +2178,8 @@ export const Versta = {
    * or "stop".
    */
   stepBrowser: bind<[string], void>("Versta.StepBrowser", (how: string) => [how]),
+  /** StopMarking gives up marking the page. */
+  stopMarking: bind<[], void>("Versta.StopMarking", () => []),
   /**
    * Submit sends what the composer holds to the session sessionID, as what
    * it means now: the answer to the model's question, words declining the

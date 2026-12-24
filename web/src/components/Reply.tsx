@@ -19,11 +19,12 @@ function SmallButton(props: React.ComponentProps<"button">) {
 export function Reply({ text, streaming, interactive = false }: { text: string; streaming: boolean; interactive?: boolean }) {
   const composer = useComposerActions(useView(s => s.current?.id));
   if (!interactive) return <MarkdownReply text={text} streaming={streaming} />;
-  return <ReplyBoundary text={text}><LoomKit content={text} streaming={streaming} className="a loom-panel" Button={SmallButton}
+  return <ReplyBoundary text={text}><LoomKit content={text} streaming={streaming} className="loom-panel" Button={SmallButton}
     pending={<div role="status" className="l2">{bi("正在生成交互界面…", "Building interactive view…")}</div>}
     Markdown={ChatReply}
     actionLabel={bi("将选择加入草稿", "Add selection to draft")}
-    onAction={value => composer()?.appendSelection(JSON.stringify(value))}
+    onAction={value => composer()?.appendSelection([value.title, ...value.choices].join("\n"))}
+    onAsk={question => composer()?.appendSelection(question)}
   /></ReplyBoundary>;
 }
 

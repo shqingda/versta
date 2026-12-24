@@ -869,5 +869,14 @@
   "draftUseServer": "Use latest copy",
   "draftSaveFailed": "Draft not saved. Copy the text, retry, or reopen this session.",
   "sendUnconfirmed": "Send unconfirmed. Check the conversation before retrying.",
-  "searchTooManyTerms": "Search supports at most {limit} distinct keywords"
+  "searchTooManyTerms": "Search supports at most {limit} distinct keywords",
+  "runPage": "Run",
+  "markPage": "Mark Up",
+  "markedPage": "Marked page",
+  "marksOn": "Marks on {name} (see the attached picture):",
+  "marksOnly": "Marks on {name}:",
+  "markPick": "Pick Element",
+  "markPen": "Pen",
+  "markBox": "Box",
+  "markText": "Text"
 }

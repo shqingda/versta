@@ -233,7 +233,7 @@ func (s *Store) items() []Item {
 			})
 		}
 	}
-	return t.out
+	return lastPreviews(t.out)
 }
 
 // askedSteps are the tool calls that wait on an approval.
@@ -400,6 +400,7 @@ func (t *transcript) finished(body []*client.Entry, tn int, more bool) {
 	if more {
 		return
 	}
+	t.previews(turn, body)
 	if sum := t.summary(turn); sum != nil {
 		t.add(Item{ID: fmt.Sprintf("sum:%d", turn.Seq), Kind: ItemTurnSummary, TurnSeq: turn.Seq, Summary: sum})
 	}

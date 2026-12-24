@@ -1,0 +1,11 @@
+/* An agent's interactive panel (loomkit) in Versta's colours. */
+.loom-panel {
+  --loom-fg: var(--label);
+  --loom-muted: var(--label2);
+  --loom-line: var(--sep);
+  --loom-fill: var(--fill2);
+  --loom-surface: var(--bg);
+  max-width: 620px;
+  user-select: text;
+}
+.loom-panel .btn { justify-self: start; }

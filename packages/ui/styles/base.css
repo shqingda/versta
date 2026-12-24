@@ -224,5 +224,5 @@ svg.lucide { flex: none; }
     --sep: light-dark(rgba(0,0,0,.4), rgba(255,255,255,.45));
     --hover: light-dark(rgba(0,0,0,.09), rgba(255,255,255,.13));
   }
-  :where(.lg, .cbtn, .popup.box, .tog, .form, .wtabs, .wtabs .pill, .row.on, .ses.on) { outline: 1px solid var(--sep); outline-offset: -1px; }
+  :where(.lg, .composer, .cbtn, .popup.box, .tog, .form, .wtabs, .wtabs .pill, .row.on, .ses.on) { outline: 1px solid var(--sep); outline-offset: -1px; }
 }

@@ -45,6 +45,7 @@ func claudeArgs(user []string, x claudeTurnInfo) []string {
 	if m := strings.TrimSpace(x.model); m != "" {
 		args = append(args, "--model", m)
 	}
+	args = append(args, uiArgs(user)...)
 	if x.resume != "" {
 		args = append(args, "--resume", x.resume)
 	}

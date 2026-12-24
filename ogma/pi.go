@@ -80,7 +80,7 @@ func piArgs(user []string, x store.Session) []string {
 	if x.Effort != "" {
 		args = append(args, "--thinking", x.Effort)
 	}
-	return args
+	return append(args, uiArgs(user)...)
 }
 
 // openPi is the session's Pi, from the turn before or started on its session

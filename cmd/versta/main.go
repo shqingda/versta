@@ -171,6 +171,7 @@ func main() {
 				background.quitting.Store(true)
 			}
 			store.CloseTerminals() // in background mode, keeps the shells
+			store.ClosePages()
 			if terms != nil {
 				terms.Close()
 			}
@@ -180,7 +181,7 @@ func main() {
 			}
 		})
 
-		pane := newWebPane(nil, service.WebChanged, service.DownloadPath)
+		pane := newWebPane(nil, service.WebChanged, service.DownloadPath, service.PageMarked)
 		if pane != nil {
 			store.UseWebPane(pane)
 		}

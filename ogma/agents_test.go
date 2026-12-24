@@ -29,10 +29,13 @@ func TestProtectedCLIRunsOnlyUnderItsOwnID(t *testing.T) {
 }
 
 func TestClaudeHeadlessArgs(t *testing.T) {
-	got := strings.Join(claudeArgs([]string{"--add-dir", "/x"}, claudeTurnInfo{mode: "auto", model: "sonnet", resume: "abc"}), " ")
-	want := "--add-dir /x -p --input-format stream-json --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompt-tool stdio --model sonnet --resume abc"
+	got := strings.Join(claudeArgs([]string{"--append-system-prompt", "mine"}, claudeTurnInfo{mode: "auto", model: "sonnet", resume: "abc"}), " ")
+	want := "--append-system-prompt mine -p --input-format stream-json --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompt-tool stdio --model sonnet --resume abc"
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	if a := claudeArgs(nil, claudeTurnInfo{}); !slices.Contains(a, strings.TrimSpace(loomkitPrompt)) {
+		t.Fatalf("no panel instructions: %v", a)
 	}
 	if a := claudeArgs(nil, claudeTurnInfo{mode: "full", agent: proto.AgentPlan}); !slices.Contains(a, "plan") {
 		t.Fatalf("plan mode: %v", a)

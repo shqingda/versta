@@ -346,7 +346,7 @@ func (s *Store) composer() ComposerView {
 		}
 		v.Attachments = append(v.Attachments, Attachment{DownloadKey: attachmentKey(s.currentID(), -1, i, a), ID: a.ID, Name: a.Name, Kind: kind, Preview: preview})
 	}
-	if hasImage && c.Current.Engine == "" && !s.modelSupportsImages(c.Current.Account, c.Current.Model) {
+	if hasImage && s.blind() {
 		v.ImageWarning = locales.NoImageSupport()
 	}
 	if c.SideQuestion != "" && c.SideSession == c.Current.ID {

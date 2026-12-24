@@ -12,4 +12,6 @@ type desktopWebPane interface {
 	SetWindow(*mygo.Window)
 }
 
-func newWebPane(*mygo.Window, func(view.WebState), func(string) string) desktopWebPane { return nil }
+func newWebPane(*mygo.Window, func(view.WebState), func(string) string, func(int, string, []byte)) desktopWebPane {
+	return nil
+}
