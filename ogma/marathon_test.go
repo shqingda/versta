@@ -76,6 +76,15 @@ func TestMarathon(t *testing.T) {
 
 	// A word on the way goes into the turn, which goes on.
 	reach(2)
+	var set proto.Settings
+	h.call(proto.MethodSettings, nil, &set)
+	for _, want := range []bool{true, false} {
+		set.PreventSleep = want
+		h.call(proto.MethodSetSettings, set, nil)
+		if h.srv.ActivitySnapshot(t.Context()).KeepAwake != want {
+			t.Errorf("at work, with sleep prevented %v, it is not so", want)
+		}
+	}
 	ends := h.countEvents(sid, proto.EventTurnEnd)
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Text: "keep the names short", Steer: true}, nil)
 	reach(4)

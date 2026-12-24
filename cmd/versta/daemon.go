@@ -189,6 +189,10 @@ func runDaemon(demo string) (failed error) {
 	// Sync live running tasks, approvals, alive terminals, automations, and
 	// managed Ogma subprocess PID into IdleSupervisor & ProcessTracker.
 	ogmaSrv, _ := kernel.(*ogma.Server)
+	// The window keeps the machine awake for its tasks, and this one those
+	// that go on after the app has quit.
+	var awake sleepGuard
+	defer awake.Set(false)
 	syncActivity := func() {
 		var running, approvals, automations int
 		if ogmaSrv != nil {
@@ -198,6 +202,7 @@ func runDaemon(demo string) (failed error) {
 			running = snap.RunningTasks
 			approvals = snap.PendingApprovals
 			automations = snap.EnabledAutomations
+			awake.Set(snap.KeepAwake)
 			if snap.AgentPID > 0 {
 				srv.Processes.Register(snap.AgentPID, "ogma")
 			}
