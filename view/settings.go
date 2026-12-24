@@ -12,14 +12,16 @@ import (
 // SettingsView is the settings window's content, nil while it is shut or
 // the settings are being read.
 type SettingsView struct {
-	MaxConcurrent     int           `json:"maxConcurrent"`
-	BackgroundDaemon  bool          `json:"backgroundDaemon,omitempty"`
-	DaemonIdleMinutes int           `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
-	CurrentDaemonMode bool          `json:"currentDaemonMode,omitempty"`
-	Detail            string        `json:"detail"`
-	Engines           []EngineRow   `json:"engines,omitempty"`
-	DefaultEngine     string        `json:"defaultEngine"`
-	EngineOptions     []AgentOption `json:"engineOptions"`
+	MaxConcurrent     int  `json:"maxConcurrent"`
+	BackgroundDaemon  bool `json:"backgroundDaemon,omitempty"`
+	DaemonIdleMinutes int  `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
+	CurrentDaemonMode bool `json:"currentDaemonMode,omitempty"`
+	// PreviousVersion is the version kept to go back to, if any.
+	PreviousVersion string        `json:"previousVersion,omitempty"`
+	Detail          string        `json:"detail"`
+	Engines         []EngineRow   `json:"engines,omitempty"`
+	DefaultEngine   string        `json:"defaultEngine"`
+	EngineOptions   []AgentOption `json:"engineOptions"`
 	// EngineModel is the model new sessions start with when DefaultEngine is
 	// an external agent, of EngineProvider; EngineModels are the choices.
 	EngineModel    string              `json:"engineModel,omitempty"`
@@ -262,6 +264,9 @@ func (s *Store) settingsView() *SettingsView {
 		Mode: or(set.Mode, "auto"), Rules: []RuleRow{}, MCP: []MCPRow{}, Skills: []SkillRow{},
 		Providers: s.providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(s.c.Can), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
+	}
+	if h, ok := s.host.(versionKeeper); ok {
+		v.PreviousVersion = h.PreviousVersion()
 	}
 	_, hasBrowser := s.host.(Browsing)
 	v.CanClear = hasBrowser && (len(set.BrowserTabs) > 0 || len(s.web.titles) > 0)

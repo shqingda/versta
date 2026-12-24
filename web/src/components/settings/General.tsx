@@ -4,7 +4,7 @@ import { useCan } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Versta, type SettingsView } from "../../mygo";
 import { bi } from "../../prefs";
-import { Button, Field, Row, Segmented, Select, Toggle } from "@versta/ui";
+import { Button, Field, Row, Segmented, Select, Sheet, Toggle, usePresence } from "@versta/ui";
 import { Group, save } from "./common";
 
 const IDLE_PRESETS = new Set([-1, 0, 1, 5, 15, 30]);
@@ -15,6 +15,8 @@ export function General({ s }: { s: SettingsView }) {
   const isPreset = IDLE_PRESETS.has(idleVal);
   const [customMode, setCustomMode] = useState(!isPreset);
   const [customText, setCustomText] = useState(!isPreset ? String(idleVal) : "60");
+  const [asked, setAsked] = useState<string | null>(null);
+  const sheet = usePresence(asked);
   const modeChanged = !!s.currentDaemonMode !== !!s.backgroundDaemon;
   const modeLabel = (on: boolean) => (on ? bi("独立后台", "Background Daemon") : bi("进程内模式", "In-process"));
   const idleSelectValue = customMode ? "custom" : String(idleVal === 5 ? 0 : idleVal);
@@ -63,6 +65,22 @@ export function General({ s }: { s: SettingsView }) {
           </Row>
         )}
       </Group>
+      {s.previousVersion && (
+        <Group head={t.appVersion()}>
+          <Row title={s.version ?? ""}>
+            <Button small onClick={() => setAsked(s.previousVersion!)}>{t.goBackTo(s.previousVersion)}</Button>
+          </Row>
+          {sheet.shown && (
+            <Sheet ref={sheet.ref} hidden={sheet.hidden} onDismiss={() => setAsked(null)} role="alertdialog" aria-label={t.goBackAsk(sheet.shown)}>
+              <h3>{t.goBackAsk(sheet.shown)}</h3>
+              <div className="sbtns">
+                <Button autoFocus onClick={() => setAsked(null)}>{t.cancel()}</Button>
+                <Button primary onClick={() => { setAsked(null); act(Versta.goBack()); }}>{t.goBackTo(sheet.shown)}</Button>
+              </div>
+            </Sheet>
+          )}
+        </Group>
+      )}
       <Group head={bi("独立本机后台", "Background Daemon")}>
         <Row
           title={bi("运行模式", "Runtime Mode")}

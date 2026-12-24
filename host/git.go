@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -197,81 +196,6 @@ func aheadCount(ctx context.Context, cwd, branch, base string) int {
 		}
 	}
 	return 0
-}
-
-// readPR is the branch's pull request, or why there is none to show:
-// proto.PRNone, proto.PRNoGH or what gh said.
-func readPR(ctx context.Context, cwd, branch, base string) (*proto.PullRequest, string) {
-	if ghRun == nil || branch == "" || branch == base {
-		return nil, proto.PRNone
-	}
-	remote, err := gitExec(ctx, cwd, "remote", "get-url", "origin")
-	if err != nil || remote == "" {
-		return nil, proto.PRNone
-	}
-	ghCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	out, err := ghRun(ghCtx, cwd, "pr", "view", "--json", "number,title,url,state,statusCheckRollup")
-	if err != nil {
-		said, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-		switch {
-		case errors.Is(err, exec.ErrNotFound):
-			return nil, proto.PRNoGH
-		case strings.Contains(said, "no pull requests found"):
-			return nil, proto.PRNone
-		case ghCtx.Err() != nil:
-			return nil, "timed out"
-		case said == "":
-			return nil, err.Error()
-		}
-		return nil, said
-	}
-	var raw struct {
-		Number int    `json:"number"`
-		Title  string `json:"title"`
-		URL    string `json:"url"`
-		State  string `json:"state"`
-		Checks []struct {
-			State      string `json:"state"`
-			Status     string `json:"status"`
-			Conclusion string `json:"conclusion"`
-		} `json:"statusCheckRollup"`
-	}
-	if json.Unmarshal(out, &raw) != nil || raw.Number == 0 || raw.URL == "" {
-		return nil, proto.PRNone
-	}
-	var hasFail, hasPending, hasPass bool
-	for _, ch := range raw.Checks {
-		c := strings.ToUpper(ch.Conclusion)
-		st := strings.ToUpper(ch.Status)
-		s := strings.ToUpper(ch.State)
-		switch {
-		case c == "FAILURE" || c == "ERROR" || c == "TIMED_OUT" || c == "CANCELLED" || c == "STARTUP_FAILURE" || c == "ACTION_REQUIRED" ||
-			s == "FAILURE" || s == "ERROR":
-			hasFail = true
-		case st == "PENDING" || st == "IN_PROGRESS" || st == "QUEUED" || st == "WAITING" || st == "REQUESTED" ||
-			s == "PENDING" || s == "EXPECTED":
-			hasPending = true
-		case c == "SUCCESS" || c == "NEUTRAL" || c == "SKIPPED" || s == "SUCCESS":
-			hasPass = true
-		}
-	}
-	checks := ""
-	switch {
-	case hasFail:
-		checks = "fail"
-	case hasPending:
-		checks = "pending"
-	case hasPass:
-		checks = "pass"
-	}
-	return &proto.PullRequest{
-		Number: raw.Number,
-		Title:  raw.Title,
-		URL:    raw.URL,
-		State:  strings.ToLower(raw.State),
-		Checks: checks,
-	}, ""
 }
 
 // lines is how many a file gained and lost; a binary file has none.
@@ -506,13 +430,17 @@ func createPR(ctx context.Context, p proto.CreatePR) (proto.Workspace, error) {
 	if out, err := gitExec(run, p.Cwd, "push", "-u", "origin", head+":refs/heads/"+branch); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "git push: %s", out)
 	}
-	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", p.Body, "--head", branch); err != nil {
+	body := strings.TrimSpace(p.Body)
+	if body == "" {
+		body = commitsBody(run, p.Cwd)
+	}
+	if out, err := ghRun(run, p.Cwd, "pr", "create", "--title", p.Title, "--body", body, "--head", branch); err != nil {
 		return proto.Workspace{}, proto.Errorf("internal", "gh pr create: %s", strings.TrimSpace(string(out)))
 	}
 	// Read back the PR only as part of the explicit creation request.
 	w, err := workspace(ctx, p.Cwd)
 	if err == nil && w.Branch == branch && w.Head == head {
-		w.PR, _ = readPR(run, p.Cwd, branch, w.Base)
+		w.PR, _ = readPR(ctx, p.Cwd, branch, w.Base)
 	}
 	return w, err
 }

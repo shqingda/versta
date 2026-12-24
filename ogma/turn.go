@@ -73,6 +73,9 @@ func (s *Server) prompt(ctx context.Context, p proto.Prompt, cmdID string) (prot
 
 	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, p.Text, p.Images, cmdID, ""); err != nil {
 		s.failTurn(ls, err)
+		if errors.Is(err, errStopped) {
+			err = nil // the prompt is kept, as of any turn stopped
+		}
 		return proto.PromptResult{}, err
 	}
 	return proto.PromptResult{}, nil
@@ -97,10 +100,52 @@ func (s *Server) failTurn(ls *liveSession, err error) {
 	s.mu.Unlock()
 	if was {
 		bg := context.Background()
+		if errors.Is(err, errStopped) {
+			_ = s.host.Record(bg, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Stopped: true, StopReason: "cancelled"})
+			s.drainNextQueued(ls, false)
+			return
+		}
 		s.recordPlanPause(bg, ls.verstaID, "error", err.Error(), s.lastTurnStartSeq(bg, ls.verstaID))
 		_ = s.host.Record(bg, ls.verstaID, proto.EventTurnEnd, proto.TurnEnd{Error: err.Error()})
 	}
 	s.drainNextQueued(ls, false)
+}
+
+var errStopped = proto.Errorf("canceled", "stopped by the user")
+
+// awaitInstall waits for the dependencies of the session's new worktree,
+// shown as the first step of the turn. Without them the turn goes on: the
+// agent sees the step's outcome in its folder.
+func (s *Server) awaitInstall(ctx context.Context, ls *liveSession, in *host.Install) error {
+	stopped, stop := context.WithCancel(ctx)
+	defer stop()
+	s.mu.Lock()
+	ls.stop = stop
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		ls.stop = nil
+		s.mu.Unlock()
+	}()
+	args, _ := json.Marshal(map[string]string{"command": in.Command})
+	call := proto.ToolCall{ID: "install-" + host.NewID(), Name: "bash", Args: args}
+	_ = s.host.Record(ctx, ls.verstaID, proto.EventMessage, proto.Message{Role: proto.Assistant, Parts: []proto.Part{{ToolCall: &call}}})
+	s.host.Stream(ls.verstaID, proto.EventToolStart, proto.ToolEvent{Call: call})
+	select {
+	case <-in.Done:
+	case <-stopped.Done():
+		in.Stop()
+	}
+	res := &proto.ToolResult{CallID: call.ID, Name: call.Name, Content: in.Output, IsError: in.Err != nil}
+	if in.Err != nil {
+		res.Content = strings.TrimSpace(in.Output + "\n" + in.Err.Error())
+	}
+	s.host.Stream(ls.verstaID, proto.EventToolEnd, proto.ToolEvent{Call: call, Result: res})
+	_ = s.host.Record(ctx, ls.verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: []proto.Part{{ToolResult: res}}})
+	if stopped.Err() != nil {
+		return errStopped
+	}
+	return nil
 }
 
 // beginTurnLocked 占住会话，并清掉上一轮没写完的内容。
@@ -251,6 +296,12 @@ func (s *Server) dispatchPrompt(ctx context.Context, ag *acp.AgentProcess, ls *l
 	}
 	_ = s.host.Record(ctx, verstaID, proto.EventMessage, proto.Message{Role: proto.User, Parts: parts})
 
+	if in := s.host.Installing(verstaID); in != nil {
+		ctx = context.WithoutCancel(ctx) // taken: the window may close now
+		if err := s.awaitInstall(ctx, ls, in); err != nil {
+			return err
+		}
+	}
 	if ls.engine != "" {
 		return s.beginExternal(ctx, ls, promptText, images, seed, uiDue)
 	}

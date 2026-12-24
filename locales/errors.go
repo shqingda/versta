@@ -63,6 +63,10 @@ var errorWords = [][2]string{
 	{"unsupported Git file: %s", "不支持这种 git 文件：%s"},
 	// Worktrees and merges.
 	{"worktree still has changes", "工作树还有未提交的改动"},
+	{"only a new session's worktree can start from another branch", "只有还没开始的会话才能换起始分支"},
+	{"no branch %s", "没有分支 %s"},
+	{"a turn is running", "这一轮还在运行"},
+	{"stopped by the user", "已停止"},
 	{"worktree changed or busy", "工作树有变化或正在使用"},
 	{"worktree contains local changes", "工作树里有未提交的改动"},
 	{"worktree contains ignored files: %s", "工作树里有被 git 忽略的文件：%s"},

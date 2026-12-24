@@ -66,6 +66,7 @@ type Store struct {
 
 	preview     previewTasks
 	jobs        chan func()
+	looked      bool // the job at hand only read the state
 	diff        *differ
 	view        View
 	dirty       bool
@@ -92,6 +93,7 @@ type Store struct {
 	rewind        *RewindView
 	rewindSession string
 	remarks       map[string][]Remark
+	pr            prWatch
 	calls         map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
 	lost          func()                     // see OnLost
 	// notice is what OpenNotice waits to open.
@@ -218,7 +220,7 @@ func (s *Store) ExitStateWithin(d time.Duration) (ExitState, bool) {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
 	select {
-	case s.jobs <- func() { got <- s.exitState() }:
+	case s.jobs <- func() { got <- s.exitState(); s.looked = true }:
 	case <-timer.C:
 		return ExitState{}, false
 	}
@@ -406,18 +408,30 @@ func (s *Store) loop(ctx context.Context) {
 	defer sidebarTick.Stop()
 	stallTick := time.NewTicker(5 * time.Second)
 	defer stallTick.Stop()
-	tick := time.NewTicker(frameInterval)
-	defer tick.Stop()
+	// The next frame is awaited only while there is something to draw or to
+	// end: a timer that always ran would keep the processor from resting.
+	frame := time.NewTimer(0)
+	defer frame.Stop()
+	drawn := time.Now()
+	awaited := drawn // when the frame comes; zero for never
 	for {
+		if wait, due := s.nextFrame(time.Since(drawn)); due {
+			if at := time.Now().Add(wait); awaited.IsZero() || at.Before(awaited) {
+				frame.Reset(wait)
+				awaited = at
+			}
+		}
 		select {
 		case fn := <-s.jobs:
+			s.looked = false
 			fn()
-			s.dirty = true
+			s.dirty = s.dirty || !s.looked
 		case <-sidebarTick.C:
 			if len(s.c.Sessions) > 0 {
 				s.dirty = true
 			}
 		case <-stallTick.C:
+			s.watchPR()
 			if s.c.Busy && len(s.c.Approvals) == 0 {
 				status, _, _ := s.turnStatus()
 				stalled := status == "stalled"
@@ -430,7 +444,8 @@ func (s *Store) loop(ctx context.Context) {
 				s.lastStallState = false
 				s.dirty = true
 			}
-		case <-tick.C:
+		case <-frame.C:
+			awaited, drawn = time.Time{}, time.Now()
 			if s.undoArchive != "" && !s.now().Before(s.undoUntil) {
 				s.undoArchive = ""
 				s.dirty = true
@@ -449,6 +464,21 @@ func (s *Store) loop(ctx context.Context) {
 			return
 		}
 	}
+}
+
+// undoCheck is how often an offer to undo is looked at, to end it in time.
+const undoCheck = 250 * time.Millisecond
+
+// nextFrame is how long to wait before the loop has a frame to draw, since
+// after the last one, and whether there is one to wait for.
+func (s *Store) nextFrame(since time.Duration) (time.Duration, bool) {
+	switch {
+	case s.dirty:
+		return max(0, frameInterval-since), true
+	case s.undoArchive != "" || s.undoHunk != nil || s.signInDue():
+		return undoCheck, true
+	}
+	return 0, false
 }
 
 func (s *Store) post(ctx context.Context, fn func()) {

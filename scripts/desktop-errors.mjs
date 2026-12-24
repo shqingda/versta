@@ -15,9 +15,11 @@ const preview = process.argv.includes("--preview");
 // Long work, told what to do through VERSTA_TEST_CONTROL, a folder. VERSTA_TEST_HOME
 // keeps its data, and with VERSTA_TEST_REAL the user's own agents do the work.
 const marathon = process.argv.includes("--marathon");
+// What the app costs at rest, at work and closed: CPU, wakeups and power by `top`.
+const energy = process.argv.includes("--energy");
 const control = process.env.VERSTA_TEST_CONTROL;
 if (marathon && !control) throw Error("set VERSTA_TEST_CONTROL to a folder for its commands");
-const driven = native || preview || marathon || !!process.env.VERSTA_TEST_DARK;
+const driven = native || energy || preview || marathon || !!process.env.VERSTA_TEST_DARK;
 const bench = process.argv.includes("--bench");
 const dir = mkdtempSync(join(tmpdir(), "versta-errors-"));
 const bin = join(dir, "VerstaErrorTest");
@@ -109,7 +111,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       if (id === resolve("web/src/state/store.ts") || (id === resolve("web/src/store.ts") && code.includes("function set(")))
         // While a case draws its own views, a real patch must not replace them.
         return code.replace("synchronize(set)", motion || native || preview ? "synchronize(next => { if (!globalThis.testOwnsView) set(next); })" : "synchronize(set)") + "\nglobalThis.testView = set;";
-      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : marathon ? '\nimport "../../scripts/desktop-marathon.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
+      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : energy ? '\nimport "../../scripts/desktop-energy.case.js";' : marathon ? '\nimport "../../scripts/desktop-marathon.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
     } }],
   });
   // --repeat=n runs the one build n times, each with its own data unless --same-data, for checks that depend on timing.
@@ -161,12 +163,33 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
   } });
   // All that runs for the window: its own processes, the agents', and the
   // web processes that came with it.
-  const known = new Set(marathon ? execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8" }).split("\n") : []);
-  const all = marathon && setInterval(() => {
+  const known = new Set(marathon || energy ? execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8" }).split("\n") : []);
+  const family = () => {
     const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,%cpu=,comm="], { encoding: "utf8" }).trim().split("\n").map(l => l.trim().split(/\s+/));
     const ours = new Set([String(child.pid)]);
     for (const [pid, , , , ...name] of rows) if (name.join(" ").startsWith(bin)) ours.add(pid);
     for (let n = 0; n !== ours.size;) { n = ours.size; for (const [pid, parent] of rows) if (ours.has(parent)) ours.add(pid); }
+    return { rows, ours };
+  };
+  const spent = what => {
+    const { rows, ours } = family();
+    const web = rows.filter(([pid, , , , ...name]) => name.join(" ").includes("com.apple.WebKit") && !known.has(pid)).map(r => r[0]);
+    const top = spawn("top", ["-l", "2", "-s", "8", "-stats", "pid,cpu,idlew,power,command"]);
+    let text = "";
+    top.stdout.on("data", b => { text += b; });
+    top.on("exit", () => {
+      const sum = {};
+      for (const line of text.slice(text.lastIndexOf("PID ")).split("\n").slice(1)) {
+        const [pid, cpu, wakeups, power, ...name] = line.trim().split(/\s+/);
+        if (!ours.has(pid) && !web.includes(pid)) continue;
+        const of = sum[web.includes(pid) ? name.join(" ").slice(0, 24) : ours.has(pid) && name.join(" ").startsWith("versta") ? "app" : name.join(" ")] ??= { cpu: 0, wakeupsPerSecond: 0, power: 0 };
+        of.cpu += parseFloat(cpu); of.wakeupsPerSecond += parseInt(wakeups) / 8; of.power += parseFloat(power);
+      }
+      console.log("ENERGY", what, JSON.stringify(sum, (_, v) => typeof v === "number" ? +v.toFixed(1) : v));
+    });
+  };
+  const all = marathon && setInterval(() => {
+    const { rows, ours } = family();
     const sum = { app: 0, web: 0, agents: 0, cpu: 0, processes: 0 };
     for (const [pid, , rss, cpu, ...name] of rows) {
       const web = name.join(" ").includes("com.apple.WebKit") && !known.has(pid);
@@ -185,7 +208,7 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     } catch { /* exiting */ }
   }, 500);
   let result;
-  const timeout = setTimeout(() => child.kill("SIGKILL"), 120000 + Number(process.env.VITE_VERSTA_SOAK_MS || 0));
+  const timeout = setTimeout(() => child.kill("SIGKILL"), (energy ? 240000 : 120000) + Number(process.env.VITE_VERSTA_SOAK_MS || 0));
   const exit = once(child, "exit");
   for await (const line of createInterface({ input: child.stderr })) {
     if (!line.startsWith("VERSTA_TEST ")) continue;
@@ -193,6 +216,7 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
       console.log("composer ready ms", Math.round(performance.now() - started));
       continue;
     }
+    if (line.includes(" METRIC ENERGY ")) { spent(line.split(" ENERGY ")[1]); continue; }
     if (line.includes(" METRIC ")) { console.log(...(marathon ? [new Date().toISOString()] : []), line); continue; }
     result = line.slice(12);
     child.kill("SIGTERM");
@@ -209,7 +233,7 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     console.log("run " + n + " failed: " + error);
     continue;
   }
-  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : marathon ? "Desktop marathon PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
+  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : energy ? "Desktop energy PASS" : marathon ? "Desktop marathon PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
   }
   if (failures) throw new Error(failures + " of " + runs + " runs failed");
 } finally {

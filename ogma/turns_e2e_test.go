@@ -2,6 +2,7 @@ package ogma_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -214,6 +215,71 @@ func TestRewindFindsItsPrompt(t *testing.T) {
 	if _, err := h.try(proto.MethodRewind, proto.Rewind{SessionID: sid, TurnSeq: 9999, Action: "both"}, nil); err == nil {
 		t.Error("rewound to a turn there is not")
 	}
+}
+
+// The first turn of a new worktree starts when its dependencies are there,
+// and can be stopped before.
+func TestWorktreeInstallsFirst(t *testing.T) {
+	work, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{".gitignore": "node_modules/\n", "package-lock.json": "{}", "node_modules/x": ""} {
+		p := filepath.Join(work, name)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(text), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "first"}} {
+		if out, err := exec.Command("git", append([]string{"-C", work}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git: %s", out)
+		}
+	}
+	bin := t.TempDir()
+	npm := func(script string) {
+		if err := os.WriteFile(filepath.Join(bin, "npm"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := startHarness(t, work)
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+
+	npm("sleep 1; mkdir node_modules; echo installed > node_modules/x; echo ready")
+	var x proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &x)
+	h.turn(x.ID, "write a.txt one")
+	holds(t, filepath.Join(x.Cwd, "node_modules/x"), "installed\n")
+	holds(t, filepath.Join(x.Cwd, "a.txt"), "one\n")
+	if e, _ := h.lastEvent(x.ID, proto.EventToolEnd); h.countEvents(x.ID, proto.EventToolEnd) != 2 {
+		t.Errorf("steps: %s", e.Data)
+	}
+
+	npm("sleep 60")
+	var y proto.Session
+	h.call(proto.MethodSessionCreate, proto.SessionCreate{Cwd: work, Worktree: true}, &y)
+	sent := make(chan struct{})
+	go func() {
+		defer close(sent)
+		_, _ = h.try(proto.MethodPrompt, proto.Prompt{SessionID: y.ID, Text: "write a.txt one"}, nil)
+	}()
+	for try := 0; h.countEvents(y.ID, proto.EventToolStart) == 0; try++ {
+		if try == 100 {
+			t.Fatal("no installation shown")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	h.call(proto.MethodCancel, proto.SessionRef{SessionID: y.ID}, nil)
+	<-sent
+	e, _ := h.lastEvent(y.ID, proto.EventTurnEnd)
+	var end proto.TurnEnd
+	if json.Unmarshal(e.Data, &end) != nil || !end.Stopped {
+		t.Errorf("ended with %s", e.Data)
+	}
+	if _, err := os.Stat(filepath.Join(y.Cwd, "a.txt")); err == nil {
+		t.Error("the agent went to work")
+	}
+	h.turn(y.ID, "write a.txt two")
+	holds(t, filepath.Join(y.Cwd, "a.txt"), "two\n")
 }
 
 func TestWorktreeSessions(t *testing.T) {

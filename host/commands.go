@@ -102,12 +102,10 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.PluginRemove) (any, error) { return h.RemovePlugin(ctx, p) })
 	case proto.MethodWorkspace:
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) {
-			w, err := workspace(ctx, p.Cwd)
-			if err == nil && p.LookupPR {
-				w.PR, w.PRMissing = readPR(ctx, p.Cwd, w.Branch, w.Base)
-			}
-			return w, err
+			return workspace(ctx, p.Cwd)
 		})
+	case proto.MethodReadPR:
+		return Run(cmd, func(p proto.PRQuery) (any, error) { return lookupPR(ctx, p) })
 	case proto.MethodWorkspaceDiff:
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) { return workspaceDiff(ctx, p) })
 	case proto.MethodTestCommit:

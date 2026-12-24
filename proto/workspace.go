@@ -10,6 +10,7 @@ const (
 	MethodCommit    = "workspace.commit"   // Commit → Workspace
 	MethodPush      = "workspace.push"     // WorkspaceQuery → Workspace
 	MethodCreatePR  = "workspace.pr"       // CreatePR → Workspace
+	MethodReadPR    = "workspace.readPR"   // PRQuery → PRReading
 	MethodCheckout  = "workspace.checkout" // Checkout → Workspace
 	// MethodDiscard takes the folder's files back to HEAD: Discard →
 	// Workspace. Files HEAD lacks are deleted.
@@ -33,13 +34,16 @@ type Discard struct {
 
 // CommitMessageQuery asks for a commit message for Cwd, written by the
 // session's model (or the light one).
+// With PR it is for a pull request of the whole branch, with a body.
 type CommitMessageQuery struct {
 	SessionID string `json:"sessionId"`
 	Cwd       string `json:"cwd"`
+	PR        bool   `json:"pr,omitempty"`
 }
 
 type CommitMessage struct {
 	Message string `json:"message"`
+	Body    string `json:"body,omitempty"`
 }
 
 type Checkout struct {
@@ -61,12 +65,53 @@ type PullRequest struct {
 	URL    string `json:"url"`
 	State  string `json:"state,omitempty"`  // open, merged, closed
 	Checks string `json:"checks,omitempty"` // pass, fail, pending
+	// Head is the commit GitHub has; Conflict is the PR not merging cleanly.
+	Head     string `json:"head,omitempty"`
+	Conflict bool   `json:"conflict,omitempty"`
+	// Failed are the checks that failed, and Notes what reviewers still
+	// want. Unread is why the notes could not be read.
+	Failed []PRCheck `json:"failed,omitempty"`
+	Notes  []PRNote  `json:"notes,omitempty"`
+	Unread string    `json:"unread,omitempty"`
+}
+
+// PRCheck is a check of a pull request that failed. Log is the end of what
+// it printed, read only when asked for.
+type PRCheck struct {
+	Name string `json:"name"`
+	URL  string `json:"url,omitempty"`
+	Log  string `json:"log,omitempty"`
+}
+
+// PRNote is a review thread not resolved, or a review asking for changes.
+// Outside is an author who may not write to the repository.
+type PRNote struct {
+	Author  string `json:"author"`
+	Path    string `json:"path,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	Text    string `json:"text"`
+	URL     string `json:"url,omitempty"`
+	Outside bool   `json:"outside,omitempty"`
+}
+
+// PRQuery reads the pull request of Cwd's branch: → PRReading. Logs reads
+// also what its failed checks printed.
+type PRQuery struct {
+	Cwd  string `json:"cwd"`
+	Logs bool   `json:"logs,omitempty"`
+}
+
+// PRReading is a branch's pull request, or why there is none: PRNone,
+// PRNoGH or what gh said.
+type PRReading struct {
+	Branch  string       `json:"branch,omitempty"`
+	PR      *PullRequest `json:"pr,omitempty"`
+	Missing string       `json:"missing,omitempty"`
 }
 
 type WorkspaceQuery struct {
-	LookupPR bool   `json:"lookupPR,omitempty"` // Only on explicit user request.
-	Cwd      string `json:"cwd"`
-	Path     string `json:"path,omitempty"`
+	Cwd  string `json:"cwd"`
+	Path string `json:"path,omitempty"`
 	// Base reads the file as the branch's base has it, not HEAD.
 	Base bool `json:"base,omitempty"`
 }
@@ -90,9 +135,6 @@ type Workspace struct {
 	Branches  []string     `json:"branches,omitempty"`
 	Ahead     int          `json:"ahead,omitempty"`
 	PR        *PullRequest `json:"pr,omitempty"`
-	// PRMissing is why a PR looked up is not there: PRNone, PRNoGH or
-	// what gh said.
-	PRMissing string `json:"prMissing,omitempty"`
 	// Commits are HEAD's latest commits, newest first, and Recent the
 	// files of the folder changed on disk last, newest first: what an
 	// empty session shows of the folder. Recent is read outside git too.

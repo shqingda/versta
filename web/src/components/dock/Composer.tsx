@@ -12,6 +12,7 @@ import { SendFailure } from "./SendFailure";
 import { useDraft } from "./useDraft";
 import { getState } from "../../store";
 import { ComposerTarget } from "../../composerActions";
+import { useEdgeLap } from "./edgeLap";
 import { useComposerKeyboard } from "./useComposerKeyboard";
 import { useComposerMeasure } from "./useComposerMeasure";
 import { useComposerSubmit } from "./useComposerSubmit";
@@ -56,6 +57,8 @@ export function Composer({ tall }: { tall: boolean }) {
   // The edge light: on while the session's turn runs, then one last lap.
   const running = current?.state === "running";
   const [lap, setLap] = useState(false);
+  const edge = useRef<HTMLSpanElement>(null);
+  useEdgeLap(edge, running, lap);
   const wasRunning = useRef({ id: sessionId, running });
   useEffect(() => {
     const was = wasRunning.current;
@@ -313,7 +316,7 @@ export function Composer({ tall }: { tall: boolean }) {
       }}
     >
       <div ref={measure} className="composer-measure" aria-hidden="true">{text.slice(0, 512)}</div>
-      <span className="edge" aria-hidden="true"><i /></span>
+      <span ref={edge} className="edge" aria-hidden="true"><i /></span>
       <ComposerAttachments images={images} disabled={!canSend || pending} />
       <button
         className="plus"

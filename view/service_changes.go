@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -88,16 +89,31 @@ func (v *Versta) Discard(path string) error {
 	})
 }
 
-// CommitAndPR commits the selection with message and opens a pull request
-// titled with it.
-func (v *Versta) CommitAndPR(message string) error {
+// CommitAndPR commits the selection, if there is one, and opens a pull
+// request, once the command test has passed on that commit if it is given.
+func (v *Versta) CommitAndPR(title, body, test string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		message = strings.TrimSpace(message)
-		if message == "" {
+		title = strings.TrimSpace(title)
+		if title == "" {
 			return nil, errorString(locales.CommitMessageRequired())
 		}
-		return v.s.c.CommitSelection(message, "pr")
+		if v.s.c.Workspace.PR != nil && v.s.c.Workspace.PR.State == "open" {
+			return nil, errNoRequest
+		}
+		return v.s.c.Publish(client.PublishPR{Title: title, Body: strings.TrimSpace(body), Test: strings.TrimSpace(test)})
 	})
+}
+
+// DraftMessage has the model write the commit message, or the pull
+// request's title and body.
+func (v *Versta) DraftMessage(pr bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.DraftMessage(pr) })
+}
+
+// FixPR has the agent see to the pull request's failed checks, conflicts
+// and review comments.
+func (v *Versta) FixPR() error {
+	return v.s.act(v.s.c.FixPR)
 }
 
 func (v *Versta) SelectCommitFile(path string, selected bool) error {
@@ -129,12 +145,12 @@ func (v *Versta) PublishChecked(head string) error {
 		if w.Test == nil || !w.Test.Passed || w.Test.Head != head || w.Head != head || w.Pushing || w.Committing || len(w.Commits) == 0 || w.PR != nil {
 			return nil, errNoRequest
 		}
-		return v.s.c.CreatePR(w.Commits[0].Subject, "Tests passed on "+head+".")
+		return v.s.c.CreatePR(w.Commits[0].Subject, "")
 	})
 }
 
 func (v *Versta) LookupPR() error {
-	return v.s.act(v.s.c.LookupPR)
+	return v.s.act(func() ([]proto.Command, error) { return v.s.c.ReadPR(true) })
 }
 
 func (v *Versta) MergePR(url, head, strategy string) error {

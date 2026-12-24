@@ -33,6 +33,15 @@ func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, erro
 		return r, proto.Errorf("internal", "%s", out)
 	}
 	defer gitExec(context.WithoutCancel(ctx), q.Cwd, "worktree", "remove", "--force", tree)
+	if top, err := gitExec(run, q.Cwd, "rev-parse", "--show-toplevel"); err == nil {
+		copyWorktreeIncludes(run, top, tree)
+		if install := installCommand(top, tree); install != "" {
+			if out, err := runInstall(run, tree, install); err != nil {
+				r.Output = strings.TrimSpace(install + "\n" + out + "\n" + err.Error())
+				return r, nil
+			}
+		}
+	}
 	cmd := exec.CommandContext(run, "/bin/sh", "-c", q.Command)
 	cmd.Dir = tree
 	cmd.WaitDelay = time.Second

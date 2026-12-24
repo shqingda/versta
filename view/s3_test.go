@@ -264,13 +264,14 @@ func TestShowEditDiff(t *testing.T) {
 
 // Looking up a PR by hand says why there is none.
 func TestLookupPRSaysWhy(t *testing.T) {
-	for missing, want := range map[string]string{proto.PRNone: locales.PrNone(), proto.PRNoGH: locales.PrNoGH(), "HTTP 401": locales.PrLookupFailed("HTTP 401"), "": ""} {
+	for missing, want := range map[string]string{proto.PRNone: locales.PrNone(), proto.PRNoGH: locales.PrNoGH(), "HTTP 401": locales.PrLookupFailed("HTTP 401")} {
 		v, _ := s3Service(t)
+		v.s.c.Workspace.Branch = "feature"
 		if err := v.LookupPR(); err != nil {
 			t.Fatal(err)
 		}
 		cmd, before := (<-v.s.out)[0], len(v.s.c.Entries)
-		raw, _ := json.Marshal(proto.Workspace{Branch: "feature", PRMissing: missing})
+		raw, _ := json.Marshal(proto.PRReading{Branch: "feature", Missing: missing})
 		v.s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
 		got := ""
 		if es := v.s.c.Entries; len(es) > before {
@@ -288,16 +289,16 @@ func TestInspectorMergePR(t *testing.T) {
 	s.page = PageSession
 	s.insp.open = true
 	s.insp.scope = ScopeUncommitted
+	s.c.Workspace.Branch, s.c.Workspace.Head = "feature", "abc"
 	if err := v.LookupPR(); err != nil {
 		t.Fatal(err)
 	}
 	cmd := (<-s.out)[0]
-	var q proto.WorkspaceQuery
-	if cmd.Method != proto.MethodWorkspace || json.Unmarshal(cmd.Params, &q) != nil || !q.LookupPR {
+	if cmd.Method != proto.MethodReadPR {
 		t.Fatal(cmd)
 	}
 	const url = "https://github.com/example/demo/pull/7"
-	raw, _ := json.Marshal(proto.Workspace{Branch: "feature", Head: "abc", PR: &proto.PullRequest{Number: 7, URL: url, State: "open"}})
+	raw, _ := json.Marshal(proto.PRReading{Branch: "feature", PR: &proto.PullRequest{Number: 7, URL: url, State: "open", Head: "abc"}})
 	s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
 	insp, _ := s.inspectorView()
 	if insp.MergeHead != "abc" || v.MergePR(url, "old", "merge") == nil || v.MergePR(url, "abc", "other") == nil {

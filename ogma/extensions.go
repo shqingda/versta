@@ -668,8 +668,16 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	}
 	// Ogma 的 side_question 最多接收 16000 个 UTF-16 码元。
 	// 用 UTF-8 字节数作保守上限，先扣除固定提示词。
-	const instruction = "Write a concise one-line git commit message for these uncommitted changes. Output only the commit message:\n\n"
-	changes := host.Uncommitted(ctx, p.Cwd, 16000-len(instruction))
+	instruction := "Write a concise one-line git commit message for these uncommitted changes. Output only the commit message:\n\n"
+	read := host.Uncommitted
+	if p.PR {
+		instruction = "Write a pull request for these changes of a git branch, in the language its commits are written in. Output only this: a concise title on the first line, an empty line, then a short Markdown body that says what changes for whom and why, and what a reviewer should look at. State nothing the changes do not show, such as tests having been run.\n\n"
+		if t := host.PRTemplate(ctx, p.Cwd); t != "" {
+			instruction += "The body follows this template:\n" + t + "\n\n"
+		}
+		read = host.BranchChanges
+	}
+	changes := read(ctx, p.Cwd, 16000-len(instruction))
 	if strings.TrimSpace(changes) == "" {
 		return proto.CommitMessage{}, proto.Errorf("bad_request", "nothing to commit")
 	}
@@ -704,7 +712,12 @@ func (s *Server) commitMessage(ctx context.Context, p proto.CommitMessageQuery) 
 	}, &resp); err != nil {
 		return proto.CommitMessage{}, err
 	}
-	return proto.CommitMessage{Message: strings.TrimSpace(resp.Answer)}, nil
+	answer := strings.TrimSpace(resp.Answer)
+	if !p.PR {
+		return proto.CommitMessage{Message: answer}, nil
+	}
+	title, body, _ := strings.Cut(answer, "\n")
+	return proto.CommitMessage{Message: strings.TrimSpace(strings.TrimLeft(title, "# ")), Body: strings.TrimSpace(body)}, nil
 }
 
 // reloadResourcesAsync has Ogma read skills and plugins again, in

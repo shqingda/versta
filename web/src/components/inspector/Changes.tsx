@@ -66,7 +66,7 @@ export function Changes() {
               </div>
             )}
             {revisionOpen && <RevisionActions insp={insp} close={() => setShowRevision(false)} />}
-            {insp.mergeHead && insp.prLink && <PullRequestActions insp={insp} />}
+            {insp.prLink && <PullRequestActions insp={insp} />}
             {missingJump && <div className="notice">{bi("本回合暂无此文件的改动", "No diff for this file in this turn")} · {insp.jumpPath}</div>}
             {insp.error && <div className="notice bad">{insp.error}</div>}
             {insp.loading && files.length === 0 && <FormBones />}
@@ -100,7 +100,7 @@ export function Changes() {
             {drawn < files.length && <More key={drawn} onNear={() => setDrawn(drawn + batch)} />}
           </div>
           <ChangesReview insp={insp} />
-          {insp.scope !== "base" && files.length > 0 && <CommitFooter />}
+          {insp.scope !== "base" && (files.length > 0 || insp.canPR && insp.scope === "uncommitted") && <CommitFooter />}
         </div>
         {showList && <ChangesFileList navigation={navigation} openMenu={openMenu} />}
       </div>

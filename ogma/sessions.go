@@ -528,6 +528,14 @@ func (s *Server) updateSession(ctx context.Context, p proto.SessionUpdate) (prot
 			return proto.Session{}, err
 		}
 	}
+	if p.WorktreeBase != nil {
+		if s.isRunning(x.ID) {
+			return proto.Session{}, proto.Errorf("conflict", "a turn is running")
+		}
+		if err := s.host.StartWorktreeFrom(ctx, &x, *p.WorktreeBase); err != nil {
+			return proto.Session{}, err
+		}
+	}
 	if x, err = s.opts.Store.PatchSession(ctx, x.ID, patch); err != nil {
 		return proto.Session{}, err
 	}

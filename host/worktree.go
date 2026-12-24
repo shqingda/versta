@@ -22,6 +22,8 @@ type worktreeMeta struct {
 	Repo   string `json:"repo"`
 	Path   string `json:"path"`
 	Branch string `json:"branch"`
+	// Base is the branch the worktree was made from.
+	Base string `json:"base,omitempty"`
 }
 
 func worktreeKey(sessionID string) string { return "worktree:" + sessionID }
@@ -49,6 +51,40 @@ func (h *Host) worktreeMetaOf(ctx context.Context, sessionID string) (worktreeMe
 func (h *Host) WorktreeRepo(ctx context.Context, sessionID string) (repo string, ok bool) {
 	meta, ok := h.worktreeMetaOf(ctx, sessionID)
 	return meta.Repo, ok
+}
+
+func (h *Host) worktreeBase(ctx context.Context, sessionID string) string {
+	meta, _ := h.worktreeMetaOf(ctx, sessionID)
+	return meta.Base
+}
+
+// StartWorktreeFrom has the worktree of a session not yet begun start from
+// another branch, leaving the repository's own folder as it is.
+func (h *Host) StartWorktreeFrom(ctx context.Context, x *store.Session, base string) error {
+	meta, ok := h.worktreeMetaOf(ctx, x.ID)
+	if !ok || h.hasStarted(ctx, x.ID) {
+		return proto.Errorf("bad_request", "only a new session's worktree can start from another branch")
+	}
+	if base == meta.Base {
+		return nil
+	}
+	if _, err := gitExec(ctx, meta.Repo, "rev-parse", "--verify", "-q", "refs/heads/"+base); err != nil {
+		return proto.Errorf("not_found", "no branch %s", base)
+	}
+	h.stopInstall(x.ID)
+	if dirty, ahead := onlyInWorktree(ctx, meta); dirty || ahead {
+		return proto.Errorf("conflict", "worktree still has changes")
+	}
+	if out, err := gitExec(ctx, meta.Path, "checkout", "--no-track", "-B", meta.Branch, "refs/heads/"+base); err != nil {
+		return proto.Errorf("internal", "git checkout: %s", out)
+	}
+	meta.Base = base
+	b, _ := json.Marshal(meta)
+	if err := h.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
+		return err
+	}
+	h.installDeps(x.ID, meta.Repo, meta.Path)
+	return nil
 }
 
 func (h *Host) hasStarted(ctx context.Context, sessionID string) bool {
@@ -100,20 +136,22 @@ func (h *Host) EnableWorktree(ctx context.Context, x *store.Session) error {
 		_, _ = gitExec(ctx, repoTop, "branch", "-D", branch)
 		_ = os.Remove(wtBase)
 	}
-	copyWorktreeIncludes(repoTop, wtPath)
+	copyWorktreeIncludes(ctx, repoTop, wtPath)
 	if started {
 		if err := migrateWorkingTree(ctx, repoTop, wtPath); err != nil {
 			rollback()
 			return err
 		}
 	}
-	meta := worktreeMeta{Repo: repoTop, Path: wtPath, Branch: branch}
+	base, _ := gitExec(ctx, repoTop, "symbolic-ref", "--short", "-q", "HEAD")
+	meta := worktreeMeta{Repo: repoTop, Path: wtPath, Branch: branch, Base: base}
 	b, _ := json.Marshal(meta)
 	if err := h.Store.SetSetting(ctx, worktreeKey(x.ID), b); err != nil {
 		rollback()
 		return err
 	}
 	x.Cwd = wtPath
+	h.installDeps(x.ID, repoTop, wtPath)
 	return nil
 }
 
@@ -124,16 +162,20 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 	if !ok {
 		return nil
 	}
-	dirty, ahead := false, false
+	h.stopInstall(x.ID)
+	dirty, ahead := onlyInWorktree(ctx, meta)
+	if restoreCwd && !dirty && !ahead && !h.hasStarted(ctx, x.ID) {
+		restoreCwd = false // nothing was done in it, so nothing to hand over
+		x.Cwd = meta.Repo
+	}
 	if restoreCwd {
+		dirty, ahead = false, false
 		if h.isRunning(x.ID) {
 			return proto.Errorf("bad_request", "cannot hand off to local while a turn is running")
 		}
 		if err := handoffWorktreeToLocal(ctx, meta); err != nil {
 			return err
 		}
-	} else {
-		dirty, ahead = onlyInWorktree(ctx, meta)
 	}
 	if !dirty {
 		args := []string{"worktree", "remove"}
@@ -145,7 +187,12 @@ func (h *Host) DisableWorktree(ctx context.Context, x *store.Session, restoreCwd
 		}
 		_ = os.Remove(filepath.Dir(meta.Path))
 		if !ahead {
-			if out, err := gitExec(ctx, meta.Repo, "branch", "-d", meta.Branch); err != nil && !restoreCwd {
+			// All it has is in other branches too, though HEAD may not be one.
+			del := "-D"
+			if restoreCwd {
+				del = "-d"
+			}
+			if out, err := gitExec(ctx, meta.Repo, "branch", del, meta.Branch); err != nil && !restoreCwd {
 				return proto.Errorf("conflict", "%s", out)
 			}
 		}
@@ -258,31 +305,23 @@ func sameFile(a, b string, kind fs.FileMode) bool {
 }
 
 // copyWorktreeIncludes 沿用 Codex / Claude Code 的 .worktreeinclude 约定，
-// 从原仓库复制匹配的文件或目录。
-func copyWorktreeIncludes(repoTop, wtPath string) {
-	b, err := os.ReadFile(filepath.Join(repoTop, ".worktreeinclude"))
-	if err != nil {
+// 从原仓库复制被忽略、又和其中规则匹配的文件。规则的写法和 .gitignore 一样，
+// 交给 Git 解释。
+func copyWorktreeIncludes(ctx context.Context, repoTop, wtPath string) {
+	list := filepath.Join(repoTop, ".worktreeinclude")
+	if _, err := os.Stat(list); err != nil {
 		return
 	}
-	for _, raw := range strings.Split(string(b), "\n") {
-		pat := strings.TrimSpace(raw)
-		if pat == "" || strings.HasPrefix(pat, "#") {
-			continue
+	found := func(args ...string) []string {
+		out, err := gitCommand(ctx, repoTop, append([]string{"ls-files", "-z", "--others"}, args...)...).Output()
+		if err != nil {
+			return nil
 		}
-		pat = strings.TrimPrefix(pat, "/")
-		matches, err := filepath.Glob(filepath.Join(repoTop, pat))
-		if err != nil || len(matches) == 0 {
-			p := filepath.Join(repoTop, pat)
-			if _, statErr := os.Lstat(p); statErr == nil {
-				matches = []string{p}
-			}
-		}
-		for _, src := range matches {
-			rel, err := filepath.Rel(repoTop, src)
-			if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-				continue
-			}
-			_ = copyTree(src, filepath.Join(wtPath, rel))
+		return strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+	}
+	for _, rel := range found("--ignored", "--exclude-from="+list) {
+		if rel != "" && !strings.HasSuffix(rel, "/") { // a repository of its own
+			_ = copyTree(filepath.Join(repoTop, rel), filepath.Join(wtPath, rel))
 		}
 	}
 }
@@ -374,7 +413,9 @@ func migrateWorkingTree(ctx context.Context, srcDir, dstDir string) error {
 			}
 			src := filepath.Join(srcDir, rec)
 			dst := filepath.Join(dstDir, rec)
-			if _, err := os.Lstat(dst); !os.IsNotExist(err) {
+			if info, err := os.Lstat(dst); err == nil && sameFile(src, dst, info.Mode().Type()) {
+				continue // .worktreeinclude brought it
+			} else if !os.IsNotExist(err) {
 				return proto.Errorf("conflict", "destination exists: %s", rec)
 			}
 			if info, err := os.Lstat(src); err != nil || !info.Mode().IsRegular() {

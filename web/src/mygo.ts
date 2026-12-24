@@ -648,6 +648,17 @@ export interface InspectorView {
   jumpRev?: number;
   mergeHead?: string;
   prState?: string;
+  /**
+   * PRFailed, PRNotes and PRConflict are what the pull request still
+   * lacks; CanFixPR is there being some of it for the agent to do.
+   */
+  prFailed?: PRCheck[];
+  prNotes?: PRNote[];
+  prConflict?: boolean;
+  canFixPR?: boolean;
+  fixingPR?: boolean;
+  /** CanPR is the branch being such that a pull request can be opened. */
+  canPR?: boolean;
   merging?: boolean;
   revision?: string;
   testCommand?: string;
@@ -689,6 +700,13 @@ export interface InspectorView {
    * there being uncommitted files to take back.
    */
   message?: string;
+  prBody?: string;
+  drafting?: boolean;
+  /**
+   * CanDraft is Ogma having a model to write the message with, whichever
+   * agent the session is with.
+   */
+  canDraft?: boolean;
   canDiscard?: boolean;
   /** Read counts the readings of the files: each asks for its diffs anew. */
   read: number;
@@ -861,6 +879,29 @@ export interface OpenApp {
 export interface Option {
   id: string;
   name: string;
+}
+
+/**
+ * PRCheck is a check of a pull request that failed. Log is the end of what
+ * it printed, read only when asked for.
+ */
+export interface PRCheck {
+  name: string;
+  url?: string;
+  log?: string;
+}
+
+/**
+ * PRNote is a review thread not resolved, or a review asking for changes.
+ * Outside is an author who may not write to the repository.
+ */
+export interface PRNote {
+  author: string;
+  path?: string;
+  line?: number;
+  text: string;
+  url?: string;
+  outside?: boolean;
 }
 
 /**
@@ -1194,6 +1235,8 @@ export interface SettingsView {
   /** 0=default(5m), -1=immediate, 1..1440=custom */
   daemonIdleMinutes?: number;
   currentDaemonMode?: boolean;
+  /** PreviousVersion is the version kept to go back to, if any. */
+  previousVersion?: string;
   detail: string;
   engines?: EngineRow[];
   defaultEngine: string;
@@ -1744,10 +1787,10 @@ export const Versta = {
    */
   commit: bind<[string, boolean], void>("Versta.Commit", (message: string, push: boolean) => [message, push]),
   /**
-   * CommitAndPR commits the selection with message and opens a pull request
-   * titled with it.
+   * CommitAndPR commits the selection, if there is one, and opens a pull
+   * request, once the command test has passed on that commit if it is given.
    */
-  commitAndPR: bind<[string], void>("Versta.CommitAndPR", (message: string) => [message]),
+  commitAndPR: bind<[string, string, string], void>("Versta.CommitAndPR", (title: string, body: string, test: string) => [title, body, test]),
   /** CompleteLegacyAdoption finishes a verified legacy adoption merge. */
   completeLegacyAdoption: bind<[LegacyAdoption], void>("Versta.CompleteLegacyAdoption", (a: LegacyAdoption) => [a]),
   /**
@@ -1794,6 +1837,11 @@ export const Versta = {
    */
   downloadPath: bind<[string], string>("Versta.DownloadPath", (name: string) => [name]),
   /**
+   * DraftMessage has the model write the commit message, or the pull
+   * request's title and body.
+   */
+  draftMessage: bind<[boolean], void>("Versta.DraftMessage", (pr: boolean) => [pr]),
+  /**
    * DropFolder starts a session in the first folder of paths, which the
    * window got dropped on it, when there is no project yet; it says whether
    * it did.
@@ -1818,10 +1866,17 @@ export const Versta = {
   /** FindInFile searches the file shown, line by line. */
   findInFile: bind<[string, string, boolean, boolean, boolean], FileMatches>("Versta.FindInFile", (path: string, query: string, matchCase: boolean, word: boolean, pattern: boolean) => [path, query, matchCase, word, pattern]),
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
+  /**
+   * FixPR has the agent see to the pull request's failed checks, conflicts
+   * and review comments.
+   */
+  fixPR: bind<[], void>("Versta.FixPR", () => []),
   /** FoldInspector hides the bar of tabs over a maximized pane, or shows it again. */
   foldInspector: bind<[boolean], void>("Versta.FoldInspector", (folded: boolean) => [folded]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
+  /** GoBack restarts Versta as the version PreviousVersion names. */
+  goBack: bind<[], void>("Versta.GoBack", () => []),
   /**
    * HighlightCode is the colored runs of a code block's lines, in the language
    * a reply names it by; none when it is not known or has no color.

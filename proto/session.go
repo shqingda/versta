@@ -35,6 +35,8 @@ type Session struct {
 	Mark     string `json:"mark,omitempty"`
 	Worktree bool   `json:"worktree,omitempty"`
 	Repo     string `json:"repo,omitempty"`
+	// WorktreeBase is the branch its worktree was made from.
+	WorktreeBase string `json:"worktreeBase,omitempty"`
 }
 
 // SessionFlag changes how the sidebar shows a session; nil leaves a
@@ -81,6 +83,8 @@ type SessionUpdate struct {
 	Mode      *string `json:"mode,omitempty"`
 	Agent     *string `json:"agent,omitempty"`
 	Worktree  *bool   `json:"worktree,omitempty"`
+	// WorktreeBase has the worktree of a new session start from a branch.
+	WorktreeBase *string `json:"worktreeBase,omitempty"`
 }
 
 // Snapshot is a session's state at a revision.

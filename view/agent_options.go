@@ -366,11 +366,16 @@ const signInWait = 3 * time.Second
 
 // awaitSignIn has the agent in use asked again while it is signed out.
 func (s *Store) awaitSignIn() bool {
-	cur := s.c.Current
-	if cur == nil || cur.Engine == "" || !s.signedOut(cur.Engine) || s.now().Before(s.signInAt) {
+	if !s.signInDue() || s.now().Before(s.signInAt) {
 		return false
 	}
 	s.signInAt = s.now().Add(signInWait)
-	delete(s.modelsAsked, "engine:"+cur.Engine)
+	delete(s.modelsAsked, "engine:"+s.c.Current.Engine)
 	return true
+}
+
+// signInDue is whether the agent in use is signed out.
+func (s *Store) signInDue() bool {
+	cur := s.c.Current
+	return cur != nil && cur.Engine != "" && s.signedOut(cur.Engine)
 }

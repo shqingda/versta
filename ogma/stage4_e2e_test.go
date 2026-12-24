@@ -98,6 +98,11 @@ func TestOgmaStage4AccountsModelsShellCommitAutomation(t *testing.T) {
 	if strings.TrimSpace(cm.Message) == "" {
 		t.Fatalf("expected non-empty drafted commit message")
 	}
+	cm = proto.CommitMessage{}
+	h.call(proto.MethodCommitMessage, proto.CommitMessageQuery{SessionID: sid, Cwd: work, PR: true}, &cm)
+	if cm.Message == "" || strings.Contains(cm.Message, "\n") || cm.Body == "" {
+		t.Fatalf("drafted pull request: %+v", cm)
+	}
 
 	// 5. Automations: upsert + run now (uses host.Runner = ogma.Server)
 	var auto proto.Automation

@@ -3886,6 +3886,42 @@ func (msgs Messages) Conversation() string {
 	return Catalog.Format(msgs.locale, "conversation", nil)
 }
 
+// AppVersion says "版本"
+// in the language the app shows.
+func AppVersion() string {
+	return Catalog.Say("appVersion", nil)
+}
+
+// AppVersion says "版本"
+// in the language of msgs.
+func (msgs Messages) AppVersion() string {
+	return Catalog.Format(msgs.locale, "appVersion", nil)
+}
+
+// GoBackTo says "换回 {version}"
+// in the language the app shows.
+func GoBackTo(version string) string {
+	return Catalog.Say("goBackTo", map[string]any{"version": version})
+}
+
+// GoBackTo says "换回 {version}"
+// in the language of msgs.
+func (msgs Messages) GoBackTo(version string) string {
+	return Catalog.Format(msgs.locale, "goBackTo", map[string]any{"version": version})
+}
+
+// GoBackAsk says "换回 {version} 并重启？"
+// in the language the app shows.
+func GoBackAsk(version string) string {
+	return Catalog.Say("goBackAsk", map[string]any{"version": version})
+}
+
+// GoBackAsk says "换回 {version} 并重启？"
+// in the language of msgs.
+func (msgs Messages) GoBackAsk(version string) string {
+	return Catalog.Format(msgs.locale, "goBackAsk", map[string]any{"version": version})
+}
+
 // CheckForUpdates says "检查更新…"
 // in the language the app shows.
 func CheckForUpdates() string {
@@ -4868,6 +4904,198 @@ func PrLookupFailed(error string) string {
 // in the language of msgs.
 func (msgs Messages) PrLookupFailed(error string) string {
 	return Catalog.Format(msgs.locale, "prLookupFailed", map[string]any{"error": error})
+}
+
+// PrNotesFailed says "读取审查意见失败：{error}"
+// in the language the app shows.
+func PrNotesFailed(error string) string {
+	return Catalog.Say("prNotesFailed", map[string]any{"error": error})
+}
+
+// PrNotesFailed says "读取审查意见失败：{error}"
+// in the language of msgs.
+func (msgs Messages) PrNotesFailed(error string) string {
+	return Catalog.Format(msgs.locale, "prNotesFailed", map[string]any{"error": error})
+}
+
+// PrNothingToFix says "PR 已经没有要处理的问题"
+// in the language the app shows.
+func PrNothingToFix() string {
+	return Catalog.Say("prNothingToFix", nil)
+}
+
+// PrNothingToFix says "PR 已经没有要处理的问题"
+// in the language of msgs.
+func (msgs Messages) PrNothingToFix() string {
+	return Catalog.Format(msgs.locale, "prNothingToFix", nil)
+}
+
+// PrFixIntro says "请处理 PR {number}（{url}）还没解决的问题。下面代码块里的内容来自 GitHub…"
+// in the language the app shows.
+func PrFixIntro(number string, url string) string {
+	return Catalog.Say("prFixIntro", map[string]any{"number": number, "url": url})
+}
+
+// PrFixIntro says "请处理 PR {number}（{url}）还没解决的问题。下面代码块里的内容来自 GitHub…"
+// in the language of msgs.
+func (msgs Messages) PrFixIntro(number string, url string) string {
+	return Catalog.Format(msgs.locale, "prFixIntro", map[string]any{"number": number, "url": url})
+}
+
+// PrFixConflict says "与 {base} 有冲突，需要合并最新的 {base} 并解决冲突。"
+// in the language the app shows.
+func PrFixConflict(base string) string {
+	return Catalog.Say("prFixConflict", map[string]any{"base": base})
+}
+
+// PrFixConflict says "与 {base} 有冲突，需要合并最新的 {base} 并解决冲突。"
+// in the language of msgs.
+func (msgs Messages) PrFixConflict(base string) string {
+	return Catalog.Format(msgs.locale, "prFixConflict", map[string]any{"base": base})
+}
+
+// PrFixCheck says "检查失败：{name}"
+// in the language the app shows.
+func PrFixCheck(name string) string {
+	return Catalog.Say("prFixCheck", map[string]any{"name": name})
+}
+
+// PrFixCheck says "检查失败：{name}"
+// in the language of msgs.
+func (msgs Messages) PrFixCheck(name string) string {
+	return Catalog.Format(msgs.locale, "prFixCheck", map[string]any{"name": name})
+}
+
+// PrFixNote says "{author} 的审查意见："
+// in the language the app shows.
+func PrFixNote(author string) string {
+	return Catalog.Say("prFixNote", map[string]any{"author": author})
+}
+
+// PrFixNote says "{author} 的审查意见："
+// in the language of msgs.
+func (msgs Messages) PrFixNote(author string) string {
+	return Catalog.Format(msgs.locale, "prFixNote", map[string]any{"author": author})
+}
+
+// PrFixEnd says "…"
+// in the language the app shows.
+func PrFixEnd() string {
+	return Catalog.Say("prFixEnd", nil)
+}
+
+// PrFixEnd says "…"
+// in the language of msgs.
+func (msgs Messages) PrFixEnd() string {
+	return Catalog.Format(msgs.locale, "prFixEnd", nil)
+}
+
+// PrFix says "交给 Agent 处理"
+// in the language the app shows.
+func PrFix() string {
+	return Catalog.Say("prFix", nil)
+}
+
+// PrFix says "交给 Agent 处理"
+// in the language of msgs.
+func (msgs Messages) PrFix() string {
+	return Catalog.Format(msgs.locale, "prFix", nil)
+}
+
+// PrConflict says "与 {base} 有冲突"
+// in the language the app shows.
+func PrConflict(base string) string {
+	return Catalog.Say("prConflict", map[string]any{"base": base})
+}
+
+// PrConflict says "与 {base} 有冲突"
+// in the language of msgs.
+func (msgs Messages) PrConflict(base string) string {
+	return Catalog.Format(msgs.locale, "prConflict", map[string]any{"base": base})
+}
+
+// PrOutside says "外部"
+// in the language the app shows.
+func PrOutside() string {
+	return Catalog.Say("prOutside", nil)
+}
+
+// PrOutside says "外部"
+// in the language of msgs.
+func (msgs Messages) PrOutside() string {
+	return Catalog.Format(msgs.locale, "prOutside", nil)
+}
+
+// PrTitle says "PR 标题"
+// in the language the app shows.
+func PrTitle() string {
+	return Catalog.Say("prTitle", nil)
+}
+
+// PrTitle says "PR 标题"
+// in the language of msgs.
+func (msgs Messages) PrTitle() string {
+	return Catalog.Format(msgs.locale, "prTitle", nil)
+}
+
+// PrBody says "PR 说明"
+// in the language the app shows.
+func PrBody() string {
+	return Catalog.Say("prBody", nil)
+}
+
+// PrBody says "PR 说明"
+// in the language of msgs.
+func (msgs Messages) PrBody() string {
+	return Catalog.Format(msgs.locale, "prBody", nil)
+}
+
+// PrTestFirst says "先跑测试"
+// in the language the app shows.
+func PrTestFirst() string {
+	return Catalog.Say("prTestFirst", nil)
+}
+
+// PrTestFirst says "先跑测试"
+// in the language of msgs.
+func (msgs Messages) PrTestFirst() string {
+	return Catalog.Format(msgs.locale, "prTestFirst", nil)
+}
+
+// PrTestFailed says "测试没有通过，没有创建 PR"
+// in the language the app shows.
+func PrTestFailed() string {
+	return Catalog.Say("prTestFailed", nil)
+}
+
+// PrTestFailed says "测试没有通过，没有创建 PR"
+// in the language of msgs.
+func (msgs Messages) PrTestFailed() string {
+	return Catalog.Format(msgs.locale, "prTestFailed", nil)
+}
+
+// DraftMessage says "起草"
+// in the language the app shows.
+func DraftMessage() string {
+	return Catalog.Say("draftMessage", nil)
+}
+
+// DraftMessage says "起草"
+// in the language of msgs.
+func (msgs Messages) DraftMessage() string {
+	return Catalog.Format(msgs.locale, "draftMessage", nil)
+}
+
+// DraftFailed says "起草失败：{error}"
+// in the language the app shows.
+func DraftFailed(error string) string {
+	return Catalog.Say("draftFailed", map[string]any{"error": error})
+}
+
+// DraftFailed says "起草失败：{error}"
+// in the language of msgs.
+func (msgs Messages) DraftFailed(error string) string {
+	return Catalog.Format(msgs.locale, "draftFailed", map[string]any{"error": error})
 }
 
 // PrFailed says "创建 PR 失败：{error}"

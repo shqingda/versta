@@ -1,8 +1,10 @@
 package view
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -129,10 +131,12 @@ func (s *Store) starts() []offer {
 
 // testCommand guesses how the folder runs its tests.
 func testCommand(cwd string) string {
+	if script := testScript(cwd); script != "" && !exists(filepath.Join(cwd, "go.mod")) {
+		return script
+	}
 	for _, t := range []struct{ file, cmd string }{
 		{"go.mod", "go test ./..."},
 		{"Cargo.toml", "cargo test"},
-		{"package.json", "npm test"},
 		{"pyproject.toml", "pytest"},
 	} {
 		if exists(filepath.Join(cwd, t.file)) {
@@ -140,6 +144,26 @@ func testCommand(cwd string) string {
 		}
 	}
 	return ""
+}
+
+// testScript is the package.json's own test script, run by the package
+// manager whose lock file is there.
+func testScript(cwd string) string {
+	var pkg struct {
+		Scripts map[string]string `json:"scripts"`
+	}
+	b, err := os.ReadFile(filepath.Join(cwd, "package.json"))
+	if err != nil || json.Unmarshal(b, &pkg) != nil || pkg.Scripts["test"] == "" || strings.Contains(pkg.Scripts["test"], "no test specified") {
+		return ""
+	}
+	for _, t := range []struct{ lock, cmd string }{
+		{"bun.lock", "bun run test"}, {"bun.lockb", "bun run test"}, {"pnpm-lock.yaml", "pnpm test"}, {"yarn.lock", "yarn test"},
+	} {
+		if exists(filepath.Join(cwd, t.lock)) {
+			return t.cmd
+		}
+	}
+	return "npm test"
 }
 
 func exists(path string) bool {
@@ -174,6 +198,11 @@ func (s *Store) freshComposer(v *ComposerView) {
 	}
 	v.Fresh = true
 	v.Worktree = c.Current.Worktree
+	if v.Worktree {
+		v.Branch = or(c.Current.WorktreeBase, v.Branch)
+		own := c.Workspace.Branch
+		v.Branches = slices.DeleteFunc(v.Branches, func(b string) bool { return b == own })
+	}
 	v.CanWorktree = c.Workspace.Branch != ""
 }
 

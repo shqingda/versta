@@ -113,7 +113,7 @@
   box-sizing: border-box;
   min-height: 48px;
   max-height: 160px;
-  padding: 14px 52px 14px 16px;
+  padding: 14px 84px 14px 16px;
   border: 0;
   outline: none;
   resize: none;
@@ -152,6 +152,8 @@
   background-clip: content-box;
 }
 .pmsg textarea::placeholder { color: var(--label3); }
+.pmsg .draft { position: absolute; right: 46px; bottom: 9px; z-index: 1; color: var(--label2); }
+.pmsg .pr-body { min-height: 88px; max-height: 220px; padding: 10px 16px 46px; border-top: .5px solid var(--sep); font-size: var(--text-md); }
 .pmsg .send {
   position: absolute;
   right: 10px;
@@ -165,3 +167,9 @@
 .pfoot .cfoot .undo-all:hover:not(:disabled) { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
 .pfoot .cfoot .popup:disabled { opacity: .4; }
 .pr-merge { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.pr-items { padding: 0 6px 6px; margin-bottom: 8px; border-bottom: .5px solid var(--sep); max-height: 40vh; overflow: auto; }
+.pr-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 6px; border-radius: 7px; font-size: var(--text-md); text-align: left; }
+.pr-item:hover:not(:disabled) { background: var(--hover); }
+.pr-item svg { flex: none; width: 14px; height: 14px; color: var(--label2); }
+.pr-item svg.danger { color: var(--red); }
+.pr-item .sub { flex: 0 1 auto; max-width: 45%; font-size: var(--text-sm); white-space: pre; }

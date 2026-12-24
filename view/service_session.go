@@ -245,7 +245,12 @@ func (v *Versta) SetWorktree(on bool) error {
 
 // Checkout switches the open session's folder to branch.
 func (v *Versta) Checkout(branch string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Checkout(branch) })
+	return v.s.act(func() ([]proto.Command, error) {
+		if c := v.s.c; v.s.fresh() && c.Current.Worktree {
+			return c.Update(proto.SessionUpdate{WorktreeBase: &branch})
+		}
+		return v.s.c.Checkout(branch)
+	})
 }
 
 // ToolOutput returns the original text when the view only carries a preview.

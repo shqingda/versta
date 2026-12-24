@@ -33,6 +33,7 @@ type desk struct {
 	awake bool
 	theme string
 	// instance is the kernel the marks are from.
+	checks   string // the open pull request and its checks, as last seen
 	instance string
 }
 
@@ -149,6 +150,9 @@ func (s *Store) watch() {
 		case was == "run" && (st == "unread" || st == "") && !quiet("done"):
 			d.Notify(x.ID, sessionTitle(x), or(excerpt(c.Said[x.ID]), locales.NotifyDone()))
 		}
+	}
+	if ended := s.checksEnded(c); ended != "" && !active && set.NotifyWhen != "never" && !quiet(map[string]string{"pass": "done", "fail": "fail"}[ended]) {
+		d.Notify(c.Current.ID, sessionTitle(*c.Current), prLabel(c.Workspace.PR))
 	}
 	if restarted && !cut && !active && set.NotifyWhen != "never" {
 		d.Notify("", "Versta", locales.BackgroundRestarted())

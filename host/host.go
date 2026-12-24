@@ -33,6 +33,7 @@ type Host struct {
 	Running func(sessionID string) bool
 
 	taskSessions sync.Map // session ID → running automation
+	installing   sync.Map // session ID → *Install of its new worktree
 	subMu        sync.Mutex
 	subs         map[int]func(proto.Event)
 	nextS        int
@@ -55,6 +56,7 @@ func (h *Host) SessionProto(ctx context.Context, x store.Session) proto.Session 
 	if repo, ok := h.WorktreeRepo(ctx, x.ID); ok {
 		s.Worktree = true
 		s.Repo = repo
+		s.WorktreeBase = h.worktreeBase(ctx, x.ID)
 	}
 	return s
 }

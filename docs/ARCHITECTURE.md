@@ -58,7 +58,7 @@ ogma/       调度会话：开始、排队、审批、取消，连接三种智�
 先看[一条消息的往返路径](r0/README.md)，再看一次目录切换。前者能看出谁在执行回合，后者能看出谁负责保存工作。
 
 1. [会话调度](../ogma/sessions.go)用 `holdMove` 协调目录切换。Versta 的 `ogma` 包知道会话是否在运行，也负责切换后恢复内核对话。
-2. [Host](../host/worktree.go)执行本地 Git 操作。`EnableWorktree` 从 HEAD 创建工作树。若会话已有回合，复制未提交的改动。复制或保存元数据失败时，尝试撤销这次创建，返回原始错误。
+2. [Host](../host/worktree.go)执行本地 Git 操作。`EnableWorktree` 从 HEAD 创建工作树，新会话可用 `StartWorktreeFrom` 换成别的分支。`host/deps.go` 随后在后台装依赖，第一轮由 `awaitInstall` 等它结束。若会话已有回合，复制未提交的改动。复制或保存元数据失败时，尝试撤销这次创建，返回原始错误。
 3. Host 保存原仓库、工作树路径和分支，更新传入的 `x.Cwd`。调用方再写会话表，最后切换内核对话。三步分别执行，排查失败时按这个顺序检查实际目录、会话记录和内核会话 ID。
 4. 主动切回本地时，`handoffWorktreeToLocal` 检查冲突，只允许快进合并。删除会话时则走 `onlyInWorktree`。未提交的内容可能只在目录里，独有的提交可能只在分支上，因此两者要分别判断。例子见 [TestDeletedWorktreeKeepsWork](../host/worktree_test.go)。
 

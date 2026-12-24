@@ -67,11 +67,20 @@ func (s *Store) readDiff(id string) ([]proto.Command, error) {
 // InspectorView is the inspector beside the session, nil when it is shut.
 // Its files are the collection "changes".
 type InspectorView struct {
-	JumpPath    string            `json:"jumpPath,omitempty"`
-	JumpTurn    int64             `json:"jumpTurn,omitempty"`
-	JumpRev     int               `json:"jumpRev,omitempty"`
-	MergeHead   string            `json:"mergeHead,omitempty"`
-	PRState     string            `json:"prState,omitempty"`
+	JumpPath  string `json:"jumpPath,omitempty"`
+	JumpTurn  int64  `json:"jumpTurn,omitempty"`
+	JumpRev   int    `json:"jumpRev,omitempty"`
+	MergeHead string `json:"mergeHead,omitempty"`
+	PRState   string `json:"prState,omitempty"`
+	// PRFailed, PRNotes and PRConflict are what the pull request still
+	// lacks; CanFixPR is there being some of it for the agent to do.
+	PRFailed   []proto.PRCheck `json:"prFailed,omitempty"`
+	PRNotes    []proto.PRNote  `json:"prNotes,omitempty"`
+	PRConflict bool            `json:"prConflict,omitempty"`
+	CanFixPR   bool            `json:"canFixPR,omitempty"`
+	FixingPR   bool            `json:"fixingPR,omitempty"`
+	// CanPR is the branch being such that a pull request can be opened.
+	CanPR       bool              `json:"canPR,omitempty"`
 	Merging     bool              `json:"merging,omitempty"`
 	Revision    string            `json:"revision,omitempty"`
 	TestCommand string            `json:"testCommand,omitempty"`
@@ -109,8 +118,13 @@ type InspectorView struct {
 	HunkUndone string `json:"hunkUndone,omitempty"`
 	// Message is a commit message drafted from the changes; CanDiscard is
 	// there being uncommitted files to take back.
-	Message    string `json:"message,omitempty"`
-	CanDiscard bool   `json:"canDiscard,omitempty"`
+	Message  string `json:"message,omitempty"`
+	PRBody   string `json:"prBody,omitempty"`
+	Drafting bool   `json:"drafting,omitempty"`
+	// CanDraft is Ogma having a model to write the message with, whichever
+	// agent the session is with.
+	CanDraft   bool `json:"canDraft,omitempty"`
+	CanDiscard bool `json:"canDiscard,omitempty"`
 
 	// Read counts the readings of the files: each asks for its diffs anew.
 	Read int `json:"read"`
@@ -207,18 +221,14 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		v.PRLink = pr.URL
 		v.PRState = pr.State
 		v.Merging = c.Workspace.Merging
-		if pr.State == "open" && !c.Busy && !c.Workspace.Pushing && !c.Workspace.Committing {
-			v.MergeHead = c.Workspace.Head
+		if pr.State == "open" {
+			if !c.Busy && !c.Workspace.Pushing && !c.Workspace.Committing && (pr.Head == "" || pr.Head == c.Workspace.Head) {
+				v.MergeHead = c.Workspace.Head
+			}
+			v.PRFailed, v.PRNotes, v.PRConflict = pr.Failed, pr.Notes, pr.Conflict
+			v.CanFixPR, v.FixingPR = c.Workspace.ToFix() && !c.Busy, c.Workspace.Fixing
 		}
-		v.PRLabel = "PR #" + strconv.Itoa(pr.Number)
-		switch pr.Checks {
-		case "pass":
-			v.PRLabel += " · " + locales.ChecksPass()
-		case "pending":
-			v.PRLabel += " · " + locales.ChecksPending()
-		case "fail":
-			v.PRLabel += " · " + locales.ChecksFail()
-		}
+		v.PRLabel = prLabel(pr)
 	}
 
 	for _, t := range inspectorTabs {
@@ -286,9 +296,11 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		}
 		v.CanCommit = len(c.Workspace.SelectedPaths()) > 0 && !c.Busy
 		v.CanDiscard = len(files) > 0 && !c.Busy && !c.Workspace.Committing
-		if len(files) > 0 && c.Workspace.MessageRead == c.Workspace.Read {
-			v.Message = c.Workspace.Message
+		if w.MessageRead == w.Read {
+			v.Message, v.PRBody = w.Message, w.Body
 		}
+		v.Drafting, v.CanDraft = w.Drafting, c.Current != nil && c.Current.Engine == "" || len(c.Accounts) > 0
+		v.CanPR = !c.Busy && w.Branch != "" && w.Branch != w.Base && (len(w.BaseFiles) > 0 || len(w.Files) > 0) && (w.PR == nil || w.PR.State != "open")
 		v.CanPush = c.Workspace.Ahead > 0
 		v.Commits = c.Commits[c.Current.ID]
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing

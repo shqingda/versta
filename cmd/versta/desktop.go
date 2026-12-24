@@ -45,6 +45,9 @@ func (host) Appearance(theme string) {
 	mygo.Theme.SetSource(src)
 }
 
+// keepPreviousApp keeps the version an update has replaced, to go back to.
+var keepPreviousApp = func() {}
+
 const notePrefix = "session:"
 
 func (host) Notify(id, title, body string) {

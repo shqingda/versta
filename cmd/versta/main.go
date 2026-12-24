@@ -229,6 +229,9 @@ func main() {
 	// app is ready.
 	mygo.App.WhenReady(func() {
 		logToFile(demo)
+		if demo == "" {
+			keepPreviousApp() // the updater deletes it once the window shows
+		}
 		// The kernel opens beside the window: neither needs the other yet.
 		opened := make(chan openKernel, 1)
 		go func() { opened <- startKernel(demo) }()

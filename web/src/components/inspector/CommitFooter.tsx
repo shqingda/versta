@@ -1,24 +1,25 @@
 import { composing } from "../../keys";
-import { ArrowUp, Check, ChevronsUpDown } from "lucide-react";
+import { ArrowUp, Check, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useControl, useDismiss, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { Menu, MenuItem, usePresence } from "@versta/ui";
+import { IconButton, Menu, MenuItem, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
 import { Discard } from "./Discard";
 
 type CommitAction = "" | "push" | "pr";
 
 /** 用户动笔写的提交说明，按会话留着：切到别的页或提交失败都还在，提交成功（commits 变了）才作废。 */
-const written = new Map<string, { text: string; commits: number }>();
+const written = new Map<string, { text?: string; body?: string; commits: number }>();
 
 /** 改动页底部。看本轮或本会话时只能撤销，看未提交的改动时可以提交、推送和建 PR。 */
 export function CommitFooter() {
   const insp = useContext(PanelContent)?.inspector;
   const session = useView((s) => s.current?.id) ?? "";
   const [, redraw] = useState(0);
-  const [mode, setMode] = useState<CommitAction>("");
+  const [picked, setMode] = useState<CommitAction>("");
+  const [test, setTest] = useState(false);
   const [more, setMore] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const messageBox = useRef<HTMLTextAreaElement>(null);
@@ -27,6 +28,9 @@ export function CommitFooter() {
     setMode("pr");
     messageBox.current?.focus();
   });
+  // 都提交了就只剩开 PR 这一件事。已经有 PR 时推送就会更新它。
+  const only = insp?.files === 0;
+  const mode = only ? "pr" : picked === "pr" && !insp?.canPR ? "push" : picked;
   const menu = usePresence(more ? true : null);
   useDismiss(more, () => setMore(false));
   if (!insp) return null;
@@ -46,36 +50,43 @@ export function CommitFooter() {
   }
   // 没动过笔就用自动拟好的说明。
   const commits = insp.commits ?? 0;
-  const own = written.get(session);
-  const message = own?.commits === commits ? own.text : insp.message ?? "";
-  const write = (text: string) => {
-    written.set(session, { text, commits });
+  const kept = written.get(session);
+  const own = kept?.commits === commits ? kept : undefined;
+  const message = own?.text ?? insp.message ?? "";
+  const body = own?.body ?? insp.prBody ?? "";
+  const write = (next: { text?: string; body?: string }) => {
+    written.set(session, { ...own, ...next, commits });
     redraw((n) => n + 1);
+  };
+  const draft = () => {
+    written.delete(session);
+    act(Versta.draftMessage(mode === "pr"));
   };
   const commit = (then: CommitAction = mode) => {
     setMore(false);
-    act(then === "pr" ? Versta.commitAndPR(message) : Versta.commit(message, then === "push"));
+    act(then === "pr" ? Versta.commitAndPR(message, body, test ? insp.testCommand ?? "" : "") : Versta.commit(message, then === "push"));
   };
   const modes: { id: CommitAction; label: string }[] = [
     { id: "", label: t.commit() },
     { id: "push", label: t.commitAndPush() },
-    { id: "pr", label: t.createPR() },
+    ...(insp.canPR ? [{ id: "pr" as const, label: t.createPR() }] : []),
   ];
   const currentLabel = modes.find((m) => m.id === mode)?.label ?? t.commit();
-  const ready = !!insp.canCommit && !insp.committing && !!message.trim();
+  const busy = !!insp.committing || !!insp.pushing || !!insp.testing;
+  const ready = (mode === "pr" ? !!insp.canPR : !!insp.canCommit) && !busy && !!message.trim();
   return (
     <div className="pfoot">
       <div className="pfoot-col">
         <Discard open={confirm} path="" onClose={() => setConfirm(false)} />
-        <div className="pmsg lg">
+        <div className={`pmsg lg ${mode === "pr" ? "pr" : ""}`}>
           <textarea
             ref={messageBox}
             rows={1}
-            placeholder={t.commitMessage()}
-            aria-label={t.commitMessage()}
+            placeholder={mode === "pr" ? t.prTitle() : t.commitMessage()}
+            aria-label={mode === "pr" ? t.prTitle() : t.commitMessage()}
             value={message}
             readOnly={insp.committing}
-            onChange={(e) => write(e.target.value)}
+            onChange={(e) => write({ text: e.target.value })}
             onKeyDown={(e) => {
               if (!composing(e.nativeEvent) && e.metaKey && !e.shiftKey && e.key === "Enter" && ready) {
                 e.preventDefault();
@@ -83,6 +94,13 @@ export function CommitFooter() {
               }
             }}
           />
+          {mode === "pr" && (
+            <textarea className="pr-body" rows={3} placeholder={t.prBody()} aria-label={t.prBody()} value={body} readOnly={busy}
+              onChange={(e) => write({ body: e.target.value })} />
+          )}
+          {insp.canDraft && <IconButton className="draft" title={t.draftMessage()} disabled={busy || insp.drafting} onClick={draft}>
+            {insp.drafting ? <span className="spin" /> : <Sparkles />}
+          </IconButton>}
           <button
             className={`send ${ready ? "ready" : ""}`}
             disabled={!ready}
@@ -90,7 +108,7 @@ export function CommitFooter() {
             aria-label={currentLabel}
             onClick={() => commit(mode)}
           >
-            {insp.committing ? <span className="spin" /> : mode === "" ? <Check /> : <ArrowUp />}
+            {busy ? <span className="spin" /> : mode === "" ? <Check /> : <ArrowUp />}
           </button>
         </div>
         <div className="cfoot">
@@ -98,7 +116,7 @@ export function CommitFooter() {
             className={`popup ${more ? "open" : ""}`}
             aria-haspopup="menu"
             aria-expanded={more}
-            disabled={insp.committing}
+            disabled={busy || only}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => setMore(!more)}
           >
@@ -115,16 +133,21 @@ export function CommitFooter() {
               ))}
             </Menu>
           )}
-          {insp.branch && <span className="ctx ell">{insp.branch}</span>}
+          {mode === "pr" && insp.testCommand ? (
+            <button className="popup ck" role="checkbox" aria-checked={test} title={insp.testCommand} disabled={busy} onClick={() => setTest(!test)}>
+              <i>{test && <Check />}</i>
+              {t.prTestFirst()}
+            </button>
+          ) : insp.branch && <span className="ctx ell">{insp.branch}</span>}
           {insp.canPush && (
             <button className="popup" disabled={insp.pushing} onClick={() => act(Versta.push())}>
               {insp.pushing ? <span className="spin" /> : t.push()}
             </button>
           )}
           <span className="grow" />
-          <button className="popup undo-all" disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
+          {!only && <button className="popup undo-all" disabled={!insp.canDiscard} onClick={() => setConfirm(true)}>
             {t.undoAll()}
-          </button>
+          </button>}
         </div>
       </div>
     </div>
