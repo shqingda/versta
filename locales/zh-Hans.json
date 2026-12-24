@@ -492,6 +492,7 @@
   "needsAnswer": "需要你回答",
   "answerBelow": "也可以在下方输入框里回答",
   "skipped": "已跳过",
+  "toolStopped": "已停止",
   "waitingFor": "等 {names}",
   "justNow": "刚刚",
   "agoMinutes": "{n} 分钟",

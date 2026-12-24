@@ -1556,6 +1556,10 @@ export interface Messages {
    */
   skipped(): string;
   /**
+   * `已停止`
+   */
+  toolStopped(): string;
+  /**
    * `等 {names}`
    */
   waitingFor(names: string): string;
@@ -3925,6 +3929,7 @@ const catalog = createCatalog<Messages>({
     "needsAnswer": [],
     "answerBelow": [],
     "skipped": [],
+    "toolStopped": [],
     "waitingFor": ["names"],
     "justNow": [],
     "agoMinutes": ["n"],
@@ -4809,6 +4814,7 @@ const catalog = createCatalog<Messages>({
       "needsAnswer": "需要你回答",
       "answerBelow": "也可以在下方输入框里回答",
       "skipped": "已跳过",
+      "toolStopped": "已停止",
       "waitingFor": "等 {names}",
       "justNow": "刚刚",
       "agoMinutes": "{n} 分钟",
@@ -5692,6 +5698,7 @@ const catalog = createCatalog<Messages>({
       "needsAnswer": "Needs your answer",
       "answerBelow": "Or answer in the box below",
       "skipped": "Skipped",
+      "toolStopped": "Stopped",
       "waitingFor": "Waiting for {names}",
       "justNow": "now",
       "agoMinutes": "{n}m",

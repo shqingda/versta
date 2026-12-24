@@ -48,6 +48,19 @@ describe("applyPatch", () => {
     expect(plain(s!)).toEqual(plain(fromView(session.view as unknown as View)));
   });
 
+  it("splices an order", () => {
+    let s = fromView(empty);
+    const order = (value: unknown) => {
+      s = applyPatch(s, { rev: s.rev + 1, ops: [{ op: "order", coll: "items", value }] } as Patch)!;
+      return s.items.order;
+    };
+    const first = order(["a", "b", "c"]);
+    expect(order({ at: 1, del: 1, ids: ["x", "y"] })).toEqual(["a", "x", "y", "c"]);
+    expect(order({ at: 4, del: 0, ids: ["d"] })).toEqual(["a", "x", "y", "c", "d"]);
+    expect(first).toEqual(["a", "b", "c"]);
+    expect(order(null)).toEqual([]);
+  });
+
   it("asks for the view again after a gap", () => {
     const s = fromView(empty);
     const p = (session.patches as unknown as Patch[])[1]!;

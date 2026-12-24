@@ -155,6 +155,10 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			}
 			c.add(&Entry{Role: Notice, Note: "compact", Text: text, Output: cp.Summary, CallID: "compaction:" + strconv.FormatInt(e.Seq, 10), Done: true})
 		}
+	case proto.EventAgentCompacted:
+		c.ContextStale = true
+		c.endStream()
+		c.add(&Entry{Role: Notice, Note: "compacted", Text: locales.Compacted(), Done: true})
 	case proto.EventFallback:
 		var f proto.Fallback
 		if json.Unmarshal(e.Data, &f) == nil {
@@ -201,6 +205,8 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		if c.Plan != nil || c.Current != nil && c.Current.Agent == proto.AgentPlan {
 			c.planDirty = true
 		}
+		// What was done stays: the user may go on, as after the last step.
+		spent := t.Error == "Session cost budget reached"
 		t.Error = locales.Error(t.Error)
 		c.PlanStop = t.Error
 		switch {
@@ -214,6 +220,12 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			c.PlanStop = locales.PauseReasonRefusal()
 		}
 		if n := len(c.Turns); n > 0 && !c.Turns[n-1].Done {
+			for _, en := range c.Entries {
+				if en.Role == Tool && en.Turn == n-1 && !en.Typed && !en.Done {
+					en.Done, en.Stopped = true, true
+					en.settleTasks()
+				}
+			}
 			c.Turns[n-1].End = e.At
 			c.Turns[n-1].Done = true
 			c.Turns[n-1].MissingEnd = false
@@ -228,6 +240,8 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			c.notice("stop", "%s", locales.Stopped())
 		case t.Limit:
 			c.notice("limit", "%s", locales.StepLimit())
+		case spent:
+			c.notice("limit", "%s", t.Error)
 		case t.Error != "":
 			c.notice("turn_fail", "%s", locales.TurnFailed(t.Error))
 		}
@@ -340,6 +354,7 @@ func newToolEntry(call proto.ToolCall) *Entry {
 func (c *Client) toolResult(r proto.ToolResult) {
 	for i := len(c.Entries) - 1; i >= 0; i-- {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == r.CallID {
+			en.Stopped = false
 			en.Done, en.Failed, en.Skipped, en.Output = true, r.IsError && !r.Skipped, r.Skipped, r.Content
 			en.settleTasks()
 			return

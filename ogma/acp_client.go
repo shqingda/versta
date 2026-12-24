@@ -549,6 +549,9 @@ func (r *acpRun) update(params json.RawMessage) error {
 	var p struct {
 		SessionID string          `json:"sessionId"`
 		Update    json.RawMessage `json:"update"`
+		Meta      struct {
+			TotalTokens int `json:"totalTokens"` // Grok
+		} `json:"_meta"`
 	}
 	if json.Unmarshal(params, &p) != nil || p.SessionID != "" && r.p.session != "" && p.SessionID != r.p.session {
 		return nil
@@ -561,6 +564,8 @@ func (r *acpRun) update(params json.RawMessage) error {
 		Error         *acpFailure     `json:"error"`
 		Entries       []agentTodo     `json:"entries"`
 		ModeID        string          `json:"currentModeId"`
+		Used          int             `json:"used"`
+		Size          int             `json:"size"`
 	}
 	if json.Unmarshal(p.Update, &u) != nil {
 		return nil
@@ -578,6 +583,11 @@ func (r *acpRun) update(params json.RawMessage) error {
 	}
 	if u.SessionUpdate != "" {
 		r.heard()
+	}
+	if u.SessionUpdate == "usage_update" {
+		t.holds(u.Used, u.Size)
+	} else {
+		t.holds(p.Meta.TotalTokens, 0)
 	}
 	switch u.SessionUpdate {
 	case "agent_message_chunk":

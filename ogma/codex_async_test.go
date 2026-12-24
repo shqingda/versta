@@ -19,7 +19,7 @@ func fakeCodexAsync(t *testing.T, compact string) (bin, log string) {
 	bin, log = filepath.Join(dir, "codex"), filepath.Join(dir, "rpc.log")
 	script := `#!/bin/sh
 while IFS= read -r line; do
-  echo "$line" >> "` + log + `"
+  printf '%s\n' "$line" >> "` + log + `"
   case "$line" in
     *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
     *'"method":"thread/resume"'*) echo '{"id":2,"result":{"thread":{"id":"t1"}}}' ;;

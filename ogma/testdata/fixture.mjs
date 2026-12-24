@@ -13,6 +13,50 @@
 //   "delegate"            a subagent echoes "child task"
 //   "parallel"            three subagents at once, each reading a file
 //   "graph"               a task graph: read a.txt, then b.txt
+//   "marathon NAME ROUNDS MS"  long work, MS between its calls: each round
+//                         writes a part, checks it, mends it, checks it again
+//                         and notes in NAME.progress that it is done; some
+//                         have subagents, much output or a silent command.
+//                         In plan mode it proposes that first. Any
+//                         word from the user has it look up NAME.progress.
+const marathons = new Map(), heard = new Map();
+const pause = (ms, signal) => new Promise((ok, no) => {
+  const t = setTimeout(ok, ms);
+  signal.addEventListener("abort", () => (clearTimeout(t), no(signal.reason)), { once: true });
+});
+
+/** marathon is the next call of the long work, or what it says at its end. */
+function marathon(name, rounds, plan, last) {
+  let m = marathons.get(name);
+  const seen = last.text.match(/PROGRESS=(\d+)/);
+  if (!m) {
+    if (!seen) return ["shell", { command: `echo PROGRESS=$(cat ${name}.progress 2>/dev/null || echo 0)` }];
+    // The part before may be done and not yet said to be, in the plan.
+    marathons.set(name, m = plan && +seen[1] ? { round: +seen[1], step: -1 } : { round: +seen[1] + 1, step: 0 });
+  }
+  while (m.round <= rounds) {
+    const k = m.round, file = `${name}-${k}.txt`;
+    const steps = [
+      plan && ["update_plan_step", { plan_id: plan, step: k, status: "in_progress" }],
+      ["write_file", { path: file, content: `part ${k}\nvalue = wrong\n` }],
+      ["shell", { command: `grep -q "value = ${k}$" ${file} && echo ok || (echo "FAIL ${file}: want ${k}"; exit 1)` }],
+      ["edit_file", { path: file, oldText: "value = wrong", newText: "value = " + k }],
+      k % 4 === 0 && ["shell", { command: "seq 1 3000" }],
+      k % 6 === 0 && ["read_file", { path: file }],
+      k % 10 === 0 && ["shell", { command: "sleep 3" }],
+      ["shell", { command: `grep -q "value = ${k}$" ${file} && echo "round ${k}" >> ${name}.log && echo ${k} > ${name}.progress && echo passed` }],
+      plan && ["update_plan_step", { plan_id: plan, step: k, status: "completed" }],
+    ].filter(Boolean);
+    if (m.step < 0) m.step = steps.length - 1;
+    if (m.step < steps.length) return steps[m.step++];
+    m.round++;
+    m.step = 0;
+  }
+  if (m.told) return;
+  m.told = true;
+  return `All ${rounds} rounds of ${name} are done.`;
+}
+
 export default {
   id: "versta-fixture",
   apiVersion: 1,
@@ -33,6 +77,9 @@ export default {
           yield { type: "text", text: "Fixture title" };
           return yield done("Fixture title");
         }
+        const works = messages.flatMap(m => m.role === "user" ? [...m.text.matchAll(/marathon ([a-z]+) (\d+) (\d+)/g)] : []).at(-1);
+        if (system.startsWith("Create a faithful continuation summary") && works)
+          return yield done("The user asked: " + works[0] + ". Go on with it.");
         if (system.startsWith("Create a faithful continuation summary") && reads)
           return yield done("Completed earlier reads. Continue from the next file.");
         const last = messages.at(-1);
@@ -46,6 +93,32 @@ export default {
           const text = "rolling complete " + checkpoints.size;
           yield {type:"text", text};
           return yield done(text);
+        }
+        if (works) {
+          const [, name, rounds, ms] = works;
+          const approved = messages.flatMap(m => m.role === "user" ? [...m.text.matchAll(/approved plan ([0-9a-f-]{36})/g)] : []).at(-1)?.[1];
+          if (last.role === "user" && last.text.startsWith("plan marathon"))
+            return yield call("submit_plan", { title: last.text.slice(5), steps: Array.from({ length: +rounds }, (_, i) => "Part " + (i + 1)), validation: "Every part passes" });
+          // What was cut off is looked up again rather than taken as done.
+          // After a compaction the same words come last again.
+          if (last.role === "user" && heard.get(name) !== last.text) {
+            heard.set(name, last.text);
+            if (!marathons.get(name)?.told) marathons.delete(name);
+          }
+          const proposed = !approved && messages.some(m => m.role === "user" && m.text.startsWith("plan marathon"));
+          const next = !proposed && marathon(name, +rounds, approved, last);
+          if (next) {
+            const m = marathons.get(name);
+            const words = Array.isArray(next) ? (m?.step === 2 ? `Working on part ${m.round} of ${rounds}: write it, check it, then mend what the check finds. ` : "") : next;
+            for (const piece of words.match(/\S+\s*/g) ?? []) {
+              yield { type: "text", text: piece };
+              await pause(Math.min(20, +ms), signal);
+            }
+            await pause(+ms, signal);
+            if (!Array.isArray(next)) return yield done(next);
+            return yield { type: "done", usage, message: { role: "assistant", text: words, timestamp: 1,
+              toolCalls: [{ id: `${name}-${m?.round ?? 0}-${m?.step ?? 0}-${Date.now()}`, name: next[0], arguments: next[1] }] } };
+          }
         }
         if (last.role === "user" && last.text === "plan demo")
           return yield call("submit_plan", { title: "Demo", steps: ["Write file"], validation: "Check the file" });

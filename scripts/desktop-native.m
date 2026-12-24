@@ -49,6 +49,11 @@ int nativeTest(void *handle, const char *command) {
         NSApp.appearance = [NSAppearance appearanceNamed:[action isEqual:@"look-dark"] ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
         return 1;
     }
+    // An event of no meaning: AppKit frees what the main thread has put aside.
+    if ([action isEqual:@"event"]) {
+        [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+        return 1;
+    }
     // The browser's page is the last web view, over the window's own.
     WKWebView *page = nil;
     for (NSView *v in web.superview.subviews)

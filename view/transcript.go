@@ -85,6 +85,7 @@ type transcript struct {
 	detail string // the settings' transcript detail: "", "thinking" or "all"
 	asked  map[*client.Entry]bool
 	made   map[*client.Entry]madeCall
+	rel    func(string) string // relTo the session's folder, once asked for
 	out    []Item
 }
 
@@ -92,33 +93,55 @@ type transcript struct {
 // coloring an edit's diff takes milliseconds, and the view is projected many
 // times a second while a reply streams.
 type madeCall struct {
-	locale                string
-	text, detail, output  string
-	done, failed, skipped bool
-	steps                 int
-	call                  *ToolCall
+	locale                         string
+	text, detail, output           string
+	done, failed, skipped, stopped bool
+	steps                          int
+	call                           *ToolCall
 }
 
 // call is toolCall(e), made again only when e or the language changed. The
 // result is shared between projections and must not be modified.
 func (t *transcript) call(e *client.Entry) *ToolCall {
 	if t.made == nil || !e.Done || len(e.Tasks) > 0 { // a task's state changes in place
-		return toolCall(e)
+		return t.toolRow(e)
 	}
 	m := madeCall{locale: i18n.Locale(), text: e.Text, detail: e.Detail, output: e.Output,
-		done: e.Done, failed: e.Failed, skipped: e.Skipped, steps: len(e.Steps)}
+		done: e.Done, failed: e.Failed, skipped: e.Skipped, stopped: e.Stopped, steps: len(e.Steps)}
 	old, ok := t.s.calls[e]
 	m.call = old.call
 	if !ok || m != old {
-		m.call = toolCall(e)
+		m.call = t.toolRow(e)
 	}
 	t.made[e] = m
 	return m.call
 }
 
+// toolRow is toolCall(e) with paths in the session's folder told from there:
+// external agents name files in full, and a row is too short for that.
+func (t *transcript) toolRow(e *client.Entry) *ToolCall {
+	tc := toolCall(e)
+	if t.c == nil || t.c.Current == nil || t.c.Current.Cwd == "" {
+		return tc
+	}
+	cwd := t.c.Current.Cwd
+	if filepath.IsAbs(tc.Path) && strings.HasPrefix(tc.Path, strings.TrimSuffix(tc.Target, "…")) {
+		if t.rel == nil {
+			t.rel = relTo(cwd)
+		}
+		if r := t.rel(tc.Path); r != "." {
+			tc.Target = r
+		}
+	}
+	tc.Title = strings.ReplaceAll(tc.Title, cwd+string(filepath.Separator), "")
+	return tc
+}
+
 const (
 	stallThresholdIdle = 90 * time.Second
-	stallThresholdTool = 180 * time.Second
+	// A command that says nothing is most often a long build or test, and its
+	// row counts the seconds.
+	stallThresholdTool = 10 * time.Minute
 )
 
 // turnStatus classifies the latest turn of the open session into "",
@@ -616,12 +639,14 @@ func toolCall(e *client.Entry) *ToolCall {
 		}
 	case e.Skipped:
 		tc.Status, tc.Result = ToolCancelled, locales.Skipped()
+	case e.Stopped:
+		tc.Status, tc.Result = ToolCancelled, locales.ToolStopped()
 	case e.Failed:
 		tc.Status, tc.ResultTone = ToolFailed, ToneBad
 	default:
 		tc.Status = ToolCompleted
 	}
-	if !e.Done || e.Skipped {
+	if !e.Done || e.Skipped || e.Stopped {
 		return tc
 	}
 	if d := editDiff(e); d != nil {

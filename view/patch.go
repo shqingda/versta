@@ -28,7 +28,8 @@ const (
 	// OpAppend appends Value, a string, to the field Field of ID in Coll:
 	// the text of a message as it streams.
 	OpAppend OpKind = "append"
-	// OpOrder sets the order of the collection Coll: Value is the IDs.
+	// OpOrder sets the order of the collection Coll: Value is the IDs, or a
+	// Splice of those the page has.
 	OpOrder OpKind = "order"
 )
 
@@ -39,6 +40,31 @@ type Op struct {
 	ID    string `json:"id,omitempty"`
 	Field string `json:"field,omitempty"`
 	Value any    `json:"value,omitempty"`
+}
+
+// Splice is a change of an order: at At, Del IDs give way to IDs. A long
+// session's order is too long to send whole with every step: WebKit keeps
+// each long message in memory of its own until the page collects garbage.
+type Splice struct {
+	At  int      `json:"at"`
+	Del int      `json:"del"`
+	IDs []string `json:"ids"`
+}
+
+// orderOp tells of the order that takes the place of old.
+func orderOp(coll string, old, order []string) Op {
+	if len(old) == 0 || len(order) == 0 {
+		return Op{Op: OpOrder, Coll: coll, Value: order}
+	}
+	at := 0
+	for at < len(old) && at < len(order) && old[at] == order[at] {
+		at++
+	}
+	end := 0
+	for end < len(old)-at && end < len(order)-at && old[len(old)-1-end] == order[len(order)-1-end] {
+		end++
+	}
+	return Op{Op: OpOrder, Coll: coll, Value: Splice{At: at, Del: len(old) - at - end, IDs: order[at : len(order)-end]}}
 }
 
 // Collections and singletons of the view, the Coll of ops.
@@ -198,7 +224,7 @@ func collOps[T identified](d *differ, ops []Op, coll string, items []T) []Op {
 		}
 	}
 	if !equalStrings(st.order, order) {
-		ops = append(ops, Op{Op: OpOrder, Coll: coll, Value: order})
+		ops = append(ops, orderOp(coll, st.order, order))
 		st.order = order
 	}
 	return ops
@@ -271,7 +297,7 @@ func itemCollOps(d *differ, ops []Op, coll string, items []Item) []Op {
 		}
 	}
 	if !equalStrings(st.order, order) {
-		ops = append(ops, Op{Op: OpOrder, Coll: coll, Value: order})
+		ops = append(ops, orderOp(coll, st.order, order))
 		st.order = order
 	}
 	st.itemList = nextList

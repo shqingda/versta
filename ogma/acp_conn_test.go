@@ -42,6 +42,8 @@ require("readline").createInterface({input:process.stdin}).on("line",async l=>{
   note({method:"ran",params:{model,effort,mode,text}})
   if(text==="hang"){say("working");hang=ok;return}
   if(text==="odd"){const a=await new Promise(done=>{asked=done;send({id:"x",method:"fs/read_text_file",params:{}})});say("odd "+a.error.code)}
+  if(text.startsWith("holds ")){const [used,size]=text.slice(6).split(" ").map(Number);send({method:"session/update",params:{sessionId:"s",update:{sessionUpdate:"usage_update",used,size}}})}
+  if(text.startsWith("total "))send({method:"session/update",params:{sessionId:"s",_meta:{totalTokens:+text.slice(6)},update:{sessionUpdate:"tool_call_update",toolCallId:"none"}}})
   say("answer");return ok({stopReason:"end_turn"})}
  }
  send({id:r.id,error:{code:-32601,message:"no such method"}})
@@ -191,5 +193,34 @@ func TestClaudeKeepsItsProcess(t *testing.T) {
 	starts := f.calls("(start)")
 	if last := starts[len(starts)-1].Args; len(starts) != 2 || !slices.Contains(last, "bypassPermissions") || !slices.Contains(last, "--resume") {
 		t.Errorf("another mode: %v", last)
+	}
+}
+
+// The context an agent says it holds is what shows, also after it compacted
+// by itself; Versta's own count of all that was said only stands in for it.
+func TestACPContextIsWhatTheAgentSays(t *testing.T) {
+	f := lastingFake(t, "acp:lab", lastingACP)
+	holds := func() (u proto.ContextUsage) {
+		f.call(proto.MethodContextUsage, proto.SessionRef{SessionID: f.sid}, &u)
+		return u
+	}
+	f.ask("one")
+	if u := holds(); u.Used == 0 || u.Window != 200_000 {
+		t.Errorf("counted %+v", u)
+	}
+	f.ask("holds 90000 100000")
+	if u := holds(); u.Used != 90_000 || u.Window != 100_000 {
+		t.Errorf("said %+v", u)
+	}
+	f.ask("total 12000")
+	if u := holds(); u.Used != 12_000 {
+		t.Errorf("after its own compaction %+v", u)
+	}
+	if n := f.countEvents(f.sid, proto.EventAgentCompacted); n != 1 {
+		t.Errorf("told %d times of its own compaction", n)
+	}
+	f.ask("quiet") // says nothing of it: the last word stands
+	if u := holds(); u.Used != 12_000 {
+		t.Errorf("a quiet turn %+v", u)
 	}
 }

@@ -20,7 +20,7 @@ func TestCodexPlanModeUsesTurnCollaborationMode(t *testing.T) {
 	codexBin := filepath.Join(dir, "codex")
 	script := `#!/bin/sh
 while IFS= read -r line; do
-  echo "$line" >> "` + log + `"
+  printf '%s\n' "$line" >> "` + log + `"
   case "$line" in
     *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;
     *'"method":"thread/start"'*) echo '{"id":2,"result":{"thread":{"id":"plan-thread"},"model":"gpt-6.3-astra","reasoningEffort":"medium"}}' ;;
@@ -87,8 +87,8 @@ func TestCodexCompactUsesNativeThread(t *testing.T) {
 	codexBin := filepath.Join(dir, "codex")
 	script := `#!/bin/sh
 while IFS= read -r line; do
-  echo "$line" >> "` + log + `"
-  id=$(echo "$line" | sed 's/^{"id":\([0-9]*\),.*/\1/')
+  printf '%s\n' "$line" >> "` + log + `"
+  id=$(printf '%s\n' "$line" | sed 's/^{"id":\([0-9]*\),.*/\1/')
   case "$line" in
     *'"method":"initialize"'*) echo '{"id":'$id',"result":{}}' ;;
     *'"method":"thread/start"'*) echo '{"id":'$id',"result":{"thread":{"id":"native-1"},"model":"m"}}' ;;

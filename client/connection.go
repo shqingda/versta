@@ -241,6 +241,9 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 				c.Current.Empty = false
 			}
 		}
+		if f.Event.Type == proto.EventQueue {
+			c.queueKept(*f.Event)
+		}
 		if f.Event.Type == proto.EventSession {
 			c.sessionUpdated(*f.Event) // any session's: the list shows them all
 		}

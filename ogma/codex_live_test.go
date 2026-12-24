@@ -22,7 +22,7 @@ func fakeCodex(t *testing.T, onInterrupt string) (bin, log string) {
 	bin = filepath.Join(dir, "codex")
 	script := `#!/bin/sh
 while IFS= read -r line; do
-  echo "$line" >> "` + log + `"
+  printf '%s\n' "$line" >> "` + log + `"
   id=$(printf '%s' "$line" | sed -n 's/^{"id":\([0-9]*\),.*/\1/p')
   case "$line" in
     *'"method":"initialize"'*) echo '{"id":1,"result":{}}' ;;

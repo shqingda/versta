@@ -209,6 +209,10 @@ type Compaction struct {
 	UpToSeq int64  `json:"upToSeq,omitempty"` // summarizes messages with seq < UpToSeq; later turns stay
 }
 
+// EventAgentCompacted tells that an external agent summed up the earlier
+// messages of its own context. The conversation Versta keeps stays whole.
+const EventAgentCompacted = "agent.compacted" // durable
+
 const MethodBackup = "session.backup"
 
 const MethodRestore = "session.restore"

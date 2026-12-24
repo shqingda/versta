@@ -2,6 +2,7 @@ package view
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -52,5 +53,28 @@ func TestSingleSendsOnChange(t *testing.T) {
 	}
 	if ops := d.single(nil, CollCurrent, (*CurrentView)(nil)); len(ops) != 1 || ops[0].Value != (*CurrentView)(nil) {
 		t.Fatalf("nil: %+v", ops)
+	}
+}
+
+// A step of a long session does not send the whole order again.
+func TestOrderSendsOnlyWhatMoved(t *testing.T) {
+	for _, tt := range []struct {
+		old, now string
+		want     Splice
+	}{
+		{"a b c", "a b c d", Splice{3, 0, []string{"d"}}},
+		{"a b c", "a x b c", Splice{1, 0, []string{"x"}}},
+		{"a b c d", "a d", Splice{1, 2, []string{}}},
+		{"a b c", "a y z c", Splice{1, 1, []string{"y", "z"}}},
+		{"a a", "a a a", Splice{2, 0, []string{"a"}}},
+		{"a b", "b a", Splice{0, 2, []string{"b", "a"}}},
+	} {
+		op := orderOp(CollItems, strings.Fields(tt.old), strings.Fields(tt.now))
+		if !reflect.DeepEqual(op.Value, tt.want) {
+			t.Errorf("%s -> %s: %+v", tt.old, tt.now, op.Value)
+		}
+	}
+	if op := orderOp(CollItems, nil, []string{"a"}); !reflect.DeepEqual(op.Value, []string{"a"}) {
+		t.Errorf("first: %+v", op.Value)
 	}
 }

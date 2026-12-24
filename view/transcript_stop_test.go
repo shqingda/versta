@@ -128,7 +128,7 @@ func TestTranscriptStopStates(t *testing.T) {
 		}
 	})
 
-	t.Run("stalled running turn crosses 90s idle / 180s active tool thresholds and pauses on approvals", func(t *testing.T) {
+	t.Run("stalled running turn crosses 90s idle / 10m active tool thresholds and pauses on approvals", func(t *testing.T) {
 		s := composing(t)
 		now := t0
 		s.now = func() time.Time { return now }
@@ -155,15 +155,15 @@ func TestTranscriptStopStates(t *testing.T) {
 			t.Fatalf("expected turn-stalled:6 notice, got %+v", it)
 		}
 
-		// With an active tool call: 90s is NOT stalled; requires 180s.
+		// With an active tool call: a long build is NOT stalled; requires 10 minutes.
 		s.c.Entries = append(s.c.Entries, &client.Entry{Key: 2, Role: client.Tool, Text: "shell", CallID: "c1", Done: false, Began: t0, Turn: 0})
-		now = t0.Add(179 * time.Second)
+		now = t0.Add(599 * time.Second)
 		if cur := s.current(*s.c.Current); cur.TurnStatus != "running" {
-			t.Fatalf("with active tool at 179s expected running, got %q", cur.TurnStatus)
+			t.Fatalf("with active tool at 599s expected running, got %q", cur.TurnStatus)
 		}
-		now = t0.Add(180 * time.Second)
+		now = t0.Add(600 * time.Second)
 		if cur := s.current(*s.c.Current); cur.TurnStatus != "stalled" {
-			t.Fatalf("with active tool at 180s expected stalled, got %q", cur.TurnStatus)
+			t.Fatalf("with active tool at 600s expected stalled, got %q", cur.TurnStatus)
 		}
 
 		// Waiting on user approvals for 10+ minutes: NEVER stalled.

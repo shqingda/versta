@@ -903,3 +903,51 @@ func TestTurnFailureHasDistinctOrigin(t *testing.T) {
 		t.Fatal(c.Entries)
 	}
 }
+
+// A call cut off by the end of its turn does not go on running in the
+// transcript; a result that still comes is taken.
+func TestTurnEndStopsOpenCalls(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	c.Receive(ev(1, proto.EventTurnStart, nil))
+	c.Receive(ev(2, proto.EventMessage, proto.Message{Role: "assistant", Parts: []proto.Part{{ToolCall: &proto.ToolCall{ID: "a", Name: "shell"}}}}))
+	call := c.Entries[len(c.Entries)-1]
+	if call.Role != Tool || call.Done {
+		t.Fatalf("%+v", call)
+	}
+	c.Receive(ev(3, proto.EventTurnEnd, proto.TurnEnd{Stopped: true}))
+	if !call.Done || !call.Stopped {
+		t.Fatalf("%+v", call)
+	}
+	c.Receive(ev(4, proto.EventMessage, proto.Message{Role: "user", Parts: []proto.Part{{ToolResult: &proto.ToolResult{CallID: "a", Content: "ok"}}}}))
+	if call.Stopped || call.Output != "ok" {
+		t.Fatalf("%+v", call)
+	}
+}
+
+// A new session whose first prompt waits for another one is in the list, or
+// leaving it would lose sight of the prompt.
+func TestQueuedPromptListsItsSession(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	c.Sessions = []proto.Session{{ID: "other", Empty: true}, {ID: sid, Empty: true}}
+	c.Current.Empty = true
+	waits := ev(0, proto.EventQueue, proto.Queue{Items: []proto.Queued{{ID: "q", Text: "hi", WaitingFor: "other"}}})
+	c.Receive(waits)
+	if c.Sessions[1].Empty || c.Current.Empty || !c.Sessions[0].Empty {
+		t.Fatalf("%+v", c.Sessions)
+	}
+}
+
+// A turn that spent what it may has done its work so far: going on is
+// offered, not doing it all again.
+func TestSpentTurnGoesOn(t *testing.T) {
+	c, _ := connected(t, []proto.Event{})
+	c.Receive(ev(1, proto.EventTurnStart, nil))
+	c.Receive(ev(2, proto.EventAgentCompacted, nil))
+	if e := c.Entries[len(c.Entries)-1]; e.Role != Notice || e.Text != locales.Compacted() || !c.ContextStale {
+		t.Errorf("the agent's own compaction: %+v", e)
+	}
+	c.Receive(ev(3, proto.EventTurnEnd, proto.TurnEnd{Error: "Session cost budget reached"}))
+	if e := c.Entries[len(c.Entries)-1]; e.Note != "limit" || e.Text != locales.Error("Session cost budget reached") {
+		t.Errorf("%+v", e)
+	}
+}

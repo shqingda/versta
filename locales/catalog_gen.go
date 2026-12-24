@@ -4690,6 +4690,18 @@ func (msgs Messages) Skipped() string {
 	return Catalog.Format(msgs.locale, "skipped", nil)
 }
 
+// ToolStopped says "已停止"
+// in the language the app shows.
+func ToolStopped() string {
+	return Catalog.Say("toolStopped", nil)
+}
+
+// ToolStopped says "已停止"
+// in the language of msgs.
+func (msgs Messages) ToolStopped() string {
+	return Catalog.Format(msgs.locale, "toolStopped", nil)
+}
+
 // WaitingFor says "等 {names}"
 // in the language the app shows.
 func WaitingFor(names string) string {

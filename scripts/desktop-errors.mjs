@@ -12,7 +12,12 @@ const native = process.argv.includes("--native");
 const motion = process.argv.includes("--motion");
 // A dark system needs the native driver too.
 const preview = process.argv.includes("--preview");
-const driven = native || preview || !!process.env.VERSTA_TEST_DARK;
+// Long work, told what to do through VERSTA_TEST_CONTROL, a folder. VERSTA_TEST_HOME
+// keeps its data, and with VERSTA_TEST_REAL the user's own agents do the work.
+const marathon = process.argv.includes("--marathon");
+const control = process.env.VERSTA_TEST_CONTROL;
+if (marathon && !control) throw Error("set VERSTA_TEST_CONTROL to a folder for its commands");
+const driven = native || preview || marathon || !!process.env.VERSTA_TEST_DARK;
 const bench = process.argv.includes("--bench");
 const dir = mkdtempSync(join(tmpdir(), "versta-errors-"));
 const bin = join(dir, "VerstaErrorTest");
@@ -22,10 +27,18 @@ try {
   if (driven) execFileSync("clang", ["-dynamiclib", "-fobjc-arc", "-framework", "Cocoa", "-framework", "WebKit", "-framework", "Carbon", "scripts/desktop-native.m", "-o", driver]);
   const report = join(dir, "report.go");
   writeFileSync(report, `package view
+import "os"
 var TestWindow func(string) bool
 var TestMarshal func(View) float64
 func (*Versta) WindowTest(action string) bool { return TestWindow(action) }
 func (v *Versta) MarshalTest() float64 { return TestMarshal(v.Snapshot()) }
+func (*Versta) NextTest() string {
+	name := os.Getenv("VERSTA_TEST_CONTROL") + "/next"
+	b, err := os.ReadFile(name)
+	if err != nil { return "" }
+	os.Remove(name)
+	return string(b)
+}
 func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
 `);
   const main = join(dir, "main.go");
@@ -96,14 +109,14 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       if (id === resolve("web/src/state/store.ts") || (id === resolve("web/src/store.ts") && code.includes("function set(")))
         // While a case draws its own views, a real patch must not replace them.
         return code.replace("synchronize(set)", motion || native || preview ? "synchronize(next => { if (!globalThis.testOwnsView) set(next); })" : "synchronize(set)") + "\nglobalThis.testView = set;";
-      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
+      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : marathon ? '\nimport "../../scripts/desktop-marathon.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
     } }],
   });
   // --repeat=n runs the one build n times, each with its own data unless --same-data, for checks that depend on timing.
   const runs = Number(process.argv.find(arg => arg.startsWith("--repeat="))?.slice(9) || 1);
   let failures = 0;
   for (let n = 0; n < runs; n++) {
-  const home = join(dir, process.argv.includes("--same-data") ? "run" : "run" + n);
+  const home = process.env.VERSTA_TEST_HOME || join(dir, process.argv.includes("--same-data") ? "run" : "run" + n);
   mkdirSync(join(home, "calc"), { recursive: true });
   if (preview) {
     // A page that needs its scripts and the files beside it.
@@ -125,9 +138,27 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
   }
   const started = performance.now();
   const child = spawn(bin, [], { cwd: join(home, "calc"), env: {
-    ...process.env, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: "offline", VERSTA_FRONTEND: join(dir, "web"),
-    VERSTA_DEMO_FIXTURE: resolve("ogma/testdata/fixture.mjs"),
+    ...process.env, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: process.env.VERSTA_TEST_REAL ? "real" : "offline", VERSTA_FRONTEND: join(dir, "web"),
+    VERSTA_DEMO_FIXTURE: process.env.VERSTA_TEST_REAL ? "" : resolve("ogma/testdata/fixture.mjs"),
   } });
+  // All that runs for the window: its own processes, the agents', and the
+  // web processes that came with it.
+  const known = new Set(marathon ? execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8" }).split("\n") : []);
+  const all = marathon && setInterval(() => {
+    const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,%cpu=,comm="], { encoding: "utf8" }).trim().split("\n").map(l => l.trim().split(/\s+/));
+    const ours = new Set([String(child.pid)]);
+    for (const [pid, , , , ...name] of rows) if (name.join(" ").startsWith(bin)) ours.add(pid);
+    for (let n = 0; n !== ours.size;) { n = ours.size; for (const [pid, parent] of rows) if (ours.has(parent)) ours.add(pid); }
+    const sum = { app: 0, web: 0, agents: 0, cpu: 0, processes: 0 };
+    for (const [pid, , rss, cpu, ...name] of rows) {
+      const web = name.join(" ").includes("com.apple.WebKit") && !known.has(pid);
+      if (!web && !ours.has(pid)) continue;
+      sum[web ? "web" : name.join(" ").startsWith(bin) ? "app" : "agents"] += rss / 1024;
+      sum.cpu += Number(cpu);
+      sum.processes++;
+    }
+    console.log(new Date().toISOString(), "MEMORY", JSON.stringify(sum, (_, v) => typeof v === "number" ? Math.round(v) : v));
+  }, 15000);
   const samples = [];
   const sample = setInterval(() => {
     try {
@@ -144,14 +175,15 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       console.log("composer ready ms", Math.round(performance.now() - started));
       continue;
     }
-    if (line.includes(" METRIC ")) { console.log(line); continue; }
+    if (line.includes(" METRIC ")) { console.log(...(marathon ? [new Date().toISOString()] : []), line); continue; }
     result = line.slice(12);
     child.kill("SIGTERM");
   }
   await exit;
   clearInterval(sample);
+  clearInterval(all);
   clearTimeout(timeout);
-  console.log("host CPU %, RSS KiB", JSON.stringify(samples));
+  if (!marathon) console.log("host CPU %, RSS KiB", JSON.stringify(samples));
   if (result !== "PASS") {
     const error = result || "Desktop test timed out or exited early (a locked or sleeping display stops the page)";
     if (runs === 1) throw new Error(error);
@@ -159,7 +191,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     console.log("run " + n + " failed: " + error);
     continue;
   }
-  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
+  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : marathon ? "Desktop marathon PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
   }
   if (failures) throw new Error(failures + " of " + runs + " runs failed");
 } finally {

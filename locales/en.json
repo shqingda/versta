@@ -388,6 +388,7 @@
   "needsAnswer": "Needs your answer",
   "answerBelow": "Or answer in the box below",
   "skipped": "Skipped",
+  "toolStopped": "Stopped",
   "waitingFor": "Waiting for {names}",
   "justNow": "now",
   "agoMinutes": "{n}m",

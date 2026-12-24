@@ -172,7 +172,9 @@ type externalTurn struct {
 	steps    map[string]*externalStep
 	order    []string
 	acpSteps map[string]*acpStep
-	plan     string // what the agent itself calls its plan
+	plan     string      // what the agent itself calls its plan
+	context  proto.Usage // what it last said its context holds
+	before   proto.Usage // what it held before this turn, where the agent goes on with it
 }
 
 // Consume restored context only after the agent acknowledges the prompt,
@@ -206,6 +208,9 @@ func (s *Server) beginExternal(ctx context.Context, ls *liveSession, text string
 	s.mu.Unlock()
 	accepted := make(chan error, 1)
 	t := &externalTurn{s: s, ls: ls, x: x, path: path, agent: agent, accepted: accepted, seed: seed, uiDue: uiDue}
+	if len(seed) == 0 {
+		t.before = s.contextSaid(ctx, x.ID)
+	}
 	s.mu.Lock()
 	ls.keepSaid = func() {
 		t.mu.Lock()
@@ -255,7 +260,10 @@ func (s *Server) endExternal(ls *liveSession, t *externalTurn, stopped bool, err
 	s.mu.Unlock()
 	bg := context.Background()
 	t.finish()
-	if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
+	if t.context.Context > 0 {
+		t.context.Output = estimateTokens(t.answer.String())
+		_ = s.host.Record(bg, x.ID, proto.EventUsage, t.context)
+	} else if cu := s.externalContextUsage(bg, x); cu.Used > 0 {
 		_ = s.host.Record(bg, x.ID, proto.EventUsage, proto.Usage{
 			Input:  cu.Used,
 			Output: estimateTokens(t.answer.String()),

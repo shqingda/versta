@@ -103,9 +103,13 @@ type Usage struct {
 	CacheRead  int `json:"cacheRead,omitempty"`
 	CacheWrite int `json:"cacheWrite,omitempty"`
 	Reasoning  int `json:"reasoning,omitempty"`
+	// Context is how much of the model's context the conversation takes, and
+	// Window all of it, where an external agent says so itself.
+	Context int `json:"context,omitempty"`
+	Window  int `json:"window,omitempty"`
 }
 
 // Add sums usage.
 func (u Usage) Add(v Usage) Usage {
-	return Usage{u.Input + v.Input, u.Output + v.Output, u.CacheRead + v.CacheRead, u.CacheWrite + v.CacheWrite, u.Reasoning + v.Reasoning}
+	return Usage{Input: u.Input + v.Input, Output: u.Output + v.Output, CacheRead: u.CacheRead + v.CacheRead, CacheWrite: u.CacheWrite + v.CacheWrite, Reasoning: u.Reasoning + v.Reasoning}
 }

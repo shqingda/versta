@@ -19,8 +19,8 @@ func TestProtocolLogKeepsUsageNotContent(t *testing.T) {
 echo "ARGS $*" >> ` + filepath.Join(dir, "in.log") + `
 [ "$1" = acp ] || exit 0
 while IFS= read -r line; do
-  echo "$line" >> ` + filepath.Join(dir, "in.log") + `
-  id=$(echo "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  printf '%s\n' "$line" >> ` + filepath.Join(dir, "in.log") + `
+  id=$(printf '%s\n' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
   case "$line" in
     *'"method":"initialize"'*) echo '{"jsonrpc":"2.0","id":'$id',"result":{"protocolVersion":1}}' ;;
     *'"method":"session/resume"'*) echo '{"jsonrpc":"2.0","id":'$id',"result":{}}' ;;

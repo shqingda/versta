@@ -1,6 +1,7 @@
 package view
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -164,5 +165,22 @@ func TestRetryTurnGuardsSessionAndTurn(t *testing.T) {
 		}
 	default:
 		t.Fatal("missing rewind")
+	}
+}
+
+// An agent naming files in full shows them from the project's folder, so the
+// row has room for the file's name; one outside keeps its full path.
+func TestRowPathsFromProject(t *testing.T) {
+	cwd := t.TempDir()
+	tr := &transcript{c: &client.Client{Current: &proto.Session{Cwd: cwd}}}
+	for path, want := range map[string]string{cwd + "/internal/store/store.go": "internal/store/store.go", "/etc/hosts": "/etc/hosts", "main.go": "main.go"} {
+		e := &client.Entry{Role: client.Tool, Text: "edit_file", Detail: path, Args: []byte(`{"path":"` + path + `"}`)}
+		if got := tr.toolRow(e); got.Target != want || got.Path != path {
+			t.Errorf("%s shows as %q, opens %q", path, got.Target, got.Path)
+		}
+	}
+	list := tr.toolRow(&client.Entry{Role: client.Tool, Text: "List `" + cwd + "/**/*`"})
+	if strings.Contains(list.Title, cwd) {
+		t.Error(list.Title)
 	}
 }

@@ -1,10 +1,15 @@
 package ogma
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"math"
+	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -130,11 +135,36 @@ read:
 	return strings.TrimSpace(strings.Join(parts, "")), cut
 }
 
+var grokCompactAt = regexp.MustCompile(`(?m)^\s*auto_compact_threshold_percent\s*=\s*(\d+)`)
+
+// compactAt is the size from which an agent sums up its earlier messages by
+// itself, 0 where it is not known.
+func compactAt(engine string, window int) int {
+	if engine != "grok" {
+		return 0
+	}
+	percent := 85 // Grok's default
+	home, _ := os.UserHomeDir()
+	config, _ := os.ReadFile(filepath.Join(cmp.Or(os.Getenv("GROK_HOME"), filepath.Join(home, ".grok")), "config.toml"))
+	if m := grokCompactAt.FindSubmatch(config); m != nil {
+		if n, _ := strconv.Atoi(string(m[1])); n > 0 && n <= 100 {
+			percent = n
+		}
+	}
+	return window * percent / 100
+}
+
 func (s *Server) externalContextUsage(ctx context.Context, x store.Session) proto.ContextUsage {
 	window := externalContextWindow(x.Engine, x.Model)
 	if used, size := s.codexContext(x.ID); size > 0 {
 		// Codex says itself how full the model's context is.
 		return proto.ContextUsage{Window: size, Used: used, Messages: used, CompactAt: size * 90 / 100}
+	}
+	if said := s.contextSaid(ctx, x.ID); said.Context > 0 {
+		if said.Window > 0 {
+			window = said.Window
+		}
+		return proto.ContextUsage{Window: window, Used: said.Context, Messages: said.Context, CompactAt: compactAt(x.Engine, window)}
 	}
 	// A compaction's summary stands for everything before it.
 	var msgTok, toolTok, imgTok int
@@ -147,7 +177,7 @@ func (s *Server) externalContextUsage(ctx context.Context, x store.Session) prot
 	}
 	evs, err := s.opts.Store.Events(ctx, x.ID, from, 0, proto.EventMessage, proto.EventToolStart, proto.EventToolEnd)
 	if err != nil {
-		return proto.ContextUsage{Window: window, CompactAt: window * 75 / 100}
+		return proto.ContextUsage{Window: window, CompactAt: compactAt(x.Engine, window)}
 	}
 	for _, ev := range evs {
 		switch ev.Type {
@@ -192,8 +222,47 @@ func (s *Server) externalContextUsage(ctx context.Context, x store.Session) prot
 		Tools:     toolTok,
 		Messages:  msgTok,
 		Images:    imgTok,
-		CompactAt: window * 75 / 100,
+		CompactAt: compactAt(x.Engine, window),
 	}
+}
+
+// holds takes what the agent says its context holds: it may have compacted
+// it, so the messages kept here tell too much.
+func (t *externalTurn) holds(used, window int) {
+	if used <= 0 || used == t.context.Context {
+		return
+	}
+	// It has summed up its earlier messages, which agents do without a word.
+	before := t.context
+	if before.Context == 0 {
+		before = t.before
+	}
+	size := cmp.Or(window, before.Window, externalContextWindow(t.x.Engine, t.x.Model))
+	if before.Context >= size/2 && used < before.Context*6/10 {
+		_ = t.s.host.Record(context.Background(), t.x.ID, proto.EventAgentCompacted, struct{}{})
+	}
+	t.context.Input, t.context.Context = used, used
+	t.context.Window = cmp.Or(window, before.Window)
+	t.s.host.Stream(t.x.ID, proto.EventUsage, t.context)
+}
+
+// contextSaid is what the agent last said its context holds, since the last
+// compaction by Versta.
+func (s *Server) contextSaid(ctx context.Context, id string) (said proto.Usage) {
+	evs, err := s.opts.Store.EventsBefore(ctx, id, math.MaxInt64, 20, proto.EventUsage, proto.EventCompaction)
+	if err != nil {
+		return said
+	}
+	for _, ev := range slices.Backward(evs) {
+		var u proto.Usage
+		if ev.Type == proto.EventCompaction {
+			break
+		}
+		if json.Unmarshal(ev.Data, &u) == nil && u.Context > 0 {
+			return u
+		}
+	}
+	return said
 }
 
 func (s *Server) compactExternalSession(ctx context.Context, x store.Session, focus string) (retErr error) {

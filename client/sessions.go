@@ -102,6 +102,26 @@ func (c *Client) mark(e proto.Event) {
 	}
 }
 
+// queueKept lists a session from its first prompt on, though that still waits
+// for another session.
+func (c *Client) queueKept(e proto.Event) {
+	var q proto.Queue
+	if json.Unmarshal(e.Data, &q) != nil || len(q.Items) == 0 {
+		return
+	}
+	for i := range c.Sessions {
+		if s := &c.Sessions[i]; s.ID == e.SessionID && s.Empty {
+			s.Empty = false
+			if !e.At.IsZero() {
+				s.Updated = e.At
+			}
+		}
+	}
+	if c.Current != nil && c.Current.ID == e.SessionID {
+		c.Current.Empty = false
+	}
+}
+
 func (c *Client) upsertSession(s proto.Session) {
 	for i := range c.Sessions {
 		if c.Sessions[i].ID == s.ID {

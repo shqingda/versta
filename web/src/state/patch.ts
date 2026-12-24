@@ -2,6 +2,9 @@ import { appendText, copyIndex } from "./stream";
 import type { Op, Patch } from "../mygo";
 import type { State, Collection } from "./snapshot";
 
+/** Splice is view.Splice. */
+type Splice = { at: number; del: number; ids: string[] };
+
 type CollName = "sessions" | "projects" | "items" | "permissions" | "changes" | "automations";
 type SingleName = "app" | "current" | "composer" | "inspector" | "palette" | "autoPage" | "settings";
 
@@ -25,6 +28,13 @@ export function applyPatch(s: State, p: Patch): State | null {
     if (single && op === append) next.items = appendText(s.items, op.id ?? "", String(op.value ?? ""));
     else applyOp(next, op, touched);
   }
+  return next;
+}
+
+function spliced(order: string[], to: string[] | Splice | null) {
+  if (!to || Array.isArray(to)) return to ?? [];
+  const next = order.slice();
+  next.splice(to.at, to.del, ...to.ids);
   return next;
 }
 
@@ -64,7 +74,7 @@ function applyOp(s: State, op: Op, touched: Set<CollName>) {
       break;
     }
     case "order":
-      c.order = (op.value as string[] | null) ?? [];
+      c.order = spliced(c.order, op.value as string[] | Splice | null);
       c.structureRev++;
       break;
   }
