@@ -724,6 +724,14 @@
       }
     }
   },
+  "toolsUsed": "使用 {count} 个工具",
+  "@toolsUsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "turnCommandsRan": "运行 {count} 条命令",
   "@turnCommandsRan": {
     "placeholders": {

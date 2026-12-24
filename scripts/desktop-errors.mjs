@@ -124,7 +124,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     // A page that needs its scripts and the files beside it.
     mkdirSync(join(home, "calc", "design"));
     writeFileSync(join(home, "calc", "design", "index.html"), `<!doctype html><meta charset="utf-8"><title>waiting</title><link rel="stylesheet" href="look.css">
-<body><header><h1>Plans</h1><p>Now at VERSION</p></header><main><button id="buy" style="width:200px;height:60px">Buy now</button><div id="made"></div></main><div style="height:1400px"></div><footer>End</footer><script src="/app.js"></script></body>`);
+<body><header><h1>Plans</h1><p>Now at VERSION</p></header><main><button id="buy" style="width:200px;height:60px" onclick="receipt.click()">Buy now</button><input id="receipt" type="file" hidden><div id="made"></div></main><div style="height:1400px"></div><footer>End</footer><script src="/app.js"></script></body>`);
     writeFileSync(join(home, "calc", "design", "look.css"), "body{margin:0;font:16px system-ui;background:#fff;color:#222}header{padding:24px;background:#dfe8f7}main{padding:24px}footer{padding:60px;background:rgb(20, 40, 60);color:#fff}");
     writeFileSync(join(home, "calc", "design", "app.js"), `document.getElementById("made").textContent = "made by a script"; document.title = "ran " + document.querySelector("header p").textContent.split(" ").at(-1);`);
     // A page for the agent to try, with things to trip over.

@@ -193,3 +193,7 @@ func (v *Versta) ShowProtocolLogs() error {
 
 // SetProtocolLogDir says where the protocol logs are kept.
 func (s *Store) SetProtocolLogDir(dir string) { s.protocolLogDir = dir }
+
+// SetOutgoingDir says where the ids of commands on their way are kept, for the
+// next start to look up. One process at a time may keep them in a folder.
+func (s *Store) SetOutgoingDir(dir string) { s.outgoing.dir = dir }

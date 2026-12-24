@@ -159,6 +159,23 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.ContextStale = true
 		c.endStream()
 		c.add(&Entry{Role: Notice, Note: "compacted", Text: locales.Compacted(), Done: true})
+	case proto.EventOutcome:
+		var n proto.OutcomeNote
+		if json.Unmarshal(e.Data, &n) == nil && n.Text != "" {
+			id := "outcome:" + n.ID
+			if slices.ContainsFunc(c.Entries, func(en *Entry) bool { return en.CallID == id }) {
+				break
+			}
+			note := ""
+			switch n.Status {
+			case "failed", "unknown":
+				note = "fail"
+			case "uncertain", "accepted":
+				note = "retry"
+			}
+			c.endStream()
+			c.add(&Entry{Role: Notice, Note: note, Text: n.Text, CallID: id, Done: true})
+		}
 	case proto.EventFallback:
 		var f proto.Fallback
 		if json.Unmarshal(e.Data, &f) == nil {

@@ -18,8 +18,11 @@ type Unknown struct {
 	ID, SessionID, Method string
 	// Text is what the user wrote, which a lost prompt leaves nowhere else.
 	Text string
+	// Noted was written down before the command left this process, so a
+	// later start can look it up. The body was not kept.
+	Noted bool
 	// Outcome is empty until a receipt was read: then the receipt's status,
-	// or "accepted" when it cannot be read.
+	// or "accepted" when it cannot be read. "uncertain" means no receipt.
 	Outcome, Error string
 }
 
@@ -31,6 +34,14 @@ type pending struct {
 	text        string // the user's own, see Unknown
 	done        func(json.RawMessage) []proto.Command
 	failed      func(*proto.Error) []proto.Command
+}
+
+// PendingSession is the session a command still waiting was aimed at.
+func (c *Client) PendingSession(id string) string {
+	if p := c.pending[id]; p != nil {
+		return p.sessionID
+	}
+	return ""
 }
 
 func (c *Client) send(method string, params any, p *pending) proto.Command {
@@ -162,6 +173,9 @@ func (c *Client) AnswerPage(a proto.PageAnswer) []proto.Command {
 // Receive applies one frame in wire order and returns the commands to send next.
 func (c *Client) Receive(f proto.Frame) []proto.Command {
 	var ack string
+	if p := c.pending[f.ID]; f.Type == proto.FrameResponse && p != nil && p.mutation {
+		c.told = append(c.told, f.ID)
+	}
 	if f.Type == proto.FrameResponse && c.ackReceipts {
 		if p := c.pending[f.ID]; p != nil && p.mutation && (f.Error == nil || (f.Error.Code != "duplicate" && f.Error.Code != "id_conflict")) {
 			ack = f.ID
@@ -171,8 +185,7 @@ func (c *Client) Receive(f proto.Frame) []proto.Command {
 	if ack != "" {
 		cmds = append(cmds, c.ack(ack))
 	}
-	c.tellOutcomes()
-	return cmds
+	return append(cmds, c.tellOutcomes()...)
 }
 
 func (c *Client) receive(f proto.Frame) []proto.Command {
@@ -321,6 +334,11 @@ func (c *Client) checkUnknown() []proto.Command {
 			if json.Unmarshal(r, &rc) != nil || rc.Status == "" {
 				rc.Status = "accepted"
 			}
+			// A number we wrote down, with no receipt, was not proved either
+			// way. Do not treat that as "never received", and do not resend.
+			if rc.Status == "unknown" && u.Noted {
+				rc.Status = "uncertain"
+			}
 			learn(rc.Status, rc.Error)
 			if c.ackReceipts && (rc.Status == "completed" || rc.Status == "failed") {
 				return []proto.Command{c.ack(u.ID)}
@@ -333,12 +351,30 @@ func (c *Client) checkUnknown() []proto.Command {
 	return cmds
 }
 
-// tellOutcomes 把查明的结果写进对话，每条只说一次。重连时对话会清空重读，
-// 所以要等 Ready，否则刚写上就没了。
-func (c *Client) tellOutcomes() {
-	if c.Phase != Ready || len(c.Unknown) == 0 {
+// NoteSent remembers a command this process wrote down before sending it.
+// A later start looks it up. Nothing is sent again.
+func (c *Client) NoteSent(id, method, sessionID string) {
+	if id == "" || slices.ContainsFunc(c.Unknown, func(u Unknown) bool { return u.ID == id }) {
 		return
 	}
+	c.Unknown = append(c.Unknown, Unknown{ID: id, Method: method, SessionID: sessionID, Noted: true})
+}
+
+// TakeTold returns the ids of commands that need no looking up any more, for
+// they were answered or what came of them was told, and clears that list.
+func (c *Client) TakeTold() []string {
+	out := c.told
+	c.told = nil
+	return out
+}
+
+// tellOutcomes 把查明的结果写进对话，每条只说一次。重连时对话会清空重读，
+// 所以要等 Ready，否则刚写上就没了。记下的编号写成会话里的一条通知，不重发。
+func (c *Client) tellOutcomes() []proto.Command {
+	if c.Phase != Ready || len(c.Unknown) == 0 {
+		return nil
+	}
+	var extra []proto.Command
 	c.Unknown = slices.DeleteFunc(c.Unknown, func(u Unknown) bool {
 		if u.Outcome == "" {
 			return false
@@ -348,21 +384,45 @@ func (c *Client) tellOutcomes() {
 		if u.Text != "" {
 			what = locales.ActionWithText(what, u.Text)
 		}
+		var note, text string
 		switch u.Outcome {
 		case "completed":
 			// 发出的消息已经在对话或队列里，不用再说。
 			if u.Method != proto.MethodPrompt {
-				c.notice("", "%s", locales.LostCompleted(what))
+				text = locales.LostCompleted(what)
 			}
 		case "failed":
-			c.notice("fail", "%s", locales.LostFailed(what, u.Error))
+			note, text = "fail", locales.LostFailed(what, u.Error)
 		case "unknown":
-			c.notice("fail", "%s", locales.LostNotReceived(what))
+			note, text = "fail", locales.LostNotReceived(what)
 		default:
-			c.notice("retry", "%s", locales.LostUncertain(what))
+			note, text = "retry", locales.LostUncertain(what)
 		}
+		if text != "" && u.Noted && u.SessionID != "" {
+			id := u.ID
+			cmd := c.read(proto.MethodOutcomeRecord, proto.OutcomeNote{
+				ID: id, SessionID: u.SessionID, Status: u.Outcome, Text: text,
+			}, func(json.RawMessage) []proto.Command {
+				c.told = append(c.told, id)
+				return nil
+			})
+			// A missing session cannot hold the notice. Say it once and drop
+			// the id, so the next start does not ask again.
+			c.pending[cmd.ID].failed = func(*proto.Error) []proto.Command {
+				c.told = append(c.told, id)
+				c.notice(note, "%s", text)
+				return nil
+			}
+			extra = append(extra, cmd)
+			return true
+		}
+		if text != "" {
+			c.notice(note, "%s", text)
+		}
+		c.told = append(c.told, u.ID)
 		return true
 	})
+	return extra
 }
 
 // actionName 是操作给用户看的名字。

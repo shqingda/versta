@@ -155,7 +155,7 @@ function result(tool: ToolCall) {
 }
 
 /** Seconds counts how long a running step has taken: " · 12 秒". */
-function Seconds({ since }: { since: number }) {
+export function Seconds({ since }: { since: number }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);

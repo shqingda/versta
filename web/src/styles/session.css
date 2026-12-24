@@ -58,7 +58,7 @@
 .notice.warn { color: var(--orange); }
 .older { display: flex; justify-content: center; margin: 0 0 16px; }
 
-/* Folds: a finished turn's work, or a run of browsing steps. */
+/* Folds: a finished turn's work, or a run of steps. */
 .disc {
   display: inline-flex;
   align-items: center;
@@ -67,7 +67,13 @@
   font-size: var(--text-md);
   color: var(--label2);
   margin: 0 0 8px;
+  max-width: 100%;
+  white-space: nowrap;
 }
+.disc > * { flex: none; }
+.disc > .ell { flex: 0 1 auto; min-width: 0; font: 12.5px var(--font-mono); }
+.disc .add { color: var(--green); }
+.disc .del { color: var(--red); }
 .disc:hover { color: var(--label); }
 .disc svg { width: 13px; height: 13px; }
 .log { margin: 0 0 16px 6px; padding-left: 16px; box-shadow: inset 1.5px 0 0 var(--sep); }

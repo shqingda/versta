@@ -217,6 +217,20 @@ type Compaction struct {
 // messages of its own context. The conversation Versta keeps stays whole.
 const EventAgentCompacted = "agent.compacted" // durable
 
+// EventOutcome is a notice about a command whose result was checked after
+// a restart. Durable; OutcomeNote. It does not ask the agent to do the
+// command again.
+const EventOutcome = "outcome"
+
+// OutcomeNote is what to write into a session about one command. Text is
+// already phrased for the user. ID is the command id, not a message body.
+type OutcomeNote struct {
+	ID        string `json:"id"`
+	SessionID string `json:"sessionId,omitempty"`
+	Status    string `json:"status"`
+	Text      string `json:"text"`
+}
+
 const MethodBackup = "session.backup"
 
 const MethodRestore = "session.restore"

@@ -189,6 +189,7 @@ type connection struct {
 	ackReceipts   bool
 	launch        string
 	nextCmd       int
+	told          []string // ids TakeTold returns
 	pending       map[string]*pending
 	want          string // session to show on (re)connect
 	decoded       any

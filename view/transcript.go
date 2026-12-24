@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/shqingda/versta/client"
@@ -72,16 +74,8 @@ func mcpTool(name string) (server, tool string, ok bool) {
 	return strings.Cut(rest, "__")
 }
 
-// browsing are the tools that only look around: runs of them fold into
-// one line.
-var browsing = map[string]bool{"read_file": true, "list_dir": true, "search": true, "git_status": true, "git_diff": true}
-
-func browse(e *client.Entry) bool {
-	return e.Role == client.Tool && e.Done && !e.Failed && browsing[e.Text]
-}
-
 // transcript builds the items of the open session: a finished turn's steps
-// fold into one line, runs of two or more finished browsing steps fold, and
+// fold into one line, the steps between two things the agent says fold, and
 // a step waiting on an approval shows only as the permission request.
 type transcript struct {
 	s      *Store
@@ -287,35 +281,121 @@ func askedSteps(c *client.Client) map[*client.Entry]bool {
 
 func (t *transcript) add(it Item) { t.out = append(t.out, it) }
 
-// row adds the row that starts at es[i], a fold of browsing steps or an
-// entry, in the fold parent, and returns the index after it.
+// step tells whether e folds with the steps around it. What the agent says,
+// a plan and a command the user ran stand on their own, and so does a call
+// that reports on its own steps, until it is done.
+func (t *transcript) step(e *client.Entry) bool {
+	switch e.Role {
+	case client.Thinking:
+		return t.detail == ""
+	case client.Tool:
+		return !e.Typed && planText(e) == "" && (e.Done || len(e.Tasks) == 0 && len(e.Steps) == 0)
+	}
+	return false
+}
+
+// row adds the row that starts at es[i], an entry or the fold of a run of
+// steps, in the fold parent, and returns the index after it. The run at work
+// folds too: its line says what it is doing now.
 func (t *transcript) row(es []*client.Entry, i int, parent string) int {
 	if t.asked[es[i]] {
 		return i + 1
 	}
-	j := i
-	for j < len(es) && browse(es[j]) {
-		j++
+	if t.detail == "all" || !t.step(es[i]) {
+		t.add(t.entry(es[i], parent))
+		return i + 1
 	}
-	if j-i >= 2 && t.detail != "all" {
-		steps := es[i:j]
-		id := "fold:" + steps[0].CallID
-		t.add(Item{ID: id, Kind: ItemFold, Text: browseSummary(steps), Parent: parent})
+	var steps []*client.Entry
+	var id string
+	j, waits, running := i, false, false
+	for ; j < len(es) && (t.asked[es[j]] || t.step(es[j])); j++ {
+		e := es[j]
+		if t.asked[e] {
+			waits = true
+			continue
+		}
+		steps = append(steps, e)
+		if e.Role == client.Tool {
+			running = running || !e.Done
+			if id == "" {
+				id = "fold:" + e.CallID
+				if e.CallID == "" {
+					id += strconv.Itoa(e.Key)
+				}
+			}
+		}
+	}
+	if len(steps) < 2 || id == "" { // nothing to fold, or only thoughts
 		for _, e := range steps {
-			t.add(t.entry(e, id))
+			t.add(t.entry(e, parent))
 		}
 		return j
 	}
-	t.add(t.entry(es[i], parent))
-	return i + 1
+	it := Item{ID: id, Kind: ItemFold, Parent: parent}
+	if running || parent == "" && j == len(es) && t.working() && !waits {
+		it.Streaming, it.Tool = true, t.now(steps)
+	} else {
+		it.Text, it.Summary = t.stepSummary(steps)
+	}
+	t.add(it)
+	for _, e := range steps {
+		t.add(t.entry(e, id))
+	}
+	return j
 }
 
-// browseSummary is a run of browsing steps as one line: "浏览了 4 个文件，
-// 搜索 1 次".
-func browseSummary(steps []*client.Entry) string {
-	count := map[string]int{}
+// working is whether the last turn still runs.
+func (t *transcript) working() bool {
+	n := len(t.c.Turns)
+	return t.c.Busy && n > 0 && !t.c.Turns[n-1].Done
+}
+
+// now is the call that a run of steps is at, without what it produced, nil
+// while the model thinks. Between two calls it is the one before.
+func (t *transcript) now(steps []*client.Entry) *ToolCall {
+	var at *client.Entry
 	for _, e := range steps {
-		count[e.Text]++
+		if e.Role == client.Tool && (at == nil || at.Done || !e.Done) {
+			at = e
+		}
+	}
+	if last := steps[len(steps)-1]; at.Done && last.Role == client.Thinking && !last.Done {
+		return nil
+	}
+	tc := *t.call(at)
+	tc.Content, tc.Steps, tc.Tasks, tc.OutputKey = []ToolContent{}, nil, nil, nil
+	return &tc
+}
+
+// stepSummary is a run of steps as one line, "编辑 2 个文件，运行 1 条命令",
+// and the lines it changed, nil for none.
+func (t *transcript) stepSummary(steps []*client.Entry) (string, *TurnSummary) {
+	count := map[string]int{}
+	files := map[string]bool{}
+	sum := TurnSummary{}
+	for _, e := range steps {
+		if e.Role != client.Tool {
+			continue
+		}
+		tc := t.call(e)
+		switch {
+		case tc.Kind == KindEdit:
+			files[e.Detail] = true
+			for _, c := range tc.Content {
+				if c.Diff != nil {
+					sum.Added += c.Diff.Added
+					sum.Removed += c.Diff.Removed
+				}
+			}
+		case tools[e.Text].kind == KindThink || strings.HasPrefix(e.Text, "update_plan"):
+			// The plan's own card tells it.
+		case e.Text == "read_file" || e.Text == "list_dir" || e.Text == "search" || e.Text == "shell":
+			count[e.Text]++
+		case e.Text == "git_status" || e.Text == "git_diff":
+			count["git"]++
+		default:
+			count["other"]++
+		}
 	}
 	var parts []string
 	add := func(n int, say func(int) string) {
@@ -323,11 +403,36 @@ func browseSummary(steps []*client.Entry) string {
 			parts = append(parts, say(n))
 		}
 	}
+	if len(files) == 1 {
+		for f := range files {
+			parts = append(parts, locales.TurnFileEdited(filepath.Base(f)))
+		}
+	} else {
+		add(len(files), locales.TurnFilesEdited)
+	}
+	add(count["shell"], locales.TurnCommandsRan)
 	add(count["read_file"], locales.BrowsedFiles)
 	add(count["list_dir"], locales.ListedDirs)
 	add(count["search"], locales.SearchedTimes)
-	add(count["git_status"]+count["git_diff"], locales.GitLooks)
-	return strings.Join(parts, locales.ClauseSeparator())
+	add(count["git"], locales.GitLooks)
+	add(count["other"], locales.ToolsUsed)
+	if len(parts) == 0 {
+		parts = append(parts, locales.ToolPlan())
+	}
+	for i, p := range parts { // as one sentence, in languages with capitals
+		r, n := utf8.DecodeRuneInString(p)
+		if i == 0 {
+			r = unicode.ToUpper(r)
+		} else {
+			r = unicode.ToLower(r)
+		}
+		parts[i] = string(r) + p[n:]
+	}
+	text := strings.Join(parts, locales.ClauseSeparator())
+	if sum.Added+sum.Removed == 0 {
+		return text, nil
+	}
+	return text, &sum
 }
 
 // finished adds the rows of a finished turn after its prompt: the steps

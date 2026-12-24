@@ -85,6 +85,8 @@ int nativeTest(void *handle, const char *command) {
         return 1;
     }
     if ([action isEqual:@"page?"]) return page != nil;
+    if ([action isEqual:@"files?"]) return [w.attachedSheet isKindOfClass:NSOpenPanel.class];
+    if ([action isEqual:@"files-cancel"]) { [(NSOpenPanel *)w.attachedSheet cancel:nil]; return true; }
     if ([action hasPrefix:@"page-title "]) return page && [page.title isEqual:[action substringFromIndex:11]];
     static TISInputSourceRef pinyin;
     if ([action isEqual:@"restore"]) {

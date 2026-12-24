@@ -113,6 +113,7 @@ const (
 	MethodContextUsage      = "context.usage"    // SessionRef → ContextUsage
 	MethodModels            = "models.list"      // ModelsQuery → []Model
 	MethodReceipt           = "receipt.get"      // ReceiptRef → Receipt
+	MethodOutcomeRecord     = "outcome.record"   // OutcomeNote → {}; writes one notice, never resends the command
 	MethodPreviewOpen       = "preview.open"     // PreviewRequest → PreviewSnapshot
 	MethodPageAnswer        = "page.answer"      // PageAnswer → {}
 	MethodPreviewState      = "preview.state"    // {} → PreviewSnapshot

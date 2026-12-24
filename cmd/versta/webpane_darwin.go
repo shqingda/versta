@@ -528,6 +528,9 @@ var webDelegate = sync.OnceValue(func() objc.ID {
 			web.Send(sel("loadRequest:"), action.Send(sel("request")))
 			return 0
 		}},
+		{Cmd: sel("webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:"), Fn: func(_ objc.ID, _ objc.SEL, web, params, _ objc.ID, done objc.Block) {
+			chooseFiles(web, params, done)
+		}},
 		{Cmd: sel("webView:decidePolicyForNavigationResponse:decisionHandler:"), Fn: func(_ objc.ID, _ objc.SEL, _, response objc.ID, decide objc.Block) {
 			if objc.Send[bool](response, sel("canShowMIMEType")) {
 				answer(decide, allow)
@@ -546,6 +549,32 @@ var webDelegate = sync.OnceValue(func() objc.ID {
 	}
 	return objc.ID(c)
 })
+
+// chooseFiles asks for the files a page's file field wants, over its window.
+func chooseFiles(web, params objc.ID, done objc.Block) {
+	win := web.Send(sel("window"))
+	if win == 0 {
+		answer(done, 0)
+		return
+	}
+	done = done.Copy()
+	panel := class("NSOpenPanel").Send(sel("openPanel"))
+	panel.Send(sel("retain"))
+	panel.Send(sel("setAllowsMultipleSelection:"), objc.Send[bool](params, sel("allowsMultipleSelection")))
+	panel.Send(sel("setCanChooseDirectories:"), objc.Send[bool](params, sel("allowsDirectories")))
+	var block objc.Block
+	block = objc.NewBlock(func(_ objc.Block, response int) {
+		defer block.Release()
+		var urls objc.ID   // none: cancelled
+		if response == 1 { // NSModalResponseOK
+			urls = panel.Send(sel("URLs"))
+		}
+		answer(done, uintptr(urls))
+		done.Release()
+		panel.Send(sel("release"))
+	})
+	panel.Send(sel("beginSheetModalForWindow:completionHandler:"), win, block)
+}
 
 // answer calls the block WebKit waits for. Package objc calls only blocks
 // made in Go; every block keeps its function after a pointer and two ints.

@@ -2,6 +2,7 @@ package view
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -53,7 +54,7 @@ func TestCommandPermission(t *testing.T) {
 	}
 }
 
-func TestBrowsingFolds(t *testing.T) {
+func TestStepsFold(t *testing.T) {
 	args := json.RawMessage(`{}`)
 	es := []*client.Entry{
 		{Key: 1, Role: client.Tool, Text: "read_file", CallID: "a", Done: true, Args: args},
@@ -68,13 +69,77 @@ func TestBrowsingFolds(t *testing.T) {
 	if len(tr.out) != 5 || tr.out[0].Kind != ItemFold || tr.out[0].ID != "fold:a" {
 		t.Fatalf("%+v", tr.out)
 	}
-	for _, it := range tr.out[1:4] {
+	for _, it := range tr.out[1:] {
 		if it.Parent != "fold:a" {
 			t.Errorf("%s not in the fold", it.ID)
 		}
 	}
-	if tr.out[4].Parent != "" || tr.out[4].Tool.Kind != KindExecute {
-		t.Errorf("%+v", tr.out[4])
+	if tr.out[4].Tool.Kind != KindExecute || tr.out[0].Streaming {
+		t.Errorf("%+v", tr.out)
+	}
+}
+
+// A turn at work shows one line for each stretch between what the agent says,
+// and the last one tells what it is doing.
+func TestWorkingStepsFold(t *testing.T) {
+	args := json.RawMessage(`{}`)
+	tool := func(key int, name, detail string, done bool) *client.Entry {
+		return &client.Entry{Key: key, Role: client.Tool, Text: name, Detail: detail, CallID: fmt.Sprint("c", key), Done: done, Args: args}
+	}
+	thought := func(key int, done bool) *client.Entry {
+		return &client.Entry{Key: key, Role: client.Thinking, Text: "hm", Done: done}
+	}
+	c := &client.Client{Busy: true, Turns: []client.Turn{{Seq: 1}}}
+	rows := func(detail string, asked map[*client.Entry]bool, es ...*client.Entry) (top []Item) {
+		t.Helper()
+		tr := &transcript{c: c, detail: detail, asked: asked}
+		for i := 0; i < len(es); {
+			i = tr.row(es, i, "")
+		}
+		for _, it := range tr.out {
+			if it.Parent == "" {
+				top = append(top, it)
+			}
+		}
+		return top
+	}
+	say := &client.Entry{Key: 9, Role: client.Assistant, Text: "next", Done: true}
+
+	got := rows("", nil, tool(1, "read_file", "a.go", true), thought(2, true), tool(3, "edit_file", "a.go", true), say,
+		thought(10, true), tool(11, "read_file", "b.go", true), tool(12, "shell", "go test", false))
+	if len(got) != 3 || got[0].Kind != ItemFold || got[0].Streaming || got[0].Text == "" || got[1].Kind != ItemAgentMessage {
+		t.Fatalf("%+v", got)
+	}
+	if now := got[2]; now.ID != "fold:c11" || !now.Streaming || now.Tool == nil || now.Tool.Target != "go test" || now.Tool.Status != ToolInProgress {
+		t.Errorf("%+v", now)
+	}
+	// Between two calls the line stays; while the model thinks it says so.
+	if now := rows("", nil, tool(1, "read_file", "a.go", true), tool(2, "read_file", "b.go", true)); len(now) != 1 || !now[0].Streaming || now[0].Tool.Target != "b.go" {
+		t.Errorf("%+v", now)
+	}
+	if now := rows("", nil, tool(1, "read_file", "a.go", true), thought(2, false)); len(now) != 1 || !now[0].Streaming || now[0].Tool != nil {
+		t.Errorf("%+v", now)
+	}
+	// Waiting on the user is not work.
+	ask := tool(3, "shell", "rm x", false)
+	if got := rows("", map[*client.Entry]bool{ask: true}, tool(1, "read_file", "a.go", true), tool(2, "read_file", "b.go", true), ask); len(got) != 1 || got[0].Streaming {
+		t.Errorf("%+v", got)
+	}
+	// One step is its own row, and so are subagents at work.
+	if got := rows("", nil, tool(1, "shell", "ls", false)); len(got) != 1 || got[0].Kind != ItemToolCall {
+		t.Errorf("%+v", got)
+	}
+	tasks := tool(3, "run_tasks", "", false)
+	tasks.Tasks = []*client.GraphTask{{ID: "a"}}
+	if got := rows("", nil, tool(1, "read_file", "a.go", true), tool(2, "read_file", "b.go", true), tasks); len(got) != 2 || got[1].Kind != ItemToolCall {
+		t.Errorf("%+v", got)
+	}
+	if got := rows("all", nil, tool(1, "read_file", "a.go", true), tool(2, "read_file", "b.go", true)); len(got) != 2 {
+		t.Errorf("%+v", got)
+	}
+	c.Busy = false
+	if got := rows("", nil, tool(1, "edit_file", "a.go", true), tool(2, "mcp__x__y", "", true)); len(got) != 1 || got[0].Streaming || got[0].Text == "" {
+		t.Errorf("%+v", got)
 	}
 }
 

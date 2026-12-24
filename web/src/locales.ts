@@ -2164,6 +2164,10 @@ export interface Messages {
    */
   turnFilesEdited(count: number): string;
   /**
+   * `使用 {count} 个工具`
+   */
+  toolsUsed(count: number): string;
+  /**
    * `运行 {count} 条命令`
    */
   turnCommandsRan(count: number): string;
@@ -4189,6 +4193,7 @@ const catalog = createCatalog<Messages>({
     "builtIn": [],
     "extensions": [],
     "turnFilesEdited": ["count"],
+    "toolsUsed": ["count"],
     "turnCommandsRan": ["count"],
     "groupWaiting": [],
     "groupRecent": [],
@@ -5101,6 +5106,7 @@ const catalog = createCatalog<Messages>({
       "builtIn": "内置",
       "extensions": "扩展",
       "turnFilesEdited": "编辑 {count} 个文件",
+      "toolsUsed": "使用 {count} 个工具",
       "turnCommandsRan": "运行 {count} 条命令",
       "groupWaiting": "等你处理",
       "groupRecent": "最近",
@@ -6012,6 +6018,7 @@ const catalog = createCatalog<Messages>({
       "builtIn": "Built-in",
       "extensions": "Extensions",
       "turnFilesEdited": "{count, plural, one {edited 1 file} other {edited # files}}",
+      "toolsUsed": "{count, plural, one {used 1 tool} other {used # tools}}",
       "turnCommandsRan": "{count, plural, one {ran 1 command} other {ran # commands}}",
       "groupWaiting": "Waiting on You",
       "groupRecent": "Recent",

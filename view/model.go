@@ -401,7 +401,8 @@ const (
 	ItemToolCall     ItemKind = "tool_call"
 	ItemNotice       ItemKind = "notice"
 	// ItemFold is a line that folds the items whose Parent it is: a
-	// finished turn's work ("已工作 18 秒"), or a run of browsing steps.
+	// finished turn's work ("已工作 18 秒"), or the steps between two things the agent
+	// says. Streaming while they run, when Tool is the call it is at.
 	ItemFold ItemKind = "fold"
 	// ItemTurnSummary closes a finished turn with what it changed.
 	ItemTurnSummary ItemKind = "turn_summary"

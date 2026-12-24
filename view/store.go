@@ -132,6 +132,7 @@ type fetched struct {
 	quotaSaved     map[string]proto.AccountQuota
 	quotaPath      string
 	protocolLogDir string
+	outgoing       outgoing
 	// models are the model lists read, by account.
 	models      map[string][]proto.Model
 	modelsAsked map[string]bool
@@ -375,7 +376,11 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 				if closed != s.outClosed {
 					return
 				}
+				if f.Type == proto.FrameReady {
+					s.outgoing.load(s.c)
+				}
 				s.send(s.c.Receive(f))
+				s.outgoing.forget(s.c.TakeTold())
 				if f.Type == proto.FrameEvent && f.Event != nil && f.Event.Type == proto.EventLogin {
 					s.openSignIn(openLink)
 				}
@@ -499,6 +504,7 @@ func (s *Store) send(cmds []proto.Command) {
 	if len(cmds) == 0 {
 		return
 	}
+	s.outgoing.note(s.c, cmds)
 	if s.outClosed == nil {
 		s.out <- cmds
 		return

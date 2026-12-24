@@ -100,6 +100,15 @@ async function run() {
   await until(() => !getState().composer.busy, "turn still runs");
   await report("METRIC page follows its file");
 
+  // A page may ask for a file, and again after none was given.
+  for (const time of ["", " again"]) {
+    await click(80, 215);
+    await until(() => driver("files?"), "no files to choose from" + time);
+    await driver("files-cancel");
+    await until(async () => !(await driver("files?")), "the files stay" + time);
+  }
+  await report("METRIC a page asks for a file");
+
   // Marks: a picked element and a box.
   const mark = await until(() => document.querySelector('.btab [aria-pressed]'), "no button to mark the page");
   mark.click();

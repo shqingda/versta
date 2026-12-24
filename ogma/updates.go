@@ -250,8 +250,15 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	case *acp.SessionInfoUpdate:
 		title, ok := u.Title.Get()
 		s.mu.Unlock()
-		if ok && title != "" {
-			if named, err := s.opts.Store.ReplaceTitle(ctx, verstaID, "", title); err == nil && named {
+		// Ogma tells a session it has not named yet by a name of its own, which
+		// must not keep the real one out, nor stay where it once did.
+		const unnamed = "New session"
+		if ok && title != "" && title != unnamed {
+			named, err := s.opts.Store.ReplaceTitle(ctx, verstaID, "", title)
+			if err == nil && !named {
+				named, err = s.opts.Store.ReplaceTitle(ctx, verstaID, unnamed, title)
+			}
+			if err == nil && named {
 				if x, err := s.host.Session(ctx, verstaID); err == nil {
 					_ = s.host.Record(ctx, verstaID, proto.EventSession, s.host.SessionProto(ctx, x))
 				}

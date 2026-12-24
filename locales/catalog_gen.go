@@ -6514,6 +6514,18 @@ func (msgs Messages) TurnFilesEdited(count int) string {
 	return Catalog.Format(msgs.locale, "turnFilesEdited", map[string]any{"count": count})
 }
 
+// ToolsUsed says "使用 {count} 个工具"
+// in the language the app shows.
+func ToolsUsed(count int) string {
+	return Catalog.Say("toolsUsed", map[string]any{"count": count})
+}
+
+// ToolsUsed says "使用 {count} 个工具"
+// in the language of msgs.
+func (msgs Messages) ToolsUsed(count int) string {
+	return Catalog.Format(msgs.locale, "toolsUsed", map[string]any{"count": count})
+}
+
 // TurnCommandsRan says "运行 {count} 条命令"
 // in the language the app shows.
 func TurnCommandsRan(count int) string {

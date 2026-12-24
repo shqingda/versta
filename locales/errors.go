@@ -20,6 +20,7 @@ var errorWords = [][2]string{
 	{"cwd and path must be absolute", "文件夹和文件都要写完整路径"},
 	{"cwd is required", "没有选择文件夹"},
 	{"Session cost budget reached", "这一轮的花费到了上限，先停在这里。"},
+	{"outcome needs an id, a session and text", "这条结果缺少编号、会话或内容"},
 	{"the agent is not signed in", "这个 Agent 还没有登录"},
 	{"cwd: %v", "文件夹打不开：%s"},
 	{"folder no longer exists: %s", "文件夹已不存在：%s"},

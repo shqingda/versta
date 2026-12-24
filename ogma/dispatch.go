@@ -75,6 +75,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.PlanAction) (any, error) { return nil, s.planAction(ctx, p, cmd.ID) })
 	case proto.MethodReceipt:
 		return host.Run(cmd, func(p proto.ReceiptRef) (any, error) { return s.receipt(ctx, p.ID) })
+	case proto.MethodOutcomeRecord:
+		return host.Run(cmd, func(p proto.OutcomeNote) (any, error) { return nil, s.recordOutcome(ctx, p) })
 	case proto.MethodInitialize:
 		unseen, err := s.opts.Store.UnseenReceipts(ctx)
 		return proto.Hello{Version: proto.Version, Instance: s.Instance(), ReceiptAck: true, Unseen: unseen}, err

@@ -4,10 +4,10 @@ import { memo, useContext, useState } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { type Item, Versta } from "../../mygo";
+import { type Item, type ToolCall, Versta } from "../../mygo";
 import { Reply } from "../LazyReply";
 import { Button } from "@versta/ui";
-import { ToolEntry } from "./ToolEntry";
+import { Seconds, ToolEntry } from "./ToolEntry";
 import { Jump } from "./jump";
 import { NoticeEntry } from "./NoticeEntry";
 import { PreviewCard } from "./PreviewCard";
@@ -40,8 +40,9 @@ function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<s
     <div className="m-in">
       <button className={`disc ${open ? "" : "shut"}`} onClick={toggle} aria-expanded={open}>
         <ChevronDown />
-        {item.text}
+        {item.streaming ? <Now tool={item.tool} /> : item.text}
         {item.detail && <span> · {item.detail}</span>}
+        {item.summary && <span className="tnum"><span className="add">+{item.summary.added}</span> <span className="del">−{item.summary.removed}</span></span>}
       </button>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
@@ -55,6 +56,18 @@ function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<s
         </div>
       </div>
     </div>
+  );
+}
+
+/** What the steps being worked on are at. */
+function Now({ tool }: { tool?: ToolCall }) {
+  return (
+    <>
+      <span className="spin" />
+      {tool ? tool.title : t.thinkingNow()}
+      {tool?.target && <span className="o ell">{tool.target}</span>}
+      {tool?.status === "in_progress" && tool.since ? <Seconds since={tool.since} /> : null}
+    </>
   );
 }
 
