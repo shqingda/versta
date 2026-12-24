@@ -13,7 +13,7 @@
 
 ## 进度 · 2026-12-24
 
-P0 到 P5 的主体已交付。从 0.1.0 起通过 [GitHub Releases](https://github.com/shqingda/versta/releases) 发布，最新是 0.3.7，各版内容见[更新记录](../CHANGELOG.md)。更新包有签名，支持应用内更新和差分更新。应用本身是临时签名，未经 Apple 公证。
+P0 到 P5 的主体已交付。从 0.1.0 起通过 [GitHub Releases](https://github.com/shqingda/versta/releases) 发布，最新是 0.3.8，各版内容见[更新记录](../CHANGELOG.md)。更新包有签名，支持应用内更新和差分更新。应用本身是临时签名，未经 Apple 公证。
 
 P5 的键盘走查、长会话耗时和隔离安装升级的数字和限制见[验收记录](ACCEPTANCE.md#p5-明细--2026-12-13)。工作树交接仅支持内置 Ogma。
 

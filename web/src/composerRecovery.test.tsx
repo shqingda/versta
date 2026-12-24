@@ -698,6 +698,31 @@ describe("reconnect resolvedSend reconciliation", () => {
 });
 
 describe("draft conflict UI, pending count sync, and attachment failure gate in Composer", () => {
+  test("a draft being saved is only mentioned once it takes long", async () => {
+    vi.useFakeTimers();
+    let saved!: (base: string) => void;
+    mocks.setDraft.mockImplementation(() => new Promise<string>((resolve) => { saved = resolve; }));
+    const app = mount(() => Composer({ tall: false }));
+    try {
+      const input = collectElements(app.render()).find((el) => el.type === ComposerInput);
+      (input!.props.setText as (v: string) => void)("typing");
+      app.render();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(mocks.setDraft).toHaveBeenCalledTimes(1);
+      expect(textOf(app.render())).not.toContain("Saving draft…");
+      await vi.advanceTimersByTimeAsync(1900);
+      expect(textOf(app.render())).not.toContain("Saving draft…");
+      await vi.advanceTimersByTimeAsync(200);
+      expect(textOf(app.render())).toContain("Saving draft…");
+      saved("base-1");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(textOf(app.render())).not.toContain("Saving draft…");
+    } finally {
+      app.unmount();
+      vi.useRealTimers();
+    }
+  });
+
   test("same-session reconnect conflict shows Keep local / Use latest buttons and resolves cleanly", async () => {
     const app = mount(() => Composer({ tall: false }));
     try {

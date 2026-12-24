@@ -33,6 +33,21 @@ async function run() {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, value);
     area.dispatchEvent(new Event("input", { bubbles: true }));
   }
+  // Saving the draft at each pause in typing must not move the composer.
+  const box = area.closest(".composer"), top = box.getBoundingClientRect().top;
+  let moved = "";
+  const still = new MutationObserver(() => {
+    const now = box.getBoundingClientRect().top;
+    if (now !== top) moved ||= `composer moved ${now - top} while saving a draft: ${document.querySelector(".composer-banner")?.innerText}`;
+  });
+  still.observe(document.body, { childList: true, subtree: true });
+  for (const text of ["看看", "看看 now", ""]) {
+    type(text);
+    await until(() => getState().composer.draft === text, "draft not saved");
+    await wait(100);
+  }
+  still.disconnect();
+  if (moved) throw Error(moved);
   const requests = [];
   Versta.submit = (_, text) => new Promise((resolve, reject) => requests.push({ text, resolve, reject }));
   const host = document.body.appendChild(document.createElement("div"));

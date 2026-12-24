@@ -13,6 +13,7 @@ import { useDraft } from "./useDraft";
 import { getState } from "../../store";
 import { ComposerTarget } from "../../composerActions";
 import { useEdgeLap } from "./edgeLap";
+import { useLasting } from "./useLasting";
 import { useComposerKeyboard } from "./useComposerKeyboard";
 import { useComposerMeasure } from "./useComposerMeasure";
 import { useComposerSubmit } from "./useComposerSubmit";
@@ -46,6 +47,7 @@ export function Composer({ tall }: { tall: boolean }) {
     useServerDraft,
     dismissDraftFailure,
   } = useDraft(area);
+  const slowDraft = useLasting(draftStatus === "pending", 2000);
   const [cursor, setCursor] = useState(0);
   useControl("focus", () => area.current?.focus());
   useControl("btw", () => {
@@ -240,7 +242,7 @@ export function Composer({ tall }: { tall: boolean }) {
       <div role="status" className="composer-banner warn draft-status-banner">{t.draftOfflinePending()}</div>
     ) : draftStatus === "retrying" ? (
       <div role="status" className="composer-banner warn draft-status-banner">{t.draftRetrying()}</div>
-    ) : draftStatus === "pending" ? (
+    ) : slowDraft ? (
       <div role="status" className="composer-banner info draft-status-banner">{t.draftPending()}</div>
     ) : null}
     {failed && (
