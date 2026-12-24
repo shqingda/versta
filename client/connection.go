@@ -154,6 +154,11 @@ func (c *Client) mutation(method string, params any, done func(json.RawMessage) 
 	return []proto.Command{c.mutate(method, params, done)}, nil
 }
 
+// AnswerPage tells the kernel what came of a PageAsk.
+func (c *Client) AnswerPage(a proto.PageAnswer) []proto.Command {
+	return []proto.Command{c.send(proto.MethodPageAnswer, a, &pending{})}
+}
+
 // Receive applies one frame in wire order and returns the commands to send next.
 func (c *Client) Receive(f proto.Frame) []proto.Command {
 	var ack string
@@ -220,6 +225,12 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 					cmds, _ := c.ReadAutomationHistory(c.HistoryQuery)
 					return cmds
 				}
+			}
+			return nil
+		case proto.EventPageAsk:
+			var ask proto.PageAsk
+			if json.Unmarshal(f.Event.Data, &ask) == nil {
+				c.PageAsks = append(c.PageAsks, ask)
 			}
 			return nil
 		case proto.EventMCP:

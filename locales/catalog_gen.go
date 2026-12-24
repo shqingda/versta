@@ -4834,6 +4834,42 @@ func (msgs Messages) PushFailed(error string) string {
 	return Catalog.Format(msgs.locale, "pushFailed", map[string]any{"error": error})
 }
 
+// PrNone says "这个分支还没有 PR"
+// in the language the app shows.
+func PrNone() string {
+	return Catalog.Say("prNone", nil)
+}
+
+// PrNone says "这个分支还没有 PR"
+// in the language of msgs.
+func (msgs Messages) PrNone() string {
+	return Catalog.Format(msgs.locale, "prNone", nil)
+}
+
+// PrNoGH says "查询 PR 需要先安装 GitHub CLI（gh）"
+// in the language the app shows.
+func PrNoGH() string {
+	return Catalog.Say("prNoGH", nil)
+}
+
+// PrNoGH says "查询 PR 需要先安装 GitHub CLI（gh）"
+// in the language of msgs.
+func (msgs Messages) PrNoGH() string {
+	return Catalog.Format(msgs.locale, "prNoGH", nil)
+}
+
+// PrLookupFailed says "查询 PR 失败：{error}"
+// in the language the app shows.
+func PrLookupFailed(error string) string {
+	return Catalog.Say("prLookupFailed", map[string]any{"error": error})
+}
+
+// PrLookupFailed says "查询 PR 失败：{error}"
+// in the language of msgs.
+func (msgs Messages) PrLookupFailed(error string) string {
+	return Catalog.Format(msgs.locale, "prLookupFailed", map[string]any{"error": error})
+}
+
 // PrFailed says "创建 PR 失败：{error}"
 // in the language the app shows.
 func PrFailed(error string) string {
@@ -10532,6 +10568,66 @@ func MarkPage() string {
 // in the language of msgs.
 func (msgs Messages) MarkPage() string {
 	return Catalog.Format(msgs.locale, "markPage", nil)
+}
+
+// PageRead says "读取页面"
+// in the language the app shows.
+func PageRead() string {
+	return Catalog.Say("pageRead", nil)
+}
+
+// PageRead says "读取页面"
+// in the language of msgs.
+func (msgs Messages) PageRead() string {
+	return Catalog.Format(msgs.locale, "pageRead", nil)
+}
+
+// PageClick says "点击"
+// in the language the app shows.
+func PageClick() string {
+	return Catalog.Say("pageClick", nil)
+}
+
+// PageClick says "点击"
+// in the language of msgs.
+func (msgs Messages) PageClick() string {
+	return Catalog.Format(msgs.locale, "pageClick", nil)
+}
+
+// PageType says "输入"
+// in the language the app shows.
+func PageType() string {
+	return Catalog.Say("pageType", nil)
+}
+
+// PageType says "输入"
+// in the language of msgs.
+func (msgs Messages) PageType() string {
+	return Catalog.Format(msgs.locale, "pageType", nil)
+}
+
+// PagePress says "按键"
+// in the language the app shows.
+func PagePress() string {
+	return Catalog.Say("pagePress", nil)
+}
+
+// PagePress says "按键"
+// in the language of msgs.
+func (msgs Messages) PagePress() string {
+	return Catalog.Format(msgs.locale, "pagePress", nil)
+}
+
+// PageScreenshot says "截图"
+// in the language the app shows.
+func PageScreenshot() string {
+	return Catalog.Say("pageScreenshot", nil)
+}
+
+// PageScreenshot says "截图"
+// in the language of msgs.
+func (msgs Messages) PageScreenshot() string {
+	return Catalog.Format(msgs.locale, "pageScreenshot", nil)
 }
 
 // MarkedPage says "页面标注"

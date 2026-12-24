@@ -199,19 +199,32 @@ func aheadCount(ctx context.Context, cwd, branch, base string) int {
 	return 0
 }
 
-func readPR(ctx context.Context, cwd, branch, base string) *proto.PullRequest {
+// readPR is the branch's pull request, or why there is none to show:
+// proto.PRNone, proto.PRNoGH or what gh said.
+func readPR(ctx context.Context, cwd, branch, base string) (*proto.PullRequest, string) {
 	if ghRun == nil || branch == "" || branch == base {
-		return nil
+		return nil, proto.PRNone
 	}
 	remote, err := gitExec(ctx, cwd, "remote", "get-url", "origin")
 	if err != nil || remote == "" {
-		return nil
+		return nil, proto.PRNone
 	}
-	ghCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	ghCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	out, err := ghRun(ghCtx, cwd, "pr", "view", "--json", "number,title,url,state,statusCheckRollup")
 	if err != nil {
-		return nil
+		said, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+		switch {
+		case errors.Is(err, exec.ErrNotFound):
+			return nil, proto.PRNoGH
+		case strings.Contains(said, "no pull requests found"):
+			return nil, proto.PRNone
+		case ghCtx.Err() != nil:
+			return nil, "timed out"
+		case said == "":
+			return nil, err.Error()
+		}
+		return nil, said
 	}
 	var raw struct {
 		Number int    `json:"number"`
@@ -225,7 +238,7 @@ func readPR(ctx context.Context, cwd, branch, base string) *proto.PullRequest {
 		} `json:"statusCheckRollup"`
 	}
 	if json.Unmarshal(out, &raw) != nil || raw.Number == 0 || raw.URL == "" {
-		return nil
+		return nil, proto.PRNone
 	}
 	var hasFail, hasPending, hasPass bool
 	for _, ch := range raw.Checks {
@@ -258,7 +271,7 @@ func readPR(ctx context.Context, cwd, branch, base string) *proto.PullRequest {
 		URL:    raw.URL,
 		State:  strings.ToLower(raw.State),
 		Checks: checks,
-	}
+	}, ""
 }
 
 // lines is how many a file gained and lost; a binary file has none.
@@ -499,7 +512,7 @@ func createPR(ctx context.Context, p proto.CreatePR) (proto.Workspace, error) {
 	// Read back the PR only as part of the explicit creation request.
 	w, err := workspace(ctx, p.Cwd)
 	if err == nil && w.Branch == branch && w.Head == head {
-		w.PR = readPR(run, p.Cwd, branch, w.Base)
+		w.PR, _ = readPR(run, p.Cwd, branch, w.Base)
 	}
 	return w, err
 }

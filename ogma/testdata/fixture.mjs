@@ -7,6 +7,7 @@
 //   "run CMD"             shell; "run! CMD" outside the sandbox
 //   "ask"                 ask_user: one question with options, one without
 //   "call TOOL JSON"      that tool, an MCP server's say
+//   "page [STEP, ...]"    Versta's page tool, a step at a time; then says all it said
 //   "knows TEXT"          yes or no: whether its instructions have the text
 //   "slow"                say "working" and wait to be stopped
 //   "fail"                the model call fails
@@ -69,7 +70,7 @@ export default {
       model: "m",
       contextWindow: 32000,
       supportsImages: true,
-      async *stream({ system, messages, signal }) {
+      async *stream({ system, messages, tools, signal }) {
         signal.throwIfAborted();
         const done = (text, more) => ({ type: "done", message: { role: "assistant", text, timestamp: 1, ...more }, usage });
         const call = (name, args) => done("", { toolCalls: [{ id: "call-" + messages.length, name, arguments: args }] });
@@ -136,6 +137,17 @@ export default {
         }
         if (last.role === "user" && last.text.includes("Side question: slow"))
           await new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
+        const asked = messages.findLastIndex(m => m.role === "user");
+        if (messages[asked]?.text.startsWith("page [")) {
+          const steps = JSON.parse(messages[asked].text.slice(5)), said = messages.slice(asked + 1).filter(m => m.role === "tool" && !m.text.includes('"name":"mcp'));
+          const tool = tools.find(t => t.name.endsWith("_versta_page"))?.name;
+          if (!tool && last.role === "user") return yield call("tool_search", { query: "versta_page" });
+          if (tool && said.length < steps.length) return yield call(tool, steps[said.length]);
+          const text = tool ? said.map(m => m.text + (m.images?.length ? "\n(pictures: " + m.images.map(i => i.data.length) + ")" : "")).join("\n=====\n") : "no page tool in " + tools.map(t => t.name).join(" ");
+          if (globalThis.pictured) globalThis.pictured(messages[asked].text, said.flatMap(m => m.images ?? []));
+          yield { type: "text", text };
+          return yield done(text);
+        }
         if (last.role === "user") {
           const [word, ...rest] = last.text.split(" ");
           const tail = rest.join(" ");

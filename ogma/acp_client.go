@@ -298,12 +298,22 @@ type acpHello struct {
 	AuthMethods       []acpAuth `json:"authMethods"`
 	ProtocolVersion   int       `json:"protocolVersion"`
 	AgentCapabilities struct {
-		LoadSession         bool `json:"loadSession"`
+		LoadSession bool `json:"loadSession"`
+		MCP         struct {
+			HTTP bool `json:"http"`
+		} `json:"mcpCapabilities"`
 		SessionCapabilities struct {
 			Resume json.RawMessage `json:"resume"`
 			Delete json.RawMessage `json:"delete"`
 		} `json:"sessionCapabilities"`
-	} `json:"agentCapabilities"`
+	} `json:"agentCapabilities"` // v1
+	Capabilities struct {
+		Session struct {
+			MCP struct {
+				HTTP json.RawMessage `json:"http"`
+			} `json:"mcp"`
+		} `json:"session"`
+	} `json:"capabilities"` // v2
 	Meta struct {
 		ModelState grokModelState `json:"modelState"`
 	} `json:"_meta"`
@@ -335,8 +345,16 @@ func (r *acpRun) open(text string) (string, error) {
 		return "", err
 	}
 	var raw json.RawMessage
+	servers := []any{}
+	if tool := t.s.withPageTool(nil, t.x.ID, t.x.Cwd); len(tool) > 0 && (hello.AgentCapabilities.MCP.HTTP || len(hello.Capabilities.Session.MCP.HTTP) > 0) {
+		var headers []obj
+		for name, value := range tool[0].Headers {
+			headers = append(headers, obj{"name": name, "value": value})
+		}
+		servers = append(servers, obj{"type": "http", "name": tool[0].Name, "url": tool[0].URL, "headers": headers})
+	}
 	where := func(id string) obj {
-		p := obj{"cwd": t.x.Cwd, "mcpServers": []any{}}
+		p := obj{"cwd": t.x.Cwd, "mcpServers": servers}
 		if id != "" {
 			p["sessionId"] = id
 		}

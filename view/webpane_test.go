@@ -39,7 +39,10 @@ func TestWebAddress(t *testing.T) {
 	}
 }
 
-type fakePane struct{ did []string }
+type fakePane struct {
+	did   []string
+	agent AgentPage // what an agent's page is after any step
+}
 
 func (p *fakePane) say(a ...any)                                { p.did = append(p.did, strings.TrimSpace(fmt.Sprintln(a...))) }
 func (p *fakePane) Show(tab int, a string)                      { p.say("show", tab, a) }
@@ -49,6 +52,10 @@ func (p *fakePane) Step(how string)                             { p.say(how) }
 func (p *fakePane) Place(_, _, w, _ float64)                    { p.say("place", w) }
 func (p *fakePane) Mark(tab int, on bool)                       { p.say("mark", tab, on) }
 func (p *fakePane) Shoot(tab int, w float64, done func([]byte)) { p.say("shoot", tab, w) }
+func (p *fakePane) Work(session string, job AgentJob, done func(AgentPage)) {
+	p.say("work", session, job.Action, job.Ref)
+	done(p.agent)
+}
 
 func TestWebPane(t *testing.T) {
 	s := NewStore(t.TempDir(), nil, nil)

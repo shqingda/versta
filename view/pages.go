@@ -505,4 +505,5 @@ func plainLine(s string, n int) string {
 func (s *Store) ClosePages() {
 	s.web.local.closed.Store(true)
 	s.web.local.server.Close()
+	s.web.agents.Close()
 }

@@ -160,10 +160,12 @@ type Client struct {
 
 	Automations      *proto.AutomationList
 	AutomationAlerts []proto.Automation
-	HistoryQuery     proto.AutomationQuery
-	TaskHistory      *proto.AutomationHistory
-	historyRev       uint64
-	TaskSessions     map[string]bool
+	// PageAsks are what agents asked for in their pages, for the window to do.
+	PageAsks     []proto.PageAsk
+	HistoryQuery proto.AutomationQuery
+	TaskHistory  *proto.AutomationHistory
+	historyRev   uint64
+	TaskSessions map[string]bool
 	// Hits are the messages matching HitsFor, nil before an answer.
 	Hits      []proto.SearchHit
 	HitsFor   string

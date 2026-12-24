@@ -46,13 +46,33 @@ func claudeArgs(user []string, x claudeTurnInfo) []string {
 		args = append(args, "--model", m)
 	}
 	args = append(args, uiArgs(user)...)
+	args = append(args, x.tools...)
 	if x.resume != "" {
 		args = append(args, "--resume", x.resume)
 	}
 	return args
 }
 
-type claudeTurnInfo struct{ mode, agent, model, resume string }
+// claudeTools gives Claude Code the page tool, beside the user's servers.
+func (t *externalTurn) claudeTools() []string {
+	if slices.ContainsFunc(t.agent.Args, func(a string) bool { return strings.HasPrefix(a, "--mcp-config") }) {
+		return nil
+	}
+	servers := obj{}
+	for _, e := range t.s.withPageTool(nil, t.x.ID, t.x.Cwd) {
+		servers[e.Name] = obj{"type": "http", "url": e.URL, "headers": e.Headers}
+	}
+	if len(servers) == 0 {
+		return nil
+	}
+	config, _ := json.Marshal(obj{"mcpServers": servers})
+	return []string{"--mcp-config=" + string(config)}
+}
+
+type claudeTurnInfo struct {
+	mode, agent, model, resume string
+	tools                      []string // arguments that give it Versta's tools
+}
 
 // claudeInput is the one user message of the turn, with images as base64.
 func claudeInput(text string, images []proto.Image) ([]byte, error) {
@@ -97,7 +117,7 @@ func (t *externalTurn) claudeRun(ctx context.Context, text string, images []prot
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	info := claudeTurnInfo{mode: t.x.Mode, agent: t.x.Agent, model: t.x.Model}
+	info := claudeTurnInfo{mode: t.x.Mode, agent: t.x.Agent, model: t.x.Model, tools: t.claudeTools()}
 	setup := procSetup(t.path, t.x.Cwd, claudeArgs(t.agent.Args, info), t.agent.Env)
 	p := t.s.warmProc(t.x, setup)
 	if p == nil {

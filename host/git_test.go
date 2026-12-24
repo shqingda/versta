@@ -277,3 +277,28 @@ func TestCommitSelection(t *testing.T) {
 		t.Fatal("working file overwritten")
 	}
 }
+
+func TestReadPRSaysWhyThereIsNone(t *testing.T) {
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/example/demo.git"}} {
+		if out, err := gitExec(t.Context(), dir, args...); err != nil {
+			t.Fatal(out)
+		}
+	}
+	old := ghRun
+	defer func() { ghRun = old }()
+	for _, c := range []struct {
+		out  string
+		err  error
+		want string
+	}{
+		{"", &exec.Error{Name: "gh", Err: exec.ErrNotFound}, proto.PRNoGH},
+		{"no pull requests found for branch \"x\"\n", errors.New("exit status 1"), proto.PRNone},
+		{"HTTP 401: Bad credentials\nTry gh auth login\n", errors.New("exit status 1"), "HTTP 401: Bad credentials"},
+	} {
+		ghRun = func(context.Context, string, ...string) ([]byte, error) { return []byte(c.out), c.err }
+		if pr, why := readPR(t.Context(), dir, "x", "main"); pr != nil || why != c.want {
+			t.Errorf("%v: %v, %q", c, pr, why)
+		}
+	}
+}

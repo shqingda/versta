@@ -168,6 +168,9 @@ type codexThreadReply struct {
 func (t *externalTurn) openThread(ctx context.Context, link *codexLink, text string) (codexThreadReply, string, error) {
 	policy, sandbox := codexPermissionPolicy(t.x.Mode, t.x.Agent == proto.AgentPlan)
 	params := obj{"cwd": t.x.Cwd, "approvalPolicy": policy, "sandbox": sandbox}
+	if tool := t.s.withPageTool(nil, t.x.ID, t.x.Cwd); len(tool) > 0 {
+		params["config"] = obj{"mcp_servers." + tool[0].Name: obj{"url": tool[0].URL, "http_headers": tool[0].Headers}}
+	}
 	if t.x.Model != "" {
 		params["model"] = t.x.Model
 	}

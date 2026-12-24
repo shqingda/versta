@@ -49,4 +49,12 @@ LoomKit 是公开仓库 [shqingda/loomkit](https://github.com/shqingda/loomkit)�
 
 标注工具 `cmd/versta/annotate.js` 注入到独立的 `WKContentWorld`，页面脚本读不到也不能伪造结果。完成后截图和元素信息进入当前会话的输入框，不自动发送。
 
+## Agent 试用网页
+
+内核在 `127.0.0.1` 开一个 MCP 服务（`ogma/page_tool.go`），每个会话有自己的口令，只有一个工具 `page`。会话建立时交给各个 agent：Ogma 和 ACP 用 `mcpServers`，Codex 用线程的 `config`，Claude Code 用 `--mcp-config`。Pi 不支持。用户自己有名为 `versta` 的服务器时不添加。Ogma 会把 MCP 工具收起来，系统提示里告诉它搜索 `versta_page`。
+
+每一步以 `page.ask` 事件发给窗口，窗口做完用 `page.answer` 回复，40 秒没有回复就算失败。真正的页面是窗口边缘外的 `WKWebView`（`cmd/versta/agent_page_darwin.go`），每个会话一个，闲置 10 分钟释放。它不保存数据，没有用户的登录状态，主页面只能去本机地址，摄像头和麦克风一律拒绝。关窗后仍可用，Versta 完全退出后会告诉 agent 没有浏览器。
+
+读取和操作的脚本 `agent_page.js` 在独立的 `WKContentWorld` 里运行，`agent_errors.js` 在页面自己的环境里收集报错。点击前会检查目标是否被遮住或禁用。键盘和鼠标是脚本发出的事件，不是系统输入，所以测不了输入法、原生菜单和文件选择框。
+
 真实应用里的回归用例：`node scripts/desktop-errors.mjs --preview --background`，覆盖卡片、运行、刷新、标注、静态预览底部、输入框高度和交互界面。设置 `VERSTA_TEST_SHOTS=<文件夹>` 可保留截图。

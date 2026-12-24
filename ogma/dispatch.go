@@ -123,6 +123,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		})
 	case proto.MethodQueueEdit:
 		return host.Run(cmd, func(p proto.QueueEdit) (any, error) { return nil, s.editQueue(ctx, p) })
+	case proto.MethodPageAnswer:
+		return host.Run(cmd, func(p proto.PageAnswer) (any, error) { s.pages.answer(p); return nil, nil })
 	case proto.MethodSideAsk:
 		return host.Run(cmd, func(p proto.SideAsk) (any, error) { return s.sideAsk(ctx, p) })
 	case proto.MethodSideCancel:

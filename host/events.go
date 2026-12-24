@@ -28,6 +28,13 @@ func (h *Host) Subscribe(fn func(proto.Event)) (cancel func()) {
 	}
 }
 
+// Watched reports whether anyone subscribes, as a window does.
+func (h *Host) Watched() bool {
+	h.subMu.Lock()
+	defer h.subMu.Unlock()
+	return len(h.subs) > 0
+}
+
 // Publish sends an event to every subscriber.
 func (h *Host) Publish(e proto.Event) {
 	h.subMu.Lock()

@@ -50,6 +50,28 @@ func (c *Client) readWorkspace(lookup bool) ([]proto.Command, error) {
 	}
 	cmd := c.read(proto.MethodWorkspace, proto.WorkspaceQuery{Cwd: c.Current.Cwd, LookupPR: lookup}, nil)
 	c.keepWorkspace(cmd.ID)
+	if lookup {
+		// Asked for by hand: say so when there is nothing to show.
+		session, p := c.Current.ID, c.pending[cmd.ID]
+		keep := p.done
+		p.done = func(raw json.RawMessage) []proto.Command {
+			next := keep(raw)
+			var w proto.Workspace
+			if c.Current == nil || c.Current.ID != session || json.Unmarshal(raw, &w) != nil {
+				return next
+			}
+			switch w.PRMissing {
+			case "":
+			case proto.PRNone:
+				c.notice("", "%s", locales.PrNone())
+			case proto.PRNoGH:
+				c.notice("fail", "%s", locales.PrNoGH())
+			default:
+				c.notice("fail", "%s", locales.PrLookupFailed(w.PRMissing))
+			}
+			return next
+		}
+	}
 	return []proto.Command{cmd}, nil
 }
 

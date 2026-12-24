@@ -104,7 +104,7 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) {
 			w, err := workspace(ctx, p.Cwd)
 			if err == nil && p.LookupPR {
-				w.PR = readPR(ctx, p.Cwd, w.Branch, w.Base)
+				w.PR, w.PRMissing = readPR(ctx, p.Cwd, w.Branch, w.Base)
 			}
 			return w, err
 		})

@@ -43,8 +43,11 @@ type webPane struct {
 	front int
 	// picture is the web view a page is pictured in, while it is.
 	picture objc.ID
-	frame   cgRect
-	shown   bool
+	// agents are the pages agents work in, by session; see agent_page_darwin.go.
+	agents    map[string]*agentPage
+	agentEars objc.ID // their delegate
+	frame     cgRect
+	shown     bool
 
 	mu     sync.Mutex
 	latest map[int]view.WebState

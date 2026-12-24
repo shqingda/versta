@@ -86,7 +86,8 @@ func TestMCPServersReachOgma(t *testing.T) {
 	connect()
 
 	// 先允许这个会话一直用，之后 Ogma 换了编号也不该再问。
-	first := "call mcp1_where_am_i_folder {}"
+	// 页面工具也占编号：它先是 1，之后每次都排在后面。
+	first := "call mcp2_where_am_i_folder {}"
 	ended := h.countEvents(sess.ID, proto.EventTurnEnd)
 	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: first}, nil)
 	waitUntil(t, 20*time.Second, "the approval", func() bool { return h.countEvents(sess.ID, proto.EventApprovalRequest) == 1 })
@@ -106,12 +107,12 @@ func TestMCPServersReachOgma(t *testing.T) {
 
 	h.call(proto.MethodMCPSave, proto.MCPSave{Cwd: work, Name: "where am i", Command: exe, Args: []string{"again"}, Project: true}, nil)
 	connect()
-	if got := h.answer(sess.ID, "call mcp2_where_am_i_folder {}"); got != want {
+	if got := h.answer(sess.ID, "call mcp3_where_am_i_folder {}"); got != want {
 		t.Fatalf("after a change the tool answered %q, want %q", got, want)
 	}
 
 	h.call(proto.MethodMCPRemove, proto.MCPRemove{Cwd: work, Name: "where am i", Project: true}, nil)
-	if got := h.answer(sess.ID, "call mcp2_where_am_i_folder {}"); got == want {
+	if got := h.answer(sess.ID, "call mcp3_where_am_i_folder {}"); got == want {
 		t.Fatal("a removed server still answers")
 	}
 }

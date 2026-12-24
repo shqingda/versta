@@ -25,8 +25,12 @@ var loomkitPrompt string
 // compare, chart or 交互 are not enough: work on code is full of them.
 var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面)|\b(with|as|using) an interactive (chart|panel|card)\b`)
 
+// Ogma keeps the tools of MCP servers back until it searches for them, so it
+// is told of the one it would not know to look for.
+const pageToolNote = "\n\nVersta has a browser for you. After you make or change a web page or a local web app, try it there before you say it is done: tool_search for \"versta_page\" shows the tool."
+
 func uiSystemPrompt() *acp.SystemPrompt {
-	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(strings.TrimSpace(loomkitPrompt))}}
+	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(strings.TrimSpace(loomkitPrompt) + pageToolNote)}}
 }
 
 // uiArgs are the arguments that give a CLI the instructions; none when the

@@ -125,6 +125,16 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
 <body><header><h1>Plans</h1><p>Now at VERSION</p></header><main><button id="buy" style="width:200px;height:60px">Buy now</button><div id="made"></div></main><div style="height:1400px"></div><footer>End</footer><script src="/app.js"></script></body>`);
     writeFileSync(join(home, "calc", "design", "look.css"), "body{margin:0;font:16px system-ui;background:#fff;color:#222}header{padding:24px;background:#dfe8f7}main{padding:24px}footer{padding:60px;background:rgb(20, 40, 60);color:#fff}");
     writeFileSync(join(home, "calc", "design", "app.js"), `document.getElementById("made").textContent = "made by a script"; document.title = "ran " + document.querySelector("header p").textContent.split(" ").at(-1);`);
+    // A page for the agent to try, with things to trip over.
+    writeFileSync(join(home, "calc", "shop.html"), `<!doctype html><meta charset="utf-8"><title>Shop</title>
+<style>body{margin:0;font:16px system-ui;padding:20px;background:Canvas;color:CanvasText;color-scheme:light dark}.wide{width:600px;background:#89a}label.pick{display:inline-block;padding:8px;border:1px solid}label.pick input{position:absolute;opacity:0}.pick:has(:checked){background:#456;color:#fff}.over{position:relative;width:200px;height:40px}.over i{position:absolute;inset:0;background:#c55}</style>
+<h1>Shop</h1><p>Pick <b>one</b> size.</p><div class="wide">banner</div>
+<form id="f"><label class="pick"><input type="radio" name="size" value="s" required>Small</label><label class="pick"><input type="radio" name="size" value="l">Large</label>
+<label>Name <input name="who" required></label><select name="bean" aria-label="Bean"><option>House</option><option>Dark roast</option></select><button>Order</button></form>
+<div class="over"><button id="under">Under</button><i class="lid"></i></div><button disabled>Off</button><a href="https://example.com/">Away</a>
+<p id="out"></p><p hidden>secret</p><img src="missing.png" alt="Cup">
+<script>f.onsubmit = e => { e.preventDefault(); const d = new FormData(f); out.textContent = "Ordered " + [d.get("size"), d.get("who"), d.get("bean")].join(", "); console.error("late", { code: 7 }); };
+document.cookie = "a=1"; out.textContent = "ready";</script>`);
     // A wide picture: a gray PNG of 1600×400.
     const chunk = (name, data) => {
       const body = Buffer.concat([Buffer.from(name), data]), out = Buffer.alloc(body.length + 8);
@@ -136,10 +146,18 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       chunk("IHDR", size), chunk("IDAT", deflateSync(Buffer.alloc(1601 * 400, 120))), chunk("IEND", Buffer.alloc(0))]));
     writeFileSync(join(home, "calc", "still.html"), `<style>body{margin:0;font:16px system-ui}footer{background:rgb(20, 40, 60);height:200px}</style><body><div style="height:1600px">Top</div><footer>End</footer></body>`);
   }
+  let fixture = resolve("ogma/testdata/fixture.mjs");
+  if (preview) {
+    // Pictures take more context than the fixture has, and are kept to look at.
+    const shots = process.env.VERSTA_TEST_SHOTS, keep = shots ? `import { writeFileSync } from "node:fs";
+globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(${JSON.stringify(resolve(shots))} + "/agent-" + (said.includes("dark") ? "dark" : "light") + ".jpg", Buffer.from(i.data, "base64")); };\n` : "";
+    writeFileSync(join(home, "fixture.mjs"), keep + readFileSync(fixture, "utf8").replace("contextWindow: 32000", "contextWindow: 200000"));
+    fixture = join(home, "fixture.mjs");
+  }
   const started = performance.now();
   const child = spawn(bin, [], { cwd: join(home, "calc"), env: {
     ...process.env, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: process.env.VERSTA_TEST_REAL ? "real" : "offline", VERSTA_FRONTEND: join(dir, "web"),
-    VERSTA_DEMO_FIXTURE: process.env.VERSTA_TEST_REAL ? "" : resolve("ogma/testdata/fixture.mjs"),
+    VERSTA_DEMO_FIXTURE: process.env.VERSTA_TEST_REAL ? "" : fixture,
   } });
   // All that runs for the window: its own processes, the agents', and the
   // web processes that came with it.

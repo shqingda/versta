@@ -378,6 +378,7 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 					s.openSignIn(openLink)
 				}
 				s.watch()
+				s.answerPages()
 			})
 		}
 		err := sc.Err()

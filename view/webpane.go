@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shqingda/versta/host/pages"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -35,6 +36,9 @@ type WebPane interface {
 	// Shoot calls done with a JPEG of the first screen of tab's page in a
 	// desktop window, width points wide, or with nothing.
 	Shoot(tab int, width float64, done func([]byte))
+	// Work takes a step in the page of a session's agent, which the user does
+	// not see, and calls done with how it is then.
+	Work(session string, job AgentJob, done func(AgentPage))
 }
 
 // WebState is what a tab of a WebPane shows.
@@ -57,6 +61,7 @@ type webPane struct {
 	tabs   map[int]*webTab // the ones whose page the pane has
 	titles map[string]string
 	local  localPages
+	agents pages.Server // serves the agents' pages, apart from the user's
 }
 
 type webTab struct {

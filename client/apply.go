@@ -364,7 +364,7 @@ func (c *Client) toolResult(r proto.ToolResult) {
 
 // summarize shows a tool call's most telling argument.
 func summarize(args map[string]any) string {
-	for _, k := range []string{"path", "command", "pattern", "query", "url", "title", "question", "description", "prompt"} {
+	for _, k := range []string{"path", "command", "pattern", "query", "url", "title", "question", "description", "prompt", "target", "action"} {
 		if s, ok := args[k].(string); ok && s != "" {
 			if k == "command" {
 				s = unwrap(s)

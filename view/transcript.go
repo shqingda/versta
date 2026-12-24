@@ -23,6 +23,9 @@ type tool struct {
 	kind ToolKind
 }
 
+// pageTool is the one agents use the pages they made with.
+const pageTool = "mcp__versta__page"
+
 var tools = map[string]tool{
 	"read_file":   {locales.ToolRead, KindRead},
 	"write_file":  {locales.ToolWrite, KindEdit},
@@ -40,6 +43,7 @@ var tools = map[string]tool{
 	"lsp":         {locales.ToolLsp, KindRead},
 	"preview":     {locales.ToolPreview, KindFetch},
 	"browser":     {locales.Browser, KindFetch},
+	pageTool:      {locales.ToolPreview, KindFetch},
 	"computer":    {locales.ComputerUse, KindOther},
 	"update_plan": {locales.ToolPlan, KindThink},
 	"submit_plan": {locales.ToolPlan, KindThink},
@@ -600,6 +604,18 @@ func planText(e *client.Entry) string {
 	return b.String()
 }
 
+// toolTarget is what a call is about, as its row says it.
+func toolTarget(e *client.Entry) string {
+	if e.Text != pageTool {
+		return e.Detail
+	}
+	if say := map[string]func() string{proto.PageRead: locales.PageRead, proto.PageClick: locales.PageClick, proto.PageType: locales.PageType,
+		proto.PagePress: locales.PagePress, proto.PageScreenshot: locales.PageScreenshot}[e.Detail]; say != nil {
+		return say()
+	}
+	return e.Detail
+}
+
 // toolCall is a tool call's row and what it produced.
 func toolCall(e *client.Entry) *ToolCall {
 	tc := &ToolCall{
@@ -607,7 +623,7 @@ func toolCall(e *client.Entry) *ToolCall {
 		Name:       e.Text,
 		Kind:       KindOther,
 		Title:      toolVerb(e.Text),
-		Target:     e.Detail,
+		Target:     toolTarget(e),
 		Content:    []ToolContent{},
 		Steps:      e.Steps,
 	}

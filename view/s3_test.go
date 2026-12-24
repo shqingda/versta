@@ -14,6 +14,7 @@ import (
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -257,6 +258,26 @@ func TestShowEditDiff(t *testing.T) {
 		insp, files := s.inspectorView()
 		if insp == nil || insp.Tab != TabChanges || insp.Scope != ScopeSession || insp.JumpRev != i || insp.JumpTurn != 42 || insp.JumpPath != "a" || len(files) != 1 || files[0].Path != insp.JumpPath {
 			t.Fatal(insp, files)
+		}
+	}
+}
+
+// Looking up a PR by hand says why there is none.
+func TestLookupPRSaysWhy(t *testing.T) {
+	for missing, want := range map[string]string{proto.PRNone: locales.PrNone(), proto.PRNoGH: locales.PrNoGH(), "HTTP 401": locales.PrLookupFailed("HTTP 401"), "": ""} {
+		v, _ := s3Service(t)
+		if err := v.LookupPR(); err != nil {
+			t.Fatal(err)
+		}
+		cmd, before := (<-v.s.out)[0], len(v.s.c.Entries)
+		raw, _ := json.Marshal(proto.Workspace{Branch: "feature", PRMissing: missing})
+		v.s.c.Receive(proto.Frame{Type: proto.FrameResponse, ID: cmd.ID, Result: raw})
+		got := ""
+		if es := v.s.c.Entries; len(es) > before {
+			got = es[len(es)-1].Text
+		}
+		if got != want {
+			t.Errorf("%q says %q, want %q", missing, got, want)
 		}
 	}
 }

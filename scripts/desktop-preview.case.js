@@ -128,6 +128,8 @@ async function run() {
   await wait(400);
   await snap(0, "draft.png");
 
+  await agentPage(area);
+
   // The files tab shows it still, and the page's end is clear of the composer.
   await Versta.pickFile("still.html");
   await Versta.showInspectorTab("files");
@@ -155,6 +157,47 @@ async function run() {
       Math.abs(p.top + p.bottom - around.top - around.bottom) > 2) throw Error(`the picture is out of place: ${JSON.stringify([p, around])}`);
   await snap(0, "image.png");
   await panels();
+}
+
+// The agent opens a page of its own and uses it, with the window closed as
+// well, and the user's tab stays as it is.
+async function agentPage(area) {
+  const tabs = JSON.stringify(getState().inspector.browser.tabs);
+  const session = getState().current.id, cwd = getState().current.cwd;
+  // Each in a session of its own, whose page is its own.
+  const steps = async list => {
+    const was = getState().current.id;
+    await Versta.newSession(cwd);
+    await until(() => getState().current?.id && getState().current.id !== was, "no other session");
+    await Versta.setMode("full");
+    await Versta.submit(getState().current.id, "page " + JSON.stringify(list));
+    const last = () => getState().items.order.map(id => getState().items.byId[id]).filter(x => x.kind === "agent_message").at(-1);
+    const before = last()?.id;
+    const start = performance.now();
+    await until(() => !getState().composer.busy && last()?.id !== before && last().text, "the agent's page did not answer", 40000).catch(e => { throw Error(e.message + " " + JSON.stringify(getState().items.order.slice(-6).map(id => getState().items.byId[id])).slice(0, 3500)); });
+    await report("METRIC agent steps " + list.length + " in ms " + Math.round(performance.now() - start));
+    return last().text.split("\n=====\n");
+  };
+  const has = (text, ...wants) => { for (const want of wants) if (!text.includes(want)) throw Error("not in the page: " + want + " — " + text); };
+  const [opened] = await steps([{ action: "open", target: "shop.html" }]);
+  await report("METRIC agent reads " + JSON.stringify(opened));
+  has(opened, "Shop — shop.html", "window 1280×816", "# Shop", "Pick one size.", 'radio "Small"', 'field "Name"', 'select "Bean" = "House"', 'button "Off" (disabled)', "could not load", '"Cup", broken');
+  if (opened.includes("secret") || opened.includes("wider")) throw Error("hidden text, or a width that is right: " + opened);
+  const ref = name => +opened.match(new RegExp("\\[(\\d+)\\] [a-z ]+" + JSON.stringify(name)))[1];
+  const open = { action: "open", target: "shop.html" };
+  const wrong = await steps([{ action: "read" }, open, { action: "click", ref: ref("Under") }, { action: "click", ref: ref("Off") }, { action: "click", ref: 99 }, { action: "click", ref: ref("Away") }, { action: "open", target: "../x.html" }, { action: "open", target: "https://example.com" }]);
+  has(wrong[0], "Use open first"); has(wrong[2], "covered by i.lid"); has(wrong[3], "disabled"); has(wrong[4], "no [99]"); has(wrong[5], "example.com, which is not on this machine"); has(wrong[6], "outside"); has(wrong[7], "this machine");
+  const said = await steps([open, { action: "click", ref: ref("Large") }, { action: "type", ref: ref("Name"), text: "Ann" }, { action: "type", ref: ref("Bean"), text: "Dark roast" }, { action: "click", ref: ref("Name") }, { action: "press", text: "Enter" }]);
+  await report("METRIC agent says " + JSON.stringify(said.map(s => s.slice(0, 260))));
+  has(said[1], 'radio "Large" (checked'); has(said[2], '= "Ann"'); has(said[5], "Ordered l, Ann, Dark roast", 'console.error: late {"code":7}');
+  if (JSON.stringify(getState().inspector.browser.tabs) !== tabs) throw Error("the user's tabs changed");
+  await wait(300); await snap(0, "agent-page.png");
+  await driver("hide"); await wait(500);
+  const narrow = await steps([open, { action: "screenshot", width: 390 }]), dark = await steps([{ ...open, dark: true }, { action: "screenshot" }]);
+  await driver("show"); await wait(500);
+  has(narrow[0], "ready"); has(narrow[1], "window 390×816", "wider than the window", "pictures"); has(dark[1], "window 1280×816", "pictures");
+  await Versta.openSession(session);
+  await until(() => getState().current?.id === session, "not back");
 }
 
 // An agent's panel, written bit by bit: what is there works at once, what was

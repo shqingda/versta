@@ -114,6 +114,7 @@ const (
 	MethodModels            = "models.list"      // ModelsQuery → []Model
 	MethodReceipt           = "receipt.get"      // ReceiptRef → Receipt
 	MethodPreviewOpen       = "preview.open"     // PreviewRequest → PreviewSnapshot
+	MethodPageAnswer        = "page.answer"      // PageAnswer → {}
 	MethodPreviewState      = "preview.state"    // {} → PreviewSnapshot
 	MethodAutomationHistory = "automation.history"
 	MethodAutomationList    = "automation.list"   // {} → AutomationList
@@ -168,6 +169,7 @@ const (
 	EventTurnEnd          = "turn.end"          // durable; TurnEnd
 	EventSuggestion       = "turn.suggestion"   // live; Suggestion
 	EventSideChunk        = "side.chunk"        // live; SideChunk
+	EventPageAsk          = "page.ask"          // live; PageAsk
 	EventMessage          = "message"           // durable; Message
 	EventApprovalRequest  = "approval.request"  // durable; Approval
 	EventApprovalResolved = "approval.resolved" // durable; ApprovalAnswer

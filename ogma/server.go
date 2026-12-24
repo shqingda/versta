@@ -106,6 +106,7 @@ type Server struct {
 	providers  []proto.Provider
 	extModels  map[string]extModelCache
 	links      map[string]link // external agents' processes, by session; see links.go
+	pages      pageTool
 
 	receiptsMu sync.Mutex
 	receipts   map[string]store.Receipt // 没能写进数据库的回执，见 keepReceipt
@@ -280,6 +281,7 @@ func (s *Server) Close() error {
 	s.cancelAllApprovals(false)
 	s.closeLinks()
 	s.host.MCP.Close()
+	s.pages.close()
 	if ag != nil {
 		return ag.Close()
 	}

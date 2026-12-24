@@ -79,7 +79,7 @@ func (s *Server) syncSkills(ctx context.Context, ag *acp.AgentProcess, cwd strin
 }
 
 func (s *Server) syncMCP(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, cwd string) error {
-	endpoints := s.host.MCP.Endpoints(cwd)
+	endpoints := s.withPageTool(s.host.MCP.Endpoints(cwd), ls.verstaID, cwd)
 	b, _ := json.Marshal(endpoints)
 	next := sentMCP{config: string(b)}
 	for _, e := range endpoints {

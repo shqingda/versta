@@ -90,6 +90,9 @@ type Workspace struct {
 	Branches  []string     `json:"branches,omitempty"`
 	Ahead     int          `json:"ahead,omitempty"`
 	PR        *PullRequest `json:"pr,omitempty"`
+	// PRMissing is why a PR looked up is not there: PRNone, PRNoGH or
+	// what gh said.
+	PRMissing string `json:"prMissing,omitempty"`
 	// Commits are HEAD's latest commits, newest first, and Recent the
 	// files of the folder changed on disk last, newest first: what an
 	// empty session shows of the folder. Recent is read outside git too.
@@ -155,3 +158,9 @@ type MergeResult struct {
 	Session Session `json:"session"`
 	Warning string  `json:"warning,omitempty"`
 }
+
+// Why a branch has no pull request to show.
+const (
+	PRNone = "none"
+	PRNoGH = "no_gh"
+)

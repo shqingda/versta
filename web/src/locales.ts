@@ -1604,6 +1604,18 @@ export interface Messages {
    */
   pushFailed(error: string): string;
   /**
+   * `这个分支还没有 PR`
+   */
+  prNone(): string;
+  /**
+   * `查询 PR 需要先安装 GitHub CLI（gh）`
+   */
+  prNoGH(): string;
+  /**
+   * `查询 PR 失败：{error}`
+   */
+  prLookupFailed(error: string): string;
+  /**
    * `创建 PR 失败：{error}`
    */
   prFailed(error: string): string;
@@ -3504,6 +3516,26 @@ export interface Messages {
    */
   markPage(): string;
   /**
+   * `读取页面`
+   */
+  pageRead(): string;
+  /**
+   * `点击`
+   */
+  pageClick(): string;
+  /**
+   * `输入`
+   */
+  pageType(): string;
+  /**
+   * `按键`
+   */
+  pagePress(): string;
+  /**
+   * `截图`
+   */
+  pageScreenshot(): string;
+  /**
    * `页面标注`
    */
   markedPage(): string;
@@ -3941,6 +3973,9 @@ const catalog = createCatalog<Messages>({
     "commitMessage": [],
     "push": [],
     "pushFailed": ["error"],
+    "prNone": [],
+    "prNoGH": [],
+    "prLookupFailed": ["error"],
     "prFailed": ["error"],
     "aheadCommits": ["count"],
     "checksPass": [],
@@ -4416,6 +4451,11 @@ const catalog = createCatalog<Messages>({
     "searchTooManyTerms": ["limit"],
     "runPage": [],
     "markPage": [],
+    "pageRead": [],
+    "pageClick": [],
+    "pageType": [],
+    "pagePress": [],
+    "pageScreenshot": [],
     "markedPage": [],
     "marksOn": ["name"],
     "marksOnly": ["name"],
@@ -4826,6 +4866,9 @@ const catalog = createCatalog<Messages>({
       "commitMessage": "提交说明",
       "push": "推送",
       "pushFailed": "推送失败：{error}",
+      "prNone": "这个分支还没有 PR",
+      "prNoGH": "查询 PR 需要先安装 GitHub CLI（gh）",
+      "prLookupFailed": "查询 PR 失败：{error}",
       "prFailed": "创建 PR 失败：{error}",
       "aheadCommits": "{count} 个本地提交待推送",
       "checksPass": "检查通过",
@@ -5301,6 +5344,11 @@ const catalog = createCatalog<Messages>({
       "searchTooManyTerms": "搜索最多支持 {limit} 个不同关键词",
       "runPage": "运行",
       "markPage": "标注",
+      "pageRead": "读取页面",
+      "pageClick": "点击",
+      "pageType": "输入",
+      "pagePress": "按键",
+      "pageScreenshot": "截图",
       "markedPage": "页面标注",
       "marksOn": "{name} 上的标注（见附图）：",
       "marksOnly": "{name} 上的标注：",
@@ -5710,6 +5758,9 @@ const catalog = createCatalog<Messages>({
       "commitMessage": "Commit message",
       "push": "Push",
       "pushFailed": "Couldn’t push: {error}",
+      "prNone": "This branch has no PR yet",
+      "prNoGH": "Looking up a PR needs the GitHub CLI (gh)",
+      "prLookupFailed": "Couldn’t look up the PR: {error}",
       "prFailed": "Couldn’t create PR: {error}",
       "aheadCommits": "{count, plural, one {# commit ahead} other {# commits ahead}}",
       "checksPass": "Checks passed",
@@ -6185,6 +6236,11 @@ const catalog = createCatalog<Messages>({
       "searchTooManyTerms": "Search supports at most {limit} distinct keywords",
       "runPage": "Run",
       "markPage": "Mark Up",
+      "pageRead": "read",
+      "pageClick": "click",
+      "pageType": "type",
+      "pagePress": "press a key",
+      "pageScreenshot": "screenshot",
       "markedPage": "Marked page",
       "marksOn": "Marks on {name} (see the attached picture):",
       "marksOnly": "Marks on {name}:",
