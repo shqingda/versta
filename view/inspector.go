@@ -79,8 +79,10 @@ type InspectorView struct {
 	Result      *proto.TestResult `json:"result,omitempty"`
 	PRTitle     string            `json:"prTitle,omitempty"`
 	Maximized   bool              `json:"maximized,omitempty"`
-	Remarks     []Remark          `json:"remarks,omitempty"`
-	Base        string            `json:"base,omitempty"`
+	// Folded hides the bar of tabs of a maximized pane.
+	Folded  bool     `json:"folded,omitempty"`
+	Remarks []Remark `json:"remarks,omitempty"`
+	Base    string   `json:"base,omitempty"`
 
 	Scope   string `json:"scope"`
 	Loading bool   `json:"loading,omitempty"`
@@ -159,6 +161,7 @@ type inspector struct {
 	sourceFiles           map[string]bool
 	history               bool
 	maximized             bool
+	folded                bool // kept for the next time it is maximized
 	open                  bool
 	scope                 string
 	made                  map[string]madeDiff // the diffs shown, by ChangedFile.ID
@@ -196,7 +199,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	c := s.c
 	made := map[string]madeDiff{}
 	defer func() { s.insp.made = made }()
-	v := &InspectorView{Maximized: s.insp.maximized, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	v := &InspectorView{Maximized: s.insp.maximized, Folded: s.insp.maximized && s.insp.folded, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
 	if c.Workspace.Ahead > 0 {
 		v.Ahead = locales.AheadCommits(c.Workspace.Ahead)
 	}

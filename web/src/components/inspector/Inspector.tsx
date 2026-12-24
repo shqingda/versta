@@ -1,9 +1,9 @@
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, X } from "lucide-react";
 import { useContext, useMemo } from "react";
 import { act } from "../../actions";
 import { PanelContent, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { GlassTabs, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { GlassTabs, IconButton, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
 import { part } from "../../part";
 import { FormBones } from "../Bones";
@@ -35,7 +35,7 @@ function Body() {
   if (!insp) return null;
   return (
     <>
-      <div className="itb">
+      <div className="itb" inert={insp.folded}>
         <GlassTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
         <ToolGroup>
           <ToolButton title={(insp.maximized ? t.restorePane() : t.maximizePane()) + " ⇧⌘↩"} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
@@ -45,6 +45,8 @@ function Body() {
         </ToolGroup>
       </div>
       {insp.tab === "files" ? <FilesTab key={session} /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
+      {insp.maximized && <IconButton className="fold" title={insp.folded ? t.unfoldTabs() : t.foldTabs()} aria-expanded={!insp.folded}
+        onClick={() => act(Versta.foldInspector(!insp.folded))}>{insp.folded ? <ChevronDown /> : <ChevronUp />}</IconButton>}
     </>
   );
 }

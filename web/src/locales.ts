@@ -2032,6 +2032,14 @@ export interface Messages {
    */
   restorePane(): string;
   /**
+   * `收起顶栏`
+   */
+  foldTabs(): string;
+  /**
+   * `展开顶栏`
+   */
+  unfoldTabs(): string;
+  /**
    * `分支`
    */
   branch(): string;
@@ -4036,6 +4044,8 @@ const catalog = createCatalog<Messages>({
     "reconnect": [],
     "maximizePane": [],
     "restorePane": [],
+    "foldTabs": [],
+    "unfoldTabs": [],
     "branch": [],
     "raw": [],
     "agents": [],
@@ -4918,6 +4928,8 @@ const catalog = createCatalog<Messages>({
       "reconnect": "重新连接",
       "maximizePane": "最大化面板",
       "restorePane": "还原面板",
+      "foldTabs": "收起顶栏",
+      "unfoldTabs": "展开顶栏",
       "branch": "分支",
       "raw": "源码",
       "agents": "代理",
@@ -5799,6 +5811,8 @@ const catalog = createCatalog<Messages>({
       "reconnect": "Reconnect",
       "maximizePane": "Maximize Pane",
       "restorePane": "Restore Pane",
+      "foldTabs": "Hide Tabs",
+      "unfoldTabs": "Show Tabs",
       "branch": "Branch",
       "raw": "Raw",
       "agents": "Agents",

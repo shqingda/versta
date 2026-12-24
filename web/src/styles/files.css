@@ -76,6 +76,7 @@
 .fview mark.now { background: var(--orange-dot); color: black; }
 /* A picture whole, in the middle of the panel. */
 .image-file { height: 100%; min-height: 220px; padding: 10px 12px 4px 16px; display: flex; flex-direction: column; gap: 12px; }
+.image-tools { display: flex; gap: 4px; }
 .image-room { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 /* A page fills the panel. Over the session it goes on under the composer;
    pageRoom.ts lets its end scroll out from there. */
@@ -116,3 +117,20 @@
 }
 .more-menu { position: relative; flex: none; display: flex; }
 .more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }
+
+/* A maximized pane can give the bar of its tabs to what it shows: the row
+   under it moves up in its place, and has the button that brings it back. */
+.insp .itb { transition: height var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion); }
+.insp > .fold { position: absolute; z-index: 1; right: var(--size-inset); top: calc(var(--bar) + 2px); width: var(--size-button-sm); height: var(--size-button-sm); transition: top var(--panel-motion); }
+.insp > .fold svg { width: 14px; height: 14px; }
+.win:is(.maximized, .expanded-files) .insp :is(.tab-tools, .scope) { padding-right: calc(2 * var(--size-inset) + var(--size-button-sm)); transition: padding var(--panel-motion), height var(--panel-motion); }
+.insp > .scope ~ .fold { top: calc(var(--bar) + 4px); }
+.win.folded .insp .itb { height: 0; opacity: 0; visibility: hidden; }
+.win.folded .insp :is(.tab-tools, .scope) { padding-top: var(--size-inset); --app-region: drag; }
+.win.folded .insp :is(.tab-tools, .scope) > :not(.grow) { --app-region: no-drag; }
+.win.folded .insp > .scope { height: calc(36px + var(--size-inset)); }
+.win.folded .insp > .fold { top: calc(var(--size-inset) + 2px); --app-region: no-drag; }
+/* Beside the traffic lights and the window's tools it is as high as they are. */
+.win.folded.nosb .insp :is(.tab-tools, .scope) { height: var(--bar); padding-block: 0; padding-left: var(--tb-left); }
+.win.folded.nosb .insp > .fold { top: calc((var(--bar) - var(--size-button-sm)) / 2); }
+.win.folded .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) { visibility: hidden; opacity: 0; }

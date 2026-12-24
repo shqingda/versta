@@ -32,8 +32,8 @@ type WebPane interface {
 	// Mark has the user mark tab's page, or ends that; the app tells
 	// PageMarked when they are done.
 	Mark(tab int, on bool)
-	// Shoot calls done with a JPEG of what tab shows, width points wide, or
-	// with nothing.
+	// Shoot calls done with a JPEG of the first screen of tab's page in a
+	// desktop window, width points wide, or with nothing.
 	Shoot(tab int, width float64, done func([]byte))
 }
 

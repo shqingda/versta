@@ -185,3 +185,30 @@ func TestPreviewCards(t *testing.T) {
 		t.Errorf("after undoing: %q, want %q", got, want)
 	}
 }
+
+func TestFoldInspector(t *testing.T) {
+	v, _ := s3Service(t)
+	s := v.s
+	folded := func() (is bool) {
+		s.call(func() { is = s.insp.maximized && s.insp.folded })
+		return
+	}
+	s.call(func() { s.insp.open = true })
+	for _, step := range []struct {
+		do   func() error
+		want bool
+	}{
+		{func() error { return v.FoldInspector(true) }, false},
+		{func() error { return v.MaximizeInspector(true) }, true},
+		{func() error { return v.MaximizeInspector(false) }, false},
+		{func() error { return v.MaximizeInspector(true) }, true},
+		{func() error { return v.FoldInspector(false) }, false},
+	} {
+		if err := step.do(); err != nil {
+			t.Fatal(err)
+		}
+		if folded() != step.want {
+			t.Fatalf("folded = %v", !step.want)
+		}
+	}
+}

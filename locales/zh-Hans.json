@@ -684,6 +684,8 @@
   "reconnect": "重新连接",
   "maximizePane": "最大化面板",
   "restorePane": "还原面板",
+  "foldTabs": "收起顶栏",
+  "unfoldTabs": "展开顶栏",
   "branch": "分支",
   "raw": "源码",
   "agents": "代理",

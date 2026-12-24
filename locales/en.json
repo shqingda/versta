@@ -507,6 +507,8 @@
   "reconnect": "Reconnect",
   "maximizePane": "Maximize Pane",
   "restorePane": "Restore Pane",
+  "foldTabs": "Hide Tabs",
+  "unfoldTabs": "Show Tabs",
   "branch": "Branch",
   "raw": "Raw",
   "agents": "Agents",

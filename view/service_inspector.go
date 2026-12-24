@@ -28,6 +28,14 @@ func (v *Versta) MaximizeInspector(full bool) error {
 	})
 }
 
+// FoldInspector hides the bar of tabs over a maximized pane, or shows it again.
+func (v *Versta) FoldInspector(folded bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.folded = folded
+		return nil, nil
+	})
+}
+
 // DownloadPath is where a download named name goes: the chosen folder,
 // numbered when a file has that name. The app's download listener asks it.
 func (v *Versta) DownloadPath(name string) string {

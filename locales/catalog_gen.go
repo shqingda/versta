@@ -6118,6 +6118,30 @@ func (msgs Messages) RestorePane() string {
 	return Catalog.Format(msgs.locale, "restorePane", nil)
 }
 
+// FoldTabs says "收起顶栏"
+// in the language the app shows.
+func FoldTabs() string {
+	return Catalog.Say("foldTabs", nil)
+}
+
+// FoldTabs says "收起顶栏"
+// in the language of msgs.
+func (msgs Messages) FoldTabs() string {
+	return Catalog.Format(msgs.locale, "foldTabs", nil)
+}
+
+// UnfoldTabs says "展开顶栏"
+// in the language the app shows.
+func UnfoldTabs() string {
+	return Catalog.Say("unfoldTabs", nil)
+}
+
+// UnfoldTabs says "展开顶栏"
+// in the language of msgs.
+func (msgs Messages) UnfoldTabs() string {
+	return Catalog.Format(msgs.locale, "unfoldTabs", nil)
+}
+
 // Branch says "分支"
 // in the language the app shows.
 func Branch() string {

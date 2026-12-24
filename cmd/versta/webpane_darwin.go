@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"sync"
+	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -40,8 +41,10 @@ type webPane struct {
 	ears  objc.ID // the web views' delegate
 	tabs  map[int]*webTab
 	front int
-	frame cgRect
-	shown bool
+	// picture is the web view a page is pictured in, while it is.
+	picture objc.ID
+	frame   cgRect
+	shown   bool
 
 	mu     sync.Mutex
 	latest map[int]view.WebState
@@ -326,29 +329,104 @@ func (p *webPane) hearMarks(message objc.ID) {
 			go p.marked(t.id, "", nil)
 			return
 		}
-		p.shoot(t, 0, pngImage, func(shot []byte) {
+		p.shoot(t.web, 0, pngImage, func(shot []byte) {
 			t.run("globalThis.verstaMarks?.end()")
 			go p.marked(t.id, string(said.Notes), shot)
 		})
 	})
 }
 
+// A page is pictured as a desktop window shows it, in the shape of the card.
+const pictureWidth, pictureHeight = 1280, 816
+
+// Shoot loads the page again, off the window's edge and as wide as a desktop
+// window: beside the session it may be narrow, or show its middle.
 func (p *webPane) Shoot(tab int, width float64, done func([]byte)) {
 	p.ops <- func() {
+		p.endPicture()
 		t := p.tabs[tab]
 		if t == nil || !p.shown || p.front != tab {
 			go done(nil)
 			return
 		}
-		p.shoot(t, width, jpegImage, func(b []byte) { go done(b) })
+		at := t.web.Send(sel("URL"))
+		if at == 0 {
+			go done(nil)
+			return
+		}
+		conf := class("WKWebViewConfiguration").Send(sel("new"))
+		conf.Send(sel("setApplicationNameForUserAgent:"), nsString("Version/18.0 Safari/605.1.15"))
+		conf.Send(sel("setMediaTypesRequiringUserActionForPlayback:"), ^uint(0)) // it is not to be heard
+		frame := cgRect{cgPoint{-2 * pictureWidth, 0}, cgSize{pictureWidth, pictureHeight}}
+		web := class("WKWebView").Send(sel("alloc")).Send(sel("initWithFrame:configuration:"), frame, conf)
+		conf.Send(sel("release"))
+		if web == 0 {
+			go done(nil)
+			return
+		}
+		const below = -1 // NSWindowBelow
+		p.main.Send(sel("superview")).Send(sel("addSubview:positioned:relativeTo:"), web, below, p.main)
+		web.Send(sel("loadRequest:"), class("NSURLRequest").Send(sel("requestWithURL:"), at))
+		p.picture = web
+		go p.awaitPicture(web, width, done)
 	}
+}
+
+// awaitPicture takes the picture once the page is there and had a moment to
+// draw, or gives it up when another is wanted or it takes too long.
+func (p *webPane) awaitPicture(web objc.ID, width float64, done func([]byte)) {
+	const step, settle, patience = 100 * time.Millisecond, time.Second, 15 * time.Second
+	loaded := time.Duration(0)
+	for waited := time.Duration(0); waited < patience; waited += step {
+		time.Sleep(step)
+		says := make(chan [2]bool, 1)
+		p.ops <- func() {
+			current := p.picture == web
+			says <- [2]bool{current, current && objc.Send[bool](web, sel("isLoading"))}
+		}
+		now := <-says
+		if !now[0] {
+			done(nil)
+			return
+		}
+		if now[1] {
+			loaded = 0
+		} else if loaded += step; loaded >= settle {
+			break
+		}
+	}
+	p.ops <- func() {
+		if p.picture != web || loaded < settle {
+			if p.picture == web {
+				p.endPicture()
+			}
+			go done(nil)
+			return
+		}
+		p.shoot(web, width, jpegImage, func(b []byte) {
+			if p.picture == web {
+				p.endPicture()
+			}
+			go done(b)
+		})
+	}
+}
+
+func (p *webPane) endPicture() {
+	if p.picture == 0 {
+		return
+	}
+	p.picture.Send(sel("stopLoading"))
+	p.picture.Send(sel("removeFromSuperview"))
+	p.picture.Send(sel("release"))
+	p.picture = 0
 }
 
 const jpegImage, pngImage = 3, 4 // NSBitmapImageFileType
 
-// shoot calls done, on the main thread, with a picture of what t shows, width
+// shoot calls done, on the main thread, with a picture of what web shows, width
 // points wide or as wide as it is.
-func (p *webPane) shoot(t *webTab, width float64, kind uint, done func([]byte)) {
+func (p *webPane) shoot(web objc.ID, width float64, kind uint, done func([]byte)) {
 	conf := class("WKSnapshotConfiguration").Send(sel("new"))
 	if width > 0 {
 		conf.Send(sel("setSnapshotWidth:"), class("NSNumber").Send(sel("numberWithDouble:"), width))
@@ -370,7 +448,7 @@ func (p *webPane) shoot(t *webTab, width float64, kind uint, done func([]byte)) 
 		}
 		done(b)
 	})
-	t.web.Send(sel("takeSnapshotWithConfiguration:completionHandler:"), conf, block)
+	web.Send(sel("takeSnapshotWithConfiguration:completionHandler:"), conf, block)
 	conf.Send(sel("release"))
 }
 

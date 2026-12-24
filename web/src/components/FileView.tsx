@@ -1,5 +1,5 @@
 import { memo, useMemo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { CaseSensitive, ChevronDown, ChevronUp, Regex, WholeWord, X } from "lucide-react";
+import { CaseSensitive, ChevronDown, ChevronUp, Download, FolderOpen, Regex, SquareTerminal, WholeWord, X } from "lucide-react";
 import { act } from "../actions";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
@@ -130,10 +130,10 @@ export function FileView({ file, jump }: { file: FilePreview; jump?: FileJump | 
           <button className="link" onClick={() => act(Versta.reloadFiles())}>{bi("重试", "Retry")}</button>}</div>}
         {file.imageData ? (
           <div className="image-file">
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" className="link" onClick={() => act(Versta.saveFileCopy(file.path))}>{bi("另存副本", "Save Copy")}</button>
-              <button type="button" className="link" onClick={() => act(Versta.revealInFinder(file.path))}>{t.revealInFinder()}</button>
-              <button type="button" className="link" onClick={() => act(Versta.openTerminalIn(file.path))}>{bi("在此目录开终端", "Open Terminal Here")}</button>
+            <div className="image-tools">
+              <IconButton title={bi("另存副本", "Save Copy")} onClick={() => act(Versta.saveFileCopy(file.path))}><Download /></IconButton>
+              <IconButton title={t.revealInFinder()} onClick={() => act(Versta.revealInFinder(file.path))}><FolderOpen /></IconButton>
+              <IconButton title={bi("在此目录开终端", "Open Terminal Here")} onClick={() => act(Versta.openTerminalIn(file.path))}><SquareTerminal /></IconButton>
             </div>
             <div className="image-room"><Preview fill image={file.imageData} title={file.path} /></div>
           </div>

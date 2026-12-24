@@ -655,6 +655,8 @@ export interface InspectorView {
   result?: TestResult;
   prTitle?: string;
   maximized?: boolean;
+  /** Folded hides the bar of tabs of a maximized pane. */
+  folded?: boolean;
   remarks?: Remark[];
   base?: string;
   scope: string;
@@ -1816,6 +1818,8 @@ export const Versta = {
   /** FindInFile searches the file shown, line by line. */
   findInFile: bind<[string, string, boolean, boolean, boolean], FileMatches>("Versta.FindInFile", (path: string, query: string, matchCase: boolean, word: boolean, pattern: boolean) => [path, query, matchCase, word, pattern]),
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
+  /** FoldInspector hides the bar of tabs over a maximized pane, or shows it again. */
+  foldInspector: bind<[boolean], void>("Versta.FoldInspector", (folded: boolean) => [folded]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /**

@@ -49,7 +49,10 @@ async function run() {
   [...card.querySelectorAll("button")].find(b => b.classList.contains("btn") || /^(打开|Open)$/.test(b.textContent)).click();
   await until(() => driver("page?"), "no page beside the session");
   await until(() => driver("page-title ran one"), "the page's script did not run");
-  await until(() => $(".page-card img"), "the card has no picture of the page");
+  // Of a desktop's first screen, however narrow the page is beside the session.
+  await until(() => $(".page-card img")?.naturalWidth, "the card has no picture of the page");
+  const drawnAs = $(".page-card img");
+  if (Math.abs(drawnAs.naturalWidth / drawnAs.naturalHeight - 1280 / 816) > .02) throw Error("the picture is of the pane: " + drawnAs.naturalWidth + "×" + drawnAs.naturalHeight);
   await wait(500);
   await snap(0, "open.png");
   await snap(1, "page.png");
@@ -60,6 +63,36 @@ async function run() {
   await until(async () => !(await driver("page?")), "the page covers the palette");
   document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
   await until(() => driver("page?"), "the page did not come back");
+
+  // A maximized pane can hide its tabs, and the row under them takes their place.
+  await Versta.maximizeInspector(true);
+  const fold = await until(() => $(".insp > .fold"), "nothing to hide the tabs with");
+  await wait(600);
+  const roomTop = () => Math.round($(".bframe.room").getBoundingClientRect().top);
+  const tall = roomTop();
+  await snap(0, "tabs.png"); await snap(1, "tabs-page.png");
+  fold.click();
+  await until(() => roomTop() <= tall - 48, "the tabs keep their room");
+  await wait(600);
+  const covers = (a, b) => { const p = $(a).getBoundingClientRect(), q = $(b).getBoundingClientRect(); return p.right > q.left && q.right > p.left && p.bottom > q.top && q.bottom > p.top; };
+  if (covers(".insp > .fold", ".tab-tools .more-menu")) throw Error("the button is over the row's own");
+  await snap(0, "folded.png"); await snap(1, "folded-page.png");
+  await driver("look-dark"); await wait(500);
+  await snap(0, "folded-dark.png");
+  await driver("look-light"); await wait(300);
+  const sides = $(".sb button"); sides.click();
+  await until(() => $(".win.nosb"), "the sidebar stays");
+  await wait(600);
+  if (covers(".win-tools", ".tab-tools > :first-child")) throw Error("the row is under the window's tools");
+  await snap(0, "folded-wide.png"); await snap(1, "folded-wide-page.png");
+  for (const tab of ["files", "changes", "terminal"]) { await Versta.showInspectorTab(tab); await wait(900); await snap(0, "folded-" + tab + ".png"); }
+  await Versta.showInspectorTab("browser");
+  await until(() => $(".bframe.room"), "no page to go back to");
+  $(".win-tools button").click();
+  await until(() => $(".insp > .fold"), "no way back"); $(".insp > .fold").click();
+  await until(() => roomTop() === tall, "the tabs did not come back: " + roomTop() + " " + tall);
+  await Versta.maximizeInspector(false);
+  await wait(500);
 
   // It follows its file.
   await Versta.submit(getState().current.id, "edit design/index.html one two");
@@ -183,5 +216,32 @@ async function panels() {
   }
   Array.from(first.querySelectorAll("button")).find(b => b.innerText.includes("便宜")).click();
   await until(() => $(".composer textarea").value.includes("哪几天更便宜"), "the question is not in the draft");
+
+  // Inputs and metrics take the columns the panel has room for.
+  const names = ["客单价", "每天杯数", "每月营业天数", "月房租", "店员人数", "人均月成本", "每杯豆子和耗材", "水电杂费"];
+  const maxes = [120, 160, 31, 60000, 6, 15000, 30, 10000], units = ["元", "杯", "天", "元", "人", "元", "元", "元"], values = [58, 45, 26, 15000, 2, 6500, 9, 2500];
+  const income = "a0*a1*a2", cost = "a6*a1*a2+a4*a5+a3+a7";
+  const shop = { title: "山隅月度盈亏", blocks: [
+    ...names.map((label, i) => ({ type: "range", id: "a" + i, label, min: 0, max: maxes[i], value: values[i], unit: units[i] })),
+    { type: "metrics", items: [["月杯数", "a1*a2", "杯"], ["月收入", income, "元"], ["原料耗材", "a6*a1*a2", "元"], ["人工", "a4*a5", "元"], ["月成本", cost, "元"], ["月利润", income + "-(" + cost + ")", "元"], ["利润率", "100*(" + income + "-(" + cost + "))/(" + income + ")", "%"], ["保本每天杯数", "(a4*a5+a3+a7)/((a0-a6)*a2)", "杯"]].map(([label, value, unit]) => ({ label, value, unit })) },
+    { type: "ask", label: "按真实房租重算", text: "按真实房租重算" }, { type: "ask", label: "加一个外卖渠道", text: "加一个外卖渠道" }] };
+  await Versta.showInspector(false, "");
+  await until(() => !$(".main.with-insp"), "the pane stays");
+  await wait(500);
+  globalThis.testOwnsView = true;
+  base.inspector = null;
+  show(fenced(shop), false);
+  const columns = q => getComputedStyle($(q)).gridTemplateColumns.split(" ").length;
+  for (const [width, inputs, metrics] of [[620, 2, 4], [470, 2, 3], [340, 1, 2]]) {
+    const box = await until(() => $(".loom-panel")?.innerText.includes("水电杂费") && $(".loom-panel"), "no panel");
+    box.style.width = width + "px";
+    await wait(250);
+    await report("METRIC panel " + [width, columns(".loom-fields"), columns(".loom-metrics"), Math.round(box.getBoundingClientRect().height)]);
+    if (columns(".loom-fields") !== inputs || columns(".loom-metrics") !== metrics) throw Error("columns at " + width + ": " + columns(".loom-fields") + ", " + columns(".loom-metrics"));
+    for (const el of box.querySelectorAll("*")) if (el.getBoundingClientRect().right > box.getBoundingClientRect().right + 1) throw Error("out of the panel at " + width + ": " + el.className);
+    box.scrollIntoView({ block: "start" });
+    await wait(150);
+    await snap(0, "fit-" + width + ".png");
+  }
 }
 run().then(() => location.search.includes("window=settings") ? undefined : report("PASS"), e => report(String(e)));
