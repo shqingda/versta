@@ -33,8 +33,13 @@ type Session struct {
 	Pinned   bool   `json:"pinned,omitempty"`
 	Archived bool   `json:"archived,omitempty"`
 	Mark     string `json:"mark,omitempty"`
-	Worktree bool   `json:"worktree,omitempty"`
-	Repo     string `json:"repo,omitempty"`
+	// SnoozedUntil keeps it out of the sidebar until then; ResumeAt is when
+	// it goes on by itself, as the user asked for after its quota ran out.
+	// A turn that starts takes both back.
+	SnoozedUntil time.Time `json:"snoozedUntil,omitzero"`
+	ResumeAt     time.Time `json:"resumeAt,omitzero"`
+	Worktree     bool      `json:"worktree,omitempty"`
+	Repo         string    `json:"repo,omitempty"`
 	// WorktreeBase is the branch its worktree was made from.
 	WorktreeBase string `json:"worktreeBase,omitempty"`
 }
@@ -46,6 +51,9 @@ type SessionFlag struct {
 	Pinned    *bool   `json:"pinned,omitempty"`
 	Archived  *bool   `json:"archived,omitempty"`
 	Mark      *string `json:"mark,omitempty"`
+	// Snooze and Resume set SnoozedUntil and ResumeAt, the zero time none.
+	Snooze *time.Time `json:"snooze,omitempty"`
+	Resume *time.Time `json:"resume,omitempty"`
 }
 
 // SessionCreate makes a session. Empty fields take defaults.

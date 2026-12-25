@@ -300,6 +300,38 @@ export interface Messages {
    */
   unarchive(): string;
   /**
+   * `稍后`
+   */
+  snooze(): string;
+  /**
+   * `移回列表`
+   */
+  unsnooze(): string;
+  /**
+   * `1 小时后`
+   */
+  snoozeHour(): string;
+  /**
+   * `今晚`
+   */
+  snoozeEvening(): string;
+  /**
+   * `明早`
+   */
+  snoozeTomorrow(): string;
+  /**
+   * `下周一`
+   */
+  snoozeMonday(): string;
+  /**
+   * `{time} 恢复后继续`
+   */
+  quotaBackAt(time: string): string;
+  /**
+   * `取消 {time} 自动继续`
+   */
+  resumesAt(time: string): string;
+  /**
    * `已归档`
    */
   archived(): string;
@@ -2268,6 +2300,18 @@ export interface Messages {
    */
   composerFollowUp(): string;
   /**
+   * `代码`
+   */
+  linesCode(): string;
+  /**
+   * `测试`
+   */
+  linesTests(): string;
+  /**
+   * `生成文件`
+   */
+  linesGenerated(): string;
+  /**
    * `{key} 继续没做完的，或输入新的要求`
    */
   composerContinuePlaceholder(key: string): string;
@@ -3739,6 +3783,14 @@ const catalog = createCatalog<Messages>({
     "pinned": [],
     "archive": [],
     "unarchive": [],
+    "snooze": [],
+    "unsnooze": [],
+    "snoozeHour": [],
+    "snoozeEvening": [],
+    "snoozeTomorrow": [],
+    "snoozeMonday": [],
+    "quotaBackAt": ["time"],
+    "resumesAt": ["time"],
     "archived": [],
     "archivedSession": ["title"],
     "deleteSession": [],
@@ -4231,6 +4283,9 @@ const catalog = createCatalog<Messages>({
     "loadEarlier": [],
     "askInProject": ["project"],
     "composerFollowUp": [],
+    "linesCode": [],
+    "linesTests": [],
+    "linesGenerated": [],
     "composerContinuePlaceholder": ["key"],
     "moreOptions": [],
     "disconnectedNote": [],
@@ -4655,6 +4710,14 @@ const catalog = createCatalog<Messages>({
       "pinned": "置顶",
       "archive": "归档",
       "unarchive": "取消归档",
+      "snooze": "稍后",
+      "unsnooze": "移回列表",
+      "snoozeHour": "1 小时后",
+      "snoozeEvening": "今晚",
+      "snoozeTomorrow": "明早",
+      "snoozeMonday": "下周一",
+      "quotaBackAt": "{time} 恢复后继续",
+      "resumesAt": "取消 {time} 自动继续",
       "archived": "已归档",
       "archivedSession": "已归档「{title}」",
       "deleteSession": "删除…",
@@ -5147,6 +5210,9 @@ const catalog = createCatalog<Messages>({
       "loadEarlier": "加载更早的消息",
       "askInProject": "在 {project} 里要做什么？",
       "composerFollowUp": "继续追问",
+      "linesCode": "代码",
+      "linesTests": "测试",
+      "linesGenerated": "生成文件",
       "composerContinuePlaceholder": "{key} 继续没做完的，或输入新的要求",
       "moreOptions": "更多",
       "disconnectedNote": "和内核的连接断开了",
@@ -5570,6 +5636,14 @@ const catalog = createCatalog<Messages>({
       "pinned": "Pinned",
       "archive": "Archive",
       "unarchive": "Unarchive",
+      "snooze": "Snooze",
+      "unsnooze": "Move Back to List",
+      "snoozeHour": "In 1 Hour",
+      "snoozeEvening": "This Evening",
+      "snoozeTomorrow": "Tomorrow Morning",
+      "snoozeMonday": "Next Monday",
+      "quotaBackAt": "Continue After Reset at {time}",
+      "resumesAt": "Cancel Continuing at {time}",
       "archived": "Archived",
       "archivedSession": "Archived “{title}”",
       "deleteSession": "Delete…",
@@ -6062,6 +6136,9 @@ const catalog = createCatalog<Messages>({
       "loadEarlier": "Load earlier messages",
       "askInProject": "What should we do in {project}?",
       "composerFollowUp": "Ask a follow-up",
+      "linesCode": "Code",
+      "linesTests": "Tests",
+      "linesGenerated": "Generated",
       "composerContinuePlaceholder": "{key} to continue, or ask for something else",
       "moreOptions": "More",
       "disconnectedNote": "Lost the connection to the kernel",

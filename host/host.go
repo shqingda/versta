@@ -52,7 +52,8 @@ func (h *Host) Session(ctx context.Context, id string) (store.Session, error) {
 // SessionProto is a session as clients see it, its worktree included.
 func (h *Host) SessionProto(ctx context.Context, x store.Session) proto.Session {
 	s := proto.Session{Empty: x.Empty, ID: x.ID, Engine: x.Engine, Title: x.Title, Cwd: x.Cwd, Account: x.Account, Model: x.Model,
-		Effort: x.Effort, Mode: x.Mode, Agent: x.Agent, ParentID: x.ParentID, Created: x.Created, Updated: x.Updated, Pinned: x.Pinned, Archived: x.Archived, Mark: x.Mark}
+		Effort: x.Effort, Mode: x.Mode, Agent: x.Agent, ParentID: x.ParentID, Created: x.Created, Updated: x.Updated, Pinned: x.Pinned, Archived: x.Archived, Mark: x.Mark,
+		SnoozedUntil: x.SnoozedUntil, ResumeAt: x.ResumeAt}
 	if repo, ok := h.WorktreeRepo(ctx, x.ID); ok {
 		s.Worktree = true
 		s.Repo = repo
@@ -81,6 +82,14 @@ func (h *Host) Flag(ctx context.Context, f proto.SessionFlag) (proto.Session, er
 	}
 	if err := h.Store.SetFlags(ctx, x); err != nil {
 		return proto.Session{}, err
+	}
+	if f.Snooze != nil || f.Resume != nil {
+		if err := h.Store.SetLater(ctx, x.ID, f.Snooze, f.Resume); err != nil {
+			return proto.Session{}, err
+		}
+		if x, err = h.Session(ctx, x.ID); err != nil {
+			return proto.Session{}, err
+		}
 	}
 	s := h.SessionProto(ctx, x)
 	return s, h.Record(ctx, s.ID, proto.EventSession, s)

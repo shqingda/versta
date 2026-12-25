@@ -5,6 +5,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -50,19 +51,75 @@ var keepPreviousApp = func() {}
 
 const notePrefix = "session:"
 
+const askPrefix = "ask:"
+
+// asking are the notifications with buttons, by session, to take back when
+// the next one comes. screenLocked keeps their buttons from working for
+// someone who only sees the lock screen.
+var (
+	askingMu     sync.Mutex
+	asking       = map[string]*mygo.Notification{}
+	screenLocked atomic.Bool
+)
+
 func (host) Notify(id, title, body string) {
+	showNote(id, mygo.NotificationOptions{ID: notePrefix + id, Title: title, Body: body, Group: id})
+}
+
+// NotifyAsk names the approval in the notification's ID, so that its buttons
+// never answer another.
+func (host) NotifyAsk(id, title, body, approval string) {
+	showNote(id, mygo.NotificationOptions{ID: askPrefix + id + "#" + approval, Title: title, Body: body, Group: id,
+		Actions: []mygo.NotificationAction{{ID: "allow", Title: locales.Allow()}, {ID: "deny", Title: locales.Deny()}}})
+}
+
+func showNote(id string, opts mygo.NotificationOptions) {
 	if !mygo.NotificationsSupported() {
 		return
 	}
-	if err := mygo.NewNotification(mygo.NotificationOptions{ID: notePrefix + id, Title: title, Body: body, Group: id}).Show(); err != nil {
+	n := mygo.NewNotification(opts)
+	askingMu.Lock()
+	old := asking[id]
+	delete(asking, id)
+	if opts.Actions != nil {
+		asking[id] = n
+	}
+	askingMu.Unlock()
+	if old != nil {
+		old.Close()
+	}
+	if err := n.Show(); err != nil {
 		log.Printf("notification: %v", err)
 	}
+}
+
+// noteSession is the session a notification is about, and the approval it
+// asks for, if any.
+func noteSession(id string) (session, approval string, ok bool) {
+	if s, found := strings.CutPrefix(id, askPrefix); found {
+		return strings.Cut(s, "#")
+	}
+	session, ok = strings.CutPrefix(id, notePrefix)
+	return session, "", ok
+}
+
+// answerFromNotifications answers with the buttons of notifications.
+func answerFromNotifications(answer func(session, approval string, allow bool)) {
+	mygo.Power.OnLockScreen(func() { screenLocked.Store(true) })
+	mygo.Power.OnUnlockScreen(func() { screenLocked.Store(false) })
+	mygo.App.OnNotificationAction(func(id, action string) {
+		session, approval, ok := noteSession(id)
+		if !ok || approval == "" || action != "allow" && action != "deny" || screenLocked.Load() {
+			return
+		}
+		go answer(session, approval, action == "allow")
+	})
 }
 
 // openFromNotifications opens a notification's session when it is clicked.
 func openFromNotifications(s *view.Store) {
 	mygo.App.OnNotificationClick(func(id string) {
-		sid, ok := strings.CutPrefix(id, notePrefix)
+		sid, _, ok := noteSession(id)
 		if !ok {
 			return
 		}
@@ -72,6 +129,7 @@ func openFromNotifications(s *view.Store) {
 			go s.OpenNotice(sid)
 		}
 	})
+	answerFromNotifications(s.AnswerNotice)
 }
 
 // How long a window stays unseen for a page that is loaded but does not

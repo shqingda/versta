@@ -66,7 +66,7 @@ export function ChangesToolbar({ insp, count, totals, collapsed, toggleFold, spl
       {insp.loading ? (
         <span className="spin" />
       ) : count > 0 ? (
-        <span className="scope-stats">
+        <span className="scope-stats" title={insp.byKind}>
           <span className="add">+{totals.added}</span>
           <span className="del">−{totals.removed}</span>
         </span>

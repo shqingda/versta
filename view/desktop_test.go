@@ -3,6 +3,7 @@ package view
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/shqingda/versta/client"
@@ -136,9 +137,57 @@ func TestNotificationShowsReply(t *testing.T) {
 	}
 }
 
+// A notification has buttons only when it shows all there is to decide on,
+// and they answer the approval it told of, no other.
+func TestNotificationAsksWithButtons(t *testing.T) {
+	d := &noteDesktop{}
+	s := NewStore("", nil, func(Patch) {})
+	s.host = d
+	s.c.Phase, s.c.Settings = client.Ready, &proto.Settings{}
+	s.c.Sessions = []proto.Session{{ID: "x"}}
+	event := func(typ string, data any) {
+		raw, _ := json.Marshal(data)
+		s.c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{SessionID: "x", Type: typ, Data: raw}})
+		s.watch()
+	}
+	event(proto.EventTurnStart, struct{}{})
+	event(proto.EventApprovalRequest, proto.Approval{ID: "a1", Kind: "exec", Command: "go test ./..."})
+	if want := []string{"x ask a1 go test ./..."}; !slices.Equal(d.notes, want) {
+		t.Fatalf("%q", d.notes)
+	}
+	if cmds, err := s.c.RespondIn("x", "old", true); err != nil || cmds != nil {
+		t.Fatal("answered another approval", cmds, err)
+	}
+	cmds, err := s.c.RespondIn("x", "a1", false)
+	if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodApprovalRespond || !strings.Contains(string(cmds[0].Params), `"approvalId":"a1","allow":false`) {
+		t.Fatal(cmds, err)
+	}
+	event(proto.EventApprovalResolved, proto.ApprovalAnswer{ApprovalID: "a1"})
+	if cmds, _ := s.c.RespondIn("x", "a1", true); cmds != nil {
+		t.Fatal("answered twice")
+	}
+	for _, a := range []proto.Approval{
+		{ID: "q", Kind: "question", Question: "Which?"},
+		{ID: "w", Kind: "write", Tool: "edit_file", Paths: []string{"/a.go"}},
+		{ID: "l", Kind: "exec", Command: strings.Repeat("x", maxNoticeAsk+1)},
+		{ID: "n", Kind: "exec", Command: "ls\nrm -rf ~"},
+		{ID: "b", Kind: "exec", Command: "ls \u202e fr"},
+		{ID: "u", Kind: "exec", Command: "ls", Args: json.RawMessage(`{"unrestricted":true}`)},
+		{ID: "e", Kind: "exec"},
+	} {
+		if text := noticeAsk(a); text != "" {
+			t.Errorf("%s: %q", a.ID, text)
+		}
+	}
+}
+
 type noteDesktop struct {
 	s3Desktop
 	notes []string
+}
+
+func (d *noteDesktop) NotifyAsk(id, _, body, approval string) {
+	d.notes = append(d.notes, id+" ask "+approval+" "+body)
 }
 
 func (d *noteDesktop) Notify(id, _, body string) { d.notes = append(d.notes, id+" "+body) }

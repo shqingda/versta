@@ -236,11 +236,12 @@ type s3Desktop struct {
 	ids []string
 }
 
-func (*s3Desktop) Active() bool             { return false }
-func (*s3Desktop) Badge(int)                {}
-func (*s3Desktop) Appearance(string)        {}
-func (*s3Desktop) SetAwake(bool)            {}
-func (d *s3Desktop) Notify(id, _, _ string) { d.ids = append(d.ids, id) }
+func (*s3Desktop) Active() bool                   { return false }
+func (*s3Desktop) Badge(int)                      {}
+func (*s3Desktop) Appearance(string)              {}
+func (*s3Desktop) SetAwake(bool)                  {}
+func (d *s3Desktop) NotifyAsk(id, _, _, _ string) { d.ids = append(d.ids, id) }
+func (d *s3Desktop) Notify(id, _, _ string)       { d.ids = append(d.ids, id) }
 
 func TestS3RunNotifications(t *testing.T) {
 	v, _ := s3Service(t)

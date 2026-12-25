@@ -483,9 +483,11 @@
 .cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: var(--bg); }
 .cfoot .ck i svg { width: 9px; height: 9px; stroke-width: 3.5; }
 .cfoot .ck:disabled { opacity: .5; }
-.queue { display: flex; flex-direction: column; margin: 0 0 4px; }
+/* Many waiting prompts scroll: they must not cover the conversation. */
+.queue { display: flex; flex-direction: column; margin: 0 0 4px; max-height: min(248px, 30vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 12px; }
+.queue > * { flex: none; }
 .queue .qi { margin-bottom: 4px; }
-.queue .qi { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--fill2); font-size: var(--text-md); }
+.queue .qi { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: linear-gradient(var(--fill2), var(--fill2)) var(--bg); font-size: var(--text-md); }
 .queue .qi:has(.queue-edit) { padding: 8px 10px 8px 14px; background: var(--field); box-shadow: inset 0 0 0 1px var(--sep); }
 .queue .qi:has(.queue-edit:focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent); }
 .queue-edit { display: flex; align-items: center; gap: 4px; min-width: 0; }

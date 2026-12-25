@@ -80,6 +80,24 @@ func (c *Client) said(e proto.Event) {
 	}
 }
 
+// asked keeps what a session waits for, of any session.
+func (c *Client) asked(e proto.Event) {
+	switch e.Type {
+	case proto.EventApprovalRequest:
+		var a proto.Approval
+		if json.Unmarshal(e.Data, &a) == nil {
+			c.Asked[e.SessionID] = a
+		}
+	case proto.EventApprovalResolved:
+		var a proto.ApprovalAnswer
+		if json.Unmarshal(e.Data, &a) == nil && c.Asked[e.SessionID].ID == a.ApprovalID {
+			delete(c.Asked, e.SessionID)
+		}
+	case proto.EventTurnStart, proto.EventTurnEnd:
+		delete(c.Asked, e.SessionID)
+	}
+}
+
 // mark follows a session that is not shown.
 func (c *Client) mark(e proto.Event) {
 	// want is still the session just left while a new one is created; bind,

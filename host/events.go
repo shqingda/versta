@@ -56,6 +56,7 @@ func (h *Host) Record(ctx context.Context, sessionID, typ string, data any) erro
 	}
 	h.Publish(ToProto(ev))
 	h.taskEvent(ctx, ev)
+	h.stirred(ctx, ev)
 	return nil
 }
 

@@ -401,6 +401,22 @@ func (c *Client) Answer(id string, allow, always bool) ([]proto.Command, error) 
 // rule, or with the command changed.
 func (c *Client) Respond(ans proto.ApprovalAnswer) ([]proto.Command, error) { return c.answer(ans) }
 
+// RespondIn answers what a session waits for, whether it is shown or not. It
+// sends nothing once that was answered.
+func (c *Client) RespondIn(sessionID, id string, allow bool) ([]proto.Command, error) {
+	if c.Asked[sessionID].ID != id || id == "" {
+		return nil, nil
+	}
+	if c.Phase != Ready {
+		return nil, ErrNotReady
+	}
+	ans := proto.ApprovalAnswer{SessionID: sessionID, ApprovalID: id, Allow: allow}
+	if c.Current != nil && c.Current.ID == sessionID {
+		return c.answer(ans)
+	}
+	return []proto.Command{c.mutate(proto.MethodApprovalRespond, ans, nil)}, nil
+}
+
 // Reply answers the model's question; an empty text skips it.
 func (c *Client) Reply(id, text string) ([]proto.Command, error) {
 	text = strings.TrimSpace(text)

@@ -81,12 +81,7 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 		return nil, nil
 
 	case "_ogma/session/retry":
-		var ev struct {
-			SessionID string `json:"sessionId"`
-			Attempt   int    `json:"attempt"`
-			DelayMS   int64  `json:"delayMs"`
-			Error     string `json:"error"`
-		}
+		var ev retryNote
 		if err := json.Unmarshal(params, &ev); err != nil {
 			return nil, nil
 		}

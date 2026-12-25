@@ -1,9 +1,12 @@
 package view
 
 import (
+	"encoding/json"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
@@ -21,6 +24,9 @@ type Desktop interface {
 	// Notify shows a notification about the session id; clicking it opens
 	// the session (the app calls Versta.OpenSession).
 	Notify(id, title, body string)
+	// NotifyAsk is Notify with buttons to allow or deny the approval, which
+	// body tells in full (the app calls Store.AnswerNotice).
+	NotifyAsk(id, title, body, approval string)
 	SetAwake(on bool)
 	// Appearance shows the app light, dark, or as the system is ("").
 	Appearance(theme string)
@@ -58,6 +64,65 @@ func (s *Store) OpenNotice(id string) {
 		s.notice = id
 		s.dirty = true
 	})
+}
+
+// AnswerNotice allows or denies what a notification asked. One that finds no
+// kernel yet, as it started the app, opens the session instead.
+func (s *Store) AnswerNotice(id, approval string, allow bool) {
+	s.call(func() {
+		s.dirty = true
+		if s.c.Phase != client.Ready {
+			s.notice = id
+			return
+		}
+		cmds, err := s.c.RespondIn(id, approval, allow)
+		if err != nil {
+			s.err = err.Error()
+		}
+		s.send(cmds)
+	})
+}
+
+// notifyWait tells that a session waits, with buttons when the notification
+// shows all there is to decide on.
+func (s *Store) notifyWait(d Desktop, id, title string) {
+	a := s.c.Asked[id]
+	if text := noticeAsk(a); text != "" {
+		d.NotifyAsk(id, title, text, a.ID)
+		return
+	}
+	d.Notify(id, title, locales.NotifyWait())
+}
+
+// maxNoticeAsk is what a banner shows without cutting it, in runes.
+const maxNoticeAsk = 120
+
+// noticeAsk is an approval in a line, "" when it has to be read in the
+// window: a question, a change to files, a long or odd command, one that
+// leaves the sandbox.
+func noticeAsk(a proto.Approval) string {
+	var args struct {
+		Unrestricted bool `json:"unrestricted"`
+	}
+	_ = json.Unmarshal(a.Args, &args)
+	if a.ID == "" || args.Unrestricted || !slices.Contains([]string{"read", "exec"}, a.Kind) {
+		return ""
+	}
+	text := a.Command
+	if a.Kind != "exec" {
+		paths := make([]string, len(a.Paths))
+		for i, p := range a.Paths {
+			paths[i] = tildePath(p)
+		}
+		if text = strings.Join(paths, ", "); text != "" {
+			text = a.Tool + ": " + text
+		}
+	}
+	odd := func(r rune) bool { return !unicode.IsPrint(r) }
+	if utf8.RuneCountInString(text) > maxNoticeAsk || strings.ContainsFunc(text, odd) {
+		return ""
+	}
+	return text
 }
 
 // followNotice opens what OpenNotice asked for.
@@ -144,7 +209,7 @@ func (s *Store) watch() {
 		}
 		switch {
 		case st == "wait" && !quiet("wait"):
-			d.Notify(x.ID, sessionTitle(x), locales.NotifyWait())
+			s.notifyWait(d, x.ID, sessionTitle(x))
 		case (was == "run" || restarted) && st == "fail" && !quiet("fail"):
 			d.Notify(x.ID, sessionTitle(x), locales.NotifyFail())
 		case was == "run" && (st == "unread" || st == "") && !quiet("done"):
@@ -164,10 +229,12 @@ func (s *Store) watch() {
 		var body string
 		switch it.LastStatus {
 		case "waiting":
-			if quiet("wait") {
-				continue
+			if !quiet("wait") && it.LastSessionID != "" {
+				s.notifyWait(d, it.LastSessionID, it.Name)
+			} else if !quiet("wait") {
+				d.Notify("auto:"+it.ID, it.Name, locales.NotifyWait())
 			}
-			body = locales.NotifyWait()
+			continue
 		case "error":
 			if quiet("fail") {
 				continue

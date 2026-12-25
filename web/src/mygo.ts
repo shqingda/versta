@@ -301,6 +301,8 @@ export interface ComposerView {
    * which stopped before it was done.
    */
   continues?: boolean;
+  /** Resume offers to go on when the quota that ended the last turn is back. */
+  resume?: ResumeView;
   /** Busy makes the send button stop the turn. */
   busy: boolean;
   /** Queued are prompts waiting for the turn to end. */
@@ -682,6 +684,8 @@ export interface InspectorView {
   files: number;
   added: number;
   removed: number;
+  /** ByKind splits those lines into code, tests and generated files. */
+  byKind?: string;
   ahead?: string;
   prLink?: string;
   prLabel?: string;
@@ -1114,6 +1118,15 @@ export interface Remark {
   text: string;
 }
 
+/** ResumeView offers to go on with a turn its quota ended, once that is back. */
+export interface ResumeView {
+  /** Item is the notice it belongs to. */
+  item: string;
+  text: string;
+  /** Set is that the session goes on by itself then. */
+  set?: boolean;
+}
+
 export interface RewindView {
   seq: number;
   prompt: string;
@@ -1148,7 +1161,7 @@ export interface SendResolutionView {
 }
 
 /** SessionGroup is a section of the sidebar. */
-export type SessionGroup = "waiting" | "running" | "recent" | "archived";
+export type SessionGroup = "waiting" | "running" | "recent" | "snoozed" | "archived";
 
 /**
  * SessionRow is a session in the sidebar, in the order shown: waiting,
@@ -1406,6 +1419,13 @@ export interface SlashCommand {
   args?: string;
   /** Page is a command the page carries out by opening part of itself. */
   page?: boolean;
+}
+
+/** SnoozeChoice is a time to put a session off to. */
+export interface SnoozeChoice {
+  id: string;
+  name: string;
+  time: string;
 }
 
 /** Start is a way to begin; StartWith sends its prompt. */
@@ -2076,6 +2096,8 @@ export const Versta = {
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
   /** RestartApp relaunches Versta so a changed background daemon mode takes effect. */
   restartApp: bind<[], void>("Versta.RestartApp", () => []),
+  /** ResumeLater has the session go on by itself when its quota is back, or not. */
+  resumeLater: bind<[string, boolean], void>("Versta.ResumeLater", (sessionID: string, on: boolean) => [sessionID, on]),
   resumeQueue: bind<[string], void>("Versta.ResumeQueue", (sessionID: string) => [sessionID]),
   /** Retitle asks the model for a new title for the session id. */
   retitle: bind<[string], void>("Versta.Retitle", (id: string) => [id]),
@@ -2231,6 +2253,13 @@ export const Versta = {
    * revisions.
    */
   snapshot: bind<[], View>("Versta.Snapshot", () => []),
+  /**
+   * Snooze puts the session id off to one of SnoozeChoices, "" back into the
+   * sidebar.
+   */
+  snooze: bind<[string, string], void>("Versta.Snooze", (id: string, choice: string) => [id, choice]),
+  /** SnoozeChoices are the times to offer now. */
+  snoozeChoices: bind<[], SnoozeChoice[]>("Versta.SnoozeChoices", () => []),
   /**
    * StartWith begins the open session, while it has nothing in it, the way
    * its start id says.

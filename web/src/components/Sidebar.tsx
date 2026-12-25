@@ -7,7 +7,7 @@ import { AlarmClock, ChevronRight, Ellipsis, Folder, FolderOpen, Plus, X, Search
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
-import { Versta, type ProjectRemovalInfo, type SessionRow } from "../mygo";
+import { Versta, type ProjectRemovalInfo, type SessionRow, type SnoozeChoice } from "../mygo";
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
@@ -22,8 +22,8 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const sessions = useShownSessions();
   const app = useView((s) => s.app);
   const rows = sessions ? sessions.order.map((id) => sessions.byId[id]!).filter(Boolean) : [];
-  const { waiting, archived, general, byProject } = groupSessions(rows);
-  const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow}>();
+  const { waiting, snoozed, archived, general, byProject } = groupSessions(rows);
+  const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow; snooze?: SnoozeChoice[]}>();
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
   const [removingProject, setRemovingProject] = useState<ProjectRemovalInfo | null>(null);
@@ -154,6 +154,8 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
             {general.map(renderSession)}
           </div>
         )}
+        {snoozed.length > 0 && <div className="sec">{t.snooze()}</div>}
+        {snoozed.map(renderSession)}
         {archived.length > 0 && <div className="sec">{t.archived()}</div>}
         {archived.map(renderSession)}
       </div>
@@ -173,11 +175,17 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           if (menu.cwd && collapsed[menu.cwd]) toggleProject(menu.cwd);
           setMenu(undefined);
           act(Versta.newWithAgent(menu.cwd, a.id, p?.id ?? ""));
-        }} /> : row ? <>
+        }} /> : row && menu.snooze ? menu.snooze.map(c =>
+        <MenuItem key={c.id} onClick={() => act(Versta.snooze(row.id, c.id))}>{c.name}<span className="r">{c.time}</span></MenuItem>) : row ? <>
         <MenuItem onClick={() => edit(row.id)}>{t.rename()}</MenuItem>
         <MenuItem onClick={() => act(Versta.pin(row.id, !row.pinned))}>{row.pinned ? t.unpin() : t.pin()}</MenuItem>
         <MenuItem onClick={() => act(Versta.markUnread(row.id, !(row.unread || row.failed)))}>{row.unread || row.failed ? t.markRead() : t.markUnread()}</MenuItem>
         <MenuItem onClick={() => act(Versta.archive(row.id, !row.archived))}>{row.archived ? t.unarchive() : t.archive()}</MenuItem>
+        {row.group === "snoozed" ? <MenuItem onClick={() => act(Versta.snooze(row.id, ""))}>{t.unsnooze()}</MenuItem> :
+          !row.archived && <MenuItem onClick={e => {
+            e.stopPropagation();
+            act(Versta.snoozeChoices().then(snooze => setMenu(m => m?.row?.id === row.id ? { ...m, snooze } : m)));
+          }}>{t.snooze()}<ChevronRight className="r" /></MenuItem>}
         <hr />
         <MenuItem danger onClick={() => setDeleting(row)}>{t.deleteSession()}</MenuItem>
       </> : <>

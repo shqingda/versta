@@ -374,7 +374,8 @@ async function run() {
   Versta.continueTurn = continueTurn;
   await report("METRIC moved rows and empty Return");
   const commands = [];
-  for (const name of ["rename", "archive", "delete"]) {
+  Versta.snoozeChoices = async () => [{ id: "evening", name: "This evening", time: "18:00" }];
+  for (const name of ["rename", "archive", "delete", "snooze"]) {
     Versta[name] = async (...args) => { commands.push([name, ...args]); };
   }
   const menu = () => document.querySelector(".sidebar-menu");
@@ -423,11 +424,14 @@ async function run() {
   const undo = await until(() => document.querySelector(".undo-note button"), "undo unavailable");
   undo.click();
   (await open())[4].click();
+  (await until(() => [...document.querySelectorAll(".sidebar-menu [role=menuitem]")].find(item => item.textContent.includes("18:00")), "no snooze times")).click();
+  await until(() => !menu(), "snooze kept the menu");
+  [...await open()].at(-1).click();
   (await until(dialog, "missing delete confirmation")).querySelector("button").click();
   await until(() => !dialog(), "delete cancel");
-  (await open())[4].click();
+  [...await open()].at(-1).click();
   (await until(dialog, "missing second confirmation")).querySelector("button:last-child").click();
-  const expected = [["rename","fixture","Edited"],["archive","fixture",true],["archive","fixture",false],["delete","fixture"]];
+  const expected = [["rename","fixture","Edited"],["archive","fixture",true],["archive","fixture",false],["snooze","fixture","evening"],["delete","fixture"]];
   if (JSON.stringify(commands) !== JSON.stringify(expected)) throw Error("session target " + JSON.stringify(commands));
 }
 run().then(() => location.search.includes("window=settings") ? undefined : report("PASS"), e => report(String(e)));

@@ -133,6 +133,7 @@ const (
 	GroupWaiting  SessionGroup = "waiting"  // 等你处理
 	GroupRunning  SessionGroup = "running"  // 运行中
 	GroupRecent   SessionGroup = "recent"   // 最近
+	GroupSnoozed  SessionGroup = "snoozed"  // 稍后
 	GroupArchived SessionGroup = "archived" // 已归档
 )
 
@@ -325,6 +326,8 @@ type ComposerView struct {
 	// Continues is Return in an empty composer going on with the last turn,
 	// which stopped before it was done.
 	Continues bool `json:"continues,omitempty"`
+	// Resume offers to go on when the quota that ended the last turn is back.
+	Resume *ResumeView `json:"resume,omitempty"`
 	// Busy makes the send button stop the turn.
 	Busy bool `json:"busy"`
 	// Queued are prompts waiting for the turn to end.

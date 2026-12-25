@@ -253,6 +253,7 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 			return nil
 		}
 		c.said(*f.Event)
+		c.asked(*f.Event)
 		if f.Event.Type == proto.EventTurnStart {
 			for i := range c.Sessions {
 				if c.Sessions[i].ID == f.Event.SessionID {

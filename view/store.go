@@ -129,6 +129,7 @@ type fetched struct {
 	engineRows     []EngineRow
 	enginesOf      *proto.Settings // what engineRows was read for
 	quotaAt        map[string]time.Time
+	quotaTurn      int64 // the failed turn the quota was read for
 	quotaSaved     map[string]proto.AccountQuota
 	quotaPath      string
 	protocolLogDir string

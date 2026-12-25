@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseGrokUsageRows(t *testing.T) {
@@ -30,6 +31,20 @@ func TestParseGrokUsageRows(t *testing.T) {
 	}
 	if _, ok := parseGrokUsageOutput(""); ok {
 		t.Error("empty output parsed")
+	}
+}
+
+func TestGrokResetTime(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.Local)
+	for text, want := range map[string]time.Time{
+		"Next reset: December 26, 14:11": time.Date(2026, 12, 26, 14, 11, 0, 0, time.Local),
+		"Resets January 1, 00:00":        time.Date(2027, 1, 1, 0, 0, 0, 0, time.Local),
+		"Next reset: Dec 20":             {},
+		"Managed by your team":           {},
+	} {
+		if at := grokResetTime(text, now); !at.Equal(want) {
+			t.Errorf("%s: %v", text, at)
+		}
 	}
 }
 

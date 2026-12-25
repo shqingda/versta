@@ -21,7 +21,7 @@
     "loomkit": "github:shqingda/loomkit#12821c55cc88a7879cd5a68e37ef4b84c30e6d8b",
     "lucide-react": "^1.94.0",
     "marked": "^18.4.2",
-    "mygo-runtime": "1.0.0-beta.14",
+    "mygo-runtime": "1.0.0-beta.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -30,7 +30,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
-    "mygo-cli": "1.0.0-beta.14",
+    "mygo-cli": "1.0.0-beta.16",
     "typescript": "7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

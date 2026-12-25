@@ -108,10 +108,7 @@ func (s *Server) compactSession(ctx context.Context, x store.Session, focus stri
 	if focus = strings.TrimSpace(focus); focus != "" {
 		params["focus"] = focus
 	}
-	var resp struct {
-		SessionID acp.SessionID `json:"sessionId"`
-		Summary   string        `json:"summary"`
-	}
+	var resp compactReply
 	if err := ag.CallExtension(ctx, "_ogma/session/compact", params, &resp); err != nil {
 		return err
 	}
@@ -301,18 +298,39 @@ func (s *Server) contextUsage(ctx context.Context, id string) (proto.ContextUsag
 	if err != nil {
 		return proto.ContextUsage{}, err
 	}
-	var resp struct {
-		Usage struct {
-			ContextWindow                                    int
-			Used, System, Tools, Messages, Images, CompactAt int
-		} `json:"usage"`
-	}
+	var resp contextReply
 	if err := ag.CallExtension(ctx, "_ogma/context/usage", map[string]any{"sessionId": string(ls.ogmaID)}, &resp); err != nil {
 		return proto.ContextUsage{}, err
 	}
-	u := resp.Usage
+	return resp.usage(), nil
+}
+
+// contextReply is what _ogma/context/usage answers.
+type contextReply struct {
+	Usage struct {
+		ContextWindow                                    int
+		Used, System, Tools, Messages, Images, CompactAt int
+	} `json:"usage"`
+}
+
+func (r contextReply) usage() proto.ContextUsage {
+	u := r.Usage
 	return proto.ContextUsage{Window: u.ContextWindow, Used: u.Used, System: u.System, Tools: u.Tools,
-		Messages: u.Messages, Images: u.Images, CompactAt: u.CompactAt}, nil
+		Messages: u.Messages, Images: u.Images, CompactAt: u.CompactAt}
+}
+
+// compactReply is what _ogma/session/compact answers.
+type compactReply struct {
+	SessionID acp.SessionID `json:"sessionId"`
+	Summary   string        `json:"summary"`
+}
+
+// retryNote is what _ogma/session/retry tells.
+type retryNote struct {
+	SessionID string `json:"sessionId"`
+	Attempt   int    `json:"attempt"`
+	DelayMS   int64  `json:"delayMs"`
+	Error     string `json:"error"`
 }
 
 func (s *Server) fetchSuggestion(verstaID string, ogmaID acp.SessionID) {

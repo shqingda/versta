@@ -56,6 +56,7 @@ func (s *Store) projectSession(v *View) {
 			}
 			v.Composer.Continues, v.Composer.Placeholder = true, locales.ComposerContinuePlaceholder(key)
 		}
+		v.Composer.Resume = s.resumeView(v.Items)
 		v.Composer.Task = s.taskView()
 	}
 }
@@ -228,9 +229,10 @@ func (s *Store) sessionRows() []SessionRow {
 	now := s.now()
 	rows := make([]SessionRow, 0, len(c.Sessions))
 	names := s.projectNames()
-	for _, x := range c.Sessions {
+	for _, x := range wokenFirst(now, c.Sessions) {
 		dir := projectDir(x)
-		if x.Empty || x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
+		snoozed := s.snoozed(x)
+		if snoozed && !s.showArchived || x.Empty || x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
 			continue
 		}
 		r := SessionRow{
@@ -247,6 +249,8 @@ func (s *Store) sessionRows() []SessionRow {
 		}
 		if x.Archived {
 			r.Group = GroupArchived
+		} else if snoozed {
+			r.Group, r.Ago = GroupSnoozed, laterClock(now, x.SnoozedUntil)
 		}
 		if x.Worktree {
 			r.Worktree = tildePath(x.Cwd)
@@ -265,7 +269,7 @@ func (s *Store) sessionRows() []SessionRow {
 		case "fail":
 			r.Failed = true
 		}
-		if (r.Group == GroupRecent || r.Group == GroupArchived) && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, dir) {
+		if (r.Group == GroupRecent || r.Group == GroupArchived || r.Group == GroupSnoozed) && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, dir) {
 			continue
 		}
 		rows = append(rows, r)
@@ -276,8 +280,10 @@ func (s *Store) sessionRows() []SessionRow {
 			return 0
 		case r.Group == GroupRunning:
 			return 1
-		case r.Group == GroupArchived:
+		case r.Group == GroupSnoozed:
 			return 4
+		case r.Group == GroupArchived:
+			return 5
 		case r.Pinned:
 			return 2
 		}
@@ -320,12 +326,8 @@ func (s *Store) continues(items []Item, v ComposerView) bool {
 	if !v.CanSend || c.Busy || v.Plan || c.Plan != nil || len(c.Approvals) > 0 || len(c.Queued) > 0 || len(items) == 0 || len(c.Entries) == 0 {
 		return false
 	}
-	i := len(items) - 1
-	for i > 0 && (items[i].Kind == ItemTurnSummary || items[i].Kind == ItemPreview) {
-		i-- // what it changed and made comes after why it ended
-	}
-	it := items[i]
-	if it.Kind != ItemNotice {
+	it := lastNotice(items)
+	if it == nil {
 		return false
 	}
 	if it.Error == nil {

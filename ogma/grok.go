@@ -100,8 +100,29 @@ func parseGrokUsageOutput(out string) (proto.AccountQuota, bool) {
 	}
 	if len(resets) > 0 && q.Detail == "" {
 		q.Detail = resets[0]
+		q.ResetAt = grokResetTime(resets[0], q.UpdatedAt)
 	}
 	return q, found
+}
+
+var grokResetRe = regexp.MustCompile(`([A-Z][a-z]+ \d{1,2}, \d{1,2}:\d{2})\s*$`)
+
+// grokResetTime reads "Next reset: December 26, 14:11", the user's own time
+// without its year; zero for one that names no hour.
+func grokResetTime(text string, now time.Time) time.Time {
+	m := grokResetRe.FindStringSubmatch(text)
+	if m == nil {
+		return time.Time{}
+	}
+	now = now.Local()
+	at, err := time.ParseInLocation("2006 January 2, 15:04", fmt.Sprintf("%d %s", now.Year(), m[1]), now.Location())
+	if err != nil {
+		return time.Time{}
+	}
+	if at.Before(now.AddDate(0, -6, 0)) {
+		at = at.AddDate(1, 0, 0) // read in December for January
+	}
+	return at
 }
 
 // grokAccountQuota is one `grok usage`. Grok has no other way to read the

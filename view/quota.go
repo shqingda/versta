@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/shqingda/versta/client"
@@ -166,6 +167,8 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 		}
 		reset := quotaReset(s.now(), q.ResetAt)
 		switch {
+		case strings.Contains(strings.ToLower(q.Detail), "reset"):
+			v.Detail = q.Detail // says when itself
 		case reset != "" && q.Detail != "":
 			v.Detail = reset + " · " + q.Detail
 		case reset != "":

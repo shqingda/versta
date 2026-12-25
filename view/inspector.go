@@ -97,9 +97,11 @@ type InspectorView struct {
 	Loading bool   `json:"loading,omitempty"`
 	Error   string `json:"error,omitempty"`
 	// Files, Added and Removed sum up the files listed.
-	Files   int    `json:"files"`
-	Added   int    `json:"added"`
-	Removed int    `json:"removed"`
+	Files   int `json:"files"`
+	Added   int `json:"added"`
+	Removed int `json:"removed"`
+	// ByKind splits those lines into code, tests and generated files.
+	ByKind  string `json:"byKind,omitempty"`
 	Ahead   string `json:"ahead,omitempty"`
 	PRLink  string `json:"prLink,omitempty"`
 	PRLabel string `json:"prLabel,omitempty"`
@@ -333,13 +335,16 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	if q := s.undoHunk; q != nil && q.SessionID == c.Current.ID && !c.Busy {
 		v.HunkUndone = filepath.Base(q.Path)
 	}
+	var kinds lineCounts
 	for _, f := range files {
 		if !f.Reverted {
+			kinds.add(f.Path, f.Added, f.Removed)
 			v.Files++
 			v.Added += f.Added
 			v.Removed += f.Removed
 		}
 	}
+	v.ByKind = kinds.text()
 	return v, files
 }
 
@@ -367,7 +372,7 @@ func (s *Store) follow() []proto.Command {
 	if (shown || c.Settings != nil && c.Settings.Overview) && c.Changes.Stale && !c.Changes.Loading {
 		add(c.ListChanges())
 	}
-	return out
+	return append(out, s.quotaEnded()...)
 }
 
 // showInspector opens the inspector on scope, or shuts it.

@@ -183,6 +183,7 @@ func migrateFlags(db *sql.DB) error {
 		{"agent", "TEXT NOT NULL DEFAULT ''"},
 		{"engine", "TEXT NOT NULL DEFAULT ''"}, {"remote_id", "TEXT NOT NULL DEFAULT ''"},
 		{"ogma_session", "TEXT NOT NULL DEFAULT ''"},
+		{"snoozed_until", "INTEGER NOT NULL DEFAULT 0"}, {"resume_at", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		if !has[col.name] {
 			if _, err := db.Exec(`ALTER TABLE sessions ADD COLUMN ` + col.name + ` ` + col.def); err != nil {
@@ -212,6 +213,9 @@ type Session struct {
 	Pinned   bool   `json:"pinned,omitempty"`
 	Archived bool   `json:"archived,omitempty"`
 	Mark     string `json:"mark,omitempty"`
+	// SnoozedUntil and ResumeAt are proto.Session's, set by SetLater.
+	SnoozedUntil time.Time `json:"-"`
+	ResumeAt     time.Time `json:"-"`
 	// Agent is the primary agent that leads the turns; "" is build.
 	Agent string `json:"agent,omitempty"`
 	// OgmaSession is the Ogma ACP session ID backing this Versta session.
@@ -220,7 +224,7 @@ type Session struct {
 
 // Empty sessions still back the composer, but have no conversation history
 // and no prompt waiting to start one.
-const sessionReadCols = sessionCols + `, NOT EXISTS (SELECT 1 FROM events
+const sessionReadCols = sessionCols + `, snoozed_until, resume_at, NOT EXISTS (SELECT 1 FROM events
  WHERE session_id=sessions.id AND type IN ('turn.start','message'))
  AND NOT EXISTS (SELECT 1 FROM queued_prompts WHERE session_id=sessions.id)`
 
@@ -228,12 +232,13 @@ const sessionCols = `id, title, cwd, account, model, effort, mode, parent_id, cr
 
 func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 	var x Session
-	var c, u int64
-	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession, &x.Engine, &x.RemoteID, &x.Empty)
+	var c, u, snoozed, resume int64
+	err := row.Scan(&x.ID, &x.Title, &x.Cwd, &x.Account, &x.Model, &x.Effort, &x.Mode, &x.ParentID, &c, &u, &x.Pinned, &x.Archived, &x.Mark, &x.Agent, &x.OgmaSession, &x.Engine, &x.RemoteID, &snoozed, &resume, &x.Empty)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
 	x.Created, x.Updated = time.UnixMilli(c), time.UnixMilli(u)
+	x.SnoozedUntil, x.ResumeAt = laterTime(snoozed), laterTime(resume)
 	return x, err
 }
 

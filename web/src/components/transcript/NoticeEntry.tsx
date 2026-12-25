@@ -25,6 +25,7 @@ export function NoticeEntry({ item }: { item: Item }) {
   const busy = useView((s) => !!s.composer?.busy);
   const canSend = useView((s) => !!s.composer?.canSend);
   const sessionId = useView((s) => s.current?.id ?? "");
+  const resume = useView((s) => s.composer?.resume?.item === item.id ? s.composer.resume : undefined);
   const err = item.tone === "bad" ? item.error : undefined;
   if (item.tone === "bad") item = { ...item, text: redact(item.text ?? ""), detail: item.detail && redact(item.detail) };
   if (!err) {
@@ -90,6 +91,9 @@ export function NoticeEntry({ item }: { item: Item }) {
           <span className="sel">{summary}{verbose && "…"}</span>
         </div>
         <div className="notice-acts">
+          {resume && (
+            <Button small onClick={() => sessionId && act(Versta.resumeLater(sessionId, !resume.set))}>{resume.text}</Button>
+          )}
           {err.action === "reconnect" && (
             <Button small onClick={() => act(Versta.reconnect())}>{bi("重新连接", "Reconnect")}</Button>
           )}

@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
@@ -37,7 +36,7 @@ func runMenuBar(demo string, running []string) error {
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnActivate(func(bool) { open("") })
 	mygo.App.OnNotificationClick(func(id string) {
-		if id, ok := strings.CutPrefix(id, notePrefix); ok {
+		if id, _, ok := noteSession(id); ok {
 			open(id)
 		}
 	})
@@ -59,6 +58,7 @@ func runMenuBar(demo string, running []string) error {
 		store := view.NewStore("", newHost(), func(view.Patch) {})
 		store.SetCurrentDaemonMode(true)
 		store.Watch(running)
+		answerFromNotifications(store.AnswerNotice)
 		desktopStore, daemonDemo = store, demo
 		if setupDaemonTray(nil, store, open) == nil {
 			mygo.App.Quit()

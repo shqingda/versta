@@ -22,7 +22,7 @@ func prepareUpgrade(db *sql.DB, path string) error {
 	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='sessions') AND (
  NOT EXISTS(SELECT 1 FROM sqlite_master WHERE name='command_keys')
  OR (SELECT user_version FROM pragma_user_version)<2
- OR (SELECT count(*) FROM pragma_table_info('sessions') WHERE name IN ('pinned','archived','mark','agent','engine','remote_id','ogma_session'))<7)`).Scan(&need)
+ OR (SELECT count(*) FROM pragma_table_info('sessions') WHERE name IN ('pinned','archived','mark','agent','engine','remote_id','ogma_session','snoozed_until','resume_at'))<9)`).Scan(&need)
 	if err != nil || !need {
 		return err
 	}

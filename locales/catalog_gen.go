@@ -922,6 +922,102 @@ func (msgs Messages) Unarchive() string {
 	return Catalog.Format(msgs.locale, "unarchive", nil)
 }
 
+// Snooze says "稍后"
+// in the language the app shows.
+func Snooze() string {
+	return Catalog.Say("snooze", nil)
+}
+
+// Snooze says "稍后"
+// in the language of msgs.
+func (msgs Messages) Snooze() string {
+	return Catalog.Format(msgs.locale, "snooze", nil)
+}
+
+// Unsnooze says "移回列表"
+// in the language the app shows.
+func Unsnooze() string {
+	return Catalog.Say("unsnooze", nil)
+}
+
+// Unsnooze says "移回列表"
+// in the language of msgs.
+func (msgs Messages) Unsnooze() string {
+	return Catalog.Format(msgs.locale, "unsnooze", nil)
+}
+
+// SnoozeHour says "1 小时后"
+// in the language the app shows.
+func SnoozeHour() string {
+	return Catalog.Say("snoozeHour", nil)
+}
+
+// SnoozeHour says "1 小时后"
+// in the language of msgs.
+func (msgs Messages) SnoozeHour() string {
+	return Catalog.Format(msgs.locale, "snoozeHour", nil)
+}
+
+// SnoozeEvening says "今晚"
+// in the language the app shows.
+func SnoozeEvening() string {
+	return Catalog.Say("snoozeEvening", nil)
+}
+
+// SnoozeEvening says "今晚"
+// in the language of msgs.
+func (msgs Messages) SnoozeEvening() string {
+	return Catalog.Format(msgs.locale, "snoozeEvening", nil)
+}
+
+// SnoozeTomorrow says "明早"
+// in the language the app shows.
+func SnoozeTomorrow() string {
+	return Catalog.Say("snoozeTomorrow", nil)
+}
+
+// SnoozeTomorrow says "明早"
+// in the language of msgs.
+func (msgs Messages) SnoozeTomorrow() string {
+	return Catalog.Format(msgs.locale, "snoozeTomorrow", nil)
+}
+
+// SnoozeMonday says "下周一"
+// in the language the app shows.
+func SnoozeMonday() string {
+	return Catalog.Say("snoozeMonday", nil)
+}
+
+// SnoozeMonday says "下周一"
+// in the language of msgs.
+func (msgs Messages) SnoozeMonday() string {
+	return Catalog.Format(msgs.locale, "snoozeMonday", nil)
+}
+
+// QuotaBackAt says "{time} 恢复后继续"
+// in the language the app shows.
+func QuotaBackAt(time_ string) string {
+	return Catalog.Say("quotaBackAt", map[string]any{"time": time_})
+}
+
+// QuotaBackAt says "{time} 恢复后继续"
+// in the language of msgs.
+func (msgs Messages) QuotaBackAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "quotaBackAt", map[string]any{"time": time_})
+}
+
+// ResumesAt says "取消 {time} 自动继续"
+// in the language the app shows.
+func ResumesAt(time_ string) string {
+	return Catalog.Say("resumesAt", map[string]any{"time": time_})
+}
+
+// ResumesAt says "取消 {time} 自动继续"
+// in the language of msgs.
+func (msgs Messages) ResumesAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "resumesAt", map[string]any{"time": time_})
+}
+
 // Archived says "已归档"
 // in the language the app shows.
 func Archived() string {
@@ -6824,6 +6920,42 @@ func ComposerFollowUp() string {
 // in the language of msgs.
 func (msgs Messages) ComposerFollowUp() string {
 	return Catalog.Format(msgs.locale, "composerFollowUp", nil)
+}
+
+// LinesCode says "代码"
+// in the language the app shows.
+func LinesCode() string {
+	return Catalog.Say("linesCode", nil)
+}
+
+// LinesCode says "代码"
+// in the language of msgs.
+func (msgs Messages) LinesCode() string {
+	return Catalog.Format(msgs.locale, "linesCode", nil)
+}
+
+// LinesTests says "测试"
+// in the language the app shows.
+func LinesTests() string {
+	return Catalog.Say("linesTests", nil)
+}
+
+// LinesTests says "测试"
+// in the language of msgs.
+func (msgs Messages) LinesTests() string {
+	return Catalog.Format(msgs.locale, "linesTests", nil)
+}
+
+// LinesGenerated says "生成文件"
+// in the language the app shows.
+func LinesGenerated() string {
+	return Catalog.Say("linesGenerated", nil)
+}
+
+// LinesGenerated says "生成文件"
+// in the language of msgs.
+func (msgs Messages) LinesGenerated() string {
+	return Catalog.Format(msgs.locale, "linesGenerated", nil)
 }
 
 // ComposerContinuePlaceholder says "{key} 继续没做完的，或输入新的要求"

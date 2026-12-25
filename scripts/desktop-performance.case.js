@@ -21,6 +21,38 @@ async function frame() {
     }, 500);
   });
 }
+// One reply that grows the same way each time, below a long conversation: how
+// long the page takes to draw each piece, and how many frames come late.
+async function stream(base) {
+  const section = i => `## Step ${i}\n\nThe **parser** reads \`token_${i}\` first, then 逐个检查每一项的结果。\n\n` +
+    "```go\nfunc step" + i + "(in []byte) error {\n\treturn check(in, " + i + ")\n}\n```\n\n" +
+    "| Case | Time |\n| --- | --- |\n" + Array.from({length: 4}, (_, n) => `| case ${n} | ${n * i} ms |\n`).join("") + "\n- one\n- two\n\n";
+  const reply = Array.from({length: 24}, (_, i) => section(i)).join("");
+  const ids = Array.from({length: 300}, (_, i) => "s" + i);
+  const byId = Object.fromEntries(ids.map((id, i) => [id, i % 2 ? {id, kind:"agent_message", text:section(i)} : {id, kind:"user_message", text:"Question " + i}]));
+  const rows = {order: [...ids, "live"], structureRev: 2};
+  const show = text => flushSync(() => globalThis.testView({...base, items: {...rows, byId: {...byId, live: {id:"live", kind:"agent_message", text, streaming:true}}}}));
+  show("");
+  await wait(500);
+  const draws = [], gaps = [], size = Math.ceil(reply.length / 300);
+  let last = await frame();
+  for (let n = size; n - size < reply.length; n += size) {
+    const start = performance.now();
+    show(reply.slice(0, n));
+    void document.body.offsetHeight;
+    draws.push(performance.now() - start);
+    const now = await frame();
+    gaps.push(now - last);
+    last = now;
+  }
+  const at = (list, p) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * p))].toFixed(2);
+  await report("METRIC stream draw " + [.5, .95, .99, 1].map(p => at(draws, p)).join("/"));
+  const early = draws.slice(20, 80), late = draws.slice(-60);
+  await report("METRIC stream draw early/late " + at(early, .5) + "/" + at(late, .5));
+  if (suspended) return;
+  const beat = +at(gaps, .5);
+  await report("METRIC stream frame " + [.5, .95, .99, 1].map(p => at(gaps, p)).join("/") + " late " + gaps.filter(x => x > 1.5 * beat).length + " of " + gaps.length);
+}
 async function run() {
   while (!document.querySelector(".composer textarea:enabled")) {
     if (performance.now() > 10000) throw Error("composer unavailable " + getState()?.app.connection);
@@ -78,6 +110,7 @@ async function run() {
     values.sort((a,b) => a-b);
     await report("METRIC " + name + " " + [49,94,98,99].map(i => values[i].toFixed(2)).join("/"));
   }
+  await stream(base);
   await wait(3000);
   const end = performance.now() + Number(import.meta.env.VITE_VERSTA_SOAK_MS || 0);
   let count = 0;

@@ -38,6 +38,7 @@ func (h *Host) StartAutomations(ctx context.Context) {
 				return
 			case now := <-t.C:
 				h.tickAutomations(ctx, now)
+				h.resumeDue(ctx, now)
 				if now.Sub(tidied) >= 24*time.Hour {
 					tidied = now
 					_ = h.Store.Tidy(ctx, now) // what is left goes the next day
