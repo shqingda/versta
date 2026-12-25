@@ -297,13 +297,16 @@ func (s *Store) enterSteers() bool {
 // to the model's question, words declining the step waiting, a /command,
 // a !shell command, or a prompt (while a turn runs queued, or sent into it,
 // as the user set). Only a prompt takes the attached images along.
-func (s *Store) submit(text string) ([]proto.Command, error) {
+//
+// Words answer the request waiting only when the user meant them to: answers
+// is its ID then. Words begun before it came up are an ordinary message.
+func (s *Store) submit(text, answers string) ([]proto.Command, error) {
 	c := s.c
 	text = strings.TrimSpace(text)
 	if text == "" && len(c.DraftImages) == 0 {
 		return nil, nil
 	}
-	if text != "" && len(c.Approvals) > 0 {
+	if text != "" && len(c.Approvals) > 0 && c.Approvals[0].ID == answers {
 		ap := c.Approvals[0]
 		if ap.Kind == "question" {
 			return c.Reply(ap.ID, text)

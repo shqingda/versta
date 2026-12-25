@@ -5338,16 +5338,16 @@ func (msgs Messages) FellBack(from string, to string) string {
 	return Catalog.Format(msgs.locale, "fellBack", map[string]any{"from": from, "to": to})
 }
 
-// Retrying says "正在重试（第 {attempt} 次）：{error}"
+// Retrying says "请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}"
 // in the language the app shows.
-func Retrying(attempt int, error string) string {
-	return Catalog.Say("retrying", map[string]any{"attempt": attempt, "error": error})
+func Retrying(attempt int, seconds int, error string) string {
+	return Catalog.Say("retrying", map[string]any{"attempt": attempt, "seconds": seconds, "error": error})
 }
 
-// Retrying says "正在重试（第 {attempt} 次）：{error}"
+// Retrying says "请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}"
 // in the language of msgs.
-func (msgs Messages) Retrying(attempt int, error string) string {
-	return Catalog.Format(msgs.locale, "retrying", map[string]any{"attempt": attempt, "error": error})
+func (msgs Messages) Retrying(attempt int, seconds int, error string) string {
+	return Catalog.Format(msgs.locale, "retrying", map[string]any{"attempt": attempt, "seconds": seconds, "error": error})
 }
 
 // Stopped says "已停止。"

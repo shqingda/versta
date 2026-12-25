@@ -1,5 +1,6 @@
 import { type SyntheticEvent, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
+import { typed } from "../../answering";
 import { messages as t } from "../../locales";
 import { Versta } from "../../mygo";
 import { renderComposerHighlights } from "./ComposerHighlights";
@@ -62,6 +63,7 @@ export function ComposerInput({
         onChange={(e) => {
           const val = e.target.value;
           const pos = e.target.selectionStart;
+          typed();
           setText(val);
           setCursor(typeof pos === "number" && (pos > 0 || val.length === 0) ? pos : val.length);
           reopen();

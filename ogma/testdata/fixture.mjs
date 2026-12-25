@@ -11,6 +11,7 @@
 //   "knows TEXT"          yes or no: whether its instructions have the text
 //   "slow"                say "working" and wait to be stopped
 //   "fail"                the model call fails
+//   "flaky"               the model call fails twice, then echoes
 //   "delegate"            a subagent echoes "child task"
 //   "parallel"            three subagents at once, each reading a file
 //   "graph"               a task graph: read a.txt, then b.txt
@@ -20,6 +21,7 @@
 //                         have subagents, much output or a silent command.
 //                         In plan mode it proposes that first. Any
 //                         word from the user has it look up NAME.progress.
+let flaky = 0;
 const marathons = new Map(), heard = new Map();
 const pause = (ms, signal) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
@@ -189,6 +191,10 @@ export default {
               return yield call("read_file", { path: rest[0].split("\n")[0] });
             case "delegate":
               return yield call("subagent", { task: "child task" });
+            case "flaky":
+              if (flaky++ < 2)
+                throw Object.assign(Error("503 busy"), { unavailable: true, retryable: true, retryAfterMs: 5 });
+              break;
             case "fail":
               throw Error("fixture failure");
             case "slow":

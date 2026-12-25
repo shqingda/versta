@@ -128,7 +128,7 @@ func TestAuditRejectedPrompt(t *testing.T) {
 
 	s.c.DraftImages = []proto.Image{{Name: "a", Data: []byte{1}}}
 	done := make(chan error, 1)
-	go func() { done <- v.Submit("s", "sent") }()
+	go func() { done <- v.Submit("s", "sent", "") }()
 	cmd := (<-s.out)[0]
 	select {
 	case <-done:
@@ -158,7 +158,7 @@ func TestComposerActionWaitsForShellApprovalAndClearsOnClosedPipe(t *testing.T) 
 
 	// 1. !shell via Submit waits for MethodShell ACK.
 	done := make(chan error, 1)
-	go func() { done <- v.Submit("s", "!echo hi") }()
+	go func() { done <- v.Submit("s", "!echo hi", "") }()
 	cmd := (<-s.out)[0]
 	if cmd.Method != proto.MethodShell {
 		t.Fatalf("expected MethodShell, got %s", cmd.Method)
@@ -175,7 +175,7 @@ func TestComposerActionWaitsForShellApprovalAndClearsOnClosedPipe(t *testing.T) 
 
 	// 2. Approval reply via Submit waits for MethodApprovalRespond ACK.
 	s.call(func() { s.c.Approvals = []proto.Approval{{ID: "ap1", Kind: "question"}} })
-	go func() { done <- v.Submit("s", "yes") }()
+	go func() { done <- v.Submit("s", "yes", "ap1") }()
 	cmd = (<-s.out)[0]
 	if cmd.Method != proto.MethodApprovalRespond {
 		t.Fatalf("expected MethodApprovalRespond, got %s", cmd.Method)

@@ -208,7 +208,15 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		c.touchTurn(e.At)
 		var r proto.Retry
 		_ = json.Unmarshal(e.Data, &r)
-		c.notice("retry", "%s", locales.Retrying(r.Attempt, r.Error))
+		c.endStream()
+		text := locales.Retrying(r.Attempt, int((r.DelayMS+999)/1000), r.Error)
+		// The attempts of one request share a line.
+		if n := len(c.Entries); r.Attempt > 1 && n > 0 && c.Entries[n-1].Note == "retry" && c.Entries[n-1].CallID == "" {
+			last := c.Entries[n-1]
+			last.Text, last.Seq = text, e.Seq
+			break
+		}
+		c.notice("retry", "%s", text)
 	case proto.EventTurnEnd:
 		var t proto.TurnEnd
 		_ = json.Unmarshal(e.Data, &t)

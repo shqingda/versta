@@ -729,3 +729,34 @@ func TestOgmaRollingCompaction(t *testing.T) {
 	}
 	t.Logf("%d distinct checkpoints, 7 completed reads", checkpoints)
 }
+
+// A passing failure of the model does not end the turn, and the user is told.
+func TestRetryE2E(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.session(work).ID
+	h.turn(sid, "flaky")
+	var page proto.EventPage
+	h.call(proto.MethodEvents, proto.EventsQuery{SessionID: sid}, &page)
+	var tries []int
+	for _, e := range page.Events {
+		switch e.Type {
+		case proto.EventRetry:
+			var r proto.Retry
+			_ = json.Unmarshal(e.Data, &r)
+			if r.Error != "503 busy" || r.DelayMS != 5 {
+				t.Errorf("%+v", r)
+			}
+			tries = append(tries, r.Attempt)
+		case proto.EventTurnEnd:
+			var end proto.TurnEnd
+			_ = json.Unmarshal(e.Data, &end)
+			if end.Error != "" {
+				t.Errorf("the turn failed: %s", end.Error)
+			}
+		}
+	}
+	if !slices.Equal(tries, []int{1, 2}) {
+		t.Errorf("told of attempts %v", tries)
+	}
+}

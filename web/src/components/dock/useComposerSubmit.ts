@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { reportFailure } from "../../actions";
+import { answered } from "../../answering";
 import { failure } from "../../errors";
 import { messages as t } from "../../locales";
 import { type SendResolutionView, Versta } from "../../mygo";
@@ -220,7 +221,7 @@ export function useComposerSubmit({
       // Capture snapshot and clear the composer cleanly BEFORE awaiting kernel ACK
       // so immediate follow-up typing starts in a fresh buffer (never concatenated).
       const { previousDraft, ownsDraft } = onSubmitStart();
-      const request = steer && busy ? Versta.steer(targetSession, sent) : Versta.submit(targetSession, sent);
+      const request = steer && busy ? Versta.steer(targetSession, sent) : Versta.submit(targetSession, sent, answered());
 
       void request
         .then(

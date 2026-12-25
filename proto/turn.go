@@ -138,6 +138,8 @@ type ToolEvent struct {
 type Retry struct {
 	Attempt int    `json:"attempt"`
 	Error   string `json:"error"`
+	// DelayMS is how long is waited before it.
+	DelayMS int64 `json:"delay_ms,omitempty"`
 }
 
 // Approval asks the user to allow a tool call.

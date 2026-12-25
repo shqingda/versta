@@ -444,7 +444,7 @@ describe("concurrent typing + send ACK & rejection recovery", () => {
       state = app.render();
       // Immediately cleared on dispatch so follow-up typing starts fresh.
       expect(state.draft.text).toBe("");
-      expect(mocks.submit).toHaveBeenCalledWith("s1", "first message");
+      expect(mocks.submit).toHaveBeenCalledWith("s1", "first message", "");
 
       // User types a follow-up BEFORE kernel ACK arrives.
       state.draft.setText("second message");

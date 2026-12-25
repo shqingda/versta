@@ -1,19 +1,20 @@
 import { Button, usePresence } from "@versta/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { messages as t } from "../locales";
 import { Versta, type PermissionRequest } from "../mygo";
 import { useView } from "../hooks";
 import { act } from "../actions";
+import { showRequest, typing } from "../answering";
 import { composing, covered } from "../keys";
 import { Diff } from "./Code";
 
 /**
- * freeKeys is the user not writing and nothing lying over the card: number
- * keys and esc then answer it.
+ * freeKeys is the user not writing, nor having just been, and nothing lying
+ * over the card: number keys and esc then answer it.
  */
 function freeKeys(e: KeyboardEvent): boolean {
-  if (e.defaultPrevented || composing(e) || covered()) return false;
+  if (e.defaultPrevented || composing(e) || covered() || typing()) return false;
   const el = e.target as HTMLElement | null;
   if (!el) return true;
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value.trim() === "";
@@ -31,6 +32,8 @@ export function AnswerCard() {
     const id = s.permissions.order[0];
     return id ? s.permissions.byId[id] : undefined;
   });
+  const id = first?.id ?? "";
+  useLayoutEffect(() => showRequest(id), [id]);
   const card = usePresence(first);
   if (!card.shown) return null;
   return (

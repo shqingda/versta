@@ -1772,9 +1772,9 @@ export interface Messages {
    */
   fellBack(from: string, to: string): string;
   /**
-   * `正在重试（第 {attempt} 次）：{error}`
+   * `请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}`
    */
-  retrying(attempt: number, error: string): string;
+  retrying(attempt: number, seconds: number, error: string): string;
   /**
    * `已停止。`
    */
@@ -4095,7 +4095,7 @@ const catalog = createCatalog<Messages>({
     "compactedUpTo": [],
     "compacted": [],
     "fellBack": ["from", "to"],
-    "retrying": ["attempt", "error"],
+    "retrying": ["attempt", "seconds", "error"],
     "stopped": [],
     "stepLimit": [],
     "turnFailed": ["error"],
@@ -5008,7 +5008,7 @@ const catalog = createCatalog<Messages>({
       "compactedUpTo": "到这里为止的对话已写成摘要",
       "compacted": "上下文快满了，较早的对话已写成摘要",
       "fellBack": "{from} 额度用尽或被限流，换到 {to} 继续",
-      "retrying": "正在重试（第 {attempt} 次）：{error}",
+      "retrying": "请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}",
       "stopped": "已停止。",
       "stepLimit": "步数用完了，先停在这里。",
       "turnFailed": "本轮执行失败：{error}",
@@ -5920,7 +5920,7 @@ const catalog = createCatalog<Messages>({
       "compactedUpTo": "Earlier messages up to this point were summarized",
       "compacted": "The context was nearly full, so earlier messages were summarized",
       "fellBack": "{from} ran out of quota or was rate limited, so {to} continues",
-      "retrying": "Retrying (attempt {attempt}): {error}",
+      "retrying": "The request failed, trying again in {seconds} s (attempt {attempt}): {error}",
       "stopped": "Stopped.",
       "stepLimit": "Stopped after its step limit.",
       "turnFailed": "This turn failed: {error}",

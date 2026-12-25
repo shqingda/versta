@@ -46,7 +46,7 @@ func TestReturnWhileBusy(t *testing.T) {
 	s := composing(t)
 	sent := func() bool {
 		t.Helper()
-		cmds, err := s.submit("more")
+		cmds, err := s.submit("more", "")
 		return prompt(t, cmds, err).Steer
 	}
 	s.c.Settings.EnterSteers = true
@@ -72,7 +72,7 @@ func TestSideAnswer(t *testing.T) {
 	if s.composer().Side != nil {
 		t.Fatal("an answer to nothing")
 	}
-	cmds, err := s.submit("/btw why?")
+	cmds, err := s.submit("/btw why?", "")
 	if err != nil || len(cmds) != 1 {
 		t.Fatalf("%+v, %v", cmds, err)
 	}
@@ -155,7 +155,7 @@ func TestAttachments(t *testing.T) {
 	var submitErr error
 	s.call(func() {
 		s.c.Busy, s.c.Settings.EnterSteers = true, true
-		cmds, submitErr = s.submit("")
+		cmds, submitErr = s.submit("", "")
 	})
 	p := prompt(t, cmds, submitErr)
 	if !p.Steer || len(p.Images) != 3 || p.Images[0].MediaType != "image/png" || p.Images[1].IsImage() || p.Images[2].IsImage() {
@@ -179,15 +179,15 @@ func TestSkillCommand(t *testing.T) {
 		Commands: []proto.CommandInfo{{Name: "deploy", Description: "Deploy target", Body: "Deploy $1 with args: $ARGUMENTS"}},
 		Prompts:  []proto.MCPPrompt{{Server: "gh", Name: "pr", Description: "Summarize PR $1"}},
 	}
-	cmds, err := s.submit("/ship to staging")
+	cmds, err := s.submit("/ship to staging", "")
 	if p := prompt(t, cmds, err); !strings.Contains(p.Text, "/skills/ship/SKILL.md") || !strings.HasSuffix(p.Text, "to staging") {
 		t.Errorf("%q", p.Text)
 	}
-	cmds, err = s.submit("/deploy prod --dry")
+	cmds, err = s.submit("/deploy prod --dry", "")
 	if p := prompt(t, cmds, err); p.Text != "Deploy prod with args: prod --dry" {
 		t.Errorf("custom command expansion: %q", p.Text)
 	}
-	cmds, err = s.submit("/gh:pr 42")
+	cmds, err = s.submit("/gh:pr 42", "")
 	if p := prompt(t, cmds, err); p.Text != "Summarize PR 42" {
 		t.Errorf("MCP prompt expansion: %q", p.Text)
 	}
@@ -467,5 +467,22 @@ func TestAgentPaletteSwitch(t *testing.T) {
 	var create proto.SessionCreate
 	if err := json.Unmarshal(cmds[0].Params, &create); err != nil || create.Cwd != dir || create.Engine != "codex" {
 		t.Fatalf("%+v %v", create, err)
+	}
+}
+
+// Words answer the request waiting only when they were written for it.
+func TestWordsAnswerOnlyTheirRequest(t *testing.T) {
+	s := composing(t)
+	s.c.Busy = true
+	s.c.Approvals = []proto.Approval{{ID: "ap"}}
+	for _, answers := range []string{"", "gone"} {
+		cmds, err := s.submit("next do this", answers)
+		if p := prompt(t, cmds, err); p.Text != "next do this" {
+			t.Errorf("sent %+v", p)
+		}
+	}
+	cmds, err := s.submit("use bun", "ap")
+	if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodApprovalRespond {
+		t.Fatalf("%+v, %v", cmds, err)
 	}
 }

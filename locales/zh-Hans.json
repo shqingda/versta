@@ -591,10 +591,13 @@
   "compactedUpTo": "到这里为止的对话已写成摘要",
   "compacted": "上下文快满了，较早的对话已写成摘要",
   "fellBack": "{from} 额度用尽或被限流，换到 {to} 继续",
-  "retrying": "正在重试（第 {attempt} 次）：{error}",
+  "retrying": "请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}",
   "@retrying": {
     "placeholders": {
       "attempt": {
+        "type": "int"
+      },
+      "seconds": {
         "type": "int"
       }
     }

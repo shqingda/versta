@@ -2243,9 +2243,10 @@ export const Versta = {
    * Submit sends what the composer holds to the session sessionID, as what
    * it means now: the answer to the model's question, words declining the
    * step waiting for approval, a / command, a ! shell command, or a prompt,
-   * queued while a turn runs.
+   * queued while a turn runs. answers is the request the user was answering
+   * when writing it, "" for none.
    */
-  submit: bind<[string, string], void>("Versta.Submit", (sessionID: string, text: string) => [sessionID, text]),
+  submit: bind<[string, string, string], void>("Versta.Submit", (sessionID: string, text: string, answers: string) => [sessionID, text, answers]),
   /**
    * SwitchAgent has the open conversation go on with the agent and provider: a
    * new one in its folder when the agent is another.

@@ -442,7 +442,7 @@
   "compactedUpTo": "Earlier messages up to this point were summarized",
   "compacted": "The context was nearly full, so earlier messages were summarized",
   "fellBack": "{from} ran out of quota or was rate limited, so {to} continues",
-  "retrying": "Retrying (attempt {attempt}): {error}",
+  "retrying": "The request failed, trying again in {seconds} s (attempt {attempt}): {error}",
   "stopped": "Stopped.",
   "stepLimit": "Stopped after its step limit.",
   "turnFailed": "This turn failed: {error}",

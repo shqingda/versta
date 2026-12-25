@@ -180,13 +180,14 @@ func (s *Store) composerAction(id string, fn func() ([]proto.Command, error)) er
 // Submit sends what the composer holds to the session sessionID, as what
 // it means now: the answer to the model's question, words declining the
 // step waiting for approval, a / command, a ! shell command, or a prompt,
-// queued while a turn runs.
-func (v *Versta) Submit(sessionID, text string) error {
+// queued while a turn runs. answers is the request the user was answering
+// when writing it, "" for none.
+func (v *Versta) Submit(sessionID, text, answers string) error {
 	return v.s.composerAction(sessionID, func() ([]proto.Command, error) {
 		if err := v.s.isCurrent(sessionID); err != nil {
 			return nil, err
 		}
-		return v.s.submit(text)
+		return v.s.submit(text, answers)
 	})
 }
 

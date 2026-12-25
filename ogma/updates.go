@@ -80,6 +80,24 @@ func (s *Server) HandleExtension(ctx context.Context, method string, params json
 		}
 		return nil, nil
 
+	case "_ogma/session/retry":
+		var ev struct {
+			SessionID string `json:"sessionId"`
+			Attempt   int    `json:"attempt"`
+			DelayMS   int64  `json:"delayMs"`
+			Error     string `json:"error"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return nil, nil
+		}
+		s.mu.Lock()
+		ls := s.byOgma[acp.SessionID(ev.SessionID)]
+		s.mu.Unlock()
+		if ls != nil {
+			_ = s.host.Record(ctx, ls.verstaID, proto.EventRetry, proto.Retry{Attempt: ev.Attempt, Error: ev.Error, DelayMS: ev.DelayMS})
+		}
+		return nil, nil
+
 	case "_ogma/accounts/event":
 		var ev struct {
 			Event struct {
