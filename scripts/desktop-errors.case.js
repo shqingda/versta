@@ -263,6 +263,43 @@ async function run() {
   await until(() => area.value.includes("Guest count"), "selection lost");
   if (area.value.split("Guest count").length !== 2) throw Error("duplicate selection");
   await report("METRIC panel restored");
+  // ⌥⌘↑ and ⌥⌘↓ must stop at each prompt once, near both ends too, where
+  // none can be scrolled to the middle. Go picks the prompt; this stands in.
+  const jumpPrompt = Versta.jumpPrompt, region = () => document.querySelector('.scroll[role="region"]');
+  for (const count of [16, 240]) {
+    const chat = Array.from({ length: count }, (_, i) => ({ id: "c" + i, kind: i % 4 ? "notice" : "user_message", text: "line " + i }));
+    const list = { order: chat.map(r => r.id), byId: Object.fromEntries(chat.map(r => [r.id, r])), structureRev: 1 };
+    const current = { ...base.current, id: "prompts-" + count };
+    globalThis.testView({ ...base, current, items: list });
+    await until(() => region().innerText.includes("line " + (count - 1)), "prompts not shown");
+    let request = 1000, went;
+    Versta.jumpPrompt = async (at, on, forward) => {
+      let i = list.order.indexOf(at) + (forward || on ? 0 : 1);
+      do i += forward ? 1 : -1; while (chat[i] && chat[i].kind !== "user_message");
+      went = chat[i]?.id ?? "";
+      if (went) globalThis.testView({ ...base, items: list, current: { ...current, jumpId: went, jumpRequest: ++request } });
+    };
+    const press = async (code) => {
+      went = undefined;
+      window.dispatchEvent(new KeyboardEvent("keydown", { code, metaKey: true, altKey: true, cancelable: true }));
+      await until(() => went !== undefined, "no prompt asked for");
+      if (went) await until(() => region().querySelector("[data-jump]")?.innerText.includes("line " + went.slice(1)), "prompt not shown");
+      await wait(30);
+      return went;
+    };
+    const steps = Math.min(count / 4, 8), last = count - 4;
+    for (let i = 0; i < steps; i++) {
+      const got = await press("ArrowUp");
+      if (got !== "c" + (last - 4 * i)) throw Error(`prompt up ${count}/${i}: ${got}`);
+    }
+    for (let i = steps - 2; i >= 0; i--) {
+      const got = await press("ArrowDown");
+      if (got !== "c" + (last - 4 * i)) throw Error(`prompt down ${count}/${i}: ${got}`);
+    }
+  }
+  Versta.jumpPrompt = jumpPrompt;
+  globalThis.testView({ ...base, items });
+  await report("METRIC prompts walked");
   // Repeat session teardown with the same IDs. A removed control must be
   // disconnected and its selection must not become another session's default.
   for (let round = 0; round < 5; round++) {

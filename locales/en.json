@@ -88,6 +88,8 @@
   "deleteStops": "It is still running and will be stopped first.",
   "deleteKeepsWork": "Changes in its worktree that are not committed or merged stay: {path}",
   "nextWaiting": "Next Session Waiting on You",
+  "previousPrompt": "Previous Prompt",
+  "nextPrompt": "Next Prompt",
   "redo": "Redo",
   "allow": "Allow",
   "allowForSession": "Allow for This Session",

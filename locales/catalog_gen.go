@@ -1090,6 +1090,30 @@ func (msgs Messages) NextWaiting() string {
 	return Catalog.Format(msgs.locale, "nextWaiting", nil)
 }
 
+// PreviousPrompt says "上一条提问"
+// in the language the app shows.
+func PreviousPrompt() string {
+	return Catalog.Say("previousPrompt", nil)
+}
+
+// PreviousPrompt says "上一条提问"
+// in the language of msgs.
+func (msgs Messages) PreviousPrompt() string {
+	return Catalog.Format(msgs.locale, "previousPrompt", nil)
+}
+
+// NextPrompt says "下一条提问"
+// in the language the app shows.
+func NextPrompt() string {
+	return Catalog.Say("nextPrompt", nil)
+}
+
+// NextPrompt says "下一条提问"
+// in the language of msgs.
+func (msgs Messages) NextPrompt() string {
+	return Catalog.Format(msgs.locale, "nextPrompt", nil)
+}
+
 // Redo says "重做"
 // in the language the app shows.
 func Redo() string {

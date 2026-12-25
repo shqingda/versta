@@ -49,6 +49,8 @@ func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
 			{locales.SessionsOneToNine(), "⌘1–9"},
 			{locales.SwitchSessionPrevNext(), "⌘[ / ⌘]"},
 			{locales.NextWaiting(), "⌘J"},
+			{locales.PreviousPrompt(), "⌥⌘↑"},
+			{locales.NextPrompt(), "⌥⌘↓"},
 			{locales.FocusComposer(), "⌘L"},
 			{locales.FindInSession(), "⌘F"},
 			{locales.FindNext(), "⌘G"},

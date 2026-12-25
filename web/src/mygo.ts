@@ -1894,6 +1894,11 @@ export const Versta = {
    * a GitHub owner/name.
    */
   installPlugin: bind<[string, boolean], void>("Versta.InstallPlugin", (source: string, project: boolean) => [source, project]),
+  /**
+   * JumpPrompt goes to the user's prompt before or after where they read: at
+   * is an item there, and on is false when they are past it, not at it.
+   */
+  jumpPrompt: bind<[string, boolean, boolean], void>("Versta.JumpPrompt", (at: string, on: boolean, forward: boolean) => [at, on, forward]),
   lastReply: bind<[], string>("Versta.LastReply", () => []),
   /** LoadAgents is called when a menu of agents opens. */
   loadAgents: bind<[], void>("Versta.LoadAgents", () => []),

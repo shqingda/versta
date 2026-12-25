@@ -29,3 +29,31 @@ func TestJumpToSecondMessageInSameSession(t *testing.T) {
 		}
 	}
 }
+
+func TestJumpBetweenPrompts(t *testing.T) {
+	s := composing(t)
+	s.c.Entries = []*client.Entry{
+		{Key: 1, Role: client.User, Text: "one"}, {Key: 2, Role: client.Assistant, Text: "a", Done: true},
+		{Key: 3, Role: client.User, Text: "two"}, {Key: 4, Role: client.Assistant, Text: "b", Done: true},
+		{Key: 5, Role: client.User, Text: "three"},
+	}
+	for _, x := range []struct {
+		at          string
+		on, forward bool
+		want        string // "" for staying
+	}{
+		{"e4", true, false, "e3"},
+		{"e3", true, false, "e1"},
+		{"e3", false, false, "e3"}, // reading its reply
+		{"e3", false, true, "e5"},
+		{"e2", true, true, "e3"},
+		{"e1", true, false, ""},
+		{"e5", true, true, ""},
+		{"gone", true, true, ""},
+	} {
+		s.jump = messageJump{}
+		if _, err := s.jumpPrompt(x.at, x.on, x.forward); err != nil || s.jump.target != x.want {
+			t.Errorf("%+v: %+v %v", x, s.jump, err)
+		}
+	}
+}

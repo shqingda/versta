@@ -2,6 +2,7 @@ import { act } from "./actions";
 import { composing, covered } from "./keys";
 import { Versta } from "./mygo";
 import { getState } from "./store";
+import { readingAt } from "./reading";
 
 const commands: Record<string, string> = {
   KeyP: "findfile", KeyO: "folder",
@@ -37,6 +38,7 @@ export function shortcutFor(e: KeyboardEvent) {
   if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backquote") return e.shiftKey ? "new-terminal" : "terminal";
   if (!e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey && e.code === "Tab" && !covered() && inComposer()) return "permissions";
   if (!e.metaKey || e.ctrlKey) return;
+  if (e.altKey && !e.shiftKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) return e.code === "ArrowUp" ? "prompt-previous" : "prompt-next";
   if (e.altKey) return e.code === "KeyI" ? "inspector" : e.code === "KeyB" ? "browser" : e.code === "KeyC" ? "copy" : undefined;
   if (e.shiftKey) return shifted[e.code];
   if (e.code === "KeyZ") {
@@ -72,6 +74,10 @@ export function dispatchShortcut(key: string, toggle: () => void) {
   if (key === "findfile" && state?.palette) return act(Versta.shortcut(key));
   if (covered()) return;
   switch (key) {
+    case "prompt-previous": case "prompt-next": {
+      const at = readingAt();
+      return at ? act(Versta.jumpPrompt(at.id, at.on, key === "prompt-next")) : undefined;
+    }
     case "folder": return act(Versta.chooseFolder());
     case "sidebar": return toggle();
     case "new": return act(Versta.newSession(""));

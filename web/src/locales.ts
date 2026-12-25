@@ -356,6 +356,14 @@ export interface Messages {
    */
   nextWaiting(): string;
   /**
+   * `上一条提问`
+   */
+  previousPrompt(): string;
+  /**
+   * `下一条提问`
+   */
+  nextPrompt(): string;
+  /**
    * `重做`
    */
   redo(): string;
@@ -3741,6 +3749,8 @@ const catalog = createCatalog<Messages>({
     "deleteStops": [],
     "deleteKeepsWork": ["path"],
     "nextWaiting": [],
+    "previousPrompt": [],
+    "nextPrompt": [],
     "redo": [],
     "allow": [],
     "allowForSession": [],
@@ -4654,6 +4664,8 @@ const catalog = createCatalog<Messages>({
       "deleteStops": "它还在运行，会先停下来。",
       "deleteKeepsWork": "工作树里没提交的改动、没合并的提交会留下，不会跟着删：{path}",
       "nextWaiting": "下一个等你的会话",
+      "previousPrompt": "上一条提问",
+      "nextPrompt": "下一条提问",
       "redo": "重做",
       "allow": "允许",
       "allowForSession": "本会话都允许",
@@ -5566,6 +5578,8 @@ const catalog = createCatalog<Messages>({
       "deleteStops": "It is still running and will be stopped first.",
       "deleteKeepsWork": "Changes in its worktree that are not committed or merged stay: {path}",
       "nextWaiting": "Next Session Waiting on You",
+      "previousPrompt": "Previous Prompt",
+      "nextPrompt": "Next Prompt",
       "redo": "Redo",
       "allow": "Allow",
       "allowForSession": "Allow for This Session",

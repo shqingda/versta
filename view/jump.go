@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/shqingda/versta/client"
@@ -60,4 +61,36 @@ func (s *Store) followJump() []proto.Command {
 	j.before = first
 	cmds, _ := c.LoadToward(j.seq)
 	return cmds
+}
+
+// JumpPrompt goes to the user's prompt before or after where they read: at
+// is an item there, and on is false when they are past it, not at it.
+func (v *Versta) JumpPrompt(at string, on, forward bool) error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.jumpPrompt(at, on, forward) })
+}
+
+func (s *Store) jumpPrompt(at string, on, forward bool) ([]proto.Command, error) {
+	items := s.items()
+	i := slices.IndexFunc(items, func(it Item) bool { return it.ID == at })
+	if i < 0 {
+		return nil, nil
+	}
+	step := 1
+	if !forward {
+		step = -1
+		if !on {
+			i++ // the item itself is the one before
+		}
+	}
+	for i += step; i >= 0 && i < len(items); i += step {
+		if items[i].Kind == ItemUserMessage {
+			s.page = PageSession
+			s.jump = messageJump{session: s.currentID(), target: items[i].ID, request: s.jump.request + 1}
+			return nil, nil
+		}
+	}
+	if !forward && s.c.Older {
+		return s.c.LoadOlder()
+	}
+	return nil, nil
 }

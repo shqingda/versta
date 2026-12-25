@@ -23,7 +23,7 @@ export function UserMessage({ item }: { item: Item }) {
       .catch(() => {});
   };
   return (
-    <div className="u m-in m-rise">
+    <div className="u m-in m-rise" data-prompt={item.id}>
       {!!item.sentImages?.length ? (
         <div className="sent-thumbs">
           {item.sentImages.map((img, i) =>

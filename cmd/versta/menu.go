@@ -42,6 +42,8 @@ func sessionMenu() *mygo.MenuItem {
 		actionItem("find", locales.FindInSession(), "CmdOrCtrl+F"),
 		actionItem("find-next", locales.FindNext(), "CmdOrCtrl+G"),
 		actionItem("find-previous", locales.FindPrevious(), "CmdOrCtrl+Shift+G"),
+		actionItem("prompt-previous", locales.PreviousPrompt(), "CmdOrCtrl+Alt+Up"),
+		actionItem("prompt-next", locales.NextPrompt(), "CmdOrCtrl+Alt+Down"),
 		actionItem("copy", locales.CopyLastReply(), "CmdOrCtrl+Alt+C"),
 		actionItem("permissions", locales.SwitchPermissionMode(), ""),
 		actionItem("stop", locales.Stop(), "CmdOrCtrl+."),
