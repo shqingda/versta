@@ -12,6 +12,7 @@
 //   "slow"                say "working" and wait to be stopped
 //   "fail"                the model call fails
 //   "flaky"               the model call fails twice, then echoes
+//   "spin"                the same call without end
 //   "delegate"            a subagent echoes "child task"
 //   "parallel"            three subagents at once, each reading a file
 //   "graph"               a task graph: read a.txt, then b.txt
@@ -140,6 +141,7 @@ export default {
         if (last.role === "user" && last.text.includes("Side question: slow"))
           await new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
         const asked = messages.findLastIndex(m => m.role === "user");
+        if (messages[asked]?.text === "spin") return yield call("list_files", {});
         if (messages[asked]?.text.startsWith("page [")) {
           const steps = JSON.parse(messages[asked].text.slice(5)), said = messages.slice(asked + 1).filter(m => m.role === "tool" && !m.text.includes('"name":"mcp'));
           const tool = tools.find(t => t.name.endsWith("_versta_page"))?.name;

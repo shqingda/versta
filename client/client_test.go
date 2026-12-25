@@ -946,8 +946,10 @@ func TestSpentTurnGoesOn(t *testing.T) {
 	if e := c.Entries[len(c.Entries)-1]; e.Role != Notice || e.Text != locales.Compacted() || !c.ContextStale {
 		t.Errorf("the agent's own compaction: %+v", e)
 	}
-	c.Receive(ev(3, proto.EventTurnEnd, proto.TurnEnd{Error: "Session cost budget reached"}))
-	if e := c.Entries[len(c.Entries)-1]; e.Note != "limit" || e.Text != locales.Error("Session cost budget reached") {
-		t.Errorf("%+v", e)
+	for i, stop := range []string{"Session cost budget reached", "Stopped: the model kept making the same tool call", "Stopped: the model kept thinking the same thing"} {
+		c.Receive(ev(int64(3+i), proto.EventTurnEnd, proto.TurnEnd{Error: stop}))
+		if e := c.Entries[len(c.Entries)-1]; e.Note != "limit" || e.Text != locales.Error(stop) {
+			t.Errorf("%+v", e)
+		}
 	}
 }

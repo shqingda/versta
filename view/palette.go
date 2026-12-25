@@ -1,6 +1,7 @@
 package view
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -211,31 +212,19 @@ func (s *Store) paletteView() *PaletteView {
 		if c.Current != nil {
 			var cv CurrentView
 			s.pickers(&cv, *c.Current)
+			var found []ranked
 			for _, m := range cv.Models {
-				if !strings.Contains(strings.ToLower(m.Name+" "+m.ID), q) {
-					continue
-				}
 				r := PaletteRow{ID: "m:" + m.ID, Section: locales.PaletteModels(), Icon: "cpu", Title: m.Name}
 				if m.ID == cv.ModelID {
 					r.Right = "✓"
 				}
-				v.Rows = append(v.Rows, r)
+				found = append(found, ranked{r, rankNames(q, []string{m.Name}, m.ID)})
 			}
+			v.Rows = append(v.Rows, bestRows(found, math.MaxInt)...)
 		}
 		return v
 	}
 	now := s.now()
-	match := func(texts ...string) bool {
-		if q == "" {
-			return true
-		}
-		for _, t := range texts {
-			if strings.Contains(strings.ToLower(t), q) {
-				return true
-			}
-		}
-		return false
-	}
 	isCurrent := func(id string) bool { return c.Current != nil && c.Current.ID == id }
 	n := 0
 	if q == "" {
@@ -249,18 +238,22 @@ func (s *Store) paletteView() *PaletteView {
 	}
 	titles := make(map[string]string, len(c.Sessions))
 	names := s.projectNames()
+	var found []ranked
 	for _, x := range c.Sessions {
 		titles[x.ID] = sessionTitle(x)
-		if x.Empty || n >= maxPaletteSessions || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) || !match(sessionTitle(x), names[projectDir(x)]) {
+		if x.Empty || x.Archived && !s.showArchived || q == "" && isCurrent(x.ID) {
 			continue
 		}
 		detail, icon := names[projectDir(x)], "session"
 		if x.Archived {
 			detail, icon = locales.Archived()+" · "+detail, "archive"
 		}
-		v.Rows = append(v.Rows, PaletteRow{ID: "s:" + x.ID, Section: locales.PaletteSessions(), Icon: icon, Title: sessionTitle(x), Detail: detail, Right: ago(now, x.Updated)})
-		n++
+		found = append(found, ranked{
+			PaletteRow{ID: "s:" + x.ID, Section: locales.PaletteSessions(), Icon: icon, Title: sessionTitle(x), Detail: detail, Right: ago(now, x.Updated)},
+			rankNames(q, []string{sessionTitle(x)}, names[projectDir(x)]),
+		})
 	}
+	v.Rows = append(v.Rows, bestRows(found, maxPaletteSessions-n)...)
 	if q != "" && c.HitsFor == strings.TrimSpace(s.pal.query) {
 		for i, h := range c.Hits {
 			if i >= maxPaletteSessions {
@@ -269,15 +262,20 @@ func (s *Store) paletteView() *PaletteView {
 			v.Rows = append(v.Rows, PaletteRow{ID: "hit:" + strconv.FormatInt(h.Seq, 10) + ":" + h.SessionID, Section: locales.PaletteMessages(), Icon: "message", Title: strings.TrimSpace(h.Snippet), Detail: titles[h.SessionID], Right: ago(now, h.At)})
 		}
 	}
+	var commands []ranked
 	for _, cmd := range paletteCommands {
-		if !cmd.name.matches(q, cmd.id+" "+cmd.aliases) || cmd.when != nil && !cmd.when(s) {
+		if cmd.when != nil && !cmd.when(s) {
 			continue
 		}
 		if k := commandKeys[cmd.id]; k != "" {
 			cmd.shortcut = k
 		}
-		v.Rows = append(v.Rows, PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name.text(), Right: cmd.shortcut})
+		commands = append(commands, ranked{
+			PaletteRow{ID: "c:" + cmd.id, Section: locales.PaletteCommands(), Icon: cmd.icon, Title: cmd.name.text(), Right: cmd.shortcut},
+			cmd.name.rank(q, cmd.id+" "+cmd.aliases),
+		})
 	}
+	v.Rows = append(v.Rows, bestRows(commands, math.MaxInt)...)
 	return v
 }
 

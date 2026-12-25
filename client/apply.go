@@ -209,7 +209,7 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		var r proto.Retry
 		_ = json.Unmarshal(e.Data, &r)
 		c.endStream()
-		text := locales.Retrying(r.Attempt, int((r.DelayMS+999)/1000), r.Error)
+		text := locales.Retrying(r.Attempt, int((r.DelayMS+999)/1000), locales.Error(r.Error))
 		// The attempts of one request share a line.
 		if n := len(c.Entries); r.Attempt > 1 && n > 0 && c.Entries[n-1].Note == "retry" && c.Entries[n-1].CallID == "" {
 			last := c.Entries[n-1]
@@ -231,7 +231,9 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			c.planDirty = true
 		}
 		// What was done stays: the user may go on, as after the last step.
-		spent := t.Error == "Session cost budget reached"
+		spent := t.Error == "Session cost budget reached" ||
+			t.Error == "Stopped: the model kept making the same tool call" ||
+			t.Error == "Stopped: the model kept thinking the same thing"
 		t.Error = locales.Error(t.Error)
 		c.PlanStop = t.Error
 		switch {

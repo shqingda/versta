@@ -760,3 +760,24 @@ func TestRetryE2E(t *testing.T) {
 		t.Errorf("told of attempts %v", tries)
 	}
 }
+
+// A model that spins is stopped, and the session goes on after it.
+func TestSpinE2E(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.session(work).ID
+	h.turn(sid, "spin")
+	e, _ := h.lastEvent(sid, proto.EventTurnEnd)
+	var end proto.TurnEnd
+	_ = json.Unmarshal(e.Data, &end)
+	if end.Error != "Stopped: the model kept making the same tool call" {
+		t.Errorf("%+v", end)
+	}
+	h.turn(sid, "and on")
+	e, _ = h.lastEvent(sid, proto.EventTurnEnd)
+	end = proto.TurnEnd{}
+	_ = json.Unmarshal(e.Data, &end)
+	if end.Error != "" {
+		t.Errorf("after it: %+v", end)
+	}
+}

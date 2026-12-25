@@ -20,6 +20,11 @@ func (l label) matches(q, aliases string) bool {
 	return false
 }
 
+// rank is how well the label, in either language, answers q.
+func (l label) rank(q, aliases string) int {
+	return rankNames(q, []string{l(locales.In("zh-Hans")), l(locales.In("en"))}, aliases)
+}
+
 func idle(s *Store) bool { return hasSession(s) && !s.c.Busy }
 func canCommit(s *Store) bool {
 	return idle(s) && len(s.c.Workspace.SelectedPaths()) > 0 && !s.c.Workspace.Committing
