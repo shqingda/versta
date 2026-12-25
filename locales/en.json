@@ -566,6 +566,7 @@
   "loadEarlier": "Load earlier messages",
   "askInProject": "What should we do in {project}?",
   "composerFollowUp": "Ask a follow-up",
+  "composerContinuePlaceholder": "{key} to continue, or ask for something else",
   "moreOptions": "More",
   "disconnectedNote": "Lost the connection to the kernel",
   "paletteSessions": "Sessions",

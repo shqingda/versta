@@ -296,6 +296,11 @@ export interface ComposerView {
   canSend: boolean;
   /** CanEdit is typing in the composer being allowed now (including offline). */
   canEdit: boolean;
+  /**
+   * Continues is Return in an empty composer going on with the last turn,
+   * which stopped before it was done.
+   */
+  continues?: boolean;
   /** Busy makes the send button stop the turn. */
   busy: boolean;
   /** Queued are prompts waiting for the turn to end. */

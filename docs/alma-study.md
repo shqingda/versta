@@ -505,8 +505,8 @@ Versta 的 `docs/context-budget.md` 就是一篇好复盘。建议只给难查�
 | C2 | 额度用完时显示恢复时间，可选到点继续 | `proto/errors.go`、`view/quota.go`，Ogma 要带出恢复时间 | 中 |
 | C3 | ⌘⌥↑ ↓ 在提问之间跳转，已有消息跳转可复用（2026-12-25 已做） | `view/jump.go`、`view/keyboard.go` | 小 |
 | C4 | 会话「稍后」，到时间回到列表顶部 | `view/sidebar.go`、`host/store` | 中 |
-| C5 | 失败后空输入框回车继续 | `view/slash.go` 的 `submit` | 小 |
-| C6 | 侧栏行因别的会话移动后，短时间忽略点击 | `web/src/components/Sidebar.tsx` | 小 |
+| C5 | 失败后空输入框回车继续（2026-12-25 已做） | `view/slash.go` 的 `submit` | 小 |
+| C6 | 侧栏行因别的会话移动后，短时间忽略点击（2026-12-25 已做） | `web/src/components/Sidebar.tsx` | 小 |
 | C7 | 改动按代码、测试、生成文件分开计数 | `view/inspector.go` | 小 |
 | C8 | 通知上直接允许或拒绝。先查 MyGo 是否支持通知按钮 | `cmd/versta`、`view/desktop.go` | 未知 |
 

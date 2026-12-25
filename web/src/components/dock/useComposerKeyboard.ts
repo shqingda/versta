@@ -35,6 +35,10 @@ export function useComposerKeyboard({ sessionId, busy, text, current, composer, 
     const sends = returnBreaks ? e.metaKey : !e.shiftKey;
     if (e.key === "Enter" && sends) {
       e.preventDefault();
+      if (composer?.continues && !text.trim() && !composer.attachments?.length) {
+        if (!e.repeat) act(Versta.continueTurn(sessionId));
+        return;
+      }
       send(returnBreaks ? e.shiftKey : e.metaKey);
     } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey && sessionId) {
       const box = e.currentTarget;

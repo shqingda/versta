@@ -767,6 +767,7 @@
   "loadEarlier": "加载更早的消息",
   "askInProject": "在 {project} 里要做什么？",
   "composerFollowUp": "继续追问",
+  "composerContinuePlaceholder": "{key} 继续没做完的，或输入新的要求",
   "moreOptions": "更多",
   "disconnectedNote": "和内核的连接断开了",
   "paletteSessions": "会话",

@@ -322,6 +322,9 @@ type ComposerView struct {
 	CanSend bool `json:"canSend"`
 	// CanEdit is typing in the composer being allowed now (including offline).
 	CanEdit bool `json:"canEdit"`
+	// Continues is Return in an empty composer going on with the last turn,
+	// which stopped before it was done.
+	Continues bool `json:"continues,omitempty"`
 	// Busy makes the send button stop the turn.
 	Busy bool `json:"busy"`
 	// Queued are prompts waiting for the turn to end.

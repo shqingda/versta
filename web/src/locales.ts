@@ -2268,6 +2268,10 @@ export interface Messages {
    */
   composerFollowUp(): string;
   /**
+   * `{key} 继续没做完的，或输入新的要求`
+   */
+  composerContinuePlaceholder(key: string): string;
+  /**
    * `更多`
    */
   moreOptions(): string;
@@ -4227,6 +4231,7 @@ const catalog = createCatalog<Messages>({
     "loadEarlier": [],
     "askInProject": ["project"],
     "composerFollowUp": [],
+    "composerContinuePlaceholder": ["key"],
     "moreOptions": [],
     "disconnectedNote": [],
     "paletteSessions": [],
@@ -5142,6 +5147,7 @@ const catalog = createCatalog<Messages>({
       "loadEarlier": "加载更早的消息",
       "askInProject": "在 {project} 里要做什么？",
       "composerFollowUp": "继续追问",
+      "composerContinuePlaceholder": "{key} 继续没做完的，或输入新的要求",
       "moreOptions": "更多",
       "disconnectedNote": "和内核的连接断开了",
       "paletteSessions": "会话",
@@ -6056,6 +6062,7 @@ const catalog = createCatalog<Messages>({
       "loadEarlier": "Load earlier messages",
       "askInProject": "What should we do in {project}?",
       "composerFollowUp": "Ask a follow-up",
+      "composerContinuePlaceholder": "{key} to continue, or ask for something else",
       "moreOptions": "More",
       "disconnectedNote": "Lost the connection to the kernel",
       "paletteSessions": "Sessions",

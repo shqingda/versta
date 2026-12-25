@@ -337,6 +337,42 @@ async function run() {
   }
   if (globalThis.rowRenders !== before) throw Error("unrelated session row rendered");
   await report("METRIC unrelated session renders 0");
+  // A click on its way to one row must not open the one that took its place.
+  const two = { ...row, id: "second", title: "Second" }, opened = [], openSession = Versta.openSession;
+  const pair = order => globalThis.testView({ ...getState(), sessions: { order, byId: { fixture: row, second: two }, structureRev: 1 } });
+  const first = () => document.querySelector(".ses .open"), click = detail => first().dispatchEvent(new MouseEvent("click", { detail, bubbles: true }));
+  Versta.openSession = async id => { opened.push(id); };
+  pair(["fixture", "second"]);
+  await until(() => document.querySelectorAll(".ses").length === 2, "no second session");
+  await wait(600);
+  click(1);
+  pair(["second", "fixture"]);
+  await until(() => first().innerText.includes("Second"), "rows not moved");
+  click(1);
+  click(0);
+  await wait(600);
+  click(1);
+  if (opened.join() !== "fixture,second,second") throw Error("click on a moved row " + opened);
+  Versta.openSession = openSession;
+  globalThis.testView({ ...getState(), sessions });
+  await until(() => document.querySelectorAll(".ses").length === 1, "second session kept");
+  // Return in an empty composer goes on with a turn that failed.
+  const continued = [], continueTurn = Versta.continueTurn;
+  Versta.continueTurn = async id => { continued.push(id); };
+  type("");
+  const enter = init => area.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }));
+  const offer = continues => globalThis.testView({ ...getState(), composer: { ...getState().composer, busy: false, canSend: true, attachments: undefined, continues } });
+  for (const continues of [false, true]) {
+    offer(continues);
+    await wait(50);
+    enter({ repeat: true });
+    enter();
+    await wait(50);
+  }
+  if (continued.length !== 1 || continued[0] !== getState().current.id) throw Error("empty Return continued " + continued);
+  offer(false);
+  Versta.continueTurn = continueTurn;
+  await report("METRIC moved rows and empty Return");
   const commands = [];
   for (const name of ["rename", "archive", "delete"]) {
     Versta[name] = async (...args) => { commands.push([name, ...args]); };

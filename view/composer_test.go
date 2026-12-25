@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/proto"
@@ -484,5 +485,57 @@ func TestWordsAnswerOnlyTheirRequest(t *testing.T) {
 	cmds, err := s.submit("use bun", "ap")
 	if err != nil || len(cmds) != 1 || cmds[0].Method != proto.MethodApprovalRespond {
 		t.Fatalf("%+v, %v", cmds, err)
+	}
+}
+
+func TestEmptyReturnContinuesAnUnfinishedTurn(t *testing.T) {
+	end := func(e proto.TurnEnd) *Store {
+		s := composing(t)
+		for i, ev := range []struct {
+			kind string
+			data any
+		}{
+			{proto.EventTurnStart, proto.TurnStart{Text: "go"}},
+			{proto.EventTurnEnd, e},
+		} {
+			b, _ := json.Marshal(ev.data)
+			s.c.Receive(proto.Frame{Type: proto.FrameEvent, Event: &proto.Event{Seq: int64(i + 1), SessionID: "s", Type: ev.kind, Data: b, At: time.Now()}})
+		}
+		s.c.Entries = append([]*client.Entry{{Key: 100, Role: client.User, Text: "go"}}, s.c.Entries...)
+		s.c.Changes.Turns = []proto.ChangeTurn{{TurnSeq: s.c.Turns[0].Seq, Files: []proto.ChangeFile{{Path: "a.go"}}}}
+		return s
+	}
+	continues := func(s *Store) bool {
+		var v View
+		s.projectSession(&v)
+		if v.Composer.Continues != strings.Contains(v.Composer.Placeholder, "⏎") {
+			t.Errorf("the hint does not say so: %+v", v.Composer)
+		}
+		return v.Composer.Continues
+	}
+	for name, x := range map[string]struct {
+		end  proto.TurnEnd
+		want bool
+	}{
+		"failed":       {proto.TurnEnd{Error: "HTTP 503"}, true},
+		"disconnected": {proto.TurnEnd{Error: "connection reset"}, true},
+		"steps":        {proto.TurnEnd{Limit: true}, true},
+		"no reply":     {proto.TurnEnd{}, true},
+		"stopped":      {proto.TurnEnd{Stopped: true}, false},
+		"full":         {proto.TurnEnd{Error: "Current turn exceeds the context budget."}, false},
+	} {
+		if got := continues(end(x.end)); got != x.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	s := end(proto.TurnEnd{Error: "HTTP 503"})
+	s.c.Queued = []proto.Queued{{ID: "q"}}
+	if continues(s) {
+		t.Error("continued past a queued prompt")
+	}
+	s.c.Queued, s.c.Busy = nil, true
+	var v View
+	if s.projectSession(&v); v.Composer.Continues {
+		t.Error("continued a running turn")
 	}
 }

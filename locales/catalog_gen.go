@@ -6826,6 +6826,18 @@ func (msgs Messages) ComposerFollowUp() string {
 	return Catalog.Format(msgs.locale, "composerFollowUp", nil)
 }
 
+// ComposerContinuePlaceholder says "{key} 继续没做完的，或输入新的要求"
+// in the language the app shows.
+func ComposerContinuePlaceholder(key string) string {
+	return Catalog.Say("composerContinuePlaceholder", map[string]any{"key": key})
+}
+
+// ComposerContinuePlaceholder says "{key} 继续没做完的，或输入新的要求"
+// in the language of msgs.
+func (msgs Messages) ComposerContinuePlaceholder(key string) string {
+	return Catalog.Format(msgs.locale, "composerContinuePlaceholder", map[string]any{"key": key})
+}
+
 // MoreOptions says "更多"
 // in the language the app shows.
 func MoreOptions() string {

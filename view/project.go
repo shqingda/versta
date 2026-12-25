@@ -49,6 +49,13 @@ func (s *Store) projectSession(v *View) {
 			v.Current.JumpID, v.Current.JumpRequest = s.jump.target, s.jump.request
 		}
 		v.Items = s.items()
+		if s.continues(v.Items, v.Composer) {
+			key := "⏎"
+			if s.c.Settings != nil && s.c.Settings.ReturnKey == "newline" {
+				key = "⌘⏎"
+			}
+			v.Composer.Continues, v.Composer.Placeholder = true, locales.ComposerContinuePlaceholder(key)
+		}
 		v.Composer.Task = s.taskView()
 	}
 }
@@ -303,6 +310,29 @@ func (s *Store) projectRows() []ProjectRow {
 		rows = []ProjectRow{}
 	}
 	return rows
+}
+
+// continues is the last turn having stopped before it was done, with nothing
+// else to answer first: it failed, ran out of steps or gave no reply. A turn
+// the user stopped is not one, nor one that would fail the same way again.
+func (s *Store) continues(items []Item, v ComposerView) bool {
+	c := s.c
+	if !v.CanSend || c.Busy || v.Plan || c.Plan != nil || len(c.Approvals) > 0 || len(c.Queued) > 0 || len(items) == 0 || len(c.Entries) == 0 {
+		return false
+	}
+	i := len(items) - 1
+	for i > 0 && (items[i].Kind == ItemTurnSummary || items[i].Kind == ItemPreview) {
+		i-- // what it changed and made comes after why it ended
+	}
+	it := items[i]
+	if it.Kind != ItemNotice {
+		return false
+	}
+	if it.Error == nil {
+		return it.Detail == "continue" || it.Detail == "missing_end"
+	}
+	return c.Entries[len(c.Entries)-1].Note == "turn_fail" &&
+		it.Error.Category != proto.ErrContextBudget && it.Error.Category != proto.ErrUncertain
 }
 
 // composer is what the composer holds and offers.
