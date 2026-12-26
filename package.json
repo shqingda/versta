@@ -8,7 +8,8 @@
     "dev": "go tool mygo dev",
     "build": "go tool mygo build",
     "generate": "go tool mygo generate",
-    "dev:web": "vite",
+    "scenes": "VERSTA_SCENES=1 go test ./view -run ^TestScenes$ -count=1",
+    "dev:web": "bun run scenes; vite",
     "build:web": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

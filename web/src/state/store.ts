@@ -44,9 +44,10 @@ let ready: Promise<void> | undefined;
 
 async function preview() {
   const q = new URLSearchParams(location.search);
-  // ?view=settings or ?view=automations shows a view a Go test kept.
-  const views = import.meta.glob<{ default: View }>("../testdata/{settings,settings-look,signin,extensions,empty,automations,new,question,inspector,inspector-commit,inspector-files,inspector-terminal,inspector-browser,palette}.json");
-  const load = views[`../testdata/${q.get("view")}.json`];
+  // ?scene=busy shows a state view/scenes_test.go makes, en-busy the same in
+  // English; ?view=inspector shows one kept by hand.
+  const views = import.meta.glob<{ default: View }>(["../testdata/scenes/*.json", "../testdata/{signin,empty,question,inspector,inspector-commit,inspector-files,inspector-terminal,inspector-browser,palette}.json"]);
+  const load = views[`../testdata/scenes/${q.get("scene")}.json`] ?? views[`../testdata/${q.get("view")}.json`];
   if (load) {
     set(fromView((await load()).default));
     return;

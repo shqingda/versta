@@ -7,3 +7,4 @@
 node_modules/
 /web/dist/
 /resources/darwin-arm64/ogma/
+/web/src/testdata/scenes/

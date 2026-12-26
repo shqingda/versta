@@ -28,7 +28,7 @@ go vet ./... && VERSTA_E2E_OGMA=$HOME/Projects/ogma/dist/ogma.mjs go test ./...
 - **漏了 `VERSTA_E2E_OGMA`，和 Ogma 对接的测试会直接跳过，看着像通过。** 只跑单个测试时也要带上，用 `-v` 确认没有 `SKIP`。
 - 改了 Ogma 要先在 `../ogma` 跑 `pnpm build`，测试用的是它的 `dist/`。
 - 窗口、网页面板、预览的改动再跑真实窗口用例，它在后台运行，不抢焦点：`node scripts/desktop-errors.mjs --background`，预览加 `--preview`。屏幕锁着时会失败。
-- 看页面：`bun run dev:web`，打开 `http://localhost:5173/?preview=1`，设置窗口再加 `&window=settings`。浅色和深色都要看。
+- 看页面：`bun run dev:web`，打开 `http://localhost:5173/?scene=busy`，名字见 `view/scenes_test.go`；设置窗口是 `?scene=settings-general&window=settings`。浅色和深色都要看。
 - 模型相关的测试用 `ogma/testdata/fixture.mjs` 的假模型。不用真实账号，除非用户同意花额度。
 
 ## 界面

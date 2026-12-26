@@ -85,7 +85,7 @@ bun install
 
 ### 1.2 三种运行方式，从轻到重
 
-**方式一：只看页面，不需要 Go 和 Ogma。** 学前端时最方便。
+**方式一：只看页面，不需要 Ogma。** 学前端时最方便。
 
 ```bash
 bun run dev:web
@@ -102,7 +102,9 @@ bun run dev:web
 | `?preview=9` 到 `12` | 每一步只追加一小段文字 |
 | `?preview=13` | 回合结束，中间步骤收进折叠组 |
 
-还可以用 `?view=settings`、`?view=palette`、`?view=inspector` 等看其他界面，名单在 [state/store.ts](../web/src/state/store.ts) 的 `preview` 里。页面上会出现一条 “mygo: runtime not found”，这是因为不在应用窗口里，属于正常现象。
+各种状态的画面用 `?scene=名字` 看，例如 `?scene=busy`、`?scene=approvals`、`?scene=done`，英文界面加 `en-` 前缀。它们由 [scenes_test.go](../view/scenes_test.go) 用真实代码生成，`bun run dev:web` 启动时会重做一遍，改了 Go 以后跑 `bun run scenes`（需要 Go）。设置窗口是 `?scene=settings-general&window=settings`。
+
+还有几份手工存下的，用 `?view=palette`、`?view=inspector` 等看，名单在 [state/store.ts](../web/src/state/store.ts) 的 `preview` 里。页面上会出现一条 “mygo: runtime not found”，这是因为不在应用窗口里，属于正常现象。
 
 **方式二：离线演示，完整应用，不花钱。** 学后端时主要用它。
 
