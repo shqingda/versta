@@ -10,8 +10,8 @@ export function RevisionActions({ insp, close }: { insp: InspectorView; close: (
     <div className="revision-check" key={insp.revision}>
       <div className="rev-head">
         <span className="ell grow">
-          {t.checkRevision()} · <span className="mono">{insp.revision!.slice(0, 8)}</span>
-          {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> · {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
+          {t.checkRevision()} <span className="mono">{insp.revision!.slice(0, 8)}</span>
+          {insp.testing ? <span className="spin" /> : insp.result && <span className={insp.result.passed ? "l2" : "danger"}> {insp.result.passed ? t.checksPass() : t.checksFail()}</span>}
         </span>
         <IconButton title={t.close()} onClick={close}><X /></IconButton>
       </div>

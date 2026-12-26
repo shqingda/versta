@@ -26,7 +26,7 @@ export function Engines({ s }: { s: SettingsView }) {
         {s.engines?.map(a => (
           <Row
             key={a.id}
-            title={<>{a.name} <span className="s">{a.found ? [t.agentInstalled(), a.version].filter(Boolean).join(" · ") : t.agentMissing()}</span></>}
+            title={<>{a.name} <span className="s">{a.found ? [t.agentInstalled(), a.version].filter(Boolean).join(" ") : t.agentMissing()}</span></>}
             sub={a.found ? <span className="ell" style={{ display: "block" }} title={a.path}>{a.path}</span> : undefined}
           >
             <IconButton title={t.agentInfo(a.name)} onClick={() => setEdit(a)}><Info /></IconButton>
@@ -202,7 +202,7 @@ function Registry({ engines, custom, close }: { engines: EngineRow[]; custom: ()
                 </div>
                 {a.description && <p className="reg-desc">{a.description}</p>}
                 <p className="reg-meta">
-                  {[...(a.authors ?? []), a.license].filter(Boolean).join(" · ")}
+                  {[...(a.authors ?? []), a.license].filter(Boolean).join(t.listSeparator())}
                   {a.repository && <button className="link" title={a.repository} onClick={() => act(Versta.openLink(a.repository))}>{t.registrySource()} ↗</button>}
                 </p>
               </div>

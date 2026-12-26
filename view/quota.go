@@ -133,7 +133,7 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 	if q.RefreshFailed && !v.Loading {
 		defer func() {
 			if v.Detail != "" {
-				v.Detail += " · "
+				v.Detail += locales.ClauseSeparator()
 			}
 			v.Detail += locales.QuotaRefreshFailed()
 		}()
@@ -163,14 +163,14 @@ func (s *Store) fillQuotaView(app *AppView, v *QuotaView, q *proto.AccountQuota)
 		v.Percent = &q.RemainingPct
 		v.Summary = locales.QuotaRemaining(q.RemainingPct)
 		if q.Window != "" {
-			v.Label += " · " + q.Window
+			v.Label += " " + q.Window
 		}
 		reset := quotaReset(s.now(), q.ResetAt)
 		switch {
 		case strings.Contains(strings.ToLower(q.Detail), "reset"):
 			v.Detail = q.Detail // says when itself
 		case reset != "" && q.Detail != "":
-			v.Detail = reset + " · " + q.Detail
+			v.Detail = reset + locales.ClauseSeparator() + q.Detail
 		case reset != "":
 			v.Detail = reset
 		case q.Detail != "":

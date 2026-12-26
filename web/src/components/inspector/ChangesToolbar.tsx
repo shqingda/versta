@@ -73,7 +73,7 @@ export function ChangesToolbar({ insp, count, totals, collapsed, toggleFold, spl
       ) : null}
       {insp.prLabel && (
         <button className="popup l2" disabled={!insp.prLink} onClick={() => act(Versta.openLink(insp.prLink!))}>
-          {insp.prLabel}{insp.prState === "merged" && bi(" · 已合并", " · Merged")}
+          {insp.prLabel}{insp.prState === "merged" && bi("，已合并", ", Merged")}
         </button>
       )}
       <span className="grow" />

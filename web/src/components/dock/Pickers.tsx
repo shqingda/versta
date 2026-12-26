@@ -136,7 +136,7 @@ export function Pickers({ tall }: { tall: boolean }) {
             role="checkbox"
             aria-checked={!!composer.worktree}
             aria-label={t.separateWorktree()}
-            title={`${t.separateWorktree()} · ${t.worktreeNote()}`}
+            title={t.labeled(t.separateWorktree(), t.worktreeNote())}
             onClick={() => act(Versta.setWorktree(!composer.worktree))}
           >
             <i>{composer.worktree && <Check />}</i>

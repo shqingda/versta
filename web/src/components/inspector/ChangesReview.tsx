@@ -12,7 +12,7 @@ export function ChangesReview({ insp }: { insp: InspectorView }) {
       <div className="pfoot remarks">
         {insp.remarks.map(r => (
           <div key={r.file + r.side + r.line} className="fh">
-            <span className="ell grow" title={r.text}>{r.path}:{r.line} · {r.text}</span>
+            <span className="ell grow" title={r.text}>{r.path}:{r.line} {r.text}</span>
             <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
           </div>
         ))}

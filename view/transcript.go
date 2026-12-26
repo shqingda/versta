@@ -74,7 +74,7 @@ func toolVerb(name string) string {
 		return t.verb()
 	}
 	if server, tool, ok := mcpTool(name); ok {
-		return server + " · " + tool
+		return server + "/" + tool
 	}
 	return name
 }
@@ -600,7 +600,7 @@ func (t *transcript) finished(body []*client.Entry, tn int, more bool) {
 	}
 }
 
-// workDetail sums up a turn's steps: "编辑 calc.go · 运行 3 条命令".
+// workDetail sums up a turn's steps: "编辑 calc.go，运行 3 条命令".
 func workDetail(steps []*client.Entry) string {
 	files, runs := map[string]bool{}, 0
 	for _, e := range steps {
@@ -623,7 +623,7 @@ func workDetail(steps []*client.Entry) string {
 	if runs > 0 {
 		parts = append(parts, locales.TurnCommandsRan(runs))
 	}
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, locales.ClauseSeparator())
 }
 
 // maxSummaryPaths is how many file names a change line shows.

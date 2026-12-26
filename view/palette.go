@@ -246,7 +246,7 @@ func (s *Store) paletteView() *PaletteView {
 		}
 		detail, icon := names[projectDir(x)], "session"
 		if x.Archived {
-			detail, icon = locales.Archived()+" · "+detail, "archive"
+			detail, icon = locales.Archived()+locales.ClauseSeparator()+detail, "archive"
 		}
 		found = append(found, ranked{
 			PaletteRow{ID: "s:" + x.ID, Section: locales.PaletteSessions(), Icon: icon, Title: sessionTitle(x), Detail: detail, Right: ago(now, x.Updated)},

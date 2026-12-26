@@ -177,9 +177,9 @@ export interface AutomationRow {
   /** Time is the big text: "09:00", or "每小时" for what has no time of day. */
   time: string;
   name: string;
-  /** "每天 · calc · 自动" */
+  /** "每天，calc，自动" */
   meta: string;
-  /** "上次：今天 09:00 · 成功" */
+  /** "上次：今天 09:00，成功" */
   last: string;
   bad?: boolean;
   running?: boolean;
@@ -194,7 +194,7 @@ export interface AutomationsView {
   historyId?: string;
   runs?: TaskRun[];
   before?: number;
-  /** Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00". */
+  /** Subtitle sums the page up: "2 个已开启，下一个在明天 09:00". */
   subtitle: string;
   loading?: boolean;
   foot: string;
@@ -393,7 +393,7 @@ export interface CurrentView {
   /** Asking is what it waits for the user to do: "等你允许". */
   asking?: string;
   jobs?: JobView[];
-  /** Subtitle is the line under the title: "calc · main", or "正在运行". */
+  /** Subtitle is the line under the title: "calc、main", or "正在运行". */
   subtitle: string;
   branch?: string;
   /**
@@ -1458,7 +1458,7 @@ export interface Start {
  * its folder and ways to begin, picked from how the folder stands.
  */
 export interface StartView {
-  /** Sub is the line under the heading: "main 分支 · 2 个未提交改动". */
+  /** Sub is the line under the heading: "main 分支，2 个未提交改动". */
   sub?: string;
   starts: Start[];
   commits?: CommitSummary[];

@@ -69,7 +69,7 @@ func (s *Store) extensions(v *SettingsView) {
 			case "subagent":
 				r.Kind = locales.AgentSub()
 			default:
-				r.Kind = locales.AgentPrimary() + " · " + locales.AgentSub()
+				r.Kind = locales.AgentPrimary() + locales.ListSeparator() + locales.AgentSub()
 			}
 			r.Scope = agentScope(a, s.cwd())
 			v.Agents = append(v.Agents, r)
@@ -103,7 +103,7 @@ func (s *Store) extensions(v *SettingsView) {
 				parts = append(parts, "MCP: "+strings.Join(p.MCPServers, ", "))
 			}
 			v.Plugins = append(v.Plugins, PluginRow{Name: p.Name, Version: p.Version, Description: p.Description,
-				Detail: strings.Join(parts, " · "), Scope: scope(p.Project), Enabled: p.Enabled})
+				Detail: strings.Join(parts, locales.ClauseSeparator()), Scope: scope(p.Project), Enabled: p.Enabled})
 		}
 	}
 }

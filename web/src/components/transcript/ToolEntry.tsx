@@ -73,7 +73,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
           {live && <span className="spin" />}
           <span className="v">{tool.title}</span>
           {path && session && !external ? (
-            <button className="o ell tool-path" title={bi("查看改动", "Show diff") + " · " + path}
+            <button className="o ell tool-path" title={t.labeled(bi("查看改动", "Show diff"), path)}
               onClick={() => act(Versta.showEditDiff(session, path, turn))}>{tool.target || path}</button>
           ) : tool.target && <span className="o ell">{tool.target}</span>}
           {live && tool.since ? <Clock since={tool.since} className="r tnum l2" /> : null}

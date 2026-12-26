@@ -32,7 +32,7 @@ export function Perms({ s }: { s: SettingsView }) {
           s.rules.map((r) => (
             <Row key={r.index} title={r.text}>
               <span className="hov">
-                <button className="rm" title={t.removeServer()} onClick={() => save({ removeRule: r.index })}>
+                <button className="rm" title={t.removeIt()} onClick={() => save({ removeRule: r.index })}>
                   <Minus />
                 </button>
               </span>

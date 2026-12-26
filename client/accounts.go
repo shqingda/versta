@@ -79,5 +79,5 @@ func (c *Client) modelName(ref string) string {
 			account = a.Name
 		}
 	}
-	return account + " · " + model
+	return account + " / " + model
 }

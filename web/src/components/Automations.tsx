@@ -117,7 +117,6 @@ function Alarm({ row, onDetail, onEdit, onDelete }: { row: AutomationRow; onDeta
           </span>
           {row.session && (
             <>
-              <span aria-hidden>·</span>
               <button onClick={() => act(Versta.openSession(row.session!))}>{t.openSessionLink()} ›</button>
             </>
           )}
@@ -247,7 +246,7 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
         </div>
         <div className="fr">
           <div className={hint.bad ? "bad" : "s"} aria-live="polite">
-            {!hint.bad && <b>{t.taskUpcoming()} · </b>}{hint.text}<br />{t.taskMissed()}
+            {!hint.bad && <b>{t.taskUpcoming()} </b>}{hint.text}<br />{t.taskMissed()}
           </div>
         </div>
         <div className="fr">
@@ -297,7 +296,7 @@ function TaskSheet({ form, onClose }: { form: AutomationForm | null; onClose: ()
     </Sheet>
     <SheetPresence>{confirm && <Sheet className="stacked" role="alertdialog" onDismiss={() => setConfirm(false)} aria-label={t.taskConfirm()}>
       <h3>{t.taskConfirm()}</h3>
-      <p>{f.name} · {f.cwd}</p><p>{t.modeFullWarn()}</p>
+      <p>{f.name}<br />{f.cwd}</p><p>{t.modeFullWarn()}</p>
       <div className="sbtns">
         <Button autoFocus onClick={() => setConfirm(false)}>{t.cancel()}</Button>
         <Button danger onClick={() => { setConfirm(false); commit(); }}>{t.taskAllow()}</Button>
@@ -355,8 +354,8 @@ function TaskDetail({ row, close, edit }: { row: AutomationRow; close: () => voi
     <Sheet wide className="task-sheet" onDismiss={close} aria-label={row.name}>
       <h4>{row.name}</h4>
       <div className="task-scroll" ref={scroll}>
-        <p>{row.time} · {row.meta}</p>
-        <p>{row.next || t.taskPausedFilter()} · {notifications().find(n => n.id === (row.notify || "all"))?.name}</p>
+        <p>{[row.time, row.meta].filter(Boolean).join(t.clauseSeparator())}</p>
+        <p>{row.next || t.taskPausedFilter()}{t.clauseSeparator()}{notifications().find(n => n.id === (row.notify || "all"))?.name}</p>
         <p className="sel">{row.cwd}</p>
         <p className="sel">{row.prompt}</p>
         <h3 style={{marginTop: 18}}>{t.taskHistory()}</h3>
@@ -364,8 +363,8 @@ function TaskDetail({ row, close, edit }: { row: AutomationRow; close: () => voi
           {!page.runs?.length && <p>{t.neverRun()}</p>}
           {page.runs?.map(run => (
             <div className="task-run" key={run.id}>
-              {run.started} · {status[run.status] ?? run.status}
-              {run.session && <> · <button onClick={() => act(Versta.openSession(run.session))}>{t.openSessionLink()} ›</button></>}
+              {run.started}{t.clauseSeparator()}{status[run.status] ?? run.status}
+              {run.session && <> <button onClick={() => act(Versta.openSession(run.session))}>{t.openSessionLink()} ›</button></>}
               {run.error && <p className="sel bad">{run.error}</p>}
             </div>
           ))}

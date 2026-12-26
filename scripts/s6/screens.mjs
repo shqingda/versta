@@ -199,8 +199,8 @@ export async function exercise({ name, pane, language, small, action }) {
     if (name === "browser" && !$(field)) await click(".btab [role=tab]");
     await wait(small ? 90 : 250);
     if (name === "background") {
-      const row = [...document.querySelectorAll(".gh")].find((x) =>
-        /本机后台|Background Daemon/.test(x.textContent),
+      const row = [...document.querySelectorAll(".fr")].find((x) =>
+        /退出后继续运行|Keep running after quitting/.test(x.textContent),
       );
       assert(row, "daemon section");
       row.scrollIntoView({ block: "center" });

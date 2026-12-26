@@ -62,11 +62,11 @@ func prLabel(pr *proto.PullRequest) string {
 	label := "PR #" + strconv.Itoa(pr.Number)
 	switch pr.Checks {
 	case "pass":
-		label += " · " + locales.ChecksPass()
+		label += locales.ClauseSeparator() + locales.ChecksPass()
 	case "pending":
-		label += " · " + locales.ChecksPending()
+		label += locales.ClauseSeparator() + locales.ChecksPending()
 	case "fail":
-		label += " · " + locales.ChecksFail()
+		label += locales.ClauseSeparator() + locales.ChecksFail()
 	}
 	return label
 }

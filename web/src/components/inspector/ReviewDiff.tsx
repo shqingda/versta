@@ -27,7 +27,7 @@ function useRemark() {
       defaultValue={line.draft}
       onBlur={(e) => review.remember(e.currentTarget.value)}
       aria-label={t.addRemark() + " " + line.n}
-      placeholder={line.n + " · " + t.remarkPlaceholder()}
+      placeholder={line.n + " " + t.remarkPlaceholder()}
       onKeyDown={(e) => {
         if (composing(e.nativeEvent)) return;
         if (e.key === "Escape") review.close();

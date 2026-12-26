@@ -17,7 +17,7 @@ import (
 // StartView is what a session with nothing in it yet offers: a line on
 // its folder and ways to begin, picked from how the folder stands.
 type StartView struct {
-	// Sub is the line under the heading: "main 分支 · 2 个未提交改动".
+	// Sub is the line under the heading: "main 分支，2 个未提交改动".
 	Sub     string                `json:"sub,omitempty"`
 	Starts  []Start               `json:"starts"`
 	Commits []proto.CommitSummary `json:"commits,omitempty"`
@@ -48,7 +48,7 @@ func (s *Store) startView() *StartView {
 	if ws.Branch != "" {
 		v.Sub = locales.BranchLine(ws.Branch)
 		if n := len(ws.Files); n > 0 {
-			v.Sub += " · " + locales.UncommittedChanges(n)
+			v.Sub += locales.ClauseSeparator() + locales.UncommittedChanges(n)
 		}
 	}
 	for _, st := range s.starts() {

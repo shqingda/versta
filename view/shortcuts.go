@@ -29,13 +29,12 @@ func shortcuts(can func(proto.Capability) bool) []ShortcutGroup {
 	groups := []ShortcutGroup{
 		{locales.ShortcutsApp(), []Shortcut{
 			{locales.NewSession(), "⌘N"},
-			{locales.Search(), "⌘K / ⇧⌘P"},
+			{locales.Search(), "⌘K / ⇧⌘P / ⇧⌘F"},
 			{locales.SearchFileName(), "⌘P"},
 			{locales.ChooseFolder(), "⌘O"},
 			{locales.SwitchModel(), "⇧⌘M"},
 			{locales.TabFiles(), "⇧⌘E"},
 			{locales.ShowChanges(), "⇧⌘D"},
-			{locales.Search(), "⇧⌘F"},
 			{locales.SwitchEffort(), "⇧⌘L"},
 			{locales.TabBrowser(), "⌥⌘B"},
 			{locales.NewBrowserTab(), "⌘T"},

@@ -63,7 +63,7 @@ func TestS6OfflineLabels(t *testing.T) {
 		data[lang] = map[string]any{
 			"tabs": tabs, "palette": s.paletteView(), "commands": s.commands(),
 			"placeholder": locales.ComposerPlaceholder(), "image": locales.NoImageSupport(), "title": locales.NewSession(),
-			"start": StartView{Sub: locales.BranchLine("main") + " · " + locales.UncommittedChanges(2), Starts: []Start{
+			"start": StartView{Sub: locales.BranchLine("main") + locales.ClauseSeparator() + locales.UncommittedChanges(2), Starts: []Start{
 				{ID: "review", Title: locales.StartReview(), Detail: locales.StartReviewDetail("2", "2", "1")},
 				{ID: "agents", Title: locales.StartAgents(), Detail: locales.StartAgentsDetail()},
 			}},

@@ -193,7 +193,7 @@ type CurrentView struct {
 	// Asking is what it waits for the user to do: "等你允许".
 	Asking string    `json:"asking,omitempty"`
 	Jobs   []JobView `json:"jobs,omitempty"`
-	// Subtitle is the line under the title: "calc · main", or "正在运行".
+	// Subtitle is the line under the title: "calc、main", or "正在运行".
 	Subtitle string `json:"subtitle"`
 	Branch   string `json:"branch,omitempty"`
 	// Model, Mode and Effort are the session's settings, as the pickers

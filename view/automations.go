@@ -33,7 +33,7 @@ type AutomationsView struct {
 	HistoryID string      `json:"historyId,omitempty"`
 	Runs      []TaskRun   `json:"runs,omitempty"`
 	Before    int64       `json:"before,omitempty"`
-	// Subtitle sums the page up: "2 个已开启 · 下一个在明天 09:00".
+	// Subtitle sums the page up: "2 个已开启，下一个在明天 09:00".
 	Subtitle string `json:"subtitle"`
 	Loading  bool   `json:"loading,omitempty"`
 	Foot     string `json:"foot"`
@@ -49,8 +49,8 @@ type AutomationRow struct {
 	// Time is the big text: "09:00", or "每小时" for what has no time of day.
 	Time    string `json:"time"`
 	Name    string `json:"name"`
-	Meta    string `json:"meta"` // "每天 · calc · 自动"
-	Last    string `json:"last"` // "上次：今天 09:00 · 成功"
+	Meta    string `json:"meta"` // "每天，calc，自动"
+	Last    string `json:"last"` // "上次：今天 09:00，成功"
 	Bad     bool   `json:"bad,omitempty"`
 	Running bool   `json:"running,omitempty"`
 	// Session is the session of the last run, for its link.
@@ -140,7 +140,7 @@ func (s *Store) automationsView() (*AutomationsView, []AutomationRow) {
 	}
 	v.Subtitle = locales.AutomationsOn(on)
 	if !next.IsZero() {
-		v.Subtitle += " · " + locales.NextRunIn(when(now, next))
+		v.Subtitle += locales.ClauseSeparator() + locales.NextRunIn(when(now, next))
 	}
 	return v, rows
 }
@@ -163,7 +163,7 @@ func (s *Store) automationRow(a proto.Automation, now time.Time) AutomationRow {
 			break
 		}
 	}
-	r.Meta = joinNonEmpty(" · ", repeat, projectName(a.Cwd), engineName(a.Engine), a.Model, effort, modeLabel(a.Mode))
+	r.Meta = joinNonEmpty(locales.ClauseSeparator(), repeat, projectName(a.Cwd), engineName(a.Engine), a.Model, effort, modeLabel(a.Mode))
 	switch {
 	case a.LastStatus == "waiting":
 		r.Bad, r.Running, r.Last = true, true, locales.NotifyWait()
@@ -324,7 +324,7 @@ func (s *Store) nextRun(t Trigger) (string, error) {
 		}
 		times = append(times, when(now, next))
 	}
-	return strings.Join(times, " · "), nil
+	return strings.Join(times, locales.ListSeparator()), nil
 }
 
 // schedule writes the trigger as the kernel's schedule: a cron expression,

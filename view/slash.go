@@ -43,7 +43,7 @@ func (s *Store) commands() []SlashCommand {
 	out = append(out, SlashCommand{Name: "btw", Description: locales.SideAskNote(), Args: "…"})
 	if idle {
 		if seq, files := s.lastChange(); seq != 0 {
-			out = append(out, SlashCommand{Name: "undo", Description: locales.UndoAll() + " · " + locales.ChangedFiles(files)})
+			out = append(out, SlashCommand{Name: "undo", Description: locales.UndoAll() + locales.ClauseSeparator() + locales.ChangedFiles(files)})
 		}
 	}
 	if len(c.Entries) > 0 {
@@ -103,7 +103,7 @@ func (s *Store) commands() []SlashCommand {
 			if desc == "" {
 				desc = sc
 			} else {
-				desc = sc + " · " + desc
+				desc = locales.Labeled(sc, desc)
 			}
 			out = append(out, SlashCommand{Name: sk.Name, Description: desc, Args: "…"})
 		}

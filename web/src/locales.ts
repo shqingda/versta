@@ -484,6 +484,10 @@ export interface Messages {
    */
   clauseSeparator(): string;
   /**
+   * `{label}：{text}`
+   */
+  labeled(label: string, text: string): string;
+  /**
    * `设置`
    */
   settings(): string;
@@ -768,7 +772,7 @@ export interface Messages {
    */
   newFile(): string;
   /**
-   * `同一片段替换 {count} 处 · 下方显示一处`
+   * `同一片段替换 {count} 处，下方显示一处`
    */
   replacedTimes(count: number): string;
   /**
@@ -1024,7 +1028,7 @@ export interface Messages {
    */
   sideAskNote(): string;
   /**
-   * `只读 · 不存盘`
+   * `只读，不存盘`
    */
   sideAskBadge(): string;
   /**
@@ -2336,7 +2340,7 @@ export interface Messages {
    */
   automationsFoot(): string;
   /**
-   * `上次：{when} · {status}`
+   * `上次：{when}，{status}`
    */
   lastRun(when: string, status: string): string;
   /**
@@ -2563,6 +2567,26 @@ export interface Messages {
    * `按名称搜索文件`
    */
   searchFileName(): string;
+  /**
+   * `退出后继续运行`
+   */
+  keepRunning(): string;
+  /**
+   * `重启后生效`
+   */
+  afterRestart(): string;
+  /**
+   * `重启`
+   */
+  restartNow(): string;
+  /**
+   * `闲置后停止`
+   */
+  stopWhenIdle(): string;
+  /**
+   * `后台正在运行`
+   */
+  runningBehind(): string;
   /**
    * `通透`
    */
@@ -3224,7 +3248,7 @@ export interface Messages {
    */
   quitInterruptsBody(reasons: string): string;
   /**
-   * `如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。`
+   * `想让任务在退出后继续，可在「设置 → 通用」打开“退出后继续运行”。`
    */
   quitInterruptsNote(): string;
   /**
@@ -3236,11 +3260,11 @@ export interface Messages {
    */
   quitAnyway(): string;
   /**
-   * `后台运行中 · 空闲`
+   * `后台运行中，空闲`
    */
   trayIdle(): string;
   /**
-   * `后台运行中 · {reasons}`
+   * `后台运行中：{reasons}`
    */
   trayBusy(reasons: string): string;
   /**
@@ -3893,6 +3917,7 @@ const catalog = createCatalog<Messages>({
     "connecting": [],
     "listSeparator": [],
     "clauseSeparator": [],
+    "labeled": ["label", "text"],
     "settings": [],
     "accountQuota": ["name", "quota"],
     "newSession": [],
@@ -4413,6 +4438,11 @@ const catalog = createCatalog<Messages>({
     "makeSidebarFlush": [],
     "floatSidebar": [],
     "searchFileName": [],
+    "keepRunning": [],
+    "afterRestart": [],
+    "restartNow": [],
+    "stopWhenIdle": [],
+    "runningBehind": [],
     "glassClear": [],
     "glassTinted": [],
     "colorsHead": [],
@@ -4836,6 +4866,7 @@ const catalog = createCatalog<Messages>({
       "connecting": "连接中",
       "listSeparator": "、",
       "clauseSeparator": "，",
+      "labeled": "{label}：{text}",
       "settings": "设置",
       "accountQuota": "{name}，{quota}",
       "newSession": "新会话",
@@ -4907,7 +4938,7 @@ const catalog = createCatalog<Messages>({
       "quotaUpdated": "更新于",
       "usageQuota": "账号额度",
       "newFile": "新写入",
-      "replacedTimes": "同一片段替换 {count} 处 · 下方显示一处",
+      "replacedTimes": "同一片段替换 {count} 处，下方显示一处",
       "results": "{count} 个结果",
       "passed": "通过",
       "exitCode": "退出码 {code}",
@@ -4971,7 +5002,7 @@ const catalog = createCatalog<Messages>({
       "regenerateTitleNote": "根据对话内容重新生成会话标题",
       "sideAsk": "旁支对话",
       "sideAskNote": "问一句，不打断当前对话，只读不存盘",
-      "sideAskBadge": "只读 · 不存盘",
+      "sideAskBadge": "只读，不存盘",
       "worked": "已工作",
       "durationSeconds": "{n} 秒",
       "durationMinutes": "{n} 分",
@@ -5299,7 +5330,7 @@ const catalog = createCatalog<Messages>({
       "automationsOn": "{count} 个已开启",
       "nextRunIn": "下一个在{when}",
       "automationsFoot": "到点后会开一个新会话，结果出现在侧栏的「等你处理」里。",
-      "lastRun": "上次：{when} · {status}",
+      "lastRun": "上次：{when}，{status}",
       "lastFailed": "上次运行失败：{error}",
       "neverRun": "还没运行过",
       "openSessionLink": "打开会话",
@@ -5356,6 +5387,11 @@ const catalog = createCatalog<Messages>({
       "makeSidebarFlush": "侧边栏改为贴边",
       "floatSidebar": "侧边栏改为悬浮",
       "searchFileName": "按名称搜索文件",
+      "keepRunning": "退出后继续运行",
+      "afterRestart": "重启后生效",
+      "restartNow": "重启",
+      "stopWhenIdle": "闲置后停止",
+      "runningBehind": "后台正在运行",
       "glassClear": "通透",
       "glassTinted": "着色",
       "colorsHead": "颜色",
@@ -5521,11 +5557,11 @@ const catalog = createCatalog<Messages>({
       "exitAutomations": "{count} 个启用的定时任务",
       "quitInterruptsTitle": "退出会中断正在进行的工作",
       "quitInterruptsBody": "{reasons}。",
-      "quitInterruptsNote": "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。",
+      "quitInterruptsNote": "想让任务在退出后继续，可在「设置 → 通用」打开“退出后继续运行”。",
       "quitApp": "退出 Versta",
       "quitAnyway": "仍然退出",
-      "trayIdle": "后台运行中 · 空闲",
-      "trayBusy": "后台运行中 · {reasons}",
+      "trayIdle": "后台运行中，空闲",
+      "trayBusy": "后台运行中：{reasons}",
       "trayOpenWaiting": "前往等你处理的会话…",
       "trayOpenWindow": "打开 Versta 窗口",
       "trayStopAll": "停止全部运行中的任务",
@@ -5778,6 +5814,7 @@ const catalog = createCatalog<Messages>({
       "connecting": "Connecting",
       "listSeparator": ", ",
       "clauseSeparator": ", ",
+      "labeled": "{label}: {text}",
       "settings": "Settings",
       "accountQuota": "{name}, {quota}",
       "newSession": "New Session",
@@ -5849,7 +5886,7 @@ const catalog = createCatalog<Messages>({
       "quotaUpdated": "Updated",
       "usageQuota": "Account Quota",
       "newFile": "New file",
-      "replacedTimes": "Replaced in {count} places · one shown below",
+      "replacedTimes": "Replaced in {count} places, one shown below",
       "results": "{count, plural, one {# result} other {# results}}",
       "passed": "Passed",
       "exitCode": "Exit code {code}",
@@ -5913,7 +5950,7 @@ const catalog = createCatalog<Messages>({
       "regenerateTitleNote": "Summarize the conversation into a new title",
       "sideAsk": "Side Question",
       "sideAskNote": "Ask without interrupting; read-only and not saved",
-      "sideAskBadge": "Read-only · Ephemeral",
+      "sideAskBadge": "Read-only, not saved",
       "worked": "Worked",
       "durationSeconds": "{n}s",
       "durationMinutes": "{n}m",
@@ -6063,7 +6100,7 @@ const catalog = createCatalog<Messages>({
       "agoHours": "{n}h",
       "yesterday": "Yesterday",
       "yearOnly": "{y, number, ::group-off}",
-      "stagedKept": "Staged · preserved",
+      "stagedKept": "Staged, preserved",
       "commit": "Commit",
       "commitMessage": "Commit message",
       "push": "Push",
@@ -6241,7 +6278,7 @@ const catalog = createCatalog<Messages>({
       "automationsOn": "{count, plural, one {1 on} other {# on}}",
       "nextRunIn": "Next {when}",
       "automationsFoot": "When it is time, a new session starts; its result shows under Waiting in the sidebar.",
-      "lastRun": "Last: {when} · {status}",
+      "lastRun": "Last: {when}, {status}",
       "lastFailed": "Last run failed: {error}",
       "neverRun": "Not run yet",
       "openSessionLink": "Open Session",
@@ -6298,6 +6335,11 @@ const catalog = createCatalog<Messages>({
       "makeSidebarFlush": "Make sidebar flush",
       "floatSidebar": "Float sidebar",
       "searchFileName": "Find file by name",
+      "keepRunning": "Keep running after quitting",
+      "afterRestart": "Takes effect after a restart",
+      "restartNow": "Restart",
+      "stopWhenIdle": "Stop when idle for",
+      "runningBehind": "Running in the background",
       "glassClear": "Clear",
       "glassTinted": "Tinted",
       "colorsHead": "Color",
@@ -6463,11 +6505,11 @@ const catalog = createCatalog<Messages>({
       "exitAutomations": "{count, plural, one {1 enabled automation} other {# enabled automations}}",
       "quitInterruptsTitle": "Quitting will interrupt work in progress",
       "quitInterruptsBody": "{reasons}.",
-      "quitInterruptsNote": "To keep work running after the window closes, turn on Background Daemon in Settings → General.",
+      "quitInterruptsNote": "To let work go on after you quit, turn on “Keep running after quitting” in Settings → General.",
       "quitApp": "Quit Versta",
       "quitAnyway": "Quit Anyway",
-      "trayIdle": "Background · Idle",
-      "trayBusy": "Background · {reasons}",
+      "trayIdle": "Running in Background, Idle",
+      "trayBusy": "Running in Background: {reasons}",
       "trayOpenWaiting": "Go to Waiting Session…",
       "trayOpenWindow": "Open Versta Window",
       "trayStopAll": "Stop All Running Tasks",

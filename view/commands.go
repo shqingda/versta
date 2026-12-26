@@ -221,7 +221,7 @@ func extraCommands() []paletteCommand {
 		{"browser", "web 浏览器", locales.Messages.SettingsBrowser},
 		{"ext", "skills mcp lsp memory 扩展 技能 记忆", locales.Messages.Extensions},
 	} {
-		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id+" "+pane.aliases, func(m locales.Messages) string { return m.Settings() + " · " + pane.name(m) }, nil)
+		add("settings/"+pane.id, "settings", "settings 设置 "+pane.id+" "+pane.aliases, func(m locales.Messages) string { return m.Labeled(m.Settings(), pane.name(m)) }, nil)
 	}
 	for _, th := range []struct {
 		id, aliases string
@@ -241,7 +241,7 @@ func extraCommands() []paletteCommand {
 		{"en", "en english 英文 英语", func(locales.Messages) string { return "English" }},
 		{"zh-Hans", "zh chinese 中文 简体中文", func(locales.Messages) string { return "简体中文" }},
 	} {
-		add(lang.id, "settings", "language 语言 "+lang.aliases, func(m locales.Messages) string { return m.Language() + " · " + lang.name(m) }, func(s *Store) bool { return s.c.Settings != nil })
+		add(lang.id, "settings", "language 语言 "+lang.aliases, func(m locales.Messages) string { return m.Labeled(m.Language(), lang.name(m)) }, func(s *Store) bool { return s.c.Settings != nil })
 	}
 	for _, d := range []struct{ id, aliases, zh, en string }{
 		{"detail-compact", "compact 简洁", "简洁", "Compact"},
@@ -250,9 +250,9 @@ func extraCommands() []paletteCommand {
 	} {
 		add(d.id, "settings", "detail 详略 显示 "+d.aliases, func(m locales.Messages) string {
 			if m.Language() == "Language" {
-				return "Detail Level · " + d.en
+				return "Detail Level: " + d.en
 			}
-			return "显示详略 · " + d.zh
+			return "显示详略：" + d.zh
 		}, func(s *Store) bool { return s.c.Settings != nil })
 	}
 	add("toggle-sleep", "settings", "sleep prevent awake 防休眠 保持唤醒", func(m locales.Messages) string {
@@ -269,9 +269,9 @@ func extraCommands() []paletteCommand {
 	}, func(s *Store) bool { return s.c.Settings != nil })
 	add("toggle-daemon", "settings", "daemon background 后台 常驻", func(m locales.Messages) string {
 		if m.Language() == "Language" {
-			return "Toggle Background Daemon"
+			return "Toggle Keep Running After Quitting"
 		}
-		return "切换独立本机后台"
+		return "切换退出后继续运行"
 	}, func(s *Store) bool { return s.c.Settings != nil })
 	return cmds
 }

@@ -159,7 +159,7 @@ func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID strin
 	ls.markActivity(time.Now())
 	s.mu.Unlock()
 	dispatched = true
-	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, prompt, nil, cmdID, label+" · "+plan.Title); err != nil {
+	if err := s.dispatchPrompt(ctx, ag, ls, x.ID, prompt, nil, cmdID, locales.Labeled(label, plan.Title)); err != nil {
 		s.failTurn(ls, err)
 		return err
 	}

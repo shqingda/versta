@@ -281,7 +281,7 @@ func (s *Store) settingsView() *SettingsView {
 			r.Quota = a.Quota.RemainingPct
 			r.Detail = locales.QuotaRemaining(a.Quota.RemainingPct)
 			if reset := quotaReset(now, a.Quota.ResetAt); reset != "" {
-				r.Detail += " · " + reset
+				r.Detail += locales.ClauseSeparator() + reset
 			}
 		}
 		r.Detail = joinNonEmpty(" · ", kind, a.Email, r.Detail)

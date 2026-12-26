@@ -524,7 +524,7 @@ func (c *Client) MergePR(p proto.MergePR) ([]proto.Command, error) {
 			pr.State = "merged"
 		}
 		if r.Warning != "" {
-			c.notice("warn", "PR merged · %s", r.Warning)
+			c.notice("warn", "PR merged: %s", r.Warning)
 		} else {
 			c.notice("info", "PR merged")
 		}

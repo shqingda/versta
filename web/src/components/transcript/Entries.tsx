@@ -43,7 +43,7 @@ function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<s
       <button className={`disc ${open ? "" : "shut"}`} onClick={toggle} aria-expanded={open}>
         <ChevronDown />
         {item.streaming ? <Now tool={item.tool} /> : item.text}
-        {item.detail && <span> · {item.detail}</span>}
+        {item.detail && <span>{!item.streaming && t.clauseSeparator()}{item.detail}</span>}
         {item.summary && <span className="tnum"><span className="add">+{item.summary.added}</span> <span className="del">−{item.summary.removed}</span></span>}
       </button>
       <Tail text={item.streaming && !open ? item.tool?.tail : undefined} />

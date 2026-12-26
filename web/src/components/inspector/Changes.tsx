@@ -67,7 +67,7 @@ export function Changes() {
             )}
             {revisionOpen && <RevisionActions insp={insp} close={() => setShowRevision(false)} />}
             {insp.prLink && <PullRequestActions insp={insp} />}
-            {missingJump && <div className="notice">{bi("本回合暂无此文件的改动", "No diff for this file in this turn")} · {insp.jumpPath}</div>}
+            {missingJump && <div className="notice">{t.labeled(bi("本回合暂无此文件的改动", "No diff for this file in this turn"), insp.jumpPath ?? "")}</div>}
             {insp.error && <div className="notice bad">{insp.error}</div>}
             {insp.loading && files.length === 0 && <FormBones />}
             {!insp.loading && files.length === 0 && (
@@ -76,7 +76,7 @@ export function Changes() {
                   <FileDiff aria-hidden />
                 </div>
                 <div className="changes-empty-title">{insp.scope === "uncommitted" ? t.noUncommitted() : t.noChangesYet()}</div>
-                {insp.ahead && <div className="changes-empty-sub">{insp.branch ? `${insp.branch} · ` : ""}{insp.ahead}</div>}
+                {insp.ahead && <div className="changes-empty-sub">{insp.branch ? insp.branch + t.clauseSeparator() : ""}{insp.ahead}</div>}
                 {insp.canPush && (
                   <Button primary className="changes-empty-btn" disabled={insp.pushing} onClick={() => act(Versta.push())}>
                     {insp.pushing ? <span className="spin" /> : <><ArrowUpFromLine size={14} />{bi("推送到远端", "Push to remote")}</>}

@@ -97,7 +97,7 @@ export function Extensions({ s }: { s: SettingsView }) {
           {s.agents.length === 0 && <Row title={<span className="l2">{t.noAgents()}</span>} />}
           {s.agents.map((a) => (
             <Row key={a.name + a.scope} title={scoped(a.name, a.scope)} sub={a.description}>
-              <span className="l2" style={{ fontSize: 12 }}>{a.model ? `${a.kind} · ${a.model}` : a.kind}</span>
+              <span className="l2" style={{ fontSize: 12 }}>{a.model ? a.kind + t.clauseSeparator() + a.model : a.kind}</span>
             </Row>
           ))}
         </Group>
@@ -108,7 +108,7 @@ export function Extensions({ s }: { s: SettingsView }) {
           {s.hooks.map((h, i) => (
             <Row
               key={i}
-              title={scoped(h.matcher ? `${h.event} · ${h.matcher}` : h.event, h.scope)}
+              title={scoped(h.matcher ? `${h.event} ${h.matcher}` : h.event, h.scope)}
               sub={
                 // 等用户同意的命令要完整显示，不能看不全就启用。
                 <span className={h.untrusted ? "mono" : "mono ell"} style={h.untrusted ? { display: "block", whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : { display: "block" }}>

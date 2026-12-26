@@ -56,7 +56,7 @@ export function Settings() {
   const navigate = (next: Pane) => {
     if (next === pane) return;
     setHist((h) => [...h.slice(0, idx + 1), next]);
-    setIdx((i) => i + 1);
+    setIdx(idx + 1);
   };
   const canBack = idx > 0;
   const canForward = idx < hist.length - 1;
@@ -98,7 +98,7 @@ export function Settings() {
         {set?.version && (
           <div style={{ fontSize: 11, color: "var(--label2)", padding: "0 8px 14px" }}>
             Versta {set.version}
-            {set.updateNote ? ` · ${set.updateNote}` : ""}
+            {set.updateNote ? t.clauseSeparator() + set.updateNote : ""}
           </div>
         )}
       </aside>

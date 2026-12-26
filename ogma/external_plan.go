@@ -239,7 +239,7 @@ func (s *Server) externalPlanAction(ctx context.Context, x store.Session, p prot
 		for i, step := range plan.Steps {
 			fmt.Fprintf(&b, "%d. [%s] %s\n", i+1, step.Status, step.Text)
 		}
-		return s.dispatchPrompt(ctx, nil, ls, x.ID, b.String(), nil, cmdID, label+" · "+plan.Title)
+		return s.dispatchPrompt(ctx, nil, ls, x.ID, b.String(), nil, cmdID, locales.Labeled(label, plan.Title))
 	}()
 	if err != nil {
 		// Not begun: it is as it was.

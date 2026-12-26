@@ -1474,6 +1474,18 @@ func (msgs Messages) ClauseSeparator() string {
 	return Catalog.Format(msgs.locale, "clauseSeparator", nil)
 }
 
+// Labeled says "{label}：{text}"
+// in the language the app shows.
+func Labeled(label string, text string) string {
+	return Catalog.Say("labeled", map[string]any{"label": label, "text": text})
+}
+
+// Labeled says "{label}：{text}"
+// in the language of msgs.
+func (msgs Messages) Labeled(label string, text string) string {
+	return Catalog.Format(msgs.locale, "labeled", map[string]any{"label": label, "text": text})
+}
+
 // Settings says "设置"
 // in the language the app shows.
 func Settings() string {
@@ -2326,13 +2338,13 @@ func (msgs Messages) NewFile() string {
 	return Catalog.Format(msgs.locale, "newFile", nil)
 }
 
-// ReplacedTimes says "同一片段替换 {count} 处 · 下方显示一处"
+// ReplacedTimes says "同一片段替换 {count} 处，下方显示一处"
 // in the language the app shows.
 func ReplacedTimes(count int) string {
 	return Catalog.Say("replacedTimes", map[string]any{"count": count})
 }
 
-// ReplacedTimes says "同一片段替换 {count} 处 · 下方显示一处"
+// ReplacedTimes says "同一片段替换 {count} 处，下方显示一处"
 // in the language of msgs.
 func (msgs Messages) ReplacedTimes(count int) string {
 	return Catalog.Format(msgs.locale, "replacedTimes", map[string]any{"count": count})
@@ -3094,13 +3106,13 @@ func (msgs Messages) SideAskNote() string {
 	return Catalog.Format(msgs.locale, "sideAskNote", nil)
 }
 
-// SideAskBadge says "只读 · 不存盘"
+// SideAskBadge says "只读，不存盘"
 // in the language the app shows.
 func SideAskBadge() string {
 	return Catalog.Say("sideAskBadge", nil)
 }
 
-// SideAskBadge says "只读 · 不存盘"
+// SideAskBadge says "只读，不存盘"
 // in the language of msgs.
 func (msgs Messages) SideAskBadge() string {
 	return Catalog.Format(msgs.locale, "sideAskBadge", nil)
@@ -7030,13 +7042,13 @@ func (msgs Messages) AutomationsFoot() string {
 	return Catalog.Format(msgs.locale, "automationsFoot", nil)
 }
 
-// LastRun says "上次：{when} · {status}"
+// LastRun says "上次：{when}，{status}"
 // in the language the app shows.
 func LastRun(when string, status string) string {
 	return Catalog.Say("lastRun", map[string]any{"when": when, "status": status})
 }
 
-// LastRun says "上次：{when} · {status}"
+// LastRun says "上次：{when}，{status}"
 // in the language of msgs.
 func (msgs Messages) LastRun(when string, status string) string {
 	return Catalog.Format(msgs.locale, "lastRun", map[string]any{"when": when, "status": status})
@@ -7712,6 +7724,66 @@ func SearchFileName() string {
 // in the language of msgs.
 func (msgs Messages) SearchFileName() string {
 	return Catalog.Format(msgs.locale, "searchFileName", nil)
+}
+
+// KeepRunning says "退出后继续运行"
+// in the language the app shows.
+func KeepRunning() string {
+	return Catalog.Say("keepRunning", nil)
+}
+
+// KeepRunning says "退出后继续运行"
+// in the language of msgs.
+func (msgs Messages) KeepRunning() string {
+	return Catalog.Format(msgs.locale, "keepRunning", nil)
+}
+
+// AfterRestart says "重启后生效"
+// in the language the app shows.
+func AfterRestart() string {
+	return Catalog.Say("afterRestart", nil)
+}
+
+// AfterRestart says "重启后生效"
+// in the language of msgs.
+func (msgs Messages) AfterRestart() string {
+	return Catalog.Format(msgs.locale, "afterRestart", nil)
+}
+
+// RestartNow says "重启"
+// in the language the app shows.
+func RestartNow() string {
+	return Catalog.Say("restartNow", nil)
+}
+
+// RestartNow says "重启"
+// in the language of msgs.
+func (msgs Messages) RestartNow() string {
+	return Catalog.Format(msgs.locale, "restartNow", nil)
+}
+
+// StopWhenIdle says "闲置后停止"
+// in the language the app shows.
+func StopWhenIdle() string {
+	return Catalog.Say("stopWhenIdle", nil)
+}
+
+// StopWhenIdle says "闲置后停止"
+// in the language of msgs.
+func (msgs Messages) StopWhenIdle() string {
+	return Catalog.Format(msgs.locale, "stopWhenIdle", nil)
+}
+
+// RunningBehind says "后台正在运行"
+// in the language the app shows.
+func RunningBehind() string {
+	return Catalog.Say("runningBehind", nil)
+}
+
+// RunningBehind says "后台正在运行"
+// in the language of msgs.
+func (msgs Messages) RunningBehind() string {
+	return Catalog.Format(msgs.locale, "runningBehind", nil)
 }
 
 // GlassClear says "通透"
@@ -9694,13 +9766,13 @@ func (msgs Messages) QuitInterruptsBody(reasons string) string {
 	return Catalog.Format(msgs.locale, "quitInterruptsBody", map[string]any{"reasons": reasons})
 }
 
-// QuitInterruptsNote says "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。"
+// QuitInterruptsNote says "想让任务在退出后继续，可在「设置 → 通用」打开“退出后继续运行”。"
 // in the language the app shows.
 func QuitInterruptsNote() string {
 	return Catalog.Say("quitInterruptsNote", nil)
 }
 
-// QuitInterruptsNote says "如需关闭窗口后继续运行，可在「设置 → 通用」开启独立本机后台。"
+// QuitInterruptsNote says "想让任务在退出后继续，可在「设置 → 通用」打开“退出后继续运行”。"
 // in the language of msgs.
 func (msgs Messages) QuitInterruptsNote() string {
 	return Catalog.Format(msgs.locale, "quitInterruptsNote", nil)
@@ -9730,25 +9802,25 @@ func (msgs Messages) QuitAnyway() string {
 	return Catalog.Format(msgs.locale, "quitAnyway", nil)
 }
 
-// TrayIdle says "后台运行中 · 空闲"
+// TrayIdle says "后台运行中，空闲"
 // in the language the app shows.
 func TrayIdle() string {
 	return Catalog.Say("trayIdle", nil)
 }
 
-// TrayIdle says "后台运行中 · 空闲"
+// TrayIdle says "后台运行中，空闲"
 // in the language of msgs.
 func (msgs Messages) TrayIdle() string {
 	return Catalog.Format(msgs.locale, "trayIdle", nil)
 }
 
-// TrayBusy says "后台运行中 · {reasons}"
+// TrayBusy says "后台运行中：{reasons}"
 // in the language the app shows.
 func TrayBusy(reasons string) string {
 	return Catalog.Say("trayBusy", map[string]any{"reasons": reasons})
 }
 
-// TrayBusy says "后台运行中 · {reasons}"
+// TrayBusy says "后台运行中：{reasons}"
 // in the language of msgs.
 func (msgs Messages) TrayBusy(reasons string) string {
 	return Catalog.Format(msgs.locale, "trayBusy", map[string]any{"reasons": reasons})
