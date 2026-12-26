@@ -69,6 +69,10 @@
 - 弹出菜单要放在胶囊外面：玻璃里再放玻璃，模糊会失效。做法见 `SessionMenu.tsx`。
 - 内容区里的小图标按钮用 `.ib`，文字按钮用 `.cbtn`，下拉用 `.popup`，分段选择用 `.seg`。
 - 颜色、尺寸、动画时长只改 `tokens/tokens.json`，再跑 `go generate ./theme`。
+- **图标**只有一种线宽，由 `base.css` 的 `svg.lucide` 统一定，不受大小影响，别处不要再写 `stroke-width`。
+- **状态图形**（进行中、完成、失败、等待、跳过、要你回答、暂停）只用 `State.tsx`，计划、子任务、后台命令和侧栏都是它。
+- 名称和状态之间不用「·」，账号和套餐除外：并列用 `clauseSeparator` 或 `listSeparator`，「名称：内容」用 `labeled`。
+- 面板收展、折叠和当前步骤用 `--dur-settle` 和 `--ease-settle`，不回弹。拖动面板时允许超出边界一点（`PanelDivider.tsx` 的 `soften`），所以宽度限制写在 `--left-pref`、`--right-pref` 上，不写在拖动中的值上。
 - **动画**：高频操作不加（命令面板包括搜索时、设置页切换、会话切换）。有空间关系的可以有（侧栏收起、浮层弹出、折叠展开）。命令面板和 `/`、`@` 列表不能用系统玻璃，它们边打字边变大小，系统材质每次都会自己渐变。
 
 工具栏已采用 D。单个图标按钮 36×36，两个一组宽 72。
@@ -115,7 +119,7 @@ go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Proj
 
 改了文案（`locales/*.json`）或 `view.Versta` 的方法后跑 `go tool mygo generate`。改了 Ogma 后先在 `../ogma` 跑 `pnpm build`。
 
-看界面：`bun run dev:web` 后在无头浏览器里打开 `?preview=N`，设置窗口加 `?window=settings`。
+看界面：`bun run dev:web` 后在无头浏览器里打开 `?scene=busy`，名字见 `view/scenes_test.go`；设置窗口是 `?scene=settings-general&window=settings`。
 
 ## 6. 前六项的做法（都已完成，留作设计依据）
 

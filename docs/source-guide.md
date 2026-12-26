@@ -608,6 +608,10 @@ go test ./client
 
 [ogma/changes.go](../ogma/changes.go) 把 Ogma 记录的每次编辑连成链，`changesApply` 负责撤销和重做，`changesRevertHunk` 只撤一块。界面侧看 [view/diff.go](../view/diff.go)、[view/myers.go](../view/myers.go) 和 [ChangesReview.tsx](../web/src/components/inspector/ChangesReview.tsx)。
 
+### 后台命令、子任务和清单
+
+agent 留在后台的命令由 [view/jobs.go](../view/jobs.go) 整理成「概览」里的「后台运行」，停止走 `CancelTerminal`。子任务和有先后的任务图在 [view/subtasks.go](../view/subtasks.go) 里合成同一种列表。有后台命令时内核不会因为空闲退出（[ogma/process.go](../ogma/process.go) 的 `maybeStopIdle`）。运行中的输出只推送、不存盘（`host.Stream`）。状态图形都在 [State.tsx](../web/src/components/State.tsx)。
+
 ### 终端：不走 Patch 的例外
 
 终端输出量大，也不该混进对话记录。所以页面直接用 `TerminalRead(id, offset)` 按位置读取。链路是 [Terminal.tsx](../web/src/components/Terminal.tsx) → [view/terminal.go](../view/terminal.go) → [host/terminal/pty.go](../host/terminal/pty.go)。后台模式下换成 [terminal_hub.go](../daemon/terminal_hub.go)，关掉窗口后程序还在跑。
