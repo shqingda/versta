@@ -57,4 +57,19 @@ func TestPlanCard(t *testing.T) {
 	if task(proto.Plan{Approved: true, Steps: steps("completed", "pending")}, false) == nil {
 		t.Fatal("lost an unfinished plan")
 	}
+
+	// The agent's own list asks for nothing, stays when a question comes up,
+	// and is gone once a turn went by without it.
+	list := proto.Plan{Approved: true, List: true, Steps: steps("completed", "in_progress")}
+	s.c.Entries = append(s.c.Entries, &client.Entry{Role: client.Tool, Text: "update_plan", Turn: 1})
+	s.c.Approvals = []proto.Approval{{CallID: "c"}}
+	for _, busy := range []bool{true, false} {
+		if v := task(list, busy); v == nil || v.Action != "" || v.Tone != "" || v.Status != "1/2" {
+			t.Fatalf("a list: %+v", v)
+		}
+	}
+	s.c.Turns = append(s.c.Turns, client.Turn{Seq: 3})
+	if task(list, true) == nil || task(list, false) != nil {
+		t.Fatal("a list of the turn before")
+	}
 }

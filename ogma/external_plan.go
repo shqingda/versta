@@ -102,12 +102,15 @@ func (t *externalTurn) workedPlan(ctx context.Context) *proto.Plan {
 	if err != nil || st.Plan == nil || !st.Plan.Approved || st.Plan.Pause != nil || st.Plan.Complete() && st.Plan.TurnSeq > 0 {
 		return nil
 	}
+	if st.Plan.List && !t.listed {
+		return nil // of an earlier turn
+	}
 	return st.Plan
 }
 
 // progress takes what the agent says of its own list as how far its plan is.
 // A list of another length is how the agent divided the work: it replaces
-// the steps.
+// the steps. Without a plan, the list is shown for itself.
 func (t *externalTurn) progress(todos []agentTodo) {
 	if len(todos) == 0 {
 		return
@@ -115,12 +118,19 @@ func (t *externalTurn) progress(todos []agentTodo) {
 	ctx := context.Background()
 	plan := t.workedPlan(ctx)
 	if plan == nil {
-		return
+		if t.x.Agent == proto.AgentPlan {
+			return
+		}
+		if old, err := t.s.externalPlan(ctx, t.x); err != nil || old.ID != "" && !old.List && !old.Complete() {
+			return // the user may still go on with that one
+		}
+		plan = &proto.Plan{ID: rand.Text(), List: true, Approved: true}
 	}
+	t.listed = true
 	steps := make([]proto.PlanStep, len(todos))
 	for i, todo := range todos {
 		steps[i] = proto.PlanStep{Text: or(todo.Content, todo.Step), Status: "pending"}
-		if len(todos) == len(plan.Steps) {
+		if !plan.List && len(todos) == len(plan.Steps) {
 			steps[i].Text = plan.Steps[i].Text
 		}
 		switch strings.ToLower(strings.ReplaceAll(todo.Status, "_", "")) {
@@ -163,6 +173,7 @@ func (s *Server) endExternalPlan(ctx context.Context, t *externalTurn, end proto
 	}
 	plan.TurnSeq = s.lastTurnStartSeq(ctx, t.x.ID)
 	switch {
+	case plan.List: // as the agent left it
 	case end.Stopped:
 		plan.Pause = &proto.PlanPause{Kind: "cancelled"}
 	case end.Error != "":
@@ -199,7 +210,7 @@ func (s *Server) externalPlanAction(ctx context.Context, x store.Session, p prot
 	switch {
 	case p.Action == "approve" && !plan.Approved:
 		intro, label = "The user approved this plan. Planning is over: carry it out now, all of it.", locales.TaskApprove()
-	case p.Action == "resume" && plan.Approved && !plan.Complete():
+	case p.Action == "resume" && plan.Approved && !plan.List && !plan.Complete():
 		intro, label = "Go on with this approved plan. Check the current files first and do not repeat finished steps.", locales.TaskResume()
 	default:
 		return proto.Errorf("conflict", "review the current plan")

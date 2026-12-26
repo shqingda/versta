@@ -173,6 +173,7 @@ type externalTurn struct {
 	order    []string
 	acpSteps map[string]*acpStep
 	plan     string      // what the agent itself calls its plan
+	listed   bool        // it told of its list in this turn
 	context  proto.Usage // what it last said its context holds
 	before   proto.Usage // what it held before this turn, where the agent goes on with it
 }

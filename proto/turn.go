@@ -214,6 +214,12 @@ type TaskState struct {
 	State  string `json:"state"` // run, done, fail, skip
 }
 
+// ToolOutput is what a running call said since the last one.
+type ToolOutput struct {
+	CallID string `json:"callId"`
+	Text   string `json:"text"`
+}
+
 // Job is a command the agent left running in the background.
 type Job struct {
 	ID      string    `json:"id"`

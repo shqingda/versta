@@ -42,6 +42,9 @@ while IFS= read -r line; do
           text "done"; end ;;
         *'plan mode'*'tidy all'*) text '# Tidy all\n\n1. Read it\n2. Change it\n'; end ;;
         *'plan mode'*) text '# Tidy up\n\n1. Read it\n2. Change it\n'; end ;;
+        *'list it'*)
+          say '{"sessionUpdate":"plan","entries":[{"content":"a","status":"completed"},{"content":"b","status":"pending"}]}'
+          text "stopped there"; end ;;
         *) text "working" ;;
       esac ;;
     *) [ -n "$id" ] && echo '{"id":'$id',"result":{}}' ;;
@@ -95,6 +98,17 @@ func carryOutPlan(t *testing.T, what string) {
 	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
 	if snap.Session.Agent != "" {
 		t.Fatalf("still planning: %+v", snap.Session)
+	}
+}
+
+// Its own list for a task nobody planned is shown as it left it.
+func TestExternalListIsKept(t *testing.T) {
+	h, sid, _ := grokSession(t)
+	h.answer(sid, "list it")
+	var p proto.Plan
+	h.call(proto.MethodReadPlan, proto.SessionRef{SessionID: sid}, &p)
+	if !p.List || p.TurnSeq == 0 || p.Pause != nil || len(p.Steps) != 2 || p.Steps[1].Status != "pending" {
+		t.Fatalf("%+v", p)
 	}
 }
 

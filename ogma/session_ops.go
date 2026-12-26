@@ -37,8 +37,20 @@ func (s *Server) past(ctx context.Context, verstaID string) []pastSession {
 }
 
 // goOn has the session go on in the Ogma session next, with the turns
-// before until, or all of them when it is 0.
-func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, x store.Session, next acp.SessionID, until int64) error {
+// before until, or all of them when it is 0. With summed, next has what
+// went on in the old one, background commands included.
+func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession, x store.Session, next acp.SessionID, until int64, summed bool) error {
+	s.mu.Lock()
+	if summed {
+		// What it tells of its commands while it opens counts too.
+		s.childParent[next] = childLink{parent: ls, state: state.New(next)}
+	}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.childParent, next)
+		s.mu.Unlock()
+	}()
 	opts, err := s.resume(ctx, ag, next, x.Cwd)
 	if err != nil {
 		return err
@@ -66,7 +78,13 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 	s.byOgma[next] = ls
 	ls.ogmaID, ls.state = next, state.New(next)
 	ls.state.ConfigOptions = opts
-	ls.jobs = nil // the old Ogma session took them along
+	if summed {
+		for i := range ls.jobs {
+			ls.jobs[i].in = next
+		}
+	} else {
+		ls.jobs = nil // the old Ogma session took them along
+	}
 	ls.stale = failed != nil
 	ls.lastUsed = time.Now()
 	ls.startedTC, ls.endedTC = map[acp.ToolCallID]bool{}, map[acp.ToolCallID]bool{}
@@ -114,7 +132,7 @@ func (s *Server) compactSession(ctx context.Context, x store.Session, focus stri
 		return err
 	}
 	if resp.SessionID != "" {
-		if err := s.goOn(ctx, ag, ls, x, resp.SessionID, 0); err != nil {
+		if err := s.goOn(ctx, ag, ls, x, resp.SessionID, 0, true); err != nil {
 			return err
 		}
 	}
@@ -443,7 +461,7 @@ func (s *Server) rewindSession(ctx context.Context, p proto.Rewind) (proto.Rewin
 	if ogmaAction == "summarize" {
 		until = 0 // the turns are summed up, not undone
 	}
-	if err := s.goOn(ctx, ag, ls, x, resp.SessionID, until); err != nil {
+	if err := s.goOn(ctx, ag, ls, x, resp.SessionID, until, ogmaAction == "summarize"); err != nil {
 		return proto.RewindResult{}, err
 	}
 	if err := s.opts.Store.Truncate(ctx, x.ID, p.TurnSeq); err != nil {

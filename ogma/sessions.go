@@ -618,7 +618,7 @@ func (s *Server) moveSession(ctx context.Context, x *store.Session, worktree boo
 	} else if next, err = s.branch(ctx, ag, ls.ogmaID, x.Cwd); err != nil {
 		return err
 	}
-	if err := s.goOn(ctx, ag, ls, *x, next, 0); err != nil {
+	if err := s.goOn(ctx, ag, ls, *x, next, 0, false); err != nil {
 		return err
 	}
 	s.mu.Lock()

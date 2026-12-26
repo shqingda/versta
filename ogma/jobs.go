@@ -41,8 +41,9 @@ func (ls *liveSession) terminalLocked(in acp.SessionID, st *state.Session, id ac
 		ls.jobs = append(ls.jobs, j)
 		return true
 	}
+	// What it can do is told only once, maybe to the session it was in before.
 	j := &ls.jobs[at]
-	if running || !j.Running() {
+	if t.ExitStatus == nil || !j.Running() {
 		return false
 	}
 	j.Ended = now

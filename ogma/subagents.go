@@ -53,6 +53,21 @@ func (s *Server) subagentCallLocked(ls *liveSession, task string) string {
 	return other
 }
 
+// resumingCallLocked is the running call that has the sub-agent go on, ""
+// for none.
+func (ls *liveSession) resumingCallLocked(child acp.SessionID) string {
+	for id, tc := range ls.state.ToolCalls {
+		if toolName(tc) != "subagent" || tc.Status != acp.ToolCallStatusInProgress {
+			continue
+		}
+		var args struct{ Session acp.SessionID }
+		if json.Unmarshal(tc.RawInput, &args) == nil && args.Session == child {
+			return string(id)
+		}
+	}
+	return ""
+}
+
 // graphTaskLocked is the task of a running graph that the call tc does.
 func (ls *liveSession) graphTaskLocked(tc *state.ToolCall, name string) (proto.TaskState, bool) {
 	if in, ok := ls.graphCalls[tc.ID]; ok {

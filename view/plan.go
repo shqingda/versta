@@ -71,10 +71,7 @@ func pauseReasonText(pause *proto.PlanPause, fallbackStop string) string {
 func (s *Store) taskView() *TaskView {
 	c := s.c
 	p := c.Plan
-	if p == nil || c.Current == nil || len(c.Approvals) > 0 {
-		return nil
-	}
-	if (p.Complete() || p.TurnSeq > 0) && s.pastPlan() {
+	if p == nil || c.Current == nil || !s.planShown() {
 		return nil
 	}
 	v := &TaskView{ID: p.ID, Title: p.Title, Pending: c.PlanPending}
@@ -108,7 +105,7 @@ func (s *Store) taskView() *TaskView {
 		if !c.Busy {
 			v.Action, v.Label = "approve", locales.TaskApprove()
 		}
-	case p.Complete():
+	case p.Complete() || p.List:
 	case c.Busy:
 		v.Action, v.Label = "pause", locales.TaskPause()
 	default:
@@ -120,16 +117,25 @@ func (s *Store) taskView() *TaskView {
 	return v
 }
 
-// pastPlan tells whether a turn began after the one that worked on the plan
-// last: a plan that is over then makes room.
-func (s *Store) pastPlan() bool {
-	if seq := s.c.Plan.TurnSeq; seq > 0 && len(s.c.Turns) > 0 {
-		return s.c.Turns[len(s.c.Turns)-1].Seq > seq
+// planShown tells whether the plan still has a place. One that is over makes
+// room for the next turn; a list of the agent's own does once a whole turn
+// went by without it.
+func (s *Store) planShown() bool {
+	p, turns := s.c.Plan, s.c.Turns
+	if !p.Complete() && p.TurnSeq == 0 && !p.List {
+		return true
 	}
-	for _, e := range slices.Backward(s.c.Entries) {
-		if e.Role == client.Tool && e.Text == "update_plan_step" {
-			return e.Turn < len(s.c.Turns)-1
+	last := len(turns) - 1
+	worked := -1
+	if p.TurnSeq > 0 {
+		worked = slices.IndexFunc(turns, func(t client.Turn) bool { return t.Seq == p.TurnSeq })
+	} else {
+		for _, e := range slices.Backward(s.c.Entries) {
+			if e.Role == client.Tool && (e.Text == "update_plan_step" || e.Text == "update_plan") {
+				worked = e.Turn
+				break
+			}
 		}
 	}
-	return len(s.c.Turns) > 0
+	return worked == last || p.List && !p.Complete() && s.c.Busy && worked == last-1
 }

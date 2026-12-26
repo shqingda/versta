@@ -181,6 +181,7 @@ const (
 	EventToolEnd          = "tool.end"          // ToolEvent
 	EventRetry            = "retry"             // Retry
 	EventUsage            = "usage"             // Usage of one request
+	EventToolOutput       = "tool.output"       // live; ToolOutput of a running command
 	EventJobs             = "jobs"              // live; []Job, all of the session's
 )
 

@@ -34,7 +34,7 @@ func (s *Server) planSnapshot(ctx context.Context, ag *acp.AgentProcess, ls *liv
 			ID, Title, Validation string
 			Steps                 []string
 		}
-		Progress *struct {
+		Progress, List *struct {
 			PlanID string
 			Steps  []proto.PlanStep
 		}
@@ -44,6 +44,10 @@ func (s *Server) planSnapshot(ctx context.Context, ag *acp.AgentProcess, ls *liv
 	s.mu.Unlock()
 	if err := ag.CallExtension(ctx, "_ogma/plan/get", map[string]any{"sessionId": remote}, &reply); err != nil {
 		return proto.Plan{}, err
+	}
+	// A list was made after any plan there is: Ogma drops it for a new one.
+	if l := reply.List; l != nil && !reply.Active {
+		return proto.Plan{ID: l.PlanID, List: true, Approved: true, Steps: l.Steps}, nil
 	}
 	if reply.Plan == nil {
 		return proto.Plan{}, nil

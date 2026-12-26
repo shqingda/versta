@@ -204,6 +204,9 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			task, _ := u.Description.Get()
 			link.callID = s.subagentCallLocked(ls, task)
 		}
+		if id := ls.resumingCallLocked(u.SessionID); id != "" {
+			link.callID = id
+		}
 		s.childParent[u.SessionID] = link
 		s.mu.Unlock()
 		return nil
@@ -223,6 +226,11 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 	case *acp.AgentMessageChunk:
 		text, ok := u.Content.Text()
 		if ok && text != "" {
+			// Two replies with no call between them are two paragraphs.
+			if ls.textOf != u.MessageID && ls.textBuf.Len() > 0 {
+				text = "\n\n" + text
+			}
+			ls.textOf = u.MessageID
 			ls.textBuf.WriteString(text)
 			ls.markActivity(time.Now())
 			s.mu.Unlock()
@@ -230,6 +238,20 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 			return nil
 		}
 		s.mu.Unlock()
+		return nil
+
+	case *acp.ToolCallContentChunk:
+		ls.markActivity(time.Now())
+		// Told live; the result has it all. The state would keep every piece.
+		if tc := ls.state.ToolCalls[u.ToolCallID]; tc != nil {
+			tc.Content = nil
+		}
+		s.mu.Unlock()
+		if c, ok := u.Content.Variant.(*acp.Content); ok {
+			if text, ok := c.Content.Text(); ok {
+				s.host.Stream(verstaID, proto.EventToolOutput, proto.ToolOutput{CallID: string(u.ToolCallID), Text: text})
+			}
+		}
 		return nil
 
 	case *acp.ToolCallUpdate:

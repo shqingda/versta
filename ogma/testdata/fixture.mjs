@@ -16,6 +16,11 @@
 //   "delegate"            a subagent echoes "child task"
 //   "parallel"            three subagents at once, each reading a file
 //   "graph"               a task graph: read a.txt, then b.txt
+//   "script JSON"         one reply after another from a list: text to end
+//                         with, [TOOL, ARGS] a call, [[TOOL, ARGS], ...] several
+//                         at once, {"fail": TEXT} a model call that fails.
+//                         $id in the arguments is the last ID a result named.
+//                         Goes on where it was at any later message.
 //   "marathon NAME ROUNDS MS"  long work, MS between its calls: each round
 //                         writes a part, checks it, mends it, checks it again
 //                         and notes in NAME.progress that it is done; some
@@ -23,6 +28,7 @@
 //                         In plan mode it proposes that first. Any
 //                         word from the user has it look up NAME.progress.
 let flaky = 0;
+const scripts = new Map();
 const marathons = new Map(), heard = new Map();
 const pause = (ms, signal) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
@@ -73,13 +79,35 @@ export default {
       model: "m",
       contextWindow: 32000,
       supportsImages: true,
-      async *stream({ system, messages, tools, signal }) {
+      async *stream({ system, messages, tools, signal, sessionId }) {
         signal.throwIfAborted();
         const done = (text, more) => ({ type: "done", message: { role: "assistant", text, timestamp: 1, ...more }, usage });
         const call = (name, args) => done("", { toolCalls: [{ id: "call-" + messages.length, name, arguments: args }] });
         if (system.startsWith("You name conversations")) {
           yield { type: "text", text: "Fixture title" };
           return yield done("Fixture title");
+        }
+        const told = messages.findLastIndex(m => m.role === "user" && m.text.startsWith("script ["));
+        const line = messages[told]?.text.split("\n")[0];
+        if (line && scripts.get(sessionId)?.line !== line)
+          scripts.set(sessionId, { line, replies: JSON.parse(line.slice(7)), at: messages.slice(told).filter(m => m.role === "assistant").length });
+        // A session made by a compaction goes on where the old one was.
+        const from = messages[0]?.text.match(/^Continuation summary from session ([0-9a-f-]{36})/)?.[1];
+        const script = scripts.get(sessionId) ?? scripts.get(from);
+        if (scripts.size && system.startsWith("Create a faithful continuation summary"))
+          return yield done("The user asked for the script. Go on with it.");
+        if (script && !system.startsWith("You suggest the next prompt")) {
+          const next = script.replies[script.at++] ?? "script over";
+          if (next.fail) throw Error(next.fail);
+          await pause(5, signal);
+          if (typeof next === "string") {
+            yield { type: "text", text: next };
+            return yield done(next);
+          }
+          const id = messages.map(m => (m.role === "tool" ? /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/ : /(?<=^- )[0-9a-f-]{36}(?=: )/m).exec(m.text)?.[0]).findLast(Boolean);
+          const calls = (Array.isArray(next[0]) ? next : [next]).map(([name, args], i) =>
+            ({ id: `s${script.at}-${i}`, name, arguments: JSON.parse(JSON.stringify(args).replaceAll("$id", id)) }));
+          return yield done("", { toolCalls: calls });
         }
         const works = messages.flatMap(m => m.role === "user" ? [...m.text.matchAll(/marathon ([a-z]+) (\d+) (\d+)/g)] : []).at(-1);
         if (system.startsWith("Create a faithful continuation summary") && works)

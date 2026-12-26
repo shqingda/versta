@@ -32,7 +32,10 @@ type Plan struct {
 	Validation string     `json:"validation"`
 	Steps      []PlanStep `json:"steps"`
 	Approved   bool       `json:"approved"`
-	Pause      *PlanPause `json:"pause,omitempty"`
+	// List: the agent's own list for a task nobody was asked to approve. It
+	// is Approved, has no title and is never paused.
+	List  bool       `json:"list,omitempty"`
+	Pause *PlanPause `json:"pause,omitempty"`
 	// TurnSeq is the turn that last worked on it, 0 where that is not kept.
 	TurnSeq int64 `json:"turnSeq,omitempty"`
 }

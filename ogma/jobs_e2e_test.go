@@ -80,3 +80,26 @@ func TestEditApprovalLocatesChanges(t *testing.T) {
 	}
 	h.call(proto.MethodCancel, proto.SessionRef{SessionID: x.ID}, nil)
 }
+
+// A compaction moves the conversation to another Ogma session; a command
+// left in the background goes along, and can still be stopped.
+func TestBackgroundCommandOutlivesCompaction(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.full(work)
+	h.turn(sid, script(call("terminal_start", args{"command": "echo ready; exec sleep 60"}), "up"))
+	before := h.jobs(sid)
+	ends := h.countEvents(sid, proto.EventTurnEnd)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sid, Compact: true}, nil)
+	waitUntil(t, 10*time.Second, "the compaction", func() bool { return h.countEvents(sid, proto.EventTurnEnd) > ends })
+	time.Sleep(300 * time.Millisecond) // the old session is closed in its own time
+	jobs := h.jobs(sid)
+	if len(before) != 1 || len(jobs) != 1 || jobs[0].ID != before[0].ID || !jobs[0].Running() {
+		t.Fatalf("before %+v\nafter %+v", before, jobs)
+	}
+	h.call(proto.MethodJobStop, proto.JobRef{SessionID: sid, ID: jobs[0].ID}, nil)
+	waitUntil(t, 10*time.Second, "the command to end", func() bool {
+		jobs := h.jobs(sid)
+		return len(jobs) == 1 && !jobs[0].Running()
+	})
+}
