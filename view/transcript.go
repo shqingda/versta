@@ -30,29 +30,41 @@ type tool struct {
 const pageTool = "mcp__versta__page"
 
 var tools = map[string]tool{
-	"read_file":   {locales.ToolRead, KindRead},
-	"write_file":  {locales.ToolWrite, KindEdit},
-	"edit_file":   {locales.ToolEdit, KindEdit},
-	"list_dir":    {locales.ToolList, KindSearch},
-	"search":      {locales.ToolSearch, KindSearch},
-	"shell":       {locales.ToolRun, KindExecute},
-	"git_status":  {func() string { return "git status" }, KindRead},
-	"git_diff":    {func() string { return "git diff" }, KindRead},
-	"skill":       {locales.ToolSkill, KindOther},
-	"web_fetch":   {locales.ToolWebFetch, KindFetch},
-	"web_search":  {locales.ToolWebSearch, KindFetch},
-	"memory":      {locales.ToolMemory, KindOther},
-	"diagnostics": {locales.ToolDiagnostics, KindRead},
-	"lsp":         {locales.ToolLsp, KindRead},
-	"preview":     {locales.ToolPreview, KindFetch},
-	"browser":     {locales.Browser, KindFetch},
-	pageTool:      {locales.ToolPreview, KindFetch},
-	"computer":    {locales.ComputerUse, KindOther},
-	"update_plan": {locales.ToolPlan, KindThink},
-	"submit_plan": {locales.ToolPlan, KindThink},
-	"ask_user":    {locales.ToolAsk, KindOther},
-	"task":        {locales.ToolTask, KindOther},
-	"run_tasks":   {locales.ToolTasks, KindOther},
+	"read_file":        {locales.ToolRead, KindRead},
+	"write_file":       {locales.ToolWrite, KindEdit},
+	"edit_file":        {locales.ToolEdit, KindEdit},
+	"list_dir":         {locales.ToolList, KindSearch},
+	"search":           {locales.ToolSearch, KindSearch},
+	"shell":            {locales.ToolRun, KindExecute},
+	"git_status":       {func() string { return "git status" }, KindRead},
+	"git_diff":         {func() string { return "git diff" }, KindRead},
+	"skill":            {locales.ToolSkill, KindOther},
+	"web_fetch":        {locales.ToolWebFetch, KindFetch},
+	"web_search":       {locales.ToolWebSearch, KindFetch},
+	"memory":           {locales.ToolMemory, KindOther},
+	"diagnostics":      {locales.ToolDiagnostics, KindRead},
+	"lsp":              {locales.ToolLsp, KindRead},
+	"preview":          {locales.ToolPreview, KindFetch},
+	"browser":          {locales.Browser, KindFetch},
+	pageTool:           {locales.ToolPreview, KindFetch},
+	"computer":         {locales.ComputerUse, KindOther},
+	"update_plan":      {locales.ToolPlan, KindThink},
+	"submit_plan":      {locales.ToolPlan, KindThink},
+	"update_plan_step": {locales.ToolPlan, KindThink},
+	"terminal_start":   {locales.ToolBackground, KindExecute},
+	"terminal_read":    {locales.ToolOutput, KindRead},
+	"terminal_send":    {locales.ToolInput, KindExecute},
+	"terminal_stop":    {locales.ToolStopCommand, KindExecute},
+	"tool_search":      {locales.ToolFind, KindSearch},
+	"semantic_search":  {locales.ToolSearch, KindSearch},
+	"index_codebase":   {locales.ToolIndex, KindRead},
+	"codemode":         {locales.ToolScript, KindExecute},
+	"schedule_task":    {locales.ToolSchedule, KindOther},
+	"list_jobs":        {locales.ToolSchedules, KindRead},
+	"mcp_connect":      {locales.ToolConnect, KindOther},
+	"ask_user":         {locales.ToolAsk, KindOther},
+	"task":             {locales.ToolTask, KindOther},
+	"run_tasks":        {locales.ToolTasks, KindOther},
 }
 
 // toolVerb names a tool for a row: its verb, or an MCP tool's server and
@@ -79,6 +91,7 @@ func mcpTool(name string) (server, tool string, ok bool) {
 // fold into one line, the steps between two things the agent says fold, and
 // a step waiting on an approval shows only as the permission request.
 type transcript struct {
+	card   *client.Entry // the proposed plan, which its card shows
 	s      *Store
 	c      *client.Client
 	detail string // the settings' transcript detail: "", "thinking" or "all"
@@ -103,7 +116,9 @@ type madeCall struct {
 // result is shared between projections and must not be modified.
 func (t *transcript) call(e *client.Entry) *ToolCall {
 	if t.made == nil || !e.Done || len(e.Tasks) > 0 { // a task's state changes in place
-		return t.toolRow(e)
+		tc := t.toolRow(e)
+		tc.Tasks = t.graphNodes(e)
+		return tc
 	}
 	m := madeCall{locale: i18n.Locale(), text: e.Text, detail: e.Detail, output: e.Output,
 		done: e.Done, failed: e.Failed, skipped: e.Skipped, stopped: e.Stopped, steps: len(e.Steps)}
@@ -124,6 +139,9 @@ func (t *transcript) toolRow(e *client.Entry) *ToolCall {
 		return tc
 	}
 	cwd := t.c.Current.Cwd
+	if tc.Target == "" && strings.HasPrefix(e.Text, "terminal_") {
+		tc.Target = t.command(e)
+	}
 	if filepath.IsAbs(tc.Path) && strings.HasPrefix(tc.Path, strings.TrimSuffix(tc.Target, "…")) {
 		if t.rel == nil {
 			t.rel = relTo(cwd)
@@ -134,6 +152,20 @@ func (t *transcript) toolRow(e *client.Entry) *ToolCall {
 	}
 	tc.Title = strings.ReplaceAll(tc.Title, cwd+string(filepath.Separator), "")
 	return tc
+}
+
+// command is the background command that the call e is about.
+func (t *transcript) command(e *client.Entry) string {
+	var args struct{ ID string }
+	if json.Unmarshal(e.Args, &args) != nil || args.ID == "" {
+		return ""
+	}
+	for _, j := range t.c.Jobs[t.c.Current.ID] {
+		if j.ID == args.ID {
+			return j.Command
+		}
+	}
+	return ""
 }
 
 const (
@@ -218,6 +250,12 @@ func (s *Store) items() []Item {
 		t.out = append(t.out, Item{ID: "older", Kind: ItemOlder})
 	}
 	es := c.Entries
+	// Trying again shows while it goes on; how it went shows by itself.
+	if slices.ContainsFunc(es, func(e *client.Entry) bool { return e.Note == "retry" }) {
+		last := es[len(es)-1]
+		es = slices.DeleteFunc(slices.Clone(es), func(e *client.Entry) bool { return e.Note == "retry" && (e != last || !c.Busy) })
+	}
+	t.card = s.proposed()
 	for i := 0; i < len(es); {
 		e := es[i]
 		if tn := e.Turn; e.Role == client.User && tn >= 0 && tn < len(c.Turns) && c.Turns[tn].Done {
@@ -290,7 +328,7 @@ func (t *transcript) step(e *client.Entry) bool {
 	case client.Thinking:
 		return t.detail == ""
 	case client.Tool:
-		return !e.Typed && planText(e) == "" && (e.Done || len(e.Tasks) == 0 && len(e.Steps) == 0)
+		return !e.Typed && planText(e) == "" && (e.Done || len(e.Tasks) == 0 && !isAgent(e))
 	}
 	return false
 }
@@ -299,8 +337,15 @@ func (t *transcript) step(e *client.Entry) bool {
 // steps, in the fold parent, and returns the index after it. The run at work
 // folds too: its line says what it is doing now.
 func (t *transcript) row(es []*client.Entry, i int, parent string) int {
+	if es[i] == t.card {
+		return i + 1
+	}
 	if t.asked[es[i]] {
 		return i + 1
+	}
+	if n := agentsAt(es[i:]); n > 0 && (t.detail == "all" || agentsWork(es[i:i+n])) {
+		t.add(t.agents(es[i:i+n], parent))
+		return i + n
 	}
 	if t.detail == "all" || !t.step(es[i]) {
 		t.add(t.entry(es[i], parent))
@@ -311,6 +356,9 @@ func (t *transcript) row(es []*client.Entry, i int, parent string) int {
 	j, waits, running := i, false, false
 	for ; j < len(es) && (t.asked[es[j]] || t.step(es[j])); j++ {
 		e := es[j]
+		if agentsWork(es[j : j+agentsAt(es[j:])]) {
+			break
+		}
 		if t.asked[e] {
 			waits = true
 			continue
@@ -327,9 +375,7 @@ func (t *transcript) row(es []*client.Entry, i int, parent string) int {
 		}
 	}
 	if len(steps) < 2 || id == "" { // nothing to fold, or only thoughts
-		for _, e := range steps {
-			t.add(t.entry(e, parent))
-		}
+		t.each(steps, parent)
 		return j
 	}
 	it := Item{ID: id, Kind: ItemFold, Parent: parent}
@@ -339,10 +385,21 @@ func (t *transcript) row(es []*client.Entry, i int, parent string) int {
 		it.Text, it.Summary = t.stepSummary(steps)
 	}
 	t.add(it)
-	for _, e := range steps {
-		t.add(t.entry(e, id))
-	}
+	t.each(steps, id)
 	return j
+}
+
+// each adds the rows of steps in the fold parent, sub-agents as a list.
+func (t *transcript) each(steps []*client.Entry, parent string) {
+	for i := 0; i < len(steps); {
+		if n := agentsAt(steps[i:]); n > 0 {
+			t.add(t.agents(steps[i:i+n], parent))
+			i += n
+			continue
+		}
+		t.add(t.entry(steps[i], parent))
+		i++
+	}
 }
 
 // working is whether the last turn still runs.
@@ -364,7 +421,7 @@ func (t *transcript) now(steps []*client.Entry) *ToolCall {
 		return nil
 	}
 	tc := *t.call(at)
-	tc.Content, tc.Steps, tc.Tasks, tc.OutputKey = []ToolContent{}, nil, nil, nil
+	tc.Content, tc.Tasks, tc.OutputKey = []ToolContent{}, nil, nil
 	return &tc
 }
 
@@ -392,6 +449,8 @@ func (t *transcript) stepSummary(steps []*client.Entry) (string, *TurnSummary) {
 			// The plan's own card tells it.
 		case e.Text == "read_file" || e.Text == "list_dir" || e.Text == "search" || e.Text == "shell":
 			count[e.Text]++
+		case e.Text == "terminal_start":
+			count["shell"]++
 		case e.Text == "git_status" || e.Text == "git_diff":
 			count["git"]++
 		default:
@@ -479,7 +538,9 @@ func (t *transcript) finished(body []*client.Entry, tn int, more bool) {
 		}
 	}
 	for _, e := range plans {
-		t.add(t.entry(e, ""))
+		if e != t.card {
+			t.add(t.entry(e, ""))
+		}
 	}
 	// A clean turn.end only describes transport termination. Do not
 	// mistake a last tool call (or a blank assistant row) for a final answer.
@@ -731,16 +792,6 @@ func toolCall(e *client.Entry) *ToolCall {
 		Title:      toolVerb(e.Text),
 		Target:     toolTarget(e),
 		Content:    []ToolContent{},
-		Steps:      e.Steps,
-	}
-	for _, tk := range e.Tasks {
-		tc.Tasks = append(tc.Tasks, TaskNode{
-			ID:          tk.ID,
-			Description: tk.Description,
-			After:       tk.After,
-			State:       tk.State,
-			Steps:       tk.Steps,
-		})
 	}
 	var args struct{ Command, Path string }
 	if json.Unmarshal(e.Args, &args) == nil {
@@ -756,6 +807,7 @@ func toolCall(e *client.Entry) *ToolCall {
 	switch {
 	case !e.Done:
 		tc.Status = ToolInProgress
+		tc.Tail = lastLines(terminalText(e.Tail), 4)
 		if !e.Began.IsZero() {
 			tc.Since = e.Began.UnixMilli()
 		}
@@ -798,6 +850,12 @@ func toolCall(e *client.Entry) *ToolCall {
 		tc.Result = locales.Failed()
 	}
 	return tc
+}
+
+// lastLines are the last n lines of s that say something.
+func lastLines(s string, n int) string {
+	lines := strings.Split(strings.TrimRight(s, "\n "), "\n")
+	return strings.Join(lines[max(0, len(lines)-n):], "\n")
 }
 
 // clip keeps the first n lines of s, saying how many more there were.

@@ -35,7 +35,7 @@ func TestSnoozedSessionsComeBackOnTop(t *testing.T) {
 	}
 	s.showArchived = false
 	s.c.Marks["off"] = "wait"
-	if got := ids(); got[0] != "off waiting" {
+	if got := ids(); got[0] != "off running" {
 		t.Fatal("hid what waits for the user", got)
 	}
 	delete(s.c.Marks, "off")

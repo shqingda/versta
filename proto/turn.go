@@ -154,6 +154,9 @@ type Approval struct {
 	Paths   []string        `json:"paths,omitempty"`
 	Command string          `json:"command,omitempty"`
 	Reason  string          `json:"reason"`
+	// Task is what the sub-agent that asks was given to do, "" when the
+	// session's own agent asks.
+	Task string `json:"task,omitempty"`
 	// Question, for Kind "question", is what the model asks the user,
 	// with Options to pick from; the answer's Text replies.
 	Question string   `json:"question,omitempty"`

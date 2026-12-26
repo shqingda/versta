@@ -16,7 +16,7 @@ export function RetryTurn({ seq, icon }: { seq?: number; icon?: boolean }) {
   const title = bi("回退并重试", "Rewind and retry");
   return <>
     {icon ? <IconButton title={title} aria-label={title} onClick={ask}><RotateCcw /></IconButton>
-      : <Button small onClick={ask}><RotateCcw size={12} /> {t.retry()}</Button>}
+      : <Button small onClick={ask}><RotateCcw size={12} /> {title}</Button>}
     <SheetPresence>{target && <Confirmation session={target} seq={seq} close={close} title={title} />}</SheetPresence>
   </>;
 }

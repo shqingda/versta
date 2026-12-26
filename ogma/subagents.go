@@ -68,6 +68,20 @@ func (ls *liveSession) resumingCallLocked(child acp.SessionID) string {
 	return ""
 }
 
+// taskOfLocked is what the sub-agent with the session id was given to do, ""
+// for a session of the user's.
+func (s *Server) taskOfLocked(id acp.SessionID) string {
+	link, ok := s.childParent[id]
+	if !ok {
+		return ""
+	}
+	tc := link.parent.state.ToolCalls[acp.ToolCallID(link.callID)]
+	if tc == nil {
+		return ""
+	}
+	return subagentTask(tc, toolName(tc))
+}
+
 // graphTaskLocked is the task of a running graph that the call tc does.
 func (ls *liveSession) graphTaskLocked(tc *state.ToolCall, name string) (proto.TaskState, bool) {
 	if in, ok := ls.graphCalls[tc.ID]; ok {

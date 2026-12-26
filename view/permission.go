@@ -55,6 +55,7 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 		SessionID: sessionID,
 		Subject:   Subject{Type: "tool_call", ToolCallID: ap.CallID},
 		Answering: answering,
+		Task:      firstLine(ap.Task),
 	}
 	if ap.Kind == "question" {
 		p.Title, p.Question = locales.NeedsAnswer(), ap.Question
@@ -196,18 +197,11 @@ func answer(id, optionID, command, text string) (proto.ApprovalAnswer, bool) {
 	return ans, true
 }
 
-// waitingFor says what a session waiting on the user waits for, for its
-// row in the sidebar: "运行命令", "需要你回答".
+// waitingFor says what the user is to do for a session that waits: "等你允许",
+// "等你回答".
 func waitingFor(aps []proto.Approval) string {
-	if len(aps) == 0 {
-		return locales.NeedsApproval()
-	}
-	ap := aps[0]
-	if ap.Kind == "question" {
+	if len(aps) > 0 && aps[0].Kind == "question" {
 		return locales.NeedsAnswer()
-	}
-	if k, ok := kinds[ap.Kind]; ok {
-		return k()
 	}
 	return locales.NeedsApproval()
 }

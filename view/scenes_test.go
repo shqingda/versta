@@ -149,10 +149,18 @@ func TestScenes(t *testing.T) {
 	s.turns(1, true)
 	s.opening(0)
 	s.add(client.Entry{Role: client.Assistant, Text: "适配层写好了，跑一遍支付相关的测试确认没有回归。", Turn: 0, Done: true})
-	s.tool(0, "shell", "pnpm test --filter payments -- --run --reporter=verbose", map[string]string{"command": "pnpm test --filter payments -- --run --reporter=verbose"}, "", false)
+	s.tool(0, "shell", "pnpm test --filter payments -- --run --reporter=verbose", map[string]string{"command": "pnpm test --filter payments -- --run --reporter=verbose"}, "", false).Tail = "✓ order.spec.ts > creates an order (41 ms)\n✓ order.spec.ts > keeps the old signature (12 ms)\n✓ refund.spec.ts > refunds part of an order (38 ms)\n✓ refund.spec.ts > refuses more than was paid (9 ms)\n"
+	code := 1
+	s.c.Jobs["s1"] = []proto.Job{
+		{ID: "92ad01c8-dc15-466f-be0e-ad401aa4e733", Command: "pnpm dev --port 4010", Started: sceneNow.Add(-22 * time.Minute)},
+		{ID: "j2", Command: "pnpm tsc --watch", Started: sceneNow.Add(-9 * time.Minute)},
+		{ID: "j3", Command: "pnpm e2e --project webkit", Started: sceneNow.Add(-15 * time.Minute), Ended: sceneNow.Add(-11 * time.Minute), ExitCode: &code},
+	}
 	s.c.Plan = scenePlan(1, "completed", "completed", "in_progress", "pending", "pending", "pending", "pending", "pending", "pending")
 	s.c.Queued = []proto.Queued{{ID: "q1", Text: "顺便把超时时间从 5 秒改成 10 秒"}, {ID: "q2", Text: "完成后写一段给运营看的说明"}}
 	s.save(t, "busy")
+	s.c.Settings.Overview = true
+	s.save(t, "background")
 
 	// A new session.
 	s = scene(t)
@@ -166,6 +174,12 @@ func TestScenes(t *testing.T) {
 	for i, d := range []string{"迁移下单流程：src/pay/order.ts 及其调用方", "迁移退款流程：src/pay/refund.ts，注意部分退款", "迁移 webhook 验签：兼容新旧两种签名头"} {
 		e := s.tool(0, "task", d, map[string]string{"prompt": d}, "", false)
 		e.Steps = []string{"read_file\tsrc/pay/order.ts", []string{"edit_file\tsrc/pay/order.ts", "shell\tpnpm test refund", "search\tsignature"}[i]}
+		switch i {
+		case 1:
+			e.Done, e.Output, e.Ended = true, "退款流程已迁移，部分退款的用例也补上了。", sceneNow.Add(-40*time.Second)
+		case 2:
+			e.Done, e.Failed, e.Output, e.Ended = true, true, "The sub-agent did not finish: xAI: 502 Bad Gateway\nIt made 6 successful tool calls.", sceneNow.Add(-70*time.Second)
+		}
 	}
 	s.c.Plan = scenePlan(1, "completed", "completed", "in_progress", "pending", "pending", "pending", "pending", "pending", "pending")
 	s.save(t, "agents")
@@ -177,9 +191,9 @@ func TestScenes(t *testing.T) {
 	e := s.tool(0, "run_tasks", "", map[string]any{}, "", false)
 	e.Tasks = []*client.GraphTask{
 		{ID: "scan", Description: "找出旧 SDK 的全部调用点", State: "done"},
-		{ID: "order", Description: "迁移下单流程，保持对外签名不变，并补上失败重试的单元测试", After: []string{"scan"}, State: "run", Steps: []string{"edit_file\tsrc/pay/order.ts"}},
-		{ID: "refund", Description: "迁移退款流程", After: []string{"scan"}, State: "fail"},
-		{ID: "docs", Description: "更新升级说明", After: []string{"order", "refund"}, State: ""},
+		{ID: "order", Description: "迁移下单流程，保持对外签名不变，并补上失败重试的单元测试", After: []string{"scan"}, State: "run", Began: sceneNow.Add(-83 * time.Second), Steps: []string{"edit_file\tsrc/pay/order.ts"}},
+		{ID: "refund", Description: "迁移退款流程", After: []string{"scan"}, State: "fail", Reason: "xAI: 502 Bad Gateway"},
+		{ID: "docs", Description: "更新升级说明", After: []string{"order", "refund"}, State: "skip", Reason: "refund"},
 		{ID: "accounts", Description: "迁移后台对账任务", After: []string{"order"}, State: ""},
 	}
 	s.save(t, "graph")
@@ -192,7 +206,7 @@ func TestScenes(t *testing.T) {
 	s.c.Plan = scenePlan(1, "completed", "completed", "in_progress", "pending", "pending", "pending", "pending", "pending", "pending")
 	s.c.Approvals = []proto.Approval{
 		{ID: "a1", CallID: "c12", Tool: "shell", Kind: "exec", Command: "pnpm install @newpay/sdk && pnpm dedupe", Args: js(map[string]string{"command": "x"}), Reason: "It runs without the sandbox: with network and access outside the workspace.", Rule: &proto.Rule{Tool: "shell", Prefix: "pnpm install", Unrestricted: true}},
-		{ID: "a2", Tool: "edit_file", Kind: "write", Paths: []string{"src/pay/refund.ts"}, Args: js(map[string]string{"path": "src/pay/refund.ts", "old_text": "a", "new_text": "b"})},
+		{ID: "a2", Tool: "edit_file", Kind: "write", Task: "迁移退款流程：src/pay/refund.ts，注意部分退款", Paths: []string{"src/pay/refund.ts"}, Args: js(map[string]string{"path": "src/pay/refund.ts", "old_text": "a", "new_text": "b"})},
 		{ID: "a3", Tool: "shell", Kind: "exec", Command: "rm -rf dist", Args: js(map[string]string{"command": "rm -rf dist"})},
 	}
 	s.save(t, "approvals")
@@ -266,7 +280,7 @@ func TestScenes(t *testing.T) {
 		texts = append(texts, st.Text)
 	}
 	s.tool(0, "submit_plan", "", map[string]any{"title": pl.Title, "steps": texts, "validation": "pnpm test 全部通过；旧 SDK 不再出现在依赖里"}, "ok", true)
-	pl.Approved = false
+	pl.Approved, pl.Validation = false, "pnpm test 全部通过；旧 SDK 不再出现在依赖里"
 	s.c.Plan = pl
 	s.c.Current.Agent = proto.AgentPlan
 	s.save(t, "plan-real")

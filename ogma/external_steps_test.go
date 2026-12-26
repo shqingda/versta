@@ -124,6 +124,7 @@ require("readline").createInterface({input:process.stdin}).on("line",l=>{
  send({id:r.id,result:{turn:{id:"u"}}})
  send({method:"item/reasoning/summaryTextDelta",params:{threadId:"t",delta:"hmm"}})
  item("started",{type:"commandExecution",id:"c",command:"ls",status:"inProgress"})
+ send({method:"item/commandExecution/outputDelta",params:{threadId:"t",itemId:"c",delta:"a.t"}})
  item("completed",{type:"commandExecution",id:"c",command:"ls",status:"completed",aggregatedOutput:"a.txt\n",exitCode:0})
  item("completed",{type:"fileChange",id:"f",status:"completed",changes:[
   {path:"/a.txt",kind:{type:"update",move_path:null},diff:"@@ -3,2 +3,2 @@\n same\n-old\n+new\n"},
@@ -143,6 +144,11 @@ require("readline").createInterface({input:process.stdin}).on("line",l=>{
 		`calls mcp__git__log {"n":1}`, "failed no",
 		"assistant Done.",
 		`calls web_search {"query":"go"}`, "failed The turn ended before this call finished.")
+	e, _ := h.lastEvent(sess.ID, proto.EventToolOutput)
+	var live proto.ToolOutput
+	if _ = json.Unmarshal(e.Data, &live); live.CallID != "c" || live.Text != "a.t" {
+		t.Errorf("output while it runs %+v", live)
+	}
 }
 
 // An ACP agent's calls, in both versions: v1 through Grok's runner, v2

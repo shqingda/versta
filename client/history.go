@@ -3,6 +3,7 @@ package client
 import (
 	"encoding/json"
 	"slices"
+	"time"
 	"unicode/utf8"
 
 	"github.com/shqingda/versta/proto"
@@ -143,6 +144,10 @@ type GraphTask struct {
 	// known only for a call seen running.
 	State string
 	Steps []string // its sub-agent's tool calls, as Entry.Steps
+	// Reason is why it failed, or the task whose failure kept it from
+	// running; Output is what it answered.
+	Reason, Output string
+	Began, Ended   time.Time
 }
 
 func graphTasks(call proto.ToolCall) []*GraphTask {
@@ -156,17 +161,24 @@ func graphTasks(call proto.ToolCall) []*GraphTask {
 
 // settleTasks sets how a finished call's tasks ended, as its result tells.
 func (e *Entry) settleTasks() {
-	var r struct{ Results, Failures map[string]json.RawMessage }
+	var r struct{ Results, Failures, Skipped map[string]json.RawMessage }
 	if len(e.Tasks) == 0 || json.Unmarshal([]byte(e.Output), &r) != nil {
 		return
 	}
+	text := func(raw json.RawMessage) string {
+		var s string
+		if json.Unmarshal(raw, &s) != nil {
+			return string(raw)
+		}
+		return s
+	}
 	for _, t := range e.Tasks {
-		if _, ok := r.Results[t.ID]; ok {
-			t.State = "done"
-		} else if _, ok := r.Failures[t.ID]; ok {
-			t.State = "fail"
+		if out, ok := r.Results[t.ID]; ok {
+			t.State, t.Output = "done", text(out)
+		} else if why, ok := r.Failures[t.ID]; ok {
+			t.State, t.Reason = "fail", text(why)
 		} else {
-			t.State = "skip"
+			t.State, t.Reason = "skip", text(r.Skipped[t.ID])
 		}
 	}
 }

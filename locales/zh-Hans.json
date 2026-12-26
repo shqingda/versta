@@ -216,6 +216,13 @@
   },
   "passed": "通过",
   "exitCode": "退出码 {code}",
+  "@exitCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "failed": "失败",
   "succeeded": "成功",
   "moreLines": "… 还有 {count} 行",
@@ -436,7 +443,6 @@
   "taskPending": "待执行",
   "taskBlocked": "受阻",
   "taskUnknown": "结果未知",
-  "taskReview": "待审阅",
   "taskApprove": "批准并执行",
   "taskPause": "暂停",
   "taskResume": "继续执行",
@@ -498,9 +504,9 @@
   "browse": "浏览",
   "thinkingNow": "思考中",
   "recent": "继续",
-  "needsApproval": "需要你允许",
+  "needsApproval": "等你允许",
   "question": "提问",
-  "needsAnswer": "需要你回答",
+  "needsAnswer": "等你回答",
   "askChange": "修改",
   "skipped": "已跳过",
   "toolStopped": "已停止",
@@ -751,8 +757,6 @@
       }
     }
   },
-  "groupWaiting": "等你处理",
-  "groupRecent": "最近",
   "allProjects": "全部项目",
   "showArchived": "显示已归档",
   "addProject": "添加项目…",
@@ -923,14 +927,6 @@
   "openTerminalPanel": "打开终端面板",
   "paletteModels": "模型",
   "paletteModelsPlaceholder": "选择模型",
-  "stepSeconds": "{count} 秒",
-  "@stepSeconds": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tabFiles": "文件",
   "tabTerminal": "终端",
   "tabBrowser": "浏览器",
@@ -1188,14 +1184,6 @@
   "pauseReasonRefusal": "模型拒绝继续，已暂停。",
   "pauseReasonError": "执行出错，已暂停：{reason}",
   "pauseReasonInterrupted": "任务在完成前中断：{reason}",
-  "pausedAtStep": "停在第 {step} 步：{reason}",
-  "@pausedAtStep": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      }
-    }
-  },
   "turnNoFinalReply": "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。",
   "turnNoFinalReplyFailed": "本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。",
   "turnNoFinalReplyReason": "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。",
@@ -1249,5 +1237,48 @@
   "markPick": "点选元素",
   "markPen": "画笔",
   "markBox": "方框",
-  "markText": "文字"
+  "markText": "文字",
+  "checklist": "清单",
+  "taskQueued": "排队中",
+  "taskWaits": "等待{names}",
+  "taskNotRun": "没有执行",
+  "taskNotRunAfter": "没有执行：“{name}”失败了",
+  "jobDone": "已结束",
+  "toolBackground": "后台运行",
+  "toolOutput": "查看输出",
+  "toolInput": "输入",
+  "toolStopCommand": "停止命令",
+  "toolFind": "查找工具",
+  "toolIndex": "建立索引",
+  "toolScript": "运行脚本",
+  "toolSchedule": "安排定时任务",
+  "toolSchedules": "查看定时任务",
+  "toolConnect": "连接 MCP",
+  "subTasks": "{count} 个子任务",
+  "@subTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subTasksDone": "{count} 个完成",
+  "@subTasksDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subTasksFailed": "{count} 个失败",
+  "@subTasksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "background": "后台运行",
+  "planStoppedAt": "停在",
+  "planCheck": "怎么验证"
 }

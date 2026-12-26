@@ -130,15 +130,14 @@ const (
 type SessionGroup string
 
 const (
-	GroupWaiting  SessionGroup = "waiting"  // 等你处理
-	GroupRunning  SessionGroup = "running"  // 运行中
+	GroupRunning  SessionGroup = "running"  // 运行中，或等你处理
 	GroupRecent   SessionGroup = "recent"   // 最近
 	GroupSnoozed  SessionGroup = "snoozed"  // 稍后
 	GroupArchived SessionGroup = "archived" // 已归档
 )
 
-// SessionRow is a session in the sidebar, in the order shown: waiting,
-// then running, then recent by project.
+// SessionRow is a session in the sidebar, in the order shown: at work or
+// waiting for the user, then recent, by project.
 type SessionRow struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
@@ -149,8 +148,7 @@ type SessionRow struct {
 	State   SessionState `json:"state"`
 	// Group is the sidebar section it is listed in.
 	Group SessionGroup `json:"group"`
-	// Waiting says what the session waits for, in the group "waiting":
-	// "允许运行命令".
+	// Waiting says what the session waits for the user to do: "等你允许".
 	Waiting  string `json:"waiting,omitempty"`
 	Unread   bool   `json:"unread,omitempty"`
 	Failed   bool   `json:"failed,omitempty"`
@@ -192,6 +190,9 @@ type CurrentView struct {
 	// ProjectDir is the folder of its project: not Cwd in a worktree.
 	ProjectDir string       `json:"projectDir"`
 	State      SessionState `json:"state"`
+	// Asking is what it waits for the user to do: "等你允许".
+	Asking string    `json:"asking,omitempty"`
+	Jobs   []JobView `json:"jobs,omitempty"`
 	// Subtitle is the line under the title: "calc · main", or "正在运行".
 	Subtitle string `json:"subtitle"`
 	Branch   string `json:"branch,omitempty"`
@@ -274,23 +275,29 @@ type ChangeSummary struct {
 
 // TaskView is the compact dock plan progress card.
 type TaskView struct {
-	ID      string    `json:"id"`
-	Title   string    `json:"title"`
-	Review  bool      `json:"review,omitempty"` // proposed, not approved yet
-	Status  string    `json:"status"`
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Review bool   `json:"review,omitempty"` // proposed, not approved yet
+	// Open is the card being the only place that shows the plan in full.
+	Open    bool      `json:"open,omitempty"`
+	Check   string    `json:"check,omitempty"`   // how the plan is to be checked
 	Summary string    `json:"summary,omitempty"` // why it stopped
-	Tone    Tone      `json:"tone,omitempty"`
+	Paused  bool      `json:"paused,omitempty"`
 	Rows    []TaskRow `json:"rows"`
+	Done    int       `json:"done"` // rows that are over
+	Now     int       `json:"now"`  // the row it is at, -1 for none
 	Action  string    `json:"action,omitempty"`
 	Label   string    `json:"label,omitempty"`
 	Pending bool      `json:"pending,omitempty"`
 }
 
-// TaskRow is one step of a plan.
+// TaskRow is one step of a plan. State is as proto.PlanStep's, "paused" for
+// the step it stopped at.
 type TaskRow struct {
 	Text   string `json:"text"`
-	Status string `json:"status"`
 	State  string `json:"state"`
+	Status string `json:"status"` // State in words
+	Note   string `json:"note,omitempty"`
 }
 
 // SendResolutionView reports the reconnect receipt outcome of an interrupted
@@ -326,6 +333,8 @@ type ComposerView struct {
 	// Continues is Return in an empty composer going on with the last turn,
 	// which stopped before it was done.
 	Continues bool `json:"continues,omitempty"`
+	// ContinueItem is the notice that offers it.
+	ContinueItem string `json:"continueItem,omitempty"`
 	// Resume offers to go on when the quota that ended the last turn is back.
 	Resume *ResumeView `json:"resume,omitempty"`
 	// Busy makes the send button stop the turn.
@@ -529,11 +538,29 @@ const (
 
 // ToolCall is a tool call, as ACP v2's tool_call_update.
 type TaskNode struct {
-	ID          string   `json:"id"`
-	Description string   `json:"description"`
-	After       []string `json:"after,omitempty"`
-	State       string   `json:"state,omitempty"`
-	Steps       []string `json:"steps,omitempty"`
+	ID          string `json:"id"`
+	Description string `json:"description"`
+	// State is "" while it waits, then "run", "done", "fail" or "skip".
+	State string `json:"state,omitempty"`
+	// Line says what it waits for, why it failed or did not run.
+	Line  string   `json:"line,omitempty"`
+	Steps []string `json:"steps,omitempty"`
+	// Output is what it answered.
+	Output string `json:"output,omitempty"`
+	// Since is when it started, in Unix ms, while it runs; Took how long it
+	// ran, "3:13".
+	Since int64  `json:"since,omitempty"`
+	Took  string `json:"took,omitempty"`
+}
+
+// JobView is a command the agent left running in the background.
+type JobView struct {
+	ID      string `json:"id"`
+	Command string `json:"command"`
+	State   string `json:"state"` // "run", "done", "fail" or "skip" when it was stopped
+	Note    string `json:"note,omitempty"`
+	Since   int64  `json:"since,omitempty"`
+	Took    string `json:"took,omitempty"`
 }
 
 type ToolCall struct {
@@ -556,8 +583,8 @@ type ToolCall struct {
 	Content   []ToolContent `json:"content"`
 	Locations []Location    `json:"locations,omitempty"`
 	Tasks     []TaskNode    `json:"tasks,omitempty"`
-	// Steps are what a running sub-agent is doing.
-	Steps []string `json:"steps,omitempty"`
+	// Tail is the last lines a running command said.
+	Tail string `json:"tail,omitempty"`
 	// Since is when a running call started, in Unix ms, for its seconds.
 	Since int64 `json:"since,omitempty"`
 }
@@ -665,10 +692,12 @@ type PermissionRequest struct {
 	SessionID string `json:"sessionId"`
 	// Title is what it asks to do, "修改 refund.ts", or "需要你回答"; Where
 	// is the folder of the file it names.
-	Title       string  `json:"title"`
-	Where       string  `json:"where,omitempty"`
-	Description string  `json:"description,omitempty"`
-	Subject     Subject `json:"subject"`
+	Title       string `json:"title"`
+	Where       string `json:"where,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Task is what the sub-agent that asks is doing.
+	Task    string  `json:"task,omitempty"`
+	Subject Subject `json:"subject"`
 	// Diff is what a file change would change.
 	Diff    *FileDiff          `json:"diff,omitempty"`
 	Options []PermissionOption `json:"options"`

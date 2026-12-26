@@ -28,7 +28,7 @@ func (s *Store) project() View {
 func (s *Store) projectSidebar(v *View) {
 	v.Sessions, v.Projects = s.sessionRows(), s.projectRows()
 	for _, r := range v.Sessions {
-		if r.Group == GroupWaiting {
+		if r.State == StateRequiresAction {
 			v.App.Waiting++
 		}
 	}
@@ -54,10 +54,14 @@ func (s *Store) projectSession(v *View) {
 			if s.c.Settings != nil && s.c.Settings.ReturnKey == "newline" {
 				key = "⌘⏎"
 			}
+			v.Composer.ContinueItem = lastNotice(v.Items).ID
 			v.Composer.Continues, v.Composer.Placeholder = true, locales.ComposerContinuePlaceholder(key)
 		}
 		v.Composer.Resume = s.resumeView(v.Items)
 		v.Composer.Task = s.taskView()
+		if n := lastNotice(v.Items); v.Composer.Task != nil && n != nil && n.Error != nil {
+			v.Composer.Task.Summary = "" // the notice right above tells it
+		}
 	}
 }
 
@@ -142,6 +146,10 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	if cur.Worktree {
 		v.Worktree = tildePath(cur.Cwd)
 	}
+	if v.State == StateRequiresAction {
+		v.Asking = waitingFor(c.Approvals)
+	}
+	v.Jobs = s.jobRows(cur.ID)
 	if c.Busy && len(c.Turns) > 0 && !c.Turns[len(c.Turns)-1].Done {
 		v.Since = c.Turns[len(c.Turns)-1].Start.UnixMilli()
 	}
@@ -220,8 +228,8 @@ func (s *Store) mark(x proto.Session) string {
 	return x.Mark
 }
 
-// sessionRows are the sidebar's sessions in the order shown: those waiting
-// on the user, those running, then the rest, pinned first, newest first.
+// sessionRows are the sidebar's sessions in the order shown: those at work or
+// waiting on the user, then the rest, pinned first, newest first.
 // Archived sessions show only when asked for, last, and the project filter
 // keeps one project's.
 func (s *Store) sessionRows() []SessionRow {
@@ -257,7 +265,8 @@ func (s *Store) sessionRows() []SessionRow {
 		}
 		switch s.mark(x) {
 		case "wait":
-			r.State, r.Group = StateRequiresAction, GroupWaiting
+			// It keeps the place it had at work.
+			r.State, r.Group = StateRequiresAction, GroupRunning
 			r.Waiting = locales.NeedsApproval()
 			if r.Selected {
 				r.Waiting = waitingFor(c.Approvals)
@@ -276,8 +285,6 @@ func (s *Store) sessionRows() []SessionRow {
 	}
 	rank := func(r SessionRow) int {
 		switch {
-		case r.Group == GroupWaiting:
-			return 0
 		case r.Group == GroupRunning:
 			return 1
 		case r.Group == GroupSnoozed:
@@ -323,7 +330,7 @@ func (s *Store) projectRows() []ProjectRow {
 // the user stopped is not one, nor one that would fail the same way again.
 func (s *Store) continues(items []Item, v ComposerView) bool {
 	c := s.c
-	if !v.CanSend || c.Busy || v.Plan || c.Plan != nil || len(c.Approvals) > 0 || len(c.Queued) > 0 || len(items) == 0 || len(c.Entries) == 0 {
+	if !v.CanSend || c.Busy || v.Plan || c.Plan != nil && !c.Plan.List && !c.Plan.Complete() || len(c.Approvals) > 0 || len(c.Queued) > 0 || len(items) == 0 || len(c.Entries) == 0 {
 		return false
 	}
 	it := lastNotice(items)

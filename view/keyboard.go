@@ -18,10 +18,6 @@ func (s *Store) visibleSessions() []string {
 			archived = append(archived, r.ID)
 			continue
 		}
-		if r.Group == GroupWaiting {
-			ids = append(ids, r.ID)
-			continue
-		}
 		if r.Project == "" {
 			general = append(general, r.ID)
 			continue

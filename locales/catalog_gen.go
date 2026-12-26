@@ -2364,13 +2364,13 @@ func (msgs Messages) Passed() string {
 
 // ExitCode says "退出码 {code}"
 // in the language the app shows.
-func ExitCode(code string) string {
+func ExitCode(code int) string {
 	return Catalog.Say("exitCode", map[string]any{"code": code})
 }
 
 // ExitCode says "退出码 {code}"
 // in the language of msgs.
-func (msgs Messages) ExitCode(code string) string {
+func (msgs Messages) ExitCode(code int) string {
 	return Catalog.Format(msgs.locale, "exitCode", map[string]any{"code": code})
 }
 
@@ -4354,18 +4354,6 @@ func (msgs Messages) TaskUnknown() string {
 	return Catalog.Format(msgs.locale, "taskUnknown", nil)
 }
 
-// TaskReview says "待审阅"
-// in the language the app shows.
-func TaskReview() string {
-	return Catalog.Say("taskReview", nil)
-}
-
-// TaskReview says "待审阅"
-// in the language of msgs.
-func (msgs Messages) TaskReview() string {
-	return Catalog.Format(msgs.locale, "taskReview", nil)
-}
-
 // TaskApprove says "批准并执行"
 // in the language the app shows.
 func TaskApprove() string {
@@ -4762,13 +4750,13 @@ func (msgs Messages) Recent() string {
 	return Catalog.Format(msgs.locale, "recent", nil)
 }
 
-// NeedsApproval says "需要你允许"
+// NeedsApproval says "等你允许"
 // in the language the app shows.
 func NeedsApproval() string {
 	return Catalog.Say("needsApproval", nil)
 }
 
-// NeedsApproval says "需要你允许"
+// NeedsApproval says "等你允许"
 // in the language of msgs.
 func (msgs Messages) NeedsApproval() string {
 	return Catalog.Format(msgs.locale, "needsApproval", nil)
@@ -4786,13 +4774,13 @@ func (msgs Messages) Question() string {
 	return Catalog.Format(msgs.locale, "question", nil)
 }
 
-// NeedsAnswer says "需要你回答"
+// NeedsAnswer says "等你回答"
 // in the language the app shows.
 func NeedsAnswer() string {
 	return Catalog.Say("needsAnswer", nil)
 }
 
-// NeedsAnswer says "需要你回答"
+// NeedsAnswer says "等你回答"
 // in the language of msgs.
 func (msgs Messages) NeedsAnswer() string {
 	return Catalog.Format(msgs.locale, "needsAnswer", nil)
@@ -6634,30 +6622,6 @@ func (msgs Messages) TurnCommandsRan(count int) string {
 	return Catalog.Format(msgs.locale, "turnCommandsRan", map[string]any{"count": count})
 }
 
-// GroupWaiting says "等你处理"
-// in the language the app shows.
-func GroupWaiting() string {
-	return Catalog.Say("groupWaiting", nil)
-}
-
-// GroupWaiting says "等你处理"
-// in the language of msgs.
-func (msgs Messages) GroupWaiting() string {
-	return Catalog.Format(msgs.locale, "groupWaiting", nil)
-}
-
-// GroupRecent says "最近"
-// in the language the app shows.
-func GroupRecent() string {
-	return Catalog.Say("groupRecent", nil)
-}
-
-// GroupRecent says "最近"
-// in the language of msgs.
-func (msgs Messages) GroupRecent() string {
-	return Catalog.Format(msgs.locale, "groupRecent", nil)
-}
-
 // AllProjects says "全部项目"
 // in the language the app shows.
 func AllProjects() string {
@@ -8360,18 +8324,6 @@ func PaletteModelsPlaceholder() string {
 // in the language of msgs.
 func (msgs Messages) PaletteModelsPlaceholder() string {
 	return Catalog.Format(msgs.locale, "paletteModelsPlaceholder", nil)
-}
-
-// StepSeconds says "{count} 秒"
-// in the language the app shows.
-func StepSeconds(count int) string {
-	return Catalog.Say("stepSeconds", map[string]any{"count": count})
-}
-
-// StepSeconds says "{count} 秒"
-// in the language of msgs.
-func (msgs Messages) StepSeconds(count int) string {
-	return Catalog.Format(msgs.locale, "stepSeconds", map[string]any{"count": count})
 }
 
 // TabFiles says "文件"
@@ -10618,18 +10570,6 @@ func (msgs Messages) PauseReasonInterrupted(reason string) string {
 	return Catalog.Format(msgs.locale, "pauseReasonInterrupted", map[string]any{"reason": reason})
 }
 
-// PausedAtStep says "停在第 {step} 步：{reason}"
-// in the language the app shows.
-func PausedAtStep(step int, reason string) string {
-	return Catalog.Say("pausedAtStep", map[string]any{"step": step, "reason": reason})
-}
-
-// PausedAtStep says "停在第 {step} 步：{reason}"
-// in the language of msgs.
-func (msgs Messages) PausedAtStep(step int, reason string) string {
-	return Catalog.Format(msgs.locale, "pausedAtStep", map[string]any{"step": step, "reason": reason})
-}
-
 // TurnNoFinalReply says "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。"
 // in the language the app shows.
 func TurnNoFinalReply() string {
@@ -11108,4 +11048,268 @@ func MarkText() string {
 // in the language of msgs.
 func (msgs Messages) MarkText() string {
 	return Catalog.Format(msgs.locale, "markText", nil)
+}
+
+// Checklist says "清单"
+// in the language the app shows.
+func Checklist() string {
+	return Catalog.Say("checklist", nil)
+}
+
+// Checklist says "清单"
+// in the language of msgs.
+func (msgs Messages) Checklist() string {
+	return Catalog.Format(msgs.locale, "checklist", nil)
+}
+
+// TaskQueued says "排队中"
+// in the language the app shows.
+func TaskQueued() string {
+	return Catalog.Say("taskQueued", nil)
+}
+
+// TaskQueued says "排队中"
+// in the language of msgs.
+func (msgs Messages) TaskQueued() string {
+	return Catalog.Format(msgs.locale, "taskQueued", nil)
+}
+
+// TaskWaits says "等待{names}"
+// in the language the app shows.
+func TaskWaits(names string) string {
+	return Catalog.Say("taskWaits", map[string]any{"names": names})
+}
+
+// TaskWaits says "等待{names}"
+// in the language of msgs.
+func (msgs Messages) TaskWaits(names string) string {
+	return Catalog.Format(msgs.locale, "taskWaits", map[string]any{"names": names})
+}
+
+// TaskNotRun says "没有执行"
+// in the language the app shows.
+func TaskNotRun() string {
+	return Catalog.Say("taskNotRun", nil)
+}
+
+// TaskNotRun says "没有执行"
+// in the language of msgs.
+func (msgs Messages) TaskNotRun() string {
+	return Catalog.Format(msgs.locale, "taskNotRun", nil)
+}
+
+// TaskNotRunAfter says "没有执行：“{name}”失败了"
+// in the language the app shows.
+func TaskNotRunAfter(name string) string {
+	return Catalog.Say("taskNotRunAfter", map[string]any{"name": name})
+}
+
+// TaskNotRunAfter says "没有执行：“{name}”失败了"
+// in the language of msgs.
+func (msgs Messages) TaskNotRunAfter(name string) string {
+	return Catalog.Format(msgs.locale, "taskNotRunAfter", map[string]any{"name": name})
+}
+
+// JobDone says "已结束"
+// in the language the app shows.
+func JobDone() string {
+	return Catalog.Say("jobDone", nil)
+}
+
+// JobDone says "已结束"
+// in the language of msgs.
+func (msgs Messages) JobDone() string {
+	return Catalog.Format(msgs.locale, "jobDone", nil)
+}
+
+// ToolBackground says "后台运行"
+// in the language the app shows.
+func ToolBackground() string {
+	return Catalog.Say("toolBackground", nil)
+}
+
+// ToolBackground says "后台运行"
+// in the language of msgs.
+func (msgs Messages) ToolBackground() string {
+	return Catalog.Format(msgs.locale, "toolBackground", nil)
+}
+
+// ToolOutput says "查看输出"
+// in the language the app shows.
+func ToolOutput() string {
+	return Catalog.Say("toolOutput", nil)
+}
+
+// ToolOutput says "查看输出"
+// in the language of msgs.
+func (msgs Messages) ToolOutput() string {
+	return Catalog.Format(msgs.locale, "toolOutput", nil)
+}
+
+// ToolInput says "输入"
+// in the language the app shows.
+func ToolInput() string {
+	return Catalog.Say("toolInput", nil)
+}
+
+// ToolInput says "输入"
+// in the language of msgs.
+func (msgs Messages) ToolInput() string {
+	return Catalog.Format(msgs.locale, "toolInput", nil)
+}
+
+// ToolStopCommand says "停止命令"
+// in the language the app shows.
+func ToolStopCommand() string {
+	return Catalog.Say("toolStopCommand", nil)
+}
+
+// ToolStopCommand says "停止命令"
+// in the language of msgs.
+func (msgs Messages) ToolStopCommand() string {
+	return Catalog.Format(msgs.locale, "toolStopCommand", nil)
+}
+
+// ToolFind says "查找工具"
+// in the language the app shows.
+func ToolFind() string {
+	return Catalog.Say("toolFind", nil)
+}
+
+// ToolFind says "查找工具"
+// in the language of msgs.
+func (msgs Messages) ToolFind() string {
+	return Catalog.Format(msgs.locale, "toolFind", nil)
+}
+
+// ToolIndex says "建立索引"
+// in the language the app shows.
+func ToolIndex() string {
+	return Catalog.Say("toolIndex", nil)
+}
+
+// ToolIndex says "建立索引"
+// in the language of msgs.
+func (msgs Messages) ToolIndex() string {
+	return Catalog.Format(msgs.locale, "toolIndex", nil)
+}
+
+// ToolScript says "运行脚本"
+// in the language the app shows.
+func ToolScript() string {
+	return Catalog.Say("toolScript", nil)
+}
+
+// ToolScript says "运行脚本"
+// in the language of msgs.
+func (msgs Messages) ToolScript() string {
+	return Catalog.Format(msgs.locale, "toolScript", nil)
+}
+
+// ToolSchedule says "安排定时任务"
+// in the language the app shows.
+func ToolSchedule() string {
+	return Catalog.Say("toolSchedule", nil)
+}
+
+// ToolSchedule says "安排定时任务"
+// in the language of msgs.
+func (msgs Messages) ToolSchedule() string {
+	return Catalog.Format(msgs.locale, "toolSchedule", nil)
+}
+
+// ToolSchedules says "查看定时任务"
+// in the language the app shows.
+func ToolSchedules() string {
+	return Catalog.Say("toolSchedules", nil)
+}
+
+// ToolSchedules says "查看定时任务"
+// in the language of msgs.
+func (msgs Messages) ToolSchedules() string {
+	return Catalog.Format(msgs.locale, "toolSchedules", nil)
+}
+
+// ToolConnect says "连接 MCP"
+// in the language the app shows.
+func ToolConnect() string {
+	return Catalog.Say("toolConnect", nil)
+}
+
+// ToolConnect says "连接 MCP"
+// in the language of msgs.
+func (msgs Messages) ToolConnect() string {
+	return Catalog.Format(msgs.locale, "toolConnect", nil)
+}
+
+// SubTasks says "{count} 个子任务"
+// in the language the app shows.
+func SubTasks(count int) string {
+	return Catalog.Say("subTasks", map[string]any{"count": count})
+}
+
+// SubTasks says "{count} 个子任务"
+// in the language of msgs.
+func (msgs Messages) SubTasks(count int) string {
+	return Catalog.Format(msgs.locale, "subTasks", map[string]any{"count": count})
+}
+
+// SubTasksDone says "{count} 个完成"
+// in the language the app shows.
+func SubTasksDone(count int) string {
+	return Catalog.Say("subTasksDone", map[string]any{"count": count})
+}
+
+// SubTasksDone says "{count} 个完成"
+// in the language of msgs.
+func (msgs Messages) SubTasksDone(count int) string {
+	return Catalog.Format(msgs.locale, "subTasksDone", map[string]any{"count": count})
+}
+
+// SubTasksFailed says "{count} 个失败"
+// in the language the app shows.
+func SubTasksFailed(count int) string {
+	return Catalog.Say("subTasksFailed", map[string]any{"count": count})
+}
+
+// SubTasksFailed says "{count} 个失败"
+// in the language of msgs.
+func (msgs Messages) SubTasksFailed(count int) string {
+	return Catalog.Format(msgs.locale, "subTasksFailed", map[string]any{"count": count})
+}
+
+// Background says "后台运行"
+// in the language the app shows.
+func Background() string {
+	return Catalog.Say("background", nil)
+}
+
+// Background says "后台运行"
+// in the language of msgs.
+func (msgs Messages) Background() string {
+	return Catalog.Format(msgs.locale, "background", nil)
+}
+
+// PlanStoppedAt says "停在"
+// in the language the app shows.
+func PlanStoppedAt() string {
+	return Catalog.Say("planStoppedAt", nil)
+}
+
+// PlanStoppedAt says "停在"
+// in the language of msgs.
+func (msgs Messages) PlanStoppedAt() string {
+	return Catalog.Format(msgs.locale, "planStoppedAt", nil)
+}
+
+// PlanCheck says "怎么验证"
+// in the language the app shows.
+func PlanCheck() string {
+	return Catalog.Say("planCheck", nil)
+}
+
+// PlanCheck says "怎么验证"
+// in the language of msgs.
+func (msgs Messages) PlanCheck() string {
+	return Catalog.Format(msgs.locale, "planCheck", nil)
 }

@@ -94,9 +94,18 @@ func (c *Client) event(e proto.Event) []proto.Command {
 				en.Began = e.At
 			}
 			if t.Result != nil {
+				en.Ended = e.At
 				c.toolResult(*t.Result)
 			} else {
 				en.Done = false
+			}
+		}
+	case proto.EventToolOutput:
+		c.touchTurn(e.At)
+		var out proto.ToolOutput
+		if json.Unmarshal(e.Data, &out) == nil {
+			if i := slices.IndexFunc(c.Entries, func(x *Entry) bool { return x.CallID == out.CallID && !x.Done }); i >= 0 {
+				c.Entries[i].Tail = tail(c.Entries[i].Tail + out.Text)
 			}
 		}
 	case proto.EventTaskStep:
@@ -121,6 +130,11 @@ func (c *Client) event(e proto.Event) []proto.Command {
 			if i := slices.IndexFunc(c.Entries, func(x *Entry) bool { return x.CallID == st.CallID }); i >= 0 {
 				if t := c.Entries[i].task(st.Task); t != nil {
 					t.State = st.State
+					if st.State == "run" {
+						t.Began = e.At
+					} else {
+						t.Ended = e.At
+					}
 				}
 			}
 		}
@@ -383,10 +397,33 @@ func (c *Client) toolResult(r proto.ToolResult) {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == r.CallID {
 			en.Stopped = false
 			en.Done, en.Failed, en.Skipped, en.Output = true, r.IsError && !r.Skipped, r.Skipped, r.Content
+			en.Tail = ""
 			en.settleTasks()
 			return
 		}
 	}
+}
+
+// tailBytes is how much of a running command's output is kept to show.
+const tailBytes = 4 << 10
+
+func tail(s string) string {
+	if len(s) <= tailBytes {
+		return s
+	}
+	s = s[len(s)-tailBytes:]
+	if _, rest, ok := strings.Cut(s, "\n"); ok {
+		return rest
+	}
+	return strings.ToValidUTF8(s, "")
+}
+
+// StopJob stops a background command of the open session.
+func (c *Client) StopJob(id string) ([]proto.Command, error) {
+	if !c.CanAct() {
+		return nil, ErrNotReady
+	}
+	return []proto.Command{c.mutate(proto.MethodJobStop, proto.JobRef{SessionID: c.Current.ID, ID: id}, nil)}, nil
 }
 
 // summarize shows a tool call's most telling argument.

@@ -1,7 +1,6 @@
 package view
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -55,9 +54,6 @@ func pauseReasonText(pause *proto.PlanPause, fallbackStop string) string {
 				reason = locales.PauseReasonUnknown()
 			}
 		}
-		if pause.StepIndex > 0 {
-			return locales.PausedAtStep(pause.StepIndex, reason)
-		}
 		return reason
 	}
 	if strings.TrimSpace(fallbackStop) != "" {
@@ -74,34 +70,46 @@ func (s *Store) taskView() *TaskView {
 	if p == nil || c.Current == nil || !s.planShown() {
 		return nil
 	}
-	v := &TaskView{ID: p.ID, Title: p.Title, Pending: c.PlanPending}
+	v := &TaskView{ID: p.ID, Title: p.Title, Pending: c.PlanPending, Now: -1, Review: !p.Approved}
+	if p.List {
+		v.Title = locales.Checklist()
+	}
 	statuses := map[string]string{
 		"pending":     locales.TaskPending(),
 		"in_progress": locales.Running(),
+		"paused":      locales.TaskPaused(),
 		"completed":   locales.Done(),
 		"blocked":     locales.TaskBlocked(),
 		"skipped":     locales.Skipped(),
 		"failed":      locales.Failed(),
 		"cancelled":   locales.Stopped(),
 	}
-	done := 0
-	for _, step := range p.Steps {
-		row := TaskRow{Text: step.Text, State: step.Status, Status: statuses[step.Status]}
-		if row.Status == "" {
-			row.Status = locales.TaskUnknown()
+	next := -1
+	for i, step := range p.Steps {
+		row := TaskRow{Text: step.Text, State: step.Status, Note: step.Note}
+		switch step.Status {
+		case "in_progress":
+			v.Now = i
+			if !c.Busy {
+				row.State = "paused"
+			}
+		case "pending":
+			if next < 0 {
+				next = i
+			}
+		default:
+			v.Done++
 		}
-		switch {
-		case step.Status == "in_progress" && !c.Busy:
-			row.Status = locales.TaskPaused()
-		case step.Status != "pending" && step.Status != "in_progress":
-			done++
-		}
+		row.Status = or(statuses[row.State], locales.TaskUnknown())
 		v.Rows = append(v.Rows, row)
 	}
-	v.Status = fmt.Sprintf("%d/%d", done, len(p.Steps))
+	if v.Now < 0 && p.Approved {
+		v.Now = next
+	}
 	switch {
-	case !p.Approved:
-		v.Status, v.Review = locales.TaskReview(), true
+	case v.Review:
+		v.Check = p.Validation
+		v.Open = s.proposed() != nil
 		if !c.Busy {
 			v.Action, v.Label = "approve", locales.TaskApprove()
 		}
@@ -109,12 +117,26 @@ func (s *Store) taskView() *TaskView {
 	case c.Busy:
 		v.Action, v.Label = "pause", locales.TaskPause()
 	default:
-		v.Status = locales.TaskPaused() + " " + v.Status
-		v.Tone = ToneWarn
+		v.Paused = true
 		v.Summary = pauseReasonText(p.Pause, c.PlanStop)
 		v.Action, v.Label = "resume", locales.TaskResume()
 	}
 	return v
+}
+
+// proposed is the call that made the plan under review, nil when the agent
+// only wrote it as its reply. The card shows it then, not the transcript.
+func (s *Store) proposed() *client.Entry {
+	p := s.c.Plan
+	if p == nil || p.Approved {
+		return nil
+	}
+	for _, e := range slices.Backward(s.c.Entries) {
+		if planText(e) != "" {
+			return e
+		}
+	}
+	return nil
 }
 
 // planShown tells whether the plan still has a place. One that is over makes

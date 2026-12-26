@@ -1,6 +1,9 @@
 package proto
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // ErrorCategory classifies user-visible errors for consistent guidance and recovery.
 type ErrorCategory string
@@ -14,6 +17,7 @@ const (
 	ErrProvider      ErrorCategory = "provider"
 	ErrPermission    ErrorCategory = "permission"
 	ErrContextBudget ErrorCategory = "context_budget"
+	ErrServer        ErrorCategory = "server" // the model's own server, for now
 	ErrUnknown       ErrorCategory = "unknown"
 )
 
@@ -23,6 +27,9 @@ type ErrorInfo struct {
 	Action   string        `json:"action,omitempty"` // "reconnect", "settings", "retry"
 	Detail   string        `json:"detail,omitempty"`
 }
+
+// serverError is a model service that fails or is too busy for the moment.
+var serverError = regexp.MustCompile(`\b(500|502|503|504|529)\b|bad gateway|service unavailable|internal server error|gateway time-?out|overloaded`)
 
 // ClassifyError maps a protocol error code and message to a stable category
 // and safe recovery action. Uncertain writes never suggest automatic retry.
@@ -57,6 +64,8 @@ func ClassifyError(code, msg string) ErrorInfo {
 		return ErrorInfo{Category: ErrAuth, Action: "settings", Detail: msg}
 	case containsAny(m, "429", "rate limit", "quota", "insufficient_quota", "billing", "subscription", "额度", "限流"):
 		return ErrorInfo{Category: ErrQuota, Action: "settings", Detail: msg}
+	case serverError.MatchString(m):
+		return ErrorInfo{Category: ErrServer, Action: "retry", Detail: msg}
 	case containsAny(m, "disconnected", "connection closed", "broken pipe", "eof", "connection reset", "断线", "连接中断"):
 		return ErrorInfo{Category: ErrDisconnected, Action: "reconnect", Detail: msg}
 	case containsAny(m, "uncertain", "check its receipt", "结果未知", "回执"):

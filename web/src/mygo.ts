@@ -301,6 +301,8 @@ export interface ComposerView {
    * which stopped before it was done.
    */
   continues?: boolean;
+  /** ContinueItem is the notice that offers it. */
+  continueItem?: string;
   /** Resume offers to go on when the quota that ended the last turn is back. */
   resume?: ResumeView;
   /** Busy makes the send button stop the turn. */
@@ -388,6 +390,9 @@ export interface CurrentView {
   /** ProjectDir is the folder of its project: not Cwd in a worktree. */
   projectDir: string;
   state: SessionState;
+  /** Asking is what it waits for the user to do: "等你允许". */
+  asking?: string;
+  jobs?: JobView[];
   /** Subtitle is the line under the title: "calc · main", or "正在运行". */
   subtitle: string;
   branch?: string;
@@ -487,7 +492,7 @@ export interface EngineRow {
 }
 
 /** ErrorCategory classifies user-visible errors for consistent guidance and recovery. */
-export type ErrorCategory = "auth" | "quota" | "disconnected" | "uncertain" | "conflict" | "provider" | "permission" | "context_budget" | "unknown";
+export type ErrorCategory = "auth" | "quota" | "disconnected" | "uncertain" | "conflict" | "provider" | "permission" | "context_budget" | "server" | "unknown";
 
 /** ErrorInfo is the classified view of an error, with a safe suggested action. */
 export interface ErrorInfo {
@@ -767,6 +772,17 @@ export interface Item {
 /** ItemKind is what an Item is. */
 export type ItemKind = "user_message" | "agent_message" | "agent_thought" | "tool_call" | "notice" | "fold" | "turn_summary" | "turn_actions" | "preview" | "older";
 
+/** JobView is a command the agent left running in the background. */
+export interface JobView {
+  id: string;
+  command: string;
+  /** "run", "done", "fail" or "skip" when it was stopped */
+  state: string;
+  note?: string;
+  since?: number;
+  took?: string;
+}
+
 /** LSPServer describes an auto-discovered language server on PATH. */
 export interface LSPServer {
   name: string;
@@ -1000,6 +1016,8 @@ export interface PermissionRequest {
   title: string;
   where?: string;
   description?: string;
+  /** Task is what the sub-agent that asks is doing. */
+  task?: string;
   subject: Subject;
   /** Diff is what a file change would change. */
   diff?: FileDiff;
@@ -1164,11 +1182,11 @@ export interface SendResolutionView {
 }
 
 /** SessionGroup is a section of the sidebar. */
-export type SessionGroup = "waiting" | "running" | "recent" | "snoozed" | "archived";
+export type SessionGroup = "running" | "recent" | "snoozed" | "archived";
 
 /**
- * SessionRow is a session in the sidebar, in the order shown: waiting,
- * then running, then recent by project.
+ * SessionRow is a session in the sidebar, in the order shown: at work or
+ * waiting for the user, then recent, by project.
  */
 export interface SessionRow {
   id: string;
@@ -1182,10 +1200,7 @@ export interface SessionRow {
   state: SessionState;
   /** Group is the sidebar section it is listed in. */
   group: SessionGroup;
-  /**
-   * Waiting says what the session waits for, in the group "waiting":
-   * "允许运行命令".
-   */
+  /** Waiting says what the session waits for the user to do: "等你允许". */
   waiting?: string;
   unread?: boolean;
   failed?: boolean;
@@ -1480,16 +1495,31 @@ export interface TaskModels {
 export interface TaskNode {
   id: string;
   description: string;
-  after?: string[];
+  /** State is "" while it waits, then "run", "done", "fail" or "skip". */
   state?: string;
+  /** Line says what it waits for, why it failed or did not run. */
+  line?: string;
   steps?: string[];
+  /** Output is what it answered. */
+  output?: string;
+  /**
+   * Since is when it started, in Unix ms, while it runs; Took how long it
+   * ran, "3:13".
+   */
+  since?: number;
+  took?: string;
 }
 
-/** TaskRow is one step of a plan. */
+/**
+ * TaskRow is one step of a plan. State is as proto.PlanStep's, "paused" for
+ * the step it stopped at.
+ */
 export interface TaskRow {
   text: string;
-  status: string;
   state: string;
+  /** State in words */
+  status: string;
+  note?: string;
 }
 
 /**
@@ -1510,11 +1540,18 @@ export interface TaskView {
   title: string;
   /** proposed, not approved yet */
   review?: boolean;
-  status: string;
+  /** Open is the card being the only place that shows the plan in full. */
+  open?: boolean;
+  /** how the plan is to be checked */
+  check?: string;
   /** why it stopped */
   summary?: string;
-  tone?: Tone;
+  paused?: boolean;
   rows: TaskRow[];
+  /** rows that are over */
+  done: number;
+  /** the row it is at, -1 for none */
+  now: number;
   action?: string;
   label?: string;
   pending?: boolean;
@@ -1617,8 +1654,8 @@ export interface ToolCall {
   content: ToolContent[];
   locations?: Location[];
   tasks?: TaskNode[];
-  /** Steps are what a running sub-agent is doing. */
-  steps?: string[];
+  /** Tail is the last lines a running command said. */
+  tail?: string;
   /** Since is when a running call started, in Unix ms, for its seconds. */
   since?: number;
 }
@@ -2279,6 +2316,8 @@ export const Versta = {
    * or "stop".
    */
   stepBrowser: bind<[string], void>("Versta.StepBrowser", (how: string) => [how]),
+  /** StopJob stops a command that runs in the background of the open session. */
+  stopJob: bind<[string, string], void>("Versta.StopJob", (sessionID: string, id: string) => [sessionID, id]),
   /** StopMarking gives up marking the page. */
   stopMarking: bind<[], void>("Versta.StopMarking", () => []),
   /**

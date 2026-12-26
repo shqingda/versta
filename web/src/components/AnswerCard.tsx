@@ -131,6 +131,7 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
         {req.diff && <span className="counts"><span className="add">+{req.diff.added}</span> <span className="del">−{req.diff.removed}</span></span>}
         {total > 1 && <span className="l2 tnum">1/{total}</span>}
       </div>
+      <From req={req} />
       {req.description && <div className="why">{req.description}</div>}
       {req.subject.type === "command" ? (
         editing ? (
@@ -191,9 +192,16 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
   );
 }
 
+/** 是哪个子任务要的。 */
+function From({ req }: { req: PermissionRequest }) {
+  if (!req.task) return null;
+  return <div className="why from" title={req.task}><span>{t.toolTask()}</span><span className="ell">{req.task}</span></div>;
+}
+
 function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
   const [pressed, press] = usePressed();
   const { busy, submit } = useResponse(req, live);
+  const total = useView((s) => s.permissions.order.length) ?? 0;
   const answer = (optionId: string) => {
     if (busy) return;
     if (optionId) press(optionId);
@@ -220,6 +228,7 @@ function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
   return (
     <>
       <div className="q question">{req.question}</div>
+      <From req={req} />
       {req.options.map((o, i) => (
         <button
           key={o.optionId}
@@ -233,6 +242,7 @@ function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
         </button>
       ))}
       <div className="foot">
+        {total > 1 && <span className="tnum">1/{total}</span>}
         <span className="grow" />
         <Button disabled={busy} onClick={() => answer("")}>
           {t.skip()} <kbd>esc</kbd>

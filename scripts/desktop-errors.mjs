@@ -107,7 +107,7 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
           '\nimport "../../scripts/desktop-motion.case.js";';
       }
       if (id === resolve("web/src/components/sidebar/SessionRow.tsx"))
-        return code.replace("const two =", "globalThis.rowRenders = (globalThis.rowRenders || 0) + 1; const two =");
+        return code.replace("const context =", "globalThis.rowRenders = (globalThis.rowRenders || 0) + 1; const context =");
       if (id === resolve("web/src/state/store.ts") || (id === resolve("web/src/store.ts") && code.includes("function set(")))
         // While a case draws its own views, a real patch must not replace them.
         return code.replace("synchronize(set)", motion || native || preview ? "synchronize(next => { if (!globalThis.testOwnsView) set(next); })" : "synchronize(set)") + "\nglobalThis.testView = set;";

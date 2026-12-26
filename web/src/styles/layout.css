@@ -83,8 +83,7 @@
 .row.on { background: var(--sidesel); font-weight: 500; }
 .row > svg { width: 16px; height: 16px; color: var(--label2); }
 .row .k { margin-left: auto; font-size: 11.5px; color: var(--label3); }
-/* The list's title, then one kind of heading: what waits, what runs, each
-   project, what is archived. All text starts where the rows' does. */
+/* The list's title, then one kind of heading: each project, what is archived. All text starts where the rows' does. */
 .pfilter { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 14px 0 2px; flex: none; position: relative; }
 .pfilter .popup { max-width: calc(100% - 30px); height: var(--size-row-sm); padding: 0 8px; font-size: var(--text-md); color: var(--label2); font-weight: 500; }
 .pfilter .popup.open { background: var(--hover); }
@@ -120,20 +119,15 @@
 .ses.on { background: var(--sidesel); }
 .ses.away { color: var(--label2); }
 .ses .tr { font-variant-numeric: tabular-nums; margin-left: auto; flex: none; min-width: 20px; justify-content: flex-end; gap: 6px; font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; font-weight: 400; }
-.ses .tr svg { width: 14px; height: 14px; color: var(--red-dot); }
 /* A row's button takes the place of its time, a heading's is at its end. */
 .ses > .more { visibility: hidden; }
 .ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
 .sec > .project-more { right: 30px; }
+/* A folded project tells that a session in it waits, where the sessions do. */
+.project-sec > .mark { position: absolute; right: 8px; pointer-events: none; }
+.project-sec:is(:hover, :has(:focus-visible), [data-menu-open]) > .mark { visibility: hidden; }
 .ses:is(:hover, .menued) > .more { visibility: visible; }
 .ses:is(:hover, .menued) .tr { visibility: hidden; }
-.ses:is(:hover, .menued).two > .open { padding-right: 32px; }
-.ses.two { min-height: var(--size-row-lg); }
-.ses.two > .open { padding-block: 5px; align-items: flex-start; }
-.ses .tx { min-width: 0; flex: 1; }
-.ses .tx > span { display: block; }
-.ses .s { font-size: 11.5px; color: var(--label2); font-weight: 400; }
-.ses .s b { color: var(--tint); font-weight: 600; }
 .ses .ud { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); flex: none; }
 .sbempty { padding: 6px 8px; font-size: 12.5px; color: var(--label2); }
 .sb-rename { display: block; width: calc(100% - 8px) !important; margin: 3px 4px; box-sizing: border-box; }
@@ -245,7 +239,9 @@
 .tb .tt { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .tb .tt b { font-size: var(--text-body); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .tb .tt span { font-size: 11.5px; color: var(--label2); line-height: 1.3; display: inline-flex; align-items: center; gap: 5px; }
-.tb .tt .spin { width: 10px; height: 10px; border-width: 1.5px; }
+.tb .tt .asking { color: var(--tint); }
+.tb .tt .mark { width: 13px; height: 13px; }
+.tb .tt .mark .spin { width: 10px; height: 10px; border-width: 1.5px; }
 .conn { font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; gap: 6px; }
 .err { font-size: var(--text-sm); color: var(--red); max-width: 40%; }
 .tb .err { max-width: 25vw; }

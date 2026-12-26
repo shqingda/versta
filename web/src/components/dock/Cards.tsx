@@ -7,6 +7,7 @@ import { messages as t } from "../../locales";
 import { Button, IconButton, usePresence, useLeaving } from "@versta/ui";
 import { type TaskView, Versta } from "../../mygo";
 import { Reply } from "../LazyReply";
+import { Ring, State, type Mark } from "../State";
 
 /** 顺便问一句（/btw）的问题和回答，关掉就没了，不进会话记录。 */
 export function SideCard() {
@@ -32,23 +33,33 @@ export function SideCard() {
   );
 }
 
-/** 计划就是一份清单：批准后逐条完成，做完就结束。 */
+const MARKS: Record<string, Mark> = {
+  completed: "done", in_progress: "run", paused: "pause", blocked: "fail", failed: "fail", skipped: "skip", cancelled: "skip",
+};
+
+/** 计划就是一份清单：批准后逐条完成，做完就结束。收起时显示正在做的一步，展开时显示整份清单。 */
 export function TaskCard({ task }: { task: TaskView }) {
-  const [open, setOpen] = useState(!!task.review);
-  const active = useRef<HTMLDivElement>(null);
-  const current = task.rows.findIndex(r => r.state === "in_progress");
+  const [open, setOpen] = useState(!!task.open);
+  const list = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState({ top: 0, height: 0 });
+  const now = task.rows[task.now];
+  useLayoutEffect(() => setOpen(!!task.open), [task.open]); // 批准以后全文在对话里
   useLayoutEffect(() => {
-    const row = active.current;
-    const list = row?.parentElement;
-    if (open && row && list) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
-  }, [open, current]);
+    const row = list.current?.children[task.now + 1] as HTMLElement | undefined;
+    const box = list.current?.parentElement;
+    if (!row || !box || task.now < 0) return;
+    setAt({ top: row.offsetTop, height: row.offsetHeight });
+    if (open) box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
+  }, [open, task.now, now?.text]);
   return (
-    <section className="ask side lg task-card" aria-label={t.plan()}>
+    <section className={`ask side lg task-card ${task.review ? "review" : ""}`} aria-label={t.plan()}>
       <div className="task-head">
         <button className="q" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <ListChecks />
-          <span className="ell grow" title={task.title}>{task.title}</span>
-          <span className={`l2 task-status ${task.tone ?? ""}`} role="status">{task.status}</span>
+          {task.review ? <ListChecks /> : <Ring part={task.done / task.rows.length} paused={task.paused} />}
+          <span className="ell grow" title={!open && now ? now.text : task.title}>
+            {!open && now ? <>{task.paused && <span className="l2">{t.planStoppedAt()} </span>}{now.text}</> : task.title}
+          </span>
+          {!task.review && <span className="l2 task-status tnum" role="status">{task.done}/{task.rows.length}</span>}
           <ChevronDown className="l2" />
         </button>
         {task.action && (
@@ -58,16 +69,19 @@ export function TaskCard({ task }: { task: TaskView }) {
           </Button>
         )}
       </div>
-      {task.summary && <div className={`task-summary ell ${task.tone ?? ""}`} title={task.summary}>{task.summary}</div>}
+      {task.summary && <div className="task-summary ell" title={task.summary}>{task.summary}</div>}
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open}><div>
         <div className="said">
-          {task.rows.map((r, i) => (
-            <div className="task-row" key={i} ref={current === i ? active : undefined}>
-              <span className="l2">{i + 1}.</span>
-              <span className="grow" title={r.text}>{r.text}</span>
-              <span className={"l2 " + r.state}>{r.status}</span>
-            </div>
-          ))}
+          <div className="plan-rows" ref={list}>
+            <i className="plan-now" style={{ translate: `0 ${at.top}px`, height: at.height, opacity: now ? 1 : 0 }} />
+            {task.rows.map((r, i) => (
+              <div className={`plan-row ${r.state}`} key={i} aria-current={i === task.now ? "step" : undefined}>
+                {task.review ? <span className="n">{i + 1}</span> : <State mark={MARKS[r.state] ?? "wait"} label={r.status} />}
+                <span className="grow">{r.text}{r.note && <span className="l2">{r.note}</span>}</span>
+              </div>
+            ))}
+          </div>
+          {task.check && <div className="plan-check"><span className="l2">{t.planCheck()}</span><span>{task.check}</span></div>}
         </div>
       </div></div>
     </section>

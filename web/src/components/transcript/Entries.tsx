@@ -7,7 +7,9 @@ import { messages as t } from "../../locales";
 import { type Item, type ToolCall, Versta } from "../../mygo";
 import { Reply } from "../LazyReply";
 import { Button } from "@versta/ui";
-import { Seconds, ToolEntry } from "./ToolEntry";
+import { Clock } from "../State";
+import { Tail } from "./Tail";
+import { ToolEntry } from "./ToolEntry";
 import { Jump } from "./jump";
 import { NoticeEntry } from "./NoticeEntry";
 import { PreviewCard } from "./PreviewCard";
@@ -44,6 +46,7 @@ function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<s
         {item.detail && <span> · {item.detail}</span>}
         {item.summary && <span className="tnum"><span className="add">+{item.summary.added}</span> <span className="del">−{item.summary.removed}</span></span>}
       </button>
+      <Tail text={item.streaming && !open ? item.tool?.tail : undefined} />
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
           {mounted && (
@@ -66,7 +69,7 @@ function Now({ tool }: { tool?: ToolCall }) {
       <span className="spin" />
       {tool ? tool.title : t.thinkingNow()}
       {tool?.target && <span className="o ell">{tool.target}</span>}
-      {tool?.status === "in_progress" && tool.since ? <Seconds since={tool.since} /> : null}
+      {tool?.status === "in_progress" && tool.since ? <Clock since={tool.since} className="r tnum l2" /> : null}
     </>
   );
 }

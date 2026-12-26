@@ -442,15 +442,15 @@ func (r *codexRun) take(m codexMsg) {
 		}
 		r.mu.Unlock()
 		return
-	case "turn/started", "turn/completed", "item/agentMessage/delta", "item/plan/delta", "item/started", "item/completed",
+	case "turn/started", "turn/completed", "item/agentMessage/delta", "item/plan/delta", "item/started", "item/completed", "item/commandExecution/outputDelta",
 		"item/reasoning/summaryTextDelta", "item/reasoning/summaryPartAdded":
 	default:
 		return
 	}
 	var p struct {
-		ThreadID, Delta string
-		Item            codexItem
-		Turn            struct {
+		ThreadID, ItemID, Delta string
+		Item                    codexItem
+		Turn                    struct {
 			ID     string
 			Status string
 			Error  *struct{ Message string }
@@ -483,6 +483,8 @@ func (r *codexRun) take(m codexMsg) {
 	case "item/reasoning/summaryTextDelta":
 		r.thought = true
 		t.think(p.Delta)
+	case "item/commandExecution/outputDelta":
+		t.s.host.Stream(t.x.ID, proto.EventToolOutput, proto.ToolOutput{CallID: p.ItemID, Text: p.Delta})
 	case "item/started":
 		t.codexStep(p.Item, false)
 	case "item/completed":

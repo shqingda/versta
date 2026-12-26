@@ -1,7 +1,9 @@
 import { itemAt } from "../state/stream";
 import { useComposerActions } from "../composerActions";
 import { AttachmentDownload, AttachmentIcon } from "./AttachmentDownload";
-import { GitBranch, Plus } from "lucide-react";
+import { GitBranch, Plus, Square, SquareTerminal } from "lucide-react";
+import { Clock, State, type Mark } from "./State";
+import { messages as t } from "../locales";
 import { useMemo, useState } from "react";
 import { IconButton, usePresence } from "@versta/ui";
 import { act } from "../actions";
@@ -52,6 +54,22 @@ function Contents() {
             <span className="add">+{changes.added}</span> <span className="del">−{changes.removed}</span>
           </span> : <span className="overview-counts">{bi("暂无更改", "No changes")}</span>}
         </button>
+      </>}
+      {!!current.jobs?.length && <>
+        <h3>{t.background()}</h3>
+        {current.jobs.map(j => (
+          <div className="job" key={j.id}>
+            <div className="source-row" title={j.command}>
+              {j.state === "run" ? <SquareTerminal /> : <State mark={j.state as Mark} />}
+              <span className="job-text">
+                <code className="ell">{j.command}</code>
+                {j.note && <span className="ell">{j.note}</span>}
+              </span>
+              {j.since ? <Clock since={j.since} className="overview-counts tnum" /> : j.took && <span className="overview-counts tnum">{j.took}</span>}
+            </div>
+            {j.state === "run" && <IconButton title={t.stopAction()} onClick={() => act(Versta.stopJob(current.id, j.id))}><Square /></IconButton>}
+          </div>
+        ))}
       </>}
       <h3>{bi("来源", "Sources")}
         <IconButton title={bi("添加到输入框", "Attach to prompt")} onClick={() => composer()?.attachFiles()}><Plus /></IconButton>

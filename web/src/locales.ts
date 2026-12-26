@@ -782,7 +782,7 @@ export interface Messages {
   /**
    * `退出码 {code}`
    */
-  exitCode(code: string): string;
+  exitCode(code: number): string;
   /**
    * `失败`
    */
@@ -1444,10 +1444,6 @@ export interface Messages {
    */
   taskUnknown(): string;
   /**
-   * `待审阅`
-   */
-  taskReview(): string;
-  /**
    * `批准并执行`
    */
   taskApprove(): string;
@@ -1580,7 +1576,7 @@ export interface Messages {
    */
   recent(): string;
   /**
-   * `需要你允许`
+   * `等你允许`
    */
   needsApproval(): string;
   /**
@@ -1588,7 +1584,7 @@ export interface Messages {
    */
   question(): string;
   /**
-   * `需要你回答`
+   * `等你回答`
    */
   needsAnswer(): string;
   /**
@@ -2204,14 +2200,6 @@ export interface Messages {
    */
   turnCommandsRan(count: number): string;
   /**
-   * `等你处理`
-   */
-  groupWaiting(): string;
-  /**
-   * `最近`
-   */
-  groupRecent(): string;
-  /**
    * `全部项目`
    */
   allProjects(): string;
@@ -2779,10 +2767,6 @@ export interface Messages {
    * `选择模型`
    */
   paletteModelsPlaceholder(): string;
-  /**
-   * `{count} 秒`
-   */
-  stepSeconds(count: number): string;
   /**
    * `文件`
    */
@@ -3532,10 +3516,6 @@ export interface Messages {
    */
   pauseReasonInterrupted(reason: string): string;
   /**
-   * `停在第 {step} 步：{reason}`
-   */
-  pausedAtStep(step: number, reason: string): string;
-  /**
    * `本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。`
    */
   turnNoFinalReply(): string;
@@ -3695,6 +3675,94 @@ export interface Messages {
    * `文字`
    */
   markText(): string;
+  /**
+   * `清单`
+   */
+  checklist(): string;
+  /**
+   * `排队中`
+   */
+  taskQueued(): string;
+  /**
+   * `等待{names}`
+   */
+  taskWaits(names: string): string;
+  /**
+   * `没有执行`
+   */
+  taskNotRun(): string;
+  /**
+   * `没有执行：“{name}”失败了`
+   */
+  taskNotRunAfter(name: string): string;
+  /**
+   * `已结束`
+   */
+  jobDone(): string;
+  /**
+   * `后台运行`
+   */
+  toolBackground(): string;
+  /**
+   * `查看输出`
+   */
+  toolOutput(): string;
+  /**
+   * `输入`
+   */
+  toolInput(): string;
+  /**
+   * `停止命令`
+   */
+  toolStopCommand(): string;
+  /**
+   * `查找工具`
+   */
+  toolFind(): string;
+  /**
+   * `建立索引`
+   */
+  toolIndex(): string;
+  /**
+   * `运行脚本`
+   */
+  toolScript(): string;
+  /**
+   * `安排定时任务`
+   */
+  toolSchedule(): string;
+  /**
+   * `查看定时任务`
+   */
+  toolSchedules(): string;
+  /**
+   * `连接 MCP`
+   */
+  toolConnect(): string;
+  /**
+   * `{count} 个子任务`
+   */
+  subTasks(count: number): string;
+  /**
+   * `{count} 个完成`
+   */
+  subTasksDone(count: number): string;
+  /**
+   * `{count} 个失败`
+   */
+  subTasksFailed(count: number): string;
+  /**
+   * `后台运行`
+   */
+  background(): string;
+  /**
+   * `停在`
+   */
+  planStoppedAt(): string;
+  /**
+   * `怎么验证`
+   */
+  planCheck(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -4065,7 +4133,6 @@ const catalog = createCatalog<Messages>({
     "taskPending": [],
     "taskBlocked": [],
     "taskUnknown": [],
-    "taskReview": [],
     "taskApprove": [],
     "taskPause": [],
     "taskResume": [],
@@ -4255,8 +4322,6 @@ const catalog = createCatalog<Messages>({
     "turnFilesEdited": ["count"],
     "toolsUsed": ["count"],
     "turnCommandsRan": ["count"],
-    "groupWaiting": [],
-    "groupRecent": [],
     "allProjects": [],
     "showArchived": [],
     "addProject": [],
@@ -4399,7 +4464,6 @@ const catalog = createCatalog<Messages>({
     "openTerminalPanel": [],
     "paletteModels": [],
     "paletteModelsPlaceholder": [],
-    "stepSeconds": ["count"],
     "tabFiles": [],
     "tabTerminal": [],
     "tabBrowser": [],
@@ -4587,7 +4651,6 @@ const catalog = createCatalog<Messages>({
     "pauseReasonRefusal": [],
     "pauseReasonError": ["reason"],
     "pauseReasonInterrupted": ["reason"],
-    "pausedAtStep": ["step", "reason"],
     "turnNoFinalReply": [],
     "turnNoFinalReplyFailed": [],
     "turnNoFinalReplyReason": ["reason"],
@@ -4628,6 +4691,28 @@ const catalog = createCatalog<Messages>({
     "markPen": [],
     "markBox": [],
     "markText": [],
+    "checklist": [],
+    "taskQueued": [],
+    "taskWaits": ["names"],
+    "taskNotRun": [],
+    "taskNotRunAfter": ["name"],
+    "jobDone": [],
+    "toolBackground": [],
+    "toolOutput": [],
+    "toolInput": [],
+    "toolStopCommand": [],
+    "toolFind": [],
+    "toolIndex": [],
+    "toolScript": [],
+    "toolSchedule": [],
+    "toolSchedules": [],
+    "toolConnect": [],
+    "subTasks": ["count"],
+    "subTasksDone": ["count"],
+    "subTasksFailed": ["count"],
+    "background": [],
+    "planStoppedAt": [],
+    "planCheck": [],
   },
   messages: {
     "zh-Hans": {
@@ -4991,7 +5076,6 @@ const catalog = createCatalog<Messages>({
       "taskPending": "待执行",
       "taskBlocked": "受阻",
       "taskUnknown": "结果未知",
-      "taskReview": "待审阅",
       "taskApprove": "批准并执行",
       "taskPause": "暂停",
       "taskResume": "继续执行",
@@ -5025,9 +5109,9 @@ const catalog = createCatalog<Messages>({
       "browse": "浏览",
       "thinkingNow": "思考中",
       "recent": "继续",
-      "needsApproval": "需要你允许",
+      "needsApproval": "等你允许",
       "question": "提问",
-      "needsAnswer": "需要你回答",
+      "needsAnswer": "等你回答",
       "askChange": "修改",
       "skipped": "已跳过",
       "toolStopped": "已停止",
@@ -5181,8 +5265,6 @@ const catalog = createCatalog<Messages>({
       "turnFilesEdited": "编辑 {count} 个文件",
       "toolsUsed": "使用 {count} 个工具",
       "turnCommandsRan": "运行 {count} 条命令",
-      "groupWaiting": "等你处理",
-      "groupRecent": "最近",
       "allProjects": "全部项目",
       "showArchived": "显示已归档",
       "addProject": "添加项目…",
@@ -5325,7 +5407,6 @@ const catalog = createCatalog<Messages>({
       "openTerminalPanel": "打开终端面板",
       "paletteModels": "模型",
       "paletteModelsPlaceholder": "选择模型",
-      "stepSeconds": "{count} 秒",
       "tabFiles": "文件",
       "tabTerminal": "终端",
       "tabBrowser": "浏览器",
@@ -5513,7 +5594,6 @@ const catalog = createCatalog<Messages>({
       "pauseReasonRefusal": "模型拒绝继续，已暂停。",
       "pauseReasonError": "执行出错，已暂停：{reason}",
       "pauseReasonInterrupted": "任务在完成前中断：{reason}",
-      "pausedAtStep": "停在第 {step} 步：{reason}",
       "turnNoFinalReply": "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。",
       "turnNoFinalReplyFailed": "本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。",
       "turnNoFinalReplyReason": "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。",
@@ -5554,6 +5634,28 @@ const catalog = createCatalog<Messages>({
       "markPen": "画笔",
       "markBox": "方框",
       "markText": "文字",
+      "checklist": "清单",
+      "taskQueued": "排队中",
+      "taskWaits": "等待{names}",
+      "taskNotRun": "没有执行",
+      "taskNotRunAfter": "没有执行：“{name}”失败了",
+      "jobDone": "已结束",
+      "toolBackground": "后台运行",
+      "toolOutput": "查看输出",
+      "toolInput": "输入",
+      "toolStopCommand": "停止命令",
+      "toolFind": "查找工具",
+      "toolIndex": "建立索引",
+      "toolScript": "运行脚本",
+      "toolSchedule": "安排定时任务",
+      "toolSchedules": "查看定时任务",
+      "toolConnect": "连接 MCP",
+      "subTasks": "{count} 个子任务",
+      "subTasksDone": "{count} 个完成",
+      "subTasksFailed": "{count} 个失败",
+      "background": "后台运行",
+      "planStoppedAt": "停在",
+      "planCheck": "怎么验证",
     },
     "en": {
       "cancel": "Cancel",
@@ -5916,7 +6018,6 @@ const catalog = createCatalog<Messages>({
       "taskPending": "Pending",
       "taskBlocked": "Blocked",
       "taskUnknown": "Unknown",
-      "taskReview": "Review plan",
       "taskApprove": "Approve and run",
       "taskPause": "Pause",
       "taskResume": "Resume",
@@ -6106,8 +6207,6 @@ const catalog = createCatalog<Messages>({
       "turnFilesEdited": "{count, plural, one {edited 1 file} other {edited # files}}",
       "toolsUsed": "{count, plural, one {used 1 tool} other {used # tools}}",
       "turnCommandsRan": "{count, plural, one {ran 1 command} other {ran # commands}}",
-      "groupWaiting": "Waiting on You",
-      "groupRecent": "Recent",
       "allProjects": "All Projects",
       "showArchived": "Show Archived",
       "addProject": "Add Project…",
@@ -6250,7 +6349,6 @@ const catalog = createCatalog<Messages>({
       "openTerminalPanel": "Open Terminal Panel",
       "paletteModels": "Models",
       "paletteModelsPlaceholder": "Choose a model",
-      "stepSeconds": "{count, plural, one {# s} other {# s}}",
       "tabFiles": "Files",
       "tabTerminal": "Terminal",
       "tabBrowser": "Browser",
@@ -6438,7 +6536,6 @@ const catalog = createCatalog<Messages>({
       "pauseReasonRefusal": "Stopped because the model declined to continue.",
       "pauseReasonError": "Stopped due to an error: {reason}",
       "pauseReasonInterrupted": "Interrupted before finishing: {reason}",
-      "pausedAtStep": "Paused at step {step}: {reason}",
       "turnNoFinalReply": "Turn ended without a final reply. Completion is unknown—check the activity above.",
       "turnNoFinalReplyFailed": "Turn ended without a final reply and a tool call failed. Completion is unknown—check the activity above.",
       "turnNoFinalReplyReason": "Turn ended without a final reply ({reason}). Completion is unknown—check the activity above.",
@@ -6479,6 +6576,28 @@ const catalog = createCatalog<Messages>({
       "markPen": "Pen",
       "markBox": "Box",
       "markText": "Text",
+      "checklist": "To-dos",
+      "taskQueued": "Queued",
+      "taskWaits": "Waiting for {names}",
+      "taskNotRun": "Not run",
+      "taskNotRunAfter": "Not run: “{name}” failed",
+      "jobDone": "Ended",
+      "toolBackground": "Run in background",
+      "toolOutput": "Read output",
+      "toolInput": "Type",
+      "toolStopCommand": "Stop command",
+      "toolFind": "Find tools",
+      "toolIndex": "Index code",
+      "toolScript": "Run script",
+      "toolSchedule": "Schedule task",
+      "toolSchedules": "List scheduled tasks",
+      "toolConnect": "Connect MCP",
+      "subTasks": "{count, plural, one {1 sub-task} other {# sub-tasks}}",
+      "subTasksDone": "{count} done",
+      "subTasksFailed": "{count} failed",
+      "background": "In the background",
+      "planStoppedAt": "Stopped at",
+      "planCheck": "How it is checked",
     },
   },
 });

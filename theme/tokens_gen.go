@@ -224,6 +224,7 @@ const (
 	DurationLong   = 360
 	DurationMedium = 260
 	DurationQuick  = 120
+	DurationSettle = 450
 	DurationShort  = 180
 	DurationSpring = 420
 )
@@ -232,6 +233,7 @@ const (
 const (
 	EaseIn       = "cubic-bezier(.4,0,1,1)"
 	EaseOut      = "cubic-bezier(.2,.8,.2,1)"
+	EaseSettle   = "linear(0, .063, .195, .343, .481, .601, .699, .776, .835, .88, .914, .939, .957, .97, .979, .986, .991, .995, .997, .999, 1)"
 	EaseSpring   = "linear(0, 0.049, 0.164, 0.307, 0.453, 0.588, 0.705, 0.799, 0.873, 0.928, 0.966, 0.992, 1.007, 1.016, 1.019, 1.02, 1.018, 1.016, 1.013, 1.01, 1.007, 1.005, 1.003, 1.002, 1)"
 	EaseStandard = "cubic-bezier(.25,.1,.25,1)"
 )

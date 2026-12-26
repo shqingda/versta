@@ -6,6 +6,7 @@ import { type Item, Versta } from "../../mygo";
 import { bi } from "../../prefs";
 import { Button, CopyButton } from "@versta/ui";
 import { RetryTurn } from "../RetryTurn";
+import { State } from "../State";
 import { redact } from "../../errors";
 
 const ERROR_LABELS: Record<string, [string, string]> = {
@@ -15,6 +16,7 @@ const ERROR_LABELS: Record<string, [string, string]> = {
   disconnected: ["连接中断", "Disconnected"],
   uncertain: ["结果待核对", "Status Uncertain"],
   conflict: ["状态冲突", "Conflict"],
+  server: ["服务暂时出错", "Service Error"],
   provider: ["接入异常", "Provider Error"],
   permission: ["权限受限", "Permission Denied"],
   unknown: ["操作失败", "Action Failed"],
@@ -26,6 +28,8 @@ export function NoticeEntry({ item }: { item: Item }) {
   const canSend = useView((s) => !!s.composer?.canSend);
   const sessionId = useView((s) => s.current?.id ?? "");
   const resume = useView((s) => s.composer?.resume?.item === item.id ? s.composer.resume : undefined);
+  const planned = useView((s) => s.composer?.task?.action === "resume"); // 计划卡上有自己的“继续执行”
+  const goesOn = useView((s) => s.composer?.continueItem === item.id) && !planned;
   const err = item.tone === "bad" ? item.error : undefined;
   if (item.tone === "bad") item = { ...item, text: redact(item.text ?? ""), detail: item.detail && redact(item.detail) };
   if (!err) {
@@ -84,11 +88,12 @@ export function NoticeEntry({ item }: { item: Item }) {
   const summary = verbose ? item.text?.split("\n", 1)[0]?.slice(0, 150) : item.text;
   const details = verbose ? [item.text, detail].filter(Boolean).join("\n") : detail;
   return (
-    <div className={`notice m-in ${item.tone ?? ""}`}>
+    <div className="notice failure m-in">
       <div className="notice-row">
+        <State mark="fail" />
         <div className="notice-body">
-          <span className="notice-tag">{label}</span>
-          <span className="sel">{summary}{verbose && "…"}</span>
+          <span className="failure-title">{label}</span>
+          <span className="sel failure-why">{summary}{verbose && "…"}</span>
         </div>
         <div className="notice-acts">
           {resume && (
@@ -102,6 +107,9 @@ export function NoticeEntry({ item }: { item: Item }) {
           )}
           {err.action === "retry" && !busy && (
             <RetryTurn seq={item.turnSeq} />
+          )}
+          {goesOn && err.action !== "settings" && !busy && (
+            <Button small primary disabled={!canSend || !sessionId} onClick={() => sessionId && act(Versta.continueTurn(sessionId))}>{t.continueAction()}</Button>
           )}
           <CopyButton title={t.copy()} text={payload} />
         </div>

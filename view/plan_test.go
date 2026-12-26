@@ -1,7 +1,6 @@
 package view
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
@@ -31,13 +30,13 @@ func TestPlanCard(t *testing.T) {
 	}
 	pause := &proto.PlanPause{Kind: "cancelled", StepIndex: 2}
 	v := task(proto.Plan{Approved: true, Pause: pause, Steps: steps("completed", "in_progress")}, false)
-	if v.Action != "resume" || v.Tone != ToneWarn || !strings.Contains(v.Summary, locales.PauseReasonCancelled()) || v.Rows[1].Status != locales.TaskPaused() {
+	if v.Action != "resume" || !v.Paused || v.Now != 1 || !strings.Contains(v.Summary, locales.PauseReasonCancelled()) || v.Rows[1].Status != locales.TaskPaused() {
 		t.Fatalf("paused: %+v", v)
 	}
 	// Over is over, however the steps went.
 	for _, list := range [][]proto.PlanStep{steps("completed", "completed"), steps("completed", "blocked", "skipped")} {
 		for _, busy := range []bool{true, false} {
-			if v := task(proto.Plan{Approved: true, Steps: list}, busy); v.Status != fmt.Sprintf("%d/%d", len(list), len(list)) || v.Action != "" || v.Summary != "" || v.Tone != "" || v.Review {
+			if v := task(proto.Plan{Approved: true, Steps: list}, busy); v.Done != len(list) || v.Now != -1 || v.Action != "" || v.Summary != "" || v.Paused || v.Review {
 				t.Fatalf("over: %+v", v)
 			}
 		}
@@ -64,7 +63,7 @@ func TestPlanCard(t *testing.T) {
 	s.c.Entries = append(s.c.Entries, &client.Entry{Role: client.Tool, Text: "update_plan", Turn: 1})
 	s.c.Approvals = []proto.Approval{{CallID: "c"}}
 	for _, busy := range []bool{true, false} {
-		if v := task(list, busy); v == nil || v.Action != "" || v.Tone != "" || v.Status != "1/2" {
+		if v := task(list, busy); v == nil || v.Action != "" || v.Paused || v.Done != 1 || v.Now != 1 {
 			t.Fatalf("a list: %+v", v)
 		}
 	}

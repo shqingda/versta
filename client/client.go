@@ -70,6 +70,8 @@ type Entry struct {
 	// Tasks are a run_tasks call's tasks, as its arguments give them.
 	Tasks  []*GraphTask
 	Output string // a tool call's result
+	// Tail is the end of what a running command said so far.
+	Tail   string
 	Done   bool
 	CallID string
 	Failed bool
@@ -90,6 +92,8 @@ type Entry struct {
 	at   time.Time // when a streaming thinking entry started
 	// Began is when a tool call started, as its event says.
 	Began time.Time
+	// Ended is when its result came, for a call seen running.
+	Ended time.Time
 }
 
 // ResolvedSend records the reconnect receipt outcome of an interrupted send

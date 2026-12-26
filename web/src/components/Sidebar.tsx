@@ -11,6 +11,7 @@ import { Versta, type ProjectRemovalInfo, type SessionRow, type SnoozeChoice } f
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
+import { State } from "./State";
 import { ProjectFilter } from "./sidebar/ProjectFilter";
 import { AccountFooter } from "./sidebar/AccountFooter";
 import { Session } from "./sidebar/SessionRow";
@@ -22,7 +23,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const sessions = useShownSessions();
   const app = useView((s) => s.app);
   const rows = sessions ? sessions.order.map((id) => sessions.byId[id]!).filter(Boolean) : [];
-  const { waiting, snoozed, archived, general, byProject } = groupSessions(rows);
+  const { snoozed, archived, general, byProject } = groupSessions(rows);
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow; snooze?: SnoozeChoice[]}>();
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
@@ -68,7 +69,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         if (e.key === "Escape") e.currentTarget.value = r.title;
         if (e.key === "Escape" || e.key === "Enter") { e.stopPropagation(); e.currentTarget.blur(); }
       }} /> :
-    <Session key={r.id} row={r} single={single} menu={row?.id === r.id} openMenu={context} />;
+    <Session key={r.id} row={r} menu={row?.id === r.id} openMenu={context} />;
   const engine = useView(s => s.current?.engineId ?? "");
   const provider = useView(s => s.current?.provider);
   const multiple = !!app?.engines;
@@ -111,27 +112,20 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         {rows.length === 0 && !loading && (
           <div className="sbempty">{t.noSessions()}</div>
         )}
-        {waiting.length > 0 && (
-          <>
-            <div className="sec">
-              {t.groupWaiting()}
-              <span className="c">{waiting.length}</span>
-            </div>
-            {waiting.map(renderSession)}
-          </>
-        )}
         {byProject.map((g) => {
           const menuOpen = menu?.cwd === g.cwd && !menu.row;
           const isCollapsed = !single && !!collapsed[g.cwd];
+          const asking = isCollapsed && g.rows.find((r) => r.state === "requires_action");
           const FolderIcon = isCollapsed ? Folder : FolderOpen;
           return (
             <div key={g.cwd} className={single ? undefined : "project-group"}>
-              {!single ? <div className="sec project-sec" data-menu-open={menuOpen || undefined} title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
+              {!single && <div className="sec project-sec" data-menu-open={menuOpen || undefined} title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
                 <button type="button" className="grow ell project-toggle"
                   aria-expanded={!isCollapsed} onClick={() => toggleProject(g.cwd)}>
                   <FolderIcon size={16} />
                   <span className="ell">{g.project}</span>
                 </button>
+                {asking && <State mark="ask" label={asking.waiting} />}
                 <IconButton className="project-more" title={bi("项目菜单", "Project menu")}
                   aria-haspopup="menu" aria-expanded={menuOpen} onPointerDown={e => e.stopPropagation()}
                   onClick={e => context(e, g.cwd)}><Ellipsis /></IconButton>
@@ -140,7 +134,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
                   if (isCollapsed) toggleProject(g.cwd);
                   act(Versta.newSession(g.cwd));
                 }}><SquarePen /></IconButton>
-              </div> : waiting.length > 0 && <div className="sec">{t.groupRecent()}</div>}
+              </div>}
               <Fold open={!isCollapsed}>{g.rows.map(renderSession)}</Fold>
             </div>
           );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { redact } from "../../errors";
 import { act } from "../../actions";
 import { bi } from "../../prefs";
@@ -7,6 +7,9 @@ import { messages as t } from "../../locales";
 import { type ToolCall, Versta } from "../../mygo";
 import { Diff } from "../Code";
 import { CopyButton } from "@versta/ui";
+import { Clock } from "../State";
+import { Subtasks } from "./Subtasks";
+import { Tail } from "./Tail";
 
 const TERMINAL_TOOLS = new Set([
   "shell",
@@ -61,6 +64,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
     if (!mounted) setMounted(true);
     setOpen((v) => !v);
   };
+  if (tool.tasks?.length) return <Subtasks tasks={tool.tasks} />;
   return (
     <div className="m-in">
       <div className="tool-line">
@@ -72,7 +76,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
             <button className="o ell tool-path" title={bi("查看改动", "Show diff") + " · " + path}
               onClick={() => act(Versta.showEditDiff(session, path, turn))}>{tool.target || path}</button>
           ) : tool.target && <span className="o ell">{tool.target}</span>}
-          {live && tool.since ? <Seconds since={tool.since} /> : null}
+          {live && tool.since ? <Clock since={tool.since} className="r tnum l2" /> : null}
           {/* 转圈结束后原位换成结果。 */}
           {!live && (
             <span key={tool.status} className={`r m-swap ${tone}`}>
@@ -81,22 +85,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
           )}
         </div>
       </div>
-      {live && tool.steps && tool.steps.length > 0 && <div className="steps">{tool.steps[tool.steps.length - 1]}</div>}
-      {!!tool.tasks?.length && (
-        <div className="task-graph">
-          {tool.tasks.map((tk) => (
-            <div key={tk.id} className={`tg-node ${tk.state ?? ""}`}>
-              <div className="tg-head">
-                <span className="tg-id">{tk.id}</span>
-                {!!tk.after?.length && <span className="tg-dep">← {tk.after.join(", ")}</span>}
-                <span className="tg-state">{taskState(tk.state)}</span>
-              </div>
-              <div className="tg-desc">{tk.description}</div>
-              {!!tk.steps?.length && <div className="steps">{tk.steps[tk.steps.length - 1]}</div>}
-            </div>
-          ))}
-        </div>
-      )}
+      <Tail text={live ? tool.tail : undefined} />
       {body.length > 0 && (
         <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
           <div>
@@ -132,16 +121,6 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
   );
 }
 
-function taskState(state = "") {
-  switch (state) {
-    case "run": return bi("运行中", "Running");
-    case "done": return t.done();
-    case "fail": return t.failed();
-    case "skip": return t.skipped();
-  }
-  return bi("等待", "Waiting");
-}
-
 function result(tool: ToolCall) {
   const diff = tool.content?.find((c) => c.diff)?.diff;
   if (diff) {
@@ -152,14 +131,4 @@ function result(tool: ToolCall) {
     );
   }
   return tool.result ?? "";
-}
-
-/** Seconds counts how long a running step has taken: " · 12 秒". */
-export function Seconds({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return <span className="r tnum l2">{t.stepSeconds(Math.max(0, Math.floor((now - since) / 1000)))}</span>;
 }

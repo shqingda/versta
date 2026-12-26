@@ -1,6 +1,6 @@
 import { useControl } from "../hooks";
 import { Button, ToolButton, ToolGroup } from "@versta/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ListTree, Pencil } from "lucide-react";
 import { PanelRight } from "../components/Icons";
 import { messages as t } from "../locales";
@@ -13,6 +13,7 @@ import { ActionError } from "../components/ActionError";
 import { SessionMenu } from "../components/SessionMenu";
 import { Find } from "../components/Find";
 import { Bone } from "../components/Bones";
+import { Clock, State } from "../components/State";
 
 export function SessionToolbar({ title, overview, onOverview }: { title: string; overview?: boolean; onOverview?: () => void }) {
   const app = useView((s) => s.app);
@@ -56,11 +57,12 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
         )}
         {running && (
           <span>
-            <span className="spin" />
+            <State mark="run" />
             {t.runningNow()}
-            {current.since ? <Elapsed since={current.since} /> : null}
+            {current.since ? <Clock since={current.since} /> : null}
           </span>
         )}
+        {current?.asking && <span className="asking"><State mark="ask" />{current.asking}</span>}
       </div>}
       <div className="tb-end">
         <ActionError key={current?.id} message={app?.error} />
@@ -100,17 +102,4 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
       </div>
     </div>
   );
-}
-
-/** Elapsed counts up from since (Unix ms) as " · 0:42", once a second. */
-function Elapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const s = Math.max(0, Math.floor((now - since) / 1000));
-  const m = Math.floor(s / 60);
-  const clock = m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`;
-  return <span className="tnum"> · {clock}</span>;
 }
