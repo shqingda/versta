@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -370,6 +371,39 @@ func (s *Server) cancel(ctx context.Context, sessionID string) error {
 
 var sessionMentionRe = regexp.MustCompile(`(?:^|\s)[@＠](?:session|会话):([^\s@＠]+)`)
 
+// latestSaid is the end of a conversation, as many whole messages as fit in
+// limit bytes, the last one cut at its start when it alone does not.
+func latestSaid(evs []store.Event, limit int) string {
+	var lines []string
+	size := 0
+	for _, ev := range slices.Backward(evs) {
+		var msg proto.Message
+		if json.Unmarshal(ev.Data, &msg) != nil {
+			continue
+		}
+		var parts []string
+		for _, p := range msg.Parts {
+			if t := strings.TrimSpace(p.Text); t != "" {
+				parts = append(parts, t)
+			}
+		}
+		if len(parts) == 0 {
+			continue
+		}
+		text, head := strings.Join(parts, "\n")+"\n", string(msg.Role)+": "
+		if size+len(head)+len(text) > limit {
+			if size > 0 {
+				break
+			}
+			text = "…" + strings.ToValidUTF8(text[len(text)-(limit-len(head)-len("…")):], "")
+		}
+		lines = append(lines, head+text)
+		size += len(head) + len(text)
+	}
+	slices.Reverse(lines)
+	return strings.Join(lines, "")
+}
+
 // expandSessionMentions resolves @session:<id|title> and @会话:<title> mentions
 // by appending a compact transcript block for the model while keeping the
 // user's visible message text clean.
@@ -414,40 +448,19 @@ func (s *Server) expandSessionMentions(ctx context.Context, currentID, text stri
 			continue
 		}
 		seen[target.ID] = true
-		evs, err := s.opts.Store.Events(ctx, target.ID, 0, 40, proto.EventMessage)
+		evs, err := s.opts.Store.EventsBefore(ctx, target.ID, math.MaxInt64, 40, proto.EventMessage)
 		if err != nil || len(evs) == 0 {
 			continue
 		}
-		var body strings.Builder
-		const maxBytes = 6 * 1024
-		for _, ev := range evs {
-			var msg proto.Message
-			if json.Unmarshal(ev.Data, &msg) != nil {
-				continue
-			}
-			var parts []string
-			for _, p := range msg.Parts {
-				if t := strings.TrimSpace(p.Text); t != "" {
-					parts = append(parts, t)
-				}
-			}
-			if len(parts) == 0 {
-				continue
-			}
-			line := fmt.Sprintf("%s: %s\n", msg.Role, strings.Join(parts, "\n"))
-			if body.Len()+len(line) > maxBytes {
-				break
-			}
-			body.WriteString(line)
-		}
-		if body.Len() == 0 {
+		body := latestSaid(evs, 6<<10)
+		if body == "" {
 			continue
 		}
 		title := target.Title
 		if title == "" {
 			title = target.ID
 		}
-		sb.WriteString(fmt.Sprintf("\n\n<session id=%q title=%q>\n%s</session>", target.ID, title, body.String()))
+		sb.WriteString(fmt.Sprintf("\n\n<session id=%q title=%q>\n%s</session>", target.ID, title, body))
 	}
 	return sb.String()
 }
