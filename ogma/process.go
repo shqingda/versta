@@ -279,7 +279,8 @@ func (s *Server) maybeStopIdle() {
 	busy := len(s.approvals) > 0
 	if !busy {
 		for _, ls := range s.byVersta {
-			if ls.running {
+			// Stopping Ogma would take its background commands along.
+			if ls.running || ls.workingLocked() > 0 {
 				busy = true
 				break
 			}
@@ -344,6 +345,7 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 		queue    []proto.Queued
 		answer   []proto.Part // 已经显示、还没写进记录的回复
 		turn     bool
+		jobs     []proto.Job
 	}
 	var sessions []left
 	for _, ls := range s.byVersta {
@@ -352,7 +354,11 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 		}
 		delete(s.byVersta, ls.verstaID)
 		ls.pauseQueueLocked()
-		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), flushAssistantParts(ls), ls.running && !ls.held})
+		var jobs []proto.Job
+		if ls.loseJobsLocked(now) {
+			jobs = ls.jobsLocked()
+		}
+		sessions = append(sessions, left{ls.verstaID, s.queueSnapshotLocked(ls), flushAssistantParts(ls), ls.running && !ls.held, jobs})
 		ls.queue, ls.running = nil, false
 	}
 	s.byOgma = map[acp.SessionID]*liveSession{}
@@ -360,6 +366,9 @@ func (s *Server) watchCrash(ag *acp.AgentProcess) {
 	s.mu.Unlock()
 	ctx := context.Background()
 	for _, ls := range sessions {
+		if len(ls.jobs) > 0 {
+			s.emitJobs(ls.verstaID, ls.jobs)
+		}
 		if len(ls.queue) > 0 {
 			s.emitQueue(ls.verstaID, ls.queue)
 		}

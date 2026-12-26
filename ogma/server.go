@@ -179,6 +179,7 @@ type liveSession struct {
 	// 已经交给 Ogma 的 MCP 服务器，见 resources.go。
 	mcp              sentMCP
 	resumed          chan struct{} // 不为空时，下一条状态通知来自 resume，不属于回合
+	jobs             []job         // commands it left running, see jobs.go
 	lastUsed         time.Time
 	lastActivityUnix atomic.Int64
 }

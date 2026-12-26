@@ -67,7 +67,7 @@ func (s *Server) evictIdleOgmaLocked(keepVerstaID string) []acp.SessionID {
 	for len(s.byVersta) > maxOpenOgmaSessions {
 		var victim *liveSession
 		for id, ls := range s.byVersta {
-			if id == keepVerstaID || ls.engine != "" || ls.running || ls.held || len(ls.queue) > 0 {
+			if id == keepVerstaID || ls.engine != "" || ls.running || ls.held || len(ls.queue) > 0 || ls.workingLocked() > 0 {
 				continue
 			}
 			hasApproval := false

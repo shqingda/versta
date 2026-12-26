@@ -105,6 +105,7 @@ const (
 	MethodSideAsk           = "side.ask"         // SideAsk → SideAskResult
 	MethodSideCancel        = "side.cancel"      // SideCancel → {}
 	MethodCancel            = "cancel"           // SessionRef → {}
+	MethodJobStop           = "job.stop"         // JobRef → {}
 	MethodEvents            = "events"           // EventsQuery → EventPage
 	MethodApprovalRespond   = "approval.respond" // ApprovalAnswer → {}
 	MethodQuota             = "accounts.quota"   // AccountRef → AccountQuota
@@ -180,6 +181,7 @@ const (
 	EventToolEnd          = "tool.end"          // ToolEvent
 	EventRetry            = "retry"             // Retry
 	EventUsage            = "usage"             // Usage of one request
+	EventJobs             = "jobs"              // live; []Job, all of the session's
 )
 
 // ReceiptRef names a command.

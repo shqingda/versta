@@ -28,6 +28,8 @@ type Session struct {
 	// State is set only in the list: "run" while a turn runs, "wait"
 	// while it waits for an approval.
 	State string `json:"state,omitempty"`
+	// Jobs, only in the list too, are its background commands.
+	Jobs []Job `json:"jobs,omitempty"`
 	// Pinned and Archived place it in the sidebar; Mark is "unread" or
 	// "fail" for a turn that ended unseen.
 	Pinned   bool   `json:"pinned,omitempty"`

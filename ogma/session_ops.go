@@ -66,6 +66,7 @@ func (s *Server) goOn(ctx context.Context, ag *acp.AgentProcess, ls *liveSession
 	s.byOgma[next] = ls
 	ls.ogmaID, ls.state = next, state.New(next)
 	ls.state.ConfigOptions = opts
+	ls.jobs = nil // the old Ogma session took them along
 	ls.stale = failed != nil
 	ls.lastUsed = time.Now()
 	ls.startedTC, ls.endedTC = map[acp.ToolCallID]bool{}, map[acp.ToolCallID]bool{}

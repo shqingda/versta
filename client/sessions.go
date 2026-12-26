@@ -18,7 +18,11 @@ func (c *Client) listSessions(bind, autoCreate bool) proto.Command {
 		if err := json.Unmarshal(r, &list); err == nil {
 			c.Sessions = list
 			clear(c.Marks)
+			c.Jobs = map[string][]proto.Job{}
 			for _, s := range list {
+				if len(s.Jobs) > 0 {
+					c.Jobs[s.ID] = s.Jobs
+				}
 				switch {
 				case s.State != "":
 					c.Marks[s.ID] = s.State

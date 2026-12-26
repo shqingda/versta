@@ -140,6 +140,8 @@ type Client struct {
 	// Marks is what the list shows by sessions other than Current: "run",
 	// "wait", "unread" or "fail".
 	Marks map[string]string
+	// Jobs are the background commands of each session that has some.
+	Jobs map[string][]proto.Job
 	// Asked is the approval a session asked for last, of any session, while
 	// it waits.
 	Asked map[string]proto.Approval
@@ -320,7 +322,7 @@ func New(cwd string) *Client {
 }
 
 func newClient(cwd, launch string) *Client {
-	c := &Client{Cwd: cwd, Marks: map[string]string{}, Said: map[string]string{}, Asked: map[string]proto.Approval{}, EngineQuotas: map[string]*proto.AccountQuota{}}
+	c := &Client{Cwd: cwd, Marks: map[string]string{}, Jobs: map[string][]proto.Job{}, Said: map[string]string{}, Asked: map[string]proto.Approval{}, EngineQuotas: map[string]*proto.AccountQuota{}}
 	c.launch, c.pending = launch, map[string]*pending{}
 	c.Answering = map[string]bool{}
 	c.resetChanges()

@@ -10,8 +10,10 @@ type ActivitySnapshot struct {
 	PendingApprovals int
 	// EnabledAutomations also counts the sessions that go on by themselves.
 	EnabledAutomations int
-	AgentPID           int
-	ApprovalSessionID  string
+	// Jobs are the commands agents left running in the background.
+	Jobs              int
+	AgentPID          int
+	ApprovalSessionID string
 	// KeepAwake is whether the user wants the machine awake for a task at
 	// work now, not for one that waits for an answer.
 	KeepAwake bool
@@ -33,6 +35,7 @@ func (s *Server) ActivitySnapshot(ctx context.Context) ActivitySnapshot {
 	}
 	working := false
 	for id, ls := range s.byVersta {
+		snap.Jobs += ls.workingLocked()
 		if ls.running {
 			snap.RunningTasks++
 			working = working || !waiting[id]

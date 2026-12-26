@@ -2,6 +2,7 @@ package proto
 
 import (
 	"encoding/json"
+	"time"
 )
 
 // 一轮对话：提问、排队、流式增量、工具调用和审批。
@@ -211,4 +212,23 @@ type TaskState struct {
 	CallID string `json:"callId"`
 	Task   string `json:"task"`
 	State  string `json:"state"` // run, done, fail, skip
+}
+
+// Job is a command the agent left running in the background.
+type Job struct {
+	ID      string    `json:"id"`
+	Command string    `json:"command"`
+	Started time.Time `json:"started"`
+	Ended   time.Time `json:"ended,omitzero"`
+	// ExitCode is nil for one that runs, was stopped or went unseen.
+	ExitCode *int `json:"exitCode,omitempty"`
+}
+
+// Running says whether it still does.
+func (j Job) Running() bool { return j.Ended.IsZero() }
+
+// JobRef names a background command of a session.
+type JobRef struct {
+	SessionID string `json:"sessionId"`
+	ID        string `json:"id"`
 }

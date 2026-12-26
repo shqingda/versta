@@ -27,6 +27,9 @@ func exitReasons(e view.ExitState) string {
 	if e.Terminals > 0 {
 		r = append(r, locales.ExitTerminals(e.Terminals))
 	}
+	if e.Jobs > 0 {
+		r = append(r, locales.ExitJobs(e.Jobs))
+	}
 	if e.Automations > 0 {
 		r = append(r, locales.ExitAutomations(e.Automations))
 	}

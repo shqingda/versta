@@ -246,6 +246,12 @@ func (c *Client) receive(f proto.Frame) []proto.Command {
 				c.PageAsks = append(c.PageAsks, ask)
 			}
 			return nil
+		case proto.EventJobs:
+			var jobs []proto.Job
+			if json.Unmarshal(f.Event.Data, &jobs) == nil {
+				c.Jobs[f.Event.SessionID] = jobs
+			}
+			return nil
 		case proto.EventMCP:
 			if c.MCP != nil && c.Phase == Ready {
 				return []proto.Command{c.readMCP(c.MCPFor)}

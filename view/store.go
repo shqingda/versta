@@ -179,12 +179,15 @@ func (s *Store) SetCurrentDaemonMode(on bool) {
 
 // ExitState is the work quitting now would cut off: turns running, turns
 // waiting for an approval or an answer, terminal tabs running a command,
+// commands agents left in the background,
 // automations that would no longer fire, and unsaved local offline drafts.
 // Idle shell prompts do not count.
 type ExitState struct {
-	Running       int
-	Waiting       int
-	Terminals     int
+	Running   int
+	Waiting   int
+	Terminals int
+	// Jobs are the commands agents left running in the background.
+	Jobs          int
 	Automations   int
 	UnsavedDrafts int
 	// RunningIDs are the sessions with a running turn; WaitingID is the
@@ -197,7 +200,7 @@ type ExitState struct {
 
 // Blocked says whether anything would be cut off.
 func (e ExitState) Blocked() bool {
-	return e.Unknown || e.Running+e.Waiting+e.Terminals+e.Automations+e.UnsavedDrafts > 0
+	return e.Unknown || e.Running+e.Waiting+e.Terminals+e.Jobs+e.Automations+e.UnsavedDrafts > 0
 }
 
 // ExitState reports what quitting now would interrupt. proto.Session.State
@@ -256,6 +259,13 @@ func (s *Store) exitState() (e ExitState) {
 		}
 	}
 	e.Terminals = s.busyTerminalsIn([]string{"/"})
+	for _, jobs := range s.c.Jobs {
+		for _, j := range jobs {
+			if j.Running() {
+				e.Jobs++
+			}
+		}
+	}
 	if s.c.Automations != nil {
 		for _, a := range s.c.Automations.Items {
 			if a.Enabled {

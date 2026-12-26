@@ -150,6 +150,9 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		// Child subagent session update: forward tool calls as task.step on parent.
 		if link, ok := s.childParent[n.SessionID]; ok {
 			_ = link.state.Apply(n)
+			if s.terminalUpdateLocked(link.parent, link.state, n) {
+				return nil
+			}
 			if sub, ok := n.Update.Variant.(*acp.SubagentUpdate); ok {
 				// One of its own: what it does shows under the same call.
 				if _, known := s.childParent[sub.SessionID]; !known {
@@ -179,6 +182,9 @@ func (s *Server) SessionUpdate(ctx context.Context, n *acp.UpdateSessionNotifica
 		return nil
 	}
 	_ = ls.state.Apply(n)
+	if s.terminalUpdateLocked(ls, ls.state, n) {
+		return nil
+	}
 	verstaID := ls.verstaID
 
 	switch u := n.Update.Variant.(type) {

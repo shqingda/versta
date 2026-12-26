@@ -194,7 +194,7 @@ func runDaemon(demo string) (failed error) {
 	var awake sleepGuard
 	defer awake.Set(false)
 	syncActivity := func() {
-		var running, approvals, automations int
+		var running, approvals, automations, jobs int
 		if ogmaSrv != nil {
 			actCtx, actCancel := context.WithTimeout(context.Background(), 2*time.Second)
 			snap := ogmaSrv.ActivitySnapshot(actCtx)
@@ -202,12 +202,13 @@ func runDaemon(demo string) (failed error) {
 			running = snap.RunningTasks
 			approvals = snap.PendingApprovals
 			automations = snap.EnabledAutomations
+			jobs = snap.Jobs
 			awake.Set(snap.KeepAwake)
 			if snap.AgentPID > 0 {
 				srv.Processes.Register(snap.AgentPID, "ogma")
 			}
 		}
-		srv.Idle.SetActivity(running, approvals, termHub.BusyCount(), automations)
+		srv.Idle.SetActivity(running, approvals, termHub.BusyCount()+jobs, automations)
 	}
 
 	// Synchronous shutdown handler: cancels kernel, closes terminals, closes

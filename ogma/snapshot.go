@@ -47,7 +47,7 @@ func (s *Server) listSessions(ctx context.Context) ([]proto.Session, error) {
 	out := make([]proto.Session, 0, len(xs))
 	for _, x := range xs {
 		ps := s.host.SessionProto(ctx, x)
-		ps.State = s.sessionState(x.ID)
+		ps.State, ps.Jobs = s.sessionState(x.ID), s.jobsOf(x.ID)
 		out = append(out, ps)
 	}
 	return out, nil

@@ -149,6 +149,8 @@ func (s *Server) handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return host.Run(cmd, func(p proto.ChangeQuery) (any, error) { return s.changesRedoHunk(ctx, p) })
 	case proto.MethodCancel:
 		return host.Run(cmd, func(p proto.SessionRef) (any, error) { return nil, s.cancel(ctx, p.SessionID) })
+	case proto.MethodJobStop:
+		return host.Run(cmd, func(p proto.JobRef) (any, error) { return nil, s.stopJob(ctx, p) })
 	case proto.MethodApprovalRespond:
 		return host.Run(cmd, func(p proto.ApprovalAnswer) (any, error) { return nil, s.answerApproval(ctx, p) })
 	case proto.MethodProviders:
