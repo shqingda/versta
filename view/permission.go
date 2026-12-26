@@ -1,7 +1,7 @@
 package view
 
 import (
-	"encoding/json"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -25,8 +25,6 @@ var reasons = map[string]func() string{
 	"It reaches outside the workspace.":                                           locales.ReasonOutsideWorkspace,
 	"It runs without the sandbox: with network and access outside the workspace.": locales.ReasonNoSandbox,
 	"Commands cannot be sandboxed here.":                                          locales.ReasonCantSandbox,
-	"It runs a command.":                                                          locales.ReasonRunsCommand,
-	"It changes files.":                                                           locales.ReasonChangesFiles,
 	"It calls a tool of an MCP server, outside the sandbox.":                      locales.ReasonMcp,
 	"It touches files that may hold secrets.":                                     locales.ReasonSecrets,
 	"It reaches a site on the web.":                                               locales.ReasonNet,
@@ -66,10 +64,19 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 		}
 		return p
 	}
-	p.Title = locales.NeedsApproval()
-	p.Label = ap.Tool
+	p.Title = toolVerb(ap.Tool)
 	if k, ok := kinds[ap.Kind]; ok {
-		p.Label = k()
+		p.Title = k()
+	}
+	path := askedPath(ap)
+	if path != "" {
+		if filepath.IsAbs(path) {
+			path = relTo(cwd)(path)
+		}
+		p.Title = fileAsked(ap) + " " + filepath.Base(path)
+		if dir := filepath.Dir(path); dir != "." {
+			p.Where = tildePath(dir)
+		}
 	}
 	switch {
 	case ap.Command != "" && ap.Kind != "mcp":
@@ -83,6 +90,7 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 		p.Subject.Text = strings.Join(names, "\n")
 	case ap.Kind == "mcp":
 		p.Subject.Text = ap.Command + "\n" + compact(ap.Args)
+	case path != "": // the title names it
 	case len(ap.Paths) > 0:
 		p.Subject.Text = strings.Join(ap.Paths, "\n")
 	default:
@@ -94,7 +102,7 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 			p.Description = say()
 		}
 	}
-	p.Diff = approvalDiff(ap)
+	p.Diff = approvalDiff(ap, path)
 	p.Options = []PermissionOption{{OptionID: optAllow, Name: locales.Allow(), Kind: AllowOnce}}
 	if ap.Rule != nil {
 		p.Options = append(p.Options,
@@ -107,27 +115,51 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 }
 
 // approvalDiff is what a file change asked about would change.
-func approvalDiff(ap proto.Approval) *FileDiff {
+func approvalDiff(ap proto.Approval, path string) *FileDiff {
 	if ap.Tool != "edit_file" && ap.Tool != "write_file" {
 		return nil
 	}
-	var args struct {
-		Path    string
-		OldText string `json:"old_text"`
-		NewText string `json:"new_text"`
-		Content *string
-	}
-	if json.Unmarshal(ap.Args, &args) != nil {
+	args, ok := parseEdit(ap.Args)
+	if !ok {
 		return nil
 	}
-	before, after := args.OldText, args.NewText
 	if ap.Tool == "write_file" {
 		if args.Content == nil {
 			return nil
 		}
-		before, after = "", *args.Content
+		return textDiff(path, "", *args.Content, 1)
 	}
-	return textDiff(args.Path, before, after, 1)
+	pairs := args.pairs()
+	if len(pairs) == 0 {
+		return nil
+	}
+	return pairsDiff(path, pairs)
+}
+
+// fileAsked is what an approval asks to do with its one file.
+func fileAsked(ap proto.Approval) string {
+	if ap.Kind == "read" {
+		return locales.ToolRead()
+	}
+	if ap.Tool == "write_file" {
+		return locales.ToolWrite()
+	}
+	return locales.AskChange()
+}
+
+// askedPath is the one file an approval is about, "" when there are none or
+// several.
+func askedPath(ap proto.Approval) string {
+	if ap.Command != "" || ap.Kind == "mcp" {
+		return ""
+	}
+	if args, ok := parseEdit(ap.Args); ok && (ap.Tool == "edit_file" || ap.Tool == "write_file" || len(ap.Paths) == 0) {
+		return args.Path
+	}
+	if len(ap.Paths) == 1 {
+		return ap.Paths[0]
+	}
+	return ""
 }
 
 // ruleText says what a rule lets run: "以 go test 开头的命令".

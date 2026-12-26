@@ -153,3 +153,36 @@ func TestTextDiff(t *testing.T) {
 		t.Errorf("%+v", l)
 	}
 }
+
+// An edit of several places shows all of them, told by the file's name.
+func TestEditPermission(t *testing.T) {
+	edits := proto.Approval{ID: "a", Tool: "edit_file", Kind: "write", Paths: []string{"/w/shop/src/pay/refund.ts"}, Args: json.RawMessage(`{"path":"/w/shop/src/pay/refund.ts","edits":[
+		{"oldText":"a\nb","newText":"a\nc\nd","line":12},{"old_text":"x","new_text":"y"}]}`)}
+	p := permission(edits, "s", "/w/shop", false)
+	if p.Title != "修改 refund.ts" || p.Where != "src/pay" || p.Description != "" || p.Subject.Text != "" {
+		t.Errorf("%+v", p)
+	}
+	d := p.Diff
+	if d == nil || len(d.Hunks) != 2 || d.Added != 3 || d.Removed != 2 || d.Path != "src/pay/refund.ts" {
+		t.Fatalf("%+v", d)
+	}
+	if l := d.Hunks[0].Lines[0]; l.Old != 12 {
+		t.Errorf("the first starts at %+v", l)
+	}
+	// Where the second is was not found: no number is better than a wrong one.
+	if l := d.Hunks[1].Lines[0]; l.Old != 0 || l.New != 0 {
+		t.Errorf("%+v", l)
+	}
+	one := proto.Approval{Tool: "edit_file", Kind: "write", Args: json.RawMessage(`{"path":"a.go","old_text":"a","new_text":"b"}`)}
+	if p := permission(one, "s", "/w", false); p.Title != "修改 a.go" || p.Where != "" || p.Diff == nil || p.Diff.Added != 1 {
+		t.Errorf("%+v", p)
+	}
+	write := proto.Approval{Tool: "write_file", Kind: "write", Reason: "It reaches outside the workspace.", Args: json.RawMessage(`{"path":"/etc/x/hosts","content":"a\nb"}`)}
+	if p := permission(write, "s", "/w", false); p.Title != "写入 hosts" || p.Where != "/etc/x" || p.Description == "" || p.Diff == nil || p.Diff.Added != 2 {
+		t.Errorf("%+v", p)
+	}
+	many := proto.Approval{Tool: "edit_file", Kind: "write", Paths: []string{"a.go", "b.go"}, Args: json.RawMessage(`{}`)}
+	if p := permission(many, "s", "/w", false); p.Title != "修改文件" || p.Subject.Text != "a.go\nb.go" {
+		t.Errorf("%+v", p)
+	}
+}

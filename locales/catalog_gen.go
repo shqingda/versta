@@ -4618,30 +4618,6 @@ func (msgs Messages) ReasonCantSandbox() string {
 	return Catalog.Format(msgs.locale, "reasonCantSandbox", nil)
 }
 
-// ReasonRunsCommand says "要运行命令"
-// in the language the app shows.
-func ReasonRunsCommand() string {
-	return Catalog.Say("reasonRunsCommand", nil)
-}
-
-// ReasonRunsCommand says "要运行命令"
-// in the language of msgs.
-func (msgs Messages) ReasonRunsCommand() string {
-	return Catalog.Format(msgs.locale, "reasonRunsCommand", nil)
-}
-
-// ReasonChangesFiles says "要改文件"
-// in the language the app shows.
-func ReasonChangesFiles() string {
-	return Catalog.Say("reasonChangesFiles", nil)
-}
-
-// ReasonChangesFiles says "要改文件"
-// in the language of msgs.
-func (msgs Messages) ReasonChangesFiles() string {
-	return Catalog.Format(msgs.locale, "reasonChangesFiles", nil)
-}
-
 // ReasonMcp says "MCP 服务器不在沙箱里运行"
 // in the language the app shows.
 func ReasonMcp() string {
@@ -4822,16 +4798,16 @@ func (msgs Messages) NeedsAnswer() string {
 	return Catalog.Format(msgs.locale, "needsAnswer", nil)
 }
 
-// AnswerBelow says "也可以在下方输入框里回答"
+// AskChange says "修改"
 // in the language the app shows.
-func AnswerBelow() string {
-	return Catalog.Say("answerBelow", nil)
+func AskChange() string {
+	return Catalog.Say("askChange", nil)
 }
 
-// AnswerBelow says "也可以在下方输入框里回答"
+// AskChange says "修改"
 // in the language of msgs.
-func (msgs Messages) AnswerBelow() string {
-	return Catalog.Format(msgs.locale, "answerBelow", nil)
+func (msgs Messages) AskChange() string {
+	return Catalog.Format(msgs.locale, "askChange", nil)
 }
 
 // Skipped says "已跳过"
@@ -9716,6 +9692,18 @@ func ExitTerminals(count int) string {
 // in the language of msgs.
 func (msgs Messages) ExitTerminals(count int) string {
 	return Catalog.Format(msgs.locale, "exitTerminals", map[string]any{"count": count})
+}
+
+// ExitJobs says "{count} 个后台命令"
+// in the language the app shows.
+func ExitJobs(count int) string {
+	return Catalog.Say("exitJobs", map[string]any{"count": count})
+}
+
+// ExitJobs says "{count} 个后台命令"
+// in the language of msgs.
+func (msgs Messages) ExitJobs(count int) string {
+	return Catalog.Format(msgs.locale, "exitJobs", map[string]any{"count": count})
 }
 
 // ExitAutomations says "{count} 个启用的定时任务"

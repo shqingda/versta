@@ -3,6 +3,8 @@ package ogma
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -119,6 +121,7 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 	id := host.NewID()
 	approval := approvalFromPermission(id, req, tc)
 	approval.Tool = mcpToolName(approval.Tool, ls.mcp.names)
+	cwd := ls.cwd
 	// Ogma offers to allow for good only what it does not have to ask about
 	// each time, as it must outside the sandbox; rules cover nothing else.
 	if findOption(req.Options, acp.PermissionOptionKindAllowAlways) != "" {
@@ -135,6 +138,11 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 		if set, err := s.host.Settings(ctx); err == nil && slices.ContainsFunc(set.Rules, allowed) {
 			return buildPermissionResponse(req.Options, proto.ApprovalAnswer{Allow: true}), nil
 		}
+		s.mu.Lock()
+	}
+	if approval.Tool == "edit_file" {
+		s.mu.Unlock()
+		approval.Args = locateEdits(cwd, approval.Args)
 		s.mu.Lock()
 	}
 	ch := make(chan *acp.RequestPermissionResponse, 1)
@@ -217,4 +225,51 @@ func awaitAnswer[T any](ctx context.Context, s *Server, sessionID string, a prot
 		}
 		return cancelled, ctx.Err()
 	}
+}
+
+// locateEdits adds to an edit's arguments the line each text to replace
+// starts at, where the file has it just once, for the user to see.
+func locateEdits(cwd string, raw json.RawMessage) json.RawMessage {
+	var args map[string]any
+	if json.Unmarshal(raw, &args) != nil {
+		return raw
+	}
+	path, _ := args["path"].(string)
+	if path == "" {
+		return raw
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(cwd, path)
+	}
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 2<<20 {
+		return raw
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return raw
+	}
+	text := string(b)
+	locate := func(e map[string]any) {
+		old, _ := e["old_text"].(string)
+		if old == "" {
+			old, _ = e["oldText"].(string)
+		}
+		if old == "" || strings.Count(text, old) != 1 {
+			return
+		}
+		e["line"] = 1 + strings.Count(text[:strings.Index(text, old)], "\n")
+	}
+	locate(args)
+	list, _ := args["edits"].([]any)
+	for _, e := range list {
+		if e, ok := e.(map[string]any); ok {
+			locate(e)
+		}
+	}
+	out, err := json.Marshal(args)
+	if err != nil {
+		return raw
+	}
+	return out
 }

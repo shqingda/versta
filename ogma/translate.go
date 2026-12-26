@@ -151,6 +151,7 @@ func approvalFromPermission(id string, req *acp.RequestPermissionRequest, tc *st
 	if req.Description != nil && *req.Description != "" {
 		a.Reason = *req.Description
 	}
+	a.Reason = plainReason(a.Reason)
 	if tc != nil {
 		a.CallID = string(tc.ID)
 		name := ""
@@ -209,6 +210,23 @@ func approvalFromPermission(id string, req *acp.RequestPermissionRequest, tc *st
 		a.Args = json.RawMessage(`{}`)
 	}
 	return a
+}
+
+// plainReason is Ogma's reason for asking in the words package view knows, ""
+// where it only repeats what the call does.
+func plainReason(reason string) string {
+	line, _, _ := strings.Cut(reason, "\n")
+	switch {
+	case strings.HasSuffix(line, " outside the workspace"):
+		return "It reaches outside the workspace."
+	case strings.HasPrefix(line, "Run unrestricted host command"), strings.HasPrefix(line, "Start unrestricted terminal"):
+		return "It runs without the sandbox: with network and access outside the workspace."
+	case strings.HasPrefix(line, "Run workspace sandbox command"), strings.HasPrefix(line, "Start sandboxed terminal"),
+		strings.HasPrefix(line, "Write "), strings.HasPrefix(line, "Read /"), strings.HasPrefix(line, "Fetch "),
+		strings.HasPrefix(line, "Call MCP tool "):
+		return ""
+	}
+	return reason
 }
 
 func kindForTool(kind acp.ToolKind, name string) string {

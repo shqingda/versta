@@ -993,9 +993,12 @@ export interface PermissionOption {
 export interface PermissionRequest {
   id: string;
   sessionId: string;
-  /** Title is "需要你允许" or "需要你回答"; Label what asks, "终端". */
+  /**
+   * Title is what it asks to do, "修改 refund.ts", or "需要你回答"; Where
+   * is the folder of the file it names.
+   */
   title: string;
-  label?: string;
+  where?: string;
   description?: string;
   subject: Subject;
   /** Diff is what a file change would change. */

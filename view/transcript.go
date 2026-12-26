@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -808,32 +809,84 @@ func clip(s string, n int) string {
 	return strings.Join(lines[:n], "\n") + "\n" + locales.MoreLines(len(lines)-n)
 }
 
+// editArgs are the arguments of edit_file and write_file: one replacement, a
+// list of them, or the whole content. Ogma and the other agents spell the
+// texts either way.
+type editArgs struct {
+	Path string
+	editSpec
+	Content *string
+	Edits   []editSpec `json:"edits"`
+}
+
+type editSpec struct {
+	OldText    *string `json:"old_text"`
+	OldTextAlt *string `json:"oldText"`
+	NewText    *string `json:"new_text"`
+	NewTextAlt *string `json:"newText"`
+	ReplaceAll bool    `json:"replace_all"`
+	ReplaceAlt bool    `json:"replaceAll"`
+	Line       int     `json:"line"` // where OldText starts, when known
+}
+
+// editPair is one replacement of an edit, at line, 0 when that is not known.
+type editPair struct {
+	old, new   string
+	line       int
+	replaceAll bool
+}
+
+func parseEdit(raw json.RawMessage) (editArgs, bool) {
+	var args editArgs
+	err := json.Unmarshal(raw, &args)
+	return args, err == nil && args.Path != ""
+}
+
+// pairs are the replacements asked for, without those that name no text.
+func (a editArgs) pairs() []editPair {
+	specs := a.Edits
+	if len(specs) == 0 {
+		specs = []editSpec{a.editSpec}
+	}
+	var out []editPair
+	for _, e := range specs {
+		from, to := cmp.Or(e.OldText, e.OldTextAlt), cmp.Or(e.NewText, e.NewTextAlt)
+		if from != nil && *from != "" && to != nil {
+			out = append(out, editPair{*from, *to, e.Line, e.ReplaceAll || e.ReplaceAlt})
+		}
+	}
+	return out
+}
+
+// pairsDiff is what the replacements change, one after the other. The lines
+// of one whose place is not known have no numbers.
+func pairsDiff(path string, pairs []editPair) *FileDiff {
+	d := &FileDiff{Path: path, Operation: "modify", Hunks: []Hunk{}}
+	for _, p := range pairs {
+		sub := textDiff(path, p.old, p.new, max(p.line, 1))
+		if p.line < 1 {
+			for _, h := range sub.Hunks {
+				for i := range h.Lines {
+					h.Lines[i].Old, h.Lines[i].New = 0, 0
+				}
+			}
+		}
+		d.Hunks = append(d.Hunks, sub.Hunks...)
+		d.Added += sub.Added
+		d.Removed += sub.Removed
+		d.Truncated += sub.Truncated
+	}
+	return d
+}
+
 // editDiff is the change a finished edit_file or write_file made, nil for
 // other calls and for edits whose output does not say they went as asked.
 func editDiff(e *client.Entry) *FileDiff {
 	if e.Failed || (e.Text != "edit_file" && e.Text != "write_file") {
 		return nil
 	}
-	type editSpec struct {
-		OldText    *string `json:"old_text"`
-		OldTextAlt *string `json:"oldText"`
-		NewText    *string `json:"new_text"`
-		NewTextAlt *string `json:"newText"`
-		ReplaceAll bool    `json:"replace_all"`
-		ReplaceAlt bool    `json:"replaceAll"`
-	}
-	var args struct {
-		Path       string
-		OldText    *string `json:"old_text"`
-		OldTextAlt *string `json:"oldText"`
-		NewText    *string `json:"new_text"`
-		NewTextAlt *string `json:"newText"`
-		Content    *string
-		ReplaceAll bool       `json:"replace_all"`
-		ReplaceAlt bool       `json:"replaceAll"`
-		Edits      []editSpec `json:"edits"`
-	}
-	if json.Unmarshal(e.Args, &args) != nil || args.Path == "" {
+	args, ok := parseEdit(e.Args)
+	if !ok {
 		return nil
 	}
 	if e.Text == "write_file" {
@@ -856,38 +909,7 @@ func editDiff(e *client.Entry) *FileDiff {
 		return d
 	}
 
-	type pair struct {
-		old, new   string
-		replaceAll bool
-	}
-	var pairs []pair
-	if len(args.Edits) > 0 {
-		for _, ed := range args.Edits {
-			oldP := ed.OldText
-			if oldP == nil {
-				oldP = ed.OldTextAlt
-			}
-			newP := ed.NewText
-			if newP == nil {
-				newP = ed.NewTextAlt
-			}
-			if oldP != nil && *oldP != "" && newP != nil {
-				pairs = append(pairs, pair{old: *oldP, new: *newP, replaceAll: ed.ReplaceAll || ed.ReplaceAlt})
-			}
-		}
-	} else {
-		oldP := args.OldText
-		if oldP == nil {
-			oldP = args.OldTextAlt
-		}
-		newP := args.NewText
-		if newP == nil {
-			newP = args.NewTextAlt
-		}
-		if oldP != nil && *oldP != "" && newP != nil {
-			pairs = append(pairs, pair{old: *oldP, new: *newP, replaceAll: args.ReplaceAll || args.ReplaceAlt})
-		}
-	}
+	pairs := args.pairs()
 	if len(pairs) == 0 {
 		return nil
 	}
@@ -905,14 +927,7 @@ func editDiff(e *client.Entry) *FileDiff {
 		}
 		return d
 	}
-	combined := &FileDiff{Path: args.Path, Operation: "modify", Hunks: []Hunk{}}
-	for _, p := range pairs {
-		sub := textDiff(args.Path, p.old, p.new, 1)
-		combined.Hunks = append(combined.Hunks, sub.Hunks...)
-		combined.Added += sub.Added
-		combined.Removed += sub.Removed
-		combined.Truncated += sub.Truncated
-	}
+	combined := pairsDiff(args.Path, pairs)
 	if n > len(pairs) {
 		combined.Note = locales.ReplacedTimes(n)
 	}

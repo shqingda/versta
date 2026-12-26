@@ -458,8 +458,6 @@
   "reasonOutsideWorkspace": "会碰到工作区以外",
   "reasonNoSandbox": "不在沙箱里运行：有网络，能访问工作区以外",
   "reasonCantSandbox": "这台机器上命令进不了沙箱",
-  "reasonRunsCommand": "要运行命令",
-  "reasonChangesFiles": "要改文件",
   "reasonMcp": "MCP 服务器不在沙箱里运行",
   "reasonSecrets": "涉及可能存有密钥的文件",
   "browsedFiles": "浏览了 {count} 个文件",
@@ -503,7 +501,7 @@
   "needsApproval": "需要你允许",
   "question": "提问",
   "needsAnswer": "需要你回答",
-  "answerBelow": "也可以在下方输入框里回答",
+  "askChange": "修改",
   "skipped": "已跳过",
   "toolStopped": "已停止",
   "waitingFor": "等 {names}",
@@ -1093,6 +1091,14 @@
   },
   "exitTerminals": "{count} 个正在执行命令的终端",
   "@exitTerminals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exitJobs": "{count} 个后台命令",
+  "@exitJobs": {
     "placeholders": {
       "count": {
         "type": "int"

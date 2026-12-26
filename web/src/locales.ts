@@ -1532,14 +1532,6 @@ export interface Messages {
    */
   reasonCantSandbox(): string;
   /**
-   * `要运行命令`
-   */
-  reasonRunsCommand(): string;
-  /**
-   * `要改文件`
-   */
-  reasonChangesFiles(): string;
-  /**
    * `MCP 服务器不在沙箱里运行`
    */
   reasonMcp(): string;
@@ -1600,9 +1592,9 @@ export interface Messages {
    */
   needsAnswer(): string;
   /**
-   * `也可以在下方输入框里回答`
+   * `修改`
    */
-  answerBelow(): string;
+  askChange(): string;
   /**
    * `已跳过`
    */
@@ -3232,6 +3224,10 @@ export interface Messages {
    */
   exitTerminals(count: number): string;
   /**
+   * `{count} 个后台命令`
+   */
+  exitJobs(count: number): string;
+  /**
    * `{count} 个启用的定时任务`
    */
   exitAutomations(count: number): string;
@@ -4091,8 +4087,6 @@ const catalog = createCatalog<Messages>({
     "reasonOutsideWorkspace": [],
     "reasonNoSandbox": [],
     "reasonCantSandbox": [],
-    "reasonRunsCommand": [],
-    "reasonChangesFiles": [],
     "reasonMcp": [],
     "reasonSecrets": [],
     "browsedFiles": ["count"],
@@ -4108,7 +4102,7 @@ const catalog = createCatalog<Messages>({
     "needsApproval": [],
     "question": [],
     "needsAnswer": [],
-    "answerBelow": [],
+    "askChange": [],
     "skipped": [],
     "toolStopped": [],
     "waitingFor": ["names"],
@@ -4516,6 +4510,7 @@ const catalog = createCatalog<Messages>({
     "exitRunning": ["count"],
     "exitWaiting": ["count"],
     "exitTerminals": ["count"],
+    "exitJobs": ["count"],
     "exitAutomations": ["count"],
     "quitInterruptsTitle": [],
     "quitInterruptsBody": ["reasons"],
@@ -5018,8 +5013,6 @@ const catalog = createCatalog<Messages>({
       "reasonOutsideWorkspace": "会碰到工作区以外",
       "reasonNoSandbox": "不在沙箱里运行：有网络，能访问工作区以外",
       "reasonCantSandbox": "这台机器上命令进不了沙箱",
-      "reasonRunsCommand": "要运行命令",
-      "reasonChangesFiles": "要改文件",
       "reasonMcp": "MCP 服务器不在沙箱里运行",
       "reasonSecrets": "涉及可能存有密钥的文件",
       "browsedFiles": "浏览了 {count} 个文件",
@@ -5035,7 +5028,7 @@ const catalog = createCatalog<Messages>({
       "needsApproval": "需要你允许",
       "question": "提问",
       "needsAnswer": "需要你回答",
-      "answerBelow": "也可以在下方输入框里回答",
+      "askChange": "修改",
       "skipped": "已跳过",
       "toolStopped": "已停止",
       "waitingFor": "等 {names}",
@@ -5443,6 +5436,7 @@ const catalog = createCatalog<Messages>({
       "exitRunning": "{count} 个运行中的任务",
       "exitWaiting": "{count} 个等你处理的会话",
       "exitTerminals": "{count} 个正在执行命令的终端",
+      "exitJobs": "{count} 个后台命令",
       "exitAutomations": "{count} 个启用的定时任务",
       "quitInterruptsTitle": "退出会中断正在进行的工作",
       "quitInterruptsBody": "{reasons}。",
@@ -5944,8 +5938,6 @@ const catalog = createCatalog<Messages>({
       "reasonOutsideWorkspace": "Reaches outside the workspace",
       "reasonNoSandbox": "Runs outside the sandbox, with the network and files beyond the workspace",
       "reasonCantSandbox": "Commands can’t be sandboxed on this Mac",
-      "reasonRunsCommand": "Runs a command",
-      "reasonChangesFiles": "Changes files",
       "reasonMcp": "MCP servers run outside the sandbox",
       "reasonSecrets": "Touches files that may hold secrets",
       "browsedFiles": "Read {count, plural, one {# file} other {# files}}",
@@ -5961,7 +5953,7 @@ const catalog = createCatalog<Messages>({
       "needsApproval": "Needs your approval",
       "question": "Question",
       "needsAnswer": "Needs your answer",
-      "answerBelow": "Or answer in the box below",
+      "askChange": "Change",
       "skipped": "Skipped",
       "toolStopped": "Stopped",
       "waitingFor": "Waiting for {names}",
@@ -6369,6 +6361,7 @@ const catalog = createCatalog<Messages>({
       "exitRunning": "{count, plural, one {1 running task} other {# running tasks}}",
       "exitWaiting": "{count, plural, one {1 session waiting for you} other {# sessions waiting for you}}",
       "exitTerminals": "{count, plural, one {1 terminal running a command} other {# terminals running a command}}",
+      "exitJobs": "{count, plural, one {1 background command} other {# background commands}}",
       "exitAutomations": "{count, plural, one {1 enabled automation} other {# enabled automations}}",
       "quitInterruptsTitle": "Quitting will interrupt work in progress",
       "quitInterruptsBody": "{reasons}.",

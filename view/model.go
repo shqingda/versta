@@ -663,9 +663,10 @@ type Subject struct {
 type PermissionRequest struct {
 	ID        string `json:"id"`
 	SessionID string `json:"sessionId"`
-	// Title is "需要你允许" or "需要你回答"; Label what asks, "终端".
+	// Title is what it asks to do, "修改 refund.ts", or "需要你回答"; Where
+	// is the folder of the file it names.
 	Title       string  `json:"title"`
-	Label       string  `json:"label,omitempty"`
+	Where       string  `json:"where,omitempty"`
 	Description string  `json:"description,omitempty"`
 	Subject     Subject `json:"subject"`
 	// Diff is what a file change would change.

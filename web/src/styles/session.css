@@ -566,6 +566,11 @@
 }
 .ask .q { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 8px; font-size: 13.5px; font-weight: 600; }
 .ask .q .l2 { font-weight: 400; font-size: var(--text-sm); }
+.ask .q .add { color: var(--green); }
+.ask .q .del { color: var(--red); }
+.ask .q.question { display: block; margin-bottom: 8px; line-height: 20px; text-wrap: pretty; user-select: text; }
+.ask .q .where { font: 400 var(--text-sm) var(--font-mono); color: var(--label2); }
+.ask .q .counts { flex: none; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
 .ask .why { padding: 4px 8px 0; font-size: var(--text-sm); color: var(--label2); }
 .ask pre, .ask .cmd {
   margin: 10px 8px;
@@ -580,14 +585,13 @@
   user-select: text;
 }
 .ask textarea.cmd { display: block; width: calc(100% - 16px); border: 0; outline: 2px solid var(--tint); color: var(--label); resize: none; field-sizing: content; }
-.ask .out { margin: 10px 8px; max-height: 200px; }
+.ask .out { margin: 10px 8px; max-height: min(240px, 30vh); }
 .ask.side .q { padding-right: 0; }
 .ask.side .q .l2 { flex: none; }
 .ask.side .said { max-height: min(320px, 40vh); overflow: auto; padding: 4px 8px; font-size: var(--text-md); user-select: text; }
 .ask.side .said p.l2, .ask.side .said p.bad { margin: 4px 0; }
 .ask.side .said p.l2 { color: var(--label2); }
 .ask.side .said p.bad { color: var(--red); }
-.ask .qt { font-size: var(--text-lg); padding: 8px; line-height: 1.5; user-select: text; }
 .opt {
   min-height: 34px;
   display: flex;

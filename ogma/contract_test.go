@@ -55,12 +55,13 @@ func TestContractWithOgma(t *testing.T) {
 		t.Fatal("no call was read")
 		return proto.Approval{}
 	}
-	if a := read(c.Command); a.Kind != "exec" || a.Tool != "shell" || a.Command != "echo hi" || a.CallID != "call-1" || !ruleCall(a).Unrestricted ||
+	// Both reasons are put for the user, the one that only repeats the call left out.
+	if a := read(c.Command); a.Reason != "It runs without the sandbox: with network and access outside the workspace." || a.Kind != "exec" || a.Tool != "shell" || a.Command != "echo hi" || a.CallID != "call-1" || !ruleCall(a).Unrestricted ||
 		findOption(c.Command.Request.Options, acp.PermissionOptionKindAllowAlways) != "" {
 		t.Errorf("command: %+v", a)
 	}
 	a := read(c.Write)
-	if a.Kind != "write" || a.Tool != "write_file" || a.Command != "" || !slices.Equal(a.Paths, []string{"/work/out.txt"}) || a.Reason == "" {
+	if a.Kind != "write" || a.Tool != "write_file" || a.Command != "" || !slices.Equal(a.Paths, []string{"/work/out.txt"}) || a.Reason != "" {
 		t.Errorf("write: %+v", a)
 	}
 	for _, x := range []struct {

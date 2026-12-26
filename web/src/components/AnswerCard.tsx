@@ -80,6 +80,7 @@ function useResponse(req: PermissionRequest, live: boolean) {
 }
 
 function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
+  const total = useView((s) => s.permissions.order.length) ?? 0;
   const allow = req.options.filter((o) => o.kind !== "reject_once" && o.kind !== "reject_always");
   const reject = req.options.find((o) => o.kind === "reject_once");
   const [editing, setEditing] = useState(false);
@@ -124,8 +125,11 @@ function Permission({ req, live }: { req: PermissionRequest; live: boolean }) {
   return (
     <>
       <div className="q">
-        {req.title}
-        {req.label && <span className="l2">{req.label}</span>}
+        <span className="ell">{req.title}</span>
+        {req.where && <span className="where ell">{req.where}</span>}
+        <span className="grow" />
+        {req.diff && <span className="counts"><span className="add">+{req.diff.added}</span> <span className="del">−{req.diff.removed}</span></span>}
+        {total > 1 && <span className="l2 tnum">1/{total}</span>}
       </div>
       {req.description && <div className="why">{req.description}</div>}
       {req.subject.type === "command" ? (
@@ -215,8 +219,7 @@ function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
   });
   return (
     <>
-      <div className="q">{req.title}</div>
-      <div className="qt">{req.question}</div>
+      <div className="q question">{req.question}</div>
       {req.options.map((o, i) => (
         <button
           key={o.optionId}
@@ -230,10 +233,9 @@ function Question({ req, live }: { req: PermissionRequest; live: boolean }) {
         </button>
       ))}
       <div className="foot">
-        <span>{t.answerBelow()}</span>
         <span className="grow" />
         <Button disabled={busy} onClick={() => answer("")}>
-          {t.skip()}
+          {t.skip()} <kbd>esc</kbd>
         </Button>
       </div>
     </>
