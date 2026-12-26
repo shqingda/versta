@@ -12,7 +12,8 @@
 :root { view-transition-name: none; }
 
 /* Hover and press: colors stay in reduced motion; only the press scale goes.
-   Rows (.row, .ses, .pi, .opt) light up at once, as in macOS lists. */
+   Rows light up at once, as in macOS lists; in the lists that stay (.ses,
+   .row, .opt, .st) what the pointer leaves fades. */
 .ib, .popup, .lrow, .disc {
   transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
@@ -20,6 +21,8 @@
   transition: scale var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
 .cbtn:active, .send:active, .composer .plus:active, .gcap > button:active { scale: var(--m-press); }
+:is(.ses, .row, .opt, .st, .acct-info) { transition: background-color var(--dur-short) var(--ease-out); }
+:is(.ses, .row, .opt, .st, .acct-info):is(:hover, .on, .menued) { transition-duration: 0s; }
 .opt.press { background: var(--fill); }
 /* The rest darkens under the pointer at once, and eases back; a row does not
    when it is a button in it that is pressed. */

@@ -35,7 +35,9 @@ code { font-size: var(--text-md); background: var(--fill2); padding: 1px 5px; bo
 .add { color: var(--green); }
 .del { color: var(--red); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-svg.lucide { flex: none; }
+/* Icons: one weight whatever their size. */
+svg.lucide { flex: none; stroke-width: 1.35px; }
+svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path, rect) { vector-effect: non-scaling-stroke; }
 
 /* Liquid Glass: fill, blur and a specular rim drawn by ::before. */
 .lg {
@@ -93,7 +95,9 @@ svg.lucide { flex: none; }
 .gcap > .tool-count { width: auto; padding: 0 var(--size-tool-padding); }
 .tool-count b { font-weight: 600; }
 .gcap > * + *::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: .5px; background: var(--sep); }
-.gcap svg { width: 16px; height: 16px; color: var(--label); }
+.gcap svg, .gcap svg :is(path, rect) { stroke-width: 1.35px; }
+.gcap svg { width: 16px; height: 16px; color: var(--label2); }
+.gcap > button:not(:disabled):hover svg, .gcap .on svg { color: var(--label); }
 .gcap > button:disabled svg { opacity: .32; }
 .gcap > button:not(:disabled):hover, .gcap .on { background: light-dark(rgba(0,0,0,.06), rgba(255,255,255,.1)); }
 .popup {

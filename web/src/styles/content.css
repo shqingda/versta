@@ -63,9 +63,6 @@
 .markdown-file { max-width: var(--size-transcript); margin: 0 auto; padding: 0 var(--size-tool-padding); }
 .markdown-file .a { font-size: var(--text-lg); }
 .markdown-file .a h1 { font-size: var(--text-title); }
-.markdown-file .a table { display: block; overflow: auto; }
-.markdown-file .a :is(th, td) { padding: var(--size-inset); }
-.markdown-file .a th { font-weight: 600; }
 .revision-check { padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: light-dark(var(--bg), #262628); box-shadow: 0 0 0 .5px var(--sep); font-size: var(--text-md); }
 .revision-check summary { cursor: pointer; color: var(--label2); }
 .revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -74,6 +71,6 @@
 .btab .wtabs { flex: 1; }
 .btab .tab-tools { gap: 4px; }
 .browser-error { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px 24px 12%; text-align: center; color: var(--label2); font-size: var(--text-sm); overflow: auto; }
-.browser-error svg { width: 32px; height: 32px; stroke-width: 1.3; margin-bottom: 6px; }
+.browser-error svg { width: 32px; height: 32px; margin-bottom: 6px; }
 .browser-error strong { color: var(--label); font-size: var(--text-lg); }
 .browser-error span { max-width: 100%; overflow-wrap: anywhere; user-select: text; }

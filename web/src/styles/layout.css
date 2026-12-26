@@ -3,9 +3,10 @@
   --sb-pad: var(--size-inset);
   --sb-radius: var(--radius-sidebar);
   --left-limit: var(--size-sidebarMax);
-  --sb-width: clamp(var(--size-sidebarMin), var(--left-preview, var(--left-pref, var(--size-sidebar))), var(--left-limit));
+  /* While its edge is held a panel follows the hand, a little past its bounds too (PanelDivider). */
+  --sb-width: var(--left-preview, clamp(var(--size-sidebarMin), var(--left-pref, var(--size-sidebar)), var(--left-limit)));
   --left-space: calc(var(--sb-width) + 2 * var(--sb-gap));
-  --right-width: clamp(var(--size-inspectorMin), var(--right-preview, var(--right-pref, var(--size-inspector))), 100vw - var(--left-space) - var(--size-sessionMin));
+  --right-width: var(--right-preview, clamp(var(--size-inspectorMin), var(--right-pref, var(--size-inspector)), 100vw - var(--left-space) - var(--size-sessionMin)));
   --size-overview: 264px;
   position: fixed;
   inset: 0;
@@ -99,7 +100,7 @@
 .pfilter .popup:not(:hover, :focus-visible, .open) .ud { opacity: 0; }
 .sec.project-sec { height: 31px; font-size: var(--text-lg); font-weight: 400; color: light-dark(#48494c, #cacace); margin-top: 3px; }
 .project-toggle { display: flex; align-items: center; gap: 8px; font: inherit; color: inherit; text-align: left; padding-right: 50px; height: 100%; }
-.project-toggle svg { flex: none; stroke-width: 1.4; }
+.project-toggle svg { flex: none; }
 .project-group .ses > .open { padding-left: 32px; }
 .sec.conversations-sec { height: 31px; font-size: var(--text-md); font-weight: 500; margin-top: 19px; }
 .pfilter .popup, .sec.conversations-sec { color: light-dark(#858585, #aaaab2); }
@@ -223,6 +224,7 @@
 }
 .win-tools[inert] { visibility: hidden; opacity: 0; }
 .win.nosb { --tb-left: calc((var(--mygo-titlebar-inset-left, 83px) + 2 * var(--size-glass-button)) / var(--zoom, 1) + 30px); }
+/* Under the title nothing shows through; below it the text fades. */
 .edge {
   position: absolute;
   left: 0;
@@ -233,8 +235,8 @@
   pointer-events: none;
   backdrop-filter: blur(var(--blur-edge));
   -webkit-backdrop-filter: blur(var(--blur-edge));
-  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 50%, transparent);
-  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  background: linear-gradient(to bottom, var(--bg) 0 54px, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 .tb .tt { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .tb .tt b { font-size: var(--text-body); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }

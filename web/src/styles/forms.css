@@ -31,8 +31,8 @@
 .th[aria-checked="true"] { font-weight: 600; }
 /* The theme thumbnails draw each look in its own colors, whatever the window's. */
 .pv > span { flex: 1; display: flex; }
-.pv .lt { --pv-side: #EDEDEE; --pv-main: #FFFFFF; --pv-line: #E2E3E8; --pv-accent: #C9CCD3; background: var(--pv-main); }
-.pv .dk { --pv-side: #282829; --pv-main: #1E1E1E; --pv-line: #3A3A3E; --pv-accent: #55585F; background: var(--pv-main); }
+.pv .lt { --pv-side: #F3F3F4; --pv-main: #FFFFFF; --pv-line: #E2E3E8; --pv-accent: #C9CCD3; background: var(--pv-main); }
+.pv .dk { --pv-side: #262627; --pv-main: #1E1E1E; --pv-line: #3A3A3E; --pv-accent: #55585F; background: var(--pv-main); }
 .pv .ps { width: 32%; padding: 7px 5px; display: flex; flex-direction: column; gap: 4px; margin: 3px 0 3px 3px; border-radius: 5px; background: var(--pv-side); }
 .pv .pm { flex: 1; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .pv i { display: block; height: 4px; border-radius: 2px; background: var(--pv-line); }
@@ -140,7 +140,7 @@
 .registry .reg-tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 4px; background: var(--fill2); color: var(--label2); }
 .registry .reg-tag.ok { color: var(--green); }
 .registry .reg-desc { margin: 3px 0 0; font-size: 12px; color: var(--label2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.registry .reg-meta { margin: 3px 0 0; font-size: 11px; color: var(--label3); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.registry .reg-meta { margin: 3px 0 0; font-size: 11px; color: var(--label2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .registry .reg-meta .link { font-size: 11px; }
 .registry .reg-act { padding-top: 1px; }
 .registry .reg-state { display: inline-flex; align-items: center; height: 26px; font-size: 12px; color: var(--label2); white-space: nowrap; }

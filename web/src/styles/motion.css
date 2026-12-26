@@ -23,7 +23,7 @@
 .m-fold {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--dur-medium) var(--ease-standard), opacity var(--dur-short) var(--ease-standard);
+  transition: grid-template-rows var(--dur-settle) var(--ease-settle), opacity var(--dur-short) var(--ease-standard);
 }
 .m-fold > div { min-height: 0; overflow: hidden; }
 .m-fold.shut { grid-template-rows: 0fr; opacity: 0; }
@@ -42,7 +42,7 @@
    card's shadow. It stands on the composer and what does not fit yet goes
    up, where the transcript is making room: quickly, before the card is
    opaque. (A track under 1fr is shorter than its grid, hence the end.) */
-.card-slot { align-content: end; transition: grid-template-rows var(--dur-medium) var(--ease-out), opacity var(--dur-medium) var(--ease-in); }
+.card-slot { align-content: end; transition: grid-template-rows var(--dur-settle) var(--ease-settle), opacity var(--dur-medium) var(--ease-in); }
 .card-slot.shut { transition-duration: var(--dur-medium), var(--dur-quick); }
 .card-slot > div { display: flex; flex-direction: column; justify-content: flex-end; overflow: visible; }
 .card-slot > div > * { flex: none; }
@@ -79,6 +79,12 @@
 :root:is([data-resizing="true"], [data-dragging]) *::before,
 :root:is([data-resizing="true"], [data-dragging]) *::after { transition: none !important; }
 :root:is([data-resizing="true"], [data-dragging]) { user-select: none; -webkit-user-select: none; cursor: col-resize !important; }
+
+/* Under the pointer at once; what it leaves fades. */
+:is(.source-row, .task-main) { transition: background-color var(--dur-short) var(--ease-out); }
+:is(.source-row, .task-main):hover { transition-duration: 0s; }
+:is(.source-row:enabled, .task-main:enabled, .composer-size, .page-name, .disc):active { background-color: var(--press); transition-duration: 0s; }
+.link:active { opacity: .55; }
 
 /* The step a plan is at: its place slides on, without a bounce. */
 .plan-now { transition: translate var(--dur-settle) var(--ease-settle), height var(--dur-settle) var(--ease-settle), opacity var(--dur-short) var(--ease-standard); }

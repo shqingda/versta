@@ -40,7 +40,7 @@
   --rim-lo: rgba(255,255,255,.25);
   --scrim: rgba(0,0,0,.18);
   --sep: rgba(0,0,0,.09);
-  --side: #EDEDEE;
+  --side: #F3F3F4;
   --sidesel: rgba(0,0,0,.075);
   --syn-a: #643820;
   --syn-c: #707F8C;
@@ -187,7 +187,7 @@
     --rim-lo: rgba(255,255,255,.06);
     --scrim: rgba(0,0,0,.42);
     --sep: rgba(255,255,255,.09);
-    --side: #282829;
+    --side: #262627;
     --sidesel: rgba(255,255,255,.11);
     --syn-a: #FD8F3F;
     --syn-c: #7F8C98;
@@ -260,7 +260,7 @@
   --rim-lo: rgba(255,255,255,.06);
   --scrim: rgba(0,0,0,.42);
   --sep: rgba(255,255,255,.09);
-  --side: #282829;
+  --side: #262627;
   --sidesel: rgba(255,255,255,.11);
   --syn-a: #FD8F3F;
   --syn-c: #7F8C98;

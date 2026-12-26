@@ -63,7 +63,7 @@ export function App() {
     <ComposerTarget.Provider value={composer}>
     <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""} ${folded ? "folded" : ""}`}
       style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
-      {sidebar && !full && <PanelDivider side="left" save={saveLeft} />}
+      {sidebar && !full && <PanelDivider side="left" save={saveLeft} shut={toggle} />}
       {inspector && !full && <PanelDivider side="right" save={saveRight} />}
       <Sidebar open={sidebar} onToggle={toggle} />
       <WindowTools shown={!sidebar} onToggle={toggle} />

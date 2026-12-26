@@ -170,3 +170,24 @@ func TestOmitFolderOnlyAffectsNewChat(t *testing.T) {
 		t.Fatal("folder not restored")
 	}
 }
+
+// The scheduled tasks page is the one row lit, not the session behind it too.
+func TestNoSessionSelectedOnAutomations(t *testing.T) {
+	s := scene(t)
+	s.turns(1, false)
+	selected := func() (n int) {
+		for _, r := range s.sessionRows() {
+			if r.Selected {
+				n++
+			}
+		}
+		return n
+	}
+	if n := selected(); n != 1 {
+		t.Fatalf("%d sessions selected", n)
+	}
+	s.page = PageAutomations
+	if n := selected(); n != 0 {
+		t.Fatalf("%d sessions selected beside the tasks", n)
+	}
+}

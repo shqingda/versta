@@ -36,7 +36,7 @@
 .overview .source-row:enabled:hover { background: var(--hover); }
 .overview .source-row:disabled { opacity: 1; color: var(--label2); cursor: default; }
 .overview .source-row :is(img, svg) { flex: none; width: 20px; height: 20px; }
-.overview .source-row svg { padding: 2px; color: var(--label2); stroke-width: 1.6; }
+.overview .source-row svg { padding: 2px; color: var(--label2); }
 .overview .source-row img { object-fit: cover; border-radius: 4px; outline: 1px solid var(--sep); outline-offset: -1px; }
 .overview p { padding: 0 10px; margin: 6px 0; }
 .overview .add { color: var(--green); }

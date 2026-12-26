@@ -41,7 +41,7 @@
   justify-content: center;
   margin-bottom: 6px;
 }
-.changes-empty-icon svg { width: 20px; height: 20px; stroke-width: 1.75; }
+.changes-empty-icon svg { width: 20px; height: 20px; }
 .changes-empty-title { font-size: 14px; font-weight: 500; color: var(--label); }
 .changes-empty-sub { font-size: 12.5px; color: var(--label2); margin-bottom: 6px; }
 .changes-empty-btn { height: 32px; padding: 0 16px; border-radius: 999px; gap: 6px; font-size: 13px; margin-top: 6px; }

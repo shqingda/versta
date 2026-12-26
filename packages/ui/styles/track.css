@@ -16,7 +16,7 @@
 .wt > .x { left: 7px; opacity: 0; color: var(--bg); background: var(--label2); }
 .wt:hover > .x, .wt > .x:focus-visible { opacity: 1; }
 .wt > .x:hover { background: var(--label); }
-.wt > .x svg { width: 10px; height: 10px; stroke-width: 3; }
+.wt > .x svg { width: 10px; height: 10px; }
 .wt > .re { right: 7px; color: var(--label2); }
 .wt > .re:hover { color: var(--label); }
 .wt > .re svg { width: 12px; height: 12px; }

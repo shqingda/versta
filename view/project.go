@@ -134,7 +134,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	v.Subtitle = v.Project
 	if b := c.Workspace.Branch; b != "" {
-		v.Subtitle += " · " + b
+		v.Subtitle += locales.ListSeparator() + b
 		v.Branch = b
 	}
 	if cur.Engine != "" {
@@ -243,6 +243,7 @@ func (s *Store) sessionRows() []SessionRow {
 		if snoozed && !s.showArchived || x.Empty || x.Archived && !s.showArchived || s.filter != "" && dir != s.filter {
 			continue
 		}
+		current := c.Current != nil && c.Current.ID == x.ID
 		r := SessionRow{
 			ID:       x.ID,
 			Title:    sessionTitle(x),
@@ -252,7 +253,7 @@ func (s *Store) sessionRows() []SessionRow {
 			Group:    GroupRecent,
 			Pinned:   x.Pinned,
 			Archived: x.Archived,
-			Selected: c.Current != nil && c.Current.ID == x.ID,
+			Selected: current && s.page != PageAutomations,
 			Ago:      s.rowAgo(now, x),
 		}
 		if x.Archived {
@@ -268,7 +269,7 @@ func (s *Store) sessionRows() []SessionRow {
 			// It keeps the place it had at work.
 			r.State, r.Group = StateRequiresAction, GroupRunning
 			r.Waiting = locales.NeedsApproval()
-			if r.Selected {
+			if current {
 				r.Waiting = waitingFor(c.Approvals)
 			}
 		case "run":
@@ -399,7 +400,7 @@ func (s *Store) composer() ComposerView {
 		if q.WaitingFor != "" {
 			for _, other := range c.Sessions {
 				if other.ID == q.WaitingFor {
-					label = locales.WaitingFor(sessionTitle(other)) + " · " + label
+					label = locales.WaitingFor(sessionTitle(other)) + locales.ClauseSeparator() + label
 					break
 				}
 			}
