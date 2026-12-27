@@ -358,16 +358,6 @@
 .cfoot { display: flex; align-items: center; gap: 4px; height: 38px; padding: 6px 8px 0; position: relative; container-type: inline-size; container-name: cfoot; }
 /* What the turn runs with is text, not buttons: a fill comes with the pointer. */
 .cfoot .popup { height: var(--size-segment); font-size: 12.5px; font-weight: 400; gap: 6px; padding: 0 8px; white-space: nowrap; max-width: 100%; }
-.cfoot .pk-model > .popup::after {
-  content: "";
-  flex: none;
-  width: 5px;
-  height: 5px;
-  margin: 0 2px 3px 0;
-  border: solid var(--label2);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
 .cfoot .pk-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .cfoot .pk-lbl { min-width: 0; }
 .cfoot .pk-lbl .sub { margin-left: 5px; }
