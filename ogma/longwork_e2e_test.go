@@ -163,6 +163,37 @@ func TestStopsWithStepsLeft(t *testing.T) {
 	}
 }
 
+// A reply cut off at the output limit is gone on with, and a step that was
+// only announced is taken. If every reply is cut off, the turn has failed.
+func TestCutOffReplyGoesOn(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	sid := h.full(work)
+	h.turn(sid, script(
+		map[string]string{"cut": ""}, map[string]string{"cut": "The first half,"}, "and the second. Now let me write the file.",
+		call("write_file", args{"path": "a.txt", "content": "a"}), "Written."))
+	if said := h.ended(sid); said != "Written." || len(h.results(sid)) != 1 {
+		t.Errorf("said %q", said)
+	}
+	log, _ := h.st.Events(t.Context(), sid, 0, 0, proto.EventMessage)
+	for _, e := range log {
+		if strings.Contains(string(e.Data), "reminder") {
+			t.Errorf("the user is told: %s", e.Data)
+		}
+	}
+
+	sid = h.full(work)
+	more := make([]any, 8)
+	for i := range more {
+		more[i] = map[string]string{"cut": "more"}
+	}
+	h.turn(sid, script(more...))
+	ev, _ := h.lastEvent(sid, proto.EventTurnEnd)
+	if !strings.Contains(string(ev.Data), "kept reaching its output limit") {
+		t.Errorf("%s", ev.Data)
+	}
+}
+
 // One long task: a plan of eight steps with a long command, sub-agents, one
 // of which fails, edits to allow, a compaction and Ogma killed on the way.
 // Apart from allowing and going on after the kill, nobody has to step in.

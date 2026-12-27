@@ -104,6 +104,10 @@ export default {
             yield { type: "text", text: next };
             return yield done(next);
           }
+          if ("cut" in next) {
+            if (next.cut) yield { type: "text", text: next.cut };
+            return yield { ...done(next.cut), truncated: true };
+          }
           const id = messages.map(m => (m.role === "tool" ? /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/ : /(?<=^- )[0-9a-f-]{36}(?=: )/m).exec(m.text)?.[0]).findLast(Boolean);
           const calls = (Array.isArray(next[0]) ? next : [next]).map(([name, args], i) =>
             ({ id: `s${script.at}-${i}`, name, arguments: JSON.parse(JSON.stringify(args).replaceAll("$id", id)) }));

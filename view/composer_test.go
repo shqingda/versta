@@ -351,9 +351,11 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	if upd.Account == nil || *upd.Account != "xai" || upd.Model == nil || *upd.Model != "grok-4" {
 		t.Fatalf("expected switch to Account=xai Model=grok-4, got %+v", upd)
 	}
-	// Switching back to openai should restore both remembered model & effort.
+	// Switching back to openai restores the model picked there, and the effort
+	// this session had. What new sessions start with stays as it is.
 	s.c.Settings.RecentModels = []string{"openai/gpt-6-sol", "xai/grok-4.6"}
-	s.c.Settings.AccountEfforts = map[string]string{"openai": "high", "xai": "low"}
+	s.c.Settings.Effort = "medium"
+	s.sessionEfforts = map[sessionAccount]string{{s.c.Current.ID, "openai"}: "high"}
 	s.c.Current.Account, s.c.Current.Model, s.c.Current.Effort = "xai", "grok-4.6", "low"
 	if err := versta.SetAccount("openai"); err != nil {
 		t.Fatalf("SetAccount(openai): %v", err)
@@ -366,6 +368,41 @@ func TestMultiProviderOgmaModelSwitch(t *testing.T) {
 	}
 	if upd2.Account == nil || *upd2.Account != "openai" || upd2.Model == nil || *upd2.Model != "gpt-6-sol" || upd2.Effort == nil || *upd2.Effort != "high" {
 		t.Fatalf("expected switch back to remember openai/gpt-6-sol effort=high, got %+v", upd2)
+	}
+	if had := s.sessionEfforts[sessionAccount{s.c.Current.ID, "xai"}]; had != "low" || s.c.Settings.Effort != "medium" {
+		t.Fatalf("left xai with %q, new sessions with %q", had, s.c.Settings.Effort)
+	}
+	// Another session has no such past.
+	s.c.Current.ID = "other"
+	s.c.Current.Account = "xai"
+	if err := versta.SetAccount("openai"); err != nil {
+		t.Fatal(err)
+	}
+	b3, _ := json.Marshal((<-s.out)[0].Params)
+	var upd3 proto.SessionUpdate
+	_ = json.Unmarshal(b3, &upd3)
+	if upd3.Effort == nil || *upd3.Effort != "medium" {
+		t.Fatalf("%+v", upd3)
+	}
+}
+
+// An effort picked in a session is that session's: new ones go on starting
+// with the one from the settings.
+func TestEffortStaysInSession(t *testing.T) {
+	s := composing(t)
+	s.c.Settings.Effort = "high"
+	go func() {
+		for fn := range s.jobs {
+			fn()
+		}
+	}()
+	defer close(s.jobs)
+	if err := (&Versta{s: s}).SetEffort("low"); err != nil {
+		t.Fatal(err)
+	}
+	sent := <-s.out
+	if len(sent) != 1 || sent[0].Method != proto.MethodSessionUpdate || s.c.Settings.Effort != "high" {
+		t.Fatalf("%+v, settings %q", sent, s.c.Settings.Effort)
 	}
 }
 

@@ -22,6 +22,7 @@ var errorWords = [][2]string{
 	{"Session cost budget reached", "这一轮的花费到了上限，先停在这里。"},
 	{"Stopped: the model kept making the same tool call", "模型一直重复同一步，先停在这里。"},
 	{"Stopped: the model kept thinking the same thing", "模型的思考一直在重复，先停在这里。"},
+	{"Stopped: the model kept reaching its output limit", "模型每次都写到输出上限，没有写完。先停在这里。"},
 	{"The model stopped responding: it sent nothing for %s s.", "模型没有回应：%s 秒没有收到任何数据。"},
 	{"The model stopped responding: it sent no content for %s s.", "模型没有回应：%s 秒没有收到内容。"},
 	{"%s (the server asks to wait %s s)", "%s（服务器要求等待 %s 秒）"},

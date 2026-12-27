@@ -49,8 +49,11 @@ type Store struct {
 	composerWrites   map[string]uint64
 	composerWriteSeq uint64
 	pendingDrafts    int
-	lastStallState   bool
-	lastStallAt      time.Time
+	// sessionEfforts has a session that goes back to an account find the
+	// effort it had there.
+	sessionEfforts map[sessionAccount]string
+	lastStallState bool
+	lastStallAt    time.Time
 	outlet
 	sidebar
 	undo

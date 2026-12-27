@@ -12,6 +12,8 @@ import (
 
 type modelKey struct{ account, model string }
 
+type sessionAccount struct{ session, account string }
+
 func (s *Store) effortKey(account, model string) modelKey {
 	if account == "" {
 		account = s.account()

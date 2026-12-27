@@ -247,7 +247,8 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		// What was done stays: the user may go on, as after the last step.
 		spent := t.Error == "Session cost budget reached" ||
 			t.Error == "Stopped: the model kept making the same tool call" ||
-			t.Error == "Stopped: the model kept thinking the same thing"
+			t.Error == "Stopped: the model kept thinking the same thing" ||
+			t.Error == "Stopped: the model kept reaching its output limit"
 		t.Error = locales.Error(t.Error)
 		c.PlanStop = t.Error
 		switch {

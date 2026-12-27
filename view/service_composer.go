@@ -505,17 +505,13 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 	if target == nil {
 		return nil, errNoRequest
 	}
-	// Remember the outgoing account's current model & effort before switching away.
+	// Remember the outgoing account's current model before switching away, and
+	// for this session the effort it had there.
 	var recents []string
-	var efforts map[string]string
+	var eff string
 	if s.c.Settings != nil {
 		recents = slices.Clone(s.c.Settings.RecentModels)
-		if len(s.c.Settings.AccountEfforts) > 0 {
-			efforts = make(map[string]string, len(s.c.Settings.AccountEfforts)+1)
-			for k, v := range s.c.Settings.AccountEfforts {
-				efforts[k] = v
-			}
-		}
+		eff = s.c.Settings.Effort
 	}
 	if cur := s.c.Current; cur != nil && cur.Engine == "" && cur.Account != "" {
 		if cur.Model != "" {
@@ -527,13 +523,15 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 				recents = recents[:24]
 			}
 		}
-		if efforts == nil {
-			efforts = map[string]string{}
+		if s.sessionEfforts == nil {
+			s.sessionEfforts = make(map[sessionAccount]string)
 		}
-		efforts[cur.Account] = cur.Effort
+		s.sessionEfforts[sessionAccount{cur.ID, cur.Account}] = cur.Effort
+		if had, ok := s.sessionEfforts[sessionAccount{cur.ID, accountID}]; ok {
+			eff = had
+		}
 	}
 	mod := s.accountModelOf(*target, recents)
-	eff := efforts[accountID]
 	var cmds []proto.Command
 	if s.c.Current != nil && s.c.Current.Engine == "" {
 		u := proto.SessionUpdate{Account: &accountID, Model: &mod, Effort: &eff}
@@ -547,9 +545,7 @@ func (s *Store) switchAccount(accountID string) ([]proto.Command, error) {
 		set := *s.c.Settings
 		set.Account = accountID
 		set.Model = mod
-		set.Effort = eff
 		set.RecentModels = recents
-		set.AccountEfforts = efforts
 		if save, err := s.c.SaveSettings(set); err == nil {
 			cmds = append(cmds, save...)
 		}
@@ -632,40 +628,10 @@ func (v *Versta) SearchFiles(query string) []string {
 	return append(files, extras...)
 }
 
+// SetEffort is for the open session alone; what new ones start with is in
+// the settings.
 func (v *Versta) SetEffort(effort string) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		if v.s.c.Current == nil {
-			return nil, errNoSession
-		}
-		cmds, err := v.s.c.Update(proto.SessionUpdate{Effort: &effort})
-		if err != nil {
-			return nil, err
-		}
-		if v.s.c.Settings != nil {
-			set := *v.s.c.Settings
-			efforts := make(map[string]string, len(set.AccountEfforts)+1)
-			for k, val := range set.AccountEfforts {
-				efforts[k] = val
-			}
-			key := v.s.c.Current.Account
-			if v.s.c.Current.Engine != "" {
-				key = "engine:" + v.s.c.Current.Engine
-			} else if key == "" {
-				key = v.s.account()
-			}
-			if key != "" {
-				efforts[key] = effort
-				set.AccountEfforts = efforts
-			}
-			if v.s.c.Current.Engine == "" {
-				set.Effort = effort
-			}
-			if save, err := v.s.c.SaveSettings(set); err == nil {
-				cmds = append(cmds, save...)
-			}
-		}
-		return cmds, nil
-	})
+	return v.update(proto.SessionUpdate{Effort: &effort})
 }
 
 func (v *Versta) SetMode(mode string) error {
