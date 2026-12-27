@@ -52,16 +52,6 @@ export function useWindowPrefs(): string {
     root.setProperty("--zoom", zoom[size] ?? "1");
   }, [size, theme]);
   const accent = useView((s) => s.app?.accent) ?? "";
-  const sidebar = useView((s) => s.app?.sidebar);
-  useLayoutEffect(() => {
-    if (!theme) return;
-    const root = document.documentElement;
-    if (sidebar === "flush") root.dataset.sidebar = sidebar;
-    else delete root.dataset.sidebar;
-    try {
-      localStorage.setItem("sidebar", sidebar ?? "");
-    } catch { /* Storage can be unavailable in a WebView. */ }
-  }, [sidebar, theme]);
   const code = useView((s) => s.app?.codeTheme) ?? "";
   useLayoutEffect(() => {
     if (code) document.documentElement.dataset.code = code;

@@ -1,11 +1,8 @@
 .win {
-  --sb-gap: var(--size-inset);
-  --sb-pad: var(--size-inset);
-  --sb-radius: var(--radius-sidebar);
   --left-limit: var(--size-sidebarMax);
   /* While its edge is held a panel follows the hand, a little past its bounds too (PanelDivider). */
   --sb-width: var(--left-preview, clamp(var(--size-sidebarMin), var(--left-pref, var(--size-sidebar)), var(--left-limit)));
-  --left-space: calc(var(--sb-width) + 2 * var(--sb-gap));
+  --left-space: var(--sb-width);
   --right-width: var(--right-preview, clamp(var(--size-inspectorMin), var(--right-pref, var(--size-inspector)), 100vw - var(--left-space) - var(--size-sessionMin)));
   --size-overview: 264px;
   position: fixed;
@@ -17,14 +14,9 @@
      its middle stays level with the traffic lights (trafficLights in Go). */
   --bar: calc(var(--size-toolbar) / var(--zoom, 1));
 }
-[data-sidebar="flush"] .win {
-  --sb-gap: 0px;
-  --sb-pad: var(--size-flush-padding);
-  --sb-radius: 0px;
-}
 .main {
   position: absolute;
-  inset: 0 0 0 calc(var(--sb-width) + 2 * var(--sb-gap));
+  inset: 0 0 0 var(--sb-width);
   background: var(--bg);
   overflow: hidden;
 }
@@ -34,19 +26,14 @@
 .sb {
   position: absolute;
   z-index: 4;
-  inset: var(--sb-gap) auto var(--sb-gap) var(--sb-gap);
-  border-radius: var(--sb-radius);
+  inset: 0 auto 0 0;
   width: var(--sb-width);
   display: flex;
   flex-direction: column;
-  padding: 0 var(--sb-pad);
-}
-/* Floating it is a sheet with a crisp edge, not a cushion: a line, and next to no shadow. */
-.sb {
+  padding: 0 var(--size-sidebar-padding);
   background: var(--side);
-  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.12), rgba(255,255,255,.1)), 0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.2));
+  box-shadow: inset -1px 0 0 var(--edge);
 }
-:root[data-sidebar="flush"] .sb { box-shadow: inset -.5px 0 0 var(--sep); }
 /* In a window in the background the sidebar steps back, as in macOS. */
 [data-mygo-window-inactive] .sb {
   --label: light-dark(rgba(0,0,0,.5), rgba(255,255,255,.5));
@@ -54,8 +41,7 @@
 }
 [data-mygo-window-inactive] .sb :is(.ses:not(.away), .project-sec) { color: var(--label); }
 .sb-top {
-  height: calc(var(--bar) - 2 * var(--sb-gap));
-  margin-bottom: var(--sb-gap);
+  height: var(--bar);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -233,7 +219,7 @@
   z-index: 2;
   pointer-events: none;
   background: var(--bg);
-  box-shadow: inset 0 -.5px 0 var(--sep);
+  box-shadow: inset 0 -1px 0 var(--edge);
 }
 /* One line: the name, then what the session is at. */
 .tb .tt { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
@@ -246,7 +232,7 @@
 .tb .err { max-width: 25vw; }
 
 .win:has(.with-insp) {
-  --left-limit: min(var(--size-sidebarMax), 100vw - var(--size-sessionMin) - var(--size-inspectorMin) - 2 * var(--sb-gap));
+  --left-limit: min(var(--size-sidebarMax), 100vw - var(--size-sessionMin) - var(--size-inspectorMin));
 }
 .win.nosb { --left-space: 0px; }
 .win.maximized .insp { width: calc(100% - var(--left-space)); }
@@ -259,7 +245,7 @@
   touch-action: none;
   --app-region: no-drag;
 }
-.divider.left { left: calc(var(--left-space) - var(--sb-gap) / 2); translate: -50% 0; }
+.divider.left { left: var(--left-space); translate: -50% 0; }
 .divider.right { right: var(--right-width); translate: 50% 0; }
 .divider:is(:hover, :active)::before { content: ""; position: absolute; inset: 0 40%; background: var(--sep); }
 

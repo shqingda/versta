@@ -115,7 +115,7 @@ function Session() {
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   const centered = !loading && (!current || empty);
   return (
-    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${shown && narrow ? "over-overview" : ""}`}>
+    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${shown ? narrow ? "over-overview" : "with-overview" : ""}`}>
       {loading ? (
         <TranscriptBones />
       ) : centered ? (

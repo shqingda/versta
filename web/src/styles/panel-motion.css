@@ -7,7 +7,7 @@
 .divider.right { transition: right var(--panel-motion); }
 .m-side[data-leaving] { translate: 100% 0; opacity: 0; }
 @starting-style { .m-side { translate: 100% 0; opacity: 0; } }
-.sb.m-off { translate: calc(-100% - var(--sb-gap)) 0; opacity: 0; pointer-events: none; }
+.sb.m-off { translate: -100% 0; opacity: 0; pointer-events: none; }
 /* Keep the underlying session visible until the growing panel covers it. */
 .main {
   transition: left var(--panel-motion), right var(--panel-motion),

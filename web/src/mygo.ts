@@ -121,7 +121,6 @@ export interface AppView {
   inspectorWidth?: number;
   /** the summary shows beside the session */
   overview?: boolean;
-  sidebar?: string;
   /**
    * ReturnKey is what Return does in the composer: "" sends, "newline"
    * breaks the line and ⌘↩ sends.
@@ -1246,7 +1245,6 @@ export interface SettingsPatch {
   sidebarWidth?: number;
   inspectorWidth?: number;
   overview?: boolean;
-  sidebar?: string;
   accent?: string;
   mode?: string;
   /** RemoveRule takes the rule of that index away. */
@@ -1345,7 +1343,6 @@ export interface SettingsView {
   /** Language is "" (system), "zh-Hans", or "en"; Languages the choices. */
   language: string;
   languages: Option[];
-  sidebar: string;
   accent: string;
   /** Accents are the accent choices, by id. */
   accents: string[];

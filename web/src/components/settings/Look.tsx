@@ -1,6 +1,6 @@
 import { messages as t } from "../../locales";
 import type { SettingsView } from "../../mygo";
-import { Choices, Row, Segmented, Select, Toggle } from "@versta/ui";
+import { Choices, Row, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
 export function Look({ s }: { s: SettingsView }) {
@@ -32,16 +32,6 @@ export function Look({ s }: { s: SettingsView }) {
             </button>
           ))}
         </Choices>
-        <Row title={t.sidebarStyle()}>
-          <Segmented
-            value={s.sidebar ?? ""}
-            options={[
-              { id: "", name: t.floatingSidebar() },
-              { id: "flush", name: t.flushSidebar() },
-            ]}
-            onChange={(sidebar) => save({ sidebar })}
-          />
-        </Row>
       </Group>
       <Group head={t.colorsHead()}>
         <Row title={t.accentColor()}>

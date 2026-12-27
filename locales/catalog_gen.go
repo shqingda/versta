@@ -7642,66 +7642,6 @@ func (msgs Messages) Accessibility() string {
 	return Catalog.Format(msgs.locale, "accessibility", nil)
 }
 
-// SidebarStyle says "侧边栏"
-// in the language the app shows.
-func SidebarStyle() string {
-	return Catalog.Say("sidebarStyle", nil)
-}
-
-// SidebarStyle says "侧边栏"
-// in the language of msgs.
-func (msgs Messages) SidebarStyle() string {
-	return Catalog.Format(msgs.locale, "sidebarStyle", nil)
-}
-
-// FloatingSidebar says "悬浮"
-// in the language the app shows.
-func FloatingSidebar() string {
-	return Catalog.Say("floatingSidebar", nil)
-}
-
-// FloatingSidebar says "悬浮"
-// in the language of msgs.
-func (msgs Messages) FloatingSidebar() string {
-	return Catalog.Format(msgs.locale, "floatingSidebar", nil)
-}
-
-// FlushSidebar says "贴边"
-// in the language the app shows.
-func FlushSidebar() string {
-	return Catalog.Say("flushSidebar", nil)
-}
-
-// FlushSidebar says "贴边"
-// in the language of msgs.
-func (msgs Messages) FlushSidebar() string {
-	return Catalog.Format(msgs.locale, "flushSidebar", nil)
-}
-
-// MakeSidebarFlush says "侧边栏改为贴边"
-// in the language the app shows.
-func MakeSidebarFlush() string {
-	return Catalog.Say("makeSidebarFlush", nil)
-}
-
-// MakeSidebarFlush says "侧边栏改为贴边"
-// in the language of msgs.
-func (msgs Messages) MakeSidebarFlush() string {
-	return Catalog.Format(msgs.locale, "makeSidebarFlush", nil)
-}
-
-// FloatSidebar says "侧边栏改为悬浮"
-// in the language the app shows.
-func FloatSidebar() string {
-	return Catalog.Say("floatSidebar", nil)
-}
-
-// FloatSidebar says "侧边栏改为悬浮"
-// in the language of msgs.
-func (msgs Messages) FloatSidebar() string {
-	return Catalog.Format(msgs.locale, "floatSidebar", nil)
-}
-
 // SearchFileName says "按名称搜索文件"
 // in the language the app shows.
 func SearchFileName() string {

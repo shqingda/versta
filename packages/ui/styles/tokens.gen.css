@@ -11,9 +11,9 @@
   --addbg: rgba(52,199,89,.10);
   --avatar: linear-gradient(180deg,#A9AEB8,#868B95);
   --bg: #FFFFFF;
-  --bg2: #F3F3F4;
   --bubble: #F1F1F4;
   --delbg: rgba(255,59,48,.075);
+  --edge: rgba(0,0,0,.13);
   --field: #FFFFFF;
   --field-ring: 0 0 0 .5px rgba(0,0,0,.15), 0 .5px 1px rgba(0,0,0,.05);
   --fill: rgba(120,120,128,.13);
@@ -36,7 +36,7 @@
   --red-dot: #F0453A;
   --scrim: rgba(0,0,0,.18);
   --sep: rgba(0,0,0,.09);
-  --side: #F3F3F4;
+  --side: #ECEDEF;
   --sidesel: rgba(0,0,0,.075);
   --syn-a: #643820;
   --syn-c: #707F8C;
@@ -77,11 +77,9 @@
   --radius-row: 8px;
   --radius-row-lg: 8px;
   --radius-sheet: 16px;
-  --radius-sidebar: 12px;
   --radius-window: 22px;
   --size-button: 30px;
   --size-button-sm: 24px;
-  --size-flush-padding: 10px;
   --size-inset: 8px;
   --size-inspector: 430px;
   --size-inspectorMin: 356px;
@@ -96,6 +94,7 @@
   --size-settings: 640px;
   --size-sheet: 560px;
   --size-sidebar: 256px;
+  --size-sidebar-padding: 10px;
   --size-sidebarMax: 480px;
   --size-sidebarMin: 206px;
   --size-tool-button: 30px;
@@ -141,9 +140,9 @@
     --addbg: rgba(48,209,88,.12);
     --avatar: linear-gradient(180deg,#7C808A,#5D616A);
     --bg: #1E1E1E;
-    --bg2: #262627;
     --bubble: #2C2C2F;
     --delbg: rgba(255,69,58,.11);
+    --edge: rgba(255,255,255,.13);
     --field: rgba(255,255,255,.06);
     --field-ring: 0 0 0 .5px rgba(255,255,255,.16);
     --fill: rgba(120,120,128,.26);
@@ -166,7 +165,7 @@
     --red-dot: #FF5248;
     --scrim: rgba(0,0,0,.42);
     --sep: rgba(255,255,255,.09);
-    --side: #262627;
+    --side: #161617;
     --sidesel: rgba(255,255,255,.11);
     --syn-a: #FD8F3F;
     --syn-c: #7F8C98;
@@ -209,9 +208,9 @@
   --addbg: rgba(48,209,88,.12);
   --avatar: linear-gradient(180deg,#7C808A,#5D616A);
   --bg: #1E1E1E;
-  --bg2: #262627;
   --bubble: #2C2C2F;
   --delbg: rgba(255,69,58,.11);
+  --edge: rgba(255,255,255,.13);
   --field: rgba(255,255,255,.06);
   --field-ring: 0 0 0 .5px rgba(255,255,255,.16);
   --fill: rgba(120,120,128,.26);
@@ -234,7 +233,7 @@
   --red-dot: #FF5248;
   --scrim: rgba(0,0,0,.42);
   --sep: rgba(255,255,255,.09);
-  --side: #262627;
+  --side: #161617;
   --sidesel: rgba(255,255,255,.11);
   --syn-a: #FD8F3F;
   --syn-c: #7F8C98;

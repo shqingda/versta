@@ -24,13 +24,12 @@ export function PanelDivider({ side, save, shut }: { side: "left" | "right"; sav
     const css = getComputedStyle(win);
     const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
     const winW = win.offsetWidth;
-    const sbGap = px("--sb-gap");
     const minW = left ? px("--size-sidebarMin") : px("--size-inspectorMin");
     const sessionMin = px("--size-sessionMin");
-    const sbCur = win.classList.contains("nosb") ? 0 : (win.querySelector<HTMLElement>(".sb")?.offsetWidth ?? 0) + 2 * sbGap;
+    const sbCur = win.classList.contains("nosb") ? 0 : (win.querySelector<HTMLElement>(".sb")?.offsetWidth ?? 0);
     const inspOpen = !!win.querySelector(".main.with-insp");
     const maxW = left
-      ? Math.min(px("--size-sidebarMax"), inspOpen ? winW - sessionMin - px("--size-inspectorMin") - 2 * sbGap : winW - sessionMin - 2 * sbGap)
+      ? Math.min(px("--size-sidebarMax"), inspOpen ? winW - sessionMin - px("--size-inspectorMin") : winW - sessionMin)
       : Math.min(2000, winW - sbCur - sessionMin);
     const startX = e.clientX;
     const startWidth = panel.offsetWidth;

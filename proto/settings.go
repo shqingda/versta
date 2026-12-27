@@ -89,8 +89,6 @@ type Settings struct {
 	CodeTheme string `json:"codeTheme,omitempty"`
 	// Language overrides the UI language: "" follows the system, "zh-Hans", or "en".
 	Language string `json:"language,omitempty"`
-	// Sidebar is "" for a floating sidebar, "flush" for one against the edge.
-	Sidebar string `json:"sidebar,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",
 	// "amber", "green", "graphite".
 	Accent         string   `json:"accent,omitempty"`

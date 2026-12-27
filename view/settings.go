@@ -87,7 +87,6 @@ type SettingsView struct {
 	// Language is "" (system), "zh-Hans", or "en"; Languages the choices.
 	Language  string   `json:"language"`
 	Languages []Option `json:"languages"`
-	Sidebar   string   `json:"sidebar"`
 	Accent    string   `json:"accent"`
 	// Accents are the accent choices, by id.
 	Accents []string `json:"accents"`
@@ -208,7 +207,6 @@ type SettingsPatch struct {
 	SidebarWidth      *float32             `json:"sidebarWidth,omitempty"`
 	InspectorWidth    *float32             `json:"inspectorWidth,omitempty"`
 	Overview          *bool                `json:"overview,omitempty"`
-	Sidebar           *string              `json:"sidebar,omitempty"`
 	Accent            *string              `json:"accent,omitempty"`
 	Mode              *string              `json:"mode,omitempty"`
 	// RemoveRule takes the rule of that index away.
@@ -253,7 +251,7 @@ func (s *Store) settingsView() *SettingsView {
 		NotifyFail: !slices.Contains(set.Quiet, "fail"), Badge: !slices.Contains(set.Quiet, "badge"),
 		PreventSleep: set.PreventSleep,
 		Theme:        set.Theme, TextSize: set.TextSize, ReduceMotion: set.ReduceMotion,
-		Sidebar: set.Sidebar, Accent: set.Accent, Accents: accents,
+		Accent: set.Accent, Accents: accents,
 		ReturnKey: set.ReturnKey, ReturnKeys: []Option{{"", locales.ReturnSends()}, {"newline", locales.ReturnBreaks()}},
 		CodeTheme: set.CodeTheme, CodeThemes: []Option{{"", locales.CodeThemeAuto()}, {"github", "GitHub"}, {"none", locales.CodeThemeNone()}},
 		Language: set.Language, Languages: []Option{{"", locales.LanguageSystem()}, {"zh-Hans", "简体中文"}, {"en", "English"}},
@@ -552,9 +550,6 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 	}
 	if p.InspectorWidth != nil {
 		set.InspectorWidth = max(0, min(2000, *p.InspectorWidth))
-	}
-	if p.Sidebar != nil && (*p.Sidebar == "" || *p.Sidebar == "flush") {
-		set.Sidebar = *p.Sidebar
 	}
 	if p.Accent != nil && slices.Contains(accents, *p.Accent) {
 		set.Accent = *p.Accent

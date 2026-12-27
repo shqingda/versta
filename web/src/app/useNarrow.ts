@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-/** 概览会盖住对话的一角：居中的正文右边放不下它。 */
+/** 放不下完整宽度的输入框和旁边的概览，这时概览是浮着的卡片。 */
 export function useNarrow() {
   const [el, stage] = useState<HTMLElement | null>(null);
   const [narrow, setNarrow] = useState(false);
@@ -8,7 +8,7 @@ export function useNarrow() {
     if (!el) return;
     const css = getComputedStyle(el);
     const size = (name: string) => parseFloat(css.getPropertyValue("--size-" + name));
-    const least = size("transcript") + 2 * size("overview");
+    const least = size("transcript") + 80 + size("overview");
     const observer = new ResizeObserver(([entry]) => setNarrow(entry!.contentRect.width < least));
     observer.observe(el);
     return () => observer.disconnect();

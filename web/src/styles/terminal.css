@@ -3,7 +3,7 @@
    which shells write what is less important; the other bright colours are
    the plain ones. Versta's own colours are in the tokens. */
 [data-terminal] { --term-dim: var(--term-black); background: var(--term-bg); color: var(--term-fg); }
-[data-terminal="system"] { --term-bg: var(--bg2); --term-fg: var(--label); }
+[data-terminal="system"] { --term-bg: var(--bg); --term-fg: var(--label); }
 [data-terminal="contrast"] { --term-bg: light-dark(white, black); --term-fg: light-dark(black, white); }
 [data-terminal="catppuccin"] {
   --term-bg: light-dark(#EFF1F5, #1E1E2E); --term-fg: light-dark(#4C4F69, #CDD6F4); --term-cursor: light-dark(#DC8A78, #F5E0DC);

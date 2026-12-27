@@ -470,11 +470,10 @@ async function run() {
   check(heights.some(h => h > 0 && h < heights.at(-1)), "project unfolded in one step");
   try {
     for (const [windowTheme, textSize, bg] of [["dark", "large", "rgb(30, 30, 30)"], ["light", "small", "rgb(255, 255, 255)"]]) {
-      render({ ...base, app: { ...base.app, windowTheme, textSize, sidebar: "flush" } });
+      render({ ...base, app: { ...base.app, windowTheme, textSize } });
       await sample(() => 0);
       const root = document.documentElement;
-      check(getComputedStyle(document.body).backgroundColor === bg &&
-        root.dataset.sidebar === "flush", "appearance mismatch " + windowTheme);
+      check(getComputedStyle(document.body).backgroundColor === bg, "appearance mismatch " + windowTheme);
       const area = rect(".composer textarea");
       check(area.left >= 0 && area.right <= innerWidth && area.bottom <= innerHeight, "composer clipped " + textSize);
     }

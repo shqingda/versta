@@ -22,12 +22,12 @@ const (
 	AvatarDark          = "linear-gradient(180deg,#7C808A,#5D616A)"
 	BgLight             = "#FFFFFF"
 	BgDark              = "#1E1E1E"
-	Bg2Light            = "#F3F3F4"
-	Bg2Dark             = "#262627"
 	BubbleLight         = "#F1F1F4"
 	BubbleDark          = "#2C2C2F"
 	DelbgLight          = "rgba(255,59,48,.075)"
 	DelbgDark           = "rgba(255,69,58,.11)"
+	EdgeLight           = "rgba(0,0,0,.13)"
+	EdgeDark            = "rgba(255,255,255,.13)"
 	FieldLight          = "#FFFFFF"
 	FieldDark           = "rgba(255,255,255,.06)"
 	FieldRingLight      = "0 0 0 .5px rgba(0,0,0,.15), 0 .5px 1px rgba(0,0,0,.05)"
@@ -72,8 +72,8 @@ const (
 	ScrimDark           = "rgba(0,0,0,.42)"
 	SepLight            = "rgba(0,0,0,.09)"
 	SepDark             = "rgba(255,255,255,.09)"
-	SideLight           = "#F3F3F4"
-	SideDark            = "#262627"
+	SideLight           = "#ECEDEF"
+	SideDark            = "#161617"
 	SideselLight        = "rgba(0,0,0,.075)"
 	SideselDark         = "rgba(255,255,255,.11)"
 	SynALight           = "#643820"
@@ -146,36 +146,35 @@ const (
 	RadiusRow      = 8
 	RadiusRowLg    = 8
 	RadiusSheet    = 16
-	RadiusSidebar  = 12
 	RadiusWindow   = 22
 )
 
 // Size tokens, in px.
 const (
-	SizeButton       = 30
-	SizeButtonSm     = 24
-	SizeFlushPadding = 10
-	SizeInset        = 8
-	SizeInspector    = 430
-	SizeInspectorMin = 356
-	SizeMenuItem     = 34
-	SizePalette      = 600
-	SizeRow          = 30
-	SizeRowLg        = 44
-	SizeRowSm        = 26
-	SizeSegment      = 28
-	SizeSegmentSm    = 24
-	SizeSessionMin   = 414
-	SizeSettings     = 640
-	SizeSheet        = 560
-	SizeSidebar      = 256
-	SizeSidebarMax   = 480
-	SizeSidebarMin   = 206
-	SizeToolButton   = 30
-	SizeToolPadding  = 12
-	SizeToolbar      = 52
-	SizeTranscript   = 720
-	SizeTreeIndent   = 12
+	SizeButton         = 30
+	SizeButtonSm       = 24
+	SizeInset          = 8
+	SizeInspector      = 430
+	SizeInspectorMin   = 356
+	SizeMenuItem       = 34
+	SizePalette        = 600
+	SizeRow            = 30
+	SizeRowLg          = 44
+	SizeRowSm          = 26
+	SizeSegment        = 28
+	SizeSegmentSm      = 24
+	SizeSessionMin     = 414
+	SizeSettings       = 640
+	SizeSheet          = 560
+	SizeSidebar        = 256
+	SizeSidebarPadding = 10
+	SizeSidebarMax     = 480
+	SizeSidebarMin     = 206
+	SizeToolButton     = 30
+	SizeToolPadding    = 12
+	SizeToolbar        = 52
+	SizeTranscript     = 720
+	SizeTreeIndent     = 12
 )
 
 // Text tokens, in px.

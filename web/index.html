@@ -35,8 +35,6 @@
           root.style.zoom = zoom;
           root.style.setProperty("--zoom", zoom);
         }
-        // Nothing kept is a new install, which starts flush.
-        if ((localStorage.getItem("sidebar") ?? "flush") === "flush") root.dataset.sidebar = "flush";
       } catch {}
       if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
     </script>

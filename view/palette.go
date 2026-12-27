@@ -86,15 +86,6 @@ var permissionModes = []permissionMode{
 	{"full", locales.Messages.ModeFull, locales.Messages.ModeFullSub},
 }
 
-func sidebarCommand(id, style string, name label) paletteCommand {
-	return paletteCommand{id: id, icon: "panel", name: name,
-		when: func(s *Store) bool {
-			return s.c.Settings != nil && (s.c.Settings.Sidebar == "flush") != (style == "flush")
-		},
-		run: func(s *Store) ([]proto.Command, error) { return s.updateSettings(SettingsPatch{Sidebar: &style}) },
-	}
-}
-
 var paletteCommands = append([]paletteCommand{
 	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.newChat("", nil) }},
 	{id: "agent", aliases: "switch agent engine 切换代理", icon: "cpu", name: locales.Messages.SwitchAgent,
@@ -132,8 +123,6 @@ var paletteCommands = append([]paletteCommand{
 		s.showArchived = !s.showArchived
 		return nil, nil
 	}},
-	sidebarCommand("flush", "flush", locales.Messages.MakeSidebarFlush),
-	sidebarCommand("float", "", locales.Messages.FloatSidebar),
 	{id: "folder", icon: "folder", name: locales.Messages.AddProject},
 }, extraCommands()...)
 

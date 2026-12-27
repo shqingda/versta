@@ -1,5 +1,5 @@
 /* 仅展示页布局。桌面应用不加载此文件。 */
-body { overflow: auto; background: var(--bg2); }
+body { overflow: auto; background: var(--side); }
 main { --panel-motion: var(--dur-medium) var(--ease-out); max-width: 600px; padding: 36px 24px; margin: auto; }
 header, section { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { font-size: var(--text-title); }

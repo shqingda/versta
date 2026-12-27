@@ -2540,26 +2540,6 @@ export interface Messages {
    */
   accessibility(): string;
   /**
-   * `侧边栏`
-   */
-  sidebarStyle(): string;
-  /**
-   * `悬浮`
-   */
-  floatingSidebar(): string;
-  /**
-   * `贴边`
-   */
-  flushSidebar(): string;
-  /**
-   * `侧边栏改为贴边`
-   */
-  makeSidebarFlush(): string;
-  /**
-   * `侧边栏改为悬浮`
-   */
-  floatSidebar(): string;
-  /**
    * `按名称搜索文件`
    */
   searchFileName(): string;
@@ -4415,11 +4395,6 @@ const catalog = createCatalog<Messages>({
     "running": [],
     "modeFullWarn": [],
     "accessibility": [],
-    "sidebarStyle": [],
-    "floatingSidebar": [],
-    "flushSidebar": [],
-    "makeSidebarFlush": [],
-    "floatSidebar": [],
     "searchFileName": [],
     "keepRunning": [],
     "afterRestart": [],
@@ -5360,11 +5335,6 @@ const catalog = createCatalog<Messages>({
       "running": "运行",
       "modeFullWarn": "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。",
       "accessibility": "辅助功能",
-      "sidebarStyle": "侧边栏",
-      "floatingSidebar": "悬浮",
-      "flushSidebar": "贴边",
-      "makeSidebarFlush": "侧边栏改为贴边",
-      "floatSidebar": "侧边栏改为悬浮",
       "searchFileName": "按名称搜索文件",
       "keepRunning": "退出后继续运行",
       "afterRestart": "重启后生效",
@@ -6304,11 +6274,6 @@ const catalog = createCatalog<Messages>({
       "running": "Running",
       "modeFullWarn": "Allow network and file access beyond the project. Use only in trusted projects.",
       "accessibility": "Accessibility",
-      "sidebarStyle": "Sidebar",
-      "floatingSidebar": "Floating",
-      "flushSidebar": "Flush",
-      "makeSidebarFlush": "Make sidebar flush",
-      "floatSidebar": "Float sidebar",
       "searchFileName": "Find file by name",
       "keepRunning": "Keep running after quitting",
       "afterRestart": "Takes effect after a restart",

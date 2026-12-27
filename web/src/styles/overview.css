@@ -1,26 +1,32 @@
-/* What the session has made and been given: a card over the page, as tall as
-   what is in it. Nothing makes room for it, and it stops above the composer. */
+/* What the session has made and been given. With room for the whole composer
+   beside it, it is a column of the window; with less, a card over the page,
+   which nothing makes room for and which stops above the composer. */
 .overview {
   position: absolute;
   z-index: 2;
-  top: calc(var(--bar) + 12px);
-  right: 14px;
-  width: calc(var(--size-overview) - 14px);
-  max-height: calc(100% - var(--bar) - 24px);
+  top: var(--bar);
+  right: 0;
+  bottom: 0;
+  width: var(--size-overview);
   overflow: auto;
-  padding: 10px 6px 8px;
-  border-radius: var(--radius-group);
+  padding: 10px 8px 8px;
   background: var(--bg);
-  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.12), rgba(255,255,255,.14)), 0 4px 14px -6px light-dark(rgba(0,0,0,.1), rgba(0,0,0,.5));
+  box-shadow: inset 1px 0 0 var(--edge);
   font-size: var(--text-md);
   transition: translate var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion);
 }
 .overview[data-leaving] { translate: 24px 0; opacity: 0; }
 @starting-style { .overview { translate: 24px 0; opacity: 0; } }
-/* Over the text, not beside it: lifted off it. */
+.with-overview > :is(.scroll, .dock, .nhero) { right: var(--size-overview); }
 .over-overview > .overview {
+  top: calc(var(--bar) + 12px);
+  right: 14px;
+  bottom: auto;
+  width: calc(var(--size-overview) - 14px);
   max-height: min(420px, 100% - var(--bar) - var(--dock-h, 120px) - 32px);
-  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.14), rgba(255,255,255,.16)), 0 10px 28px -10px light-dark(rgba(0,0,0,.22), rgba(0,0,0,.7));
+  border-radius: var(--radius-group);
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
 }
 .empty-stage.over-overview > .overview { max-height: calc(48% - var(--bar) - 24px); }
 .overview h3:first-child { margin-top: 0; }

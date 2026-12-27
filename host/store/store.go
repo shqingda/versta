@@ -89,10 +89,6 @@ CREATE TABLE IF NOT EXISTS settings (
 ) WITHOUT ROWID;
 `
 
-// newInstall is the look a new database starts with. In one made before, a
-// setting left empty keeps meaning a floating sidebar.
-const newInstall = `INSERT INTO settings(key, value) VALUES('defaults', CAST('{"sidebar":"flush"}' AS BLOB));`
-
 // Open opens or creates the database at path; ":memory:" for tests.
 func Open(path string) (*Store, error) {
 	dsn := path
@@ -113,16 +109,7 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("store: pre-upgrade backup: %w", err)
 	}
-	var made int
-	if err := db.QueryRow(`SELECT count(*) FROM sqlite_schema WHERE type='table' AND name='settings'`).Scan(&made); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("store: %w", err)
-	}
-	setup := schema
-	if made == 0 {
-		setup += newInstall
-	}
-	if _, err := db.Exec(setup); err != nil {
+	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("store: %w", err)
 	}

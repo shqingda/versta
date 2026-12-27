@@ -12,7 +12,7 @@ import { type Attachment, Versta } from "../mygo";
 import { bi } from "../prefs";
 import { ImagePreview } from "./ImagePreview";
 
-/** 概览是浮在对话右上角的卡片，开关它时别的东西都不动。与右侧边栏互不相干。 */
+/** 概览在宽窗口里是右边固定的一栏，放不下时是浮在对话右上角的卡片。与右侧面板互不相干。 */
 export function Overview({ open }: { open: boolean }) {
   const panel = usePresence(open || null);
   if (!panel.shown) return null;

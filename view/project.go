@@ -104,7 +104,6 @@ func (s *Store) appView() AppView {
 		setLanguage(set.Language)
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
 		a.SidebarWidth, a.InspectorWidth, a.Overview = set.SidebarWidth, set.InspectorWidth, set.Overview
-		a.Sidebar = set.Sidebar
 		a.WindowTheme = or(set.Theme, "system")
 		a.Accent = set.Accent
 		a.ReturnKey, a.CodeTheme, a.Language = set.ReturnKey, set.CodeTheme, set.Language
