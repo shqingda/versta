@@ -37,7 +37,7 @@
   z-index: 6;
   pointer-events: auto;
   /* To the left edge of the tabs, which are in the middle. */
-  max-width: calc(50% - 5 * var(--size-glass-button) / var(--zoom, 1) - var(--tb-left, 18px) / 2 - var(--size-inset));
+  max-width: calc(50% - 5 * var(--size-tool-button) / var(--zoom, 1) - var(--tb-left, 18px) / 2 - var(--size-inset));
 }
 /* The buttons keep their place while the panel comes over them. */
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > .tb-end { margin-right: var(--right-width); visibility: hidden; }

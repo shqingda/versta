@@ -57,7 +57,6 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
         )}
         {running && (
           <span>
-            <State mark="run" />
             {t.runningNow()}
             {current.since ? <Clock since={current.since} /> : null}
           </span>

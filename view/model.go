@@ -94,18 +94,14 @@ type AppView struct {
 	Page string `json:"page,omitempty"`
 	// TextSize ("", "small", "large") and ReduceMotion are the settings
 	// every window follows.
-	TextSize     string `json:"textSize,omitempty"`
-	ReduceMotion bool   `json:"reduceMotion,omitempty"`
-	// ReduceTransparency, Glass and Accent are the look every window
-	// follows, as the settings' are.
-	ReduceTransparency bool    `json:"reduceTransparency,omitempty"`
-	Glass              string  `json:"glass,omitempty"`
-	UndoArchive        string  `json:"undoArchive,omitempty"`
-	UndoLabel          string  `json:"undoLabel,omitempty"`
-	SidebarWidth       float32 `json:"sidebarWidth,omitempty"`
-	InspectorWidth     float32 `json:"inspectorWidth,omitempty"`
-	Overview           bool    `json:"overview,omitempty"` // the summary shows beside the session
-	Sidebar            string  `json:"sidebar,omitempty"`
+	TextSize       string  `json:"textSize,omitempty"`
+	ReduceMotion   bool    `json:"reduceMotion,omitempty"`
+	UndoArchive    string  `json:"undoArchive,omitempty"`
+	UndoLabel      string  `json:"undoLabel,omitempty"`
+	SidebarWidth   float32 `json:"sidebarWidth,omitempty"`
+	InspectorWidth float32 `json:"inspectorWidth,omitempty"`
+	Overview       bool    `json:"overview,omitempty"` // the summary shows beside the session
+	Sidebar        string  `json:"sidebar,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends, "newline"
 	// breaks the line and ⌘↩ sends.
 	ReturnKey   string `json:"returnKey,omitempty"`

@@ -4,7 +4,7 @@ import type { Action } from "./UI";
 type Layer = ComponentProps<"div"> & { motion?: boolean };
 
 export function Popover({ motion, className = "", ...props }: Layer) {
-  return <div className={`pop lg ${motion ? "m-pop" : ""} ${className}`} {...props} />;
+  return <div className={`pop raised ${motion ? "m-pop" : ""} ${className}`} {...props} />;
 }
 
 // 每个打开的菜单是从哪里打开的。

@@ -10,8 +10,8 @@
 }
 
 /* A spinner turning into a result, the send key turning into stop. */
-.m-swap { display: inline-flex; align-items: center; gap: 4px; transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-short) var(--ease-out); }
-@starting-style { .m-swap { opacity: 0; scale: var(--m-icon); } }
+.m-swap { display: inline-flex; align-items: center; gap: 4px; transition: opacity var(--dur-short) var(--ease-out); }
+@starting-style { .m-swap { opacity: 0; } }
 
 /* Only what comes while a session is open enters with motion: what it had
    when opened, or scrolls into view, is just there (Transcript's .live).
@@ -59,8 +59,8 @@
 ::view-transition-group(.m-row) { animation-duration: var(--dur-long); animation-timing-function: var(--ease-out); }
 ::view-transition-new(.m-row):only-child { animation: m-vt-in var(--dur-medium) var(--ease-out) both; }
 ::view-transition-old(.m-row):only-child { animation: m-vt-out var(--dur-short) var(--ease-in) both; }
-@keyframes m-vt-in { from { opacity: 0; scale: .96; } }
-@keyframes m-vt-out { to { opacity: 0; scale: .96; } }
+@keyframes m-vt-in { from { opacity: 0; } }
+@keyframes m-vt-out { to { opacity: 0; } }
 :root[data-motion="reduce"]::view-transition-group(*),
 :root[data-motion="reduce"]::view-transition-old(*),
 :root[data-motion="reduce"]::view-transition-new(*) { animation: none !important; }
@@ -92,7 +92,7 @@
 :root[data-motion="reduce"] :is(.plan-now, .ring .fill) { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) :is(.plan-now, .ring .fill) { transition: none; } }
 
-.to-bottom[data-leaving] { opacity: 0; scale: var(--m-shrink); pointer-events: none; }
+.to-bottom[data-leaving] { opacity: 0; pointer-events: none; }
 .task-card .q svg:last-child { transition: transform var(--dur-short) var(--ease-standard); }
 .tree .tw svg { transition: rotate var(--dur-short) var(--ease-standard); }
 .tree .trow { overflow: clip; transition: height var(--dur-short) var(--ease-standard), opacity var(--dur-quick) var(--ease-out); }

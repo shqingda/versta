@@ -253,7 +253,6 @@ func main() {
 			TrafficLightPosition: trafficLights,
 		})
 		mainWindow.Store(w)
-		systemGlass(w)
 		fullFrameRate(w)
 		showWhenPainted(w, w.Show, func() {
 			painted.Store(true)
@@ -281,8 +280,8 @@ func main() {
 }
 
 // trafficLights centers the window's 14 pt controls on the line the page's
-// toolbar buttons and titles sit on, 30 pt from the top (--size-toolbar / 2).
-var trafficLights = &mygo.Point{X: 23, Y: 23}
+// toolbar buttons and titles sit on, 26 pt from the top (--size-toolbar / 2).
+var trafficLights = &mygo.Point{X: 20, Y: 19}
 
 func verstaDir() string {
 	home, _ := os.UserHomeDir()

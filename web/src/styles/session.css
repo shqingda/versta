@@ -19,7 +19,7 @@
 .u { display: flex; flex-direction: column; align-items: flex-end; margin: 12px 0 12px; }
 .u > .ubub {
   background: var(--bubble);
-  border-radius: 18px;
+  border-radius: var(--radius-popover);
   padding: 9px 15px;
   max-width: 78%;
   font-size: var(--text-body);
@@ -52,7 +52,7 @@
 .a :not(pre) > code { font-size: .87em; padding: .14em .4em; box-shadow: inset 0 0 0 .5px var(--sep); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .a pre {
   background: var(--fill2);
-  border-radius: 12px;
+  border-radius: var(--radius-popover);
   padding: 13px 16px;
   overflow-x: auto;
   font-size: 12.5px;
@@ -97,8 +97,8 @@
 }
 .disc > * { flex: none; }
 .disc > .ell { flex: 0 1 auto; min-width: 0; font: 12.5px var(--font-mono); }
-.disc .add { color: var(--green); }
-.disc .del { color: var(--red); }
+/* What a step changed is told, not shown off: the turn's sum has the colors. */
+.disc :is(.add, .del) { color: inherit; }
 .disc:hover { color: var(--label); }
 .disc svg { width: 13px; height: 13px; }
 .log { margin: 0 0 16px 6px; padding-left: 16px; box-shadow: inset 1.5px 0 0 var(--sep); }
@@ -159,16 +159,16 @@
    the dock's 12px) and beside the composer's lower corners. Only as wide as
    the text, so the scrollbar stays visible. */
 .dcol::before { content: ""; position: absolute; z-index: -1; inset: auto -12px -12px; height: calc(46px + var(--radius-composer)); background: var(--bg); }
-/* A plain surface, not glass: text is written here, and a rim that catches
+/* A plain surface: text is written here, and a rim that catches
    the light draws the eye from it. */
 .composer {
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  padding: 8px 8px 8px 10px;
-  border-radius: 17px;
+  padding: 8px;
+  border-radius: var(--radius-composer);
   background: light-dark(var(--bg), color-mix(in srgb, var(--bg), white 7%));
-  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.14)), 0 4px 16px -6px light-dark(rgba(0,0,0,.12), rgba(0,0,0,.5));
+  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.14)), 0 2px 8px -4px light-dark(rgba(0,0,0,.1), rgba(0,0,0,.4));
 }
 .composer-field {
   position: relative;
@@ -296,7 +296,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-field);
   color: var(--label2);
   flex: none;
 }
@@ -315,7 +315,7 @@
 .send {
   width: 32px;
   height: 32px;
-  border-radius: 16px;
+  border-radius: var(--radius-field);
   background: var(--fill);
   color: var(--label3);
   display: inline-flex;
@@ -327,7 +327,7 @@
 .composer .plus {
   width: 32px;
   height: 32px;
-  border-radius: 16px;
+  border-radius: var(--radius-field);
   background: transparent;
   color: var(--label2);
   display: inline-flex;
@@ -346,7 +346,7 @@
 .composer.has .composer-field { flex-basis: 0; }
 .composer.has.tall .composer-field { flex-basis: 100%; }
 .composer .atts { flex-basis: 100%; order: -2; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 2px 2px; }
-.composer .att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 9px; border-radius: 9px; background: var(--fill2); font-size: 12.5px; }
+.composer .att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 9px; border-radius: var(--radius-field); background: var(--fill2); font-size: 12.5px; }
 .composer .att > svg { width: 14px; height: 14px; color: var(--label2); flex: none; }
 .composer .att button { width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); flex: none; }
 .composer .att button:hover { background: var(--hover); color: var(--label); }
@@ -356,7 +356,8 @@
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
 .cfoot { display: flex; align-items: center; gap: 4px; height: 38px; padding: 6px 8px 0; position: relative; container-type: inline-size; container-name: cfoot; }
-/* What the turn runs with is text, not buttons: a fill comes with the pointer. */
+/* What the turn runs with is text, not buttons: it steps back until the pointer comes. */
+.cfoot .popup:not(:hover, .open, .on, [data-approval="full"], .sign-in) { color: var(--label2); }
 .cfoot .popup { height: var(--size-segment); font-size: 12.5px; font-weight: 400; gap: 6px; padding: 0 8px; white-space: nowrap; max-width: 100%; }
 .cfoot .pk-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .cfoot .pk-lbl { min-width: 0; }
@@ -439,7 +440,7 @@
 .picker-clear {
   width: 18px;
   height: 18px;
-  border-radius: 9px;
+  border-radius: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -508,7 +509,7 @@
 .queue .qi:has(.queue-edit:focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent); }
 .queue-edit { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .queue-edit textarea { background: transparent; color: inherit; border: none; outline: none; padding: 2px 0; font: inherit; line-height: 1.5; resize: none; min-width: 0; max-height: 10em; field-sizing: content; }
-.queue-edit .ib[type=submit] { color: var(--tint); background: var(--tintbg); border-radius: 50%; }
+.queue-edit .ib[type=submit] { color: var(--tint); background: var(--tintbg); }
 .notice-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .notice-body { display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; }
 /* A turn that failed: what went wrong, why, and what to do about it. */
@@ -543,9 +544,7 @@
 }
 .img-lightbox[open] { display: grid; place-items: center; }
 .img-lightbox::backdrop {
-  background: light-dark(rgb(218 218 220 / 72%), rgb(16 16 18 / 78%));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: light-dark(rgb(228 228 230 / 92%), rgb(16 16 18 / 92%));
 }
 .img-lightbox img {
   max-width: calc(100vw - 112px);
@@ -558,9 +557,9 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: var(--size-glass-button);
-  height: var(--size-glass-button);
-  border-radius: 50%;
+  width: var(--size-tool-button);
+  height: var(--size-tool-button);
+  border-radius: var(--radius-field);
   background: var(--bg);
   color: inherit;
   box-shadow: 0 1px 5px rgb(0 0 0 / 12%);
@@ -570,15 +569,15 @@
 .img-lightbox button:hover { background: color-mix(in srgb, var(--bg) 92%, currentColor); }
 .img-lightbox button svg { width: 16px; height: 16px; }
 .img-lightbox .close { top: 14px; right: 14px; }
-.img-lightbox .prev { left: 12px; top: calc(50% - var(--size-glass-button) / 2); }
-.img-lightbox .next { right: 12px; top: calc(50% - var(--size-glass-button) / 2); }
+.img-lightbox .prev { left: 12px; top: calc(50% - var(--size-tool-button) / 2); }
+.img-lightbox .next { right: 12px; top: calc(50% - var(--size-tool-button) / 2); }
 /* One set of marks for steps, plans, sub-tasks, commands and the sidebar. */
 .mark { width: 16px; height: 16px; flex: none; display: inline-grid; place-items: center; }
 .mark .spin { width: 12px; height: 12px; }
 .mark.is-done { color: var(--label2); }
 .mark.is-fail { color: var(--red); }
 .mark:is(.is-wait, .is-skip) { color: var(--label3); }
-.mark.is-pause { color: var(--orange); }
+.mark.is-pause { color: var(--label2); }
 .mark.is-ask { color: var(--tint); }
 .mark .cut { stroke: var(--bg); }
 .ring { width: 16px; height: 16px; flex: none; }
@@ -612,12 +611,6 @@
 
 /* Answer cards above the composer: approvals and questions. */
 .ask { border-radius: var(--radius-card); padding: 14px 10px 10px; margin-bottom: 10px; }
-.ask.lg {
-  background: light-dark(color-mix(in srgb, var(--bg) 70%, transparent), rgba(48,48,52,.7));
-  backdrop-filter: blur(var(--blur-composer)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--blur-composer)) saturate(190%);
-  box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 12px 36px -10px rgba(0,0,0,.2), 0 12px 36px -10px rgba(0,0,0,.7));
-}
 .ask .q { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 8px; font-size: 13.5px; font-weight: 600; }
 .ask .q .l2 { font-weight: 400; font-size: var(--text-sm); }
 .ask .q .add { color: var(--green); }
@@ -692,7 +685,7 @@
   text-align: center;
   padding: 0 40px;
 }
-.nhero h3 { margin: 0; font-size: var(--text-hero-lg); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-family: var(--font-display); }
+.nhero h3 { margin: 0; font-size: var(--text-hero); font-weight: 600; letter-spacing: -.015em; line-height: 1.15; font-family: var(--font-display); }
 /* A full-width question mark is half empty: without this the line looks left of the middle. */
 .nhero h3:lang(zh) { text-indent: .43em; }
 .nhero .sub { margin: 8px 0 26px; font-size: var(--text-lg); color: var(--label2); }
@@ -703,30 +696,30 @@
 .empty-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .nhero .starts { width: 100%; max-width: 460px; text-align: left; }
 .starts .h { font-size: var(--text-sm); font-weight: 600; color: var(--label2); margin: 0 10px 6px; }
-.starts .form { border-radius: 14px; background: var(--group); box-shadow: inset 0 0 0 .5px var(--sep); overflow: hidden; }
+.starts .form { border-radius: var(--radius-group); background: var(--group); box-shadow: inset 0 0 0 .5px var(--sep); overflow: hidden; }
 .st { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 14px; position: relative; text-align: left; }
 .st:hover { background: var(--hover); }
 .st + .st::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: var(--sep); }
 .st .t { font-size: 13.5px; }
 .st .s { font-size: var(--text-sm); color: var(--label2); }
 .st .chev { margin-left: auto; width: 14px; height: 14px; color: var(--label3); flex: none; }
-.empty h3 { margin: 0; font-size: var(--text-hero); font-weight: 700; letter-spacing: -.02em; font-family: var(--font-display); }
+.empty h3 { margin: 0; font-size: var(--text-hero); font-weight: 600; letter-spacing: -.015em; font-family: var(--font-display); }
 .empty h3 + .cbtn { margin-top: 16px; }
 .empty p { margin: 8px 0 22px; font-size: var(--text-lg); color: var(--label2); max-width: 420px; line-height: 1.55; }
-.empty .drop { margin-top: 18px; width: min(420px, 100%); padding: 22px 0; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--label3) 45%, transparent); font-size: 12.5px; color: var(--label2); text-align: center; }
+.empty .drop { margin-top: 18px; width: min(420px, 100%); padding: 22px 0; border-radius: var(--radius-popover); border: 1.5px dashed color-mix(in srgb, var(--label3) 45%, transparent); font-size: 12.5px; color: var(--label2); text-align: center; }
 .col [data-jump] { background: var(--hover); border-radius: var(--radius-row); outline: 1px solid var(--tint); }
 ::highlight(session-match) { background-color: var(--tint); color: var(--bg); }
 
 .tool-line { display: flex; align-items: center; }
 .tool-line .lrow { position: relative; flex: 1; min-width: 0; }
 .a pre, .out:has(> .ib) { position: relative; }
-.a pre, .out:has(> .ib) pre { padding-right: var(--size-glass-button); }
+.a pre, .out:has(> .ib) pre { padding-right: var(--size-tool-button); }
 .a pre > .ib, .out > .ib { position: absolute; top: 4px; right: 4px; opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-standard); }
 .a pre:hover > .ib, .a pre:focus-within > .ib, .out:hover > .ib, .out:focus-within > .ib { opacity: 1; pointer-events: auto; }
 
 .to-bottom {
   position: absolute;
-  left: calc(50% - var(--beside, 0px) / 2);
+  left: 50%;
   translate: -50% 0;
   bottom: calc(var(--dock-h, 120px) + var(--size-inset));
   z-index: 2;
@@ -737,6 +730,12 @@
 .task-summary { margin: 2px 8px 2px 34px; font-size: var(--text-sm); line-height: 1.45; color: var(--label2); }
 /* The plan is part of the page, not laid over it: an edge, no shadow. */
 .ask.task-card { border-radius: var(--radius-group); background: var(--bg); box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.16)); }
+/* At work the plan and what waits after it are one gray tray, under the one
+   bright thing to act on, the composer. */
+.ask.task-card:not(.review) { padding: 6px 8px 6px 4px; margin-bottom: 8px; background: linear-gradient(var(--fill2), var(--fill2)) var(--bg); box-shadow: none; }
+.ask.task-card:not(.review) .q { font-weight: 500; }
+.ask.task-card:not(.review):has(+ .queue) { margin-bottom: 0; border-radius: var(--radius-group) var(--radius-group) 0 0; }
+.task-card:not(.review) + .queue { border-top: .5px solid var(--sep); border-radius: 0 0 var(--radius-group) var(--radius-group); }
 .ask.task-card .q { min-width: 0; flex: 1; gap: 10px; text-align: left; padding-right: 6px; font-size: var(--text-md); }
 .task-card .q .l2 { font-size: inherit; }
 .task-card .q > .task-status { font-size: var(--text-sm); }
@@ -753,7 +752,7 @@
 .plan-row .grow { min-width: 0; }
 .plan-row .l2 { display: block; font-size: var(--text-sm); font-weight: 400; line-height: 17px; }
 .plan-row:is(.completed, .skipped, .cancelled) { color: var(--label2); }
-.plan-row:is(.in_progress, .paused) { font-weight: 600; }
+.plan-row:is(.in_progress, .paused) { font-weight: 500; }
 .plan-check { display: grid; margin: 6px 8px 4px; padding: 10px 0 0 26px; box-shadow: inset 0 .5px var(--sep); line-height: 20px; }
 .plan-check .l2 { font-size: var(--text-sm); }
 
@@ -788,45 +787,15 @@
   flex: none;
 }
 
-/* A turn under way: a light runs round the composer's edge at an even
-   speed, the way the eye catches it while reading the transcript. When the
-   turn ends it goes round once more and fades. Only a 1.5px ring shows it;
-   the text, the buttons and the surface under them are untouched. The light
-   is moved by useEdgeLap, so nothing is repainted but the ring. */
 .composer { position: relative; }
-.composer:not(.edge-run, .edge-done) > .edge { display: none; }
-.composer > .edge {
-  overflow: hidden;
-  position: absolute; z-index: 2; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: drop-shadow(0 0 3px light-dark(rgba(59,130,246,.6), rgba(96,165,250,.6)));
-  opacity: 0; transition: opacity .5s var(--ease-out);
-}
-.composer > .edge > i {
-  position: absolute; left: -110px; top: -14px; width: 220px; height: 28px;
-  background: radial-gradient(closest-side, light-dark(#9bdcff, #cdeeff), light-dark(#3b82f6, #60a5fa) 45%, transparent);
-}
-.composer.edge-run > .edge { opacity: 1; }
-.composer.edge-done > .edge { animation: edge-fade 1.6s var(--ease-out) both; }
-@keyframes edge-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-/* Reduced motion: the ring stays lit, still, while the turn runs. */
-:root[data-motion="reduce"] .composer > .edge > i { --still: 1; left: 0; top: 0; width: 100%; height: 100%; background: light-dark(#3b82f6, #60a5fa); opacity: .55; }
-:root[data-motion="reduce"] .composer.edge-done > .edge { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .composer > .edge > i { --still: 1; left: 0; top: 0; width: 100%; height: 100%; background: light-dark(#3b82f6, #60a5fa); opacity: .55; }
-  :root:not([data-motion="full"]) .composer.edge-done > .edge { animation: none; }
-}
 
 .tool-toggle { position: absolute; inset: 0; width: 100%; }
 .tool-path { position: relative; text-align: left; }
 .tool-path:hover, .tool-path:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 
-.approval-picker .popup[data-approval="ask"], .approval-menu .pi.approval-ask { color: var(--green); }
-.approval-picker .popup[data-approval="auto"], .approval-menu .pi.approval-auto { color: light-dark(#946600, #ffd15c); }
+/* Only the one that asks for nothing has a color. */
 .approval-picker .popup[data-approval="full"], .approval-menu .pi.approval-full { color: var(--red); }
-.approval-picker .popup[data-approval]::before {
+.approval-picker .popup[data-approval="full"]::before {
   content: "";
   flex: none;
   width: 6px;
@@ -834,7 +803,6 @@
   border-radius: 50%;
   background: currentColor;
 }
-.approval-picker .popup[data-approval="auto"]::before { background: #efb212; }
 .approval-menu .pi .ck { color: inherit; }
 
 .attachment-line, .summary-source { display: flex; align-items: center; min-width: 0; max-width: 100%; }
@@ -872,7 +840,7 @@
 }
 
 .send-failure {
-  margin-bottom: 8px; padding: 9px 12px; border-radius: 12px;
+  margin-bottom: 8px; padding: 9px 12px; border-radius: var(--radius-popover);
   background: var(--bg); box-shadow: inset 0 0 0 1px var(--sep);
   font-size: var(--text-sm); color: var(--label2);
 }
@@ -884,7 +852,7 @@
 .composer-banner {
   margin-bottom: 6px;
   padding: 8px 11px;
-  border-radius: 12px;
+  border-radius: var(--radius-popover);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--sep);
   font-size: var(--text-sm);

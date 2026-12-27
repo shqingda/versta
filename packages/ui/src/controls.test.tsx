@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { GlassTabs, Select } from "./index";
+import { PanelTabs, Select } from "./index";
 import { nextItem } from "./Layers";
 
 test("玻璃标签组只有当前项进入 Tab 顺序", () => {
   const html = renderToStaticMarkup(
-    <GlassTabs tabs={[{ id: "a", name: "文件" }, { id: "b", name: "终端" }]} active="b" onSelect={() => {}} />
+    <PanelTabs tabs={[{ id: "a", name: "文件" }, { id: "b", name: "终端" }]} active="b" onSelect={() => {}} />
   );
   expect(html).toContain('aria-selected="false" tabindex="-1"');
   expect(html).toContain('aria-selected="true" tabindex="0"');

@@ -18,7 +18,7 @@ export function Field({ small, className = "", ...props }: ComponentProps<"input
 /** UndoNote offers for a moment to take back what was just done. */
 export function UndoNote({ label, action, onClick }: { label: string; action: string; onClick: () => void }) {
   return (
-    <div className="pop lg undo-note" role="status">
+    <div className="pop raised undo-note" role="status">
       <span className="ell">{label}</span>
       <button className="popup" onClick={onClick}>{action}</button>
     </div>

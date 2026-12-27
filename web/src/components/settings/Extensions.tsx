@@ -4,7 +4,7 @@ import { useState } from "react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
 import { type SettingsView, Versta } from "../../mygo";
-import { Button, GlassTabs, IconButton, Row, Toggle, ToolButton, ToolGroup } from "@versta/ui";
+import { Button, PanelTabs, IconButton, Row, Toggle, ToolButton, ToolGroup } from "@versta/ui";
 import { Group } from "./common";
 import { type ExtensionForm, ExtensionSheet } from "./ExtensionSheet";
 
@@ -32,7 +32,7 @@ export function Extensions({ s }: { s: SettingsView }) {
     <>
       <ExtensionSheet form={form} s={s} onClose={() => setForm(null)} />
       <div className="exttabs">
-        <GlassTabs tabs={tabs} active={tab} onSelect={setTab} />
+        <PanelTabs tabs={tabs} active={tab} onSelect={setTab} />
         {add && (
           <ToolGroup>
             <ToolButton title={add === "mcp" ? t.addServer() : add === "hook" ? t.addHook() : t.installPlugin()} onClick={() => setForm({ kind: add })}>

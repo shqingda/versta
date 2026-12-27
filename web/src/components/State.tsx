@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 
 export type Mark = "run" | "done" | "fail" | "wait" | "skip" | "ask" | "pause";
 
-/** 一套状态图形，步骤、计划、子任务、后台命令和侧栏都用它。旁边没有文字说明时带上 label。 */
+/** 一套状态图形，都不动：在动的只有对话里正在做的那一步。步骤、计划、子任务、后台命令和侧栏都用它。旁边没有文字说明时带上 label。 */
 export function State({ mark, label }: { mark: Mark; label?: string }) {
   const says = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
-  if (mark === "run") return <span className="mark" {...says}><span className="spin" /></span>;
   return (
     <svg className={`mark is-${mark}`} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...says}>
+      {mark === "run" && <><circle cx="8" cy="8" r="5.6" /><path d="M5.6 8v.01M8 8v.01M10.4 8v.01" /></>}
       {mark === "done" && <path d="m3.6 8.5 2.9 2.9 5.9-6.6" />}
       {mark === "fail" && <><circle cx="8" cy="8" r="5.6" /><path d="M8 5.2v3.3M8 10.8v.01" /></>}
       {mark === "wait" && <circle cx="8" cy="8" r="5" />}

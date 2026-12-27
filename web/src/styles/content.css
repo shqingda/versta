@@ -1,7 +1,7 @@
 /* As wide as the tab, or wide enough to type in. */
 .wtabs .where { --w: max(100% / var(--n), min(100%, 210px)); position: absolute; inset-block: 0; left: min(var(--i) * 100% / var(--n), 100% - var(--w)); width: var(--w); }
 .wtabs .where svg { position: absolute; left: 9px; top: calc(50% - 6px); width: 12px; height: 12px; color: var(--label2); pointer-events: none; }
-.wtabs .where .tf { width: 100%; height: 100%; padding: 0 10px 0 27px; border-radius: var(--radius-pill); font-size: var(--text-sm); text-overflow: ellipsis; background: light-dark(#fff, var(--bg2)); }
+.wtabs .where .tf { width: 100%; height: 100%; padding: 0 10px 0 27px; border-radius: var(--radius-field); font-size: var(--text-sm); text-overflow: ellipsis; background: light-dark(#fff, var(--bg2)); }
 .bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
 .bframe.room { background: none; }
 
@@ -49,7 +49,7 @@
 .pr { color: var(--label3); font-weight: 600; }
 .trun pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--label2); font: inherit; }
 .trun.bad .tcmd .pr { color: var(--red); }
-.tin { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 0 10px; height: 32px; border-radius: 10px; background: var(--field); box-shadow: var(--field-ring); }
+.tin { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px 14px; padding: 0 10px; height: 32px; border-radius: var(--radius-field); background: var(--field); box-shadow: var(--field-ring); }
 .tin:focus-within { box-shadow: 0 0 0 .5px var(--tint), 0 0 0 3.5px color-mix(in srgb, var(--tint) 30%, transparent); }
 .tin input { flex: 1; border: 0; outline: none; background: none; font-size: 12px; color: var(--label); }
 
@@ -63,7 +63,7 @@
 .markdown-file { max-width: var(--size-transcript); margin: 0 auto; padding: 0 var(--size-tool-padding); }
 .markdown-file .a { font-size: var(--text-lg); }
 .markdown-file .a h1 { font-size: var(--text-title); }
-.revision-check { padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: light-dark(var(--bg), #262628); box-shadow: 0 0 0 .5px var(--sep); font-size: var(--text-md); }
+.revision-check { padding: 10px 12px; margin-bottom: 10px; border-radius: var(--radius-group); background: light-dark(var(--bg), #262628); box-shadow: 0 0 0 .5px var(--sep); font-size: var(--text-md); }
 .revision-check summary { cursor: pointer; color: var(--label2); }
 .revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .revision-check pre { overflow: auto; max-height: 22vh; font-size: 12px; line-height: 1.5; }

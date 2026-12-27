@@ -7642,18 +7642,6 @@ func (msgs Messages) Accessibility() string {
 	return Catalog.Format(msgs.locale, "accessibility", nil)
 }
 
-// GlassEffect says "玻璃效果"
-// in the language the app shows.
-func GlassEffect() string {
-	return Catalog.Say("glassEffect", nil)
-}
-
-// GlassEffect says "玻璃效果"
-// in the language of msgs.
-func (msgs Messages) GlassEffect() string {
-	return Catalog.Format(msgs.locale, "glassEffect", nil)
-}
-
 // SidebarStyle says "侧边栏"
 // in the language the app shows.
 func SidebarStyle() string {
@@ -7786,30 +7774,6 @@ func (msgs Messages) RunningBehind() string {
 	return Catalog.Format(msgs.locale, "runningBehind", nil)
 }
 
-// GlassClear says "通透"
-// in the language the app shows.
-func GlassClear() string {
-	return Catalog.Say("glassClear", nil)
-}
-
-// GlassClear says "通透"
-// in the language of msgs.
-func (msgs Messages) GlassClear() string {
-	return Catalog.Format(msgs.locale, "glassClear", nil)
-}
-
-// GlassTinted says "着色"
-// in the language the app shows.
-func GlassTinted() string {
-	return Catalog.Say("glassTinted", nil)
-}
-
-// GlassTinted says "着色"
-// in the language of msgs.
-func (msgs Messages) GlassTinted() string {
-	return Catalog.Format(msgs.locale, "glassTinted", nil)
-}
-
 // ColorsHead says "颜色"
 // in the language the app shows.
 func ColorsHead() string {
@@ -7904,18 +7868,6 @@ func AccentGraphite() string {
 // in the language of msgs.
 func (msgs Messages) AccentGraphite() string {
 	return Catalog.Format(msgs.locale, "accentGraphite", nil)
-}
-
-// ReduceTransparency says "降低透明度"
-// in the language the app shows.
-func ReduceTransparency() string {
-	return Catalog.Say("reduceTransparency", nil)
-}
-
-// ReduceTransparency says "降低透明度"
-// in the language of msgs.
-func (msgs Messages) ReduceTransparency() string {
-	return Catalog.Format(msgs.locale, "reduceTransparency", nil)
 }
 
 // NoServers says "还没有 MCP 服务器。"

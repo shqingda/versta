@@ -201,7 +201,6 @@ func (host) OpenSettings(closed func()) {
 		TrafficLightPosition: trafficLights,
 	})
 	w := settings
-	systemGlass(w)
 	fullFrameRate(w)
 	showWhenPainted(w, w.Show, nil)
 	// OnClosed runs on the main thread, which an OpenSettings may be

@@ -38,7 +38,7 @@ export function AnswerCard({ away = false }: { away?: boolean }) {
   if (!card.shown) return null;
   return (
     <div ref={card.ref} className={`m-fold card-slot ${card.hidden ? "shut" : ""}`} inert={card.hidden}>
-    <div><div className="ask lg m-card" role="dialog" aria-label={card.shown.title}>
+    <div><div className="ask raised m-card" role="dialog" aria-label={card.shown.title}>
       {card.shown.question != null && card.shown.question !== "" ? (
         <Question req={card.shown} live={!card.hidden && !away} />
       ) : (

@@ -79,10 +79,8 @@ type Settings struct {
 	NotifyWhen string `json:"notifyWhen,omitempty"`
 	// TextSize zooms the window: "" for its size, "small" or "large".
 	TextSize string `json:"textSize,omitempty"`
-	// ReduceMotion turns off spring and ambient animations for accessibility.
+	// ReduceMotion turns off animations for accessibility.
 	ReduceMotion bool `json:"reduceMotion,omitempty"`
-	// ReduceTransparency makes glass solid, for accessibility.
-	ReduceTransparency bool `json:"reduceTransparency,omitempty"`
 	// ReturnKey is what Return does in the composer: "" sends (⇧↩ breaks
 	// the line), "newline" breaks the line (⌘↩ sends).
 	ReturnKey string `json:"returnKey,omitempty"`
@@ -91,8 +89,7 @@ type Settings struct {
 	CodeTheme string `json:"codeTheme,omitempty"`
 	// Language overrides the UI language: "" follows the system, "zh-Hans", or "en".
 	Language string `json:"language,omitempty"`
-	// Glass is "" for clear glass, "tinted" for glass that reads better.
-	Glass   string `json:"glass,omitempty"`
+	// Sidebar is "" for a floating sidebar, "flush" for one against the edge.
 	Sidebar string `json:"sidebar,omitempty"`
 	// Accent is the tint's color: "" for blue, or "violet", "rose",
 	// "amber", "green", "graphite".

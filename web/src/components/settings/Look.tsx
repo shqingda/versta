@@ -42,16 +42,6 @@ export function Look({ s }: { s: SettingsView }) {
             onChange={(sidebar) => save({ sidebar })}
           />
         </Row>
-        <Row title={t.glassEffect()}>
-          <Segmented
-            value={s.glass}
-            options={[
-              { id: "", name: t.glassClear() },
-              { id: "tinted", name: t.glassTinted() },
-            ]}
-            onChange={(glass) => save({ glass })}
-          />
-        </Row>
       </Group>
       <Group head={t.colorsHead()}>
         <Row title={t.accentColor()}>
@@ -86,9 +76,6 @@ export function Look({ s }: { s: SettingsView }) {
             ]}
             onChange={(textSize) => save({ textSize })}
           />
-        </Row>
-        <Row title={t.reduceTransparency()}>
-          <Toggle on={s.reduceTransparency} label={t.reduceTransparency()} onChange={(reduceTransparency) => save({ reduceTransparency })} />
         </Row>
         <Row title={t.reduceMotion()}>
           <Toggle on={s.reduceMotion} label={t.reduceMotion()} onChange={(reduceMotion) => save({ reduceMotion })} />

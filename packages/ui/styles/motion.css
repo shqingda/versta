@@ -11,16 +11,14 @@
 /* Only named elements take part in view transitions; the page never cross-fades. */
 :root { view-transition-name: none; }
 
-/* Hover and press: colors stay in reduced motion; only the press scale goes.
-   Rows light up at once, as in macOS lists; in the lists that stay (.ses,
+/* Hover and press change the color, never the size. Rows light up at once, as in macOS lists; in the lists that stay (.ses,
    .row, .opt, .st) what the pointer leaves fades. */
 .ib, .popup, .lrow, .disc {
   transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
 .cbtn, .send, .composer .plus, .gcap > button {
-  transition: scale var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.cbtn:active, .send:active, .composer .plus:active, .gcap > button:active { scale: var(--m-press); }
 :is(.ses, .row, .opt, .st, .acct-info) { transition: background-color var(--dur-short) var(--ease-out); }
 :is(.ses, .row, .opt, .st, .acct-info):is(:hover, .on, .menued) { transition-duration: 0s; }
 .opt.press { background: var(--fill); }
@@ -31,53 +29,22 @@
   background-color: var(--press);
   transition-duration: 0s;
 }
-.tog:not(:disabled):active::after { width: 21px; }
-.tog:not(:disabled, [aria-checked="false"]):active::after { margin-left: -3px; }
 
-/* Floating glass that grows from its trigger: menus, the / and @ lists.
-   transform-origin is set where each one touches its trigger. */
-.m-pop {
-  transition: opacity var(--dur-short) var(--ease-out), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
+/* Menus and the / and @ lists fade in where they are. */
+.m-pop { transition: opacity var(--dur-quick) var(--ease-out), display var(--dur-quick); transition-behavior: allow-discrete; }
+@starting-style { .m-pop { opacity: 0; } }
+.m-pop[hidden] { display: none; opacity: 0; }
+
+/* Answer cards rise a little from the composer; sheets drop a little. */
+:is(.m-card, .m-sheet) {
+  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-short) var(--ease-out), display var(--dur-short);
   transition-behavior: allow-discrete;
 }
-@starting-style { .m-pop { opacity: 0; scale: var(--m-pop); } }
-.m-pop[hidden] {
-  display: none;
-  opacity: 0;
-  scale: var(--m-shrink);
-  transition-duration: var(--dur-quick);
-  transition-timing-function: var(--ease-in);
+@starting-style {
+  .m-card { opacity: 0; translate: 0 var(--m-rise); }
+  .m-sheet { opacity: 0; translate: 0 calc(var(--m-rise) * -1); }
 }
-
-/* Answer cards rise from the composer and sink back into it. */
-.m-card {
-  transform-origin: 50% 100%;
-  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
-  transition-behavior: allow-discrete;
-}
-@starting-style { .m-card { opacity: 0; translate: 0 var(--m-rise); scale: var(--m-shrink); } }
-.m-card[hidden] {
-  display: none;
-  opacity: 0;
-  translate: 0 calc(var(--m-rise) * .66);
-  transition-duration: var(--dur-short);
-  transition-timing-function: var(--ease-in);
-}
-
-/* Sheets drop from under the toolbar. */
-.m-sheet {
-  transform-origin: 50% 0;
-  transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-spring) var(--ease-spring), scale var(--dur-spring) var(--ease-spring), display var(--dur-spring);
-  transition-behavior: allow-discrete;
-}
-@starting-style { .m-sheet { opacity: 0; translate: 0 calc(var(--m-rise) * -1); scale: var(--m-shrink); } }
-.m-sheet[hidden] {
-  display: none;
-  opacity: 0;
-  translate: 0 calc(var(--m-rise) * -.66);
-  transition-duration: var(--dur-short);
-  transition-timing-function: var(--ease-in);
-}
+:is(.m-card, .m-sheet)[hidden] { display: none; opacity: 0; transition-duration: var(--dur-quick); transition-timing-function: var(--ease-in); }
 .m-scrim {
   transition: opacity var(--dur-short) var(--ease-standard), display var(--dur-short);
   transition-behavior: allow-discrete;

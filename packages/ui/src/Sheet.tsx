@@ -112,5 +112,5 @@ function isComposing(e: KeyboardEvent) {
 }
 
 function sheetClass(wide?: boolean, extra = "") {
-  return `sheet lg m-sheet ${wide ? "wide" : ""} ${extra}`;
+  return `sheet raised m-sheet ${wide ? "wide" : ""} ${extra}`;
 }

@@ -1,5 +1,5 @@
-/* What the session has made and been given: a card as tall as what is in it,
-   over the room beside the transcript, which moves only where that is short. */
+/* What the session has made and been given: a card over the page, as tall as
+   what is in it. Nothing makes room for it, and it stops above the composer. */
 .overview {
   position: absolute;
   z-index: 2;
@@ -17,18 +17,12 @@
 }
 .overview[data-leaving] { translate: 24px 0; opacity: 0; }
 @starting-style { .overview { translate: 24px 0; opacity: 0; } }
-.with-overview { --beside: clamp(0px, var(--size-transcript) + 2 * (var(--size-overview) + 16px) - 100%, var(--size-overview)); }
-.with-overview > :is(.dock, .nhero) { right: var(--beside); }
-/* Room inside, so that its scrollbar stays at the window's edge. */
-.with-overview > .scroll { padding-right: calc(40px + var(--beside)); }
-:is(.session-stage, .empty-stage) > :is(.dock, .nhero) { transition: right var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion); }
-:is(.session-stage, .empty-stage) > .scroll { transition: padding-right var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion); }
-/* Too narrow for both: over the transcript, and lifted off its text. */
+/* Over the text, not beside it: lifted off it. */
 .over-overview > .overview {
-  z-index: 4;
-  max-height: min(60%, 420px);
-  box-shadow: 0 0 0 .5px var(--sep), 0 12px 36px -10px light-dark(rgba(0,0,0,.22), rgba(0,0,0,.7));
+  max-height: min(420px, 100% - var(--bar) - var(--dock-h, 120px) - 32px);
+  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.14), rgba(255,255,255,.16)), 0 10px 28px -10px light-dark(rgba(0,0,0,.22), rgba(0,0,0,.7));
 }
+.empty-stage.over-overview > .overview { max-height: calc(48% - var(--bar) - 24px); }
 .overview h3:first-child { margin-top: 0; }
 .overview .overview-branch { color: var(--label2); flex: 0 1 auto; }
 .overview .overview-counts { flex: none; margin-left: auto; color: var(--label2); font-size: var(--text-sm); }

@@ -3,7 +3,7 @@ import { useContext, useMemo } from "react";
 import { act } from "../../actions";
 import { PanelContent, useView } from "../../hooks";
 import { messages as t } from "../../locales";
-import { GlassTabs, IconButton, ToolButton, ToolGroup, usePresence } from "@versta/ui";
+import { PanelTabs, IconButton, ToolButton, ToolGroup, usePresence } from "@versta/ui";
 import { Versta } from "../../mygo";
 import { part } from "../../part";
 import { FormBones } from "../Bones";
@@ -36,7 +36,7 @@ function Body() {
   return (
     <>
       <div className="itb" inert={insp.folded}>
-        <GlassTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
+        <PanelTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
         <ToolGroup>
           <ToolButton title={(insp.maximized ? t.restorePane() : t.maximizePane()) + " ⇧⌘↩"} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
             {insp.maximized ? <Minimize2 /> : <Maximize2 />}

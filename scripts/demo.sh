@@ -204,8 +204,11 @@ else
 	export VERSTA_DEMO_FIXTURE="$project/ogma/testdata/fixture.mjs"
 fi
 if [ "$fast" = 1 ]; then
+	# 用自己的一份页面：之后再打包 web/dist，开着的窗口照样能加载。
 	bun run build:web >/dev/null
-	VERSTA_FRONTEND="$project/web/dist" CGO_ENABLED=0 exec go run ./cmd/versta
+	rm -rf "$root/.versta-web"
+	cp -R "$project/web/dist" "$root/.versta-web"
+	VERSTA_FRONTEND="$root/.versta-web" CGO_ENABLED=0 exec go run ./cmd/versta
 else
 	exec go tool mygo dev -sign -
 fi

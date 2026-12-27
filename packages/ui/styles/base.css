@@ -1,4 +1,4 @@
-/* Base, Liquid Glass and controls, from design/redesign-apple.html. Colors
+/* Base, raised surfaces and controls. Colors
    and sizes come from tokens.gen.css; the few values that differ in dark
    mode and are not tokens use light-dark(), which follows color-scheme. */
 
@@ -39,26 +39,8 @@ code { font-size: var(--text-md); background: var(--fill2); padding: 1px 5px; bo
 svg.lucide { flex: none; stroke-width: 1.35px; }
 svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path, rect) { vector-effect: non-scaling-stroke; }
 
-/* Liquid Glass: fill, blur and a specular rim drawn by ::before. */
-.lg {
-  position: relative;
-  background: var(--glass);
-  backdrop-filter: blur(var(--blur-glass)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(190%);
-  box-shadow: var(--glass-shadow);
-}
-.lg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(140deg, var(--rim-hi) 0%, var(--rim-lo) 32%, transparent 55%, var(--rim-lo) 78%, var(--rim-hi) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
+/* What lies over the page: solid, with an edge and a faint shadow. */
+.raised { position: relative; background: var(--raised); box-shadow: var(--raised-shadow); }
 
 /* Controls */
 .ib {
@@ -76,23 +58,22 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
 /* The small one, for what sits in or under a row, a heading or a line of text. */
 :is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib { width: var(--size-button-sm); height: var(--size-button-sm); border-radius: var(--radius-field-sm); }
 :is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib svg { width: 14px; height: 14px; }
-/* Every button of a toolbar sits in one of these, in all windows: those of
-   one side share a capsule, parted by hairlines, and one alone is a circle. */
-.gcap { height: calc(var(--size-glass-button) / var(--zoom, 1)); border-radius: var(--radius-pill); display: inline-flex; align-items: center; flex: none; }
+/* Every button of a toolbar sits in one of these, in all windows. They stand
+   on the bar itself: only the pointer, or being on, gives one a ground. */
+.gcap { position: relative; height: calc(var(--size-tool-button) / var(--zoom, 1)); display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .gcap > button {
-  height: calc(var(--size-glass-button) / var(--zoom, 1));
+  height: calc(var(--size-tool-button) / var(--zoom, 1));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: calc(var(--size-glass-button) / var(--zoom, 1));
+  width: calc(var(--size-tool-button) / var(--zoom, 1));
   padding: 0;
   font-size: var(--text-md);
   font-weight: 500;
   position: relative;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-field);
 }
-.gcap > * + *::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: .5px; background: var(--sep); }
 .gcap svg, .gcap svg :is(path, rect) { stroke-width: 1.35px; }
 .gcap svg { width: 16px; height: 16px; color: var(--label2); }
 .gcap > button:not(:disabled):hover svg, .gcap .on svg { color: var(--label); }
@@ -118,8 +99,8 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
 .popup .sub { color: var(--label2); font-weight: 400; }
 .cbtn {
   height: var(--size-button);
-  border-radius: var(--radius-pill);
-  padding: 0 14px;
+  border-radius: var(--radius-field);
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -132,7 +113,7 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
 }
 .cbtn svg { width: 14px; height: 14px; }
 .cbtn.pri { background: var(--ink); color: var(--onink); font-weight: 600; }
-.cbtn.sm { height: var(--size-row-sm); border-radius: var(--radius-pill); padding: 0 11px; font-size: 12.5px; }
+.cbtn.sm { height: var(--size-row-sm); border-radius: var(--radius-field-sm); padding: 0 10px; font-size: 12.5px; }
 .cbtn:disabled { opacity: .5; }
 .spin {
   width: 12px;
@@ -147,22 +128,16 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
    a moment. */
 .bone { display: inline-block; height: 10px; border-radius: 5px; background: var(--fill); vertical-align: middle; animation: bone 1ms .15s both; }
 .bones { display: flex; flex-direction: column; gap: 14px; }
-.bones .me { align-self: flex-end; width: 38%; height: 38px; border-radius: 19px; margin-bottom: 18px; }
+.bones .me { align-self: flex-end; width: 38%; height: 38px; border-radius: var(--radius-popover); margin-bottom: 18px; }
 .frbone { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; }
 .frbone + .frbone { border-top: .5px solid var(--sep); }
-.dock .boxbone { display: block; max-width: var(--size-transcript); height: 48px; border-radius: 24px; margin: 0 auto 22px; }
+.dock .boxbone { display: block; max-width: var(--size-transcript); height: 48px; border-radius: var(--radius-composer); margin: 0 auto 22px; }
 [data-window="settings"] .boot-main, html:not([data-window]) .boot-settings { display: none; }
 @keyframes bone { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes spin { to { rotate: 360deg; } }
 
 /* Menus and popovers that grow from their trigger. */
 .pop { border-radius: var(--radius-popover); padding: 6px; z-index: 30; }
-.pop.lg {
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(var(--blur-menu)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--blur-menu)) saturate(190%);
-  box-shadow: light-dark(0 0 0 .5px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.6)), light-dark(0 16px 40px -10px rgba(0,0,0,.28), 0 16px 40px -10px rgba(0,0,0,.7));
-}
 .pop.menu { position: absolute; width: 210px; max-height: min(320px, 50vh); overflow-y: auto; border-radius: var(--radius-menu); padding: 5px; font-size: var(--text-md); }
 .pop.menu.r { right: 0; left: auto; transform-origin: 100% 0; }
 .pi {
@@ -197,29 +172,3 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
 :root[data-accent="amber"] { --tint: var(--accent-amber); --tintbg: color-mix(in srgb, var(--accent-amber) 12%, transparent); }
 :root[data-accent="green"] { --tint: var(--accent-green); --tintbg: color-mix(in srgb, var(--accent-green) 12%, transparent); }
 :root[data-accent="graphite"] { --tint: var(--accent-graphite); --tintbg: color-mix(in srgb, var(--accent-graphite) 12%, transparent); }
-
-/* Tinted glass lets less of what is behind show through. */
-:root[data-glass="tinted"] { --glass: var(--glass-tinted); }
-
-/* Reduce Transparency: glass becomes solid, and nothing blurs what is behind. */
-:root[data-transparency="reduce"] { --glass: var(--glass-solid); --window: var(--bg); }
-.pop.lg:is(:root[data-transparency="reduce"] *) { background: var(--glass-solid); }
-:root[data-transparency="reduce"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root { --glass: var(--glass-solid); --window: var(--bg); }
-  :root .pop.lg { background: var(--glass-solid); }
-  * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-}
-
-/* Increase Contrast: solid as above, darker text and lines, and an edge
-   around what can be pressed. */
-@media (prefers-contrast: more) {
-  :root:root:root {
-    --label: light-dark(#000, #fff);
-    --label2: light-dark(rgba(0,0,0,.78), rgba(255,255,255,.82));
-    --label3: light-dark(rgba(0,0,0,.62), rgba(255,255,255,.66));
-    --sep: light-dark(rgba(0,0,0,.4), rgba(255,255,255,.45));
-    --hover: light-dark(rgba(0,0,0,.09), rgba(255,255,255,.13));
-  }
-  :where(.lg, .composer, .cbtn, .popup.box, .tog, .form, .wtabs, .wtabs .pill, .row.on, .ses.on) { outline: 1px solid var(--sep); outline-offset: -1px; }
-}

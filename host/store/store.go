@@ -90,8 +90,8 @@ CREATE TABLE IF NOT EXISTS settings (
 `
 
 // newInstall is the look a new database starts with. In one made before, a
-// setting left empty keeps meaning a floating sidebar and clear glass.
-const newInstall = `INSERT INTO settings(key, value) VALUES('defaults', CAST('{"sidebar":"flush","glass":"tinted"}' AS BLOB));`
+// setting left empty keeps meaning a floating sidebar.
+const newInstall = `INSERT INTO settings(key, value) VALUES('defaults', CAST('{"sidebar":"flush"}' AS BLOB));`
 
 // Open opens or creates the database at path; ":memory:" for tests.
 func Open(path string) (*Store, error) {

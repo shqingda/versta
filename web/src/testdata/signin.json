@@ -483,7 +483,6 @@
   "theme": "",
   "textSize": "",
   "reduceMotion": false,
-  "reduceTransparency": false,
   "returnKey": "",
   "returnKeys": [
    {
@@ -510,7 +509,6 @@
     "name": "不着色"
    }
   ],
-  "glass": "",
   "accent": "",
   "accents": [
    "",

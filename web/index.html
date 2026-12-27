@@ -35,10 +35,8 @@
           root.style.zoom = zoom;
           root.style.setProperty("--zoom", zoom);
         }
-        // Nothing kept is a new install, which starts flush and tinted.
+        // Nothing kept is a new install, which starts flush.
         if ((localStorage.getItem("sidebar") ?? "flush") === "flush") root.dataset.sidebar = "flush";
-        const glass = localStorage.getItem("glass") ?? (localStorage.getItem("sidebar") === null ? "tinted" : "");
-        if (glass === "tinted") root.dataset.glass = glass;
       } catch {}
       if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
     </script>
@@ -47,7 +45,7 @@
     <!-- The window's frame, drawn before the page runs; React replaces it. -->
     <div id="root">
       <div class="win boot-main" aria-hidden="true">
-        <aside class="sb lg">
+        <aside class="sb">
           <div class="sb-top"></div>
           <div class="ses"><span class="bone" style="width: 84px"></span></div>
           <div class="ses"><span class="bone" style="width: 64px"></span></div>
@@ -72,7 +70,7 @@
         </section>
       </div>
       <div class="win swin boot-settings" aria-hidden="true">
-        <aside class="sb lg">
+        <aside class="sb">
           <div class="sb-top"></div>
           <div class="ses"><span class="bone" style="width: 150px"></span></div>
           <div class="ses"><span class="bone" style="width: 92px"></span></div>

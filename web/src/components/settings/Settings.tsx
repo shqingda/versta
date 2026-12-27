@@ -75,7 +75,7 @@ export function Settings() {
   const current = all.find((p) => p.id === (pane === "accounts" ? "engines" : pane))!;
   return (
     <div className="win swin">
-      <aside className="sb lg">
+      <aside className="sb">
         <div className="sb-top" />
         <label className="row search">
           <Search />

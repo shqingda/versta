@@ -106,7 +106,7 @@ func (s *Store) appView() AppView {
 		a.SidebarWidth, a.InspectorWidth, a.Overview = set.SidebarWidth, set.InspectorWidth, set.Overview
 		a.Sidebar = set.Sidebar
 		a.WindowTheme = or(set.Theme, "system")
-		a.ReduceTransparency, a.Glass, a.Accent = set.ReduceTransparency, set.Glass, set.Accent
+		a.Accent = set.Accent
 		a.ReturnKey, a.CodeTheme, a.Language = set.ReturnKey, set.CodeTheme, set.Language
 	}
 	return a

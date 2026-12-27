@@ -73,7 +73,8 @@ async function run() {
   await snap(0, "tabs.png"); await snap(1, "tabs-page.png");
   await composerOverPage(area);
   fold.click();
-  await until(() => roomTop() <= tall - 48, "the tabs keep their room");
+  const bar = $(".tb").offsetHeight;
+  await until(() => roomTop() <= tall - bar + 12, "the tabs keep their room: " + bar);
   await wait(600);
   const covers = (a, b) => { const p = $(a).getBoundingClientRect(), q = $(b).getBoundingClientRect(); return p.right > q.left && q.right > p.left && p.bottom > q.top && q.bottom > p.top; };
   if (covers(".insp > .fold", ".tab-tools .more-menu")) throw Error("the button is over the row's own");

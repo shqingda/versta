@@ -115,12 +115,6 @@ export interface AppView {
    */
   textSize?: string;
   reduceMotion?: boolean;
-  /**
-   * ReduceTransparency, Glass and Accent are the look every window
-   * follows, as the settings' are.
-   */
-  reduceTransparency?: boolean;
-  glass?: string;
   undoArchive?: string;
   undoLabel?: string;
   sidebarWidth?: number;
@@ -1246,11 +1240,9 @@ export interface SettingsPatch {
   theme?: string;
   textSize?: string;
   reduceMotion?: boolean;
-  reduceTransparency?: boolean;
   returnKey?: string;
   codeTheme?: string;
   language?: string;
-  glass?: string;
   sidebarWidth?: number;
   inspectorWidth?: number;
   overview?: boolean;
@@ -1344,7 +1336,6 @@ export interface SettingsView {
   theme: string;
   textSize: string;
   reduceMotion: boolean;
-  reduceTransparency: boolean;
   /** ReturnKey is "" (Return sends) or "newline"; ReturnKeys the choices. */
   returnKey: string;
   returnKeys: Option[];
@@ -1354,7 +1345,6 @@ export interface SettingsView {
   /** Language is "" (system), "zh-Hans", or "en"; Languages the choices. */
   language: string;
   languages: Option[];
-  glass: string;
   sidebar: string;
   accent: string;
   /** Accents are the accent choices, by id. */
@@ -2236,6 +2226,10 @@ export const Versta = {
    * it is there when the session opens again.
    */
   setDraft: bind<[string, string, string, string], string>("Versta.SetDraft", (sessionID: string, text: string, base: string, writeID: string) => [sessionID, text, base, writeID]),
+  /**
+   * SetEffort is for the open session alone; what new ones start with is in
+   * the settings.
+   */
   setEffort: bind<[string], void>("Versta.SetEffort", (effort: string) => [effort]),
   setMode: bind<[string], void>("Versta.SetMode", (mode: string) => [mode]),
   /**

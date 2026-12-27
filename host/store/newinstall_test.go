@@ -22,7 +22,7 @@ func TestNewInstallLook(t *testing.T) {
 			t.Fatalf("defaults = %q, %v; want %q", got, err, want)
 		}
 	}
-	reopen(`{"sidebar":"flush","glass":"tinted"}`)
+	reopen(`{"sidebar":"flush"}`)
 	for _, old := range []string{"", `{"theme":"dark"}`, `{"sidebar":"flush"}`} {
 		s, err := Open(path)
 		if err != nil {

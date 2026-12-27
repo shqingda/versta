@@ -1,22 +1,22 @@
 import type { ComponentProps, CSSProperties } from "react";
 
 export function ToolGroup({ className = "", ...props }: ComponentProps<"span">) {
-  return <span className={`gcap lg ${className}`} {...props} />;
+  return <span className={`gcap ${className}`} {...props} />;
 }
 
 export function ToolButton(props: ComponentProps<"button">) {
   return <button {...props} />;
 }
 
-/** A single glass selection moves between equal-width toolbar tabs. */
-export function GlassTabs<T extends string>({ tabs, active, onSelect }: {
+/** One selection moves between equal-width toolbar tabs. */
+export function PanelTabs<T extends string>({ tabs, active, onSelect }: {
   tabs: { id: T; name: string }[];
   active: T;
   onSelect: (id: T) => void;
 }) {
   const index = Math.max(0, tabs.findIndex(t => t.id === active));
   return (
-    <ToolGroup className="glass-tabs" role="tablist" style={{ "--tabs": tabs.length } as CSSProperties}>
+    <ToolGroup className="panel-tabs" role="tablist" style={{ "--tabs": tabs.length } as CSSProperties}>
       <span aria-hidden className="lens" style={{ width: 100 / tabs.length + "%", translate: index * 100 + "% 0" }} />
       {tabs.map((tab, i) => (
         <ToolButton key={tab.id} role="tab" aria-selected={i === index} tabIndex={i === index ? 0 : -1}

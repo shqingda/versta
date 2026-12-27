@@ -13,8 +13,8 @@ import { useCan, useDismiss } from "../hooks";
  * SessionMenu is the toolbar's ⋯: what can be done to the open session,
  * in four groups (change it, make something of it, put it away), the
  * dangerous last and red. Deleting asks first. children are the buttons
- * before it in the same capsule; the menu is outside, as glass in glass
- * does not blur.
+ * before it in the same group; the menu is outside, so that the group
+ * does not clip it.
  */
 export function SessionMenu({ current, onRename, children }: { current: CurrentView; onRename: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false);

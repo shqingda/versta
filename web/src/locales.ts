@@ -2540,10 +2540,6 @@ export interface Messages {
    */
   accessibility(): string;
   /**
-   * `玻璃效果`
-   */
-  glassEffect(): string;
-  /**
    * `侧边栏`
    */
   sidebarStyle(): string;
@@ -2588,14 +2584,6 @@ export interface Messages {
    */
   runningBehind(): string;
   /**
-   * `通透`
-   */
-  glassClear(): string;
-  /**
-   * `着色`
-   */
-  glassTinted(): string;
-  /**
    * `颜色`
    */
   colorsHead(): string;
@@ -2627,10 +2615,6 @@ export interface Messages {
    * `石墨`
    */
   accentGraphite(): string;
-  /**
-   * `降低透明度`
-   */
-  reduceTransparency(): string;
   /**
    * `还没有 MCP 服务器。`
    */
@@ -4431,7 +4415,6 @@ const catalog = createCatalog<Messages>({
     "running": [],
     "modeFullWarn": [],
     "accessibility": [],
-    "glassEffect": [],
     "sidebarStyle": [],
     "floatingSidebar": [],
     "flushSidebar": [],
@@ -4443,8 +4426,6 @@ const catalog = createCatalog<Messages>({
     "restartNow": [],
     "stopWhenIdle": [],
     "runningBehind": [],
-    "glassClear": [],
-    "glassTinted": [],
     "colorsHead": [],
     "accentColor": [],
     "accentDefault": [],
@@ -4453,7 +4434,6 @@ const catalog = createCatalog<Messages>({
     "accentAmber": [],
     "accentGreen": [],
     "accentGraphite": [],
-    "reduceTransparency": [],
     "noServers": [],
     "noSkills": [],
     "openSettings": [],
@@ -5380,7 +5360,6 @@ const catalog = createCatalog<Messages>({
       "running": "运行",
       "modeFullWarn": "可访问项目外的文件和网络，无需逐次批准。仅用于你信任的项目。",
       "accessibility": "辅助功能",
-      "glassEffect": "玻璃效果",
       "sidebarStyle": "侧边栏",
       "floatingSidebar": "悬浮",
       "flushSidebar": "贴边",
@@ -5392,8 +5371,6 @@ const catalog = createCatalog<Messages>({
       "restartNow": "重启",
       "stopWhenIdle": "闲置后停止",
       "runningBehind": "后台正在运行",
-      "glassClear": "通透",
-      "glassTinted": "着色",
       "colorsHead": "颜色",
       "accentColor": "强调色",
       "accentDefault": "蓝色",
@@ -5402,7 +5379,6 @@ const catalog = createCatalog<Messages>({
       "accentAmber": "琥珀",
       "accentGreen": "绿色",
       "accentGraphite": "石墨",
-      "reduceTransparency": "降低透明度",
       "noServers": "还没有 MCP 服务器。",
       "noSkills": "还没有技能。",
       "openSettings": "设置…",
@@ -6328,7 +6304,6 @@ const catalog = createCatalog<Messages>({
       "running": "Running",
       "modeFullWarn": "Allow network and file access beyond the project. Use only in trusted projects.",
       "accessibility": "Accessibility",
-      "glassEffect": "Glass",
       "sidebarStyle": "Sidebar",
       "floatingSidebar": "Floating",
       "flushSidebar": "Flush",
@@ -6340,8 +6315,6 @@ const catalog = createCatalog<Messages>({
       "restartNow": "Restart",
       "stopWhenIdle": "Stop when idle for",
       "runningBehind": "Running in the background",
-      "glassClear": "Clear",
-      "glassTinted": "Tinted",
       "colorsHead": "Color",
       "accentColor": "Accent Color",
       "accentDefault": "Blue",
@@ -6350,7 +6323,6 @@ const catalog = createCatalog<Messages>({
       "accentAmber": "Amber",
       "accentGreen": "Green",
       "accentGraphite": "Graphite",
-      "reduceTransparency": "Reduce Transparency",
       "noServers": "No MCP servers yet.",
       "noSkills": "No skills yet.",
       "openSettings": "Settings…",

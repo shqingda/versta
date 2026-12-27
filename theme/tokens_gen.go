@@ -22,8 +22,8 @@ const (
 	AvatarDark          = "linear-gradient(180deg,#7C808A,#5D616A)"
 	BgLight             = "#FFFFFF"
 	BgDark              = "#1E1E1E"
-	Bg2Light            = "#EDEDEE"
-	Bg2Dark             = "#282829"
+	Bg2Light            = "#F3F3F4"
+	Bg2Dark             = "#262627"
 	BubbleLight         = "#F1F1F4"
 	BubbleDark          = "#2C2C2F"
 	DelbgLight          = "rgba(255,59,48,.075)"
@@ -36,14 +36,6 @@ const (
 	FillDark            = "rgba(120,120,128,.26)"
 	Fill2Light          = "rgba(120,120,128,.07)"
 	Fill2Dark           = "rgba(120,120,128,.16)"
-	GlassLight          = "rgba(255,255,255,.58)"
-	GlassDark           = "rgba(58,58,64,.55)"
-	GlassShadowLight    = "0 0 0 .5px rgba(0,0,0,.07), 0 6px 18px -6px rgba(0,0,0,.16)"
-	GlassShadowDark     = "0 0 0 .5px rgba(0,0,0,.55), 0 6px 18px -6px rgba(0,0,0,.6)"
-	GlassSolidLight     = "#F8F8F9"
-	GlassSolidDark      = "#323234"
-	GlassTintedLight    = "rgba(255,255,255,.86)"
-	GlassTintedDark     = "rgba(50,50,52,.86)"
 	GreenLight          = "#2F7D43"
 	GreenDark           = "#5CC97A"
 	GreenDotLight       = "#3DB35E"
@@ -68,14 +60,14 @@ const (
 	OrangeDotDark       = "#F2A03C"
 	PressLight          = "rgba(0,0,0,.11)"
 	PressDark           = "rgba(255,255,255,.16)"
+	RaisedLight         = "#FFFFFF"
+	RaisedDark          = "#2A2A2C"
+	RaisedShadowLight   = "0 0 0 .5px rgba(0,0,0,.16), 0 8px 24px -10px rgba(0,0,0,.18)"
+	RaisedShadowDark    = "0 0 0 .5px rgba(255,255,255,.14), 0 8px 24px -10px rgba(0,0,0,.6)"
 	RedLight            = "#C4262E"
 	RedDark             = "#FF6B62"
 	RedDotLight         = "#F0453A"
 	RedDotDark          = "#FF5248"
-	RimHiLight          = "rgba(255,255,255,.95)"
-	RimHiDark           = "rgba(255,255,255,.32)"
-	RimLoLight          = "rgba(255,255,255,.25)"
-	RimLoDark           = "rgba(255,255,255,.06)"
 	ScrimLight          = "rgba(0,0,0,.18)"
 	ScrimDark           = "rgba(0,0,0,.42)"
 	SepLight            = "rgba(0,0,0,.09)"
@@ -138,26 +130,23 @@ const (
 	TintDark            = "#A2BCDD"
 	TintbgLight         = "rgba(72,104,143,.10)"
 	TintbgDark          = "rgba(162,188,221,.13)"
-	WindowLight         = "rgba(255,255,255,.72)"
-	WindowDark          = "rgba(28,28,30,.72)"
 )
 
 // Radius tokens, in px.
 const (
-	RadiusCard     = 20
-	RadiusComposer = 24
+	RadiusCard     = 14
+	RadiusComposer = 14
 	RadiusField    = 8
-	RadiusFieldLg  = 10
-	RadiusFieldSm  = 7
-	RadiusGroup    = 14
+	RadiusFieldLg  = 8
+	RadiusFieldSm  = 6
+	RadiusGroup    = 10
 	RadiusKbd      = 5
-	RadiusMenu     = 14
-	RadiusPill     = 980
-	RadiusPopover  = 16
-	RadiusRow      = 9
-	RadiusRowLg    = 10
-	RadiusSheet    = 26
-	RadiusSidebar  = 18
+	RadiusMenu     = 10
+	RadiusPopover  = 12
+	RadiusRow      = 8
+	RadiusRowLg    = 8
+	RadiusSheet    = 16
+	RadiusSidebar  = 12
 	RadiusWindow   = 22
 )
 
@@ -166,7 +155,6 @@ const (
 	SizeButton       = 30
 	SizeButtonSm     = 24
 	SizeFlushPadding = 10
-	SizeGlassButton  = 36
 	SizeInset        = 8
 	SizeInspector    = 430
 	SizeInspectorMin = 356
@@ -183,18 +171,11 @@ const (
 	SizeSidebar      = 256
 	SizeSidebarMax   = 480
 	SizeSidebarMin   = 206
+	SizeToolButton   = 30
 	SizeToolPadding  = 12
-	SizeToolbar      = 60
-	SizeTranscript   = 680
+	SizeToolbar      = 52
+	SizeTranscript   = 720
 	SizeTreeIndent   = 12
-)
-
-// Blur tokens, in px.
-const (
-	BlurComposer = 20
-	BlurGlass    = 14
-	BlurMenu     = 24
-	BlurSidebar  = 30
 )
 
 // Text tokens, in px.
@@ -202,7 +183,7 @@ const (
 	TextBody   = 15
 	TextClock  = 36
 	TextCode   = 12.5
-	TextHero   = 26
+	TextHero   = 24
 	TextHeroLg = 30
 	TextLg     = 14
 	TextMd     = 13
@@ -225,35 +206,23 @@ const (
 	DurationQuick  = 120
 	DurationSettle = 450
 	DurationShort  = 180
-	DurationSpring = 420
 )
 
-// Easing curves, as CSS values; EaseSpring samples the spring.
+// Easing curves, as CSS values.
 const (
 	EaseIn       = "cubic-bezier(.4,0,1,1)"
 	EaseOut      = "cubic-bezier(.2,.8,.2,1)"
 	EaseSettle   = "linear(0, .063, .195, .343, .481, .601, .699, .776, .835, .88, .914, .939, .957, .97, .979, .986, .991, .995, .997, .999, 1)"
-	EaseSpring   = "linear(0, 0.049, 0.164, 0.307, 0.453, 0.588, 0.705, 0.799, 0.873, 0.928, 0.966, 0.992, 1.007, 1.016, 1.019, 1.02, 1.018, 1.016, 1.013, 1.01, 1.007, 1.005, 1.003, 1.002, 1)"
 	EaseStandard = "cubic-bezier(.25,.1,.25,1)"
 )
 
-// The spring, for a native UI: its response in seconds and damping ratio.
-const (
-	SpringResponse = 0.32
-	SpringDamping  = 0.78
-)
-
-// How far things move, in px, and how they scale.
+// How far things move, in px.
 const (
 	MotionNudge = 4
-	MotionRise  = 12
+	MotionRise  = 6
 	MotionSlide = 24
-	ScaleIcon   = 0.8
-	ScalePop    = 0.96
-	ScalePress  = 0.96
-	ScaleShrink = 0.98
 )
 
 // ReducedDurationMax caps durations under reduced motion, in ms, which
-// also moves nothing and scales nothing.
+// also moves nothing.
 const ReducedDurationMax = 120

@@ -17,7 +17,7 @@ export function SideCard() {
   const { question, answer, err } = card.shown;
   return (
     <div ref={card.ref} className={`m-fold card-slot ${card.hidden ? "shut" : ""}`} inert={card.hidden}>
-    <div><div className="ask side lg m-card" role="region" aria-label={t.sideAsk()}>
+    <div><div className="ask side raised m-card" role="region" aria-label={t.sideAsk()}>
       <div className="q">
         <span className="ell">{question}</span>
         <span className="l2">{t.sideAskBadge()}</span>

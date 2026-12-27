@@ -3,7 +3,7 @@ import { composing } from "../keys";
 import { Field, Fold, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
 import { DeleteSession, RemoveProject } from "./DeleteSession";
 import { useCallback, useState } from "react";
-import { AlarmClock, ChevronRight, Ellipsis, Folder, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
+import { AlarmClock, ChevronRight, Ellipsis, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
@@ -84,7 +84,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
 
   return (
     <>
-    <aside className={`sb lg ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
+    <aside className={`sb ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
         <ToolGroup>
           <ToolButton title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
@@ -116,14 +116,13 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
           const menuOpen = menu?.cwd === g.cwd && !menu.row;
           const isCollapsed = !single && !!collapsed[g.cwd];
           const asking = isCollapsed && g.rows.find((r) => r.state === "requires_action");
-          const FolderIcon = isCollapsed ? Folder : FolderOpen;
           return (
             <div key={g.cwd} className={single ? undefined : "project-group"}>
               {!single && <div className="sec project-sec" data-menu-open={menuOpen || undefined} title={g.cwd} onContextMenu={e => context(e, g.cwd)}>
                 <button type="button" className="grow ell project-toggle"
                   aria-expanded={!isCollapsed} onClick={() => toggleProject(g.cwd)}>
-                  <FolderIcon size={16} />
                   <span className="ell">{g.project}</span>
+                  <ChevronRight />
                 </button>
                 {asking && <State mark="ask" label={asking.waiting} />}
                 <IconButton className="project-more" title={bi("项目菜单", "Project menu")}

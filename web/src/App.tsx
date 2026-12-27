@@ -25,7 +25,7 @@ import { GlobalOverlays, preloadOverlays } from "./app/GlobalOverlays";
 const Automations = part(() => import("./components/Automations").then((m) => m.Automations), TranscriptBones);
 /**
  * App is the window: the sidebar, and the open session (or the page that
- * starts one) beside it. All it decides itself is what only changes the
+ * starts one) shown it. All it decides itself is what only changes the
  * look: whether the sidebar shows.
  */
 export function App() {
@@ -88,7 +88,7 @@ function Session() {
   const [overview, commitOverview] = usePendingValue(!!app?.overview);
   const toggleOverview = () => commitOverview(!overview, () => Versta.updateSettings({ overview: !overview }));
   const [stage, narrow] = useNarrow();
-  const beside = overview && !!current;
+  const shown = overview && !!current;
   const previous = useRef<string | undefined>(undefined);
   const fresh = empty && !!current?.start;
   useEffect(() => { previous.current = fresh ? current?.id : undefined; }, [fresh, current?.id]);
@@ -115,7 +115,7 @@ function Session() {
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   const centered = !loading && (!current || empty);
   return (
-    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${beside ? narrow ? "over-overview" : "with-overview" : ""}`}>
+    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${shown && narrow ? "over-overview" : ""}`}>
       {loading ? (
         <TranscriptBones />
       ) : centered ? (
@@ -130,7 +130,7 @@ function Session() {
       )}
       <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={overview} onOverview={toggleOverview} />
       <Dock centered={centered} />
-      <Overview open={beside} />
+      <Overview open={shown} />
     </div>
   );
 }

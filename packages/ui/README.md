@@ -5,7 +5,7 @@ Versta 的私有 Bun 工作区包。根目录运行 `bun run dev:ui`，访问 [�
 ## 从哪里读
 
 - [UI](src/UI.tsx) 和 [Controls](src/Controls.tsx) 提供按钮、输入框、开关、原生选择器和分段选择。组件接收值、文案和回调。业务状态由 Go 管理。
-- [Tools](src/Tools.tsx) 的 GlassTabs 移动选中背景。[TabTrack](src/TabTrack.tsx) 在退出动画结束前保留关闭的标签，避免相邻标签跳动。
+- [Tools](src/Tools.tsx) 的 PanelTabs 移动选中背景。[TabTrack](src/TabTrack.tsx) 在退出动画结束前保留关闭的标签，避免相邻标签跳动。
 - [Sheet](src/Sheet.tsx) 是唯一的弹窗，自带遮罩、Esc 和焦点处理，调用方只传 `onDismiss`。
 - [Layers](src/Layers.tsx) 管理菜单的焦点和键盘循环，调用方决定 Esc 和点外关闭行为。[motion](src/motion.ts) 通过真实节点等待动画结束。快速重开时，旧动画的回调不能卸载新浮层。
 

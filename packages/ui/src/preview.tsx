@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Ellipsis, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
 import {
-  Button, Field, GlassTabs, IconButton, Menu, MenuItem, Row, Segmented, Select,
+  Button, Field, PanelTabs, IconButton, Menu, MenuItem, Row, Segmented, Select,
   Sheet, TabTrack, Toggle, ToolButton, ToolGroup, usePresence,
 } from "./index";
 import "../styles/index.css";
@@ -42,7 +42,7 @@ function Preview() {
       </header>
       <h2>工具栏</h2>
       <section>
-        <GlassTabs tabs={panels} active={panel} onSelect={setPanel} />
+        <PanelTabs tabs={panels} active={panel} onSelect={setPanel} />
         <ToolGroup>
           <ToolButton title="更多" aria-expanded={layer === "menu"} onPointerDown={e => e.stopPropagation()}
             onClick={() => setLayer(layer === "menu" ? null : "menu")}><Ellipsis /></ToolButton>

@@ -24,12 +24,12 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 -44px;
-  border-radius: 24px;
+  border-radius: var(--radius-composer);
   background: light-dark(var(--bg), color-mix(in srgb, var(--bg), white 7%));
   box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.14)), 0 6px 22px -6px light-dark(rgba(0,0,0,.22), rgba(0,0,0,.6));
   transition: inset var(--panel-motion), border-radius var(--panel-motion), background-color var(--dur-short) var(--ease-standard), box-shadow var(--dur-short) var(--ease-standard);
 }
-.win[data-tuck=pill] .tuck-ground { inset: calc(100% + 14px) calc(50% - var(--pill) / 2) -46px; border-radius: 16px; }
+.win[data-tuck=pill] .tuck-ground { inset: calc(100% + 14px) calc(50% - var(--pill) / 2) -46px; border-radius: 10px; }
 .win[data-tuck=line] .tuck-ground {
   inset: calc(100% + 44px) calc(50% - 22px) -48px;
   border-radius: 2px;
