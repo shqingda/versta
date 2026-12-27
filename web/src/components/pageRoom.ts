@@ -12,7 +12,7 @@ export function leavePageRoom(frame: HTMLIFrameElement) {
   const style = doc.head.appendChild(doc.createElement("style"));
   let last = "";
   const fit = () => {
-    const dock = win.classList.contains("expanded-files") ? parseFloat(win.style.getPropertyValue("--dock-h")) || 120 : 0;
+    const dock = win.classList.contains("expanded-files") ? parseFloat(getComputedStyle(win).getPropertyValue("--foot")) || 48 : 0;
     const key = [dock, frame.clientWidth, frame.clientHeight, doc.body.offsetHeight].join();
     if (key === last) return;
     last = key;
@@ -27,7 +27,7 @@ export function leavePageRoom(frame: HTMLIFrameElement) {
   sizes.observe(frame);
   sizes.observe(doc.body);
   const layout = new MutationObserver(fit);
-  layout.observe(win, { attributes: true, attributeFilter: ["class", "style"] });
+  layout.observe(win, { attributes: true, attributeFilter: ["class", "style", "data-tuck"] });
   return () => {
     sizes.disconnect();
     layout.disconnect();

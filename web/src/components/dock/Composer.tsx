@@ -17,6 +17,7 @@ import { useLasting } from "./useLasting";
 import { useComposerKeyboard } from "./useComposerKeyboard";
 import { useComposerMeasure } from "./useComposerMeasure";
 import { useComposerSubmit } from "./useComposerSubmit";
+import { type Tuck, TuckedComposer } from "./Tuck";
 import { useAttachments } from "./useAttachments";
 import { ComposerAttachments } from "./ComposerAttachments";
 import { ComposerInput } from "./ComposerInput";
@@ -26,7 +27,7 @@ import { ComposerToolbar } from "./ComposerToolbar";
  * 输入框。页面只管正在写的内容，发送后算什么由 Go 判断（Versta.submit）：
  * 回答问题、带理由的拒绝、命令，或者一次提问。
  */
-export function Composer({ tall }: { tall: boolean }) {
+export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
   const connection = useView((s) => s.app.connection);
   const composer = useView((s) => s.composer);
   const current = useView((s) => s.current);
@@ -49,10 +50,14 @@ export function Composer({ tall }: { tall: boolean }) {
   } = useDraft(area);
   const slowDraft = useLasting(draftStatus === "pending", 2000);
   const [cursor, setCursor] = useState(0);
-  useControl("focus", () => area.current?.focus());
+  const focus = () => {
+    if (tuck && !tuck.open) tuck.show();
+    else area.current?.focus();
+  };
+  useControl("focus", focus);
   useControl("btw", () => {
     setText((old) => "/btw " + old);
-    area.current?.focus();
+    focus();
   });
 
   const busy = !!composer?.busy;
@@ -164,6 +169,8 @@ export function Composer({ tall }: { tall: boolean }) {
       setCursor(0);
       slash.reopen();
       mentions.reopen();
+      // An aside is answered right here.
+      if (!/^\/btw\b/.test(text.trim())) tuck?.hide();
       return previousDraft;
     },
     onSubmitCommit: commitSubmit,
@@ -182,14 +189,14 @@ export function Composer({ tall }: { tall: boolean }) {
       appendSelection(value) {
         if (getState()?.current?.id !== sessionId) return;
         setText((prev) => (prev ? prev + "\n" + value : value));
-        area.current?.focus();
+        focus();
       },
     };
     return () => {
       target.current = null;
     };
-  }, [target, sessionId, tryAttachFiles, setText]);
-  const onKeyDown = useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, slash, mentions, send, place, setText, lastSentBySession });
+  }, [target, sessionId, tryAttachFiles, setText, tuck]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onKeyDown = useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, tucks: !!tuck, slash, mentions, send, place, setText, lastSentBySession });
 
   const failedBannerText = failedBatch?.files.length
     ? t.attachmentFailedFiles(failedBatch.files.join(", "))
@@ -197,7 +204,11 @@ export function Composer({ tall }: { tall: boolean }) {
   const recovery = recoveryItems[0];
 
   return (
-    <div style={{ position: "relative" }}>
+    <div className="composer-slot">
+    {tuck && <TuckedComposer tuck={tuck} session={sessionId} placeholder={composer?.placeholder ?? t.composerPlaceholder()}
+      draft={text.trim().slice(0, 80) || images.map((i) => i.name).join(", ")}
+      alert={recovery ? recovery.reason || t.sendUnconfirmed() : failed ? failedBannerText : draftStatus === "conflict" || draftStatus === "failed" ? t.draftSaveFailed() : ""} />}
+    <div className="tucks" inert={!!tuck && !tuck.open}>
     <AddMenu open={adding} plan={!!composer?.plan} goal={!!composer?.goal} onClose={() => setAdding(false)} onAttach={tryAttachFiles} />
     <SlashMenu items={slash.items} all={composer?.commands ?? []} sel={slash.sel} onSelect={slash.setSel} onPick={slash.pick} />
     <MentionMenu items={mentions.items} sel={mentions.sel} onSelect={mentions.setSel} onPick={mentions.pick} />
@@ -350,6 +361,7 @@ export function Composer({ tall }: { tall: boolean }) {
       <ComposerToolbar sessionId={sessionId} showSize={showSize} expanded={expanded}
         toggleSize={() => { setExpanded(!expanded); area.current?.focus(); }}
         stop={running && !ready} sendable={sendable} send={send} />
+    </div>
     </div>
     </div>
   );

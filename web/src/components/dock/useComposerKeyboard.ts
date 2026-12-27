@@ -15,8 +15,8 @@ function sentTexts(last?: string): string[] {
   return sent.filter((x, i) => x !== sent[i - 1]);
 }
 
-export function useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, slash, mentions, send, place, setText, lastSentBySession }: {
-  sessionId: string; busy: boolean; text: string; returnBreaks: boolean;
+export function useComposerKeyboard({ sessionId, busy, text, current, composer, returnBreaks, tucks, slash, mentions, send, place, setText, lastSentBySession }: {
+  sessionId: string; busy: boolean; text: string; returnBreaks: boolean; tucks: boolean;
   current?: CurrentView | null; composer?: ComposerView | null;
   slash: ReturnType<typeof useSlash>; mentions: ReturnType<typeof useMentions>;
   send: (steer: boolean) => void; place: (text: string, pos: number) => void;
@@ -54,6 +54,8 @@ export function useComposerKeyboard({ sessionId, busy, text, current, composer, 
     } else if (e.key === "Escape" && composer?.side && !text.trim()) {
       e.preventDefault();
       act(Versta.dismissSide());
+    } else if (e.key === "Escape" && tucks) {
+      return; // 面板放大时 Esc 只收起输入框，见 useTuck
     } else if (e.key === "Escape" && busy && !text.trim() && !current?.state.startsWith("requires")) {
       e.preventDefault();
       act(Versta.cancel(sessionId));

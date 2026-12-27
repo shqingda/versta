@@ -16,8 +16,8 @@ const modes = [
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
 
-/** 输入框下方的一排：模型、权限，新会话还有项目、分支和工作树。 */
-export function Pickers({ tall }: { tall: boolean }) {
+/** 输入框下方的一排：模型、权限，新会话还有项目、分支和工作树。brief 只留和这一句话有关的。 */
+export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
   const current = useView((s) => s.current);
   const composer = useView((s) => s.composer);
   const projects = useView((s) => s.projects);
@@ -99,7 +99,7 @@ export function Pickers({ tall }: { tall: boolean }) {
       onPick={(b) => b !== composer.branch && act(Versta.checkout(b))}
     />
   ) : null;
-  if (fresh && composer) {
+  if (fresh && composer && !brief) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
@@ -153,13 +153,13 @@ export function Pickers({ tall }: { tall: boolean }) {
       {plan}
       {goal}
       <span className="grow" />
-      {composer && <span className="pk-wrap pk-ctx">
+      {composer && !brief && <span className="pk-wrap pk-ctx">
         <button className="popup" title={bi("在访达中显示", "Reveal in Finder")} onClick={() => act(Versta.revealInFinder(current.cwd))}>
           {composer.project ? <Folder /> : <FolderX />}
           <span className="pk-lbl ell">{composer.project || bi("无项目", "No Project")}</span>
         </button>
       </span>}
-      {branch}
+      {!brief && branch}
       <ContextPopover current={current} pct={ctx} />
     </div>
   );

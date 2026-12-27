@@ -1,5 +1,5 @@
 import { ArrowUpFromLine, FileDiff } from "lucide-react";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -44,6 +44,26 @@ export function Changes() {
   }, []);
   const navigation = useChangesNavigation();
   const { files, totals, drawn, setDrawn, expandTarget, filesRef } = navigation;
+  // The composer stands on what is under the diff, over a maximized pane.
+  const shown = !!insp;
+  useLayoutEffect(() => {
+    const list = filesRef.current;
+    const win = list?.closest<HTMLElement>(".win");
+    if (!list || !win || !maximized) return;
+    const main = list.parentElement!, body = main.parentElement!;
+    const place = () => {
+      win.style.setProperty("--tuck-bottom", main.offsetHeight - list.offsetTop - list.offsetHeight + "px");
+      win.style.setProperty("--tuck-right", body.offsetWidth - main.offsetWidth + "px");
+    };
+    place();
+    const size = new ResizeObserver(place);
+    for (const el of [list, main, body]) size.observe(el);
+    return () => {
+      size.disconnect();
+      win.style.removeProperty("--tuck-bottom");
+      win.style.removeProperty("--tuck-right");
+    };
+  }, [maximized, shown, filesRef]);
   if (!insp) return null;
   const missingJump = insp.jumpPath && !insp.loading && !files.some(f =>
     (!insp.jumpTurn || f.turnSeq === insp.jumpTurn) && (f.path === insp.jumpPath || f.abs === insp.jumpPath));

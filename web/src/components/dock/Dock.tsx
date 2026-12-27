@@ -5,16 +5,20 @@ import { AnswerCard } from "../AnswerCard";
 import { Queue, SideCard, TaskCard } from "./Cards";
 import { Composer } from "./Composer";
 import { Pickers } from "./Pickers";
+import { useTuck } from "./Tuck";
 import { DOCK_RESIZE } from "../transcript/useAutoScroll";
 
 /**
  * 会话页底部的一整块：待回答的卡片、排队的提问、输入框和下方的选项。
  * 它把自己的高度写进 --dock-h，会话记录据此在底部留出空间。
+ * 面板放大时收起来，只留等用户处理的卡片和输入框，见 useTuck。
  */
 export function Dock({ tall = false, centered = false }: { tall?: boolean; centered?: boolean }) {
   const task = useView(s => s.composer?.task);
   const session = useView(s => s.current?.id);
   const ref = useVerticalSpring(centered, session);
+  const tuck = useTuck(ref);
+  const away = !!tuck && !tuck.open;
   useLayoutEffect(() => {
     const el = ref.current;
     const main = el?.closest<HTMLElement>(".win");
@@ -31,12 +35,14 @@ export function Dock({ tall = false, centered = false }: { tall?: boolean; cente
   return (
     <div className="dock" ref={ref}>
       <div className="dcol">
-        <SideCard />
-        <AnswerCard />
-        {task && <TaskCard task={task} key={task.id} />}
-        <Queue key={session} />
-        <Composer tall={tall} />
-        <Pickers tall={tall} />
+        <div className="tucks" inert={away}>
+          <SideCard />
+          <AnswerCard away={away} />
+          {task && (!tuck || task.review) && <TaskCard task={task} key={task.id} />}
+          {!tuck && <Queue key={session} />}
+        </div>
+        <Composer tall={tall} tuck={tuck} />
+        <div className="tucks" inert={away}><Pickers tall={tall} brief={!!tuck} /></div>
       </div>
     </div>
   );

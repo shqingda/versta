@@ -45,6 +45,47 @@ async function measure(name, change) {
   const stalls = values.filter((x, i) => x > sorted[49]*2 && values[i-1] > sorted[49]*2).length;
   await report("METRIC frames " + name + " " + [49,94,98,99].map(i => sorted[i]).join("/") + " stalls " + stalls);
 }
+const tuck = () => $(".win").dataset.tuck;
+const press = key => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+// Over a maximized pane the composer is a line, a pill or itself.
+async function tucked(state) {
+  const render = globalThis.testView;
+  const field = $(".composer textarea");
+  const hit = el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); };
+  render(state);
+  await until(() => tuck() === "line" && Math.abs(rect(".tuck-ground").width - 44) < 1, () => "no line " + tuck() + " " + rect(".tuck-ground").width);
+  check(hit($(".tuck"))?.closest(".tuck") && hit(field) !== field, "the line is covered by " + hit($(".tuck"))?.outerHTML.slice(0, 120));
+  $(".tuck").click();
+  const wide = await sample(() => rect(".tuck-ground").width, 700);
+  check(wide.every((x, i) => !i || x >= wide[i - 1] - 1) && wide.at(-1) > 300, "the line did not grow into the composer " + wide.map(Math.round));
+  check(document.activeElement === field && hit(field) === field, "cannot write in the open composer " + document.activeElement?.outerHTML.slice(0, 80));
+  const set = value => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  set("half a thought");
+  await sample(() => 0, 100);
+  press("Escape");
+  await sample(() => 0, 700);
+  check(tuck() === "pill" && $(".tuck").innerText.includes("half a thought") && document.activeElement !== field, "the draft is not in the pill");
+  $(".tuck").click();
+  await sample(() => 0, 700);
+  set("");
+  await sample(() => 0, 100);
+  $(".insp").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await sample(() => 0, 700);
+  check(tuck() === "line", "a click on the pane left the composer open");
+  // What waits comes up as a pill, and takes no focus.
+  const asked = fromView(question).permissions;
+  render({ ...state, permissions: asked });
+  await until(() => tuck() === "pill" && $(".tuck .mark"), "the request did not show");
+  check(document.activeElement !== field, "a request took the focus");
+  $(".tuck").click();
+  await sample(() => 0, 700);
+  check(tuck() === "open" && hit($(".ask .opt, .ask button")) && document.activeElement !== field, "the card is not there");
+  render(state);
+  await until(() => tuck() === "line", "the composer stayed after the answer");
+}
 async function run() {
   await until(() => $(".composer textarea:enabled") && document.visibilityState === "visible",
     () => "no composer, page " + document.visibilityState + ", " + getState()?.app.connection);
@@ -244,10 +285,7 @@ async function run() {
   await until(() => $(".insp .ftab"), "file tab missing");
   await sample(() => 0);
   for (const sel of [".tt", ".dock"]) check(getComputedStyle($(sel)).visibility === "visible", "hidden " + sel);
-  const field = $(".composer textarea");
-  const box = field.getBoundingClientRect();
-  check(box.width > 0 && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === field,
-    "expanded inspector intercepted input");
+  await tucked({ ...expanded, composer: { ...expanded.composer, canEdit: true }, inspector: { ...expanded.inspector, maximized: true } });
   const insp = expanded.inspector;
   const originalPick = Versta.pickFile;
   let rejectFirst;
@@ -314,7 +352,7 @@ async function run() {
     pointer("pointerdown", 300, divider);
     pointer("pointermove", x);
     pointer("pointerup", x);
-    await frame();
+    await sample(() => 0, 700); // no frame between the moves: it goes there with motion
     widths.push($(".sb").offsetWidth);
   }
   check(writes.length === 2 && widths[1] > widths[0], "released width not kept");
@@ -323,7 +361,7 @@ async function run() {
   const late = await sample(() => $(".sb").offsetWidth, 100);
   check(late.every(x => x === widths[1]), "late confirmation moved the edge back " + late);
   divider.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-  await frame();
+  await sample(() => 0, 700);
   check(writes.at(-1)[0].sidebarWidth === 0 && $(".sb").offsetWidth === width, "double click did not reset");
   Versta.updateSettings = originalSettings;
   render(expanded);
@@ -370,6 +408,16 @@ async function run() {
   render({ ...web, inspector: { ...web.inspector, maximized: true } });
   await sample(() => 0, 700);
   check(fits(), "page did not follow the maximized panel");
+  // It makes way for the composer in one step, and comes back in one.
+  const whole = rect(".room").height;
+  for (const [name, change] of [["open", () => $(".tuck").click()], ["shut", () => press("Escape")]]) {
+    places.length = 0;
+    change();
+    await sample(() => 0, 900);
+    const open = name === "open";
+    check(tuck() === (open ? "open" : "line") && places.length === 1 && fits() && (open ? rect(".room").bottom <= rect(".composer").top : rect(".room").height === whole),
+      "page and composer " + name + " " + JSON.stringify([tuck(), places]));
+  }
   const sheet = document.body.appendChild(document.createElement("div"));
   sheet.className = "scrim";
   await sample(() => 0, 100);

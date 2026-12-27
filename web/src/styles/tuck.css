@@ -1,0 +1,98 @@
+/* The composer over a maximized pane (dock/Tuck.tsx): a line, a pill or the
+   composer, by .win[data-tuck]. All three stand on the bottom of the dock,
+   which is 54px under the composer: the pickers' 38px and its own 16px. */
+.win:is(.maximized, .expanded-files) .dock {
+  z-index: 6;
+  top: auto;
+  right: var(--tuck-right, 0px);
+  bottom: var(--tuck-bottom, 0px);
+  padding: 0 16px 16px;
+  pointer-events: none;
+}
+.win.expanded-files:has(.fcol):has(.tree:not([hidden])) .dock { right: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar)); }
+.win[data-tuck] .dcol { max-width: 580px; }
+.win[data-tuck] .dcol::before { display: none; }
+.win[data-tuck] .composer { background: none; box-shadow: none; outline: none; }
+.win[data-tuck] .composer > .edge { display: none; }
+.win[data-tuck] .cfoot { padding-inline: 10px; }
+.win[data-tuck] .composer-slot :is(.composer-banner, .send-failure, .notice) { margin: 8px 8px 0; }
+
+.composer-slot { position: relative; }
+
+/* Its ground: one shape from the line to the composer. */
+.tuck-ground {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -44px;
+  border-radius: 24px;
+  background: light-dark(var(--bg), color-mix(in srgb, var(--bg), white 7%));
+  box-shadow: 0 0 0 .5px light-dark(rgba(0,0,0,.16), rgba(255,255,255,.14)), 0 6px 22px -6px light-dark(rgba(0,0,0,.22), rgba(0,0,0,.6));
+  transition: inset var(--panel-motion), border-radius var(--panel-motion), background-color var(--dur-short) var(--ease-standard), box-shadow var(--dur-short) var(--ease-standard);
+}
+.win[data-tuck=pill] .tuck-ground { inset: calc(100% + 14px) calc(50% - var(--pill) / 2) -46px; border-radius: 16px; }
+.win[data-tuck=line] .tuck-ground {
+  inset: calc(100% + 44px) calc(50% - 22px) -48px;
+  border-radius: 2px;
+  background: var(--label3);
+  box-shadow: 0 0 0 .5px transparent, 0 6px 22px -6px transparent;
+}
+
+/* What is pressed: wider than the line, so that it is found without aiming. */
+.tuck {
+  position: absolute;
+  left: 50%;
+  bottom: -54px;
+  width: max(260px, var(--pill));
+  height: 30px;
+  translate: -50% 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: auto;
+}
+.win[data-tuck=pill] .tuck { height: 44px; }
+.win[data-tuck=open] .tuck { pointer-events: none; }
+.tuck > span {
+  position: absolute;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: 320px;
+  height: 32px;
+  padding: 0 16px;
+  font-size: var(--text-md);
+  color: var(--label2);
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-standard);
+}
+.tuck > span:has(.mark) { padding-left: 11px; }
+.tuck .written, .tuck > span:has(.mark) { color: var(--label); }
+.win[data-tuck=pill] .tuck > span { opacity: 1; transition: opacity var(--dur-short) var(--ease-standard) 60ms; }
+.tuck:active + .tuck-ground { background: color-mix(in srgb, var(--label) 6%, var(--bg)); }
+.win[data-tuck=line] .tuck:active + .tuck-ground { background: var(--label2); }
+.tuck:focus-visible { outline: none; }
+.tuck:focus-visible + .tuck-ground { outline: 2px solid var(--tint); outline-offset: 1px; }
+
+/* What the ground holds comes once there is room for it, and goes first. */
+.win[data-tuck] .tucks { transition: opacity 80ms var(--ease-standard); }
+.win[data-tuck]:not([data-tuck=open]) .tucks { opacity: 0; }
+.win[data-tuck=open] .tucks { pointer-events: auto; transition: opacity var(--dur-short) var(--ease-standard) 90ms; }
+
+/* What the pane keeps clear for it. Text goes on under it, and its end
+   scrolls clear; a terminal and a page end above it. */
+.win[data-tuck] { --foot: 16px; }
+.win[data-tuck=pill] { --foot: 48px; }
+.win[data-tuck=open] { --foot: calc(var(--dock-h, 120px) + var(--size-inset)); }
+.win[data-tuck]:not([data-tuck=open]):has(.insp > :is(.ftab, .changes-body)) { --foot: 48px; }
+.win[data-tuck] .insp > .ftab .fview:not(:has(> .page-preview)),
+.win[data-tuck] .insp > .ftab .file-panes:not(:has(.fcol)) .tree,
+.win[data-tuck] .insp .changes-main > .files { padding-bottom: var(--foot); }
+.win[data-tuck] .terminal-screen .xterm { padding-bottom: calc(var(--size-inset) + 16px); }
+/* The page is moved once, not in every frame: before the composer grows into
+   the room, and after it has left it. */
+.win[data-tuck] .insp > .btab { padding-bottom: var(--foot); transition: opacity var(--panel-motion), padding-bottom 0s var(--dur-settle); }
+.win[data-tuck=open] .insp > .btab { transition: opacity var(--panel-motion), padding-bottom 0s; }
+
+:root[data-motion="reduce"] .tuck-ground { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .tuck-ground { transition: none; } }

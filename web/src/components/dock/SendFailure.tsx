@@ -28,6 +28,11 @@ export function reportSendFailure(session: string, text: string, error: unknown,
   update(session, [...queue.slice(-9), { text, reason, draft }]);
 }
 
+/** useSendFailure is a send or a draft of the session still being lost. */
+export function useSendFailure(session: string) {
+  return useSyncExternalStore(subscribe, () => !!failures.get(session)?.length);
+}
+
 export function SendFailure({ session, draft, restore }: {
   session: string; draft: string; restore: (text: string) => void;
 }) {

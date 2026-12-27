@@ -71,6 +71,7 @@ async function run() {
   const roomTop = () => Math.round($(".bframe.room").getBoundingClientRect().top);
   const tall = roomTop();
   await snap(0, "tabs.png"); await snap(1, "tabs-page.png");
+  await composerOverPage(area);
   fold.click();
   await until(() => roomTop() <= tall - 48, "the tabs keep their room");
   await wait(600);
@@ -152,8 +153,8 @@ async function run() {
   const footer = frame.contentDocument.querySelector("footer").getBoundingClientRect();
   const after = frame.contentWindow.getComputedStyle(doc, "::after");
   if (after.backgroundColor !== "rgb(20, 40, 60)") throw Error("a blank strip under the page: " + after.backgroundColor);
-  const top = $(".composer").getBoundingClientRect().top - frame.getBoundingClientRect().top;
-  if (footer.bottom > top + 1) throw Error(`the page ends under the composer: ${footer.bottom} > ${top}`);
+  const top = $(".tuck-ground").getBoundingClientRect().top - frame.getBoundingClientRect().top;
+  if (footer.bottom > top + 1) throw Error(`the page ends under the line of the composer: ${footer.bottom} > ${top}`);
   if (frame.parentElement.scrollHeight > frame.parentElement.clientHeight) throw Error("two scrolls");
   await snap(0, "still.png");
 
@@ -166,6 +167,32 @@ async function run() {
       Math.abs(p.top + p.bottom - around.top - around.bottom) > 2) throw Error(`the picture is out of place: ${JSON.stringify([p, around])}`);
   await snap(0, "image.png");
   await panels();
+}
+
+// Over the maximized page the composer is a line under it. The key brings it,
+// the page ends above it, and what is sent puts it away again.
+async function composerOverPage(area) {
+  const state = () => $(".win").dataset.tuck;
+  const room = () => $(".bframe.room").getBoundingClientRect();
+  const press = (el, key, more) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
+  if (state() !== "line" || document.activeElement === area) throw Error("no line under the page: " + state());
+  const whole = room().height;
+  if (innerHeight - room().bottom > 17) throw Error("the line takes too much of the page: " + (innerHeight - room().bottom));
+  press(document.body, "l", { code: "KeyL", metaKey: true });
+  await until(() => state() === "open" && document.activeElement === area, "the key did not bring the composer");
+  await until(() => room().bottom <= $(".tuck-ground").getBoundingClientRect().top, "the page is under the composer");
+  if (!(await driver("page?"))) throw Error("the page went away for the composer");
+  await wait(600);
+  await snap(0, "composer.png"); await snap(1, "composer-page.png");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, "hello there");
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(100);
+  press(area, "Enter");
+  await until(() => state() === "line" && !area.value, "sending did not put the composer away: " + state());
+  await until(() => room().height === whole, "the page did not get its room back");
+  await until(() => getState().items.order.some(id => getState().items.byId[id].text === "hello there"), "the message was not sent");
+  await until(() => !getState().composer.busy, "turn still runs");
+  await report("METRIC composer over a page");
 }
 
 // The agent opens a page of its own and uses it, with the window closed as

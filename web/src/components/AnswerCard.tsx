@@ -25,9 +25,9 @@ function freeKeys(e: KeyboardEvent): boolean {
  * AnswerCard asks the user, right above the composer, about the first
  * request waiting: a permission (1, 2, 3 or a click; esc rejects) or a
  * question (a choice; esc skips). It rises from the composer and sinks
- * back into it.
+ * back into it. While it is away, no key answers what cannot be seen.
  */
-export function AnswerCard() {
+export function AnswerCard({ away = false }: { away?: boolean }) {
   const first = useView((s) => {
     const id = s.permissions.order[0];
     return id ? s.permissions.byId[id] : undefined;
@@ -40,9 +40,9 @@ export function AnswerCard() {
     <div ref={card.ref} className={`m-fold card-slot ${card.hidden ? "shut" : ""}`} inert={card.hidden}>
     <div><div className="ask lg m-card" role="dialog" aria-label={card.shown.title}>
       {card.shown.question != null && card.shown.question !== "" ? (
-        <Question req={card.shown} live={!card.hidden} />
+        <Question req={card.shown} live={!card.hidden && !away} />
       ) : (
-        <Permission req={card.shown} live={!card.hidden} />
+        <Permission req={card.shown} live={!card.hidden && !away} />
       )}
     </div></div></div>
   );

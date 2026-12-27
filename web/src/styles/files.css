@@ -31,8 +31,7 @@
 /* A panel over the session leaves its title and the buttons left of it in
    place, above the panel's own bar, up to the tabs in the middle. */
 .win:is(.maximized, .expanded-files) .main { right: 0; }
-.win.maximized .main > :is(.empty-stage, .session-stage) > :not(.tb),
-.win.expanded-files .main > :is(.empty-stage, .session-stage) > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
+.win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb { pointer-events: none; }
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) {
   z-index: 6;
@@ -45,23 +44,6 @@
 .win.expanded-files .insp {
   width: calc(100% - var(--left-space));
   bottom: 0;
-}
-.win.expanded-files .fcol {
-  padding-bottom: var(--dock-h, 120px);
-}
-.win.expanded-files .empty-stage .dock { top: auto; bottom: 0; }
-.win.expanded-files .dock {
-  z-index: 6;
-  padding: 0 28px 12px;
-}
-.win.expanded-files:has(.fcol):has(.tree:not([hidden])) .dock {
-  right: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar));
-}
-.win.expanded-files .file-panes:not(:has(.fcol)) .tree {
-  padding-bottom: var(--dock-h, 120px);
-}
-.win.expanded-files:not(:has(.fcol)) .dcol::before {
-  background: var(--bg2);
 }
 .trow { width: 100%; height: 26px; display: flex; align-items: center; gap: 2px; border-radius: 6px; font-size: 12.5px; color: var(--label); text-align: left; padding-right: 8px; }
 .trow:hover { background: var(--fill2); }
@@ -83,10 +65,7 @@
 .page-preview { display: block; width: 100%; border: 0; background: #fff; }
 .fview:has(> .page-preview) { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .fview > .page-preview { flex: 1; min-height: 0; }
-.win.expanded-files .fcol:has(.fview > .page-preview) { padding-bottom: 0; }
-.win.expanded-files:has(.fview > .page-preview) .dcol::before { display: none; }
 /* A page has any color: what floats on it needs a fill of its own to read. */
-.win.expanded-files:has(.fview > .page-preview) .dock .cfoot { border-radius: var(--radius-field); background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .win.expanded-files:has(.fview > .page-preview) .dock .slash { background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
 /* As wide as its longest line, so that the line clicked lights up all along;
