@@ -26,7 +26,7 @@ export function Pickers({ tall }: { tall: boolean }) {
     return (
       <div className="cfoot">
         {tall && app && !app.cwd && (
-          <button className="popup glass" onClick={() => act(Versta.chooseFolder())}>
+          <button className="popup" onClick={() => act(Versta.chooseFolder())}>
             <Folder />
             {t.chooseProject()}
           </button>
@@ -39,7 +39,7 @@ export function Pickers({ tall }: { tall: boolean }) {
   const efforts = current.efforts;
   const modelName = current.model || bi("选择模型", "Select model");
   const model = current.signIn ? (
-    <button className="popup glass sign-in" onClick={() => act(Versta.signInAgent(current.engineId ?? ""))}>
+    <button className="popup sign-in" onClick={() => act(Versta.signInAgent(current.engineId ?? ""))}>
       {current.engineId ? t.signInTo(current.external ?? "") : t.addAccount()}
     </button>
   ) : current.models.length > 0 || current.model ? (
@@ -75,14 +75,14 @@ export function Pickers({ tall }: { tall: boolean }) {
     />
   );
   const plan = composer?.plan ? (
-    <button className="popup glass on" title={t.planModeOff()} onClick={() => act(Versta.setPlan(false))}>
+    <button className="popup on" title={t.planModeOff()} onClick={() => act(Versta.setPlan(false))}>
       <ListChecks />
       {t.planMode()}
       <X className="ud" />
     </button>
   ) : null;
   const goal = composer?.goal ? (
-    <button className="popup glass on" title={bi("退出 Goal 模式", "Exit Goal Mode")} onClick={() => act(Versta.setAgent(""))}>
+    <button className="popup on" title={bi("退出 Goal 模式", "Exit Goal Mode")} onClick={() => act(Versta.setAgent(""))}>
       <Target />
       Goal
       <X className="ud" />
@@ -132,7 +132,7 @@ export function Pickers({ tall }: { tall: boolean }) {
         {branch}
         {composer.canWorktree && (
           <button
-            className="popup glass ck"
+            className="popup ck"
             role="checkbox"
             aria-checked={!!composer.worktree}
             aria-label={t.separateWorktree()}
@@ -154,7 +154,7 @@ export function Pickers({ tall }: { tall: boolean }) {
       {goal}
       <span className="grow" />
       {composer && <span className="pk-wrap pk-ctx">
-        <button className="popup glass" title={bi("在访达中显示", "Reveal in Finder")} onClick={() => act(Versta.revealInFinder(current.cwd))}>
+        <button className="popup" title={bi("在访达中显示", "Reveal in Finder")} onClick={() => act(Versta.revealInFinder(current.cwd))}>
           {composer.project ? <Folder /> : <FolderX />}
           <span className="pk-lbl ell">{composer.project || bi("无项目", "No Project")}</span>
         </button>
@@ -208,7 +208,7 @@ function Picker({ disabled, heading, label, icon, items, onPick, right, width = 
   const structured = showSearch || !!footer;
   return (
     <span className={`pk-wrap ${className ?? ""}`} style={{ position: "relative" }}>
-      <button disabled={disabled} className={`popup glass ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button disabled={disabled} className={`popup ${open ? "open" : ""}`} data-approval={heading ? items.find(item => item.on)?.id : undefined} onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(!open)} aria-expanded={open}>
         {icon}
         <span className="pk-lbl ell">{label}</span>
       </button>

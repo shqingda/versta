@@ -14,30 +14,30 @@
    glass takes in whatever an element paints around itself. */
 
 @supports (-apple-visual-effect: -apple-system-glass-material) {
-  :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) {
+  .lg:not(.sb, .sheet, .pal, .slash) {
     -apple-visual-effect: -apple-system-glass-material;
-    background: linear-gradient(var(--over, transparent), var(--over, transparent)), var(--fill-over, transparent);
+    background: var(--fill-over, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
   }
   .lg:not(.sb, .sheet, .pal, .slash)::before { content: none; }
-  :root[data-glass="tinted"] :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { --fill-over: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
+  :root[data-glass="tinted"] .lg:not(.sb, .sheet, .pal, .slash) { --fill-over: color-mix(in srgb, var(--glass-tinted) 60%, transparent); }
 
   /* The system's glass keeps the light or dark it was made in: after a change
      of theme it is made anew (prefs.ts). */
-  :root[data-reglass] :is(.lg, .glass) { -apple-visual-effect: none !important; }
+  :root[data-reglass] .lg { -apple-visual-effect: none !important; }
 
   /* Stop macOS Liquid Glass from spring-animating and ghosting during live resize. */
-  :root:is([data-resizing="true"], [data-dragging]) :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) {
+  :root:is([data-resizing="true"], [data-dragging]) .lg:not(.sb, .sheet, .pal, .slash) {
     -apple-visual-effect: none;
     background: var(--glass);
     box-shadow: var(--glass-shadow);
   }
 
   /* Reduce Transparency: solid, as drawn. */
-  :root[data-transparency="reduce"] :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+  :root[data-transparency="reduce"] .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    :root:root:root :is(.lg:not(.sb, .sheet, .pal, .slash), .popup.glass, .ib.glass) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
+    :root:root:root .lg:not(.sb, .sheet, .pal, .slash) { -apple-visual-effect: none; background: var(--glass-solid); box-shadow: var(--glass-shadow); }
   }
 }

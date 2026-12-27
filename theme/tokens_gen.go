@@ -192,7 +192,6 @@ const (
 // Blur tokens, in px.
 const (
 	BlurComposer = 20
-	BlurEdge     = 6
 	BlurGlass    = 14
 	BlurMenu     = 24
 	BlurSidebar  = 30

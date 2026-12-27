@@ -66,7 +66,7 @@ export function AccountFooter() {
         </svg>}
         {canOpen && <ChevronUp aria-hidden />}
       </button>
-      <IconButton className="glass" title={title} onClick={settings}><Settings /></IconButton>
+      <IconButton title={title} onClick={settings}><Settings /></IconButton>
       {open && canPick && (direct || picking) && <Menu className="menu agent-pop" onPointerDown={e => e.stopPropagation()}>
         <AgentMenu agents={engines} current={current.engineId ?? ""} provider={current.provider} pick={pick}
           back={direct ? undefined : () => setPicking(false)} />

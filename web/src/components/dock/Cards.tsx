@@ -52,7 +52,7 @@ export function TaskCard({ task }: { task: TaskView }) {
     if (open) box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
   }, [open, task.now, now?.text]);
   return (
-    <section className={`ask side lg task-card ${task.review ? "review" : ""}`} aria-label={t.plan()}>
+    <section className={`ask side task-card ${task.review ? "review" : ""}`} aria-label={t.plan()}>
       <div className="task-head">
         <button className="q" aria-expanded={open} onClick={() => setOpen(!open)}>
           {task.review ? <ListChecks /> : <Ring part={task.done / task.rows.length} paused={task.paused} />}

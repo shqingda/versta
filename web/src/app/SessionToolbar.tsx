@@ -1,5 +1,5 @@
 import { useControl } from "../hooks";
-import { Button, ToolButton, ToolGroup } from "@versta/ui";
+import { Button, ToolButton } from "@versta/ui";
 import { useState } from "react";
 import { ListTree, Pencil } from "lucide-react";
 import { PanelRight } from "../components/Icons";
@@ -73,13 +73,11 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
         )}
         {current && (
           <>
-            {changes && (
-              <ToolGroup>
-                <ToolButton count title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
-                  <b className="add">+{changes.added}</b>
-                  <b className="del">−{changes.removed}</b>
-                </ToolButton>
-              </ToolGroup>
+            {changes && !overview && (
+              <button className="popup tnum" title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
+                <span className="add">+{changes.added}</span>
+                <span className="del">−{changes.removed}</span>
+              </button>
             )}
             <SessionMenu current={current} onRename={beginRename}>
               <ToolButton

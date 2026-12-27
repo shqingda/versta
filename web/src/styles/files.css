@@ -86,7 +86,7 @@
 .win.expanded-files .fcol:has(.fview > .page-preview) { padding-bottom: 0; }
 .win.expanded-files:has(.fview > .page-preview) .dcol::before { display: none; }
 /* A page has any color: what floats on it needs a fill of its own to read. */
-.win.expanded-files:has(.fview > .page-preview) .dock .popup.glass { --fill-over: color-mix(in srgb, var(--bg) 88%, transparent); }
+.win.expanded-files:has(.fview > .page-preview) .dock .cfoot { border-radius: var(--radius-field); background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .win.expanded-files:has(.fview > .page-preview) .dock .slash { background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
 /* As wide as its longest line, so that the line clicked lights up all along;

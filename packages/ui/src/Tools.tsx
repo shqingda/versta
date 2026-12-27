@@ -4,8 +4,8 @@ export function ToolGroup({ className = "", ...props }: ComponentProps<"span">) 
   return <span className={`gcap lg ${className}`} {...props} />;
 }
 
-export function ToolButton({ count, className, ...props }: ComponentProps<"button"> & { count?: boolean }) {
-  return <button className={count ? "tool-count" : className} {...props} />;
+export function ToolButton(props: ComponentProps<"button">) {
+  return <button {...props} />;
 }
 
 /** A single glass selection moves between equal-width toolbar tabs. */
