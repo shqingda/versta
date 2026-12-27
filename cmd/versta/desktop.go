@@ -18,6 +18,7 @@ import (
 // notifications, sleep and appearance (view.Desktop).
 type host struct {
 	awake *sleepGuard
+	ogma  string // Ogma's data directory
 }
 
 func newHost() host { return host{awake: &sleepGuard{}} }
@@ -170,52 +171,8 @@ func showWhenPainted(w *mygo.Window, show, painted func()) {
 	})
 }
 
-// settings is the settings window while it is open.
-var (
-	settingsMu sync.Mutex
-	settings   *mygo.Window
-)
-
-func (host) OpenSettings(closed func()) {
-	settingsMu.Lock()
-	defer settingsMu.Unlock()
-	if settings != nil {
-		settings.Show()
-		settings.Focus()
-		return
-	}
-	settings = mygo.NewWindow(mygo.WindowOptions{
-		Title:           locales.Settings(),
-		URL:             "/?window=settings",
-		Width:           940,
-		Height:          690,
-		MinWidth:        760,
-		MinHeight:       520,
-		StateKey:        "settings",
-		TitleBarStyle:   mygo.TitleBarHiddenInset,
-		Hidden:          true,
-		Transparent:     true,
-		Vibrancy:        mygo.VibrancyGlass,
-		BackgroundColor: "#00000000",
-
-		TrafficLightPosition: trafficLights,
-	})
-	w := settings
-	fullFrameRate(w)
-	showWhenPainted(w, w.Show, nil)
-	// OnClosed runs on the main thread, which an OpenSettings may be
-	// waiting on with the lock held.
-	w.OnClosed(func() {
-		go func() {
-			settingsMu.Lock()
-			if settings == w {
-				settings = nil
-			}
-			settingsMu.Unlock()
-			closed()
-		}()
-	})
-}
+// OgmaHome is where Ogma keeps its data, the user's instructions too.
+func (h host) OgmaHome() string { return h.ogma }
 
 // ShowMain brings the main window to the front.
 func (host) ShowMain() { showWindow() }

@@ -1281,6 +1281,8 @@
   "openAddress": "打开 {address}",
   "searchWeb": "在网上搜索 {query}",
   "runCommand": "运行 {command}",
+  "foldTabs": "收起顶栏",
+  "unfoldTabs": "展开顶栏",
   "panelList": "目录",
   "openFile": "打开文件",
   "commitHow": "换一种提交方式",

@@ -339,33 +339,43 @@ func (s *Store) settingsView() *SettingsView {
 		v.Rules = append(v.Rules, RuleRow{i, ruleText(r)})
 	}
 	if c.MCP != nil {
-		for _, m := range c.MCP.Servers {
-			r := MCPRow{Name: m.Name, Scope: scope(m.Project), Target: m.Target, Project: m.Project}
-			switch m.State {
-			case "idle":
-				r.Status, r.Idle = locales.NotConnected(), true
-			case "ok":
-				r.Status = locales.ToolsCount(len(m.Tools))
-			case "untrusted":
-				r.Status, r.Tone, r.Untrusted = locales.McpUntrusted(), "warn", true
-			case "fail":
-				r.Status, r.Tone, r.Failed = locales.McpConnectFailed(firstLine(m.Error)), "bad", true
-			case "auth":
-				r.Status, r.Tone, r.Login = locales.McpNeedsLogin(), "warn", true
-			default:
-				r.Status, r.Tone = locales.McpConnecting(), "warn"
-				if m.LoginURL != "" {
-					r.Status, r.LoginURL = locales.McpSigningIn(), m.LoginURL
-				}
-			}
-			v.MCP = append(v.MCP, r)
-		}
+		v.MCP = s.mcpRows()
 		for _, k := range c.MCP.Skills {
 			v.Skills = append(v.Skills, SkillRow{Name: k.Name, Description: k.Description, Scope: scope(k.Project), Project: k.Project, Enabled: !k.Disabled})
 		}
 	}
 	s.extensions(v)
 	return v
+}
+
+// mcpRows are the MCP servers of the folder last read.
+func (s *Store) mcpRows() []MCPRow {
+	rows := []MCPRow{}
+	if s.c.MCP == nil {
+		return rows
+	}
+	for _, m := range s.c.MCP.Servers {
+		r := MCPRow{Name: m.Name, Scope: scope(m.Project), Target: m.Target, Project: m.Project}
+		switch m.State {
+		case "idle":
+			r.Status, r.Idle = locales.NotConnected(), true
+		case "ok":
+			r.Status = locales.ToolsCount(len(m.Tools))
+		case "untrusted":
+			r.Status, r.Tone, r.Untrusted = locales.McpUntrusted(), "warn", true
+		case "fail":
+			r.Status, r.Tone, r.Failed = locales.McpConnectFailed(firstLine(m.Error)), "bad", true
+		case "auth":
+			r.Status, r.Tone, r.Login = locales.McpNeedsLogin(), "warn", true
+		default:
+			r.Status, r.Tone = locales.McpConnecting(), "warn"
+			if m.LoginURL != "" {
+				r.Status, r.LoginURL = locales.McpSigningIn(), m.LoginURL
+			}
+		}
+		rows = append(rows, r)
+	}
+	return rows
 }
 
 func scope(project bool) string {

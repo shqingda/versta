@@ -38,7 +38,9 @@ export function NewTab() {
       ...(pane?.running ?? []).map((p) => page(p.url, p.title, t.runningPages())),
       ...(pane?.files ?? []).map((path) => file(path, t.changedRecently())),
       ...(pane?.recent ?? []).map((p) => page(p.url, p.title, t.recentPages())),
-      { key: "terminal", icon: <SquareTerminal />, name: t.newTerminal(), note: "⌃⇧`", group: t.terminal(), run: () => Versta.terminalAction("new", "") },
+      { key: "files", icon: <FileIcon dir />, name: t.files(), group: t.open(), run: () => Versta.showInspectorTab("files") },
+      { key: "browser", icon: <Globe />, name: t.browser(), group: t.open(), run: () => Versta.browse("new", 0, "") },
+      { key: "terminal", icon: <SquareTerminal />, name: t.terminal(), note: "⌃⇧`", group: t.open(), run: () => Versta.terminalAction("new", "") },
     ];
     const m = found?.matches;
     const address = found?.query === typed ? m?.address : undefined;

@@ -2,6 +2,7 @@
 #import <Cocoa/Cocoa.h>
 #import <Carbon/Carbon.h>
 #import <WebKit/WebKit.h>
+#import <dlfcn.h>
 #import <objc/runtime.h>
 
 static WKWebView *webView(NSView *root) {
@@ -83,6 +84,22 @@ int nativeTest(void *handle, const char *command) {
         else if (kind == NSEventTypeLeftMouseDragged) [page mouseDragged:e];
         else [page mouseMoved:e];
         return 1;
+    }
+    // "snap-window FILE" keeps the window as it is on the screen, one page over the other.
+    if (sscanf(command, "snap-window %199s", name) == 1) {
+        NSString *dir = @(getenv("VERSTA_TEST_SHOTS") ?: ""), *file = @(name);
+        CGImageRef (*shoot)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+        CGImageRef image = dir.length && shoot ? shoot(CGRectNull, kCGWindowListOptionIncludingWindow, (uint32_t)w.windowNumber, kCGWindowImageBoundsIgnoreFraming) : NULL;
+        if (!image) return 0;
+        NSBitmapImageRep *bits = [[NSBitmapImageRep alloc] initWithCGImage:image];
+        CGImageRelease(image);
+        return [[bits representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[dir stringByAppendingPathComponent:file] atomically:YES];
+    }
+    // "page-at X Y" tells whether a press there, in the window's page, is the browser's page's.
+    if (sscanf(command, "page-at %lf %lf", &px, &py) == 2) {
+        NSPoint at = [web convertPoint:NSMakePoint(px, web.isFlipped ? py : web.bounds.size.height - py) toView:web.superview.superview];
+        NSView *hit = [web.superview hitTest:at];
+        return page && hit && [hit isDescendantOf:page];
     }
     if ([action isEqual:@"page?"]) return page != nil;
     if ([action isEqual:@"files?"]) return [w.attachedSheet isKindOfClass:NSOpenPanel.class];

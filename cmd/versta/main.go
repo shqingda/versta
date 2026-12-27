@@ -119,7 +119,9 @@ func main() {
 		menuMu.Unlock()
 		mygo.App.SetMenu(menu(service))
 	}
-	store := view.NewStore(cwd, newHost(), func(p view.Patch) {
+	desk := newHost()
+	desk.ogma = filepath.Join(dataDir(demo), "ogma")
+	store := view.NewStore(cwd, desk, func(p view.Patch) {
 		for _, op := range p.Ops {
 			if app, ok := op.Value.(view.AppView); ok {
 				setMenuOnce(app.Language)

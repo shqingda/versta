@@ -122,6 +122,7 @@ func (v *Versta) ChooseFolder(ctx context.Context) (bool, error) {
 func (v *Versta) OpenSession(id string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.page = PageSession
+		v.s.prefs = prefs{} // a notification opens one under the settings
 		return v.s.c.Open(id)
 	})
 }

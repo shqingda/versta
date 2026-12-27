@@ -57,7 +57,6 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     const still = text => swap(swap(text, "showWhenPainted(w, w.Show,", "showWhenPainted(w, w.ShowInactive,"),
       "mygo.NewWindow(mygo.WindowOptions{", `mygo.NewWindow(mygo.WindowOptions{Opacity:${Number(process.env.VERSTA_TEST_OPACITY || .01)}, AlwaysOnTop:true, IgnoreMouseEvents:true,`);
     entry = still(swap(entry, "mygo.App.WhenReady", "mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)\nmygo.App.WhenReady"));
-    quiet["cmd/versta/desktop.go"] = swap(still(readFileSync("cmd/versta/desktop.go", "utf8")), "settings.Show()\n\t\tsettings.Focus()", "settings.ShowInactive()");
     quiet["cmd/versta/window.go"] = swap(readFileSync("cmd/versta/window.go", "utf8"), "w.Show()\n\t\tw.Focus()", "w.ShowInactive()");
   }
   if (motion && process.env.VITE_MOTION_MINIMUM) {
@@ -100,10 +99,11 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       transform(code, id) {
       if (motion && id === resolve("web/src/main.tsx")) {
         const delay = Number(process.env.VERSTA_BOOT_MS || 0);
-        if (!code.includes("await Promise.all([page, started])")) throw Error("Update motion overlay");
+        const started = "await start().catch((err: unknown) => console.error(err));";
+        if (!code.includes(started)) throw Error("Update motion overlay");
         if (!Number.isFinite(delay) || delay < 0) throw Error("Invalid boot delay");
-        return code.replace("await Promise.all([page, started])", `await Promise.all([page, started,
-          new Promise(resolve => setTimeout(resolve, Math.max(0, ${delay} - performance.now())))])`) +
+        return code.replace(started, started + `
+          await new Promise(resolve => setTimeout(resolve, Math.max(0, ${delay} - performance.now())));`) +
           '\nimport "../../scripts/desktop-motion.case.js";';
       }
       if (id === resolve("web/src/components/sidebar/SessionRow.tsx"))

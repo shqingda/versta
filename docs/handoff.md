@@ -30,7 +30,7 @@
 
 ## 2. 现在的状态
 
-最新版本是 0.3.11（2026-12-27）。发布步骤见 [README](../README.md#release)，各版内容见[更新记录](../CHANGELOG.md)。
+最新版本是 0.3.12（2026-12-27）。发布步骤见 [README](../README.md#release)，各版内容见[更新记录](../CHANGELOG.md)。
 
 | 仓库 | 怎么被用到 |
 | --- | --- |
@@ -73,10 +73,13 @@ Versta 有自己的一套外观，2026-12-27 起完全不用 Apple design（玻�
 5. **没用到就退后**：说明状态的（输入框下面那排、计划、排队、改动数）是平的，指上去才有底色；快捷键指到那一行才显示。
 
 - 工具栏按钮用 `<span className="gcap">` 里放 `<button>`，每个 30×30，平放，没有底和分隔线。以前是玻璃胶囊，不要加回来。
+- **输入框**一直是两层，上面写字，下面是 ＋ 和发送，不因为字数换形状。新会话的标题、写的字、＋ 和下面那排的左边缘都在 16px 这条线上。下面那排左边是在哪里做，右边是用什么做；名字用 `label`，图标和强度用 `label2`。
 - 计划和排队相邻时并成一块灰底（`.task-card:not(.review)` 和 `.queue`），上面只有输入框是亮的。
 - 标题栏高 52，实色，下面一直有细线。改高度时 `trafficLights`（`cmd/versta/main.go`）要跟着改。
+- 设置是盖在主窗口上的一层（`.settings`），右上角关闭，不再有自己的窗口；它打开的弹窗叠在它上面。
+- 概览列两种东西：会话在什么条件下跑（文件夹、分支、指令文件、MCP、没提交的改动），和它产出、收到的（后台任务、来源）。后两种没有就整组不显示。指令文件按各个 agent 自己的规则找（`host/instructions.go`）。`.versta/MEMORY.md` 目前没有模型在读，所以不列。
 - 概览：右边放得下完整宽度的输入框时是固定的一栏（`with-overview`），放不下就是悬浮卡片（`over-overview`），由 `useNarrow` 判断。输入框的宽度不能因为它变窄。
-- **面板放大时的输入框**（`dock/Tuck.tsx`、`tuck.css`）：短线、胶囊、输入框是同一个形状，状态在 `.win[data-tuck]`。只有鼠标离开不收；有草稿、没发出去或等用户决定时停在胶囊，不抢光标。收起时审批卡的数字键和 Esc 不起作用，免得回答看不见的东西。面板要留的空间写在 `--foot`；浏览器页的网页是盖在最上层的 `WKWebView`，要一次让出位置，不能跟着动画逐帧改。
+- **面板放大时的输入框**（`dock/Tuck.tsx`、`tuck.css`）：短线、胶囊、输入框是同一个形状，状态在 `.win[data-tuck]`。只有鼠标离开不收；有草稿、没发出去或等用户决定时停在胶囊，不抢光标。收起时审批卡的数字键和 Esc 不起作用，免得回答看不见的东西。面板要留的空间写在 `--foot`；浏览器页的网页是盖在最上层的 `WKWebView`，一直铺到底，在输入框、卡片和菜单的位置开口（`BrowserTab.tsx` 的 `Room` 报告，`webpane_darwin.go` 的 `cut` 开）。折叠标签时它只移动，不逐帧改大小。
 - 内容区里的小图标按钮用 `.ib`，文字按钮用 `.cbtn`，下拉用 `.popup`，分段选择用 `.seg`。
 - 颜色、尺寸、动画时长只改 `tokens/tokens.json`，再跑 `go generate ./theme`。
 - **图标**只有一种线宽，由 `base.css` 的 `svg.lucide` 统一定，不受大小影响，别处不要再写 `stroke-width`。
@@ -89,7 +92,7 @@ Versta 有自己的一套外观，2026-12-27 起完全不用 Apple design（玻�
 - 图标按钮 `.ib`：普通 30（图标 17），小号 24（图标 14）。行内、标题旁、消息下面、标签栏旁的都是小号，名单在 `base.css` 的一条规则里，不要在别处另写宽高。
 - 文字按钮 `.cbtn`：普通 30，小号 26。下拉 `.popup` 28，带底色的 `.popup.box` 26。
 - 工具栏和看大图的按钮 30，圆角 8。设置按钮用平的 `.ib`。
-- 输入框里的 ＋ 和发送是 32，附件上的删除是 20，标签上的关闭是 16，它们跟着所在的框走。
+- 输入框里的 ＋ 和发送是 30，附件上的删除是 20，标签上的关闭是 16，它们跟着所在的框走。
 - 一组单选项或标签页用 `Controls.tsx` 的 `Choices`：Tab 只停一次，方向键选择。`Segmented` 已用它。
 - ⇧Tab 只在输入框里切换权限模式，别处是往回走。
 - 检查器最大化时，会话标题栏左半边（侧栏按钮、标题）留在原位，右半边隐藏。
@@ -128,7 +131,7 @@ go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Proj
 
 改了文案（`locales/*.json`）或 `view.Versta` 的方法后跑 `go tool mygo generate`。改了 Ogma 后先在 `../ogma` 跑 `pnpm build`。
 
-看界面：`bun run dev:web` 后在无头浏览器里打开 `?scene=busy`，名字见 `view/scenes_test.go`，右侧面板是 `panel` 开头的几个；设置窗口是 `?scene=settings-general&window=settings`。
+看界面：`bun run dev:web` 后在无头浏览器里打开 `?scene=busy`，名字见 `view/scenes_test.go`，右侧面板是 `panel` 开头的几个；设置是 `?scene=settings-general`。
 
 ## 6. 前六项的做法（都已完成，留作设计依据）
 

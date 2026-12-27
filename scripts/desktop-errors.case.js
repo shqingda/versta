@@ -21,12 +21,6 @@ async function until(read, label) {
 }
 async function run() {
   const windowTest = bind("Versta.WindowTest", action => [action]);
-  if (location.search.includes("window=settings")) {
-    await until(() => document.querySelector(".swin .pcol"), "settings unavailable");
-    await report("METRIC settings rendered");
-    await windowTest("close-settings");
-    return;
-  }
   const area = await until(() => document.querySelector(".composer textarea:enabled"), "composer unavailable");
   await report("READY");
   function type(value) {
@@ -203,7 +197,9 @@ async function run() {
   }
   for (let i = 0; i < 2; i++) {
     await Versta.openSettings();
-    await until(() => windowTest("settings-closed"), "settings did not close");
+    await until(() => document.querySelector(".settings .pcol"), "settings unavailable");
+    document.querySelector(".settings-head button:last-child").click();
+    await until(() => !document.querySelector(".settings"), "settings did not close");
   }
   await windowTest("hide");
   await until(() => windowTest("status"), "window did not hide");
@@ -434,4 +430,4 @@ async function run() {
   const expected = [["rename","fixture","Edited"],["archive","fixture",true],["archive","fixture",false],["snooze","fixture","evening"],["delete","fixture"]];
   if (JSON.stringify(commands) !== JSON.stringify(expected)) throw Error("session target " + JSON.stringify(commands));
 }
-run().then(() => location.search.includes("window=settings") ? undefined : report("PASS"), e => report(String(e)));
+run().then(() => report("PASS"), e => report(String(e)));

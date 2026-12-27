@@ -298,11 +298,7 @@ func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''
 // SignInAgent opens what signs in to the agent: the accounts of Ogma, or a
 // terminal with the agent's own command typed in, which the user runs.
 func (v *Versta) SignInAgent(id string) error {
-	err := v.s.act(func() ([]proto.Command, error) { return v.s.signInAgent(id) })
-	if h, ok := v.s.host.(interface{ ShowMain() }); ok && err == nil {
-		h.ShowMain() // it may have been asked for in the settings window
-	}
-	return err
+	return v.s.act(func() ([]proto.Command, error) { return v.s.signInAgent(id) })
 }
 
 func (s *Store) signInAgent(id string) ([]proto.Command, error) {
@@ -315,6 +311,7 @@ func (s *Store) signInAgent(id string) ([]proto.Command, error) {
 		return nil, errNoRequest
 	}
 	s.page = PageSession
+	s.prefs = prefs{} // the terminal is under the settings
 	s.c.InvalidateAgentQuota("engine:" + id)
 	s.front(TabTerminal)
 	var cmds []proto.Command

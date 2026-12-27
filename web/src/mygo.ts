@@ -425,6 +425,8 @@ export interface CurrentView {
   archived?: boolean;
   /** Changes sum up what the session's turns changed. */
   changes?: ChangeSummary;
+  /** Overview is what it works with, for the overview. */
+  overview?: OverviewView;
   /**
    * Since is when the running turn started, in Unix milliseconds, 0
    * when none runs: the toolbar counts up from it.
@@ -720,12 +722,24 @@ export interface InspectorView {
    * kind is Tab: of the panes below its own is filled.
    */
   tab: string;
+  /** Folded hides the tabs of a maximized pane. */
+  folded?: boolean;
   front: string;
   tabs: PanelTab[];
   tree?: FilesPane;
   terminal?: TerminalPane;
   browser?: BrowserPane;
   new?: NewTabPane;
+}
+
+/**
+ * InstructionRow is a file of instructions the agent reads; Folder is where
+ * it is, "" in the session's own.
+ */
+export interface InstructionRow {
+  path: string;
+  name: string;
+  folder?: string;
 }
 
 /**
@@ -907,6 +921,23 @@ export interface OpenApp {
 export interface Option {
   id: string;
   name: string;
+}
+
+/**
+ * OverviewView is what the open session works with: its folder, what the
+ * agent is told there and the servers it may use.
+ */
+export interface OverviewView {
+  /** Folder is where the session works: "~/Projects/shop". */
+  folder: string;
+  /**
+   * Changes are the folder's files not committed, or outside git what the
+   * session changed; Scope is what the inspector shows of them.
+   */
+  changes?: ChangeSummary;
+  scope: string;
+  instructions: InstructionRow[];
+  mcp: MCPRow[];
 }
 
 /**
@@ -1872,6 +1903,8 @@ export const Versta = {
   /** ClearBrowsing deletes what sites stored in the browser and closes its tabs. */
   clearBrowsing: bind<[], void>("Versta.ClearBrowsing", () => []),
   closeFile: bind<[string], void>("Versta.CloseFile", (path: string) => [path]),
+  /** CloseSettings closes the settings. */
+  closeSettings: bind<[], void>("Versta.CloseSettings", () => []),
   /** CloseTab closes a tab of the panel. */
   closeTab: bind<[string], void>("Versta.CloseTab", (id: string) => [id]),
   closeWindow: bind<[], void>("Versta.CloseWindow", () => []),
@@ -1967,6 +2000,8 @@ export const Versta = {
    * and review comments.
    */
   fixPR: bind<[], void>("Versta.FixPR", () => []),
+  /** FoldInspector hides the bar of tabs over a maximized pane, or shows it again. */
+  foldInspector: bind<[boolean], void>("Versta.FoldInspector", (folded: boolean) => [folded]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /** GoBack restarts Versta as the version PreviousVersion names. */
@@ -2032,6 +2067,8 @@ export const Versta = {
   nextRun: bind<[Trigger], string>("Versta.NextRun", (t: Trigger) => [t]),
   /** OmitFolder removes a folder only from the new chat picker. */
   omitFolder: bind<[string], void>("Versta.OmitFolder", (cwd: string) => [cwd]),
+  /** OpenExtensions shows the settings at the MCP servers. */
+  openExtensions: bind<[], void>("Versta.OpenExtensions", () => []),
   /**
    * OpenFileInEditor opens a file of the session's folder (relative to it)
    * in the editor the toolbar offers.
@@ -2044,6 +2081,11 @@ export const Versta = {
   openFileLink: bind<[string, number], void>("Versta.OpenFileLink", (path: string, line: number) => [path, line]),
   /** OpenInEditor opens the open session's folder in the preferred editor. */
   openInEditor: bind<[], void>("Versta.OpenInEditor", () => []),
+  /**
+   * OpenInstructions shows an instruction file of the overview: one of the
+   * session's folder in the side panel, another in the editor.
+   */
+  openInstructions: bind<[string], void>("Versta.OpenInstructions", (path: string) => [path]),
   /**
    * OpenLink opens a web address in the default browser: where an API key is
    * made, or a sign-in page to open again.
@@ -2063,7 +2105,7 @@ export const Versta = {
   openPageOutside: bind<[string, string], void>("Versta.OpenPageOutside", (session: string, path: string) => [session, path]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
-  /** OpenSettings shows the settings window and reads what it shows. */
+  /** OpenSettings shows the settings over the window and reads what they show. */
   openSettings: bind<[], void>("Versta.OpenSettings", () => []),
   /** OpenTerminalIn opens a new built-in terminal tab rooted at relDir. */
   openTerminalIn: bind<[string], void>("Versta.OpenTerminalIn", (relDir: string) => [relDir]),
@@ -2102,9 +2144,10 @@ export const Versta = {
   pin: bind<[string, boolean], void>("Versta.Pin", (id: string, pinned: boolean) => [id, pinned]),
   /**
    * PlaceBrowser says where the page leaves room for the browser's, in
-   * fractions of the window; no width hides it.
+   * fractions of the window; no width hides it. holes are what of the page shows
+   * through the browser's, as WebPane.Place has it.
    */
-  placeBrowser: bind<[number, number, number, number], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number) => [x, y, w, h]),
+  placeBrowser: bind<[number, number, number, number, number[]], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number, holes: number[]) => [x, y, w, h, holes]),
   /**
    * ProjectRemovalInfo inspects sessions and busy terminals under cwd before
    * removing project data from Versta.
@@ -2434,4 +2477,9 @@ export const events = {
    * text input and terminal focus. Actions use the same routing as key events.
    */
   menuAction: event<string>("menuAction"),
+  /**
+   * PagePressed says that the browser's page was pressed: it lies over the
+   * window's own, which does not hear of it.
+   */
+  pagePressed: event<boolean>("pagePressed"),
 } as const;

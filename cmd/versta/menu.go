@@ -11,6 +11,10 @@ import (
 // text input and terminal focus. Actions use the same routing as key events.
 var MenuAction = mygo.NewEvent[string]("menuAction")
 
+// PagePressed says that the browser's page was pressed: it lies over the
+// window's own, which does not hear of it.
+var PagePressed = mygo.NewEvent[bool]("pagePressed")
+
 func actionItem(key, title, accelerator string) *mygo.MenuItem {
 	return &mygo.MenuItem{ID: key, Label: title, Accelerator: accelerator, Click: func(_ *mygo.MenuItem, w *mygo.Window) {
 		if w == nil && key == "new" && windowHidden.Load() {

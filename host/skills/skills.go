@@ -151,7 +151,7 @@ func (l *Loader) LoadAll(cwd string) *Catalog {
 	if global != "" {
 		agents(global)
 	}
-	for _, dir := range projectDirs(cwd) {
+	for _, dir := range ProjectDirs(cwd) {
 		agents(dir)
 	}
 	memory := func(path string, read func() ([]byte, bool)) {
@@ -242,7 +242,9 @@ func (l *Loader) LoadAll(cwd string) *Catalog {
 	return catalog
 }
 
-func projectDirs(cwd string) []string {
+// ProjectDirs are the folders from the repository's root down to cwd, or
+// only cwd outside one.
+func ProjectDirs(cwd string) []string {
 	var dirs []string
 	for dir := cwd; ; dir = filepath.Dir(dir) {
 		dirs = append(dirs, dir)

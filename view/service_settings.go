@@ -10,11 +10,21 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-// 设置窗口：账号、扩展和浏览数据。
+// 设置：账号、扩展和浏览数据。
 
-// OpenSettings shows the settings window and reads what it shows.
+// OpenSettings shows the settings over the window and reads what they show.
 func (v *Versta) OpenSettings() error {
 	return v.openSettingsPane("engines")
+}
+
+// OpenExtensions shows the settings at the MCP servers.
+func (v *Versta) OpenExtensions() error {
+	return v.openSettingsPane("ext")
+}
+
+// CloseSettings closes the settings.
+func (v *Versta) CloseSettings() error {
+	return v.s.act(func() ([]proto.Command, error) { return v.s.showSettings(false) })
 }
 
 func (v *Versta) openSettingsPane(pane string) error {
@@ -25,8 +35,8 @@ func (v *Versta) openSettingsPane(pane string) error {
 		v.s.prefs.pane, v.s.prefs.navigation = pane, n
 		return cmds, err
 	})
-	if v.s.host != nil {
-		v.s.host.OpenSettings(func() { v.s.act(func() ([]proto.Command, error) { return v.s.showSettings(false) }) })
+	if h, ok := v.s.host.(interface{ ShowMain() }); ok {
+		h.ShowMain() // the menu asks for them with the window closed too
 	}
 	return err
 }

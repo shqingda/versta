@@ -41,7 +41,7 @@ export function Dock({ tall = false, centered = false }: { tall?: boolean; cente
           {task && (!tuck || task.review) && <TaskCard task={task} key={task.id} />}
           {!tuck && <Queue key={session} />}
         </div>
-        <Composer tall={tall} tuck={tuck} />
+        <Composer tuck={tuck} />
         <div className="tucks" inert={away}><Pickers tall={tall} brief={!!tuck} /></div>
       </div>
     </div>

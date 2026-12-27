@@ -1,8 +1,10 @@
-import { Ellipsis } from "lucide-react";
+import { ChevronDown, ChevronUp, Ellipsis } from "lucide-react";
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconButton, Menu, usePresence } from "@versta/ui";
+import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
+import { Versta } from "../../mygo";
 import { PanelRight } from "../Icons";
 
 /** 面板窄到放不下正文加目录。 */
@@ -19,7 +21,8 @@ export function Pane({ kind, bar, list, alone, foot, children }: {
   const side = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const narrow = useContext(Narrow);
-  const maximized = !!useContext(PanelContent)?.inspector?.maximized;
+  const insp = useContext(PanelContent)?.inspector;
+  const maximized = !!insp?.maximized;
   const listed = !!list;
   // The composer stands on the foot and left of the list, over a maximized panel.
   useLayoutEffect(() => {
@@ -40,7 +43,14 @@ export function Pane({ kind, bar, list, alone, foot, children }: {
   }, [maximized, listed, alone]);
   return (
     <div className={`pane ${kind}`} ref={root}>
-      <div className="pane-bar">{bar}</div>
+      <div className="pane-bar">
+        {bar}
+        {maximized && (
+          <IconButton title={insp.folded ? t.unfoldTabs() : t.foldTabs()} aria-expanded={!insp.folded} onClick={() => act(Versta.foldInspector(!insp.folded))}>
+            {insp.folded ? <ChevronDown /> : <ChevronUp />}
+          </IconButton>
+        )}
+      </div>
       <div className="pane-view">
         {!alone && <div className="pane-body" inert={narrow && listed}>{children}</div>}
         {listed && <div className={`pane-list ${alone ? "alone" : narrow ? "over" : ""}`} ref={side}>{list}</div>}

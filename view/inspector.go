@@ -131,7 +131,9 @@ type InspectorView struct {
 
 	// Tabs are all that is open and Front the ID of the one in front, whose
 	// kind is Tab: of the panes below its own is filled.
-	Tab      string        `json:"tab"`
+	Tab string `json:"tab"`
+	// Folded hides the tabs of a maximized pane.
+	Folded   bool          `json:"folded,omitempty"`
 	Front    string        `json:"front"`
 	Tabs     []PanelTab    `json:"tabs"`
 	Tree     *FilesPane    `json:"tree,omitempty"`
@@ -184,7 +186,10 @@ type inspector struct {
 	root   string              // the folder whose tabs these are
 	fronts map[string]string   // tab, in the other folders
 	order  map[string][]string // the tabs' IDs as they stand, by folder
-	fresh  bool                // an empty tab is open
+	folded bool                // the tabs are hidden while maximized; kept for the next time
+	fresh  []int               // the empty tabs open, by number
+	blank  int                 // the one last in front
+	blanks int                 // how many were opened
 	closed []string            // the kinds of the tabs closed, the last one last
 
 	fileRoot string
@@ -229,7 +234,7 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	c := s.c
 	made := map[string]madeDiff{}
 	defer func() { s.insp.made = made }()
-	v := &InspectorView{Maximized: s.insp.maximized, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch}
+	v := &InspectorView{Maximized: s.insp.maximized, Folded: s.insp.maximized && s.insp.folded, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch}
 	v.Tabs, v.Front = s.panelTabs()
 	v.Tab = s.insp.tab
 	if c.Workspace.Ahead > 0 {
@@ -443,7 +448,9 @@ func (s *Store) showTab(tab string) ([]proto.Command, error) {
 		return nil, errNoRequest
 	}
 	if pages, _ := s.pages(); tab == TabBrowser && len(pages) == 0 {
-		tab = TabNew
+		if tab = TabNew; len(s.insp.fresh) > 0 { // one is enough, unless asked for
+			return s.selectTab(TabNew + ":" + strconv.Itoa(s.insp.fresh[0]))
+		}
 	}
 	s.front(tab)
 	s.insp.files = nil

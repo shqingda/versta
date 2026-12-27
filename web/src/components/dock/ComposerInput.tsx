@@ -12,7 +12,6 @@ type InputProps = {
   canSend: boolean;
   canEdit: boolean;
   failed?: boolean;
-  stacked: boolean;
   expanded: boolean;
   setText: (value: string) => void;
   setCursor: (position: number) => void;
@@ -24,7 +23,7 @@ type InputProps = {
 };
 
 export function ComposerInput({
-  area, text, placeholder, canSend, canEdit, failed = false, stacked, expanded,
+  area, text, placeholder, canSend, canEdit, failed = false, expanded,
   setText, setCursor, reopen, dismiss, attachImages, onAttachBlocked, onKeyDown,
 }: InputProps) {
   const hlRef = useRef<HTMLDivElement>(null);
@@ -45,7 +44,7 @@ export function ComposerInput({
     }
   };
 
-  useLayoutEffect(syncScroll, [text, stacked, expanded]);
+  useLayoutEffect(syncScroll, [text, expanded]);
   const highlights = useMemo(() => renderComposerHighlights(text), [text]);
   const syncCursor = (e: SyntheticEvent<HTMLTextAreaElement>) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
   return (

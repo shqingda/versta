@@ -59,7 +59,7 @@ export function useTuck(dock: RefObject<HTMLElement | null>): Tuck | undefined {
   useEffect(() => {
     if (!open) return;
     const away = () => { back.current = null; setShown(null); };
-    const down = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest(".insp")) away(); };
+    const down = (e: PointerEvent) => { if (e.target instanceof Element && !dock.current?.contains(e.target) && !e.target.closest(".pop, .scrim, .m-sheet")) away(); };
     // A page in a frame keeps its clicks to itself; it only takes the focus.
     const blur = () => { if (document.activeElement instanceof HTMLIFrameElement && document.activeElement.closest(".insp")) away(); };
     // Last, after the menus, the card and the composer have had the key.

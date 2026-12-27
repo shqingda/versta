@@ -49,6 +49,7 @@ export function App() {
   const inspector = useView((s) => !!s.inspector);
   const page = useView((s) => s.app?.page ?? "");
   const fullFiles = useView(s => s.inspector?.maximized && s.inspector.tab === "files");
+  const folded = useView(s => s.inspector?.folded);
   const sidebar = visible && (full || !(inspector && narrow));
   const toggle = () => {
     if (full) return setSidebar(v => !v);
@@ -60,7 +61,7 @@ export function App() {
 
   return (
     <ComposerTarget.Provider value={composer}>
-    <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""}`}
+    <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""} ${folded ? "folded" : ""}`}
       style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
       {sidebar && !full && <PanelDivider side="left" save={saveLeft} shut={toggle} />}
       {inspector && !full && <PanelDivider side="right" save={saveRight} />}
@@ -88,6 +89,7 @@ function Session() {
   const toggleOverview = () => commitOverview(!overview, () => Versta.updateSettings({ overview: !overview }));
   const [stage, narrow] = useNarrow();
   const shown = overview && !!current;
+  const inspector = useView((s) => !!s.inspector);
   const previous = useRef<string | undefined>(undefined);
   const fresh = empty && !!current?.start;
   useEffect(() => { previous.current = fresh ? current?.id : undefined; }, [fresh, current?.id]);
@@ -114,7 +116,7 @@ function Session() {
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   const centered = !loading && (!current || empty);
   return (
-    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${shown ? narrow ? "over-overview" : "with-overview" : ""}`}>
+    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${narrow ? "over-overview" : shown ? "with-overview" : ""}`}>
       {loading ? (
         <TranscriptBones />
       ) : centered ? (
@@ -122,11 +124,9 @@ function Session() {
           <h3>{current?.project ? t.askInProject(current.project) : bi("有什么我可以帮你的？", "What can I help you with?")}</h3>
         </div>
       ) : (
-        <>
-          <Transcript firstSend={!!current && previous.current === current.id} />
-          <div className="edge" />
-        </>
+        <Transcript firstSend={!!current && previous.current === current.id} />
       )}
+      {(!centered || shown || inspector) && <div className="edge" /> /* a new session alone has nothing to part */}
       <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={overview} onOverview={toggleOverview} />
       <Dock centered={centered} />
       <Overview open={shown} />

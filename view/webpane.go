@@ -28,8 +28,10 @@ type WebPane interface {
 	// "stop".
 	Step(how string)
 	// Place puts the pane somewhere in the window, in fractions of its size
-	// from its top left; no width hides it.
-	Place(x, y, w, h float64)
+	// from its top left; no width hides it. holes are the parts of it that
+	// are left to the window's page, five numbers each: x, y, w, h and the
+	// radius of its corners, which is of the window's width.
+	Place(x, y, w, h float64, holes []float64)
 	// Mark has the user mark tab's page, or ends that; the app tells
 	// PageMarked when they are done.
 	Mark(tab int, on bool)
@@ -86,17 +88,18 @@ func (v *Versta) WebChanged(st WebState) {
 }
 
 // PlaceBrowser says where the page leaves room for the browser's, in
-// fractions of the window; no width hides it.
-func (v *Versta) PlaceBrowser(x, y, w, h float64) {
+// fractions of the window; no width hides it. holes are what of the page shows
+// through the browser's, as WebPane.Place has it.
+func (v *Versta) PlaceBrowser(x, y, w, h float64, holes []float64) {
 	v.s.call(func() {
 		s := v.s
-		if s.web.pane == nil {
+		if s.web.pane == nil || len(holes)%5 != 0 {
 			return
 		}
 		if w > 0 {
 			s.showWeb()
 		}
-		s.web.pane.Place(x, y, w, h)
+		s.web.pane.Place(x, y, w, h, holes)
 		s.watchPage(w > 0)
 	})
 }

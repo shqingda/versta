@@ -79,7 +79,8 @@
 .win[data-tuck=open] .tucks { pointer-events: auto; transition: opacity var(--dur-short) var(--ease-standard) 90ms; }
 
 /* What the pane keeps clear for it. Text goes on under it, and its end
-   scrolls clear; a terminal and a page end above it. */
+   scrolls clear; a terminal ends above it. A page goes on to the bottom,
+   with the composer showing through it (BrowserTab's Room). */
 .win[data-tuck] { --foot: 16px; }
 .win[data-tuck=pill] { --foot: 48px; }
 .win[data-tuck=open] { --foot: calc(var(--dock-h, 120px) + var(--size-inset)); }
@@ -88,10 +89,6 @@
 .win[data-tuck] .insp .pane-list.alone .tree,
 .win[data-tuck] .insp :is(.files, .opener) { padding-bottom: var(--foot); }
 .win[data-tuck] .terminal-screen .xterm { padding-bottom: calc(var(--size-inset) + 16px); }
-/* The page is moved once, not in every frame: before the composer grows into
-   the room, and after it has left it. */
-.win[data-tuck] .insp .btab { padding-bottom: var(--foot); transition: padding-bottom 0s var(--dur-settle); }
-.win[data-tuck=open] .insp .btab { transition: padding-bottom 0s; }
 
 :root[data-motion="reduce"] .tuck-ground { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .tuck-ground { transition: none; } }

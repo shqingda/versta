@@ -72,6 +72,9 @@ export function dispatchShortcut(key: string, toggle: () => void) {
   if (key === "palette") return act(Versta.showPalette(!state?.palette));
   if (key === "palette-search") return act(Versta.showPalette(true));
   if (key === "findfile" && state?.palette) return act(Versta.shortcut(key));
+  const settings = document.querySelector<HTMLElement>(".settings:not([hidden])");
+  if (settings && key === "find") return settings.querySelector<HTMLElement>(".search input")?.focus();
+  if (settings && ["larger", "smaller", "reset"].includes(key)) return act(Versta.shortcut(key));
   if (covered()) return;
   switch (key) {
     case "prompt-previous": case "prompt-next": {

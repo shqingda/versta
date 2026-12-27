@@ -16,7 +16,7 @@ const modes = [
   { id: "full", name: () => t.modeFull(), sub: () => t.modeFullShort() },
 ];
 
-/** 输入框下方的一排：模型、权限，新会话还有项目、分支和工作树。brief 只留和这一句话有关的。 */
+/** 输入框下方的一排：左边是在哪里做（项目、分支、工作树），右边是用什么做（模型、权限）。brief 只留右边的。 */
 export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
   const current = useView((s) => s.current);
   const composer = useView((s) => s.composer);
@@ -45,6 +45,7 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
   ) : current.models.length > 0 || current.model ? (
     <Picker
       className="pk-model"
+      right={!brief}
       width={efforts.length >= 7 ? 392 : efforts.length > 4 ? 296 : 256}
       searchable
       label={
@@ -69,6 +70,7 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
       width={306}
       heading={bi("何时需要你批准？", "When should Versta ask for approval?")}
       className="approval-picker"
+      right={!brief}
       label={modes.find((m) => m.id === current.mode)?.name() ?? current.mode}
       items={modes.map((m) => ({ id: m.id, name: m.id === "full" ? t.modeFullAccess() : m.name(), sub: m.sub(), on: m.id === current.mode }))}
       onPick={(id) => act(Versta.setMode(id))}
@@ -90,7 +92,6 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
   ) : null;
   const branch = composer?.branch ? (
     <Picker
-      right
       className="pk-ctx"
       icon={<GitBranch />}
       label={composer.branch}
@@ -103,15 +104,9 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
     const folders = projects ? projects.order.map((id) => projects.byId[id]!).filter(Boolean) : [];
     return (
       <div className="cfoot">
-        {model}
-        {mode}
-        {plan}
-        {goal}
-        <span className="grow" />
         {/* Drop the fading menu before branch controls move its anchor. */}
         <Picker
           key={current.projectDir}
-          right
           className="pk-ctx"
           icon={composer.project ? <Folder /> : <FolderX />}
           label={composer.project || bi("无项目", "No Project")}
@@ -143,16 +138,16 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
             <span className="ck-label">{t.separateWorktree()}</span>
           </button>
         )}
+        <span className="grow" />
+        {plan}
+        {goal}
+        {model}
+        {mode}
       </div>
     );
   }
   return (
     <div className="cfoot">
-      {model}
-      {mode}
-      {plan}
-      {goal}
-      <span className="grow" />
       {composer && !brief && <span className="pk-wrap pk-ctx">
         <button className="popup" title={bi("在访达中显示", "Reveal in Finder")} onClick={() => act(Versta.revealInFinder(current.cwd))}>
           {composer.project ? <Folder /> : <FolderX />}
@@ -160,6 +155,12 @@ export function Pickers({ tall, brief }: { tall: boolean; brief?: boolean }) {
         </button>
       </span>}
       {!brief && branch}
+      {!brief && <span className="grow" />}
+      {plan}
+      {goal}
+      {model}
+      {mode}
+      {brief && <span className="grow" />}
       <ContextPopover current={current} pct={ctx} />
     </div>
   );

@@ -219,7 +219,7 @@ func TestLongWork(t *testing.T) {
 	h.turn(x.ID, script(
 		at(0), call("write_file", args{"path": "one.txt", "content": "alpha\nbeta\ngamma\n"}),
 		at(1), call("edit_file", args{"path": "one.txt", "edits": []args{{"oldText": "alpha", "newText": "1"}, {"oldText": "gamma", "newText": "3"}}}),
-		at(2), call("shell", args{"command": "seq 1 4000; sleep 1; echo built", "timeoutMs": 500}),
+		at(2), call("shell", args{"command": "seq 1 4000; sleep 4; echo built", "timeoutMs": 2500}),
 		call("terminal_read", args{"id": "$id", "waitMs": 10000}),
 		at(3), []any{call("subagent", args{"task": "read a.txt"}), call("subagent", args{"task": script(map[string]string{"fail": "gave out"}, "found b")})},
 		call("subagent", args{"task": "again", "session": "$id"}),

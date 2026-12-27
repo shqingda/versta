@@ -52,7 +52,7 @@ export function PanelStrip({ insp, changes }: { insp: InspectorView; changes: St
     select(tabs[next]!);
   };
   return (
-    <div className="itb">
+    <div className="itb" inert={insp.folded}>
       <div className="pstrip" role="tablist" ref={strip}>
         {tabs.map((tab) => {
           const on = tab.id === front;

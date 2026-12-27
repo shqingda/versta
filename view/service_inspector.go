@@ -61,7 +61,12 @@ func (v *Versta) BrowserMenu(ctx context.Context, x, y float64) error {
 // ShowInspectorTab puts the inspector's tab ("changes", "files",
 // "terminal", "browser" or "new") in front, opening the inspector.
 func (v *Versta) ShowInspectorTab(tab string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.showTab(tab) })
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.panelRoot(); tab == TabFiles && v.s.insp.tab == TabNew {
+			v.s.insp.picked = "" // from an empty tab, the folder and not the file last seen
+		}
+		return v.s.showTab(tab)
+	})
 }
 
 // OpenTreeFolder opens or shuts a folder of the files tab (relative to the
@@ -124,4 +129,12 @@ func (v *Versta) OpenFileInEditor(path string) error {
 		return errNoRequest
 	}
 	return openFolder(filepath.Join(dir, rel))
+}
+
+// FoldInspector hides the bar of tabs over a maximized pane, or shows it again.
+func (v *Versta) FoldInspector(folded bool) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		v.s.insp.folded = folded
+		return nil, nil
+	})
 }

@@ -159,31 +159,37 @@
    the dock's 12px) and beside the composer's lower corners. Only as wide as
    the text, so the scrollbar stays visible. */
 .dcol::before { content: ""; position: absolute; z-index: -1; inset: auto -12px -12px; height: calc(46px + var(--radius-composer)); background: var(--bg); }
+/* What is written stands on its own, over a row of buttons, in one shape
+   however long it gets. Its left edge, the plus's and that of the line below
+   are one: 16px in. */
 /* A plain surface: text is written here, and a rim that catches
    the light draws the eye from it. */
 .composer {
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  padding: 14px 8px 8px;
   border-radius: var(--radius-composer);
   background: light-dark(var(--bg), color-mix(in srgb, var(--bg), white 7%));
   box-shadow: 0 0 0 1px var(--edge), 0 2px 8px -4px light-dark(rgba(0,0,0,.1), rgba(0,0,0,.4));
 }
 .composer-field {
   position: relative;
-  flex: 1;
+  flex: 1 0 100%;
+  order: -1;
   min-width: 0;
   display: grid;
+  margin-bottom: 10px;
 }
 .composer-field > .composer-hl,
 .composer-field > textarea {
   grid-area: 1 / 1;
   width: 100%;
   min-width: 0;
-  min-height: 32px;
-  max-height: 232px; /* 11 lines plus vertical padding */
-  padding: 6px 2px;
+  min-height: 20px;
+  max-height: 240px;
+  padding: 0 8px;
   margin: 0;
   box-sizing: border-box;
   font: var(--text-body)/20px var(--font-ui);
@@ -254,22 +260,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.composer.tall { flex-wrap: wrap; padding: 12px 8px 8px 10px; }
-.composer.tall .composer-field { flex-basis: 100%; order: -1; }
-.composer.tall .composer-field > .composer-hl,
-.composer.tall .composer-field > textarea { min-height: 52px; max-height: 240px; padding: 0 12px 0 6px; }
+/* A new session begins with room to say what it is for. */
+.empty-stage .composer-field > :is(.composer-hl, textarea) { min-height: 60px; }
 /* Keep the mirror and textarea wrapping together with both overlay and inset scrollbars. */
 .composer .composer-field > :is(.composer-hl, textarea) {
   scrollbar-gutter: stable;
   padding-inline-end: 12px;
 }
 .composer-field > :is(.composer-hl, textarea)::-webkit-scrollbar { width: 5px; }
-.composer-field textarea::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
-/* Run the track along the right edge, ending above the send/stop button.
-   Tall mode already places that button on its own row. */
-.composer:not(.tall) > .send { position: absolute; right: 8px; bottom: 8px; }
-.composer:not(.tall) .composer-field > :is(.composer-hl, textarea) { padding-inline-end: 50px; }
-.composer:not(.tall) textarea::-webkit-scrollbar-track { margin-block: 10px 40px; }
+.composer-field textarea::-webkit-scrollbar-track { background: transparent; }
 .composer-field textarea::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--label) 20%, transparent);
   border-radius: 5px;
@@ -277,44 +276,28 @@
 .composer-field textarea::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--label) 38%, transparent);
 }
-/* Compact row reserves the button widths when the first character is typed. */
-.composer-measure {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-  top: 0;
-  left: 0;
-  width: calc(100% - 153px);
-  max-height: 40px;
-  overflow: hidden;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  font: var(--text-body)/20px var(--font-ui);
-}
 .composer-size {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-field);
   color: var(--label2);
   flex: none;
 }
 .composer-size svg { width: 15px; height: 15px; }
 .composer-size:hover, .composer-size[aria-expanded=true] { background: var(--fill2); color: var(--label); }
-.composer:not(.tall) > .composer-size { position: absolute; bottom: 8px; right: 48px; }
-.composer.resizable:not(.tall) .composer-field > :is(.composer-hl, textarea) { padding-inline-end: 90px; }
-.composer.tall .send, .composer.tall .composer-size { margin-left: auto; }
-.composer.tall .composer-size + .send { margin-left: 2px; }
-.composer.resizable.tall .composer-field > :is(.composer-hl, textarea) { min-height: 40px; max-height: 100px; }
-.composer.expanded.tall .composer-field > :is(.composer-hl, textarea) {
+.send, .composer-size { margin-left: auto; }
+.composer-size + .send { margin-left: 0; }
+.composer.resizable .composer-field > :is(.composer-hl, textarea) { max-height: 100px; }
+.composer.expanded .composer-field > :is(.composer-hl, textarea) {
   min-height: min(140px, 35vh);
   max-height: 46vh;
 }
 .composer.dis { opacity: .55; }
 .send {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-field);
   background: var(--fill);
   color: var(--label3);
@@ -325,8 +308,8 @@
 }
 .send svg { width: 17px; height: 17px; }
 .composer .plus {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-field);
   background: transparent;
   color: var(--label2);
@@ -335,6 +318,7 @@
   justify-content: center;
   flex: none;
 }
+.composer .plus { margin-left: -2px; }
 .composer .plus:hover { background: var(--fill2); }
 .composer .plus:disabled { opacity: .4; cursor: default; pointer-events: none; }
 .composer .plus svg { width: 17px; height: 17px; }
@@ -342,10 +326,7 @@
 .addmenu .pi { height: auto; min-height: 44px; padding: 5px 10px; gap: 10px; text-align: left; }
 .addmenu .pi .d { display: block; font-size: 11.5px; line-height: 15px; }
 .addmenu .pi .on { margin-left: auto; color: var(--label); }
-.composer.has { flex-wrap: wrap; }
-.composer.has .composer-field { flex-basis: 0; }
-.composer.has.tall .composer-field { flex-basis: 100%; }
-.composer .atts { flex-basis: 100%; order: -2; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 2px 2px; }
+.composer .atts { flex-basis: 100%; order: -2; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 12px; }
 .composer .att { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 9px; border-radius: var(--radius-field); background: var(--fill2); font-size: 12.5px; }
 .composer .att > svg { width: 14px; height: 14px; color: var(--label2); flex: none; }
 .composer .att button { width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--label2); flex: none; }
@@ -356,9 +337,9 @@
 .send.stop { background: var(--ink); color: var(--onink); }
 .send.stop svg { width: 11px; height: 11px; fill: currentColor; }
 .cfoot { display: flex; align-items: center; gap: 4px; height: 38px; padding: 6px 8px 0; position: relative; container-type: inline-size; container-name: cfoot; }
-/* What the turn runs with is text, not buttons: it steps back until the pointer comes. */
-.cfoot .popup:not(:hover, .open, .on, [data-approval="full"], .sign-in) { color: var(--label2); }
-.cfoot .popup { height: var(--size-segment); font-size: 12.5px; font-weight: 400; gap: 6px; padding: 0 8px; white-space: nowrap; max-width: 100%; }
+/* What the turn runs with is text, not buttons: the names are read, the rest steps back. */
+.cfoot .popup > svg, .cfoot .pk-lbl .sub { color: var(--label2); }
+.cfoot .popup { height: var(--size-segment); font-size: var(--text-md); font-weight: 400; gap: 6px; padding: 0 8px; white-space: nowrap; max-width: 100%; }
 .cfoot .pk-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .cfoot .pk-lbl { min-width: 0; }
 .cfoot .pk-lbl .sub { margin-left: 5px; }
@@ -495,7 +476,7 @@
 .cfoot .popup > svg:first-child { margin-right: 0; }
 /* On or off, in the place of the other pills' icon. */
 .cfoot .ck { flex: none; }
-.cfoot .ck i { width: 14px; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1.25px var(--label2); display: inline-flex; align-items: center; justify-content: center; }
+.cfoot .ck i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.25px var(--label2); display: inline-flex; align-items: center; justify-content: center; }
 .cfoot .ck[aria-checked="true"] i { background: var(--tint); box-shadow: none; color: var(--bg); }
 .cfoot .ck i svg { width: 9px; height: 9px; stroke-width: 1.5px; }
 .cfoot .ck:disabled { opacity: .5; }
@@ -690,8 +671,10 @@
 .nhero h3:lang(zh) { text-indent: .43em; }
 .nhero .sub { margin: 8px 0 26px; font-size: var(--text-lg); color: var(--label2); }
 .session-stage, .empty-stage { position: absolute; inset: 0; }
-.empty-stage .nhero { bottom: 52%; justify-content: flex-end; padding-bottom: 24px; }
-.empty-stage .dock { bottom: auto; top: 48%; }
+.empty-stage .nhero { bottom: 58%; justify-content: flex-end; padding-bottom: 20px; text-align: left; }
+.empty-stage .nhero > * { width: 100%; max-width: var(--size-transcript); padding-inline: 16px; }
+.empty-stage .nhero h3:lang(zh) { text-indent: 0; }
+.empty-stage .dock { bottom: auto; top: 42%; }
 .empty-stage .dcol::before { display: none; }
 .empty-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .nhero .starts { width: 100%; max-width: 460px; text-align: left; }

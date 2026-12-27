@@ -75,6 +75,11 @@ async function tucked(state) {
   $(".insp").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
   await sample(() => 0, 700);
   check(tuck() === "line", "a click on the pane left the composer open");
+  $(".tuck").click();
+  await sample(() => 0, 700);
+  $(".sb").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await sample(() => 0, 700);
+  check(tuck() === "line", "a click on the sidebar left the composer open");
   // What waits comes up as a pill, and takes no focus.
   const asked = fromView(question).permissions;
   render({ ...state, permissions: asked });
@@ -410,15 +415,24 @@ async function run() {
   render({ ...web, inspector: { ...web.inspector, maximized: true } });
   await sample(() => 0, 700);
   check(fits(), "page did not follow the maximized panel");
-  // It makes way for the composer in one step, and comes back in one.
+  // It stays as it is for the composer, which shows through it.
   const whole = rect(".room").height;
   for (const [name, change] of [["open", () => $(".tuck").click()], ["shut", () => press("Escape")]]) {
     places.length = 0;
     change();
     await sample(() => 0, 900);
     const open = name === "open";
-    check(tuck() === (open ? "open" : "line") && places.length === 1 && fits() && (open ? rect(".room").bottom <= rect(".composer").top : rect(".room").height === whole),
+    const at = places.at(-1), g = rect(".tuck-ground");
+    check(tuck() === (open ? "open" : "line") && fits() && rect(".room").height === whole && places.every(p => p[3] === places[0][3]) &&
+      at[4].length === 5 && Math.abs(at[4][1] * innerHeight - g.top) < 1.5 && Math.abs(at[4][2] * innerWidth - g.width) < 2,
       "page and composer " + name + " " + JSON.stringify([tuck(), places]));
+  }
+  // Folding the tabs slides it, in one size, and is soon over.
+  for (const folded of [true, false]) {
+    places.length = 0;
+    const tops = await sample(() => { if (!places.length) render({ ...web, inspector: { ...web.inspector, maximized: true, folded } }); return rect(".room").top; }, 500);
+    const sizes = new Set(places.map(p => Math.round(p[3] * innerHeight)));
+    check(fits() && places.length > 4 && sizes.size <= 2 && tops.slice(Math.round(tops.length * .6)).every(y => y === tops.at(-1)), "the page as the tabs fold " + JSON.stringify([folded, [...sizes], tops.map(Math.round)]));
   }
   const sheet = document.body.appendChild(document.createElement("div"));
   sheet.className = "scrim";
@@ -437,6 +451,12 @@ async function run() {
   const shell = fromView(terminal);
   render(shell);
   await until(() => $(".terminal-screen .xterm"), "terminal missing");
+  // What takes the focus while its panel is still outside leaves the window be.
+  render({ ...shell, inspector: null });
+  await sample(() => 0, 900);
+  render(shell);
+  const still = await sample(() => { $(".terminal-screen textarea")?.focus(); return $(".sb").getBoundingClientRect().left; }, 600);
+  check(still.every(x => x === still[0]), "the window went along with the focus " + still.map(Math.round));
   check(places.at(-1)[2] === 0, "page left over the terminal");
   await sample(() => 0, 700);
   const narrow = resizes.at(-1)?.[0];

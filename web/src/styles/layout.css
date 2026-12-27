@@ -7,7 +7,9 @@
   --size-overview: 264px;
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* Not hidden, which still scrolls: what takes the focus in a panel sliding in
+     would pull the window over to it. */
+  overflow: clip;
   color: var(--label);
   background: var(--bg);
   /* The toolbar's height, the same in the window whatever the text size, so
@@ -212,7 +214,7 @@
 .win.nosb { --tb-left: calc((var(--mygo-titlebar-inset-left, 83px) + 2 * var(--size-tool-button)) / var(--zoom, 1) + 30px); }
 /* The bar's ground: its buttons stand on it, and nothing shows through. A
    line parts it from the page, so that the window has a frame. */
-:is(.main, .session-stage) > .edge {
+:is(.main, .session-stage, .empty-stage) > .edge {
   position: absolute;
   inset: 0 0 auto;
   height: var(--bar);

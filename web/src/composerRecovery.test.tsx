@@ -217,9 +217,6 @@ vi.mock("./components/dock/useAttachments", () => ({
     blocked: () => mocks.attachmentsState.blocked || mocks.attachmentsState.failed || mocks.attachmentsState.pending,
   }),
 }));
-vi.mock("./components/dock/useComposerMeasure", () => ({
-  useComposerMeasure: () => ({ measure: { current: null }, wrapped: false }),
-}));
 vi.mock("./components/dock/completions", () => ({
   useSlash: () => ({ items: [], sel: 0, setSel: vi.fn(), pick: vi.fn(), reopen: vi.fn(), onKey: () => false }),
   useMentions: () => ({ items: [], sel: 0, setSel: vi.fn(), pick: vi.fn(), reopen: vi.fn(), dismiss: vi.fn(), onKey: () => false }),
@@ -702,7 +699,7 @@ describe("draft conflict UI, pending count sync, and attachment failure gate in 
     vi.useFakeTimers();
     let saved!: (base: string) => void;
     mocks.setDraft.mockImplementation(() => new Promise<string>((resolve) => { saved = resolve; }));
-    const app = mount(() => Composer({ tall: false }));
+    const app = mount(() => Composer({}));
     try {
       const input = collectElements(app.render()).find((el) => el.type === ComposerInput);
       (input!.props.setText as (v: string) => void)("typing");
@@ -724,7 +721,7 @@ describe("draft conflict UI, pending count sync, and attachment failure gate in 
   });
 
   test("same-session reconnect conflict shows Keep local / Use latest buttons and resolves cleanly", async () => {
-    const app = mount(() => Composer({ tall: false }));
+    const app = mount(() => Composer({}));
     try {
       app.render();
 
@@ -814,7 +811,7 @@ describe("draft conflict UI, pending count sync, and attachment failure gate in 
       blocked: true,
     };
 
-    const app = mount(() => Composer({ tall: false }));
+    const app = mount(() => Composer({}));
     try {
       let tree = app.render();
       const allText = textOf(tree);
@@ -850,7 +847,6 @@ describe("draft conflict UI, pending count sync, and attachment failure gate in 
             canSend: true,
             canEdit: true,
             failed: true,
-            stacked: false,
             expanded: false,
             setText: vi.fn(),
             setCursor: vi.fn(),
@@ -897,7 +893,7 @@ describe("draft conflict UI, pending count sync, and attachment failure gate in 
       attachments: [{ id: "img-1", name: "photo.png", kind: "image" }],
     };
 
-    const app = mount(() => Composer({ tall: false }));
+    const app = mount(() => Composer({}));
     try {
       let tree = app.render();
 

@@ -70,6 +70,14 @@ func openFolder(dir string) error {
 	return nil
 }
 
+// openFile opens a text file in the preferred editor, or the system's.
+func openFile(path string) error {
+	if _, ok := preferredEditor(); ok {
+		return openFolder(path)
+	}
+	return exec.Command("open", "-t", path).Start()
+}
+
 // openLink opens an http(s) address in the default browser.
 func openLink(u string) error {
 	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {

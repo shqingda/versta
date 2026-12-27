@@ -5,6 +5,7 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"sync"
 	"time"
 	"unsafe"
@@ -48,10 +49,17 @@ type webPane struct {
 	agentEars objc.ID // their delegate
 	frame     cgRect
 	shown     bool
+	// holes are where the window's page shows through, and is what is pressed.
+	holes []webHole
 
 	mu     sync.Mutex
 	latest map[int]view.WebState
 	news   chan struct{}
+}
+
+type webHole struct {
+	cgRect
+	corner float64
 }
 
 type webTab struct {
@@ -155,7 +163,7 @@ func (p *webPane) Step(how string) {
 	}
 }
 
-func (p *webPane) Place(x, y, w, h float64) {
+func (p *webPane) Place(x, y, w, h float64, holes []float64) {
 	p.ops <- func() {
 		p.shown = w > 0 && h > 0
 		if !p.find() {
@@ -163,11 +171,18 @@ func (p *webPane) Place(x, y, w, h float64) {
 		}
 		if p.shown {
 			b := objc.Send[cgRect](p.main, sel("bounds"))
-			r := cgRect{cgPoint{b.Origin.X + x*b.Size.W, b.Origin.Y + y*b.Size.H}, cgSize{w * b.Size.W, h * b.Size.H}}
-			if !objc.Send[bool](p.main, sel("isFlipped")) {
-				r.Origin.Y = b.Origin.Y + b.Size.H - y*b.Size.H - r.Size.H
+			flipped := objc.Send[bool](p.main, sel("isFlipped"))
+			in := func(x, y, w, h float64) cgRect {
+				r := cgRect{cgPoint{b.Origin.X + x*b.Size.W, b.Origin.Y + y*b.Size.H}, cgSize{w * b.Size.W, h * b.Size.H}}
+				if !flipped {
+					r.Origin.Y = b.Origin.Y + b.Size.H - y*b.Size.H - r.Size.H
+				}
+				return objc.Send[cgRect](p.main.Send(sel("superview")), sel("convertRect:fromView:"), r, p.main)
 			}
-			p.frame = objc.Send[cgRect](p.main.Send(sel("superview")), sel("convertRect:fromView:"), r, p.main)
+			p.frame, p.holes = in(x, y, w, h), nil
+			for h := range slices.Chunk(holes, 5) {
+				p.holes = append(p.holes, webHole{in(h[0], h[1], h[2], h[3]), h[4] * b.Size.W})
+			}
 		}
 		p.lay()
 	}
@@ -178,6 +193,7 @@ func (p *webPane) lay() {
 	for _, t := range p.tabs {
 		if t.id == p.front && p.shown {
 			t.web.Send(sel("setFrame:"), p.frame)
+			p.cut(t.web)
 			t.web.Send(sel("setHidden:"), false)
 			continue
 		}
@@ -191,6 +207,82 @@ func (p *webPane) lay() {
 		t.web.Send(sel("setHidden:"), true)
 	}
 }
+
+// cut leaves the holes out of a web view that is where the pane is.
+func (p *webPane) cut(web objc.ID) {
+	layer := web.Send(sel("layer"))
+	if len(p.holes) == 0 {
+		layer.Send(sel("setMask:"), uintptr(0))
+		return
+	}
+	whole := objc.Send[cgRect](web, sel("bounds"))
+	path := class("NSBezierPath").Send(sel("bezierPathWithRect:"), whole).Send(sel("CGPath")).Send(sel("retain"))
+	for _, h := range p.holes { // one by one, as a menu may stand over the composer
+		r := objc.Send[cgRect](web, sel("convertRect:fromView:"), h.cgRect, web.Send(sel("superview")))
+		corner := min(h.corner, r.Size.W/2, r.Size.H/2)
+		hole := class("NSBezierPath").Send(sel("bezierPathWithRoundedRect:xRadius:yRadius:"), r, corner, corner)
+		rest := subtractPath()(path, hole.Send(sel("CGPath")), false)
+		path.Send(sel("release"))
+		path = rest
+	}
+	// Its size and place change at once, as the web view's do.
+	class("CATransaction").Send(sel("begin"))
+	class("CATransaction").Send(sel("setDisableActions:"), true)
+	mask := class("CAShapeLayer").Send(sel("layer"))
+	mask.Send(sel("setFrame:"), whole)
+	mask.Send(sel("setPath:"), path)
+	path.Send(sel("release"))
+	layer.Send(sel("setMask:"), mask)
+	class("CATransaction").Send(sel("commit"))
+}
+
+var subtractPath = sync.OnceValue(func() (subtract func(path, from objc.ID, evenOdd bool) objc.ID) {
+	lib, err := purego.Dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_LAZY|purego.RTLD_GLOBAL)
+	if err != nil {
+		panic(err)
+	}
+	purego.RegisterLibFunc(&subtract, lib, "CGPathCreateCopyBySubtractingPath")
+	return subtract
+})
+
+// around is how far from a hole a press is still for what is in it.
+const around = 6
+
+// webViewClass is a web view that lets go of what is pressed in a hole.
+var webViewClass = sync.OnceValue(func() objc.ID {
+	hitTest, mouseDown := sel("hitTest:"), sel("mouseDown:")
+	// WKWebView's own, not the superclass's: watched is seen to by a class
+	// put under this one, whose superclass this is.
+	var own func(objc.ID, objc.SEL, cgPoint) objc.ID
+	var press func(objc.ID, objc.SEL, objc.ID)
+	lib, err := purego.Dlopen("/usr/lib/libobjc.A.dylib", purego.RTLD_LAZY|purego.RTLD_GLOBAL)
+	if err != nil {
+		panic(err)
+	}
+	var implementation func(objc.Class, objc.SEL) uintptr
+	purego.RegisterLibFunc(&implementation, lib, "class_getMethodImplementation")
+	purego.RegisterFunc(&own, implementation(objc.GetClass("WKWebView"), hitTest))
+	purego.RegisterFunc(&press, implementation(objc.GetClass("WKWebView"), mouseDown))
+	// The point is two floats, which come as it does.
+	c, err := objc.RegisterClass("VerstaWebView", objc.GetClass("WKWebView"), nil, nil, []objc.MethodDef{
+		{Cmd: hitTest, Fn: func(self objc.ID, cmd objc.SEL, x, y float64) objc.ID {
+			for _, h := range thePane.holes {
+				if x >= h.Origin.X-around && x <= h.Origin.X+h.Size.W+around && y >= h.Origin.Y-around && y <= h.Origin.Y+h.Size.H+around {
+					return 0
+				}
+			}
+			return own(self, cmd, cgPoint{x, y})
+		}},
+		{Cmd: mouseDown, Fn: func(self objc.ID, cmd objc.SEL, event objc.ID) {
+			go PagePressed.Emit(thePane.w, true)
+			press(self, cmd, event)
+		}},
+	})
+	if err != nil {
+		panic(err)
+	}
+	return objc.ID(c)
+})
 
 func (p *webPane) Close(tab int) {
 	p.ops <- func() {
@@ -250,7 +342,7 @@ func (p *webPane) make(tab int) *webTab {
 		p.ears = webDelegate().Send(sel("new"))
 	}
 	conf.Send(sel("userContentController")).Send(sel("addScriptMessageHandler:contentWorld:name:"), p.ears, marksWorld(), nsString("verstaMarks"))
-	web := class("WKWebView").Send(sel("alloc")).Send(sel("initWithFrame:configuration:"), p.frame, conf)
+	web := webViewClass().Send(sel("alloc")).Send(sel("initWithFrame:configuration:"), p.frame, conf)
 	conf.Send(sel("release"))
 	if web == 0 {
 		return nil

@@ -221,6 +221,8 @@ type CurrentView struct {
 	Archived bool `json:"archived,omitempty"`
 	// Changes sum up what the session's turns changed.
 	Changes *ChangeSummary `json:"changes,omitempty"`
+	// Overview is what it works with, for the overview.
+	Overview *OverviewView `json:"overview,omitempty"`
 	// Since is when the running turn started, in Unix milliseconds, 0
 	// when none runs: the toolbar counts up from it.
 	Since int64 `json:"since,omitempty"`

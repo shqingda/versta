@@ -35,4 +35,4 @@ async function run() {
     await measure("closed");
   }
 }
-if (!location.search.includes("window=settings")) run().then(() => report("PASS"), e => report(String(e)));
+run().then(() => report("PASS"), e => report(String(e)));

@@ -60,17 +60,23 @@ func (s *Store) panelRoot() {
 			i.fronts = map[string]string{}
 		}
 		i.fronts[i.root] = i.tab
-		i.tab, i.fresh = i.fronts[cwd], false
+		i.tab, i.fresh = i.fronts[cwd], nil
 	}
 	i.root = cwd
 }
 
-// front puts a kind of tab in front. An empty tab was there to open
+// front puts a kind of tab in front, for TabNew one more. An empty tab was there to open
 // something in, so it goes as that comes.
 func (s *Store) front(tab string) {
 	s.panelRoot()
 	i := &s.insp
-	i.fresh = tab == TabNew || i.fresh && i.tab != TabNew
+	if tab == TabNew {
+		i.blanks++
+		i.blank = i.blanks
+		i.fresh = append(i.fresh, i.blank)
+	} else if i.tab == TabNew {
+		i.fresh = slices.DeleteFunc(i.fresh, func(n int) bool { return n == i.blank })
+	}
 	i.tab = tab
 }
 
@@ -102,7 +108,7 @@ func (s *Store) panelTabs() (tabs []PanelTab, front string) {
 		}
 	}
 	switch i.tab = or(i.tab, TabChanges); {
-	case i.tab == TabTerminal && terminal == "", i.tab == TabBrowser && browser == "":
+	case i.tab == TabTerminal && terminal == "", i.tab == TabBrowser && browser == "", i.tab == TabNew && !slices.Contains(i.fresh, i.blank):
 		i.tab = TabChanges
 	}
 	switch i.tab {
@@ -115,11 +121,13 @@ func (s *Store) panelTabs() (tabs []PanelTab, front string) {
 		front = TabTerminal + ":" + terminal
 	case TabBrowser:
 		front = TabBrowser + ":" + browser
+	case TabNew:
+		front = TabNew + ":" + strconv.Itoa(i.blank)
 	default:
 		front = i.tab
 	}
-	if i.fresh {
-		open = append(open, PanelTab{ID: TabNew, Kind: TabNew, Name: locales.NewTab()})
+	for _, n := range i.fresh {
+		open = append(open, PanelTab{ID: TabNew + ":" + strconv.Itoa(n), Kind: TabNew, Name: locales.NewTab()})
 	}
 
 	if i.order == nil {
@@ -132,7 +140,7 @@ func (s *Store) panelTabs() (tabs []PanelTab, front string) {
 			continue
 		}
 		// What was opened from an empty tab, or from the folder, takes its place.
-		n := slices.IndexFunc(order, func(id string) bool { return (id == TabNew || id == TabFiles) && at(id) < 0 })
+		n := slices.IndexFunc(order, func(id string) bool { return (strings.HasPrefix(id, TabNew+":") || id == TabFiles) && at(id) < 0 })
 		if n < 0 {
 			order = append(order, t.ID)
 		} else {
@@ -174,6 +182,8 @@ func (s *Store) selectTab(id string) ([]proto.Command, error) {
 	kind, name, _ := strings.Cut(id, ":")
 	s.insp.tab = kind
 	switch {
+	case kind == TabNew:
+		s.insp.blank, _ = strconv.Atoi(name)
 	case kind == TabFiles && name != "":
 		return nil, s.pickFile(name)
 	case kind == TabTerminal:
@@ -189,9 +199,9 @@ func (s *Store) selectTab(id string) ([]proto.Command, error) {
 func (s *Store) closeTab(id string) ([]proto.Command, error) {
 	kind, name, _ := strings.Cut(id, ":")
 	switch {
-	case id == TabNew:
-		next := s.beside(id)
-		s.insp.fresh = false
+	case kind == TabNew:
+		next, at := s.beside(id), name
+		s.insp.fresh = slices.DeleteFunc(s.insp.fresh, func(n int) bool { return strconv.Itoa(n) == at })
 		return s.selectTab(next)
 	case id == TabFiles:
 		return s.selectTab(s.beside(id))

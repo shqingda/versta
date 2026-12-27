@@ -22,7 +22,6 @@ async function click(x, y) {
 }
 
 async function run() {
-  if (location.search.includes("window=settings")) return;
   const area = await until(() => $(".composer textarea:enabled"), "no composer");
   await report("READY");
   await Versta.setMode("full");
@@ -83,6 +82,22 @@ async function run() {
   await snap(0, "tabs-wide.png"); await snap(1, "tabs-wide-page.png");
   $(".win-tools button").click();
   await until(() => $(".win:not(.nosb)"), "the sidebar does not come back");
+
+  // The tabs can be put away, and what is under them goes up.
+  const arrow = () => [...document.querySelectorAll(".pane-bar > .ib")].at(-1);
+  arrow().click();
+  await until(() => $(".win.folded"), "the tabs stay");
+  await until(() => roomTop() < roomAt - 40, "the page did not go up: " + roomTop() + " " + roomAt);
+  await wait(400); await snap(0, "folded.png");
+  $(".sb button").click();
+  await until(() => $(".win.nosb"), "the sidebar stays");
+  await wait(600);
+  if (covers(".win-tools", ".pane-bar > *")) throw Error("the line is under the window's tools");
+  await snap(0, "folded-wide.png");
+  $(".win-tools button").click();
+  await until(() => $(".win:not(.nosb)"), "the sidebar does not come back");
+  arrow().click();
+  await until(() => !$(".win.folded") && roomTop() === roomAt, "the tabs do not come back");
 
   // Every kind of tab is in one row; what is closed gives way to the one beside it.
   const tabs = () => getState().inspector.tabs.map(x => x.kind).join();
@@ -185,24 +200,56 @@ async function run() {
   await panels();
 }
 
-// Over the maximized page the composer is a line under it. The key brings it,
-// the page ends above it, and what is sent puts it away again.
+// Over the maximized page the composer is a line. The key brings it, the page
+// goes on around it, and what is sent puts it away again.
 async function composerOverPage(area) {
   const state = () => $(".win").dataset.tuck;
   const room = () => $(".bframe.room").getBoundingClientRect();
   const press = (el, key, more) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
   if (state() !== "line" || document.activeElement === area) throw Error("no line under the page: " + state());
   const whole = room().height;
-  if (innerHeight - room().bottom > 17) throw Error("the line takes too much of the page: " + (innerHeight - room().bottom));
+  if (Math.abs(innerHeight - room().bottom) > 1) throw Error("the page stops short of the bottom: " + (innerHeight - room().bottom));
+  await wait(400);
+  // The line shows through the page, and is what is pressed there.
+  const line = $(".tuck-ground").getBoundingClientRect(), mid = (line.top + line.bottom) / 2;
+  if (await driver(`page-at ${line.left + line.width / 2} ${mid}`)) throw Error("the page covers the line");
+  if (!(await driver(`page-at ${line.left - 60} ${mid}`)) || !(await driver(`page-at ${line.left + line.width / 2} ${mid - 40}`))) throw Error("the page is not pressed beside the line");
+  await driver("snap-window line.png");
   press(document.body, "l", { code: "KeyL", metaKey: true });
   await until(() => state() === "open" && document.activeElement === area, "the key did not bring the composer");
-  await until(() => room().bottom <= $(".tuck-ground").getBoundingClientRect().top, "the page is under the composer");
-  if (!(await driver("page?"))) throw Error("the page went away for the composer");
   await wait(600);
+  if (!(await driver("page?")) || room().height !== whole) throw Error("the page went away for the composer");
+  const box = $(".tuck-ground").getBoundingClientRect(), middle = (box.top + box.bottom) / 2;
+  if (await driver(`page-at ${box.left + 20} ${middle}`)) throw Error("the page covers the composer");
+  if (!(await driver(`page-at ${box.left - 40} ${middle}`))) throw Error("the page is not there beside the composer");
+  // A press on the page puts it away.
+  await driver("page 1 40 300"); await driver("page 2 40 300");
+  await until(() => state() === "line", "a press on the page left the composer open");
+  press(document.body, "l", { code: "KeyL", metaKey: true });
+  await until(() => state() === "open", "the composer did not come back");
+  await wait(600);
+  // Its menus show through as well.
+  $(".composer button[aria-haspopup], .composer button").click();
+  const menu = await until(() => $(".dock .pop:not([hidden])"), "no menu");
+  await wait(300);
+  const m = menu.getBoundingClientRect();
+  await until(async () => await driver("page?") && !(await driver(`page-at ${m.left + 20} ${m.top + 12}`)), "the page covers the menu, or went away for it");
+  await driver("snap-window menu-window.png");
+  press(document.activeElement, "Escape");
+  await until(() => !$(".dock .pop:not([hidden])"), "the menu stays");
+  if (state() !== "open") { press(document.body, "l", { code: "KeyL", metaKey: true }); await until(() => state() === "open", "the composer went with its menu"); }
+  await wait(600);
+  await driver("snap-window composer-window.png");
   await snap(0, "composer.png"); await snap(1, "composer-page.png");
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, "hello there");
   area.dispatchEvent(new Event("input", { bubbles: true }));
   await wait(100);
+  press(area, "Escape");
+  await until(() => state() === "pill" && room().height === whole, "the page did not come back under the draft: " + state());
+  await wait(600);
+  await driver("snap-window pill.png");
+  press(document.body, "l", { code: "KeyL", metaKey: true });
+  await until(() => state() === "open" && document.activeElement === area, "the draft did not come back");
   press(area, "Enter");
   await until(() => state() === "line" && !area.value, "sending did not put the composer away: " + state());
   await until(() => room().height === whole, "the page did not get its room back");
@@ -339,4 +386,4 @@ async function panels() {
     await snap(0, "fit-" + width + ".png");
   }
 }
-run().then(() => location.search.includes("window=settings") ? undefined : report("PASS"), e => report(String(e)));
+run().then(() => report("PASS"), e => report(String(e)));

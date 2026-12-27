@@ -940,6 +940,8 @@
   "openAddress": "Open {address}",
   "searchWeb": "Search the Web for {query}",
   "runCommand": "Run {command}",
+  "foldTabs": "Hide Tabs",
+  "unfoldTabs": "Show Tabs",
   "panelList": "List",
   "openFile": "Open File",
   "commitHow": "Other Ways to Commit",

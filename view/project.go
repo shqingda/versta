@@ -140,6 +140,7 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 		v.EngineID = cur.Engine
 		v.External = engineName(cur.Engine)
 	}
+	v.Overview = s.overview(cur, v.Changes)
 	s.pickers(v, cur)
 	v.Start = s.startView()
 	if cur.Worktree {

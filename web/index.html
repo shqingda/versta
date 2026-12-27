@@ -36,13 +36,12 @@
           root.style.setProperty("--zoom", zoom);
         }
       } catch {}
-      if (new URLSearchParams(location.search).get("window") === "settings") document.documentElement.dataset.window = "settings";
     </script>
   </head>
   <body>
     <!-- The window's frame, drawn before the page runs; React replaces it. -->
     <div id="root">
-      <div class="win boot-main" aria-hidden="true">
+      <div class="win" aria-hidden="true">
         <aside class="sb">
           <div class="sb-top"></div>
           <div class="ses"><span class="bone" style="width: 84px"></span></div>
@@ -65,28 +64,6 @@
           </div>
           <div class="tb"><span class="bone" style="width: 140px"></span></div>
           <div class="dock"><span class="bone boxbone"></span></div>
-        </section>
-      </div>
-      <div class="win swin boot-settings" aria-hidden="true">
-        <aside class="sb">
-          <div class="sb-top"></div>
-          <div class="ses"><span class="bone" style="width: 150px"></span></div>
-          <div class="ses"><span class="bone" style="width: 92px"></span></div>
-          <div class="ses"><span class="bone" style="width: 64px"></span></div>
-          <div class="ses"><span class="bone" style="width: 64px"></span></div>
-          <div class="ses"><span class="bone" style="width: 76px"></span></div>
-          <div class="ses"><span class="bone" style="width: 64px"></span></div>
-          <div class="ses"><span class="bone" style="width: 76px"></span></div>
-        </aside>
-        <section class="main">
-          <div class="tb"><span class="bone" style="width: 120px"></span></div>
-          <div class="page">
-            <div class="pcol">
-              <div class="form"><div class="frbone"><span class="bone" style="width: 120px"></span><span class="bone" style="width: 210px"></span></div><div class="frbone"><span class="bone" style="width: 120px"></span><span class="bone" style="width: 210px"></span></div></div>
-              <div class="gh"></div>
-              <div class="form"><div class="frbone"><span class="bone" style="width: 120px"></span><span class="bone" style="width: 210px"></span></div><div class="frbone"><span class="bone" style="width: 120px"></span><span class="bone" style="width: 210px"></span></div><div class="frbone"><span class="bone" style="width: 120px"></span><span class="bone" style="width: 210px"></span></div></div>
-            </div>
-          </div>
         </section>
       </div>
     </div>

@@ -6,7 +6,8 @@ import { PanelContent, useView } from "../hooks";
 import { composing } from "../keys";
 import { messages as t } from "../locales";
 import { Field, IconButton, MenuItem } from "@versta/ui";
-import { Versta } from "../mygo";
+import { isMyGo } from "mygo-runtime";
+import { events, Versta } from "../mygo";
 import { More, Pane } from "./inspector/Pane";
 
 const blank = "about:blank";
@@ -91,31 +92,56 @@ function Address({ url }: { url: string }) {
   );
 }
 
+/** The composer's menus, which show through the page as it does. */
+const menus = ".dock .pop:not([hidden])";
+
 /**
  * Room is where the app's own page goes: it tells Go where that is, and to
  * hide the page while a menu or a sheet is over it, as the page is above
- * all that is drawn here.
+ * all that is drawn here. The composer over a maximized page shows through it.
  */
 function Room() {
   const room = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = room.current!;
-    const win = el.closest(".win")!;
+    const win = el.closest<HTMLElement>(".win")!;
     let sent = "";
+    let column: Element | null = null;
     let frame = 0;
     let moved = 0;
     const place = () => {
+      // The composer grows with what is written.
+      const col = win.querySelector(".dcol");
+      if (col !== column) {
+        if (column) size.unobserve(column);
+        if (col) size.observe(col);
+        column = col;
+      }
       const w = win.getBoundingClientRect();
       const r = el.getBoundingClientRect();
       const covered = !!el.closest("[data-leaving]") || [...document.querySelectorAll(".scrim:not([hidden]), .pop:not([hidden]):not([role=status]), .m-sheet:not([hidden])")].some((o) => {
+        if (win.dataset.tuck === "open" && o.matches(menus)) return false;
         const q = o.getBoundingClientRect();
         return q.width > 0 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
       });
-      const at: [number, number, number, number] = covered ? [0, 0, 0, 0] : [(r.left - w.left) / w.width, (r.top - w.top) / w.height, r.width / w.width, r.height / w.height];
-      const now = at.map((n) => n.toFixed(5)).join();
+      // While the tabs fold the page only slides, as tall as it is without
+      // them: sizing it in every frame would have it laid out in each.
+      const strip = win.querySelector<HTMLElement>(".insp .itb");
+      const folding = strip?.getAnimations().some((a) => a instanceof CSSTransition && a.transitionProperty === "height");
+      const height = folding ? Math.round(r.height + strip!.getBoundingClientRect().height) : r.height;
+      const at: [number, number, number, number] = covered ? [0, 0, 0, 0] : [(r.left - w.left) / w.width, (r.top - w.top) / w.height, r.width / w.width, height / w.height];
+      // The composer over the page, with the cards and menus around it.
+      const tuck = win.getAttribute("data-tuck");
+      const rim = tuck === "line" ? 0 : .5; // the edge drawn around each
+      const holes = covered || !tuck ? [] : [...win.querySelectorAll<HTMLElement>(tuck === "open" ? ".tuck-ground, .dock .ask, " + menus : ".tuck-ground")].flatMap((over) => {
+        const q = over.getBoundingClientRect();
+        if (!q.width || !q.height || q.top >= r.bottom || q.bottom <= r.top || q.left >= r.right || q.right <= r.left) return [];
+        return [(q.left - rim - w.left) / w.width, (q.top - rim - w.top) / w.height, (q.width + 2 * rim) / w.width, (q.height + 2 * rim) / w.height, (parseFloat(getComputedStyle(over).borderTopLeftRadius) + rim) / win.offsetWidth];
+      });
+      const now = [...at, ...holes].map((n) => n.toFixed(5)).join();
       if (now === sent) return false;
       sent = now;
-      void Versta.placeBrowser(...at);
+      void Versta.placeBrowser(...at, holes);
       return true;
     };
     // Follow it until it rests, as while the panel slides in.
@@ -133,15 +159,22 @@ function Room() {
     size.observe(win);
     // Menus and sheets come into the window, or are shown again in it.
     const over = new MutationObserver((all) => {
-      if (all.some((m) => m.type === "attributes" || [...m.addedNodes, ...m.removedNodes].some((n) => n instanceof Element && (n.matches(".pop, .scrim, .m-sheet") || n.querySelector(".pop, .scrim, .m-sheet"))))) follow();
+      if (all.some((m) => m.type === "attributes" || (m.target as Element).closest(menus) || [...m.addedNodes, ...m.removedNodes].some((n) => n instanceof Element && (n.matches(".pop, .scrim, .m-sheet, .ask") || n.querySelector(".pop, .scrim, .m-sheet, .ask"))))) follow();
     });
     over.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "data-leaving"] });
+    // The composer comes and goes without the page changing size.
+    const tuck = new MutationObserver(follow);
+    tuck.observe(win, { attributes: true, attributeFilter: ["data-tuck"] });
+    // A press on the page is one on its room: menus and the composer shut.
+    const off = isMyGo() ? events.pagePressed.on(() => el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))) : undefined;
     follow();
     return () => {
+      off?.();
       size.disconnect();
+      tuck.disconnect();
       over.disconnect();
       cancelAnimationFrame(frame);
-      void Versta.placeBrowser(0, 0, 0, 0);
+      void Versta.placeBrowser(0, 0, 0, 0, []);
     };
   }, []);
   return <div className="bframe room" ref={room} />;

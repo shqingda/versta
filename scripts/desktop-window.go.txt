@@ -22,17 +22,6 @@ func init() {
 	}
 	view.TestWindow = func(action string) bool {
 		switch action {
-		case "close-settings":
-			settingsMu.Lock()
-			w := settings
-			settingsMu.Unlock()
-			if w != nil {
-				w.Close()
-			}
-		case "settings-closed":
-			settingsMu.Lock()
-			defer settingsMu.Unlock()
-			return settings == nil
 		case "fullscreen":
 			w := mainWindow.Load()
 			w.OnEnterFullScreen(func() { entered.Store(true); println("VERSTA_TEST METRIC entered") })

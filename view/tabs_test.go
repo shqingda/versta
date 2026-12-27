@@ -48,7 +48,7 @@ func TestPanelTabs(t *testing.T) {
 	row("[changes]")
 	do(s.runPalette("file:one.go"))
 	do(s.shortcut("new-tab"))
-	row("changes files:one.go [new]")
+	row("changes files:one.go [new:1]")
 	do(s.browse("new", 0, "a.test"))
 	row("changes files:one.go [browser:1]") // in the empty tab's place
 	do(s.runPalette("file:two.go"))
@@ -92,8 +92,8 @@ func TestPanelFolderTab(t *testing.T) {
 	if _, err := s.showTab(TabBrowser); err != nil { // no page yet
 		t.Fatal(err)
 	}
-	row("changes files:one.go [new]")
-	if _, err := s.closeTab(TabNew); err != nil {
+	row("changes files:one.go [new:1]")
+	if _, err := s.closeTab("new:1"); err != nil {
 		t.Fatal(err)
 	}
 	row("changes [files:one.go]")
@@ -254,4 +254,47 @@ func TestShowFileDiff(t *testing.T) {
 	if v.ShowFileDiff("") == nil {
 		t.Error("no file was taken")
 	}
+}
+
+// Each press of the button opens one more empty tab.
+func TestNewTabs(t *testing.T) {
+	s, row := tabStore(t)
+	for range 2 {
+		if _, err := s.showTab(TabNew); err != nil {
+			t.Fatal(err)
+		}
+		s.panelTabs()
+	}
+	row("changes new:1 [new:2]")
+	if _, err := s.selectTab("new:1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.browse("new", 0, "a.test"); err != nil {
+		t.Fatal(err)
+	}
+	row("changes [browser:1] new:2")
+	if _, err := s.selectTab("new:2"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.closeTab("new:2"); err != nil {
+		t.Fatal(err)
+	}
+	row("changes [browser:1]")
+}
+
+// From an empty tab the files are the folder's, beside a file already open.
+func TestNewTabFiles(t *testing.T) {
+	s, row := tabStore(t)
+	s.emit = func(Patch) {}
+	v := running(t, s)
+	for _, err := range []error{v.PickFile("one.go"), v.ShowInspectorTab(TabNew)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	row("changes files:one.go [new:1]")
+	if err := v.ShowInspectorTab(TabFiles); err != nil {
+		t.Fatal(err)
+	}
+	row("changes files:one.go [files]")
 }

@@ -53,6 +53,13 @@ func scene(t *testing.T) *sc {
 	s.c.Current = &s.c.Sessions[0]
 	s.c.Workspace.Branch = "main"
 	s.c.Context = &proto.ContextUsage{Window: 256000, Used: 148000, System: 6000, Tools: 14000, Messages: 128000, CompactAt: 217000}
+	s.c.Workspace.Files = []proto.ChangeFile{{Path: "/Users/demo/Projects/shop/src/refund.ts"}, {Path: "/Users/demo/Projects/shop/src/pay.ts"}}
+	s.c.Workspace.Added, s.c.Workspace.Removed = 128, 46
+	s.c.MCPFor, s.c.MCP = s.c.Current.Cwd, &proto.MCPList{Servers: []proto.MCPServer{{Name: "linear", State: "idle"}, {Name: "sentry", State: "auth"}}}
+	s.instr = instructions{cwd: s.c.Current.Cwd, read: sceneNow, rows: []InstructionRow{
+		{Path: "/Users/demo/.versta/ogma/AGENTS.md", Name: "AGENTS.md", Folder: "~/.versta/ogma"},
+		{Path: s.c.Current.Cwd + "/AGENTS.md", Name: "AGENTS.md"},
+	}}
 	return &sc{Store: s}
 }
 

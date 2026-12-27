@@ -19,9 +19,6 @@ type Host interface {
 	ChooseFolder(ctx context.Context) (string, error)
 	// ChooseFiles asks the user for files, none when they canceled.
 	ChooseFiles(ctx context.Context) ([]string, error)
-	// OpenSettings shows the settings window, or brings it forward;
-	// closed is called when the user shuts it.
-	OpenSettings(closed func())
 	// Version is the app's version.
 	Version() string
 }
@@ -130,6 +127,7 @@ type undo struct {
 // fetched 记住已经问过内核或系统的内容，避免每次刷新都重复读取。
 type fetched struct {
 	engineRows     []EngineRow
+	instr          instructions
 	enginesOf      *proto.Settings // what engineRows was read for
 	quotaAt        map[string]time.Time
 	quotaTurn      int64 // the failed turn the quota was read for

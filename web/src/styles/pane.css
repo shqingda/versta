@@ -1,7 +1,8 @@
 /* The panel's four kinds of content share a shape: the tabs, a line that
    says what is seen, the content, a list beside it, and a foot. */
+.win { --fold-motion: var(--dur-short) var(--ease-out); }
 .pstack { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.insp .itb { height: var(--bar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 8px; box-shadow: inset 0 -1px 0 var(--edge); transition: padding var(--panel-motion); --app-region: drag; }
+.insp .itb { height: var(--bar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 8px; box-shadow: inset 0 -1px 0 var(--edge); transition: padding var(--panel-motion), height var(--fold-motion), opacity var(--fold-motion), visibility var(--fold-motion); --app-region: drag; }
 .insp .itb :is(.gcap, button) { --app-region: no-drag; }
 .win:is(.maximized, .expanded-files) .insp .itb { padding-left: var(--tb-left, 8px); }
 .pstrip { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; overflow: auto hidden; scrollbar-width: none; }
@@ -24,6 +25,14 @@
 
 .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pane-bar { flex: none; height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; box-shadow: inset 0 -1px 0 var(--edge); }
+.pane-bar { transition: height var(--fold-motion), padding var(--panel-motion); }
+.win.nosb .pane-bar { transition: height var(--fold-motion), padding var(--fold-motion); }
+/* A maximized panel can put its tabs away: the line under them goes to the
+   top of the window, and moves it. */
+.win.folded .insp .itb { height: 0; opacity: 0; visibility: hidden; }
+.win.folded .pane-bar { --app-region: drag; }
+.win.folded .pane-bar > :not(.grow, .where) { --app-region: no-drag; }
+.win.folded.nosb .pane-bar { height: var(--bar); padding-left: var(--tb-left); }
 .pane-bar .ib[aria-pressed=true] { background: var(--fill); color: var(--label); }
 .pane-bar .ib:disabled { opacity: .4; }
 .pane-bar .ib svg { width: 16px; height: 16px; stroke-width: 1.35px; }

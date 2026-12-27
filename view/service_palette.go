@@ -13,6 +13,9 @@ import (
 func (v *Versta) ShowPalette(open bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.pal = palette{open: open}
+		if open && v.s.prefs.open {
+			return v.s.showSettings(false)
+		}
 		return nil, nil
 	})
 }

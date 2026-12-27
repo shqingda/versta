@@ -104,7 +104,6 @@ const ops = {
 };
 
 async function run() {
-  if (location.search.includes("window=settings")) return;
   for (const start = performance.now(); !$(".composer textarea:enabled");) {
     if (performance.now() - start > 20000) throw Error("no composer");
     await wait(50);
@@ -133,4 +132,4 @@ async function run() {
     catch (e) { await say("REPLY " + c.id, { failed: String(e?.message ?? e) }); }
   }
 }
-run().then(() => location.search.includes("window=settings") ? undefined : report("PASS"), e => report(String(e)));
+run().then(() => report("PASS"), e => report(String(e)));

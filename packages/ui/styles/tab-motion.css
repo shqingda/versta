@@ -1,5 +1,5 @@
 .panel-tabs .lens { transition: translate var(--dur-short) var(--ease-out); }
-:root[data-motion="reduce"] :is(.sb, .m-side, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .panel-tabs .lens, .pane > .pane-view > .pane-body) { transition: none; }
+:root[data-motion="reduce"] :is(.sb, .m-side, .insp .itb, .pane-bar, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .panel-tabs .lens, .pane > .pane-view > .pane-body) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) :is(.sb, .m-side, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .panel-tabs .lens, .pane > .pane-view > .pane-body) { transition: none; }
+  :root:not([data-motion="full"]) :is(.sb, .m-side, .insp .itb, .pane-bar, .main, .main > :is(.empty-stage, .session-stage) > :is(.tb, .nhero), .main > :is(.empty-stage, .session-stage) > .tb > *, .win-tools, .panel-tabs .lens, .pane > .pane-view > .pane-body) { transition: none; }
 }

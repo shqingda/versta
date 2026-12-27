@@ -1,13 +1,13 @@
 import { itemAt } from "../state/stream";
 import { useComposerActions } from "../composerActions";
 import { AttachmentDownload, AttachmentIcon } from "./AttachmentDownload";
-import { GitBranch, Plus, Square, SquareTerminal } from "lucide-react";
+import { Blocks, Check, FileDiff, FileText, Folder, GitBranch, Plus, Square, SquareTerminal } from "lucide-react";
 import { Clock, State, type Mark } from "./State";
 import { messages as t } from "../locales";
 import { useMemo, useState } from "react";
-import { IconButton, usePresence } from "@versta/ui";
+import { IconButton, Menu, MenuItem, usePresence } from "@versta/ui";
 import { act } from "../actions";
-import { useView } from "../hooks";
+import { useDismiss, useView } from "../hooks";
 import { type Attachment, Versta } from "../mygo";
 import { bi } from "../prefs";
 import { ImagePreview } from "./ImagePreview";
@@ -41,18 +41,40 @@ function Contents() {
     return list;
   }, [items, draft]);
   if (!current) return null;
-  const changes = current.changes;
+  const about = current.overview;
+  const changes = about?.changes;
   return (
     <>
-      {current.project && <>
+      {about && current.project && <>
+        <h3>{bi("环境", "Environment")}</h3>
+        <button className="source-row" title={about.folder} onClick={() => act(Versta.revealInFinder(current.cwd))}>
+          <Folder />
+          <span className="overview-name">{current.project}</span>
+          <span className="ell overview-branch">{about.folder}</span>
+        </button>
+        <Branch key={current.id} busy={current.state !== "idle"} />
+        {about.instructions.map(file => (
+          <button className="source-row" key={file.path} title={file.path} onClick={() => act(Versta.openInstructions(file.path))}>
+            <FileText />
+            <span className="overview-name">{file.name}</span>
+            {file.folder && <span className="ell overview-branch">{file.folder}</span>}
+          </button>
+        ))}
+        {about.mcp.length > 0 && <h3>MCP</h3>}
+        {about.mcp.map(server => (
+          <button className="source-row" key={server.scope + server.name} title={server.target} onClick={() => act(Versta.openExtensions())}>
+            <Blocks />
+            <span className="ell">{server.name}</span>
+            {server.tone && <span className={`overview-counts ell stat ${server.tone}`}>{server.failed ? bi("连接失败", "Connection failed") : server.status}</span>}
+          </button>
+        ))}
         <h3>{bi("更改", "Changes")}</h3>
-        <button className="source-row" onClick={() => act(Versta.showInspector(true, "session"))}>
-          <GitBranch />
-          <span className="ell">{current.project}</span>
-          {current.branch && <span className="ell overview-branch">{current.branch}</span>}
+        <button className="source-row" onClick={() => act(Versta.showInspector(true, about.scope))}>
+          <FileDiff />
+          {changes && <span className="ell">{bi(`${changes.files} 个文件`, changes.files === 1 ? "1 file" : `${changes.files} files`)}</span>}
           {changes ? <span className="overview-counts">
             <span className="add">+{changes.added}</span> <span className="del">−{changes.removed}</span>
-          </span> : <span className="overview-counts">{bi("暂无更改", "No changes")}</span>}
+          </span> : <span className="l2">{bi("暂无更改", "No changes")}</span>}
         </button>
       </>}
       {!!current.jobs?.length && <>
@@ -71,19 +93,45 @@ function Contents() {
           </div>
         ))}
       </>}
-      <h3>{bi("来源", "Sources")}
+      {(sources.length > 0 || current.older) && <h3>{bi("来源", "Sources")}
         <IconButton title={bi("添加到输入框", "Attach to prompt")} onClick={() => composer()?.attachFiles()}><Plus /></IconButton>
-      </h3>
+      </h3>}
       <Sources key={current.id} sources={sources} />
       {current.older && <button className="source-row l2" onClick={() => act(Versta.loadOlder())}>{bi("加载更早的消息", "Load earlier messages")}</button>}
     </>
   );
 }
 
+/** 当前分支，点开可以切换。 */
+function Branch({ busy }: { busy: boolean }) {
+  const composer = useView(s => s.composer);
+  const [open, setOpen] = useState(false);
+  const menu = usePresence(open || null);
+  useDismiss(open, () => setOpen(false));
+  const name = composer?.branch;
+  if (!name) return null;
+  const names = composer.branches?.length ? composer.branches : [name];
+  return (
+    <div className="overview-pick">
+      <button className="source-row" disabled={busy && !composer.fresh} aria-expanded={open} onPointerDown={e => e.stopPropagation()} onClick={() => setOpen(!open)}>
+        <GitBranch />
+        <span className="ell">{name}</span>
+      </button>
+      {menu.shown && <Menu motion className="menu" ref={menu.ref} hidden={menu.hidden} onPointerDown={e => e.stopPropagation()}>
+        {names.map(b => (
+          <MenuItem key={b} onClick={() => { setOpen(false); if (b !== name) act(Versta.checkout(b)); }}>
+            <span className="ck">{b === name && <Check />}</span>
+            <span className="ell">{b}</span>
+          </MenuItem>
+        ))}
+      </Menu>}
+    </div>
+  );
+}
+
 function Sources({ sources }: { sources: Attachment[] }) {
   const [all, setAll] = useState(false);
   const [preview, setPreview] = useState<{ images: Attachment[]; initial: number }>();
-  if (!sources.length) return <p className="l2">{bi("暂无附件", "No attachments yet")}</p>;
   return <>
     {(all ? sources : sources.slice(0, 5)).map((source, i) => (
       <div className="summary-source" key={source.downloadKey || source.id + i}>

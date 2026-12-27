@@ -3764,6 +3764,14 @@ export interface Messages {
    */
   runCommand(command: string): string;
   /**
+   * `收起顶栏`
+   */
+  foldTabs(): string;
+  /**
+   * `展开顶栏`
+   */
+  unfoldTabs(): string;
+  /**
    * `目录`
    */
   panelList(): string;
@@ -4737,6 +4745,8 @@ const catalog = createCatalog<Messages>({
     "openAddress": ["address"],
     "searchWeb": ["query"],
     "runCommand": ["command"],
+    "foldTabs": [],
+    "unfoldTabs": [],
     "panelList": [],
     "openFile": [],
     "commitHow": [],
@@ -5686,6 +5696,8 @@ const catalog = createCatalog<Messages>({
       "openAddress": "打开 {address}",
       "searchWeb": "在网上搜索 {query}",
       "runCommand": "运行 {command}",
+      "foldTabs": "收起顶栏",
+      "unfoldTabs": "展开顶栏",
       "panelList": "目录",
       "openFile": "打开文件",
       "commitHow": "换一种提交方式",
@@ -6634,6 +6646,8 @@ const catalog = createCatalog<Messages>({
       "openAddress": "Open {address}",
       "searchWeb": "Search the Web for {query}",
       "runCommand": "Run {command}",
+      "foldTabs": "Hide Tabs",
+      "unfoldTabs": "Show Tabs",
       "panelList": "List",
       "openFile": "Open File",
       "commitHow": "Other Ways to Commit",

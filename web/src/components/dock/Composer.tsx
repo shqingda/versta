@@ -14,7 +14,6 @@ import { getState } from "../../store";
 import { ComposerTarget } from "../../composerActions";
 import { useLasting } from "./useLasting";
 import { useComposerKeyboard } from "./useComposerKeyboard";
-import { useComposerMeasure } from "./useComposerMeasure";
 import { useComposerSubmit } from "./useComposerSubmit";
 import { type Tuck, TuckedComposer } from "./Tuck";
 import { useAttachments } from "./useAttachments";
@@ -26,7 +25,7 @@ import { ComposerToolbar } from "./ComposerToolbar";
  * 输入框。页面只管正在写的内容，发送后算什么由 Go 判断（Versta.submit）：
  * 回答问题、带理由的拒绝、命令，或者一次提问。
  */
-export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
+export function Composer({ tuck }: { tuck?: Tuck }) {
   const connection = useView((s) => s.app.connection);
   const composer = useView((s) => s.composer);
   const current = useView((s) => s.current);
@@ -124,8 +123,6 @@ export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
 
   const returnBreaks = useView((s) => s.app.returnKey === "newline") || expanded;
   const showSize = expanded || (sendable && !!text.trim());
-  const { measure, wrapped } = useComposerMeasure();
-  const stacked = tall || expanded || text.includes("\n") || (wrapped && !!text);
 
   /** 换掉内容并放好光标。光标要等 React 写完输入框再放，否则会被重置到末尾。 */
   const place = (next: string, pos: number) => {
@@ -304,7 +301,7 @@ export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
     <SendFailure session={sessionId} draft={text} restore={(value) => place(value, value.length)} />
     {composer?.imageWarning && <div className="notice warn" style={{ marginBottom: 6 }}>{composer.imageWarning}</div>}
     <div
-      className={`composer ${stacked ? "tall" : ""} ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${composer?.canEdit ? "" : "dis"}`}
+      className={`composer ${expanded ? "expanded" : ""} ${showSize ? "resizable" : ""} ${images.length ? "has" : ""} ${composer?.canEdit ? "" : "dis"}`}
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         if (!e.dataTransfer.files.length) return;
@@ -312,7 +309,6 @@ export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
         tryAttachImages([...e.dataTransfer.files]);
       }}
     >
-      <div ref={measure} className="composer-measure" aria-hidden="true">{text.slice(0, 512)}</div>
       <ComposerAttachments images={images} disabled={!canSend || pending} />
       <button
         className="plus"
@@ -331,7 +327,6 @@ export function Composer({ tall, tuck }: { tall: boolean; tuck?: Tuck }) {
         canSend={canSend}
         canEdit={!!sessionId && !!composer?.canEdit}
         failed={failed}
-        stacked={stacked}
         expanded={expanded}
         setText={setText}
         setCursor={setCursor}

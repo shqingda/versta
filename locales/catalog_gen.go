@@ -11314,6 +11314,30 @@ func (msgs Messages) RunCommand(command string) string {
 	return Catalog.Format(msgs.locale, "runCommand", map[string]any{"command": command})
 }
 
+// FoldTabs says "收起顶栏"
+// in the language the app shows.
+func FoldTabs() string {
+	return Catalog.Say("foldTabs", nil)
+}
+
+// FoldTabs says "收起顶栏"
+// in the language of msgs.
+func (msgs Messages) FoldTabs() string {
+	return Catalog.Format(msgs.locale, "foldTabs", nil)
+}
+
+// UnfoldTabs says "展开顶栏"
+// in the language the app shows.
+func UnfoldTabs() string {
+	return Catalog.Say("unfoldTabs", nil)
+}
+
+// UnfoldTabs says "展开顶栏"
+// in the language of msgs.
+func (msgs Messages) UnfoldTabs() string {
+	return Catalog.Format(msgs.locale, "unfoldTabs", nil)
+}
+
 // PanelList says "目录"
 // in the language the app shows.
 func PanelList() string {

@@ -31,6 +31,9 @@
 .empty-stage.over-overview > .overview { max-height: calc(48% - var(--bar) - 24px); }
 .overview h3:first-child { margin-top: 0; }
 .overview .overview-branch { color: var(--label2); flex: 0 1 auto; }
+.overview .overview-name { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-pick { position: relative; }
+.overview-pick > .menu { left: 0; width: 100%; min-width: 0; top: calc(100% + 2px); max-height: 240px; overflow-y: auto; transform-origin: 50% 0; }
 .overview .overview-counts { flex: none; margin-left: auto; color: var(--label2); font-size: var(--text-sm); }
 .overview h3 { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px; height: 26px; margin: 10px 0 0; font-size: var(--text-sm); font-weight: 600; }
 .overview .source-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--size-row); padding: 4px 10px; border-radius: 7px; text-align: left; font-variant-numeric: tabular-nums; }

@@ -53,7 +53,7 @@ function Body() {
         {insp.tab === "files" ? <FilesTab key={session} />
           : insp.tab === "terminal" ? <TerminalTab />
           : insp.tab === "browser" ? <BrowserTab />
-          : insp.tab === "new" ? <NewTab />
+          : insp.tab === "new" ? <NewTab key={insp.front} />
           : <Changes />}
       </div>
     </Narrow>
