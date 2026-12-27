@@ -15,7 +15,7 @@ import (
 func (v *Versta) ShowInspector(open bool, scope string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		if open && scope != "" {
-			v.s.insp.tab = TabChanges
+			v.s.front(TabChanges)
 		}
 		return v.s.showInspector(open, scope)
 	})
@@ -24,14 +24,6 @@ func (v *Versta) ShowInspector(open bool, scope string) error {
 func (v *Versta) MaximizeInspector(full bool) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.insp.maximized = full && v.s.insp.open
-		return nil, nil
-	})
-}
-
-// FoldInspector hides the bar of tabs over a maximized pane, or shows it again.
-func (v *Versta) FoldInspector(folded bool) error {
-	return v.s.act(func() ([]proto.Command, error) {
-		v.s.insp.folded = folded
 		return nil, nil
 	})
 }
@@ -67,7 +59,7 @@ func (v *Versta) BrowserMenu(ctx context.Context, x, y float64) error {
 }
 
 // ShowInspectorTab puts the inspector's tab ("changes", "files",
-// "terminal" or "browser") in front, opening the inspector.
+// "terminal", "browser" or "new") in front, opening the inspector.
 func (v *Versta) ShowInspectorTab(tab string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.showTab(tab) })
 }
@@ -84,7 +76,14 @@ func (v *Versta) OpenTreeFolder(path string, open bool) error {
 // PickFile shows a file of the files tab; "" shows none.
 func (v *Versta) PickFile(path string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		return nil, v.s.pickFile(path)
+		if path == "" {
+			return nil, v.s.pickFile(path)
+		}
+		v.s.front(TabFiles)
+		if err := v.s.pickFile(path); err != nil || v.s.insp.open {
+			return nil, err
+		}
+		return v.s.showInspector(true, v.s.insp.scope)
 	})
 }
 

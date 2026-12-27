@@ -1,24 +1,19 @@
-import { X } from "lucide-react";
 import { act } from "../../actions";
 import { messages as t } from "../../locales";
-import { Button, IconButton, UndoNote } from "@versta/ui";
-import { Versta } from "../../mygo";
-import type { InspectorView } from "../../mygo";
+import { Button, UndoNote } from "@versta/ui";
+import { type InspectorView, Versta } from "../../mygo";
 
+/** 写在代码下面的意见一共有几条，一起发给 Agent。 */
 export function ChangesReview({ insp }: { insp: InspectorView }) {
+  const count = insp.remarks?.length ?? 0;
   return <>
     {insp.hunkUndone && <div className="undo-spot"><UndoNote label={t.hunkUndone(insp.hunkUndone)} action={t.redo()} onClick={() => act(Versta.redoChange())} /></div>}
-    {!!insp.remarks?.length && (
-      <div className="pfoot remarks">
-        {insp.remarks.map(r => (
-          <div key={r.file + r.side + r.line} className="fh">
-            <span className="ell grow" title={r.text}>{r.path}:{r.line} {r.text}</span>
-            <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
-          </div>
-        ))}
-        <div className="btns">
-          <Button small onClick={() => act(Versta.finishReview(false))}>{t.clearRemarks()}</Button>
-          <Button small primary onClick={() => act(Versta.finishReview(true))}>{t.sendRemarks()}</Button>
+    {count > 0 && (
+      <div className="pfoot">
+        <div className="pfoot-row">
+          <span className="grow">{t.remarksCount(count)}</span>
+          <Button onClick={() => act(Versta.finishReview(false))}>{t.clearRemarks()}</Button>
+          <Button primary onClick={() => act(Versta.finishReview(true))}>{t.sendRemarks()}</Button>
         </div>
       </div>
     )}

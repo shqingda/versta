@@ -4,7 +4,6 @@
   gap: 0;
   width: calc(var(--tabs) * 2.2 * var(--size-tool-button) / var(--zoom, 1));
 }
-.win:is(.maximized, .expanded-files) .panel-tabs { flex: none; } /* not squeezed by the button that comes with it */
 .panel-tabs > button { flex: 1; min-width: 0; color: var(--label2); white-space: nowrap; }
 .panel-tabs > button[aria-selected=true] { color: var(--label); }
 .panel-tabs > .lens {

@@ -1,5 +1,5 @@
-import { Plus, RotateCcw } from "lucide-react";
-import { createContext, Fragment, useContext } from "react";
+import { Plus, RotateCcw, X } from "lucide-react";
+import { createContext, Fragment, memo, useContext } from "react";
 import { act } from "../../actions";
 import { PanelContent } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -20,8 +20,15 @@ export const Review = createContext<{
 function useRemark() {
   const review = useContext(Review);
   const line = review?.line;
-  return (oldLine?: number, newLine?: number) => review && line && line.n === (line.side === "old" ? oldLine : newLine) && (
-    <Field
+  const kept = useContext(PanelContent)?.inspector?.remarks?.filter((r) => r.file === review?.file.id);
+  return (oldLine?: number, newLine?: number) => review && <>
+    {kept?.filter((r) => r.line === (r.side === "old" ? oldLine : newLine)).map((r) => (
+      <div key={r.side + r.line} className="remark">
+        <span className="grow">{r.text}</span>
+        <IconButton title={t.removeRemark()} onClick={() => act(Versta.reviewLine(r.file, r.side, r.line, ""))}><X /></IconButton>
+      </div>
+    ))}
+    {line && line.n === (line.side === "old" ? oldLine : newLine) && <Field
       key={line.side + line.n}
       autoFocus
       defaultValue={line.draft}
@@ -36,8 +43,8 @@ function useRemark() {
           review.close();
         }
       }}
-    />
-  );
+    />}
+  </>;
 }
 
 export function Unified({ diff }: { diff: FileDiff }) {
@@ -103,7 +110,7 @@ export function SplitDiff({ diff }: { diff: FileDiff }) {
   );
 }
 
-function Line({ l }: { l: DiffLine }) {
+const Line = memo(function Line({ l }: { l: DiffLine }) {
   const cls = l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : "";
   const mark = l.kind === "add" ? "+" : l.kind === "del" ? "-" : " ";
   return (
@@ -115,9 +122,9 @@ function Line({ l }: { l: DiffLine }) {
       </span>
     </div>
   );
-}
+});
 
-function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
+const Half = memo(function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
   if (!l) return <div className="dl blank" />;
   const cls = l.kind === "add" ? "a2" : l.kind === "del" ? "d2" : "";
   return (
@@ -128,7 +135,7 @@ function Half({ l, side }: { l: DiffLine | null; side: "old" | "new" }) {
       </span>
     </div>
   );
-}
+});
 
 function HunkBar({ header }: { header: string }) {
   const review = useContext(Review);

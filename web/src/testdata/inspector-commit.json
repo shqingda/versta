@@ -159,21 +159,11 @@
   "tabs": [
    {
     "id": "changes",
+    "kind": "changes",
     "name": "变更"
-   },
-   {
-    "id": "files",
-    "name": "文件"
-   },
-   {
-    "id": "terminal",
-    "name": "终端"
-   },
-   {
-    "id": "browser",
-    "name": "浏览器"
    }
-  ]
+  ],
+  "front": "changes"
  },
  "changes": [
   {

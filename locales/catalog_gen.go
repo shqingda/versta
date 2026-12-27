@@ -6490,30 +6490,6 @@ func (msgs Messages) RestorePane() string {
 	return Catalog.Format(msgs.locale, "restorePane", nil)
 }
 
-// FoldTabs says "收起顶栏"
-// in the language the app shows.
-func FoldTabs() string {
-	return Catalog.Say("foldTabs", nil)
-}
-
-// FoldTabs says "收起顶栏"
-// in the language of msgs.
-func (msgs Messages) FoldTabs() string {
-	return Catalog.Format(msgs.locale, "foldTabs", nil)
-}
-
-// UnfoldTabs says "展开顶栏"
-// in the language the app shows.
-func UnfoldTabs() string {
-	return Catalog.Say("unfoldTabs", nil)
-}
-
-// UnfoldTabs says "展开顶栏"
-// in the language of msgs.
-func (msgs Messages) UnfoldTabs() string {
-	return Catalog.Format(msgs.locale, "unfoldTabs", nil)
-}
-
 // Branch says "分支"
 // in the language the app shows.
 func Branch() string {
@@ -6968,30 +6944,6 @@ func PaletteCommands() string {
 // in the language of msgs.
 func (msgs Messages) PaletteCommands() string {
 	return Catalog.Format(msgs.locale, "paletteCommands", nil)
-}
-
-// DiffUnified says "统一"
-// in the language the app shows.
-func DiffUnified() string {
-	return Catalog.Say("diffUnified", nil)
-}
-
-// DiffUnified says "统一"
-// in the language of msgs.
-func (msgs Messages) DiffUnified() string {
-	return Catalog.Format(msgs.locale, "diffUnified", nil)
-}
-
-// DiffSplit says "拆分"
-// in the language the app shows.
-func DiffSplit() string {
-	return Catalog.Say("diffSplit", nil)
-}
-
-// DiffSplit says "拆分"
-// in the language of msgs.
-func (msgs Messages) DiffSplit() string {
-	return Catalog.Format(msgs.locale, "diffSplit", nil)
 }
 
 // CompleteIt says "补全"
@@ -11276,4 +11228,160 @@ func PlanCheck() string {
 // in the language of msgs.
 func (msgs Messages) PlanCheck() string {
 	return Catalog.Format(msgs.locale, "planCheck", nil)
+}
+
+// NewTabPlaceholder says "输入网址、文件名或命令"
+// in the language the app shows.
+func NewTabPlaceholder() string {
+	return Catalog.Say("newTabPlaceholder", nil)
+}
+
+// NewTabPlaceholder says "输入网址、文件名或命令"
+// in the language of msgs.
+func (msgs Messages) NewTabPlaceholder() string {
+	return Catalog.Format(msgs.locale, "newTabPlaceholder", nil)
+}
+
+// RunningPages says "正在运行"
+// in the language the app shows.
+func RunningPages() string {
+	return Catalog.Say("runningPages", nil)
+}
+
+// RunningPages says "正在运行"
+// in the language of msgs.
+func (msgs Messages) RunningPages() string {
+	return Catalog.Format(msgs.locale, "runningPages", nil)
+}
+
+// ChangedRecently says "刚改过"
+// in the language the app shows.
+func ChangedRecently() string {
+	return Catalog.Say("changedRecently", nil)
+}
+
+// ChangedRecently says "刚改过"
+// in the language of msgs.
+func (msgs Messages) ChangedRecently() string {
+	return Catalog.Format(msgs.locale, "changedRecently", nil)
+}
+
+// RecentPages says "最近的网页"
+// in the language the app shows.
+func RecentPages() string {
+	return Catalog.Say("recentPages", nil)
+}
+
+// RecentPages says "最近的网页"
+// in the language of msgs.
+func (msgs Messages) RecentPages() string {
+	return Catalog.Format(msgs.locale, "recentPages", nil)
+}
+
+// OpenAddress says "打开 {address}"
+// in the language the app shows.
+func OpenAddress(address string) string {
+	return Catalog.Say("openAddress", map[string]any{"address": address})
+}
+
+// OpenAddress says "打开 {address}"
+// in the language of msgs.
+func (msgs Messages) OpenAddress(address string) string {
+	return Catalog.Format(msgs.locale, "openAddress", map[string]any{"address": address})
+}
+
+// SearchWeb says "在网上搜索 {query}"
+// in the language the app shows.
+func SearchWeb(query string) string {
+	return Catalog.Say("searchWeb", map[string]any{"query": query})
+}
+
+// SearchWeb says "在网上搜索 {query}"
+// in the language of msgs.
+func (msgs Messages) SearchWeb(query string) string {
+	return Catalog.Format(msgs.locale, "searchWeb", map[string]any{"query": query})
+}
+
+// RunCommand says "运行 {command}"
+// in the language the app shows.
+func RunCommand(command string) string {
+	return Catalog.Say("runCommand", map[string]any{"command": command})
+}
+
+// RunCommand says "运行 {command}"
+// in the language of msgs.
+func (msgs Messages) RunCommand(command string) string {
+	return Catalog.Format(msgs.locale, "runCommand", map[string]any{"command": command})
+}
+
+// PanelList says "目录"
+// in the language the app shows.
+func PanelList() string {
+	return Catalog.Say("panelList", nil)
+}
+
+// PanelList says "目录"
+// in the language of msgs.
+func (msgs Messages) PanelList() string {
+	return Catalog.Format(msgs.locale, "panelList", nil)
+}
+
+// OpenFile says "打开文件"
+// in the language the app shows.
+func OpenFile() string {
+	return Catalog.Say("openFile", nil)
+}
+
+// OpenFile says "打开文件"
+// in the language of msgs.
+func (msgs Messages) OpenFile() string {
+	return Catalog.Format(msgs.locale, "openFile", nil)
+}
+
+// CommitHow says "换一种提交方式"
+// in the language the app shows.
+func CommitHow() string {
+	return Catalog.Say("commitHow", nil)
+}
+
+// CommitHow says "换一种提交方式"
+// in the language of msgs.
+func (msgs Messages) CommitHow() string {
+	return Catalog.Format(msgs.locale, "commitHow", nil)
+}
+
+// SideBySide says "左右对比"
+// in the language the app shows.
+func SideBySide() string {
+	return Catalog.Say("sideBySide", nil)
+}
+
+// SideBySide says "左右对比"
+// in the language of msgs.
+func (msgs Messages) SideBySide() string {
+	return Catalog.Format(msgs.locale, "sideBySide", nil)
+}
+
+// PrOpenItems says "{count} 件事没解决"
+// in the language the app shows.
+func PrOpenItems(count int) string {
+	return Catalog.Say("prOpenItems", map[string]any{"count": count})
+}
+
+// PrOpenItems says "{count} 件事没解决"
+// in the language of msgs.
+func (msgs Messages) PrOpenItems(count int) string {
+	return Catalog.Format(msgs.locale, "prOpenItems", map[string]any{"count": count})
+}
+
+// RemarksCount says "{count} 条意见"
+// in the language the app shows.
+func RemarksCount(count int) string {
+	return Catalog.Say("remarksCount", map[string]any{"count": count})
+}
+
+// RemarksCount says "{count} 条意见"
+// in the language of msgs.
+func (msgs Messages) RemarksCount(count int) string {
+	return Catalog.Format(msgs.locale, "remarksCount", map[string]any{"count": count})
 }

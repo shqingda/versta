@@ -132,7 +132,7 @@ func (s *Store) saveBrowsing(dir *string, clear bool) ([]proto.Command, error) {
 		set.BrowserDownloads = *dir
 	}
 	if clear {
-		set.BrowserTabs, set.BrowserTab = nil, 0
+		set.BrowserTabs, set.BrowserDirs, set.BrowserTab, set.BrowserRecent = nil, nil, 0, nil
 		s.web.titles = nil
 	}
 	cmds, err := s.c.SaveSettings(set)

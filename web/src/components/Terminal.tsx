@@ -1,13 +1,14 @@
 import { Code } from "./Code";
 import { useContext, useLayoutEffect, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, History, Settings2, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, History, Settings2, Search, SquareTerminal, X } from "lucide-react";
 import { PanelContent, useView } from "../hooks";
 import { act } from "../actions";
 import { composing } from "../keys";
 import { Versta } from "../mygo";
 import { messages as t } from "../locales";
-import { SheetPresence, Button, Field, IconButton, Sheet, TabTrack } from "@versta/ui";
+import { SheetPresence, Button, Field, IconButton, MenuItem, Sheet } from "@versta/ui";
 import { FormBones } from "./Bones";
+import { More, Pane } from "./inspector/Pane";
 import { terminalFont } from "../fonts";
 import { isMyGo } from "mygo-runtime";
 import { Terminal } from "@xterm/xterm";
@@ -24,17 +25,20 @@ export function TerminalTab() {
   const cwd = useView(s => s.current?.cwd);
   useEffect(() => { if (cwd) action("open"); }, [cwd]);
   if (!pane?.active) return <FormBones />;
+  const bar = (
+    <>
+      <span className="where mono" title={pane.dir}><b className="ell">{pane.dir}</b></span>
+      <span className="grow" />
+      <IconButton data-find disabled={!!pane.history} aria-pressed={finding} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
+      <IconButton title={t.commandHistory()} aria-pressed={!!pane.history} onClick={() => action("history")}><History /></IconButton>
+      <More>
+        <MenuItem onClick={() => action("new")}><SquareTerminal />{t.newTerminal()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.runPalette("c:settings/terminal"))}><Settings2 />{t.terminalSettings()}…</MenuItem>
+      </More>
+    </>
+  );
   return (
-    <div className="ttab">
-      <div className="tab-tools">
-        <TabTrack tabs={pane.tabs} active={pane.active} closeTitle={t.closeTerminal()}
-          onSelect={id => action("select", id)} onClose={id => action("close", id)}
-          onCurrent={() => { if (pane.history) action("select", pane.active); }} />
-        <IconButton title={t.newTerminal()} onClick={() => action("new")}><Plus /></IconButton>
-        <IconButton title={t.terminalSettings()} onClick={() => act(Versta.runPalette("c:settings/terminal"))}><Settings2 /></IconButton>
-        <IconButton title={t.commandHistory()} aria-pressed={!!pane.history} onClick={() => action("history")}><History /></IconButton>
-        <IconButton disabled={!!pane.history} title={t.findInTerminal()} onClick={() => setFinding(!finding)}><Search /></IconButton>
-      </div>
+    <Pane kind="ttab" bar={bar}>
       {pane.history ? <CommandHistory /> : pane.error ? <p className="fnote bad">{pane.error}</p> : !pane.ready ? <FormBones /> : <Screen key={pane.active} id={pane.active} finding={finding} setFinding={setFinding} />}
       <SheetPresence>{pane.confirm && (
         <Sheet onDismiss={() => action("cancel")} role="alertdialog" aria-label={t.terminateTitle()}>
@@ -46,7 +50,7 @@ export function TerminalTab() {
           </div>
         </Sheet>
       )}</SheetPresence>
-    </div>
+    </Pane>
   );
 }
 
@@ -237,7 +241,7 @@ function CommandHistory() {
   }, [runs, last]);
   if (!term) return null;
   return (
-    <div className="ttab">
+    <>
       <div className="tout">
         {runs === 0 && <div className="sbempty">{t.noRuns()}</div>}
         {term.runs.map((r) => (
@@ -277,6 +281,6 @@ function CommandHistory() {
         <span className="pr">$</span>
         <input className="mono" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder={t.runPlaceholder()} disabled={!term.canRun} aria-label={t.runPlaceholder()} spellCheck={false} />
       </form>
-    </div>
+    </>
   );
 }

@@ -10,7 +10,7 @@ import type { InspectorView } from "../../mygo";
 type Merge = { strategy: "merge" | "squash"; url: string; head: string; branch: string };
 
 /** 打开着的 PR：没过的检查、冲突和审查意见可以交给 Agent，都好了就合并。 */
-export function PullRequestActions({ insp }: { insp: InspectorView }) {
+export function PullRequestActions({ insp, primary }: { insp: InspectorView; primary: boolean }) {
   const [asked, setAsked] = useState<Merge | null>(null);
   const sheet = usePresence(asked);
   const x = sheet.shown;
@@ -20,18 +20,19 @@ export function PullRequestActions({ insp }: { insp: InspectorView }) {
   const title = x ? bi(`${name(x.strategy)}“${x.branch}”的拉取请求？`, `${name(x.strategy)} the Pull Request of “${x.branch}”?`) : "";
   const failed = insp.prFailed ?? [];
   const notes = insp.prNotes ?? [];
-  const open = failed.length > 0 || notes.length > 0 || !!insp.prConflict;
+  const count = failed.length + notes.length + (insp.prConflict ? 1 : 0);
+  const open = count > 0;
   if (!insp.mergeHead && !open) return null;
   return (
     <div className="pr-card">
       <div className="pr-merge">
-        <span className="grow ell" title={insp.prLink}>{insp.branch}</span>
+        <span className="grow ell" title={insp.prLink}>{open ? t.prOpenItems(count) : insp.branch}</span>
         {insp.mergeHead && !insp.prConflict && <>
           <Button small disabled={insp.merging} onClick={() => ask("merge")}>{name("merge")}</Button>
           <Button small disabled={insp.merging} onClick={() => ask("squash")}>{name("squash")}</Button>
         </>}
         {open && (
-          <Button small primary disabled={!insp.canFixPR || insp.fixingPR} onClick={() => act(Versta.fixPR())}>
+          <Button small primary={primary} disabled={!insp.canFixPR || insp.fixingPR} onClick={() => act(Versta.fixPR())}>
             {insp.fixingPR ? <span className="spin" /> : t.prFix()}
           </Button>
         )}

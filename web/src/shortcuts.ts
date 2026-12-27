@@ -55,7 +55,7 @@ export function shortcutFor(e: KeyboardEvent) {
 export function dispatchShortcut(key: string, toggle: () => void) {
   const state = getState();
   if (key === "find" && document.activeElement?.closest(".ttab")) {
-    document.querySelector<HTMLButtonElement>(".ttab .tab-tools > .ib:last-child")?.click();
+    document.querySelector<HTMLButtonElement>(".ttab [data-find]")?.click();
     return;
   }
   const full = state?.inspector?.maximized;

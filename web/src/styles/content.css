@@ -1,8 +1,4 @@
-/* As wide as the tab, or wide enough to type in. */
-.wtabs .where { --w: max(100% / var(--n), min(100%, 210px)); position: absolute; inset-block: 0; left: min(var(--i) * 100% / var(--n), 100% - var(--w)); width: var(--w); }
-.wtabs .where svg { position: absolute; left: 9px; top: calc(50% - 6px); width: 12px; height: 12px; color: var(--label2); pointer-events: none; }
-.wtabs .where .tf { width: 100%; height: 100%; padding: 0 10px 0 27px; border-radius: var(--radius-field); font-size: var(--text-sm); text-overflow: ellipsis; background: light-dark(#fff, var(--bg)); }
-.bframe { flex: 1; min-height: 0; border: 0; background: #fff; box-shadow: inset 0 .5px 0 var(--sep); }
+.bframe { flex: 1; min-height: 0; border: 0; background: #fff; }
 .bframe.room { background: none; }
 
 /* Code colors: the default theme's, GitHub's, or none (data-code). */
@@ -39,8 +35,6 @@
 .idiff .dl:hover button.n svg, .idiff button.n:is(:focus-visible, [aria-expanded=true]) svg { opacity: 1; }
 .idiff button.n:is(:hover, [aria-expanded=true]) { color: var(--tint); }
 .fileblk .tf { display: block; width: calc(100% - 20px); margin: 5px 10px 10px; }
-.fh button.mono { text-align: left; }
-.pfoot.remarks { max-height: 35%; overflow: auto; }
 
 .tout { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 8px; font: 11.5px/1.6 var(--font-mono); user-select: text; -webkit-user-select: text; }
 .trun + .trun { margin-top: 10px; }
@@ -63,13 +57,11 @@
 .markdown-file { max-width: var(--size-transcript); margin: 0 auto; padding: 0 var(--size-tool-padding); }
 .markdown-file .a { font-size: var(--text-lg); }
 .markdown-file .a h1 { font-size: var(--text-title); }
-.revision-check { padding: 10px 12px; margin-bottom: 10px; border-radius: var(--radius-group); background: light-dark(var(--bg), #262628); box-shadow: 0 0 0 .5px var(--sep); font-size: var(--text-md); }
+.revision-check { padding: 8px 10px 10px 14px; box-shadow: inset 0 -1px 0 var(--edge); font-size: var(--text-md); }
 .revision-check summary { cursor: pointer; color: var(--label2); }
 .revision-check form, .revision-check .btns { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .revision-check pre { overflow: auto; max-height: 22vh; font-size: 12px; line-height: 1.5; }
 
-.btab .wtabs { flex: 1; }
-.btab .tab-tools { gap: 4px; }
 .browser-error { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px 24px 12%; text-align: center; color: var(--label2); font-size: var(--text-sm); overflow: auto; }
 .browser-error svg { width: 32px; height: 32px; margin-bottom: 6px; }
 .browser-error strong { color: var(--label); font-size: var(--text-lg); }

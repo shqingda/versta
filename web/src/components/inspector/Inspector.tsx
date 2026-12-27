@@ -1,17 +1,19 @@
-import { ChevronDown, ChevronUp, Maximize2, Minimize2, X } from "lucide-react";
-import { useContext, useMemo } from "react";
-import { act } from "../../actions";
+import { useContext, useLayoutEffect, useMemo, useState } from "react";
 import { PanelContent, useView } from "../../hooks";
-import { messages as t } from "../../locales";
-import { PanelTabs, IconButton, ToolButton, ToolGroup, usePresence } from "@versta/ui";
-import { Versta } from "../../mygo";
+import { usePresence } from "@versta/ui";
 import { part } from "../../part";
 import { FormBones } from "../Bones";
 import { BrowserTab } from "../BrowserTab";
 import { Changes } from "./Changes";
 import { FilesTab } from "./FilesTab";
+import { NewTab } from "./NewTab";
+import { Narrow } from "./Pane";
+import { PanelStrip } from "./PanelStrip";
 
 const TerminalTab = part(() => import("../Terminal").then(m => m.TerminalTab), FormBones);
+
+/** 正文加目录至少要这么宽，再窄目录就盖在正文上。 */
+const roomy = 560;
 
 /** 右侧面板的外壳。退出动画期间仍显示关闭前的内容，所以经 PanelContent 传给各页。 */
 export function Inspector() {
@@ -31,22 +33,29 @@ export function Inspector() {
 
 function Body() {
   const session = useView(s => s.current?.id);
-  const insp = useContext(PanelContent)?.inspector;
+  const content = useContext(PanelContent);
+  const [el, ref] = useState<HTMLDivElement | null>(null);
+  const [narrow, setNarrow] = useState(true);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const fit = () => setNarrow(el.offsetWidth < roomy);
+    fit();
+    const size = new ResizeObserver(fit);
+    size.observe(el);
+    return () => size.disconnect();
+  }, [el]);
+  const insp = content?.inspector;
   if (!insp) return null;
   return (
-    <>
-      <div className="itb" inert={insp.folded}>
-        <PanelTabs tabs={insp.tabs} active={insp.tab} onSelect={id => act(Versta.showInspectorTab(id))} />
-        <ToolGroup>
-          <ToolButton title={(insp.maximized ? t.restorePane() : t.maximizePane()) + " ⇧⌘↩"} onClick={() => act(Versta.maximizeInspector(!insp.maximized))}>
-            {insp.maximized ? <Minimize2 /> : <Maximize2 />}
-          </ToolButton>
-          {insp.maximized && <ToolButton title={t.close()} onClick={() => act(Versta.showInspector(false, ""))}><X /></ToolButton>}
-        </ToolGroup>
+    <Narrow value={narrow}>
+      <div className="pstack" ref={ref}>
+        <PanelStrip insp={insp} changes={content.changes} />
+        {insp.tab === "files" ? <FilesTab key={session} />
+          : insp.tab === "terminal" ? <TerminalTab />
+          : insp.tab === "browser" ? <BrowserTab />
+          : insp.tab === "new" ? <NewTab />
+          : <Changes />}
       </div>
-      {insp.tab === "files" ? <FilesTab key={session} /> : insp.tab === "terminal" ? <TerminalTab /> : insp.tab === "browser" ? <BrowserTab /> : <Changes />}
-      {insp.maximized && <IconButton className="fold" title={insp.folded ? t.unfoldTabs() : t.foldTabs()} aria-expanded={!insp.folded}
-        onClick={() => act(Versta.foldInspector(!insp.folded))}>{insp.folded ? <ChevronDown /> : <ChevronUp />}</IconButton>}
-    </>
+    </Narrow>
   );
 }

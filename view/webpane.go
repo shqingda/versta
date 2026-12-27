@@ -58,6 +58,7 @@ type webPane struct {
 	ids    []int // of the settings' BrowserTabs, as the pane knows them
 	last   int   // the last ID given
 	front  int
+	at     map[string]int  // the tab in front in each folder, by ID
 	tabs   map[int]*webTab // the ones whose page the pane has
 	titles map[string]string
 	local  localPages
@@ -145,7 +146,7 @@ func (w *webPane) load(id int, address string) string {
 	if file, ok := pageFile(address); ok {
 		served, err := w.local.server.Address(file)
 		if err != nil {
-			served, t.state = "about:blank", WebState{URL: address, Err: locales.FileUnreadable()}
+			served, t.state = blankPage, WebState{URL: address, Err: locales.FileUnreadable()}
 		}
 		t.asked = served
 	}
@@ -160,12 +161,11 @@ func (s *Store) showWeb() {
 		return
 	}
 	tabs := s.c.Settings.BrowserTabs
-	w.sync(len(tabs))
 	id, address := 0, ""
-	if len(tabs) > 0 {
-		i := min(max(s.c.Settings.BrowserTab, 0), len(tabs)-1)
+	if pages, front := s.pages(); front >= 0 {
+		i := pages[front]
 		id = w.ids[i]
-		if w.tabs[id] == nil && tabs[i] != "about:blank" {
+		if w.tabs[id] == nil && tabs[i] != blankPage {
 			address = w.load(id, tabs[i])
 		}
 	}
@@ -180,7 +180,7 @@ func (s *Store) showWeb() {
 func (s *Store) webChanged(st WebState) ([]proto.Command, error) {
 	w := &s.web
 	t, i := w.tabs[st.Tab], slices.Index(w.ids, st.Tab)
-	if t == nil || i < 0 || st.Asked != t.asked || t.asked == "about:blank" {
+	if t == nil || i < 0 || st.Asked != t.asked || t.asked == blankPage {
 		return nil, nil
 	}
 	file, local := w.local.server.File(st.URL)
@@ -205,11 +205,14 @@ func (s *Store) webChanged(st WebState) ([]proto.Command, error) {
 		}
 		w.titles[st.URL] = st.Title
 	}
-	if st.URL == t.url || s.c.Settings == nil || i >= len(s.c.Settings.BrowserTabs) {
+	if s.c.Settings == nil || i >= len(s.c.Settings.BrowserTabs) {
+		return nil, nil
+	}
+	set := *s.c.Settings
+	if !seen(&set, st.URL, st.Title) && st.URL == t.url {
 		return nil, nil
 	}
 	t.url = st.URL
-	set := *s.c.Settings
 	set.Quiet, set.Rules = slices.Clone(set.Quiet), slices.Clone(set.Rules)
 	set.BrowserTabs = slices.Clone(set.BrowserTabs)
 	set.BrowserTabs[i] = st.URL

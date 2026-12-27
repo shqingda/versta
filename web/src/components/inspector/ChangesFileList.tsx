@@ -1,12 +1,8 @@
 import { Search } from "lucide-react";
 import { Field } from "@versta/ui";
 import { bi } from "../../prefs";
-import { useChangesNavigation } from "./useChangesNavigation";
-
-function splitPath(p: string): [string, string] {
-  const i = p.lastIndexOf("/");
-  return i < 0 ? [p, ""] : [p.slice(i + 1), p.slice(0, i)];
-}
+import { splitPath } from "./FileIcon";
+import type { useChangesNavigation } from "./useChangesNavigation";
 
 type Navigation = Pick<ReturnType<typeof useChangesNavigation>, "filter" | "setFilter" | "filtered" | "activeId" | "jumpTo">;
 
@@ -16,7 +12,7 @@ export function ChangesFileList({ navigation, openMenu }: {
 }) {
   const { filter, setFilter, filtered, activeId, jumpTo } = navigation;
   return (
-    <aside className="changes-list">
+    <>
       <div className="cl-search">
         <Search aria-hidden />
         <Field small value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={bi("筛选文件", "Filter files")} aria-label={bi("筛选文件", "Filter files")} />
@@ -33,7 +29,7 @@ export function ChangesFileList({ navigation, openMenu }: {
             >
               <span className="cl-name ell">
                 <span>{name}</span>
-                {dir && <span className="l3">{dir}</span>}
+                {dir && <span className="l2">{dir}</span>}
               </span>
               {!f.binary && (
                 <span className="cl-stat">
@@ -45,6 +41,6 @@ export function ChangesFileList({ navigation, openMenu }: {
           );
         })}
       </div>
-    </aside>
+    </>
   );
 }

@@ -144,19 +144,15 @@
   "tabs": [
    {
     "id": "changes",
+    "kind": "changes",
     "name": "变更"
    },
    {
-    "id": "files",
-    "name": "文件"
-   },
-   {
-    "id": "terminal",
-    "name": "终端"
-   },
-   {
-    "id": "browser",
-    "name": "浏览器"
+    "id": "files:src/main.go",
+    "kind": "files",
+    "name": "main.go",
+    "tip": "src/main.go",
+    "icon": "code"
    }
   ],
   "tree": {
@@ -221,7 +217,8 @@
      ]
     ]
    }
-  }
+  },
+  "front": "files:src/main.go"
  },
  "changes": [],
  "palette": null,

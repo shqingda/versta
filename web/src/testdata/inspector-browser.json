@@ -164,35 +164,41 @@
   "tabs": [
    {
     "id": "changes",
+    "kind": "changes",
     "name": "变更"
    },
    {
-    "id": "files",
-    "name": "文件"
+    "id": "browser:1",
+    "kind": "browser",
+    "name": "localhost:5173/app",
+    "tip": "localhost:5173/app\nhttp://localhost:5173/app"
    },
    {
-    "id": "terminal",
-    "name": "终端"
-   },
-   {
-    "id": "browser",
-    "name": "浏览器"
+    "id": "browser:2",
+    "kind": "browser",
+    "name": "example.com",
+    "tip": "example.com\nhttps://example.com"
    }
   ],
   "browser": {
    "tabs": [
     {
      "url": "http://localhost:5173/app",
-     "title": "localhost:5173/app"
+     "title": "localhost:5173/app",
+     "id": 1,
+     "site": "localhost:5173"
     },
     {
      "url": "https://example.com",
-     "title": "example.com"
+     "title": "example.com",
+     "id": 2,
+     "site": "example.com"
     }
    ],
    "tab": 1,
    "url": "https://example.com"
-  }
+  },
+  "front": "browser:2"
  },
  "changes": [],
  "palette": null,

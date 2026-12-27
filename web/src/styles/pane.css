@@ -1,0 +1,101 @@
+/* The panel's four kinds of content share a shape: the tabs, a line that
+   says what is seen, the content, a list beside it, and a foot. */
+.pstack { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.insp .itb { height: var(--bar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 8px; box-shadow: inset 0 -1px 0 var(--edge); transition: padding var(--panel-motion); --app-region: drag; }
+.insp .itb :is(.gcap, button) { --app-region: no-drag; }
+.win:is(.maximized, .expanded-files) .insp .itb { padding-left: var(--tb-left, 8px); }
+.pstrip { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; overflow: auto hidden; scrollbar-width: none; }
+.ptab { position: relative; flex: 0 1 auto; min-width: 92px; max-width: 190px; height: var(--size-button); display: flex; align-items: center; border-radius: var(--radius-field); color: var(--label2); }
+.ptab:hover { background: var(--hover); }
+.ptab.on { flex-shrink: 0; background: var(--fill); color: var(--label); }
+.ptab > [role=tab] { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 7px; padding: 0 9px; border-radius: inherit; font-size: var(--text-md); white-space: nowrap; }
+.ptab > [role=tab] > svg { flex: none; width: 15px; height: 15px; stroke-width: 1.35px; }
+.ptab > .x { flex: none; width: 20px; height: 20px; margin: 0 5px 0 -4px; display: grid; place-items: center; border-radius: var(--radius-field-sm); opacity: 0; }
+.ptab:is(:hover, .on) > .x, .ptab > .x:focus-visible { opacity: 1; }
+/* One behind gives its name the room, up to where the pointer is over it. */
+.ptab:not(.on) > .x { position: absolute; right: 0; }
+.ptab:not(.on):not(:first-child):hover > [role=tab] { mask-image: linear-gradient(to left, transparent 24px, #000 34px); }
+.ptab > .x:hover { background: var(--hover); color: var(--label); }
+.ptab > .x svg { width: 12px; height: 12px; }
+.ptab:first-child { min-width: 0; max-width: none; flex-shrink: 0; }
+.pstrip[data-tight] .ptab:not(.on) { flex-shrink: 0; min-width: 0; }
+.pstrip[data-tight] .ptab:not(.on) > [role=tab] > :not(svg), .pstrip[data-tight] .ptab:not(.on) > .x { display: none; }
+.pnum { flex: none; display: inline-flex; gap: 5px; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane-bar { flex: none; height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 14px; box-shadow: inset 0 -1px 0 var(--edge); }
+.pane-bar .ib[aria-pressed=true] { background: var(--fill); color: var(--label); }
+.pane-bar .ib:disabled { opacity: .4; }
+.pane-bar .ib svg { width: 16px; height: 16px; stroke-width: 1.35px; }
+.pane-bar .where { min-width: 0; display: flex; font-size: var(--text-sm); color: var(--label2); white-space: nowrap; }
+.pane-bar .where > span { flex: 0 1 auto; min-width: 0; }
+.pane-bar .where > b { flex: 0 1 auto; min-width: 3em; font-weight: 500; color: var(--label); }
+.pane-bar .where:not(.mono) { font-size: var(--text-md); }
+.pane-bar > .grow { min-width: 8px; }
+.pane-bar .address { flex: 1; min-width: 0; height: var(--size-segment); margin: 0 4px; font-size: var(--text-md); text-overflow: ellipsis; }
+.pane-bar:has(> .address) { padding-left: 8px; }
+.pane-view { position: relative; flex: 1; min-height: 0; display: flex; }
+.pane-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pane-list { flex: none; width: clamp(200px, 30%, 280px); min-height: 0; display: flex; flex-direction: column; background: var(--bg); box-shadow: inset 1px 0 0 var(--edge); }
+.pane-list.alone { flex: 1; width: auto; box-shadow: none; }
+.pane-list.over { position: absolute; inset: 0; z-index: 2; width: auto; box-shadow: none; }
+.pane-foot { flex: none; position: relative; }
+.pane > .pane-view > .pane-body { transition: opacity var(--dur-quick) var(--ease-out); }
+@starting-style { .pane > .pane-view > .pane-body { opacity: 0; } }
+
+.more-menu, .scope, .split-btn { position: relative; flex: none; display: flex; }
+.more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }
+.scope { flex: 0 1 auto; min-width: 0; margin-left: -8px; }
+.scope .popup { min-width: 0; }
+.scope .menu { left: 0; top: calc(100% + 6px); width: max-content; transform-origin: 0 0; }
+.split-btn .menu { right: 0; bottom: calc(100% + 6px); width: max-content; transform-origin: 100% 100%; }
+.split-btn > .cbtn { height: var(--size-segment); }
+.split-btn > .cbtn:first-child:not(:last-child) { border-radius: var(--radius-field) 0 0 var(--radius-field); }
+.split-btn > .cbtn + .cbtn { margin-left: 1px; padding: 0 7px; border-radius: 0 var(--radius-field) var(--radius-field) 0; }
+
+/* Changes: files are parts of one page, a line between them. */
+.files { flex: 1; min-width: 0; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+.fileblk + .fileblk { box-shadow: inset 0 1px 0 var(--edge); }
+.fileblk:last-child { border-bottom: 1px solid var(--edge); }
+.fileblk > .fh { position: sticky; top: 0; z-index: 1; height: 36px; gap: 8px; padding: 0 10px 0 14px; background: var(--bg); box-shadow: inset 0 -1px 0 var(--sep); }
+.fileblk + .fileblk > .fh { box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--sep); }
+.pane input[type=checkbox] { flex: none; margin: 0; accent-color: var(--ink); }
+.fileblk > .fh > .name { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; font-size: var(--text-md); text-align: left; }
+.fileblk > .fh .name > b { flex: 0 1 auto; font-weight: 500; }
+.fileblk > .fh .name > .l2 { flex: 0 100 auto; font-size: var(--text-sm); }
+.fileblk > .fh.off > .name { opacity: .5; }
+.fileblk.reverted > .fh .name > b { text-decoration: line-through; color: var(--label2); }
+.fileblk > .fh .fh-acts { flex: none; display: none; }
+.fileblk > .fh:is(:hover, :focus-within) .fh-acts { display: flex; }
+.fileblk > .fh > .tw { flex: none; display: grid; color: var(--label2); }
+.fileblk > .fh > .tw svg { width: 14px; height: 14px; transition: rotate var(--dur-quick) var(--ease-standard); }
+.fileblk > .fh > .tw.shut svg { rotate: -90deg; }
+.remark { position: sticky; left: 0; display: flex; align-items: center; gap: 6px; margin: 6px 14px 8px 46px; padding: 4px 5px 4px 11px; border-radius: var(--radius-menu); box-shadow: inset 0 0 0 1px var(--edge); background: var(--bg); font: var(--text-md)/1.5 var(--font-ui); white-space: pre-wrap; }
+.files > .notice { margin: 10px 14px; }
+.changes-empty { height: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 20px; text-align: center; color: var(--label2); font-size: var(--text-md); }
+.changes-empty b { color: var(--label); font-size: var(--text-lg); font-weight: 500; }
+.changes-empty .btns { display: flex; gap: 8px; margin-top: 12px; }
+
+/* What is left to do with them, a line each, only when there is any. */
+.pfoot { padding: 0 10px 0 14px; box-shadow: inset 0 1px 0 var(--edge); }
+.pfoot + .pfoot { box-shadow: inset 0 1px 0 var(--sep); }
+.pfoot-row { min-height: 46px; display: flex; align-items: center; gap: 6px; padding: 8px 0; font-size: var(--text-md); }
+.pfoot-row > .cbtn { height: var(--size-segment); }
+.pfoot textarea { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; max-height: 160px; padding: 4px 0; border: 0; outline: none; resize: none; overflow-y: auto; background: none; color: var(--label); font: var(--text-md)/20px var(--font-ui); field-sizing: content; scrollbar-width: thin; }
+.pfoot textarea::placeholder { color: var(--label3); }
+.pfoot-pr { padding-bottom: 10px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 1px 0 var(--sep); }
+.pfoot-pr textarea { flex: none; min-height: 72px; padding-top: 8px; }
+.pfoot-pr label { display: flex; align-items: center; gap: 7px; font-size: var(--text-md); color: var(--label2); }
+
+/* An empty tab. */
+.opener { flex: 1; min-height: 0; overflow-y: auto; }
+/* What is typed is over the rows it finds, however wide the panel. */
+.ntab .pane-bar .address { max-width: 624px; margin: 0 auto; }
+.opener > div { max-width: 640px; margin: 0 auto; padding: 6px 8px 14px; }
+.opener h4 { margin: 0; padding: 12px 8px 4px; font-size: var(--text-sm); font-weight: 400; color: var(--label2); }
+.opener hr { margin: 6px 8px; }
+.opener button { width: 100%; height: 32px; display: flex; align-items: center; gap: 9px; padding: 0 8px; border-radius: var(--radius-row); font-size: var(--text-md); text-align: left; }
+.opener button:hover { background: var(--hover); }
+.opener button[aria-selected=true] { background: var(--fill); }
+.opener button > svg { flex: none; width: 15px; height: 15px; stroke-width: 1.35px; color: var(--label2); }
+.opener button > .note { flex: 0 1 auto; max-width: 50%; margin-left: auto; padding-left: 12px; font-size: var(--text-sm); color: var(--label2); }

@@ -74,7 +74,7 @@ export function ComposerInput({
           const path = fileAt(e.clientX, e.clientY);
           if (path) {
             dismiss();
-            act(Versta.showInspectorTab("files").then(() => Versta.pickFile(path)));
+            act(Versta.pickFile(path));
           }
         }}
         onMouseMove={(e) => {

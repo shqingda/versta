@@ -2156,14 +2156,6 @@ export interface Messages {
    */
   restorePane(): string;
   /**
-   * `收起顶栏`
-   */
-  foldTabs(): string;
-  /**
-   * `展开顶栏`
-   */
-  unfoldTabs(): string;
-  /**
    * `分支`
    */
   branch(): string;
@@ -2315,14 +2307,6 @@ export interface Messages {
    * `命令`
    */
   paletteCommands(): string;
-  /**
-   * `统一`
-   */
-  diffUnified(): string;
-  /**
-   * `拆分`
-   */
-  diffSplit(): string;
   /**
    * `补全`
    */
@@ -3751,6 +3735,58 @@ export interface Messages {
    * `怎么验证`
    */
   planCheck(): string;
+  /**
+   * `输入网址、文件名或命令`
+   */
+  newTabPlaceholder(): string;
+  /**
+   * `正在运行`
+   */
+  runningPages(): string;
+  /**
+   * `刚改过`
+   */
+  changedRecently(): string;
+  /**
+   * `最近的网页`
+   */
+  recentPages(): string;
+  /**
+   * `打开 {address}`
+   */
+  openAddress(address: string): string;
+  /**
+   * `在网上搜索 {query}`
+   */
+  searchWeb(query: string): string;
+  /**
+   * `运行 {command}`
+   */
+  runCommand(command: string): string;
+  /**
+   * `目录`
+   */
+  panelList(): string;
+  /**
+   * `打开文件`
+   */
+  openFile(): string;
+  /**
+   * `换一种提交方式`
+   */
+  commitHow(): string;
+  /**
+   * `左右对比`
+   */
+  sideBySide(): string;
+  /**
+   * `{count} 件事没解决`
+   */
+  prOpenItems(count: number): string;
+  /**
+   * `{count} 条意见`
+   */
+  remarksCount(count: number): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -4299,8 +4335,6 @@ const catalog = createCatalog<Messages>({
     "reconnect": [],
     "maximizePane": [],
     "restorePane": [],
-    "foldTabs": [],
-    "unfoldTabs": [],
     "branch": [],
     "raw": [],
     "agents": [],
@@ -4339,8 +4373,6 @@ const catalog = createCatalog<Messages>({
     "disconnectedNote": [],
     "paletteSessions": [],
     "paletteCommands": [],
-    "diffUnified": [],
-    "diffSplit": [],
     "completeIt": [],
     "automationsOn": ["count"],
     "nextRunIn": ["when"],
@@ -4698,6 +4730,19 @@ const catalog = createCatalog<Messages>({
     "background": [],
     "planStoppedAt": [],
     "planCheck": [],
+    "newTabPlaceholder": [],
+    "runningPages": [],
+    "changedRecently": [],
+    "recentPages": [],
+    "openAddress": ["address"],
+    "searchWeb": ["query"],
+    "runCommand": ["command"],
+    "panelList": [],
+    "openFile": [],
+    "commitHow": [],
+    "sideBySide": [],
+    "prOpenItems": ["count"],
+    "remarksCount": ["count"],
   },
   messages: {
     "zh-Hans": {
@@ -5239,8 +5284,6 @@ const catalog = createCatalog<Messages>({
       "reconnect": "重新连接",
       "maximizePane": "最大化面板",
       "restorePane": "还原面板",
-      "foldTabs": "收起顶栏",
-      "unfoldTabs": "展开顶栏",
       "branch": "分支",
       "raw": "源码",
       "agents": "代理",
@@ -5279,8 +5322,6 @@ const catalog = createCatalog<Messages>({
       "disconnectedNote": "和内核的连接断开了",
       "paletteSessions": "会话",
       "paletteCommands": "命令",
-      "diffUnified": "统一",
-      "diffSplit": "拆分",
       "completeIt": "补全",
       "automationsOn": "{count} 个已开启",
       "nextRunIn": "下一个在{when}",
@@ -5638,6 +5679,19 @@ const catalog = createCatalog<Messages>({
       "background": "后台运行",
       "planStoppedAt": "停在",
       "planCheck": "怎么验证",
+      "newTabPlaceholder": "输入网址、文件名或命令",
+      "runningPages": "正在运行",
+      "changedRecently": "刚改过",
+      "recentPages": "最近的网页",
+      "openAddress": "打开 {address}",
+      "searchWeb": "在网上搜索 {query}",
+      "runCommand": "运行 {command}",
+      "panelList": "目录",
+      "openFile": "打开文件",
+      "commitHow": "换一种提交方式",
+      "sideBySide": "左右对比",
+      "prOpenItems": "{count} 件事没解决",
+      "remarksCount": "{count} 条意见",
     },
     "en": {
       "cancel": "Cancel",
@@ -6178,8 +6232,6 @@ const catalog = createCatalog<Messages>({
       "reconnect": "Reconnect",
       "maximizePane": "Maximize Pane",
       "restorePane": "Restore Pane",
-      "foldTabs": "Hide Tabs",
-      "unfoldTabs": "Show Tabs",
       "branch": "Branch",
       "raw": "Raw",
       "agents": "Agents",
@@ -6218,8 +6270,6 @@ const catalog = createCatalog<Messages>({
       "disconnectedNote": "Lost the connection to the kernel",
       "paletteSessions": "Sessions",
       "paletteCommands": "Commands",
-      "diffUnified": "Unified",
-      "diffSplit": "Split",
       "completeIt": "Complete",
       "automationsOn": "{count, plural, one {1 on} other {# on}}",
       "nextRunIn": "Next {when}",
@@ -6577,6 +6627,19 @@ const catalog = createCatalog<Messages>({
       "background": "In the background",
       "planStoppedAt": "Stopped at",
       "planCheck": "How it is checked",
+      "newTabPlaceholder": "Address, file name or command",
+      "runningPages": "Running",
+      "changedRecently": "Just Changed",
+      "recentPages": "Recent Pages",
+      "openAddress": "Open {address}",
+      "searchWeb": "Search the Web for {query}",
+      "runCommand": "Run {command}",
+      "panelList": "List",
+      "openFile": "Open File",
+      "commitHow": "Other Ways to Commit",
+      "sideBySide": "Side by Side",
+      "prOpenItems": "{count, plural, one {# issue open} other {# issues open}}",
+      "remarksCount": "{count, plural, one {# comment} other {# comments}}",
     },
   },
 });

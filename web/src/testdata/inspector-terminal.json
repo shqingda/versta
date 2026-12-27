@@ -164,29 +164,36 @@
   "tabs": [
    {
     "id": "changes",
+    "kind": "changes",
     "name": "变更"
    },
    {
-    "id": "files",
-    "name": "文件"
+    "id": "terminal:1",
+    "kind": "terminal",
+    "name": "zsh 1"
    },
    {
-    "id": "terminal",
-    "name": "终端"
-   },
-   {
-    "id": "browser",
-    "name": "浏览器"
+    "id": "terminal:2",
+    "kind": "terminal",
+    "name": "zsh 2"
    }
   ],
   "terminal": {
    "ready": true,
    "tabs": [
-    {"id": "1", "name": "zsh 1"},
-    {"id": "2", "name": "zsh 2"}
+    {
+     "id": "1",
+     "name": "zsh 1"
+    },
+    {
+     "id": "2",
+     "name": "zsh 2"
+    }
    ],
-   "active": "1"
-  }
+   "active": "1",
+   "dir": "~/Projects/shop"
+  },
+  "front": "terminal:1"
  },
  "changes": [],
  "palette": null,

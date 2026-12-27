@@ -300,4 +300,67 @@ func TestScenes(t *testing.T) {
 	s.opening(0)
 	s.page = PageAutomations
 	s.save(t, "automations")
+
+	// The panel beside a session, with a tab of each kind.
+	panel := func(files bool) *sc {
+		s := scene(t)
+		s.turns(2, false)
+		s.opening(0)
+		s.add(client.Entry{Role: client.Assistant, Turn: 1, Done: true, Text: "支付模块已经全部切到新 SDK，对外接口没有变化，312 个用例全部通过。"})
+		cwd := s.c.Current.Cwd
+		w := &s.c.Workspace
+		w.Read, w.Base, w.Branch, w.Head, w.Message = 1, "main", "pay-sdk", "aaace7ca01", "迁移支付模块到新 SDK"
+		w.MessageRead = 1
+		if files {
+			w.Diffs = map[string]proto.ChangeDiff{}
+			for _, f := range [][3]string{
+				{"src/pay/adapter.ts", "", "import { createSdk } from 'pay-sdk'\n\nexport class PaymentClient {\n  constructor(private sdk: Sdk) {}\n\n  async refund(input: Refund) {\n    return this.sdk.refunds.create(input)\n  }\n}\n"},
+				{"src/pay/order.ts", "import { Client } from 'legacy-pay'\n\nexport async function placeOrder(input: Order) {\n  const c = new Client(key)\n  const total = sum(input.items)\n  return c.charge(total, input.id)\n}\n", "import { createClient } from './adapter'\n\nexport async function placeOrder(input: Order) {\n  const c = createClient(key)\n  const total = sum(input.items)\n  return c.orders.create({ total, id: input.id })\n}\n"},
+				{"src/pay/refund.ts", "export async function refund(id: string, cents: number) {\n  return c.refund(id, cents)\n}\n", "export async function refund(id: string, cents: number) {\n  if (cents <= 0) throw new Error('金额必须大于 0')\n  return c.refunds.create({ id, cents })\n}\n"},
+			} {
+				d := proto.ChangeDiff{After: &f[2]}
+				if f[1] != "" {
+					d.Before = &f[1]
+				}
+				path := filepath.Join(cwd, f[0])
+				w.Diffs[path] = d
+				w.Files = append(w.Files, proto.ChangeFile{Path: path, Added: strings.Count(f[2], "\n"), Removed: strings.Count(f[1], "\n")})
+			}
+		}
+		s.c.Settings.BrowserTabs = []string{"http://localhost:4010/orders"}
+		s.c.Settings.BrowserRecent = []proto.RecentPage{{URL: "http://localhost:4010/orders", Title: "订单管理"}, {URL: "https://docs.pay-sdk.dev/refunds", Title: "退款接口"}}
+		s.web.titles = map[string]string{"http://localhost:4010/orders": "订单管理"}
+		s.c.Jobs["s1"] = []proto.Job{{ID: "92ad01c8-dc15-466f-be0e-ad401aa4e733", Command: "pnpm dev --port 4010", Started: sceneNow.Add(-22 * time.Minute)}}
+		s.terms.shell = "/bin/zsh"
+		s.terms.layouts = map[string]*TerminalPane{cwd: {Tabs: []Option{{ID: "1"}}, Active: "1"}}
+		s.insp.open, s.insp.scope, s.insp.fileRoot = true, ScopeUncommitted, cwd
+		s.insp.fileTabs, s.insp.picked = []string{"src/pay/order.ts"}, "src/pay/order.ts"
+		return s
+	}
+	s = panel(true)
+	s.save(t, "panel")
+	s.remarks = map[string][]Remark{"s1": {{File: "w:" + filepath.Join(s.c.Current.Cwd, "src/pay/order.ts"), Path: "src/pay/order.ts", Side: "new", Line: 6, Text: "这里把 total 的单位写清楚，是分还是元？"}}}
+	s.save(t, "panel-remarks")
+	s = panel(true)
+	s.c.Workspace.PR = &proto.PullRequest{Number: 128, URL: "https://github.com/shop/shop/pull/128", State: "open", Checks: "fail", Conflict: true,
+		Failed: []proto.PRCheck{{Name: "e2e / chromium"}}, Notes: []proto.PRNote{{Author: "lin", Path: "src/pay/refund.ts", Line: 5, Text: "退款失败时要不要重试？"}}}
+	s.save(t, "panel-pr")
+	s = panel(false)
+	s.c.Workspace.Ahead, s.c.Workspace.BaseFiles = 3, []proto.ChangeFile{{Path: "a"}}
+	s.save(t, "panel-clean")
+	s = panel(true)
+	s.insp.tab, s.insp.filesFor, s.insp.filesSession = TabFiles, s.c.Current.Cwd, "s1"
+	s.insp.files = &FilesPane{Rows: []FileRow{{Path: "src", Name: "src", Dir: true, Open: true}, {Path: "src/pay", Name: "pay", Dir: true, Open: true, Depth: 1},
+		{Path: "src/pay/adapter.ts", Name: "adapter.ts", Icon: "code", Depth: 2}, {Path: "src/pay/order.ts", Name: "order.ts", Icon: "code", Depth: 2}, {Path: "package.json", Name: "package.json", Icon: "data"}, {Path: "README.md", Name: "README.md", Icon: "doc"}},
+		File: &FilePreview{Path: "src/pay/order.ts", Lines: strings.Split("import { createClient } from './adapter'\n\nexport async function placeOrder(input: Order) {\n  const c = createClient(key)\n  const total = sum(input.items)\n  return c.orders.create({ total, id: input.id })\n}", "\n")}}
+	s.save(t, "panel-file")
+	s = panel(true)
+	s.insp.tab, s.insp.history = TabTerminal, true
+	s.save(t, "panel-terminal")
+	s = panel(true)
+	s.insp.tab = TabBrowser
+	s.save(t, "panel-page")
+	s = panel(true)
+	s.front(TabNew)
+	s.save(t, "panel-new")
 }

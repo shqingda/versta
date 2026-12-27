@@ -64,35 +64,51 @@ async function run() {
   document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
   await until(() => driver("page?"), "the page did not come back");
 
-  // A maximized pane can hide its tabs, and the row under them takes their place.
+  // Maximized, the tabs start where the session's title was, clear of the
+  // window's tools, and the page keeps the room under them.
   await Versta.maximizeInspector(true);
-  const fold = await until(() => $(".insp > .fold"), "nothing to hide the tabs with");
   await wait(600);
   const roomTop = () => Math.round($(".bframe.room").getBoundingClientRect().top);
-  const tall = roomTop();
+  const roomAt = roomTop();
   await snap(0, "tabs.png"); await snap(1, "tabs-page.png");
   await composerOverPage(area);
-  fold.click();
-  const bar = $(".tb").offsetHeight;
-  await until(() => roomTop() <= tall - bar + 12, "the tabs keep their room: " + bar);
-  await wait(600);
-  const covers = (a, b) => { const p = $(a).getBoundingClientRect(), q = $(b).getBoundingClientRect(); return p.right > q.left && q.right > p.left && p.bottom > q.top && q.bottom > p.top; };
-  if (covers(".insp > .fold", ".tab-tools .more-menu")) throw Error("the button is over the row's own");
-  await snap(0, "folded.png"); await snap(1, "folded-page.png");
   await driver("look-dark"); await wait(500);
-  await snap(0, "folded-dark.png");
+  await snap(0, "tabs-dark.png");
   await driver("look-light"); await wait(300);
-  const sides = $(".sb button"); sides.click();
+  const covers = (a, b) => { const p = $(a).getBoundingClientRect(), q = $(b).getBoundingClientRect(); return p.right > q.left && q.right > p.left && p.bottom > q.top && q.bottom > p.top; };
+  $(".sb button").click();
   await until(() => $(".win.nosb"), "the sidebar stays");
   await wait(600);
-  if (covers(".win-tools", ".tab-tools > :first-child")) throw Error("the row is under the window's tools");
-  await snap(0, "folded-wide.png"); await snap(1, "folded-wide-page.png");
-  for (const tab of ["files", "changes", "terminal"]) { await Versta.showInspectorTab(tab); await wait(900); await snap(0, "folded-" + tab + ".png"); }
-  await Versta.showInspectorTab("browser");
-  await until(() => $(".bframe.room"), "no page to go back to");
+  if (covers(".win-tools", ".ptab")) throw Error("the tabs are under the window's tools");
+  await snap(0, "tabs-wide.png"); await snap(1, "tabs-wide-page.png");
   $(".win-tools button").click();
-  await until(() => $(".insp > .fold"), "no way back"); $(".insp > .fold").click();
-  await until(() => roomTop() === tall, "the tabs did not come back: " + roomTop() + " " + tall);
+  await until(() => $(".win:not(.nosb)"), "the sidebar does not come back");
+
+  // Every kind of tab is in one row; what is closed gives way to the one beside it.
+  const tabs = () => getState().inspector.tabs.map(x => x.kind).join();
+  const pageTab = getState().inspector.front;
+  await Versta.showInspectorTab("new");
+  const field = await until(() => $(".ntab .address"), "no field to open something with");
+  if (document.activeElement !== field) throw Error("an empty tab does not take what is typed");
+  await until(async () => !(await driver("page?")), "the page covers the empty tab");
+  await wait(300); await snap(0, "new-tab.png");
+  if (!$(".opener [role=option]")) throw Error("an empty tab offers nothing");
+  await Versta.pickFile("still.html");
+  await until(() => getState().inspector.tab === "files", "no file tab");
+  if (!/^changes,browser,files$/.test(tabs())) throw Error("the file did not take the empty tab's place: " + tabs());
+  await until(() => document.querySelectorAll(".ftab .tree [role=treeitem]").length > 2, "no files listed beside the file: " + JSON.stringify(getState().inspector.tree));
+  await wait(500); await snap(0, "file-tab.png");
+  await Versta.showInspectorTab("changes");
+  await wait(500); await snap(0, "changes-tab.png");
+  await Versta.showInspectorTab("terminal");
+  await until(() => $(".ttab .terminal-screen .xterm"), "no terminal");
+  await wait(700); await snap(0, "terminal-tab.png");
+  $(".ptab.on .x").click();
+  await until(() => !tabs().includes("terminal") && getState().inspector.tab !== "terminal", "the terminal stays: " + tabs());
+  await Versta.selectTab(pageTab);
+  await until(() => $(".bframe.room") && driver("page?"), "no page to go back to");
+  if (!$(".btab .address").value.startsWith("http") && !$(".btab .address").value.startsWith("file")) throw Error("no address: " + $(".btab .address").value);
+  await until(() => roomTop() === roomAt, "the page moved: " + roomTop() + " " + roomAt);
   await Versta.maximizeInspector(false);
   await wait(500);
 
@@ -112,7 +128,7 @@ async function run() {
   await report("METRIC a page asks for a file");
 
   // Marks: a picked element and a box.
-  const mark = await until(() => document.querySelector('.btab [aria-pressed]'), "no button to mark the page");
+  const mark = await until(() => document.querySelector('.btab [data-mark]'), "no button to mark the page");
   mark.click();
   await until(() => getState().inspector.browser.marking, "not marking");
   await wait(400);
@@ -143,7 +159,6 @@ async function run() {
 
   // The files tab shows it still, and the page's end is clear of the composer.
   await Versta.pickFile("still.html");
-  await Versta.showInspectorTab("files");
   await Versta.maximizeInspector(true);
   const frame = await until(() => $(".page-preview")?.contentDocument?.querySelector("footer") && $(".page-preview"), "no still page");
   await until(() => $(".win.expanded-files"), "files not expanded");

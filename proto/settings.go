@@ -107,6 +107,11 @@ type Settings struct {
 	// reopens its windows.
 	BrowserTabs []string `json:"browserTabs,omitempty"`
 	BrowserTab  int      `json:"browserTab,omitempty"`
+	// BrowserDirs are the folders those tabs were opened in, by index: a tab
+	// shows in the sessions of its folder. "" is one kept from before.
+	BrowserDirs []string `json:"browserDirs,omitempty"`
+	// BrowserRecent are the pages seen last, the newest first.
+	BrowserRecent []RecentPage `json:"browserRecent,omitempty"`
 	// BrowserDownloads is the folder the browser saves downloads to, or
 	// "" for Downloads; BrowserAskDownload asks where to save each one, as
 	// Safari's "Ask for each download" does.
@@ -124,6 +129,12 @@ type ModelRef struct {
 	Account string `json:"account"`
 	Model   string `json:"model"`
 	Effort  string `json:"effort,omitempty"`
+}
+
+// RecentPage is a page the panel's browser showed.
+type RecentPage struct {
+	URL   string `json:"url"`
+	Title string `json:"title,omitempty"`
 }
 
 // BrowserTab is one tab of the panel's browser.

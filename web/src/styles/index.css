@@ -12,8 +12,8 @@
 @import "./panels.css";
 @import "@versta/ui/styles/layers.css";
 @import "./files.css";
+@import "./pane.css";
 @import "./tuck.css";
-@import "@versta/ui/styles/track.css";
 @import "./content.css";
 @import "./terminal.css";
 @import "@versta/ui/styles/forms.css";

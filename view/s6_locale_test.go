@@ -56,12 +56,8 @@ func TestS6OfflineLabels(t *testing.T) {
 		s.c.Settings = &proto.Settings{Language: lang}
 		s.enginesOf = s.c.Settings
 		settings := s.settingsView()
-		var tabs []Option
-		for _, tab := range inspectorTabs {
-			tabs = append(tabs, Option{tab, tabName(tab)})
-		}
 		data[lang] = map[string]any{
-			"tabs": tabs, "palette": s.paletteView(), "commands": s.commands(),
+			"tabs": []string{locales.Changes(), locales.TabFiles(), locales.NewTab()}, "palette": s.paletteView(), "commands": s.commands(),
 			"placeholder": locales.ComposerPlaceholder(), "image": locales.NoImageSupport(), "title": locales.NewSession(),
 			"start": StartView{Sub: locales.BranchLine("main") + locales.ClauseSeparator() + locales.UncommittedChanges(2), Starts: []Start{
 				{ID: "review", Title: locales.StartReview(), Detail: locales.StartReviewDetail("2", "2", "1")},

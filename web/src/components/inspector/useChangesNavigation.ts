@@ -16,17 +16,6 @@ export function useChangesNavigation() {
     () => (changes ? changes.order.map((id) => changes.byId[id]!).filter(Boolean) : []),
     [changes],
   );
-  const totals = useMemo(() => {
-    let added = 0;
-    let removed = 0;
-    for (const f of files) {
-      if (!f.binary) {
-        added += f.added ?? 0;
-        removed += f.removed ?? 0;
-      }
-    }
-    return { added, removed };
-  }, [files]);
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
     return files.flatMap((file, index) =>
@@ -51,5 +40,5 @@ export function useChangesNavigation() {
     setFilter("");
     jumpTo(files[idx]!.id, idx);
   }, [insp, files, jumpTo]);
-  return { files, totals, filtered, filter, setFilter, drawn, setDrawn, activeId, expandTarget, filesRef, jumpTo };
+  return { files, filtered, filter, setFilter, drawn, setDrawn, activeId, expandTarget, filesRef, jumpTo };
 }

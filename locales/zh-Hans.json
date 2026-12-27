@@ -725,8 +725,6 @@
   "reconnect": "重新连接",
   "maximizePane": "最大化面板",
   "restorePane": "还原面板",
-  "foldTabs": "收起顶栏",
-  "unfoldTabs": "展开顶栏",
   "branch": "分支",
   "raw": "源码",
   "agents": "代理",
@@ -786,8 +784,6 @@
   "disconnectedNote": "和内核的连接断开了",
   "paletteSessions": "会话",
   "paletteCommands": "命令",
-  "diffUnified": "统一",
-  "diffSplit": "拆分",
   "completeIt": "补全",
   "automationsOn": "{count} 个已开启",
   "@automationsOn": {
@@ -1277,5 +1273,32 @@
   },
   "background": "后台运行",
   "planStoppedAt": "停在",
-  "planCheck": "怎么验证"
+  "planCheck": "怎么验证",
+  "newTabPlaceholder": "输入网址、文件名或命令",
+  "runningPages": "正在运行",
+  "changedRecently": "刚改过",
+  "recentPages": "最近的网页",
+  "openAddress": "打开 {address}",
+  "searchWeb": "在网上搜索 {query}",
+  "runCommand": "运行 {command}",
+  "panelList": "目录",
+  "openFile": "打开文件",
+  "commitHow": "换一种提交方式",
+  "sideBySide": "左右对比",
+  "prOpenItems": "{count} 件事没解决",
+  "remarksCount": "{count} 条意见",
+  "@prOpenItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@remarksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

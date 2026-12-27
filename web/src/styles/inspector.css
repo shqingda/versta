@@ -9,9 +9,8 @@
   width: var(--right-width);
   display: flex;
   flex-direction: column;
+  padding-left: 1px;
   background: var(--bg);
   box-shadow: inset 1px 0 0 var(--edge);
   z-index: 5;
 }
-.insp .itb { height: var(--bar); display: flex; align-items: center; justify-content: center; gap: var(--size-inset); flex: none; --app-region: drag; }
-.insp .itb .gcap, .insp .itb button { --app-region: no-drag; }

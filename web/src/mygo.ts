@@ -671,8 +671,6 @@ export interface InspectorView {
   result?: TestResult;
   prTitle?: string;
   maximized?: boolean;
-  /** Folded hides the bar of tabs of a maximized pane. */
-  folded?: boolean;
   remarks?: Remark[];
   base?: string;
   scope: string;
@@ -718,14 +716,16 @@ export interface InspectorView {
   /** Read counts the readings of the files: each asks for its diffs anew. */
   read: number;
   /**
-   * Tab is the tab in front, Tabs all of them; the files, terminal and
-   * browser tabs are filled when in front.
+   * Tabs are all that is open and Front the ID of the one in front, whose
+   * kind is Tab: of the panes below its own is filled.
    */
   tab: string;
-  tabs: Option[];
+  front: string;
+  tabs: PanelTab[];
   tree?: FilesPane;
   terminal?: TerminalPane;
   browser?: BrowserPane;
+  new?: NewTabPane;
 }
 
 /**
@@ -873,6 +873,16 @@ export interface MCPRow {
   loginUrl?: string;
 }
 
+/** NewTabPane is what an empty tab offers to open. */
+export interface NewTabPane {
+  /** Running are the pages the session's background commands serve. */
+  running: PageRow[];
+  /** Files are the ones changed, not yet committed. */
+  files: string[];
+  /** Recent are the pages seen last. */
+  recent: PageRow[];
+}
+
 /** Op is one change of the view. */
 export interface Op {
   op: OpKind;
@@ -932,6 +942,12 @@ export interface PagePreview {
   html?: string;
 }
 
+/** PageRow is a page to open. */
+export interface PageRow {
+  url: string;
+  title: string;
+}
+
 /**
  * PaletteRow is a line of the palette. Section heads the rows that follow
  * it when it changes: "会话", "消息", "命令".
@@ -971,6 +987,19 @@ export interface PaletteView {
   agent?: string;
   query: string;
   rows: PaletteRow[];
+}
+
+/**
+ * PanelTab is a tab of the panel. ID names it among all of them, Kind is
+ * what it shows, one of the Tab constants.
+ */
+export interface PanelTab {
+  id: string;
+  kind: string;
+  name: string;
+  tip?: string;
+  /** of a file, as in the tree */
+  icon?: string;
 }
 
 /**
@@ -1466,6 +1495,16 @@ export interface Subject {
   text?: string;
 }
 
+/**
+ * TabMatches is what fits what is typed in an empty tab. Address is where
+ * it leads when it is an address itself.
+ */
+export interface TabMatches {
+  address?: string;
+  files: string[];
+  pages: PageRow[];
+}
+
 /** TaskModels is what the agent and model that the sheet has picked offer. */
 export interface TaskModels {
   engine: string;
@@ -1561,6 +1600,7 @@ export interface TerminalPane {
   history?: RunHistory;
   ready?: boolean;
   tabs: Option[];
+  dir: string;
   active: string;
   confirm?: string;
   error?: string;
@@ -1832,6 +1872,8 @@ export const Versta = {
   /** ClearBrowsing deletes what sites stored in the browser and closes its tabs. */
   clearBrowsing: bind<[], void>("Versta.ClearBrowsing", () => []),
   closeFile: bind<[string], void>("Versta.CloseFile", (path: string) => [path]),
+  /** CloseTab closes a tab of the panel. */
+  closeTab: bind<[string], void>("Versta.CloseTab", (id: string) => [id]),
   closeWindow: bind<[], void>("Versta.CloseWindow", () => []),
   /**
    * Commit commits the selected changes with message; push
@@ -1917,14 +1959,14 @@ export const Versta = {
   find: bind<[string, boolean], void>("Versta.Find", (query: string, closeBar: boolean) => [query, closeBar]),
   /** FindInFile searches the file shown, line by line. */
   findInFile: bind<[string, string, boolean, boolean, boolean], FileMatches>("Versta.FindInFile", (path: string, query: string, matchCase: boolean, word: boolean, pattern: boolean) => [path, query, matchCase, word, pattern]),
+  /** FindTabs lists what a new tab could show for query. */
+  findTabs: bind<[string], TabMatches>("Versta.FindTabs", (query: string) => [query]),
   finishReview: bind<[boolean], void>("Versta.FinishReview", (send: boolean) => [send]),
   /**
    * FixPR has the agent see to the pull request's failed checks, conflicts
    * and review comments.
    */
   fixPR: bind<[], void>("Versta.FixPR", () => []),
-  /** FoldInspector hides the bar of tabs over a maximized pane, or shows it again. */
-  foldInspector: bind<[boolean], void>("Versta.FoldInspector", (folded: boolean) => [folded]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
   /** GoBack restarts Versta as the version PreviousVersion names. */
@@ -2165,6 +2207,8 @@ export const Versta = {
    */
   runCommand: bind<[string, string, string], void>("Versta.RunCommand", (sessionID: string, name: string, args: string) => [sessionID, name, args]),
   runDiagnostics: bind<[], DiagnosticResult>("Versta.RunDiagnostics", () => []),
+  /** RunInTerminal runs a command in a new terminal of the panel. */
+  runInTerminal: bind<[string], void>("Versta.RunInTerminal", (command: string) => [command]),
   /** RunPalette carries out the row id of ⌘K and shuts it. */
   runPalette: bind<[string], void>("Versta.RunPalette", (id: string) => [id]),
   /** RunShell runs a command in the open session's folder, as !command does. */
@@ -2204,6 +2248,8 @@ export const Versta = {
   selectCommitFile: bind<[string, boolean], void>("Versta.SelectCommitFile", (path: string, selected: boolean) => [path, selected]),
   /** SelectCommitHunk keeps the selection bound to the text that was reviewed. */
   selectCommitHunk: bind<[string, string, boolean], void>("Versta.SelectCommitHunk", (path: string, header: string, selected: boolean) => [path, header, selected]),
+  /** SelectTab puts a tab of the panel in front. */
+  selectTab: bind<[string], void>("Versta.SelectTab", (id: string) => [id]),
   /** SendNow sends a queued prompt into the running turn. */
   sendNow: bind<[string], void>("Versta.SendNow", (id: string) => [id]),
   /** SessionMarkdown is the open session as Markdown, for the clipboard. */
@@ -2256,6 +2302,8 @@ export const Versta = {
    */
   showAutomations: bind<[boolean], void>("Versta.ShowAutomations", (open: boolean) => [open]),
   showEditDiff: bind<[string, string, number], void>("Versta.ShowEditDiff", (session: string, path: string, turn: number) => [session, path, turn]),
+  /** ShowFileDiff shows a file among the changes the panel compares now. */
+  showFileDiff: bind<[string], void>("Versta.ShowFileDiff", (path: string) => [path]),
   /**
    * ShowInspector opens the inspector beside the session on scope
    * ("session" or "uncommitted"; "" for uncommitted in a git folder, else
@@ -2264,7 +2312,7 @@ export const Versta = {
   showInspector: bind<[boolean, string], void>("Versta.ShowInspector", (open: boolean, scope: string) => [open, scope]),
   /**
    * ShowInspectorTab puts the inspector's tab ("changes", "files",
-   * "terminal" or "browser") in front, opening the inspector.
+   * "terminal", "browser" or "new") in front, opening the inspector.
    */
   showInspectorTab: bind<[string], void>("Versta.ShowInspectorTab", (tab: string) => [tab]),
   showMarkdownSource: bind<[string, boolean], void>("Versta.ShowMarkdownSource", (path: string, source: boolean) => [path, source]),

@@ -1,20 +1,7 @@
 .tb .rename { font: 700 var(--text-body) var(--font-ui); color: var(--label); background: var(--field); border: 0; --app-region: no-drag; box-shadow: 0 0 0 1px var(--tint); outline: none; border-radius: 7px; padding: 4px 8px; width: min(320px, 40vw); max-width: 100%; }
 
-/* The inspector's files, terminal and browser tabs. */
-.ftab, .ttab, .btab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.file-panes { display: flex; }
-.file-panes { flex: 1; min-height: 0; box-shadow: inset 0 1px 0 var(--edge); }
-.file-panes .tree {
-  flex: none;
-  width: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar));
-  overflow: auto;
-  padding: var(--size-inset);
-  box-shadow: inset 1px 0 0 var(--edge);
-}
-.file-panes:not(:has(.fview)) .tree { width: 100%; box-shadow: none; }
-/* What is read has the ground of the session, at any size of the panel; the
-   gray is for what is around it. The panel's lines stay in view. */
-.fcol { flex: 1; min-width: 0; margin: .5px 0 0 .5px; display: flex; flex-direction: column; background: var(--bg); }
+.tree { flex: 1; min-height: 0; overflow: auto; padding: var(--size-inset); }
+.fcol { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 /* Beside a wide text in one line; in a narrow panel the steps go below. */
 .file-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; box-shadow: inset 0 -.5px 0 var(--sep); }
 .file-find .query { position: relative; display: flex; align-items: center; flex: 1 1 200px; max-width: 420px; }
@@ -28,17 +15,12 @@
 .file-find .ib[aria-pressed=true] svg { color: var(--label); }
 .file-find .steps { display: flex; align-items: center; margin-left: auto; font-size: var(--text-sm); }
 .file-find .steps .tnum { margin-right: 6px; white-space: nowrap; }
-/* A panel over the session leaves its title and the buttons left of it in
-   place, above the panel's own bar, up to the tabs in the middle. */
+/* A panel over the session takes its bar as well: the tabs start where its
+   title was. The composer stays, tucked away. */
 .win:is(.maximized, .expanded-files) .main { right: 0; }
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > :not(.tb, .dock) { visibility: hidden; opacity: 0; }
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb { pointer-events: none; }
-.win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) {
-  z-index: 6;
-  pointer-events: auto;
-  /* To the left edge of the tabs, which are in the middle. */
-  max-width: calc(50% - 5 * var(--size-tool-button) / var(--zoom, 1) - var(--tb-left, 18px) / 2 - var(--size-inset));
-}
+.win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) { visibility: hidden; opacity: 0; }
 /* The buttons keep their place while the panel comes over them. */
 .win:is(.maximized, .expanded-files) .main > :is(.empty-stage, .session-stage) > .tb > .tb-end { margin-right: var(--right-width); visibility: hidden; }
 .win.expanded-files .insp {
@@ -79,37 +61,3 @@
 .fview:focus .fcaret { visibility: visible; }
 @keyframes caret { 50% { opacity: 0; } }
 .idiff.code .n { width: 3.5em; flex: none; text-align: right; color: var(--label3); user-select: none; }
-/* Tabs that open and close, after Safari's: one track in equal parts, a
-   pill under the tab in front, which in the browser is also the address. */
-.tab-tools { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 var(--size-inset) var(--size-inset); container-type: inline-size; container-name: tabbar; }
-.tab-tools .ib[aria-pressed=true] { background: var(--fill); }
-.tab-tools .cbtn { margin: 0 4px; }
-@container tabbar (max-width: 440px) {
-  .wtabs { --min: 64px; }
-  .wt { font-size: 11.5px; }
-  .wt > [role=tab] { padding: 0 8px; }
-  .wt.on:has(.re) > [role=tab] { padding: 0 22px 0 8px; }
-  .wtabs .where { left: 0; width: 100%; }
-}
-@container tabbar (max-width: 340px) {
-  .wtabs { --min: 52px; }
-}
-.more-menu { position: relative; flex: none; display: flex; }
-.more-menu .menu { right: 0; top: calc(100% + 6px); width: max-content; transform-origin: 100% 0; }
-
-/* A maximized pane can give the bar of its tabs to what it shows: the row
-   under it moves up in its place, and has the button that brings it back. */
-.insp .itb { transition: height var(--panel-motion), opacity var(--panel-motion), visibility var(--panel-motion); }
-.insp > .fold { position: absolute; z-index: 1; right: var(--size-inset); top: calc(var(--bar) + 2px); width: var(--size-button-sm); height: var(--size-button-sm); transition: top var(--panel-motion); }
-.insp > .fold svg { width: 14px; height: 14px; }
-.win:is(.maximized, .expanded-files) .insp :is(.tab-tools, .scope) { padding-right: calc(2 * var(--size-inset) + var(--size-button-sm)); transition: padding var(--panel-motion), height var(--panel-motion); }
-.insp > .scope ~ .fold { top: calc(var(--bar) + 4px); }
-.win.folded .insp .itb { height: 0; opacity: 0; visibility: hidden; }
-.win.folded .insp :is(.tab-tools, .scope) { padding-top: var(--size-inset); --app-region: drag; }
-.win.folded .insp :is(.tab-tools, .scope) > :not(.grow) { --app-region: no-drag; }
-.win.folded .insp > .scope { height: calc(36px + var(--size-inset)); }
-.win.folded .insp > .fold { top: calc(var(--size-inset) + 2px); --app-region: no-drag; }
-/* Beside the traffic lights and the window's tools it is as high as they are. */
-.win.folded.nosb .insp :is(.tab-tools, .scope) { height: var(--bar); padding-block: 0; padding-left: var(--tb-left); }
-.win.folded.nosb .insp > .fold { top: calc((var(--bar) - var(--size-button-sm)) / 2); }
-.win.folded .main > :is(.empty-stage, .session-stage) > .tb > :is(.tt, .find) { visibility: hidden; opacity: 0; }

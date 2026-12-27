@@ -56,8 +56,8 @@ svg.lucide :is(path, line, circle, rect, polyline, polygon), .gcap svg :is(path,
 .ib:hover { background: var(--hover); color: var(--label); }
 .ib svg { width: 17px; height: 17px; }
 /* The small one, for what sits in or under a row, a heading or a line of text. */
-:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib { width: var(--size-button-sm); height: var(--size-button-sm); border-radius: var(--radius-field-sm); }
-:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .tab-tools, .find, .session-name) .ib svg { width: 14px; height: 14px; }
+:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .remark, .find, .session-name) .ib { width: var(--size-button-sm); height: var(--size-button-sm); border-radius: var(--radius-field-sm); }
+:is(.uacts, .acts, .fh, .sec, .ses, .pfilter, .qi, .file-find, .remark, .find, .session-name) .ib svg { width: 14px; height: 14px; }
 /* Every button of a toolbar sits in one of these, in all windows. They stand
    on the bar itself: only the pointer, or being on, gives one a ground. */
 .gcap { position: relative; height: calc(var(--size-tool-button) / var(--zoom, 1)); display: inline-flex; align-items: center; gap: 2px; flex: none; }

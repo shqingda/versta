@@ -90,7 +90,7 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 		return s.showTab(id)
 	case "commit", "pr":
 		s.page = PageSession
-		s.insp.tab = TabChanges
+		s.front(TabChanges)
 		s.requestControl(id)
 		return s.showInspector(true, ScopeUncommitted)
 	case "push":
@@ -124,7 +124,8 @@ func (s *Store) executeCommand(id string) ([]proto.Command, error) {
 		return nil, nil
 	case "new-terminal":
 		s.page = PageSession
-		s.insp.open, s.insp.tab = true, TabTerminal
+		s.insp.open = true
+		s.front(TabTerminal)
 		_ = s.terminalAction("new", "")
 		return nil, nil
 	case "usage":

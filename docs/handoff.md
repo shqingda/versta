@@ -93,9 +93,10 @@ Versta 有自己的一套外观，2026-12-27 起完全不用 Apple design（玻�
 - 一组单选项或标签页用 `Controls.tsx` 的 `Choices`：Tab 只停一次，方向键选择。`Segmented` 已用它。
 - ⇧Tab 只在输入框里切换权限模式，别处是往回走。
 - 检查器最大化时，会话标题栏左半边（侧栏按钮、标题）留在原位，右半边隐藏。
-- 文件页：标签和按钮一行，不再单独显示路径。文件只读，⌘F／⌃F 在文件内查找，由 Go 的 `FindInFile` 计算匹配。点击处显示光标并点亮所在行，方向键可移动（`FileView.tsx` 的 `useCaret`，按选区自己画，因为只读文字浏览器不显示光标）。
-- 浏览器页：一行，当前标签就是地址栏，不是网址就用 Google 搜索（`view/webpane.go`）。网页由盖在窗口上的独立 `WKWebView` 显示（`cmd/versta/webpane_darwin.go`），页面只报告留空的位置（`BrowserTab.tsx` 的 `Room`）。它永远在页面上层，所以菜单和弹窗盖到时会先隐藏它。每个标签有自己的 `WKWebView`，第一次显示时才建，切走只是隐藏，不重新载入，关闭标签时释放。⌘T 走系统菜单，网页有焦点时也能用；浏览器页开着时 ⌘W 关当前标签，没有标签了才关面板。主线程和状态循环不能互相等待，对它的操作都走队列。
-- 能新建和关闭的标签（文件、终端、浏览器）用 `TabTrack.tsx`：一条等分的轨道，底块由 `--n`（标签数）和 `--i`（当前第几个）定位，两者一起过渡，所以开关标签时不会错位。终端按位置编号，只剩一个就是 1。
+- 右侧面板（`web/src/components/inspector/`）：标签一行（`PanelStrip.tsx`，高 `--bar`），说明一行（40），正文，有事才有底部。四种内容都用 `Pane.tsx` 搭，不要另写工具栏。标签的顺序、关掉后转到哪个都在 Go（`view/tabs.go`），按项目文件夹分开；`front` 换到某一类，会顶掉空的新标签页。目录按钮统一用 `ListButton`，面板窄于 560 时目录盖在正文上。黑色按钮同时只有一个：有意见时是「发给 Agent」，否则是「提交」。
+- 文件页：说明行是路径，文件名加重。文件只读，⌘F／⌃F 在文件内查找，由 Go 的 `FindInFile` 计算匹配。点击处显示光标并点亮所在行，方向键可移动（`FileView.tsx` 的 `useCaret`，按选区自己画，因为只读文字浏览器不显示光标）。
+- 网页：地址栏一直在，输入的不是网址就用 Google 搜索（`view/webpane.go`）。网页由盖在窗口上的独立 `WKWebView` 显示（`cmd/versta/webpane_darwin.go`），页面只报告留空的位置（`BrowserTab.tsx` 的 `Room`）。它永远在页面上层，所以菜单和弹窗盖到时会先隐藏它。每个标签有自己的 `WKWebView`，第一次显示时才建，切走只是隐藏，不重新载入，关闭标签时释放。⌘T 走系统菜单，网页有焦点时也能用，打开新标签页。⌘W 关当前标签，只剩变更时才关面板。主线程和状态循环不能互相等待，对它的操作都走队列。
+- 标签条自己量宽度（`data-tight`）：放不下时没选中的收成图标，仍放不下才横向滚动。终端按位置编号，只剩一个就是 1。
 - 带信息的小字用 `label2`，`label3` 只给快捷键提示、行号和占位文字。行和小按钮按下时用 `press` 颜色，在 `motion.css` 里统一写。
 - 终端主题在 `terminal.css`，名字和分组在 `view/terminal.go`，两边一起改。字体列表在第一次点开时才读（`fonts_darwin.go`，约 0.15 秒，之后用缓存）。提示符的图标（starship 等）由 `web/src/fonts.ts` 里列出的字体补上，用的是用户装好的，应用不带图标字体。关闭终端时只有前台程序或后台任务在跑才询问（`Shell.Busy`）。
 - 侧栏按项目分组，下面依次是对话、稍后、已归档。等你处理的会话不单列，留在原位，只用行尾的图形表示；项目收起时图形显示在项目名那一行。只有一个项目时，它的名字就是列表标题。工作树里的会话归到原项目（`projectDir`），同名项目后面写上级文件夹（`projectNames`）。`⌘1…9` 的顺序（`visibleSessions`）要和侧栏一致。
@@ -127,7 +128,7 @@ go vet ./... && go build -o /dev/null ./cmd/versta && VERSTA_E2E_OGMA=$HOME/Proj
 
 改了文案（`locales/*.json`）或 `view.Versta` 的方法后跑 `go tool mygo generate`。改了 Ogma 后先在 `../ogma` 跑 `pnpm build`。
 
-看界面：`bun run dev:web` 后在无头浏览器里打开 `?scene=busy`，名字见 `view/scenes_test.go`；设置窗口是 `?scene=settings-general&window=settings`。
+看界面：`bun run dev:web` 后在无头浏览器里打开 `?scene=busy`，名字见 `view/scenes_test.go`，右侧面板是 `panel` 开头的几个；设置窗口是 `?scene=settings-general&window=settings`。
 
 ## 6. 前六项的做法（都已完成，留作设计依据）
 

@@ -170,7 +170,7 @@ func (v *Versta) ShowEditDiff(session, path string, turn int64) error {
 		if session == "" || session != s.currentID() || path == "" {
 			return nil, errNoRequest
 		}
-		s.insp.tab = TabChanges
+		s.front(TabChanges)
 		cmds, err := s.showInspector(true, ScopeSession)
 		s.insp.jumpSession, s.insp.jumpPath, s.insp.jumpTurn = session, filepath.Clean(path), turn
 		s.insp.jumpRev++
@@ -178,5 +178,19 @@ func (v *Versta) ShowEditDiff(session, path string, turn int64) error {
 			return s.c.ListChanges()
 		}
 		return cmds, err
+	})
+}
+
+// ShowFileDiff shows a file among the changes the panel compares now.
+func (v *Versta) ShowFileDiff(path string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		s := v.s
+		if s.c.Current == nil || path == "" {
+			return nil, errNoRequest
+		}
+		s.front(TabChanges)
+		s.insp.jumpSession, s.insp.jumpPath, s.insp.jumpTurn = s.currentID(), filepath.Join(s.folder(), path), 0
+		s.insp.jumpRev++
+		return nil, nil
 	})
 }

@@ -88,10 +88,8 @@ type InspectorView struct {
 	Result      *proto.TestResult `json:"result,omitempty"`
 	PRTitle     string            `json:"prTitle,omitempty"`
 	Maximized   bool              `json:"maximized,omitempty"`
-	// Folded hides the bar of tabs of a maximized pane.
-	Folded  bool     `json:"folded,omitempty"`
-	Remarks []Remark `json:"remarks,omitempty"`
-	Base    string   `json:"base,omitempty"`
+	Remarks     []Remark          `json:"remarks,omitempty"`
+	Base        string            `json:"base,omitempty"`
 
 	Scope   string `json:"scope"`
 	Loading bool   `json:"loading,omitempty"`
@@ -131,13 +129,15 @@ type InspectorView struct {
 	// Read counts the readings of the files: each asks for its diffs anew.
 	Read int `json:"read"`
 
-	// Tab is the tab in front, Tabs all of them; the files, terminal and
-	// browser tabs are filled when in front.
+	// Tabs are all that is open and Front the ID of the one in front, whose
+	// kind is Tab: of the panes below its own is filled.
 	Tab      string        `json:"tab"`
-	Tabs     []Option      `json:"tabs"`
+	Front    string        `json:"front"`
+	Tabs     []PanelTab    `json:"tabs"`
 	Tree     *FilesPane    `json:"tree,omitempty"`
 	Terminal *TerminalPane `json:"terminal,omitempty"`
 	Browser  *BrowserPane  `json:"browser,omitempty"`
+	New      *NewTabPane   `json:"new,omitempty"`
 }
 
 // ChangedFile is a file of the inspector.
@@ -174,22 +174,24 @@ type inspector struct {
 	jumpPath, jumpSession string
 	jumpTurn              int64
 	jumpRev               int
-	sourceFiles           map[string]bool
 	history               bool
 	maximized             bool
-	folded                bool // kept for the next time it is maximized
 	open                  bool
 	scope                 string
 	made                  map[string]madeDiff // the diffs shown, by ChangedFile.ID
 
-	tab         string
-	opened      map[string]bool // folders open in the tree
-	fileRoot    string
-	fileTabs    []string
+	tab    string              // the kind of tab in front
+	root   string              // the folder whose tabs these are
+	fronts map[string]string   // tab, in the other folders
+	order  map[string][]string // the tabs' IDs as they stand, by folder
+	fresh  bool                // an empty tab is open
+	closed []string            // the kinds of the tabs closed, the last one last
+
+	fileRoot string
+	openFiles
+	roots       map[string]openFiles // those of the other folders
 	closedFiles []string
 	closedURLs  []string
-	treeHidden  bool
-	picked      string // the file shown
 	// files is the tree as last read, for filesFor; it is read again
 	// after actions, and when a turn ends (wasBusy).
 	files        *FilesPane
@@ -201,8 +203,20 @@ type inspector struct {
 	wasBusy      bool
 }
 
+// openFiles is what is open of a folder.
+type openFiles struct {
+	sourceFiles map[string]bool // the ones shown as their source
+	opened      map[string]bool // folders open in the tree
+	fileTabs    []string
+	treeHidden  bool
+	picked      string // the file shown
+}
+
 func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	files := []ChangedFile{}
+	if s.insp.open && s.c.Current != nil {
+		s.panelRoot()
+	}
 	if !s.insp.open || s.c.Current == nil || s.page != PageSession || s.insp.tab != TabFiles {
 		if s.preview.cancel != nil {
 			s.preview.stop()
@@ -215,7 +229,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	c := s.c
 	made := map[string]madeDiff{}
 	defer func() { s.insp.made = made }()
-	v := &InspectorView{Maximized: s.insp.maximized, Folded: s.insp.maximized && s.insp.folded, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch, Tab: or(s.insp.tab, TabChanges)}
+	v := &InspectorView{Maximized: s.insp.maximized, Remarks: s.remarks[s.currentID()], Base: c.Workspace.Base, Scope: s.insp.scope, Branch: c.Workspace.Branch}
+	v.Tabs, v.Front = s.panelTabs()
+	v.Tab = s.insp.tab
 	if c.Workspace.Ahead > 0 {
 		v.Ahead = locales.AheadCommits(c.Workspace.Ahead)
 	}
@@ -233,9 +249,6 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		v.PRLabel = prLabel(pr)
 	}
 
-	for _, t := range inspectorTabs {
-		v.Tabs = append(v.Tabs, Option{t, tabName(t)})
-	}
 	switch v.Tab {
 	case TabFiles:
 		cwd := c.Current.Cwd
@@ -246,11 +259,17 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	case TabTerminal:
 		v.Terminal = s.terminalPane()
 	case TabBrowser:
+		s.showWeb() // another folder has its own page
 		v.Browser = s.browserPane()
+	case TabNew:
+		v.New = s.newTabPane()
 	}
 	s.insp.wasBusy = c.Busy
 	rel := relTo(c.Current.Cwd)
 	v.Read = c.Workspace.Read
+	if s.insp.jumpSession == s.currentID() {
+		v.JumpPath, v.JumpTurn, v.JumpRev = rel(s.insp.jumpPath), s.insp.jumpTurn, s.insp.jumpRev
+	}
 	if s.insp.scope != ScopeTurn {
 		v.Error = c.Workspace.Failed
 	}
@@ -308,9 +327,6 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 		v.Committing, v.Pushing = c.Workspace.Committing, c.Workspace.Pushing
 	} else {
 		v.Loading, v.Error, v.Read = c.Changes.Loading, c.Changes.Err, c.Changes.Read
-		if s.insp.scope == ScopeSession && s.insp.jumpSession == s.currentID() {
-			v.JumpPath, v.JumpTurn, v.JumpRev = rel(s.insp.jumpPath), s.insp.jumpTurn, s.insp.jumpRev
-		}
 		turns := c.Changes.Turns
 		for i := len(turns) - 1; i >= 0; i-- {
 			t := turns[i]
@@ -420,24 +436,20 @@ func relTo(cwd string) func(string) string {
 	}
 }
 
-func tabName(tab string) string {
-	switch tab {
-	case TabFiles:
-		return locales.TabFiles()
-	case TabTerminal:
-		return locales.TabTerminal()
-	case TabBrowser:
-		return locales.TabBrowser()
-	}
-	return locales.Changes()
-}
-
-// showTab puts tab in front, opening the inspector.
+// showTab puts the tab of a kind last seen in front, or a new one, opening
+// the inspector.
 func (s *Store) showTab(tab string) ([]proto.Command, error) {
 	if !slices.Contains(inspectorTabs, tab) {
 		return nil, errNoRequest
 	}
-	s.insp.tab, s.insp.files = tab, nil
+	if pages, _ := s.pages(); tab == TabBrowser && len(pages) == 0 {
+		tab = TabNew
+	}
+	s.front(tab)
+	s.insp.files = nil
+	if p := s.terminalPane(); tab == TabTerminal && p != nil && len(p.Tabs) == 0 {
+		_ = s.terminalAction("new", "") // the pane says what went wrong
+	}
 	if !s.insp.open {
 		return s.showInspector(true, s.insp.scope)
 	}

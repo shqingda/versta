@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -26,9 +27,12 @@ const (
 	TabFiles    = "files"
 	TabTerminal = "terminal"
 	TabBrowser  = "browser"
+	TabNew      = "new" // empty, to open something in
 )
 
-var inspectorTabs = []string{TabChanges, TabFiles, TabTerminal, TabBrowser}
+const blankPage = "about:blank"
+
+var inspectorTabs = []string{TabChanges, TabFiles, TabTerminal, TabBrowser, TabNew}
 
 // FilesPane is the session's folder as a tree, and the file picked in it.
 type FilesPane struct {
@@ -469,14 +473,17 @@ func (s *Store) openTreeFolder(rel string, open bool) error {
 	return nil
 }
 
-// File tabs and expanded folders belong to one project.
+// fileRoot has the file tabs and expanded folders be those of a project.
 func (s *Store) fileRoot(root string) {
 	i := &s.insp
 	if i.fileRoot == root {
 		return
 	}
-	i.sourceFiles = nil
-	i.fileRoot, i.fileTabs, i.opened, i.picked, i.treeHidden = root, nil, nil, "", false
+	if i.roots == nil {
+		i.roots = map[string]openFiles{}
+	}
+	i.roots[i.fileRoot] = i.openFiles
+	i.fileRoot, i.openFiles = root, i.roots[root]
 	i.files = nil
 }
 
@@ -510,20 +517,21 @@ func (v *Versta) ToggleFileTree() error {
 
 func (v *Versta) CloseFile(path string) error {
 	return v.s.act(func() ([]proto.Command, error) {
-		v.s.closeFile(path)
-		return nil, nil
+		return v.s.closeFile(path)
 	})
 }
 
-func (s *Store) closeFile(path string) {
+func (s *Store) closeFile(path string) ([]proto.Command, error) {
 	i := &s.insp
 	n := slices.Index(i.fileTabs, path)
 	if n < 0 {
-		return
+		return nil, nil
 	}
+	next := s.beside(TabFiles + ":" + path)
 	i.filesDirty = true
 	delete(i.sourceFiles, path)
 	i.fileTabs = slices.Delete(i.fileTabs, n, n+1)
+	i.closedTab(TabFiles)
 	i.closedFiles = append(i.closedFiles, path)
 	if len(i.closedFiles) > 20 {
 		i.closedFiles = i.closedFiles[len(i.closedFiles)-20:]
@@ -534,13 +542,14 @@ func (s *Store) closeFile(path string) {
 	} else if path == i.picked {
 		i.picked = i.fileTabs[min(n, len(i.fileTabs)-1)]
 	}
+	return s.selectTab(next)
 }
 
 // pickFile shows the file rel, or none with "".
 func (s *Store) pickFile(rel string) error {
 	if rel == "" {
-		s.closeFile(s.insp.picked)
-		return nil
+		_, err := s.closeFile(s.insp.picked)
+		return err
 	}
 	rel, ok := inside(rel)
 	if !ok {
@@ -609,28 +618,48 @@ func (s *Store) openFileLink(path string, line int) ([]proto.Command, error) {
 	return nil, exec.Command("open", "-R", path).Start()
 }
 
-// browserPane is the browser's tabs, as the settings keep them.
-func (s *Store) browserPane() *BrowserPane {
-	p := &BrowserPane{Tabs: []BrowserTabRow{}}
-	set := s.c.Settings
+// pages are where the tabs of the session's folder stand in the settings,
+// and front is the place among them of the one in front, -1 without any.
+func (s *Store) pages() (pages []int, front int) {
+	set, w, cwd := s.c.Settings, &s.web, s.folder()
 	if set == nil {
-		return p
+		return nil, -1
 	}
-	s.web.sync(len(set.BrowserTabs))
-	for i, u := range set.BrowserTabs {
+	w.sync(len(set.BrowserTabs))
+	front = -1
+	for i := range set.BrowserTabs {
+		if i < len(set.BrowserDirs) && set.BrowserDirs[i] != "" && set.BrowserDirs[i] != cwd {
+			continue
+		}
+		if w.ids[i] == w.at[cwd] || w.at[cwd] == 0 && i == set.BrowserTab {
+			front = len(pages)
+		}
+		pages = append(pages, i)
+	}
+	if front < 0 {
+		front = len(pages) - 1
+	}
+	return pages, front
+}
+
+// browserPane is the browser's tabs of the session's folder, as the
+// settings keep them.
+func (s *Store) browserPane() *BrowserPane {
+	p := &BrowserPane{Tabs: []BrowserTabRow{}, Native: s.web.pane != nil}
+	pages, front := s.pages()
+	for _, i := range pages {
+		u := s.c.Settings.BrowserTabs[i]
 		p.Tabs = append(p.Tabs, BrowserTabRow{ID: s.web.ids[i], URL: u, Title: or(s.web.titles[u], tabTitle(u)), Site: site(u)})
 	}
-	if n := len(p.Tabs); n > 0 {
-		p.Tab = min(max(set.BrowserTab, 0), n-1)
-		p.URL = p.Tabs[p.Tab].URL
+	if front < 0 {
+		return p
 	}
-	if p.Native = s.web.pane != nil; p.Native {
-		if len(p.Tabs) > 0 {
-			if t := s.web.tabs[s.web.ids[p.Tab]]; t != nil {
-				p.Back, p.Forward, p.Loading, p.Err = t.state.Back, t.state.Forward, t.state.Loading, t.state.Err
-				p.Marking = s.web.local.mark != nil && s.web.local.mark.tab == s.web.ids[p.Tab]
-			}
-		}
+	p.Tab = front
+	at := p.Tabs[front]
+	p.URL = at.URL
+	if t := s.web.tabs[at.ID]; p.Native && t != nil {
+		p.Back, p.Forward, p.Loading, p.Err = t.state.Back, t.state.Forward, t.state.Loading, t.state.Err
+		p.Marking = s.web.local.mark != nil && s.web.local.mark.tab == at.ID
 	}
 	return p
 }
@@ -648,7 +677,7 @@ func site(u string) string {
 }
 
 func tabTitle(u string) string {
-	if u == "about:blank" {
+	if u == blankPage {
 		return locales.NewTab()
 	}
 	if file, ok := pageFile(u); ok {
@@ -660,79 +689,120 @@ func tabTitle(u string) string {
 	return u
 }
 
-// browse changes the browser's tabs: go loads an address in the tab in
-// front (a new one when there is none), "new" opens a tab, "close" and
-// "select" act on tab i.
+// browse changes the browser's tabs of the session's folder: go loads an
+// address in the one in front (a new one when there is none), "new" opens a
+// tab, "close" and "select" act on tab i of them.
 func (s *Store) browse(op string, i int, address string) ([]proto.Command, error) {
 	if s.c.Settings == nil {
 		return nil, errNoRequest
 	}
 	set := *s.c.Settings
 	set.Quiet, set.Rules = slices.Clone(set.Quiet), slices.Clone(set.Rules)
-	tabs := slices.Clone(set.BrowserTabs)
-	cur := min(max(set.BrowserTab, 0), max(len(tabs)-1, 0))
-	w := &s.web
-	if w.sync(len(tabs)); s.c.Phase != client.Ready {
+	tabs, dirs := slices.Clone(set.BrowserTabs), make([]string, len(set.BrowserTabs))
+	copy(dirs, set.BrowserDirs)
+	cwd, w := s.folder(), &s.web
+	for n := range dirs { // kept from before: they stay where they are seen first
+		dirs[n] = or(dirs[n], cwd)
+	}
+	pages, front := s.pages()
+	if s.c.Phase != client.Ready {
 		return nil, client.ErrNotReady
 	}
+	cur := -1 // in the settings
+	if front >= 0 {
+		cur = pages[front]
+	}
+	add := func(u string) {
+		tabs, dirs = append(tabs, u), append(dirs, cwd)
+		cur = len(tabs) - 1
+	}
+	next := ""
 	switch op {
 	case "go":
 		u, err := webAddress(address)
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := pageFile(address); ok && len(tabs) > 0 && tabs[cur] == address {
+		if _, ok := pageFile(address); ok && cur >= 0 && tabs[cur] == address {
 			u = address // left as it was
 		}
-		if len(tabs) == 0 {
-			tabs, cur = []string{u}, 0
+		if cur < 0 {
+			add(u)
 		} else {
 			tabs[cur] = u
 		}
 		if w.sync(len(tabs)); w.pane != nil {
 			w.pane.Load(w.ids[cur], w.load(w.ids[cur], u))
 		}
-	case "page": // of the user's own, which OpenPage vouches for
-		if cur = slices.Index(tabs, address); cur < 0 {
-			tabs = append(tabs, address)
-			cur = len(tabs) - 1
+		s.front(TabBrowser)
+	case "page": // one that was open, or of the user's own, which OpenPage vouches for
+		n := slices.IndexFunc(pages, func(n int) bool { return tabs[n] == address })
+		if n < 0 {
+			add(address)
+		} else {
+			cur = pages[n]
 		}
+		s.front(TabBrowser)
 	case "new":
-		u := "about:blank"
+		u := blankPage
 		if address != "" {
 			var err error
 			if u, err = webAddress(address); err != nil {
 				return nil, err
 			}
 		}
-		tabs = append(tabs, u)
-		cur = len(tabs) - 1
+		add(u)
+		s.front(TabBrowser)
 	case "close":
-		if i < 0 || i >= len(tabs) {
+		if i < 0 || i >= len(pages) {
 			return nil, errNoRequest
 		}
-		if closed := tabs[i]; closed != "" {
+		n := pages[i]
+		id := w.ids[n]
+		next = s.beside(TabBrowser + ":" + strconv.Itoa(id))
+		if closed := tabs[n]; closed != blankPage {
+			s.insp.closedTab(TabBrowser)
 			s.insp.closedURLs = append(s.insp.closedURLs, closed)
 			if len(s.insp.closedURLs) > 20 {
 				s.insp.closedURLs = s.insp.closedURLs[len(s.insp.closedURLs)-20:]
 			}
 		}
-		tabs = slices.Delete(tabs, i, i+1)
-		w.close(w.ids[i])
-		w.ids = slices.Delete(w.ids, i, i+1)
-		if cur >= i && cur > 0 {
+		tabs, dirs = slices.Delete(tabs, n, n+1), slices.Delete(dirs, n, n+1)
+		w.close(id)
+		w.ids = slices.Delete(w.ids, n, n+1)
+		if cur == n { // the one after it, or before it when it was the last
+			pages = slices.Delete(slices.Clone(pages), i, i+1)
+			if cur = -1; len(pages) > 0 {
+				if i < len(pages) {
+					cur = pages[i] - 1
+				} else {
+					cur = pages[i-1]
+				}
+			}
+		} else if cur > n {
 			cur--
 		}
 	case "select":
-		if i < 0 || i >= len(tabs) {
+		if i < 0 || i >= len(pages) {
 			return nil, errNoRequest
 		}
-		cur = i
+		cur = pages[i]
 	default:
 		return nil, errNoRequest
 	}
-	set.BrowserTabs, set.BrowserTab = tabs, cur
+	w.sync(len(tabs))
+	if w.at == nil {
+		w.at = map[string]int{}
+	}
+	if delete(w.at, cwd); cur >= 0 {
+		w.at[cwd] = w.ids[cur]
+	}
+	set.BrowserTabs, set.BrowserDirs, set.BrowserTab = tabs, dirs, max(cur, 0)
 	cmds, err := s.c.SaveSettings(set)
 	s.showWeb()
-	return cmds, err
+	if err != nil || next == "" {
+		return cmds, err
+	}
+	more, err := s.selectTab(next)
+	return append(cmds, more...), err
 }

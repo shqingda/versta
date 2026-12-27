@@ -263,7 +263,7 @@ func (s *Store) settingsView() *SettingsView {
 		v.PreviousVersion = h.PreviousVersion()
 	}
 	_, hasBrowser := s.host.(Browsing)
-	v.CanClear = hasBrowser && (len(set.BrowserTabs) > 0 || len(s.web.titles) > 0)
+	v.CanClear = hasBrowser && (len(set.BrowserTabs) > 0 || len(set.BrowserRecent) > 0 || len(s.web.titles) > 0)
 	var others []string
 	for _, a := range c.Accounts {
 		r := AccountRow{ID: a.ID, Name: a.Name, Quota: -1, Active: a.ID == v.Account}

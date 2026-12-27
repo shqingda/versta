@@ -9,7 +9,6 @@
   padding: 0 16px 16px;
   pointer-events: none;
 }
-.win.expanded-files:has(.fcol):has(.tree:not([hidden])) .dock { right: clamp(calc(var(--size-sidebarMin) * .75), 34%, var(--size-sidebar)); }
 .win[data-tuck] .dcol { max-width: 580px; }
 .win[data-tuck] .dcol::before { display: none; }
 .win[data-tuck] .composer { background: none; box-shadow: none; outline: none; }
@@ -84,15 +83,15 @@
 .win[data-tuck] { --foot: 16px; }
 .win[data-tuck=pill] { --foot: 48px; }
 .win[data-tuck=open] { --foot: calc(var(--dock-h, 120px) + var(--size-inset)); }
-.win[data-tuck]:not([data-tuck=open]):has(.insp > :is(.ftab, .changes-body)) { --foot: 48px; }
-.win[data-tuck] .insp > .ftab .fview:not(:has(> .page-preview)),
-.win[data-tuck] .insp > .ftab .file-panes:not(:has(.fcol)) .tree,
-.win[data-tuck] .insp .changes-main > .files { padding-bottom: var(--foot); }
+.win[data-tuck]:not([data-tuck=open]):has(.insp :is(.ftab, .ctab)) { --foot: 48px; }
+.win[data-tuck] .insp .ftab .fview:not(:has(> .page-preview)),
+.win[data-tuck] .insp .pane-list.alone .tree,
+.win[data-tuck] .insp :is(.files, .opener) { padding-bottom: var(--foot); }
 .win[data-tuck] .terminal-screen .xterm { padding-bottom: calc(var(--size-inset) + 16px); }
 /* The page is moved once, not in every frame: before the composer grows into
    the room, and after it has left it. */
-.win[data-tuck] .insp > .btab { padding-bottom: var(--foot); transition: opacity var(--panel-motion), padding-bottom 0s var(--dur-settle); }
-.win[data-tuck=open] .insp > .btab { transition: opacity var(--panel-motion), padding-bottom 0s; }
+.win[data-tuck] .insp .btab { padding-bottom: var(--foot); transition: padding-bottom 0s var(--dur-settle); }
+.win[data-tuck=open] .insp .btab { transition: padding-bottom 0s; }
 
 :root[data-motion="reduce"] .tuck-ground { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .tuck-ground { transition: none; } }

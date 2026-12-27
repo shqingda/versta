@@ -52,7 +52,7 @@
   --syn-n: #1C00CF;
   --syn-s: #C41A16;
   --syn-t: #703DAA;
-  --term-bg: #F5F7FB;
+  --term-bg: #FFFFFF;
   --term-black: #303747;
   --term-blue: #245EBA;
   --term-cursor: #305CAC;
@@ -181,7 +181,7 @@
     --syn-n: #D9C97C;
     --syn-s: #FF8170;
     --syn-t: #DABAFF;
-    --term-bg: #181C26;
+    --term-bg: #1E1E1E;
     --term-black: #525E75;
     --term-blue: #85B5FF;
     --term-cursor: #92B8FF;
@@ -249,7 +249,7 @@
   --syn-n: #D9C97C;
   --syn-s: #FF8170;
   --syn-t: #DABAFF;
-  --term-bg: #181C26;
+  --term-bg: #1E1E1E;
   --term-black: #525E75;
   --term-blue: #85B5FF;
   --term-cursor: #92B8FF;

@@ -284,9 +284,11 @@ async function run() {
   render({ ...expanded, inspector: { ...expanded.inspector, maximized: true } });
   await until(() => $(".insp .ftab"), "file tab missing");
   await sample(() => 0);
-  for (const sel of [".tt", ".dock"]) check(getComputedStyle($(sel)).visibility === "visible", "hidden " + sel);
+  // Its tabs take the room of the title, and the composer stays.
+  await until(() => getComputedStyle($(".tb .tt")).visibility === "hidden", "the title is under the tabs " + $(".win").className + " " + $(".tb .tt").parentElement.parentElement.className);
+  check(getComputedStyle($(".dock")).visibility === "visible", "hidden .dock");
   await tucked({ ...expanded, composer: { ...expanded.composer, canEdit: true }, inspector: { ...expanded.inspector, maximized: true } });
-  const insp = expanded.inspector;
+  const insp = { ...expanded.inspector, maximized: true }; // with the tree beside the file
   const originalPick = Versta.pickFile;
   let rejectFirst;
   Versta.pickFile = path => path === "logo.png" ? new Promise((_, reject) => { rejectFirst = reject; }) : Promise.resolve();
@@ -368,14 +370,14 @@ async function run() {
   await until(() => $(".fview .code"), "file missing after drags");
   const plain = { ...insp.tree.file, toks: undefined };
   render({ ...expanded, inspector: { ...insp, tree: { ...insp.tree, file: plain } } });
-  await sample(() => 0);
+  await sample(() => 0, 700); // the panel is at its size
   const selection = getSelection();
   const line = $(".fview .code");
   selection.selectAllChildren(line);
   const selected = selection.toString();
   check(selected.length > 0, "plain source unavailable");
   await sample(() => 0, 500);
-  render(expanded);
+  render({ ...expanded, inspector: insp });
   await frame();
   check(selection.toString() === selected && !$(".fview .tk-k"), "coloring disturbed selection");
   selection.removeAllRanges();
@@ -388,7 +390,7 @@ async function run() {
   await frame();
   check($('.tree [title="logo.png"]').getAttribute("aria-selected") === "true", "selection waited for the file");
   check(!$(".fview .code"), "last file under the new name");
-  check(Math.abs(rect(".fcol").width - size.width) < 1 && Math.abs(rect(".fcol").height - size.height) < 1, "pane resized while loading");
+  check(Math.abs(rect(".fcol").width - size.width) < 1 && Math.abs(rect(".fcol").height - size.height) < 1, "pane resized while loading " + JSON.stringify([size, rect(".fcol")]));
   check(getComputedStyle($(".fcol[aria-busy] .bone")).visibility === "hidden", "placeholder flashed");
   await until(() => getComputedStyle($(".fcol[aria-busy] .bone")).visibility === "visible", "slow file has no placeholder");
   Versta.pickFile = originalPick;

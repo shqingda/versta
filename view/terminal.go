@@ -85,6 +85,7 @@ type TerminalPane struct {
 	History *RunHistory         `json:"history,omitempty"`
 	Ready   bool                `json:"ready,omitempty"`
 	Tabs    []Option            `json:"tabs"`
+	Dir     string              `json:"dir"`
 	Active  string              `json:"active"`
 	Confirm string              `json:"confirm,omitempty"`
 	Error   string              `json:"error,omitempty"`
@@ -300,6 +301,7 @@ func (s *Store) terminalPane() *TerminalPane {
 		return &TerminalPane{Tabs: []Option{}}
 	}
 	snapshot := *p
+	snapshot.Dir = tildePath(s.c.Current.Cwd)
 	snapshot.Style = terminalStyle(s.c.Settings)
 	if s.insp.history {
 		snapshot.History = s.runHistory()
@@ -342,6 +344,9 @@ func (s *Store) terminalAction(op, id string) error {
 	if op == "select" || op == "new" {
 		s.insp.history = false
 	}
+	if op == "new" {
+		s.front(TabTerminal)
+	}
 	switch op {
 	case "open", "new":
 		if op == "new" || len(p.Tabs) == 0 {
@@ -361,7 +366,8 @@ func (s *Store) terminalAction(op, id string) error {
 		// A shell waiting at its prompt has nothing to lose; park it briefly
 		// so ⌘Z can restore its exact working directory and scrollback.
 		if value, ok := t.live.Load(id); ok && value.(Shell).Busy() {
-			p.Confirm = id
+			p.Confirm, p.Active = id, id // what is asked about shows
+			s.insp.tab = TabTerminal
 			return nil
 		}
 		return s.closeTerminal(dir, p, i, true)
@@ -380,10 +386,12 @@ func (s *Store) terminalAction(op, id string) error {
 }
 
 // closeTerminal ends (or parks when idle) the i-th shell and shows the one
-// beside it, or closes the panel after the last.
+// of the panel beside it.
 func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) error {
 	t, tab := &s.terms, p.Tabs[i]
 	id := tab.ID
+	next := s.beside(TabTerminal + ":" + id)
+	s.insp.closedTab(TabTerminal)
 	closedDir := dir
 	var parkedShell Shell
 	if value, ok := t.live.LoadAndDelete(id); ok {
@@ -411,13 +419,14 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) err
 	p.Confirm = ""
 	if len(p.Tabs) == 0 {
 		delete(t.layouts, dir)
-		s.insp.open = false
-		return t.save()
-	}
-	if p.Active == id {
+	} else if p.Active == id {
 		p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
 	}
-	return s.startTerminal(dir, p)
+	if err := t.save(); err != nil || next == "" {
+		return err
+	}
+	_, err := s.selectTab(next)
+	return err
 }
 
 // reopenClosedTerminal restores the last closed terminal tab for the current
@@ -452,7 +461,8 @@ func (s *Store) reopenClosedTerminal() error {
 		p = &TerminalPane{Tabs: []Option{}}
 		t.layouts[dir] = p
 	}
-	s.insp.open, s.insp.tab = true, TabTerminal
+	s.insp.open = true
+	s.front(TabTerminal)
 	if ct.shell != nil {
 		t.live.Store(ct.tab.ID, ct.shell)
 		p.Tabs = append(p.Tabs, ct.tab)

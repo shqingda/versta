@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Ellipsis, Pencil, Pin, RotateCcw, Trash2 } from "lucide-react";
+import { Ellipsis, Pencil, Pin, Trash2 } from "lucide-react";
 import {
-  Button, Field, PanelTabs, IconButton, Menu, MenuItem, Row, Segmented, Select,
-  Sheet, TabTrack, Toggle, ToolButton, ToolGroup, usePresence,
+  Button, Field, PanelTabs, Menu, MenuItem, Row, Segmented, Select,
+  Sheet, Toggle, ToolButton, ToolGroup, usePresence,
 } from "./index";
 import "../styles/index.css";
 import "./preview.css";
@@ -11,14 +11,11 @@ import "./preview.css";
 // 示例状态只驱动预览，不连接桌面服务。
 const themes = [{ id: "system", name: "自动" }, { id: "light", name: "浅色" }, { id: "dark", name: "深色" }];
 const panels = ["变更", "文件", "终端", "浏览器"].map(name => ({ id: name, name }));
-const tabs = ["main.go", "README.md", "go.mod"].map(name => ({ id: name, name }));
 
 function Preview() {
   const [theme, setTheme] = useState("system");
   const [panel, setPanel] = useState("文件");
   const [enabled, setEnabled] = useState(true);
-  const [open, setOpen] = useState(tabs);
-  const [active, setActive] = useState(tabs[0]!.id);
   const [layer, setLayer] = useState<"menu" | "sheet" | null>(null);
   const menu = usePresence(layer === "menu" ? true : null);
   const sheet = usePresence(layer === "sheet" ? true : null);
@@ -55,16 +52,6 @@ function Preview() {
             <MenuItem danger onClick={() => setLayer("sheet")}><Trash2 />删除…</MenuItem>
           </Menu>
         )}
-      </section>
-      <h2>标签页</h2>
-      <section>
-        {open.length > 0 && <TabTrack tabs={open} active={active} closeTitle="关闭" onSelect={setActive}
-          onClose={id => {
-            const next = open.filter(tab => tab.id !== id);
-            setOpen(next);
-            if (id === active && next.length) setActive(next[0]!.id);
-          }} />}
-        <IconButton title="恢复标签页" onClick={() => setOpen(tabs)}><RotateCcw /></IconButton>
       </section>
       <h2>表单与弹窗</h2>
       <div className="form">

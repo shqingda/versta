@@ -146,7 +146,8 @@ func (v *Versta) OpenTerminalIn(relDir string) error {
 		if fi, err := os.Stat(target); err == nil && !fi.IsDir() {
 			target = filepath.Dir(target)
 		}
-		v.s.insp.open, v.s.insp.tab = true, TabTerminal
+		v.s.insp.open = true
+		v.s.front(TabTerminal)
 		if err := v.s.terminalAction("new", ""); err != nil {
 			return nil, err
 		}

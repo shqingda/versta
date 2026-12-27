@@ -33,7 +33,6 @@ export function App() {
   const [left, saveLeft] = usePanelWidth("sidebarWidth");
   const [right, saveRight] = usePanelWidth("inspectorWidth");
   const full = useView(s => s.inspector?.maximized);
-  const folded = useView(s => s.inspector?.folded);
   const narrow = useWindowLayout();
   const login = useView((s) => s.app.loginEntry);
   const [adding, setAdding] = useState(false);
@@ -61,7 +60,7 @@ export function App() {
 
   return (
     <ComposerTarget.Provider value={composer}>
-    <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""} ${folded ? "folded" : ""}`}
+    <div className={`win ${sidebar ? "" : "nosb"} ${fullFiles ? "expanded-files" : full ? "maximized" : ""}`}
       style={{ "--left-pref": left ? left + "px" : undefined, "--right-pref": right ? right + "px" : undefined } as CSSProperties}>
       {sidebar && !full && <PanelDivider side="left" save={saveLeft} shut={toggle} />}
       {inspector && !full && <PanelDivider side="right" save={saveRight} />}

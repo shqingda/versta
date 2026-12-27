@@ -44,17 +44,10 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 			s.closeFind()
 		case s.page == PageAutomations:
 			s.page = PageSession
-		case s.insp.open && s.insp.tab == TabFiles && s.insp.picked != "":
-			s.closeFile(s.insp.picked)
-		case s.insp.open && s.insp.tab == TabTerminal:
-			if p := s.terminalPane(); p != nil && p.Active != "" {
-				_ = s.terminalAction("close", p.Active)
-				return nil, nil
-			}
-			s.insp.open, s.insp.maximized = false, false
-		case s.insp.open && s.insp.tab == TabBrowser && c.Settings != nil && len(c.Settings.BrowserTabs) > 0:
-			return s.browse("close", s.browserPane().Tab, "")
 		case s.insp.open:
+			if _, front := s.panelTabs(); front != TabChanges {
+				return s.closeTab(front)
+			}
 			s.insp.open, s.insp.maximized = false, false
 		default:
 			s.requestControl("close-window")
@@ -122,7 +115,8 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		return s.readQuota(true), nil
 	case "new-terminal":
 		s.page = PageSession
-		s.insp.open, s.insp.tab = true, TabTerminal
+		s.insp.open = true
+		s.front(TabTerminal)
 		_ = s.terminalAction("new", "")
 	case "permissions":
 		// 循环顺序和命令面板里列出的一致。未知模式的序号是 -1，加一后从头开始。
@@ -137,35 +131,10 @@ func (s *Store) shortcut(key string) ([]proto.Command, error) {
 		return s.showTab(TabTerminal)
 	case "new-tab":
 		s.page = PageSession
-		if s.insp.open && s.insp.tab == TabTerminal {
-			_ = s.terminalAction("new", "")
-			return nil, nil
-		}
-		shown, err := s.showTab(TabBrowser)
-		if err != nil {
-			return shown, err
-		}
-		cmds, err := s.browse("new", 0, "")
-		return append(shown, cmds...), err
+		return s.showTab(TabNew)
 	case "undo-tab":
-		if !s.insp.open {
-			return nil, nil
-		}
-		switch s.insp.tab {
-		case TabFiles:
-			if n := len(s.insp.closedFiles); n > 0 {
-				p := s.insp.closedFiles[n-1]
-				s.insp.closedFiles = s.insp.closedFiles[:n-1]
-				_ = s.pickFile(p)
-			}
-		case TabBrowser:
-			if n := len(s.insp.closedURLs); n > 0 {
-				u := s.insp.closedURLs[n-1]
-				s.insp.closedURLs = s.insp.closedURLs[:n-1]
-				return s.browse("new", 0, u)
-			}
-		case TabTerminal:
-			_ = s.reopenClosedTerminal()
+		if s.insp.open {
+			return s.reopenTab()
 		}
 	case "files", "changes", "browser":
 		s.page = PageSession

@@ -316,9 +316,13 @@ func (s *Store) signInAgent(id string) ([]proto.Command, error) {
 	}
 	s.page = PageSession
 	s.c.InvalidateAgentQuota("engine:" + id)
-	cmds, err := s.showTab(TabTerminal)
-	if err != nil {
-		return nil, err
+	s.front(TabTerminal)
+	var cmds []proto.Command
+	if !s.insp.open {
+		var err error
+		if cmds, err = s.showInspector(true, s.insp.scope); err != nil {
+			return nil, err
+		}
 	}
 	if p := s.terms.layouts[s.c.Current.Cwd]; p != nil {
 		if tab := s.signInTabs[id]; tab != "" && p.index(tab) >= 0 {
