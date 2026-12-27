@@ -76,7 +76,7 @@ func TestDemoLauncher(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, script := range map[string]string{
-		"bun": "exit 0",
+		"bun": "mkdir -p web/dist", // what the build leaves
 		"go":  `printf 'selected=%s|%s|%s|%s\n' "$VERSTA_DEMO_MODE" "$VERSTA_DEMO" "${VERSTA_DEMO_FIXTURE:+fixture}" "$*"`,
 	} {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+script+"\n"), 0700); err != nil {
