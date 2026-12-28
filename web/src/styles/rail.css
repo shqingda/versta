@@ -1,0 +1,59 @@
+/* The plan at work, and what waits after it, beside the conversation. Where
+   there is no room for it, or once folded, both stand over the composer. */
+.with-rail > :is(.scroll, .dock) { right: var(--size-rail); }
+/* Read from the top, level with the plan. */
+.with-rail > .scroll::before { flex: 0 0 18px; }
+.with-rail > .to-bottom { left: calc(50% - var(--size-rail) / 2); }
+.work-rail {
+  position: absolute;
+  z-index: 2;
+  inset: var(--bar) 0 0 auto;
+  width: var(--size-rail);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--bg);
+  box-shadow: inset 1px 0 0 var(--edge);
+  transition: translate var(--panel-motion), opacity var(--panel-motion);
+}
+.work-rail[data-leaving] { translate: 10px 0; opacity: 0; }
+@starting-style { .work-rail { translate: 10px 0; opacity: 0; } }
+:root[data-motion="reduce"] :is(.work-rail, .acct-gauge) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) :is(.work-rail, .acct-gauge) { transition: none; } }
+
+.work-rail .ask.task-card { margin: 0; padding: 15px 14px 12px; border-radius: 0; background: none; box-shadow: none; }
+.work-rail .task-head { gap: 6px; }
+.work-rail .task-card .q { flex: 1; gap: 8px; height: var(--size-button); padding: 0 5px; border-radius: var(--radius-field-sm); }
+.work-rail .task-card .q:hover { background: var(--hover); }
+.work-rail .task-card .q > .ell { flex: none; }
+.work-rail .task-card .q > svg:last-child { margin-left: auto; transform: rotate(-90deg); }
+.plan-title { margin: 10px 6px 4px; line-height: 20px; font-size: var(--text-md); color: var(--label2); overflow-wrap: anywhere; }
+.work-rail .task-summary { margin: 2px 6px 4px; white-space: normal; overflow-wrap: anywhere; }
+.work-rail .ask.side.task-card .said { max-height: none; padding: 5px 0 3px; overflow: visible; }
+
+/* The steps hang on one line, from mark to mark. */
+.work-rail .plan-row { gap: 9px; padding: 8px 6px; font-size: var(--text-md); }
+.work-rail .plan-row:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 28px; bottom: -8px; width: 1px; background: var(--edge); }
+.work-rail .plan-row.pending { color: color-mix(in srgb, var(--label) 75%, var(--label2)); }
+.work-rail .plan-row.in_progress { color: var(--label); font-weight: 500; }
+.work-rail .plan-row.in_progress .mark { color: inherit; }
+.work-rail .plan-row .mark:is(.is-wait, .is-skip) { color: color-mix(in srgb, var(--label2) 60%, transparent); }
+.work-rail .plan-now { background: var(--sidesel); border-radius: 7px; }
+.work-rail .plan-check { margin-inline: 6px; padding-left: 25px; }
+
+.queue-title { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 18px 20px 6px; font-size: var(--text-md); line-height: 20px; font-weight: 600; box-shadow: inset 0 1px 0 var(--edge); }
+.queue-title > span { font-size: var(--text-sm); font-weight: 500; color: var(--label2); font-variant-numeric: tabular-nums; }
+.work-rail .queue { max-height: none; margin: 0; padding: 0 14px 12px; overflow: visible; border-radius: 0; background: none; box-shadow: none; counter-reset: waiting; }
+.work-rail .queue .qi { position: relative; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 3px; padding: 10px 5px 9px; counter-increment: waiting; }
+.work-rail .queue .qi::before { content: counter(waiting, decimal-leading-zero); margin-right: 6px; font: var(--text-code) var(--font-mono); color: var(--label2); }
+.work-rail .queue .qi > .ell { flex: 1 0 calc(100% - 28px); font-size: var(--text-md); line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+.work-rail .queue .qi > .ib { align-self: center; }
+.work-rail .queue .qi > .ib:hover { color: var(--label); background: var(--hover); }
+.work-rail .queue .qi > .ib:has(> span) { width: auto; padding: 0 6px; gap: 4px; font-size: var(--text-sm); }
+.work-rail .queue .qi:has(.queue-edit) { display: block; margin-block: 2px; padding: 8px; }
+.work-rail .queue .qi:has(.queue-edit)::before { display: none; }
+.work-rail .queue-edit { flex-wrap: wrap; justify-content: flex-end; }
+.work-rail .queue-edit textarea { flex-basis: 100%; }
+
+/* The overview, under them. */
+.work-rail .overview { position: static; width: auto; padding: 14px 10px 12px; background: none; box-shadow: inset 0 1px 0 var(--edge); transition: none; }

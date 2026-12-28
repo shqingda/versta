@@ -1,7 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { Item, ToolCall } from "./mygo";
+import type { Item, RestView, ToolCall } from "./mygo";
 
 type HookHost = {
   states: unknown[];
@@ -15,11 +15,13 @@ const viewState = vi.hoisted(() => ({
   sessionId: "sess-1",
   external: false,
   itemsById: {} as Record<string, Item>,
+  rest: undefined as RestView | undefined,
 }));
 const mocks = vi.hoisted(() => ({
   act: vi.fn((p: unknown) => p),
   continueTurn: vi.fn(),
   cancel: vi.fn(),
+  dismissRest: vi.fn(),
   submit: vi.fn(),
   toolOutput: vi.fn(),
 }));
@@ -43,6 +45,10 @@ vi.mock("react", async (importOriginal) => {
     useEffect: (fn: () => void, deps?: unknown[]) => {
       if (!hookState.host) return actual.useEffect(fn, deps);
     },
+    useLayoutEffect: (fn: () => void, deps?: unknown[]) => {
+      if (!hookState.host) return actual.useLayoutEffect(fn, deps);
+    },
+    useRef: <T,>(initial: T) => (hookState.host ? { current: initial } : actual.useRef(initial)),
   };
 });
 
@@ -51,7 +57,7 @@ vi.mock("./prefs", () => ({ bi: (_zh: string, en: string) => en }));
 vi.mock("./hooks", () => ({
   useView: (selector: (s: unknown) => unknown) =>
     selector({
-      composer: { busy: viewState.busy, canSend: viewState.canSend },
+      composer: { busy: viewState.busy, canSend: viewState.canSend, rest: viewState.rest },
       current: viewState.sessionId
         ? { id: viewState.sessionId, external: viewState.external }
         : null,
@@ -62,6 +68,7 @@ vi.mock("./mygo", () => ({
   Versta: {
     continueTurn: mocks.continueTurn,
     cancel: mocks.cancel,
+    dismissRest: mocks.dismissRest,
     submit: mocks.submit,
     toolOutput: mocks.toolOutput,
   },
@@ -70,6 +77,7 @@ vi.mock("./locales", () => ({
   messages: {
     continueAction: () => "Continue",
     stopAction: () => "Stop",
+    close: () => "Close",
     copy: () => "Copy",
     copyOutput: () => "Copy output",
     openSettings: () => "Open Settings",
@@ -82,6 +90,7 @@ vi.mock("./locales", () => ({
   },
 }));
 
+import { RestBar } from "./components/dock/Cards";
 import { NoticeEntry } from "./components/transcript/NoticeEntry";
 import { ToolEntry } from "./components/transcript/ToolEntry";
 
@@ -122,81 +131,67 @@ beforeEach(() => {
   viewState.canSend = true;
   viewState.sessionId = "sess-1";
   viewState.external = false;
+  viewState.rest = undefined;
   viewState.itemsById = {};
   mocks.act.mockClear();
   mocks.continueTurn.mockReset().mockResolvedValue(undefined);
   mocks.cancel.mockReset().mockResolvedValue(undefined);
+  mocks.dismissRest.mockReset().mockResolvedValue(undefined);
   mocks.submit.mockReset().mockResolvedValue(undefined);
   mocks.toolOutput.mockReset().mockResolvedValue("");
 });
 
-describe("NoticeEntry", () => {
-  test("detail='continue' calls Versta.continueTurn (never Versta.submit) and disables when !canSend or busy", () => {
-    const item: Item = {
-      id: "no-reply:3",
-      kind: "notice",
-      tone: "warn",
-      text: "Turn ended without final reply.",
-      detail: "continue",
-    };
+/** The bar's buttons, as a click would find them. */
+function barButtons() {
+  return collectElements(renderWithHost(RestBar, {})).filter((el) => el.type === "button");
+}
 
-    const htmlEnabled = renderToStaticMarkup(<NoticeEntry item={item} />);
-    expect(htmlEnabled).toContain("Continue");
-    expect(htmlEnabled).not.toContain("disabled");
-
-    const tree = renderWithHost(NoticeEntry, { item });
-    const btn = collectElements(tree).find((el) => el.type === "button");
-    expect(btn).toBeDefined();
-    expect(btn!.props.disabled).toBe(false);
-    (btn!.props.onClick as () => void)();
+describe("RestBar", () => {
+  test("goes on with the turn (never submits the draft), and not while busy or offline", () => {
+    viewState.rest = { item: "no-reply:3", text: "Stopped partway", action: "continue" };
+    expect(renderToStaticMarkup(<RestBar />)).toContain("Continue");
+    const [go] = barButtons();
+    expect(go!.props.disabled).toBe(false);
+    (go!.props.onClick as () => void)();
     expect(mocks.continueTurn).toHaveBeenCalledWith("sess-1");
     expect(mocks.submit).not.toHaveBeenCalled();
-
-    // Disabled when !canSend
     viewState.canSend = false;
-    const htmlOffline = renderToStaticMarkup(<NoticeEntry item={item} />);
-    expect(htmlOffline).toContain("disabled");
-
-    // Disabled when busy
+    expect(barButtons()[0]!.props.disabled).toBe(true);
     viewState.canSend = true;
     viewState.busy = true;
-    const htmlBusy = renderToStaticMarkup(<NoticeEntry item={item} />);
-    expect(htmlBusy).toContain("disabled");
+    expect(barButtons()[0]!.props.disabled).toBe(true);
   });
 
-  test("detail='missing_end' renders Continue button calling Versta.continueTurn", () => {
-    const item: Item = {
-      id: "turn-missing-end:4",
-      kind: "notice",
-      tone: "warn",
-      text: "No turn end event received.",
-      detail: "missing_end",
-    };
-    const tree = renderWithHost(NoticeEntry, { item });
-    const btn = collectElements(tree).find((el) => el.type === "button");
-    expect(btn).toBeDefined();
-    expect(btn!.props.disabled).toBe(false);
-    (btn!.props.onClick as () => void)();
-    expect(mocks.continueTurn).toHaveBeenCalledWith("sess-1");
-  });
-
-  test("detail='stalled' renders Stop button calling Versta.cancel", () => {
+  test("stops a turn that went quiet", () => {
     viewState.busy = true;
-    const item: Item = {
-      id: "turn-stalled:5",
-      kind: "notice",
-      tone: "warn",
-      text: "Still running with no output for 2m.",
-      detail: "stalled",
-    };
-    const html = renderToStaticMarkup(<NoticeEntry item={item} />);
-    expect(html).toContain("Stop");
-
-    const tree = renderWithHost(NoticeEntry, { item });
-    const btn = collectElements(tree).find((el) => el.type === "button");
-    expect(btn).toBeDefined();
-    (btn!.props.onClick as () => void)();
+    viewState.rest = { item: "turn-stalled:5", text: "No new output for 2m", action: "stop" };
+    const [stop] = barButtons();
+    expect(stop!.props.disabled).toBe(false);
+    (stop!.props.onClick as () => void)();
     expect(mocks.cancel).toHaveBeenCalledWith("sess-1");
+  });
+
+  test("is put away by its close button", () => {
+    viewState.rest = { item: "no-reply:3", text: "Stopped partway", action: "continue" };
+    (barButtons()[1]!.props.onClick as () => void)();
+    expect(mocks.dismissRest).toHaveBeenCalledWith("sess-1", "no-reply:3");
+  });
+});
+
+describe("NoticeEntry", () => {
+  test("tells how a turn came to rest once: over the composer, else in a line without buttons", () => {
+    const item: Item = { id: "no-reply:3", kind: "notice", tone: "warn", text: "Stopped partway", detail: "continue" };
+    const line = renderToStaticMarkup(<NoticeEntry item={item} />);
+    expect(line).toContain("Stopped partway");
+    expect(line).not.toContain("<button");
+    viewState.rest = { item: "no-reply:3", text: "Stopped partway", action: "continue" };
+    expect(renderToStaticMarkup(<NoticeEntry item={item} />)).toBe("");
+  });
+
+  test("a warning with more to tell keeps its summary, and one without has no button", () => {
+    const item: Item = { id: "n:1", kind: "notice", tone: "warn", text: "Switched model" };
+    expect(renderToStaticMarkup(<NoticeEntry item={item} />)).not.toContain("<button");
+    expect(renderToStaticMarkup(<NoticeEntry item={{ ...item, detail: "why" }} />)).toContain("<button");
   });
 });
 

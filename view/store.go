@@ -51,6 +51,8 @@ type Store struct {
 	sessionEfforts map[sessionAccount]string
 	lastStallState bool
 	lastStallAt    time.Time
+	// restClosed is the notice the user put away over each session's composer.
+	restClosed map[string]string
 	outlet
 	sidebar
 	undo
@@ -119,6 +121,7 @@ type sidebar struct {
 // undo 是还能撤回的操作，过了时限由循环清掉。
 type undo struct {
 	undoArchive string
+	undoProject string // removed from the sidebar
 	undoUntil   time.Time
 	undoHunk    *proto.ChangeQuery // last taken out; can go back until hunkUntil
 	hunkUntil   time.Time
@@ -463,8 +466,8 @@ func (s *Store) loop(ctx context.Context) {
 			}
 		case <-frame.C:
 			awaited, drawn = time.Time{}, time.Now()
-			if s.undoArchive != "" && !s.now().Before(s.undoUntil) {
-				s.undoArchive = ""
+			if (s.undoArchive != "" || s.undoProject != "") && !s.now().Before(s.undoUntil) {
+				s.undoArchive, s.undoProject = "", ""
 				s.dirty = true
 			}
 			if s.undoHunk != nil && !s.now().Before(s.hunkUntil) {
@@ -492,7 +495,7 @@ func (s *Store) nextFrame(since time.Duration) (time.Duration, bool) {
 	switch {
 	case s.dirty:
 		return max(0, frameInterval-since), true
-	case s.undoArchive != "" || s.undoHunk != nil || s.signInDue():
+	case s.undoArchive != "" || s.undoProject != "" || s.undoHunk != nil || s.signInDue():
 		return undoCheck, true
 	}
 	return 0, false

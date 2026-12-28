@@ -1,13 +1,13 @@
 import { AgentMenu } from "./AgentMenu";
 import { composing } from "../keys";
 import { Field, Fold, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
-import { DeleteSession, RemoveProject } from "./DeleteSession";
+import { DeleteSession } from "./DeleteSession";
 import { useCallback, useState } from "react";
-import { AlarmClock, ChevronRight, Ellipsis, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, ChevronRight, Ellipsis, FolderOpen, Plus, X, Search, SquarePen } from "lucide-react";
 import { PanelLeft } from "./Icons";
 import { messages as t } from "../locales";
 import { bi } from "../prefs";
-import { Versta, type ProjectRemovalInfo, type SessionRow, type SnoozeChoice } from "../mygo";
+import { Versta, type SessionRow, type SnoozeChoice } from "../mygo";
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
@@ -27,7 +27,6 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
   const [menu, setMenu] = useState<{x: number; y: number; cwd: string; engines?: boolean; row?: SessionRow; snooze?: SnoozeChoice[]}>();
   const [editing, edit] = useState("");
   const [deleting, setDeleting] = useState<SessionRow | null>(null);
-  const [removingProject, setRemovingProject] = useState<ProjectRemovalInfo | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem("versta.collapsedProjects") ?? "{}") as Record<string, boolean>;
@@ -189,17 +188,17 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         {multiple && <MenuItem onClick={e => {
           e.stopPropagation();
           setMenu({ ...menu, engines: true });
-        }}>{bi("选择 Agent 新建…", "New with agent…")}<ChevronRight className="r" /></MenuItem>}
-        <MenuItem aria-keyshortcuts="O" onClick={() => revealProject(menu.cwd)}>
-          <FolderOpen />{t.revealInFinder()}<span className="r">O</span>
+        }}><ArrowLeftRight />{bi("切换 Agent", "Switch Agent")}<ChevronRight className="r" /></MenuItem>}
+        <MenuItem aria-keyshortcuts="O" title={t.revealInFinder() + " O"} onClick={() => revealProject(menu.cwd)}>
+          <FolderOpen />{t.revealInFinder()}
         </MenuItem>
         <hr />
-        <MenuItem onClick={() => act(Versta.projectRemovalInfo(menu.cwd).then((info) => { if (info) setRemovingProject(info); }))}><X />{t.removeProject()}</MenuItem>
+        <MenuItem onClick={() => act(Versta.removeProject(menu.cwd))}><X />{t.removeProject()}</MenuItem>
       </>}
     </Menu>}
     <DeleteSession session={deleting} onClose={() => setDeleting(null)} />
-    <RemoveProject info={removingProject} onClose={() => setRemovingProject(null)} />
     {app?.undoArchive && <UndoNote label={app.undoLabel ?? ""} action={t.undo()} onClick={() => act(Versta.archive(app.undoArchive!, false))} />}
+    {app?.undoProject && <UndoNote label={app.undoLabel ?? ""} action={t.undo()} onClick={() => act(Versta.restoreProject(app.undoProject!))} />}
     </>
   );
 }

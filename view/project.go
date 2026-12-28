@@ -59,6 +59,11 @@ func (s *Store) projectSession(v *View) {
 		}
 		v.Composer.Resume = s.resumeView(v.Items)
 		v.Composer.Task = s.taskView()
+		// A plan that stopped has its own way to go on.
+		if r := restView(v.Items); r != nil && r.Item != s.restClosed[cur.ID] &&
+			(r.Action == RestStop || v.Composer.Task == nil || v.Composer.Task.Action != "resume") {
+			v.Composer.Rest = r
+		}
 		if n := lastNotice(v.Items); v.Composer.Task != nil && n != nil && n.Error != nil {
 			v.Composer.Task.Summary = "" // the notice right above tells it
 		}
@@ -74,6 +79,10 @@ func (s *Store) appView() AppView {
 			a.UndoLabel = locales.ArchivedSession(sessionTitle(x))
 			break
 		}
+	}
+	if s.undoProject != "" && s.projectHidden(s.undoProject) {
+		a.UndoProject = s.undoProject
+		a.UndoLabel = locales.RemovedProject(projectName(s.undoProject))
 	}
 	if c.Phase == client.Ready && c.Accounts != nil && len(c.Accounts) == 0 && c.AccountsErr == "" {
 		a.LoginEntry = &LoginEntry{Providers: s.providers(), SignIn: s.signInView()}
@@ -279,7 +288,7 @@ func (s *Store) sessionRows() []SessionRow {
 		case "fail":
 			r.Failed = true
 		}
-		if (r.Group == GroupRecent || r.Group == GroupArchived || r.Group == GroupSnoozed) && c.Settings != nil && slices.Contains(c.Settings.HiddenProjects, dir) {
+		if (r.Group == GroupRecent || r.Group == GroupArchived || r.Group == GroupSnoozed) && s.projectHidden(dir) {
 			continue
 		}
 		rows = append(rows, r)

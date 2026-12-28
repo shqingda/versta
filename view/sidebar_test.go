@@ -1,9 +1,6 @@
 package view
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,19 +10,16 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
-func TestDeleteProjectDataPreservesSourceFiles(t *testing.T) {
+func TestRemovedProjectComesBack(t *testing.T) {
 	s := composing(t)
-	projectDir := t.TempDir()
-	srcFile := filepath.Join(projectDir, "main.go")
-	if err := os.WriteFile(srcFile, []byte("package main\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	wtDir := filepath.Join(t.TempDir(), "wt-1")
+	now := time.Now()
+	s.now = func() time.Time { return now }
 	s.c.Sessions = []proto.Session{
-		{ID: "s1", Cwd: projectDir, State: "run"},
-		{ID: "s2", Cwd: wtDir, Repo: projectDir, Worktree: true},
-		{ID: "s3", Cwd: t.TempDir()},
+		{ID: "idle", Cwd: "/work/shop", Updated: now},
+		{ID: "busy", Cwd: "/work/shop", Updated: now},
+		{ID: "above", Cwd: "/work", Updated: now.Add(-time.Hour)},
 	}
+	s.c.Marks = map[string]string{"busy": "run"}
 	go func() {
 		for fn := range s.jobs {
 			fn()
@@ -33,35 +27,60 @@ func TestDeleteProjectDataPreservesSourceFiles(t *testing.T) {
 	}()
 	defer close(s.jobs)
 	v := &Versta{s: s}
-
-	info, err := v.ProjectRemovalInfo(projectDir)
-	if err != nil {
-		t.Fatalf("ProjectRemovalInfo: %v", err)
-	}
-	if info.Sessions != 2 || info.Running != 1 {
-		t.Fatalf("unexpected info: %+v", info)
-	}
-
-	cmds, err := s.deleteProjectData(projectDir, false)
-	if err != nil {
-		t.Fatalf("deleteProjectData: %v", err)
-	}
-	deleted := 0
-	for _, c := range cmds {
-		if c.Method == proto.MethodSessionDelete {
-			deleted++
-			b, _ := json.Marshal(c.Params)
-			if strings.Contains(string(b), `"s3"`) {
-				t.Fatalf("deleted unrelated session: %s", b)
+	shown := func() (ids []string) {
+		s.call(func() {
+			for _, r := range s.sessionRows() {
+				ids = append(ids, r.ID)
 			}
+		})
+		slices.Sort(ids)
+		return ids
+	}
+	app := func() (a AppView) { s.call(func() { a = s.appView() }); return a }
+	remove := func() {
+		t.Helper()
+		if err := v.RemoveProject("/work/shop"); err != nil {
+			t.Fatal(err)
+		}
+		if got := shown(); !slices.Equal(got, []string{"above", "busy"}) || len(s.c.Sessions) != 3 {
+			t.Fatalf("removed: %v of %d", got, len(s.c.Sessions))
 		}
 	}
-	if deleted != 2 {
-		t.Fatalf("expected 2 session deletes, got %d", deleted)
+	back := func(how string) {
+		t.Helper()
+		if got := shown(); len(got) != 3 || app().UndoProject != "" {
+			t.Fatalf("%s: %v %q", how, got, app().UndoProject)
+		}
 	}
-	if data, err := os.ReadFile(srcFile); err != nil || string(data) != "package main\n" {
-		t.Fatalf("project source file must be preserved: %v %q", err, data)
+
+	remove()
+	if a := app(); a.UndoProject != "/work/shop" || !strings.Contains(a.UndoLabel, "shop") {
+		t.Fatalf("undo: %+v", a)
 	}
+	if err := v.RestoreProject("/work/shop"); err != nil {
+		t.Fatal(err)
+	}
+	back("undo")
+
+	remove()
+	var dir string
+	s.call(func() { dir = s.recentProject() })
+	if dir != "/work" {
+		t.Fatalf("a new session went to %q", dir)
+	}
+	if err := v.FilterProject("/work/shop"); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.FilterProject(""); err != nil {
+		t.Fatal(err)
+	}
+	back("filter")
+
+	remove()
+	if err := v.NewSession("/work/shop"); err != nil {
+		t.Fatal(err)
+	}
+	back("new session")
 }
 
 func TestDraftSidebarLifecycle(t *testing.T) {

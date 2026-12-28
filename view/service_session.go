@@ -28,7 +28,7 @@ func (s *Store) recentProject() string {
 	for i := range s.c.Sessions {
 		x := &s.c.Sessions[i]
 		dir := projectDir(*x)
-		if x.Archived || x.Empty || dir == "" || isNoProject(dir) || s.folderOmitted(dir) {
+		if x.Archived || x.Empty || dir == "" || isNoProject(dir) || s.folderOmitted(dir) || s.projectHidden(dir) {
 			continue
 		}
 		if latest == nil || x.Updated.After(latest.Updated) {
@@ -38,11 +38,11 @@ func (s *Store) recentProject() string {
 	if latest != nil {
 		return projectDir(*latest)
 	}
-	if s.c.Cwd != "" && !isNoProject(s.c.Cwd) && !s.folderOmitted(s.c.Cwd) {
+	if s.c.Cwd != "" && !isNoProject(s.c.Cwd) && !s.folderOmitted(s.c.Cwd) && !s.projectHidden(s.c.Cwd) {
 		return s.c.Cwd
 	}
 	for _, x := range s.c.Sessions {
-		if dir := projectDir(x); !x.Archived && dir != "" && !isNoProject(dir) && !s.folderOmitted(dir) {
+		if dir := projectDir(x); !x.Archived && dir != "" && !isNoProject(dir) && !s.folderOmitted(dir) && !s.projectHidden(dir) {
 			return dir
 		}
 	}
@@ -52,6 +52,18 @@ func (s *Store) recentProject() string {
 // A nil pick uses the default agent. One without an agent selects Ogma.
 func (s *Store) newChat(cwd string, pick *proto.SessionCreate) ([]proto.Command, error) {
 	s.page = PageSession
+	var shown []proto.Command
+	if cwd != "" && s.c.Phase == client.Ready { // a session in a removed project brings it back
+		var err error
+		if shown, err = s.showProject(cwd); err != nil {
+			return nil, err
+		}
+	}
+	cmds, err := s.openNew(cwd, pick)
+	return append(shown, cmds...), err
+}
+
+func (s *Store) openNew(cwd string, pick *proto.SessionCreate) ([]proto.Command, error) {
 	if cwd == "" {
 		cwd = s.recentProject()
 	}
@@ -177,10 +189,7 @@ func (v *Versta) Delete(id string) error {
 func (v *Versta) FilterProject(cwd string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		v.s.filter = cwd
-		if set := v.s.c.Settings; set != nil && slices.Contains(set.HiddenProjects, cwd) {
-			return v.s.hideProject(cwd, false)
-		}
-		return nil, nil
+		return v.s.showProject(cwd)
 	})
 }
 
@@ -230,6 +239,11 @@ func (v *Versta) MoveNewSession(cwd string) error {
 		if err != nil {
 			return nil, err
 		}
+		shown, err := v.s.showProject(cwd)
+		if err != nil {
+			return nil, err
+		}
+		restore = append(restore, shown...)
 		if v.s.fresh() && projectDir(*v.s.c.Current) == cwd {
 			return restore, nil
 		}

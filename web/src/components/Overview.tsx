@@ -23,7 +23,7 @@ export function Overview({ open }: { open: boolean }) {
   );
 }
 
-function Contents() {
+export function Contents() {
   const current = useView(s => s.current);
   const composer = useComposerActions(current?.id);
   const items = useView(s => s.items);

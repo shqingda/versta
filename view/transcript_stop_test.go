@@ -237,3 +237,38 @@ func TestContinueTurnDoesNotSweepStagedDraftImages(t *testing.T) {
 		t.Fatalf("ContinueTurn cleared staged DraftImages: remaining=%d", kept)
 	}
 }
+
+func TestRestOverTheComposer(t *testing.T) {
+	t0 := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	s := composing(t)
+	s.c.Turns = []client.Turn{{Seq: 1, Start: t0, End: t0.Add(time.Second), Done: true}}
+	s.c.Entries = []*client.Entry{
+		{Key: 1, Role: client.User, Text: "check", Turn: 0},
+		{Key: 2, Role: client.Tool, Text: "shell", CallID: "c1", Done: true, Turn: 0},
+	}
+	rest := func() *RestView {
+		v := s.project()
+		return v.Composer.Rest
+	}
+	r := rest()
+	if r == nil || r.Item != "no-reply:1" || r.Action != RestContinue || r.Text != locales.TurnNoFinalReply() {
+		t.Fatalf("rest %+v", r)
+	}
+	// Put away it stays away, for this turn only.
+	s.restClosed = map[string]string{s.c.Current.ID: r.Item}
+	if r := rest(); r != nil {
+		t.Fatalf("closed, but %+v", r)
+	}
+	s.c.Turns = append(s.c.Turns, client.Turn{Seq: 2, Start: t0, End: t0.Add(time.Second), Done: true})
+	s.c.Entries = append(s.c.Entries,
+		&client.Entry{Key: 3, Role: client.User, Text: "again", Turn: 1},
+		&client.Entry{Key: 4, Role: client.Tool, Text: "shell", CallID: "c2", Done: true, Turn: 1})
+	if r := rest(); r == nil || r.Item != "no-reply:2" {
+		t.Fatalf("next turn %+v", r)
+	}
+	// A turn that answered has nothing to tell.
+	s.c.Entries = append(s.c.Entries, &client.Entry{Key: 5, Role: client.Assistant, Text: "Done", Done: true, Turn: 1})
+	if r := rest(); r != nil {
+		t.Fatalf("answered, but %+v", r)
+	}
+}

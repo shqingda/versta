@@ -211,6 +211,17 @@ func (v *Versta) DismissSide() error {
 	})
 }
 
+// DismissRest puts away the bar that tells how the last turn came to rest.
+func (v *Versta) DismissRest(sessionID, item string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		if v.s.restClosed == nil {
+			v.s.restClosed = map[string]string{}
+		}
+		v.s.restClosed[sessionID] = item
+		return nil, nil
+	})
+}
+
 // SetPlan has the open session read and plan only, or work again.
 func (v *Versta) SetPlan(on bool) error {
 	agent := ""

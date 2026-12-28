@@ -224,3 +224,24 @@ func lastNotice(items []Item) *Item {
 	}
 	return &items[i]
 }
+
+// restView is how the last turn came to rest, nil when it simply finished or
+// something was said after it.
+func restView(items []Item) *RestView {
+	for i := len(items) - 1; i >= 0; i-- {
+		switch it := items[i]; it.Kind {
+		case ItemNotice:
+			switch {
+			case it.Tone == ToneWarn && it.Detail == "stalled":
+				return &RestView{Item: it.ID, Text: it.Text, Action: RestStop}
+			case it.Tone == ToneWarn && (it.Detail == "continue" || it.Detail == "missing_end"):
+				return &RestView{Item: it.ID, Text: it.Text, Action: RestContinue}
+			case it.Tone == ToneBad:
+				return nil // its card says how to go on
+			}
+		case ItemUserMessage, ItemAgentMessage:
+			return nil
+		}
+	}
+	return nil
+}

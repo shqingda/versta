@@ -97,6 +97,7 @@ type AppView struct {
 	TextSize       string  `json:"textSize,omitempty"`
 	ReduceMotion   bool    `json:"reduceMotion,omitempty"`
 	UndoArchive    string  `json:"undoArchive,omitempty"`
+	UndoProject    string  `json:"undoProject,omitempty"` // the folder of a project just removed
 	UndoLabel      string  `json:"undoLabel,omitempty"`
 	SidebarWidth   float32 `json:"sidebarWidth,omitempty"`
 	InspectorWidth float32 `json:"inspectorWidth,omitempty"`
@@ -332,6 +333,9 @@ type ComposerView struct {
 	Continues bool `json:"continues,omitempty"`
 	// ContinueItem is the notice that offers it.
 	ContinueItem string `json:"continueItem,omitempty"`
+	// Rest is how the last turn came to rest without an end of its own,
+	// until it goes on or the user puts it away.
+	Rest *RestView `json:"rest,omitempty"`
 	// Resume offers to go on when the quota that ended the last turn is back.
 	Resume *ResumeView `json:"resume,omitempty"`
 	// Busy makes the send button stop the turn.
@@ -459,6 +463,23 @@ type Item struct {
 	// Error classifies a failed notice for copyable details and safe recovery actions.
 	Error *proto.ErrorInfo `json:"error,omitempty"`
 }
+
+// RestView is the bar over the composer for a turn that did not simply finish.
+type RestView struct {
+	// Item is the notice in the transcript that tells the same.
+	Item string `json:"item"`
+	Text string `json:"text"`
+	// Action is what to do about it.
+	Action RestAction `json:"action"`
+}
+
+// RestAction is what a RestView offers.
+type RestAction string
+
+const (
+	RestContinue RestAction = "continue"
+	RestStop     RestAction = "stop"
+)
 
 func (it Item) key() string        { return it.ID }
 func (it Item) streamText() string { return it.Text }

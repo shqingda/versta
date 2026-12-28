@@ -258,6 +258,12 @@ func TestScenes(t *testing.T) {
 	s.add(client.Entry{Role: client.Notice, Note: "limit", Text: locales.PauseReasonStepLimit(), Turn: 0, Done: true})
 	s.save(t, "limit")
 
+	// The work stopped without an answer.
+	s = scene(t)
+	s.turns(1, false)
+	s.opening(0)
+	s.save(t, "no-reply")
+
 	// Work done, a long answer.
 	s = scene(t)
 	s.turns(2, false)
@@ -313,7 +319,7 @@ func TestScenes(t *testing.T) {
 		s := scene(t)
 		s.turns(2, false)
 		s.opening(0)
-		s.add(client.Entry{Role: client.Assistant, Turn: 1, Done: true, Text: "支付模块已经全部切到新 SDK，对外接口没有变化，312 个用例全部通过。"})
+		s.add(client.Entry{Role: client.Assistant, Turn: 0, Done: true, Text: "支付模块已经全部切到新 SDK，对外接口没有变化，312 个用例全部通过。"})
 		cwd := s.c.Current.Cwd
 		w := &s.c.Workspace
 		w.Read, w.Base, w.Branch, w.Head, w.Message = 1, "main", "pay-sdk", "aaace7ca01", "迁移支付模块到新 SDK"

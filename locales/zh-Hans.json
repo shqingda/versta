@@ -89,15 +89,7 @@
   "revealInFinder": "在访达中显示",
   "delete": "删除",
   "deleteTitle": "删除「{title}」？",
-  "removeProjectTitle": "移除「{name}」？",
-  "removeProjectBody": "它的 {count} 个会话会连同记录和改动历史一起删掉，不能撤销。只想收起来的话，逐个归档。",
-  "@removeProjectBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "removedProject": "已移除「{name}」",
   "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
   "deleteArchivedBody": "这个会话的记录和改动历史会一起删掉，不能撤销。",
   "deleteStops": "它还在运行，会先停下来。",
@@ -617,8 +609,8 @@
       }
     }
   },
-  "stopped": "已停止。",
-  "stepLimit": "步数用完了，先停在这里。",
+  "stopped": "已停止",
+  "stepLimit": "达到步数上限",
   "turnFailed": "本轮执行失败：{error}",
   "taskCount": "{count} 个任务",
   "@taskCount": {
@@ -1171,17 +1163,17 @@
   "engineNoResponse": "Ogma 启动后没有响应",
   "backgroundNotStarted": "后台没能启动。日志：{path}",
   "pauseReasonUnknown": "暂停原因未知。",
-  "pauseReasonCancelled": "已由用户暂停。",
-  "pauseReasonStepLimit": "达到步数上限，已暂停。",
-  "pauseReasonMaxTokens": "达到输出上限，已暂停。",
-  "pauseReasonRefusal": "模型拒绝继续，已暂停。",
+  "pauseReasonCancelled": "已由用户暂停",
+  "pauseReasonStepLimit": "达到步数上限",
+  "pauseReasonMaxTokens": "达到输出上限",
+  "pauseReasonRefusal": "模型拒绝继续",
   "pauseReasonError": "执行出错，已暂停：{reason}",
   "pauseReasonInterrupted": "任务在完成前中断：{reason}",
-  "turnNoFinalReply": "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。",
-  "turnNoFinalReplyFailed": "本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。",
-  "turnNoFinalReplyReason": "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。",
-  "turnStalled": "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。",
-  "turnMissingEnd": "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。",
+  "turnNoFinalReply": "中途停下了",
+  "turnNoFinalReplyFailed": "有步骤失败，中途停下了",
+  "turnNoFinalReplyReason": "{reason}，中途停下了",
+  "turnStalled": "{duration}没有新输出",
+  "turnMissingEnd": "运行中断了",
   "continueAction": "继续",
   "stopAction": "停止",
   "continuePrompt": "请继续完成未结束的步骤。",

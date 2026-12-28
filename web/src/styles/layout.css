@@ -89,7 +89,7 @@
 .project-toggle svg { flex: none; width: 12px; height: 12px; transition: rotate var(--dur-short) var(--ease-out), opacity var(--dur-quick) var(--ease-standard); }
 .project-toggle[aria-expanded=true] svg { rotate: 90deg; }
 /* Open is what a project is: its arrow comes with the pointer. */
-.project-sec:not(:hover, :has(:focus-visible)) > [aria-expanded=true] svg { opacity: 0; }
+.project-sec:not(:hover, :has(:focus-visible)) > .project-toggle[aria-expanded=true] svg { opacity: 0; }
 .sec.conversations-sec { height: 31px; font-size: var(--text-md); font-weight: 500; margin-top: 19px; }
 .pfilter .popup, .sec.conversations-sec { color: light-dark(#858585, #aaaab2); }
 .list > :first-child.sec, .list > :first-child > .sec:first-child { margin-top: 0; }
@@ -127,29 +127,49 @@
   align-items: center;
   gap: 4px;
   flex: none;
-  margin-block: var(--size-inset);
+  padding-block: 9px 8px;
 }
+/* The line over the footer is the gauge too: what is left of the quota. */
+.acct::before, .acct-gauge { content: ""; position: absolute; left: 0; top: 0; height: 1px; width: 100%; background: var(--edge); }
+.acct-gauge { height: 2px; border-radius: 1px; background: var(--tint); transition: width var(--dur-settle) var(--ease-settle), opacity var(--dur-quick) var(--ease-standard); }
+/* Open, the menu tells it. */
+.acct:has(> .acct-info[aria-expanded=true]) > .acct-gauge { opacity: 0; }
 /* Under the button at the sidebar's top, which is 36 wide. */
 .acct > .ib { margin-inline: 3px; }
 .acct-info {
   display: flex;
   flex: 1;
   min-width: 0;
+  height: 34px;
   align-items: center;
   text-align: left;
-  padding: 6px 8px;
+  padding: 0 8px;
   border-radius: var(--radius-row);
-  gap: 4px;
+  gap: 8px;
 }
 .acct-info:is(:hover, [aria-expanded=true]) { background: var(--hover); }
-.acct-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; line-height: 1.45; }
-.acct-info svg { width: var(--text-md); height: var(--text-md); color: var(--label2); }
-.acct-info .quota-ring { flex: none; width: 18px; height: 18px; margin-inline: 6px; fill: none; stroke: var(--tint); stroke-width: 2.5; transform: rotate(-90deg); }
-.acct .quota-pop { right: auto; left: 0; width: 100%; }
-.acct .quota-pop .meter { width: 100%; }
-.acct .quota-pop .meter i { background: var(--tint); }
-.acct .quota-pop .popup { color: var(--tint); width: calc(100% + 16px); justify-content: space-between; margin: 8px -8px -6px; height: var(--size-row); }
-.acct .quota-pop .popup svg { width: var(--text-md); height: var(--text-md); }
+/* The plan is told whole or, where it does not fit, only in the menu: it wraps to a line that is cut off. */
+.acct-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; height: 20px; line-height: 20px; overflow: hidden; }
+.acct-text .nm { flex: 0 1 auto; max-width: 100%; }
+.acct-text .pl { flex: none; white-space: nowrap; }
+.acct-left { flex: none; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+.acct-info svg { flex: none; width: 13px; height: 13px; color: var(--label2); transition: rotate var(--dur-short) var(--ease-out); }
+.acct-info[aria-expanded=true] svg { rotate: 180deg; }
+.acct .quota-pop { right: auto; left: 0; bottom: calc(100% + 6px); width: max(100%, 226px); padding: 5px; border-radius: var(--radius-menu); transform-origin: 24px 100%; }
+.quota-now { padding: 5px 5px 9px 9px; }
+.quota-who { padding: 2px 0 6px; line-height: 20px; overflow-wrap: anywhere; }
+.quota-now .chead { font-size: var(--text-sm); }
+.quota-sum { font-size: var(--text-title); line-height: 24px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.quota-sum.msg { padding-right: 4px; font-size: var(--text-md); line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--label2); }
+.quota-now .meter { width: auto; margin: 8px 4px 0 0; }
+.quota-now .meter i { background: var(--tint); transition: width var(--dur-settle) var(--ease-settle); }
+.quota-now .cnote { flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 8px 4px 0 0; }
+.quota-now + .pi { margin-top: 5px; }
+.quota-now:not(:last-child) { padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--edge); }
+.acct :is(.quota-pop, .agent-rows) .pi { height: var(--size-row); gap: 9px; padding: 0 9px; }
+.acct .quota-pop .pi .r { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--label2); }
+.acct .quota-pop .pi .r svg { width: 13px; height: 13px; flex: none; }
+.acct .quota-pop .pi > span:first-of-type { flex: none; }
 /* Where an agent is picked: a head with the way back or the search, the rows,
    and what else the menu has. */
 .menu.agent-pop, .sidebar-menu:has(.agent-menu) { width: 220px; min-width: 0; max-width: none; max-height: none; overflow: hidden; }
@@ -165,7 +185,7 @@
 .agent-rows .pi > .tick { color: var(--tint); }
 .agent-none { padding: 7px 9px; font-size: var(--text-sm); color: var(--label2); }
 .agent-field { position: relative; flex: none; }
-.agent-select.popup.box { width: 196px; max-width: none; justify-content: space-between; gap: 6px; padding: 0 8px 0 9px; font-size: 13px; font-weight: 400; }
+.agent-select.popup.box { width: 196px; max-width: none; justify-content: space-between; gap: 6px; padding: 0 8px 0 9px; font-size: var(--text-md); font-weight: 400; }
 .agent-select svg { flex: none; }
 .agent-select > .ell { flex: 0 1 auto; }
 .agent-select > .s { flex: 1; min-width: 0; text-align: left; color: var(--label2); }
@@ -173,11 +193,7 @@
 /* A sheet's form scrolls and would cut the menu off; fixed, it stays under its
    button (220 wide under 196) and goes over the edge. */
 .task-scroll .agent-select + .agent-pop { position: fixed; inset: auto; margin: 4px 0 0 -24px; }
-.acct-head { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 2px; }
-.acct-switch { width: calc(100% + 16px); height: var(--size-row); margin: -4px -8px 0; padding: 0 8px; border-radius: var(--radius-row); background: var(--fill2); text-align: left; }
-.acct-switch:hover { background: var(--hover); }
-.acct-switch svg { flex: none; width: 14px; height: 14px; margin-left: auto; color: var(--label2); }
-.acct > .agent-pop { left: 0; bottom: calc(100% + 8px); width: 100%; transform-origin: 24px 100%; }
+.acct > .agent-pop { left: 0; bottom: calc(100% + 6px); width: max(100%, 226px); transform-origin: 24px 100%; }
 .acct .nm { font-size: var(--text-md); font-weight: 500; }
 .acct .pl { font-size: var(--text-sm); color: var(--label2); }
 
@@ -270,5 +286,5 @@
 }
 .project-menu .pi { height: 29px; padding: 0 9px; gap: 8px; border-radius: 6px; font-size: 13px; }
 .project-menu .pi > svg { color: inherit; flex: none; }
-.project-menu .pi .r { padding-left: 18px; color: var(--label2); font-size: 11px; }
+.project-menu .pi > .r { color: var(--label2); }
 .project-menu hr { margin: 4px 8px; }

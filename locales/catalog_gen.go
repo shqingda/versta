@@ -1102,28 +1102,16 @@ func (msgs Messages) DeleteTitle(title string) string {
 	return Catalog.Format(msgs.locale, "deleteTitle", map[string]any{"title": title})
 }
 
-// RemoveProjectTitle says "移除「{name}」？"
+// RemovedProject says "已移除「{name}」"
 // in the language the app shows.
-func RemoveProjectTitle(name string) string {
-	return Catalog.Say("removeProjectTitle", map[string]any{"name": name})
+func RemovedProject(name string) string {
+	return Catalog.Say("removedProject", map[string]any{"name": name})
 }
 
-// RemoveProjectTitle says "移除「{name}」？"
+// RemovedProject says "已移除「{name}」"
 // in the language of msgs.
-func (msgs Messages) RemoveProjectTitle(name string) string {
-	return Catalog.Format(msgs.locale, "removeProjectTitle", map[string]any{"name": name})
-}
-
-// RemoveProjectBody says "它的 {count} …"
-// in the language the app shows.
-func RemoveProjectBody(count int) string {
-	return Catalog.Say("removeProjectBody", map[string]any{"count": count})
-}
-
-// RemoveProjectBody says "它的 {count} …"
-// in the language of msgs.
-func (msgs Messages) RemoveProjectBody(count int) string {
-	return Catalog.Format(msgs.locale, "removeProjectBody", map[string]any{"count": count})
+func (msgs Messages) RemovedProject(name string) string {
+	return Catalog.Format(msgs.locale, "removedProject", map[string]any{"name": name})
 }
 
 // DeleteBody says "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。"
@@ -5446,25 +5434,25 @@ func (msgs Messages) Retrying(attempt int, seconds int, error string) string {
 	return Catalog.Format(msgs.locale, "retrying", map[string]any{"attempt": attempt, "seconds": seconds, "error": error})
 }
 
-// Stopped says "已停止。"
+// Stopped says "已停止"
 // in the language the app shows.
 func Stopped() string {
 	return Catalog.Say("stopped", nil)
 }
 
-// Stopped says "已停止。"
+// Stopped says "已停止"
 // in the language of msgs.
 func (msgs Messages) Stopped() string {
 	return Catalog.Format(msgs.locale, "stopped", nil)
 }
 
-// StepLimit says "步数用完了，先停在这里。"
+// StepLimit says "达到步数上限"
 // in the language the app shows.
 func StepLimit() string {
 	return Catalog.Say("stepLimit", nil)
 }
 
-// StepLimit says "步数用完了，先停在这里。"
+// StepLimit says "达到步数上限"
 // in the language of msgs.
 func (msgs Messages) StepLimit() string {
 	return Catalog.Format(msgs.locale, "stepLimit", nil)
@@ -10414,49 +10402,49 @@ func (msgs Messages) PauseReasonUnknown() string {
 	return Catalog.Format(msgs.locale, "pauseReasonUnknown", nil)
 }
 
-// PauseReasonCancelled says "已由用户暂停。"
+// PauseReasonCancelled says "已由用户暂停"
 // in the language the app shows.
 func PauseReasonCancelled() string {
 	return Catalog.Say("pauseReasonCancelled", nil)
 }
 
-// PauseReasonCancelled says "已由用户暂停。"
+// PauseReasonCancelled says "已由用户暂停"
 // in the language of msgs.
 func (msgs Messages) PauseReasonCancelled() string {
 	return Catalog.Format(msgs.locale, "pauseReasonCancelled", nil)
 }
 
-// PauseReasonStepLimit says "达到步数上限，已暂停。"
+// PauseReasonStepLimit says "达到步数上限"
 // in the language the app shows.
 func PauseReasonStepLimit() string {
 	return Catalog.Say("pauseReasonStepLimit", nil)
 }
 
-// PauseReasonStepLimit says "达到步数上限，已暂停。"
+// PauseReasonStepLimit says "达到步数上限"
 // in the language of msgs.
 func (msgs Messages) PauseReasonStepLimit() string {
 	return Catalog.Format(msgs.locale, "pauseReasonStepLimit", nil)
 }
 
-// PauseReasonMaxTokens says "达到输出上限，已暂停。"
+// PauseReasonMaxTokens says "达到输出上限"
 // in the language the app shows.
 func PauseReasonMaxTokens() string {
 	return Catalog.Say("pauseReasonMaxTokens", nil)
 }
 
-// PauseReasonMaxTokens says "达到输出上限，已暂停。"
+// PauseReasonMaxTokens says "达到输出上限"
 // in the language of msgs.
 func (msgs Messages) PauseReasonMaxTokens() string {
 	return Catalog.Format(msgs.locale, "pauseReasonMaxTokens", nil)
 }
 
-// PauseReasonRefusal says "模型拒绝继续，已暂停。"
+// PauseReasonRefusal says "模型拒绝继续"
 // in the language the app shows.
 func PauseReasonRefusal() string {
 	return Catalog.Say("pauseReasonRefusal", nil)
 }
 
-// PauseReasonRefusal says "模型拒绝继续，已暂停。"
+// PauseReasonRefusal says "模型拒绝继续"
 // in the language of msgs.
 func (msgs Messages) PauseReasonRefusal() string {
 	return Catalog.Format(msgs.locale, "pauseReasonRefusal", nil)
@@ -10486,61 +10474,61 @@ func (msgs Messages) PauseReasonInterrupted(reason string) string {
 	return Catalog.Format(msgs.locale, "pauseReasonInterrupted", map[string]any{"reason": reason})
 }
 
-// TurnNoFinalReply says "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。"
+// TurnNoFinalReply says "中途停下了"
 // in the language the app shows.
 func TurnNoFinalReply() string {
 	return Catalog.Say("turnNoFinalReply", nil)
 }
 
-// TurnNoFinalReply says "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。"
+// TurnNoFinalReply says "中途停下了"
 // in the language of msgs.
 func (msgs Messages) TurnNoFinalReply() string {
 	return Catalog.Format(msgs.locale, "turnNoFinalReply", nil)
 }
 
-// TurnNoFinalReplyFailed says "…"
+// TurnNoFinalReplyFailed says "有步骤失败，中途停下了"
 // in the language the app shows.
 func TurnNoFinalReplyFailed() string {
 	return Catalog.Say("turnNoFinalReplyFailed", nil)
 }
 
-// TurnNoFinalReplyFailed says "…"
+// TurnNoFinalReplyFailed says "有步骤失败，中途停下了"
 // in the language of msgs.
 func (msgs Messages) TurnNoFinalReplyFailed() string {
 	return Catalog.Format(msgs.locale, "turnNoFinalReplyFailed", nil)
 }
 
-// TurnNoFinalReplyReason says "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。"
+// TurnNoFinalReplyReason says "{reason}，中途停下了"
 // in the language the app shows.
 func TurnNoFinalReplyReason(reason string) string {
 	return Catalog.Say("turnNoFinalReplyReason", map[string]any{"reason": reason})
 }
 
-// TurnNoFinalReplyReason says "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。"
+// TurnNoFinalReplyReason says "{reason}，中途停下了"
 // in the language of msgs.
 func (msgs Messages) TurnNoFinalReplyReason(reason string) string {
 	return Catalog.Format(msgs.locale, "turnNoFinalReplyReason", map[string]any{"reason": reason})
 }
 
-// TurnStalled says "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。"
+// TurnStalled says "{duration}没有新输出"
 // in the language the app shows.
 func TurnStalled(duration string) string {
 	return Catalog.Say("turnStalled", map[string]any{"duration": duration})
 }
 
-// TurnStalled says "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。"
+// TurnStalled says "{duration}没有新输出"
 // in the language of msgs.
 func (msgs Messages) TurnStalled(duration string) string {
 	return Catalog.Format(msgs.locale, "turnStalled", map[string]any{"duration": duration})
 }
 
-// TurnMissingEnd says "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。"
+// TurnMissingEnd says "运行中断了"
 // in the language the app shows.
 func TurnMissingEnd() string {
 	return Catalog.Say("turnMissingEnd", nil)
 }
 
-// TurnMissingEnd says "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。"
+// TurnMissingEnd says "运行中断了"
 // in the language of msgs.
 func (msgs Messages) TurnMissingEnd() string {
 	return Catalog.Format(msgs.locale, "turnMissingEnd", nil)

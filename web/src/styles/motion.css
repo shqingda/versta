@@ -3,7 +3,9 @@
 
 /* New lines in the transcript; .m-rise for the user's own message, which
    comes up from the composer. */
-.m-in { transition: opacity var(--dur-medium) var(--ease-out), translate var(--dur-medium) var(--ease-out); }
+.m-in { transition: opacity var(--dur-medium) var(--ease-out), translate var(--dur-medium) var(--ease-out), margin var(--dur-settle) var(--ease-settle), box-shadow var(--dur-settle) var(--ease-settle); }
+/* A step's block (.console) comes and goes with what the command says. */
+.tool-line .lrow { transition: padding var(--dur-settle) var(--ease-settle), min-height var(--dur-settle) var(--ease-settle), background-color var(--dur-settle) var(--ease-settle); }
 @starting-style {
   .m-in { opacity: 0; translate: 0 var(--m-nudge); }
   .m-in.m-rise { translate: 0 var(--m-rise); }
@@ -16,7 +18,7 @@
 /* Only what comes while a session is open enters with motion: what it had
    when opened, or scrolls into view, is just there (Transcript's .live).
    A fold's children come with the fold. */
-.col:not(.live) .m-in, .col:not(.live) .m-swap, .log .m-in { transition: none; }
+.col:not(.live) :is(.m-in, .m-swap, .tool-line .lrow), .log .m-in { transition: none; }
 
 /* Folding the work log into one line. WebKit has no interpolate-size, so
    the height rides on grid rows. Reduced motion turns size animation off. */
@@ -42,7 +44,8 @@
    card's shadow. It stands on the composer and what does not fit yet goes
    up, where the transcript is making room: quickly, before the card is
    opaque. (A track under 1fr is shorter than its grid, hence the end.) */
-.card-slot { align-content: end; transition: grid-template-rows var(--dur-settle) var(--ease-settle), opacity var(--dur-medium) var(--ease-in); }
+/* A long line in a card scrolls in it, and does not widen it. */
+.card-slot { grid-template-columns: minmax(0, 1fr); align-content: end; transition: grid-template-rows var(--dur-settle) var(--ease-settle), opacity var(--dur-medium) var(--ease-in); }
 .card-slot.shut { transition-duration: var(--dur-medium), var(--dur-quick); }
 .card-slot > div { display: flex; flex-direction: column; justify-content: flex-end; overflow: visible; }
 .card-slot > div > * { flex: none; }

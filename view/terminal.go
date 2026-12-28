@@ -635,28 +635,3 @@ func (s *Store) busyTerminalsIn(roots []string) int {
 	}
 	return count
 }
-
-// closeTerminalsIn shuts down every terminal belonging to any directory in roots.
-func (s *Store) closeTerminalsIn(roots []string) error {
-	t := &s.terms
-	changed := false
-	for dir, p := range t.layouts {
-		if !matchesAnyDir(dir, roots) {
-			continue
-		}
-		for _, tab := range p.Tabs {
-			if v, ok := t.live.LoadAndDelete(tab.ID); ok {
-				v.(Shell).Close()
-			}
-		}
-		delete(t.layouts, dir)
-		t.mu.Lock()
-		delete(t.saved, dir)
-		t.mu.Unlock()
-		changed = true
-	}
-	if changed {
-		return t.save()
-	}
-	return nil
-}

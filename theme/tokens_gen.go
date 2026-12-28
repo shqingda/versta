@@ -158,6 +158,7 @@ const (
 	SizeInspectorMin   = 356
 	SizeMenuItem       = 34
 	SizePalette        = 600
+	SizeRail           = 292
 	SizeRow            = 30
 	SizeRowLg          = 44
 	SizeRowSm          = 26

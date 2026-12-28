@@ -28,42 +28,16 @@ export function NoticeEntry({ item }: { item: Item }) {
   const canSend = useView((s) => !!s.composer?.canSend);
   const sessionId = useView((s) => s.current?.id ?? "");
   const resume = useView((s) => s.composer?.resume?.item === item.id ? s.composer.resume : undefined);
+  const resting = useView((s) => s.composer?.rest?.item === item.id);
   const planned = useView((s) => s.composer?.task?.action === "resume"); // 计划卡上有自己的“继续执行”
   const goesOn = useView((s) => s.composer?.continueItem === item.id) && !planned;
   const err = item.tone === "bad" ? item.error : undefined;
   if (item.tone === "bad") item = { ...item, text: redact(item.text ?? ""), detail: item.detail && redact(item.detail) };
   if (!err) {
-    if (item.detail === "continue" || item.detail === "missing_end") {
-      return (
-        <div className={`notice m-in ${item.tone ?? ""}`}>
-          <div className="notice-row">
-            <span>{item.text}</span>
-            <Button
-              small
-              disabled={!canSend || busy || !sessionId}
-              onClick={() => sessionId && act(Versta.continueTurn(sessionId))}
-            >
-              {t.continueAction()}
-            </Button>
-          </div>
-        </div>
-      );
-    }
-    if (item.detail === "stalled") {
-      return (
-        <div className={`notice m-in ${item.tone ?? ""}`}>
-          <div className="notice-row">
-            <span>{item.text}</span>
-            <Button
-              small
-              disabled={!sessionId}
-              onClick={() => sessionId && act(Versta.cancel(sessionId))}
-            >
-              {t.stopAction()}
-            </Button>
-          </div>
-        </div>
-      );
+    // How a turn came to rest. The last one is over the composer (RestBar) until it is put away.
+    if (item.detail === "stalled" || item.detail === "continue" || item.detail === "missing_end" || (item.tone === "warn" && !item.detail)) {
+      if (resting) return null;
+      return <div className="rest m-in"><State mark="skip" /><span className="rest-text">{item.text}</span></div>;
     }
     if (item.detail) {
       return (

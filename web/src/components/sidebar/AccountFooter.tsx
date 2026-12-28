@@ -1,6 +1,6 @@
 import { IconButton, DialogPopover, Menu } from "@versta/ui";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, ChevronUp, ExternalLink, RefreshCw, Settings } from "lucide-react";
+import { ArrowLeftRight, ChartNoAxesColumn, ChevronRight, ChevronUp, ExternalLink, RefreshCw, Settings } from "lucide-react";
 import { messages as t } from "../../locales";
 import { type AgentOption, type AgentProvider, Versta } from "../../mygo";
 import { useView, useDismiss } from "../../hooks";
@@ -46,8 +46,9 @@ export function AccountFooter() {
   const title = t.openSettings() + " ⌘,";
   return (
     <div className="acct">
+      {q?.percent != null && <i className="acct-gauge" style={{ width: q.percent + "%" }} aria-hidden />}
       <button className="acct-info" aria-expanded={canOpen ? open : undefined}
-        title={q?.summary || (canOpen ? name : title)}
+        title={canOpen ? [app?.plan ? `${name} · ${app.plan}` : name, q?.summary].filter(Boolean).join("\n") : title}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => {
           if (!canOpen) return settings();
@@ -58,13 +59,10 @@ export function AccountFooter() {
         }}>
         <span className="acct-text">
           <span className="nm ell">{name}</span>
-          {app?.plan && <span className="pl ell">· {app.plan}</span>}
+          {app?.plan && <span className="pl">· {app.plan}</span>}
         </span>
-        {q?.percent != null && <svg className="quota-ring" viewBox="0 0 20 20" aria-label={q.summary}>
-          <circle cx="10" cy="10" r="8" opacity=".2" />
-          <circle cx="10" cy="10" r="8" pathLength="100" strokeDasharray={q.percent + " 100"} />
-        </svg>}
-        {canOpen && <ChevronUp aria-hidden />}
+        {q?.percent != null && <span className="acct-left">{q.percent}%</span>}
+        {canOpen && q?.percent == null && <ChevronUp aria-hidden />}
       </button>
       <IconButton title={title} onClick={settings}><Settings /></IconButton>
       {open && canPick && (direct || picking) && <Menu className="menu agent-pop" onPointerDown={e => e.stopPropagation()}>
@@ -73,32 +71,30 @@ export function AccountFooter() {
       </Menu>}
       {open && canOpen && !direct && !picking && (
         <DialogPopover className="ctxpop quota-pop" role="dialog" aria-label={t.usageQuota()} onPointerDown={e => e.stopPropagation()}>
-          {canPick ? (
-            <button className="acct-head acct-switch" title={t.switchAgent()} onClick={() => setPicking(true)}>
-              <span className="nm ell">{name}</span>
-              {app?.plan && <span className="pl ell">· {app.plan}</span>}
-              <ChevronRight aria-hidden />
-            </button>
-          ) : (
-            <div className="acct-head">
-              <b className="nm ell">{name}</b>
-              {app?.plan && <span className="pl ell">· {app.plan}</span>}
-            </div>
-          )}
-          {q?.summary && <div className="cquota">
+          {q?.summary && <div className="quota-now">
+            {app?.plan && <div className="quota-who"><span className="nm">{name}</span> <span className="pl">· {app.plan}</span></div>}
             <div className="chead">
-              <b>{q.label}</b>
+              <span>{q.label}</span>
               <IconButton disabled={q.loading} title={t.quotaRefresh()} onClick={() => act(Versta.refreshQuota())}>
                 <RefreshCw className={q.loading ? "spin-icon" : undefined} />
               </IconButton>
             </div>
-            <div className={q.percent == null ? "cquota-msg" : undefined} aria-live="polite">{q.summary}</div>
+            <div className={`quota-sum ${q.percent == null && !q.updated ? "msg" : ""}`} aria-live="polite">{q.summary}</div>
             {q.percent != null && <div className="meter"><i style={{ width: q.percent + "%" }} /></div>}
-            {q.detail && <div className="cnote">{q.detail}</div>}
-            {q.updated && <div className="cnote">{t.quotaUpdated()} {q.updated}</div>}
+            {(q.detail || q.updated) && <div className="cnote">
+              {q.detail && <span>{q.detail}</span>}
+              {q.updated && <span>{t.quotaUpdated()} {q.updated}</span>}
+            </div>}
           </div>}
-          {q?.url && <button className="popup" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
-            {t.quotaVisit()} <ExternalLink />
+          {canPick && <button className="pi" onClick={() => setPicking(true)}>
+            <ArrowLeftRight />
+            <span>{t.switchAgent()}</span>
+            <span className="r"><span className="ell">{current.external || "Ogma"}</span><ChevronRight aria-hidden /></span>
+          </button>}
+          {q?.url && <button className="pi" onClick={() => { setOpen(false); act(Versta.openLink(q.url!)); }}>
+            <ChartNoAxesColumn />
+            <span>{t.quotaVisit()}</span>
+            <span className="r"><ExternalLink aria-hidden /></span>
           </button>}
         </DialogPopover>
       )}

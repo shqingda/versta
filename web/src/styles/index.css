@@ -8,6 +8,7 @@
 @import "./loom.css";
 @import "./inspector.css";
 @import "./overview.css";
+@import "./rail.css";
 @import "@versta/ui/styles/tabs.css";
 @import "./panels.css";
 @import "@versta/ui/styles/layers.css";

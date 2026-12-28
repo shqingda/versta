@@ -360,13 +360,9 @@ export interface Messages {
    */
   deleteTitle(title: string): string;
   /**
-   * `移除「{name}」？`
+   * `已移除「{name}」`
    */
-  removeProjectTitle(name: string): string;
-  /**
-   * `它的 {count} 个会话会连同记录和改动历史一起删掉，不能撤销。只想收起来的话，逐个归档。`
-   */
-  removeProjectBody(count: number): string;
+  removedProject(name: string): string;
   /**
    * `这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。`
    */
@@ -1808,11 +1804,11 @@ export interface Messages {
    */
   retrying(attempt: number, seconds: number, error: string): string;
   /**
-   * `已停止。`
+   * `已停止`
    */
   stopped(): string;
   /**
-   * `步数用完了，先停在这里。`
+   * `达到步数上限`
    */
   stepLimit(): string;
   /**
@@ -3464,19 +3460,19 @@ export interface Messages {
    */
   pauseReasonUnknown(): string;
   /**
-   * `已由用户暂停。`
+   * `已由用户暂停`
    */
   pauseReasonCancelled(): string;
   /**
-   * `达到步数上限，已暂停。`
+   * `达到步数上限`
    */
   pauseReasonStepLimit(): string;
   /**
-   * `达到输出上限，已暂停。`
+   * `达到输出上限`
    */
   pauseReasonMaxTokens(): string;
   /**
-   * `模型拒绝继续，已暂停。`
+   * `模型拒绝继续`
    */
   pauseReasonRefusal(): string;
   /**
@@ -3488,23 +3484,23 @@ export interface Messages {
    */
   pauseReasonInterrupted(reason: string): string;
   /**
-   * `本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。`
+   * `中途停下了`
    */
   turnNoFinalReply(): string;
   /**
-   * `本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。`
+   * `有步骤失败，中途停下了`
    */
   turnNoFinalReplyFailed(): string;
   /**
-   * `本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。`
+   * `{reason}，中途停下了`
    */
   turnNoFinalReplyReason(reason: string): string;
   /**
-   * `仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。`
+   * `{duration}没有新输出`
    */
   turnStalled(duration: string): string;
   /**
-   * `未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。`
+   * `运行中断了`
    */
   turnMissingEnd(): string;
   /**
@@ -3894,8 +3890,7 @@ const catalog = createCatalog<Messages>({
     "revealInFinder": [],
     "delete": [],
     "deleteTitle": ["title"],
-    "removeProjectTitle": ["name"],
-    "removeProjectBody": ["count"],
+    "removedProject": ["name"],
     "deleteBody": [],
     "deleteArchivedBody": [],
     "deleteStops": [],
@@ -4845,8 +4840,7 @@ const catalog = createCatalog<Messages>({
       "revealInFinder": "在访达中显示",
       "delete": "删除",
       "deleteTitle": "删除「{title}」？",
-      "removeProjectTitle": "移除「{name}」？",
-      "removeProjectBody": "它的 {count} 个会话会连同记录和改动历史一起删掉，不能撤销。只想收起来的话，逐个归档。",
+      "removedProject": "已移除「{name}」",
       "deleteBody": "这个会话的记录和改动历史会一起删掉，不能撤销。只想收起来的话，用归档。",
       "deleteArchivedBody": "这个会话的记录和改动历史会一起删掉，不能撤销。",
       "deleteStops": "它还在运行，会先停下来。",
@@ -5207,8 +5201,8 @@ const catalog = createCatalog<Messages>({
       "compacted": "上下文快满了，较早的对话已写成摘要",
       "fellBack": "{from} 额度用尽或被限流，换到 {to} 继续",
       "retrying": "请求失败，{seconds} 秒后重试（第 {attempt} 次）：{error}",
-      "stopped": "已停止。",
-      "stepLimit": "步数用完了，先停在这里。",
+      "stopped": "已停止",
+      "stepLimit": "达到步数上限",
       "turnFailed": "本轮执行失败：{error}",
       "taskCount": "{count} 个任务",
       "kernelExited": "内核已退出。",
@@ -5621,17 +5615,17 @@ const catalog = createCatalog<Messages>({
       "engineNoResponse": "Ogma 启动后没有响应",
       "backgroundNotStarted": "后台没能启动。日志：{path}",
       "pauseReasonUnknown": "暂停原因未知。",
-      "pauseReasonCancelled": "已由用户暂停。",
-      "pauseReasonStepLimit": "达到步数上限，已暂停。",
-      "pauseReasonMaxTokens": "达到输出上限，已暂停。",
-      "pauseReasonRefusal": "模型拒绝继续，已暂停。",
+      "pauseReasonCancelled": "已由用户暂停",
+      "pauseReasonStepLimit": "达到步数上限",
+      "pauseReasonMaxTokens": "达到输出上限",
+      "pauseReasonRefusal": "模型拒绝继续",
       "pauseReasonError": "执行出错，已暂停：{reason}",
       "pauseReasonInterrupted": "任务在完成前中断：{reason}",
-      "turnNoFinalReply": "本轮已结束，没有收到最终回复。完成情况未知，请核对上方执行记录。",
-      "turnNoFinalReplyFailed": "本轮已结束，没有收到最终回复，且存在失败的工具调用。完成情况未知，请核对上方执行记录。",
-      "turnNoFinalReplyReason": "本轮已结束，没有收到最终回复（{reason}）。完成情况未知，请核对上方执行记录。",
-      "turnStalled": "仍在运行，已连续 {duration} 未收到新输出或结束事件，可能仍在等待或已卡住。",
-      "turnMissingEnd": "未收到本轮结束事件，且当前会话已不在运行。完成情况未知，请核对执行记录。",
+      "turnNoFinalReply": "中途停下了",
+      "turnNoFinalReplyFailed": "有步骤失败，中途停下了",
+      "turnNoFinalReplyReason": "{reason}，中途停下了",
+      "turnStalled": "{duration}没有新输出",
+      "turnMissingEnd": "运行中断了",
       "continueAction": "继续",
       "stopAction": "停止",
       "continuePrompt": "请继续完成未结束的步骤。",
@@ -5795,8 +5789,7 @@ const catalog = createCatalog<Messages>({
       "revealInFinder": "Reveal in Finder",
       "delete": "Delete",
       "deleteTitle": "Delete “{title}”?",
-      "removeProjectTitle": "Remove “{name}”?",
-      "removeProjectBody": "{count, plural, one {Its session goes, with its messages and the history of its changes, for good. To put it away instead, archive it.} other {Its # sessions go, with their messages and the history of their changes, for good. To put them away instead, archive them.}}",
+      "removedProject": "Removed “{name}”",
       "deleteBody": "Its messages and the history of its changes go with it, for good. To put it away instead, archive it.",
       "deleteArchivedBody": "Its messages and the history of its changes go with it, for good.",
       "deleteStops": "It is still running and will be stopped first.",
@@ -6157,8 +6150,8 @@ const catalog = createCatalog<Messages>({
       "compacted": "The context was nearly full, so earlier messages were summarized",
       "fellBack": "{from} ran out of quota or was rate limited, so {to} continues",
       "retrying": "The request failed, trying again in {seconds} s (attempt {attempt}): {error}",
-      "stopped": "Stopped.",
-      "stepLimit": "Stopped after its step limit.",
+      "stopped": "Stopped",
+      "stepLimit": "Reached the step limit",
       "turnFailed": "This turn failed: {error}",
       "taskCount": "{count, plural, one {# task} other {# tasks}}",
       "kernelExited": "The kernel quit.",
@@ -6571,17 +6564,17 @@ const catalog = createCatalog<Messages>({
       "engineNoResponse": "Ogma started but did not respond",
       "backgroundNotStarted": "The background did not start. Log: {path}",
       "pauseReasonUnknown": "Stop reason unknown.",
-      "pauseReasonCancelled": "Paused by user.",
-      "pauseReasonStepLimit": "Stopped after reaching the step limit.",
-      "pauseReasonMaxTokens": "Stopped after reaching the output limit.",
-      "pauseReasonRefusal": "Stopped because the model declined to continue.",
+      "pauseReasonCancelled": "Paused by user",
+      "pauseReasonStepLimit": "Reached the step limit",
+      "pauseReasonMaxTokens": "Reached the output limit",
+      "pauseReasonRefusal": "The model declined to continue",
       "pauseReasonError": "Stopped due to an error: {reason}",
       "pauseReasonInterrupted": "Interrupted before finishing: {reason}",
-      "turnNoFinalReply": "Turn ended without a final reply. Completion is unknown—check the activity above.",
-      "turnNoFinalReplyFailed": "Turn ended without a final reply and a tool call failed. Completion is unknown—check the activity above.",
-      "turnNoFinalReplyReason": "Turn ended without a final reply ({reason}). Completion is unknown—check the activity above.",
-      "turnStalled": "Still running with no output or end event for {duration}. It may be waiting or stalled.",
-      "turnMissingEnd": "No turn end event was received and the session is no longer running. Completion is unknown.",
+      "turnNoFinalReply": "Stopped partway",
+      "turnNoFinalReplyFailed": "A step failed, stopped partway",
+      "turnNoFinalReplyReason": "{reason}, stopped partway",
+      "turnStalled": "No new output for {duration}",
+      "turnMissingEnd": "Run interrupted",
       "continueAction": "Continue",
       "stopAction": "Stop",
       "continuePrompt": "Please continue and finish the remaining steps.",

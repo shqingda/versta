@@ -66,7 +66,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
   };
   if (tool.tasks?.length) return <Subtasks tasks={tool.tasks} />;
   return (
-    <div className="m-in">
+    <div className={`m-in ${live && tool.tail ? "console" : ""}`}>
       <div className="tool-line">
         <div className={`lrow ${live ? "live" : ""}`}>
           {!!body.length && <button className="tool-toggle" aria-label={[tool.title, tool.target].join(" ")} onClick={toggle} aria-expanded={open} />}

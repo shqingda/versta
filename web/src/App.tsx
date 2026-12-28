@@ -15,6 +15,7 @@ import { usePanelWidth } from "./app/usePanelWidth";
 import { usePendingValue } from "./app/usePendingValue";
 import { useNarrow } from "./app/useNarrow";
 import { Overview } from "./components/Overview";
+import { WorkRail } from "./components/WorkRail";
 import { useWindowLayout } from "./app/useWindowLayout";
 import { useWindowShortcuts } from "./app/useWindowShortcuts";
 import { WindowTools } from "./app/WindowTools";
@@ -87,9 +88,14 @@ function Session() {
 
   const [overview, commitOverview] = usePendingValue(!!app?.overview);
   const toggleOverview = () => commitOverview(!overview, () => Versta.updateSettings({ overview: !overview }));
-  const [stage, narrow] = useNarrow();
+  const [stage, narrow, roomy] = useNarrow();
   const shown = overview && !!current;
   const inspector = useView((s) => !!s.inspector);
+  // The plan at work goes beside the conversation where there is room, and
+  // stays there or over the composer as last chosen.
+  const planned = useView((s) => !!s.composer?.task && !s.composer.task.review);
+  const [railShut, shutRail] = useState(false);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const previous = useRef<string | undefined>(undefined);
   const fresh = empty && !!current?.start;
   useEffect(() => { previous.current = fresh ? current?.id : undefined; }, [fresh, current?.id]);
@@ -115,8 +121,10 @@ function Session() {
   // Until the session's log is read, nothing says whether it has messages.
   const loading = empty && !current?.start && (!app || app.connection === "starting" || app.connection === "syncing");
   const centered = !loading && (!current || empty);
+  const besides = roomy && !!planned && !inspector && !centered && !loading;
+  const rail = besides && !railShut;
   return (
-    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${narrow ? "over-overview" : shown ? "with-overview" : ""}`}>
+    <div ref={stage} className={`${centered ? "empty-stage" : "session-stage"} ${rail ? "with-rail" : narrow ? "over-overview" : shown ? "with-overview" : ""}`}>
       {loading ? (
         <TranscriptBones />
       ) : centered ? (
@@ -128,8 +136,9 @@ function Session() {
       )}
       {(!centered || shown || inspector) && <div className="edge" /> /* a new session alone has nothing to part */}
       <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={overview} onOverview={toggleOverview} />
-      <Dock centered={centered} />
-      <Overview open={shown} />
+      <Dock centered={centered} rail={rail ? slot : null} onRail={besides ? () => shutRail(rail) : undefined} />
+      <WorkRail open={rail} overview={shown} slot={setSlot} />
+      <Overview open={shown && !rail} />
     </div>
   );
 }

@@ -79,6 +79,10 @@
 .notice { font-size: var(--text-md); color: var(--label2); margin: 0 0 12px; }
 .notice.bad { color: var(--red); }
 .notice.warn { color: var(--orange); }
+/* How an earlier turn came to rest: one more line under its work, its mark where the work's chevron is. */
+.rest { display: flex; align-items: center; gap: 8px; min-height: var(--size-row-sm); margin: 0 0 12px; font-size: var(--text-md); color: var(--label2); }
+.rest > .mark { flex: none; width: 15px; height: 15px; margin-left: -1px; }
+.rest-text { min-width: 0; overflow-wrap: anywhere; }
 .older { display: flex; justify-content: center; margin: 0 0 16px; }
 
 /* Folds: a finished turn's work, or a run of steps. */
@@ -96,6 +100,7 @@
   white-space: nowrap;
 }
 .disc > * { flex: none; }
+.disc > .then { margin-left: -5px; } /* its comma belongs to the word before */
 .disc > .ell { flex: 0 1 auto; min-width: 0; font: 12.5px var(--font-mono); }
 /* What a step changed is told, not shown off: the turn's sum has the colors. */
 .disc :is(.add, .del) { color: inherit; }
@@ -481,6 +486,10 @@
 .cfoot .ck i svg { width: 9px; height: 9px; stroke-width: 1.5px; }
 .cfoot .ck:disabled { opacity: .5; }
 /* Many waiting prompts scroll: they must not cover the conversation. */
+/* How the last turn came to rest: a bar that comes out from behind the composer's upper edge. */
+.rest-bar { display: flex; align-items: center; gap: 6px; height: calc(42px + var(--radius-composer)); margin: 0 14px calc(-1 * var(--radius-composer)); padding: 0 7px var(--radius-composer) 14px; border-radius: var(--radius-group) var(--radius-group) 0 0; background: linear-gradient(var(--fill2), var(--fill2)) var(--bg); box-shadow: 0 0 0 1px var(--edge); font-size: var(--text-md); font-weight: 500; }
+.rest-bar > .mark { flex: none; width: 16px; height: 16px; margin-right: 3px; }
+.rest-bar > .mark.is-fail { color: var(--orange); } /* quiet, not failed */
 .queue { display: flex; flex-direction: column; margin: 0 0 8px; max-height: min(248px, 30vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--radius-group); background: linear-gradient(var(--fill2), var(--fill2)) var(--bg); box-shadow: 0 0 0 1px var(--edge); }
 .queue > * { flex: none; }
 .queue > .cbtn { align-self: flex-start; margin: 6px; }
@@ -490,7 +499,6 @@
 .queue .qi:has(.queue-edit:focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent); }
 .queue-edit { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .queue-edit textarea { background: transparent; color: inherit; border: none; outline: none; padding: 2px 0; font: inherit; line-height: 1.5; resize: none; min-width: 0; max-height: 10em; field-sizing: content; }
-.queue-edit .ib[type=submit] { color: var(--tint); background: var(--tintbg); }
 .notice-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .notice-body { display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; }
 /* A turn that failed: what went wrong, why, and what to do about it. */
@@ -566,11 +574,21 @@
 .ring .fill { stroke: var(--label); }
 .ring.paused .fill { stroke: var(--orange); }
 
-/* What a running command says: its last four lines. The first of them fades,
-   as there is more above. */
-.tail { margin: 2px 0 10px 24px; padding: 10px 14px; border-radius: var(--radius-group); box-shadow: inset 0 0 0 1px var(--edge); }
-.tail > span { display: flex; flex-direction: column; justify-content: flex-end; max-height: 72px; overflow: hidden; white-space: pre; font: 11.5px/18px var(--font-mono); color: var(--label2); }
-.tail.more > span { -webkit-mask: linear-gradient(rgba(0,0,0,.25), #000 30px); mask: linear-gradient(rgba(0,0,0,.25), #000 30px); }
+/* A command at work and the last four lines it said are one block: the
+   command on top, what it says under it. */
+.console { margin: 12px 0 14px; border-radius: var(--radius-group); box-shadow: 0 0 0 1px var(--edge); overflow: clip; }
+.console > .tool-line .lrow, .console > .disc { min-height: 38px; padding: 0 12px; background: var(--side); }
+.console > .disc { display: flex; width: 100%; max-width: none; height: 38px; gap: 8px; margin: 0; border-radius: 0; }
+.console > .disc:hover { background: linear-gradient(var(--hover), var(--hover)) var(--side); }
+.console > .disc > .r { margin-left: auto; }
+.console > .tool-line .v { font-size: var(--text-sm); }
+.console > .tool-line .o, .console > .disc > .o { font: var(--text-code) var(--font-mono); color: var(--label); }
+.console :is(.tool-toggle, .disc):focus-visible { outline-offset: -2px; }
+.tail { padding: 10px 14px; background: var(--bg); box-shadow: inset 0 1px 0 var(--edge); }
+.tail > span { display: flex; flex-direction: column; justify-content: flex-end; max-height: 72px; overflow: hidden; white-space: pre; font: 11.5px/18px var(--font-mono); color: var(--label); }
+.tail > span > span { flex: none; }
+.tail b { font-weight: 600; }
+.tail i { font-style: normal; color: var(--label2); }
 
 /* Sub-tasks. */
 .tasks .disc b { font-weight: 500; color: var(--label); }

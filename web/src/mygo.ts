@@ -116,6 +116,8 @@ export interface AppView {
   textSize?: string;
   reduceMotion?: boolean;
   undoArchive?: string;
+  /** the folder of a project just removed */
+  undoProject?: string;
   undoLabel?: string;
   sidebarWidth?: number;
   inspectorWidth?: number;
@@ -296,6 +298,11 @@ export interface ComposerView {
   continues?: boolean;
   /** ContinueItem is the notice that offers it. */
   continueItem?: string;
+  /**
+   * Rest is how the last turn came to rest without an end of its own,
+   * until it goes on or the user puts it away.
+   */
+  rest?: RestView;
   /** Resume offers to go on when the quota that ended the last turn is back. */
   resume?: ResumeView;
   /** Busy makes the send button stop the turn. */
@@ -1096,18 +1103,6 @@ export interface PluginRow {
   enabled: boolean;
 }
 
-/**
- * ProjectRemovalInfo summarizes what removing a project's Versta data affects.
- * Source code files on disk are never deleted.
- */
-export interface ProjectRemovalInfo {
-  cwd: string;
-  name: string;
-  sessions: number;
-  running?: number;
-  busyTerminals?: number;
-}
-
 /** ProjectRow is a project of the sidebar's filter. */
 export interface ProjectRow {
   omitted?: boolean;
@@ -1190,6 +1185,18 @@ export interface Remark {
   side: string;
   line: number;
   text: string;
+}
+
+/** RestAction is what a RestView offers. */
+export type RestAction = "continue" | "stop";
+
+/** RestView is the bar over the composer for a turn that did not simply finish. */
+export interface RestView {
+  /** Item is the notice in the transcript that tells the same. */
+  item: string;
+  text: string;
+  /** Action is what to do about it. */
+  action: RestAction;
 }
 
 /** ResumeView offers to go on with a turn its quota ended, once that is back. */
@@ -1932,12 +1939,6 @@ export const Versta = {
   delete: bind<[string], void>("Versta.Delete", (id: string) => [id]),
   /** DeleteAutomation deletes the scheduled task id. */
   deleteAutomation: bind<[string], void>("Versta.DeleteAutomation", (id: string) => [id]),
-  /**
-   * DeleteProjectData removes all Versta sessions and metadata for cwd and
-   * closes its terminals, while preserving project source files on disk.
-   * When busy terminals exist, forceTerminals must be true.
-   */
-  deleteProjectData: bind<[string, boolean], void>("Versta.DeleteProjectData", (cwd: string, forceTerminals: boolean) => [cwd, forceTerminals]),
   /** Detach takes an attachment back. */
   detach: bind<[string], void>("Versta.Detach", (id: string) => [id]),
   /**
@@ -1946,6 +1947,8 @@ export const Versta = {
    */
   discard: bind<[string], void>("Versta.Discard", (path: string) => [path]),
   discoverLSP: bind<[], LSPServer[]>("Versta.DiscoverLSP", () => []),
+  /** DismissRest puts away the bar that tells how the last turn came to rest. */
+  dismissRest: bind<[string, string], void>("Versta.DismissRest", (sessionID: string, item: string) => [sessionID, item]),
   /**
    * DismissSendResolution clears a reconnect receipt resolution once the
    * composer has reconciled its local draft and banner state.
@@ -2149,11 +2152,6 @@ export const Versta = {
    */
   placeBrowser: bind<[number, number, number, number, number[]], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number, holes: number[]) => [x, y, w, h, holes]),
   /**
-   * ProjectRemovalInfo inspects sessions and busy terminals under cwd before
-   * removing project data from Versta.
-   */
-  projectRemovalInfo: bind<[string], ProjectRemovalInfo>("Versta.ProjectRemovalInfo", (cwd: string) => [cwd]),
-  /**
    * Prompt sends text to the open session. It returns once the kernel has
    * confirmed it: the turn runs on, and its progress arrives as patches.
    */
@@ -2189,8 +2187,10 @@ export const Versta = {
   /** RemovePlugin uninstalls a plugin. */
   removePlugin: bind<[string], void>("Versta.RemovePlugin", (name: string) => [name]),
   /**
-   * RemoveProject hides recent sessions only. Picking the folder in the
-   * filter restores them; pending approvals and running tasks stay visible.
+   * RemoveProject puts a project out of the sidebar and deletes nothing.
+   * Pending approvals and running tasks stay visible. For a moment it can be
+   * undone; later, picking the folder in the filter or starting a session in it
+   * brings the project back.
    */
   removeProject: bind<[string], void>("Versta.RemoveProject", (cwd: string) => [cwd]),
   /** RemoveSkill deletes a skill directory under the project or user skills folder. */
@@ -2208,6 +2208,8 @@ export const Versta = {
   respondPermission: bind<[string, string, string, string], void>("Versta.RespondPermission", (requestID: string, optionID: string, command: string, reason: string) => [requestID, optionID, command, reason]),
   /** RestartApp relaunches Versta so a changed background daemon mode takes effect. */
   restartApp: bind<[], void>("Versta.RestartApp", () => []),
+  /** RestoreProject brings back a project RemoveProject put away. */
+  restoreProject: bind<[string], void>("Versta.RestoreProject", (cwd: string) => [cwd]),
   /** ResumeLater has the session go on by itself when its quota is back, or not. */
   resumeLater: bind<[string, boolean], void>("Versta.ResumeLater", (sessionID: string, on: boolean) => [sessionID, on]),
   resumeQueue: bind<[string], void>("Versta.ResumeQueue", (sessionID: string) => [sessionID]),
