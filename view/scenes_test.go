@@ -172,6 +172,10 @@ func TestScenes(t *testing.T) {
 	// A new session.
 	s = scene(t)
 	s.save(t, "fresh")
+	// One without a project, the overview left on: it has nothing to list.
+	s.c.Current.Cwd, s.c.Workspace = "", client.Workspace{}
+	s.c.Settings.Overview = true
+	s.save(t, "no-project")
 
 	// Three sub-agents at once.
 	s = scene(t)
@@ -345,7 +349,7 @@ func TestScenes(t *testing.T) {
 		s.web.titles = map[string]string{"http://localhost:4010/orders": "订单管理"}
 		s.c.Jobs["s1"] = []proto.Job{{ID: "92ad01c8-dc15-466f-be0e-ad401aa4e733", Command: "pnpm dev --port 4010", Started: sceneNow.Add(-22 * time.Minute)}}
 		s.terms.shell = "/bin/zsh"
-		s.terms.layouts = map[string]*TerminalPane{cwd: {Tabs: []Option{{ID: "1"}}, Active: "1"}}
+		s.terms.layouts = map[string]*TerminalPane{"s1": {Tabs: []Option{{ID: "1"}}, Active: "1"}}
 		s.insp.open, s.insp.scope, s.insp.fileRoot = true, ScopeUncommitted, cwd
 		s.insp.fileTabs, s.insp.picked = []string{"src/pay/order.ts"}, "src/pay/order.ts"
 		return s

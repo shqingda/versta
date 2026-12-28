@@ -321,7 +321,7 @@ func (s *Store) signInAgent(id string) ([]proto.Command, error) {
 			return nil, err
 		}
 	}
-	if p := s.terms.layouts[s.c.Current.Cwd]; p != nil {
+	if p := s.terms.layouts[s.c.Current.ID]; p != nil {
 		if tab := s.signInTabs[id]; tab != "" && p.index(tab) >= 0 {
 			if _, ok := s.terms.live.Load(tab); ok {
 				return cmds, s.terminalAction("select", tab)
@@ -331,7 +331,7 @@ func (s *Store) signInAgent(id string) ([]proto.Command, error) {
 	if err := s.terminalAction("new", ""); err != nil {
 		return cmds, err
 	}
-	tab := s.terms.layouts[s.c.Current.Cwd].Active
+	tab := s.terms.layouts[s.c.Current.ID].Active
 	if s.signInTabs == nil {
 		s.signInTabs = map[string]string{}
 	}

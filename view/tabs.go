@@ -13,7 +13,7 @@ import (
 )
 
 // 右侧面板的一行标签：变更固定在最前，后面是打开的文件、终端和网页。
-// 它们跟着项目文件夹走：同一文件夹的会话看到同一组。
+// 文件和网页跟着项目文件夹走，同一文件夹的会话看到同一组；终端只属于打开它的会话。
 
 // PanelTab is a tab of the panel. ID names it among all of them, Kind is
 // what it shows, one of the Tab constants.
@@ -49,10 +49,10 @@ func (s *Store) folder() string {
 	return s.c.Current.Cwd
 }
 
-// panelRoot has the panel show what it last did in the session's folder.
+// panelRoot has the panel show what it last did in the session.
 func (s *Store) panelRoot() {
-	i, cwd := &s.insp, s.folder()
-	if i.root == cwd {
+	i, id := &s.insp, s.currentID()
+	if i.root == id {
 		return
 	}
 	if i.root != "" {
@@ -60,9 +60,9 @@ func (s *Store) panelRoot() {
 			i.fronts = map[string]string{}
 		}
 		i.fronts[i.root] = i.tab
-		i.tab, i.fresh = i.fronts[cwd], nil
+		i.tab, i.fresh = i.fronts[id], nil
 	}
-	i.root = cwd
+	i.root = id
 }
 
 // front puts a kind of tab in front, for TabNew one more. An empty tab was there to open
@@ -134,7 +134,7 @@ func (s *Store) panelTabs() (tabs []PanelTab, front string) {
 		i.order = map[string][]string{}
 	}
 	at := func(id string) int { return slices.IndexFunc(open, func(t PanelTab) bool { return t.ID == id }) }
-	order := i.order[cwd]
+	order := i.order[i.root]
 	for _, t := range open {
 		if slices.Contains(order, t.ID) {
 			continue
@@ -148,7 +148,7 @@ func (s *Store) panelTabs() (tabs []PanelTab, front string) {
 		}
 	}
 	order = slices.DeleteFunc(order, func(id string) bool { return at(id) < 0 })
-	i.order[cwd] = order
+	i.order[i.root] = order
 	tabs = append(tabs, PanelTab{ID: TabChanges, Kind: TabChanges, Name: locales.Changes()})
 	for _, id := range order {
 		tabs = append(tabs, open[at(id)])
@@ -361,7 +361,7 @@ func (v *Versta) RunInTerminal(command string) error {
 		if err := s.terminalAction("new", ""); err != nil {
 			return nil, err
 		}
-		if sh, ok := s.terms.live.Load(s.terms.layouts[s.folder()].Active); ok {
+		if sh, ok := s.terms.live.Load(s.terms.layouts[s.currentID()].Active); ok {
 			go typeAtPrompt(sh.(Shell), command+"\r")
 		}
 		return nil, nil

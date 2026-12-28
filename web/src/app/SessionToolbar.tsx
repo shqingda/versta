@@ -79,13 +79,13 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
               </button>
             )}
             <SessionMenu current={current} onRename={beginRename}>
-              <ToolButton
+              {onOverview && <ToolButton
                 className={overview ? "on" : ""}
                 title={bi("概览", "Overview")}
                 onClick={onOverview}
               >
                 <ListTree />
-              </ToolButton>
+              </ToolButton>}
               <ToolButton
                 className={inspector ? "on" : ""}
                 title={t.toggleInspector() + " ⇧⌘B"}

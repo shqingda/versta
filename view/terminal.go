@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,6 +90,8 @@ type TerminalPane struct {
 	Active  string              `json:"active"`
 	Confirm string              `json:"confirm,omitempty"`
 	Error   string              `json:"error,omitempty"`
+
+	keys string // see savedPane.Keys
 }
 
 type TerminalOutput struct {
@@ -107,6 +110,9 @@ type savedPane struct {
 	Tabs   []Option          `json:"tabs"`
 	Active string            `json:"active"`
 	Dirs   map[string]string `json:"dirs,omitempty"`
+	// Keys begins the keys its shells were started with, where that is not
+	// the session: its tabs were a folder's before, or another session's.
+	Keys string `json:"keys,omitempty"`
 }
 
 // Shell is a terminal tab's shell: a local PTY, or in background mode one
@@ -120,8 +126,8 @@ type Shell interface {
 	Close()
 }
 
-// ShellStarter starts, or finds again, the shell of the tab key ("project
-// folder#tab id") in dir.
+// ShellStarter starts, or finds again, the shell of the tab key ("session
+// id#tab id") in dir.
 type ShellStarter func(key, dir, shell string) (Shell, error)
 
 func localShell(_, dir, shell string) (Shell, error) {
@@ -133,19 +139,22 @@ func localShell(_, dir, shell string) (Shell, error) {
 }
 
 type closedTerm struct {
-	projectDir string
-	cwd        string
-	tab        Option
-	shell      Shell
+	session string
+	cwd     string
+	tab     Option
+	shell   Shell
 }
 
+// terminals are those of every session. A terminal is the session's it was
+// opened in: another one in the same folder starts without it.
 type terminals struct {
 	mu          sync.Mutex // shutdown runs outside the store loop
 	saved       map[string]savedPane
 	path, shell string
 	next        int
-	layouts     map[string]*TerminalPane
-	live        sync.Map // tab ID -> Shell, also read outside the view loop
+	layouts     map[string]*TerminalPane // by session ID
+	gone        map[string]bool          // sessions asked to be deleted; true when a new one takes its place
+	live        sync.Map                 // tab ID -> Shell, also read outside the view loop
 	parked      []closedTerm
 	// starter starts the shells; detached says they belong to the
 	// background and outlive the window.
@@ -173,9 +182,9 @@ func (s *Store) TerminalKeys() []string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	var keys []string
-	for dir, p := range t.saved {
+	for id, p := range t.saved {
 		for _, tab := range p.Tabs {
-			keys = append(keys, dir+"#"+tab.ID)
+			keys = append(keys, or(p.Keys, id)+"#"+tab.ID)
 		}
 	}
 	return keys
@@ -195,7 +204,7 @@ func (s *Store) InitTerminals(path string) {
 	t.layouts = map[string]*TerminalPane{}
 	t.saved = saved
 	for dir, disk := range saved {
-		p := TerminalPane{Tabs: slices.Clone(disk.Tabs), Active: disk.Active}
+		p := TerminalPane{Tabs: slices.Clone(disk.Tabs), Active: disk.Active, keys: disk.Keys}
 		if len(p.Tabs) == 0 || p.index(p.Active) < 0 {
 			continue
 		}
@@ -262,7 +271,7 @@ func (t *terminals) save() error {
 				delete(dirs, id)
 			}
 		}
-		snapshot[dir] = savedPane{Tabs: slices.Clone(p.Tabs), Active: p.Active, Dirs: dirs}
+		snapshot[dir] = savedPane{Tabs: slices.Clone(p.Tabs), Active: p.Active, Dirs: dirs, Keys: p.keys}
 	}
 	t.saved = snapshot
 	return t.writeLayout()
@@ -292,11 +301,86 @@ func (p *TerminalPane) index(id string) int {
 	return slices.IndexFunc(p.Tabs, func(x Option) bool { return x.ID == id })
 }
 
+// sweepTerminals gives the terminals saved by folder, as they once were, to
+// the session last at work there, and ends those of deleted sessions.
+func (s *Store) sweepTerminals() {
+	t, c := &s.terms, s.c
+	if c.Phase != client.Ready || c.Current == nil {
+		return
+	}
+	give := func(from, to string) {
+		p := t.layouts[from]
+		p.keys = or(p.keys, from)
+		delete(t.layouts, from)
+		t.layouts[to] = p
+		t.mu.Lock()
+		if t.saved == nil {
+			t.saved = map[string]savedPane{}
+		}
+		t.saved[to] = t.saved[from]
+		t.mu.Unlock()
+	}
+	changed := false
+	for dir := range maps.Clone(t.layouts) {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		last := proto.Session{}
+		for _, x := range c.Sessions {
+			if x.Cwd == dir && !x.Empty && t.layouts[x.ID] == nil && (last.ID == "" || x.Updated.After(last.Updated)) {
+				last = x
+			}
+		}
+		if last.ID != "" {
+			give(dir, last.ID)
+		} else {
+			delete(t.layouts, dir)
+		}
+		changed = true
+	}
+	for id, replaced := range t.gone {
+		if slices.ContainsFunc(c.Sessions, func(x proto.Session) bool { return x.ID == id }) {
+			continue
+		}
+		delete(t.gone, id)
+		p, now := t.layouts[id], c.Current.ID
+		if p == nil {
+			continue
+		}
+		changed = true
+		if replaced && now != id && t.layouts[now] == nil {
+			give(id, now)
+			if s.insp.root == id {
+				s.insp.root = now
+			}
+			continue
+		}
+		delete(t.layouts, id)
+		for _, tab := range p.Tabs {
+			if sh, ok := t.live.LoadAndDelete(tab.ID); ok {
+				sh.(Shell).Close()
+			}
+		}
+	}
+	if changed {
+		_ = t.save() // tried again with the next change
+	}
+}
+
+// sessionGone has the terminals of session id end once it is deleted, or go
+// to the session that takes its place.
+func (s *Store) sessionGone(id string, replaced bool) {
+	if s.terms.gone == nil {
+		s.terms.gone = map[string]bool{}
+	}
+	s.terms.gone[id] = replaced
+}
+
 func (s *Store) terminalPane() *TerminalPane {
 	if s.c.Current == nil {
 		return nil
 	}
-	p := s.terms.layouts[s.c.Current.Cwd]
+	p := s.terms.layouts[s.c.Current.ID]
 	if p == nil {
 		return &TerminalPane{Tabs: []Option{}}
 	}
@@ -323,18 +407,18 @@ func (s *Store) terminalAction(op, id string) error {
 	if s.c.Current == nil || s.c.Current.Cwd == "" {
 		return errNoSession
 	}
-	dir := s.c.Current.Cwd
+	session := s.c.Current.ID
 	t := &s.terms
 	if t.layouts == nil {
 		t.layouts = map[string]*TerminalPane{}
 	}
-	p := t.layouts[dir]
+	p := t.layouts[session]
 	if p == nil {
 		if op != "open" && op != "new" {
 			return errNoRequest
 		}
 		p = &TerminalPane{Tabs: []Option{}}
-		t.layouts[dir] = p
+		t.layouts[session] = p
 	}
 	i := p.index(id)
 	if op == "history" {
@@ -370,7 +454,7 @@ func (s *Store) terminalAction(op, id string) error {
 			s.insp.tab = TabTerminal
 			return nil
 		}
-		return s.closeTerminal(dir, p, i, true)
+		return s.closeTerminal(session, p, i, true)
 	case "cancel":
 		p.Confirm = ""
 		return nil
@@ -378,21 +462,21 @@ func (s *Store) terminalAction(op, id string) error {
 		if i < 0 || p.Confirm != id {
 			return errNoRequest
 		}
-		return s.closeTerminal(dir, p, i, false)
+		return s.closeTerminal(session, p, i, false)
 	default:
 		return errNoRequest
 	}
-	return s.startTerminal(dir, p)
+	return s.startTerminal(session, p)
 }
 
 // closeTerminal ends (or parks when idle) the i-th shell and shows the one
 // of the panel beside it.
-func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) error {
+func (s *Store) closeTerminal(session string, p *TerminalPane, i int, park bool) error {
 	t, tab := &s.terms, p.Tabs[i]
 	id := tab.ID
 	next := s.beside(TabTerminal + ":" + id)
 	s.insp.closedTab(TabTerminal)
-	closedDir := dir
+	closedDir := s.c.Current.Cwd
 	var parkedShell Shell
 	if value, ok := t.live.LoadAndDelete(id); ok {
 		sh := value.(Shell)
@@ -406,7 +490,7 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) err
 		}
 	}
 	t.mu.Lock()
-	t.parked = append(t.parked, closedTerm{projectDir: dir, cwd: closedDir, tab: tab, shell: parkedShell})
+	t.parked = append(t.parked, closedTerm{session: session, cwd: closedDir, tab: tab, shell: parkedShell})
 	if len(t.parked) > 5 {
 		old := t.parked[0]
 		t.parked = t.parked[1:]
@@ -418,7 +502,7 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) err
 	p.Tabs = slices.Delete(p.Tabs, i, i+1)
 	p.Confirm = ""
 	if len(p.Tabs) == 0 {
-		delete(t.layouts, dir)
+		delete(t.layouts, session)
 	} else if p.Active == id {
 		p.Active = p.Tabs[min(i, len(p.Tabs)-1)].ID
 	}
@@ -429,18 +513,18 @@ func (s *Store) closeTerminal(dir string, p *TerminalPane, i int, park bool) err
 	return err
 }
 
-// reopenClosedTerminal restores the last closed terminal tab for the current
-// project, unparking the exact live shell and scrollback when available.
+// reopenClosedTerminal restores the last closed terminal tab of the current
+// session, unparking the exact live shell and scrollback when available.
 func (s *Store) reopenClosedTerminal() error {
 	if s.c.Current == nil || s.c.Current.Cwd == "" {
 		return nil
 	}
-	dir := s.c.Current.Cwd
+	session := s.c.Current.ID
 	t := &s.terms
 	t.mu.Lock()
 	idx := -1
 	for i := len(t.parked) - 1; i >= 0; i-- {
-		if t.parked[i].projectDir == dir {
+		if t.parked[i].session == session {
 			idx = i
 			break
 		}
@@ -456,10 +540,10 @@ func (s *Store) reopenClosedTerminal() error {
 	if t.layouts == nil {
 		t.layouts = map[string]*TerminalPane{}
 	}
-	p := t.layouts[dir]
+	p := t.layouts[session]
 	if p == nil {
 		p = &TerminalPane{Tabs: []Option{}}
-		t.layouts[dir] = p
+		t.layouts[session] = p
 	}
 	s.insp.open = true
 	s.front(TabTerminal)
@@ -478,29 +562,29 @@ func (s *Store) reopenClosedTerminal() error {
 		if t.saved == nil {
 			t.saved = map[string]savedPane{}
 		}
-		sp := t.saved[dir]
+		sp := t.saved[session]
 		if sp.Dirs == nil {
 			sp.Dirs = map[string]string{}
 		}
 		sp.Dirs[newID] = ct.cwd
-		t.saved[dir] = sp
+		t.saved[session] = sp
 		t.mu.Unlock()
 	}
-	return s.startTerminal(dir, p)
+	return s.startTerminal(session, p)
 }
 
 // startTerminal gives the tab shown its shell, where it was last.
-func (s *Store) startTerminal(dir string, p *TerminalPane) error {
-	t := &s.terms
+func (s *Store) startTerminal(session string, p *TerminalPane) error {
+	t, dir := &s.terms, s.c.Current.Cwd
 	p.Error = ""
 	if _, ok := t.live.Load(p.Active); !ok {
 		t.mu.Lock()
-		cwd := t.saved[dir].Dirs[p.Active]
+		cwd := t.saved[session].Dirs[p.Active]
 		t.mu.Unlock()
 		if cwd == "" || !filepath.IsAbs(cwd) {
 			cwd = dir
 		}
-		key := dir + "#" + p.Active
+		key := or(p.keys, session) + "#" + p.Active
 		sh, err := t.start(key, cwd, t.shell)
 		if err != nil && cwd != dir {
 			sh, err = t.start(key, dir, t.shell)

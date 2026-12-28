@@ -1,3 +1,4 @@
+import type { State as ViewState } from "../state/snapshot";
 import { itemAt } from "../state/stream";
 import { useComposerActions } from "../composerActions";
 import { AttachmentDownload, AttachmentIcon } from "./AttachmentDownload";
@@ -21,6 +22,16 @@ export function Overview({ open }: { open: boolean }) {
       <Contents />
     </aside>
   );
+}
+
+/** 没有项目、也没有后台任务和来源时，概览没有东西可列，框和按钮都不出现。 */
+export function hasOverview({ current, composer, items }: Pick<ViewState, "current" | "composer" | "items">) {
+  if (!current) return false;
+  return !!(current.project || current.jobs?.length || current.older || composer?.attachments?.length)
+    || items.order.some(id => {
+      const item = itemAt(items, id);
+      return item?.kind === "user_message" && !!(item.sentImages?.length || item.sentFiles?.length || item.files?.length);
+    });
 }
 
 export function Contents() {

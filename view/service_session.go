@@ -181,7 +181,13 @@ func (v *Versta) Fork(id string) error {
 
 // Delete deletes the session id.
 func (v *Versta) Delete(id string) error {
-	return v.s.act(func() ([]proto.Command, error) { return v.s.c.Delete(id) })
+	return v.s.act(func() ([]proto.Command, error) {
+		cmds, err := v.s.c.Delete(id)
+		if err == nil {
+			v.s.sessionGone(id, false)
+		}
+		return cmds, err
+	})
 }
 
 // FilterProject shows the sessions of the folder cwd in the sidebar, or

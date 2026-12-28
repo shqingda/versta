@@ -501,6 +501,7 @@ func (s *Store) moveFresh(cwd string) ([]proto.Command, error) {
 		if err != nil {
 			return nil, err
 		}
+		s.sessionGone(old, true)
 		cmds = append(cmds, del...)
 	}
 	var created []proto.Command

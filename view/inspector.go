@@ -183,9 +183,9 @@ type inspector struct {
 	made                  map[string]madeDiff // the diffs shown, by ChangedFile.ID
 
 	tab    string              // the kind of tab in front
-	root   string              // the folder whose tabs these are
-	fronts map[string]string   // tab, in the other folders
-	order  map[string][]string // the tabs' IDs as they stand, by folder
+	root   string              // the session whose tabs these are
+	fronts map[string]string   // tab, in the other sessions
+	order  map[string][]string // the tabs' IDs as they stand, by session
 	folded bool                // the tabs are hidden while maximized; kept for the next time
 	fresh  []int               // the empty tabs open, by number
 	blank  int                 // the one last in front

@@ -14,7 +14,7 @@ import { TranscriptBones } from "./components/Bones";
 import { usePanelWidth } from "./app/usePanelWidth";
 import { usePendingValue } from "./app/usePendingValue";
 import { useNarrow } from "./app/useNarrow";
-import { Overview } from "./components/Overview";
+import { hasOverview, Overview } from "./components/Overview";
 import { WorkRail } from "./components/WorkRail";
 import { useWindowLayout } from "./app/useWindowLayout";
 import { useWindowShortcuts } from "./app/useWindowShortcuts";
@@ -89,7 +89,8 @@ function Session() {
   const [overview, commitOverview] = usePendingValue(!!app?.overview);
   const toggleOverview = () => commitOverview(!overview, () => Versta.updateSettings({ overview: !overview }));
   const [stage, narrow, roomy] = useNarrow();
-  const shown = overview && !!current;
+  const listed = !!useView(hasOverview);
+  const shown = overview && listed;
   const inspector = useView((s) => !!s.inspector);
   // The plan at work goes beside the conversation where there is room, and
   // stays there or over the composer as last chosen.
@@ -135,10 +136,10 @@ function Session() {
         <Transcript firstSend={!!current && previous.current === current.id} />
       )}
       {(!centered || shown || inspector) && <div className="edge" /> /* a new session alone has nothing to part */}
-      <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={overview} onOverview={toggleOverview} />
+      <SessionToolbar title={current?.title ?? (loading ? "" : t.newSession())} overview={shown} onOverview={listed ? toggleOverview : undefined} />
       <Dock centered={centered} rail={rail ? slot : null} onRail={besides ? () => shutRail(rail) : undefined} />
       <WorkRail open={rail} overview={shown} slot={setSlot} />
-      <Overview open={shown && !rail} />
+      {listed && <Overview open={shown && !rail} />}
     </div>
   );
 }

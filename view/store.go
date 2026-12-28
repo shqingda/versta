@@ -575,6 +575,7 @@ func (s *Store) flush() {
 
 // Keep command production separate from snapshot comparison and publication.
 func (s *Store) prepareProjection() bool {
+	s.sweepTerminals()
 	s.send(s.followNotice())
 	s.send(s.c.ReadPlan())
 	s.send(s.followJump())
