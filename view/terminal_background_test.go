@@ -41,13 +41,13 @@ func TestBackgroundShellsOutliveWindow(t *testing.T) {
 		return shells[key], nil
 	})
 	s.InitTerminals(filepath.Join(dir, "tabs.json"))
-	s.c.Current = &proto.Session{Cwd: dir}
+	s.c.Current = &proto.Session{ID: "a", Cwd: dir}
 	for _, op := range []string{"open", "new", "new"} {
 		if err := s.terminalAction(op, ""); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if !slices.Equal(keys, []string{dir + "#1", dir + "#2", dir + "#3"}) {
+	if !slices.Equal(keys, []string{"a#1", "a#2", "a#3"}) {
 		t.Fatalf("keys %v", keys)
 	}
 	// Close tab 3 at its prompt: parked for ⌘Z.
@@ -55,10 +55,10 @@ func TestBackgroundShellsOutliveWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.CloseTerminals()
-	if shells[dir+"#1"].closed || shells[dir+"#2"].closed {
+	if shells["a#1"].closed || shells["a#2"].closed {
 		t.Fatal("closing the window ended a background shell")
 	}
-	if !shells[dir+"#3"].closed {
+	if !shells["a#3"].closed {
 		t.Fatal("a parked shell no tab can reach survived the window")
 	}
 
@@ -68,7 +68,7 @@ func TestBackgroundShellsOutliveWindow(t *testing.T) {
 	s2.InitTerminals(filepath.Join(dir, "tabs.json"))
 	got := s2.TerminalKeys()
 	slices.Sort(got)
-	if !slices.Equal(got, []string{dir + "#1", dir + "#2"}) {
+	if !slices.Equal(got, []string{"a#1", "a#2"}) {
 		t.Fatalf("keys to retain %v", got)
 	}
 }
