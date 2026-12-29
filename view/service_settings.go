@@ -149,19 +149,13 @@ func (v *Versta) RestartApp() error {
 	return errors.New("restart is unavailable in this environment")
 }
 
-// versionKeeper is a host that keeps the version of the app that the last
-// update replaced.
-type versionKeeper interface {
-	PreviousVersion() string
-	GoBack() error
-}
-
-// GoBack restarts Versta as the version PreviousVersion names.
-func (v *Versta) GoBack() error {
-	if h, ok := v.s.host.(versionKeeper); ok {
-		return h.GoBack()
-	}
-	return errNoRequest
+// updatePrefs is optionally implemented by a desktop host that manages app
+// update preferences.
+type updatePrefs interface {
+	AutomaticChecks() bool
+	SetAutomaticChecks(bool)
+	AutomaticDownloads() bool
+	SetAutomaticDownloads(bool)
 }
 
 // QuitDaemon shuts down the standalone background daemon and its managed

@@ -4006,40 +4006,40 @@ func (msgs Messages) Conversation() string {
 	return Catalog.Format(msgs.locale, "conversation", nil)
 }
 
-// AppVersion says "版本"
+// Updates says "更新"
 // in the language the app shows.
-func AppVersion() string {
-	return Catalog.Say("appVersion", nil)
+func Updates() string {
+	return Catalog.Say("updates", nil)
 }
 
-// AppVersion says "版本"
+// Updates says "更新"
 // in the language of msgs.
-func (msgs Messages) AppVersion() string {
-	return Catalog.Format(msgs.locale, "appVersion", nil)
+func (msgs Messages) Updates() string {
+	return Catalog.Format(msgs.locale, "updates", nil)
 }
 
-// GoBackTo says "换回 {version}"
+// AutoCheckUpdates says "自动检查更新"
 // in the language the app shows.
-func GoBackTo(version string) string {
-	return Catalog.Say("goBackTo", map[string]any{"version": version})
+func AutoCheckUpdates() string {
+	return Catalog.Say("autoCheckUpdates", nil)
 }
 
-// GoBackTo says "换回 {version}"
+// AutoCheckUpdates says "自动检查更新"
 // in the language of msgs.
-func (msgs Messages) GoBackTo(version string) string {
-	return Catalog.Format(msgs.locale, "goBackTo", map[string]any{"version": version})
+func (msgs Messages) AutoCheckUpdates() string {
+	return Catalog.Format(msgs.locale, "autoCheckUpdates", nil)
 }
 
-// GoBackAsk says "换回 {version} 并重启？"
+// AutoDownloadUpdates says "自动下载更新"
 // in the language the app shows.
-func GoBackAsk(version string) string {
-	return Catalog.Say("goBackAsk", map[string]any{"version": version})
+func AutoDownloadUpdates() string {
+	return Catalog.Say("autoDownloadUpdates", nil)
 }
 
-// GoBackAsk says "换回 {version} 并重启？"
+// AutoDownloadUpdates says "自动下载更新"
 // in the language of msgs.
-func (msgs Messages) GoBackAsk(version string) string {
-	return Catalog.Format(msgs.locale, "goBackAsk", map[string]any{"version": version})
+func (msgs Messages) AutoDownloadUpdates() string {
+	return Catalog.Format(msgs.locale, "autoDownloadUpdates", nil)
 }
 
 // CheckForUpdates says "检查更新…"

@@ -1284,6 +1284,8 @@ export interface SettingsPatch {
   maxConcurrent?: number;
   backgroundDaemon?: boolean;
   daemonIdleMinutes?: number;
+  autoCheckUpdates?: boolean;
+  autoDownloadUpdates?: boolean;
   detail?: string;
   defaultEngine?: string;
   engineModel?: string;
@@ -1328,8 +1330,12 @@ export interface SettingsView {
   /** 0=default(5m), -1=immediate, 1..1440=custom */
   daemonIdleMinutes?: number;
   currentDaemonMode?: boolean;
-  /** PreviousVersion is the version kept to go back to, if any. */
-  previousVersion?: string;
+  /**
+   * AutoCheckUpdates and AutoDownloadUpdates reflect the desktop updater's
+   * preferences; nil when this host does not manage updates.
+   */
+  autoCheckUpdates?: boolean;
+  autoDownloadUpdates?: boolean;
   detail: string;
   engines?: EngineRow[];
   defaultEngine: string;
@@ -2007,8 +2013,6 @@ export const Versta = {
   foldInspector: bind<[boolean], void>("Versta.FoldInspector", (folded: boolean) => [folded]),
   /** Fork starts a session that goes on from the session id. */
   fork: bind<[string], void>("Versta.Fork", (id: string) => [id]),
-  /** GoBack restarts Versta as the version PreviousVersion names. */
-  goBack: bind<[], void>("Versta.GoBack", () => []),
   /**
    * HighlightCode is the colored runs of a code block's lines, in the language
    * a reply names it by; none when it is not known or has no color.

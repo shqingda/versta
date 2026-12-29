@@ -181,6 +181,16 @@ func (s *Store) SetCurrentDaemonMode(on bool) {
 	s.currentDaemonMode = on
 }
 
+// RefreshSettings re-reads host-backed settings (such as updater preferences)
+// and publishes them if the settings page is open.
+func (s *Store) RefreshSettings() {
+	s.call(func() {
+		if s.prefs.open {
+			s.flush()
+		}
+	})
+}
+
 // ExitState is the work quitting now would cut off: turns running, turns
 // waiting for an approval or an answer, terminal tabs running a command,
 // commands agents left in the background,

@@ -4,7 +4,7 @@ import { useCan } from "../../hooks";
 import { messages as t } from "../../locales";
 import { Versta, type SettingsView } from "../../mygo";
 import { bi } from "../../prefs";
-import { Button, Field, Row, Segmented, Select, Sheet, Toggle, usePresence } from "@versta/ui";
+import { Button, Field, Row, Segmented, Select, Toggle } from "@versta/ui";
 import { Group, save } from "./common";
 
 const IDLE_PRESETS = new Set([-1, 0, 1, 5, 15, 30]);
@@ -15,8 +15,6 @@ export function General({ s }: { s: SettingsView }) {
   const isPreset = IDLE_PRESETS.has(idleVal);
   const [customMode, setCustomMode] = useState(!isPreset);
   const [customText, setCustomText] = useState(!isPreset ? String(idleVal) : "60");
-  const [asked, setAsked] = useState<string | null>(null);
-  const sheet = usePresence(asked);
   const modeChanged = !!s.currentDaemonMode !== !!s.backgroundDaemon;
   const idleSelectValue = customMode ? "custom" : String(idleVal === 5 ? 0 : idleVal);
   return (
@@ -148,19 +146,15 @@ export function General({ s }: { s: SettingsView }) {
           <Toggle on={s.badge} label={t.dockBadge()} onChange={(badge) => save({ badge })} />
         </Row>
       </Group>
-      {s.previousVersion && (
-        <Group head={t.appVersion()}>
-          <Row title={s.version ?? ""}>
-            <Button small onClick={() => setAsked(s.previousVersion!)}>{t.goBackTo(s.previousVersion)}</Button>
+      {s.autoCheckUpdates !== undefined && (
+        <Group head={t.updates()}>
+          <Row title={t.autoCheckUpdates()}>
+            <Toggle on={s.autoCheckUpdates} label={t.autoCheckUpdates()} onChange={(autoCheckUpdates) => save({ autoCheckUpdates })} />
           </Row>
-          {sheet.shown && (
-            <Sheet ref={sheet.ref} hidden={sheet.hidden} onDismiss={() => setAsked(null)} role="alertdialog" aria-label={t.goBackAsk(sheet.shown)}>
-              <h3>{t.goBackAsk(sheet.shown)}</h3>
-              <div className="sbtns">
-                <Button autoFocus onClick={() => setAsked(null)}>{t.cancel()}</Button>
-                <Button primary onClick={() => { setAsked(null); act(Versta.goBack()); }}>{t.goBackTo(sheet.shown)}</Button>
-              </div>
-            </Sheet>
+          {s.autoCheckUpdates && s.autoDownloadUpdates !== undefined && (
+            <Row title={t.autoDownloadUpdates()}>
+              <Toggle on={s.autoDownloadUpdates} label={t.autoDownloadUpdates()} onChange={(autoDownloadUpdates) => save({ autoDownloadUpdates })} />
+            </Row>
           )}
         </Group>
       )}

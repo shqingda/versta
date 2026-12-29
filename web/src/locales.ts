@@ -1328,17 +1328,17 @@ export interface Messages {
    */
   conversation(): string;
   /**
-   * `版本`
+   * `更新`
    */
-  appVersion(): string;
+  updates(): string;
   /**
-   * `换回 {version}`
+   * `自动检查更新`
    */
-  goBackTo(version: string): string;
+  autoCheckUpdates(): string;
   /**
-   * `换回 {version} 并重启？`
+   * `自动下载更新`
    */
-  goBackAsk(version: string): string;
+  autoDownloadUpdates(): string;
   /**
    * `检查更新…`
    */
@@ -4132,9 +4132,9 @@ const catalog = createCatalog<Messages>({
     "textDefault": [],
     "textLarge": [],
     "conversation": [],
-    "appVersion": [],
-    "goBackTo": ["version"],
-    "goBackAsk": ["version"],
+    "updates": [],
+    "autoCheckUpdates": [],
+    "autoDownloadUpdates": [],
     "checkForUpdates": [],
     "addRemark": [],
     "remarkPlaceholder": [],
@@ -5082,9 +5082,9 @@ const catalog = createCatalog<Messages>({
       "textDefault": "默认",
       "textLarge": "大",
       "conversation": "对话",
-      "appVersion": "版本",
-      "goBackTo": "换回 {version}",
-      "goBackAsk": "换回 {version} 并重启？",
+      "updates": "更新",
+      "autoCheckUpdates": "自动检查更新",
+      "autoDownloadUpdates": "自动下载更新",
       "checkForUpdates": "检查更新…",
       "addRemark": "批注这一行",
       "remarkPlaceholder": "写下对这一行的意见，回车添加",
@@ -6031,9 +6031,9 @@ const catalog = createCatalog<Messages>({
       "textDefault": "Default",
       "textLarge": "Large",
       "conversation": "Conversation",
-      "appVersion": "Version",
-      "goBackTo": "Switch to {version}",
-      "goBackAsk": "Switch to {version} and Restart?",
+      "updates": "Updates",
+      "autoCheckUpdates": "Automatically check for updates",
+      "autoDownloadUpdates": "Automatically download updates",
       "checkForUpdates": "Check for Updates…",
       "addRemark": "Comment on This Line",
       "remarkPlaceholder": "Say what to change here, Return to add",

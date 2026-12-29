@@ -28,7 +28,13 @@ func (host) CloseWindow() {
 		w.Close()
 	}
 }
-func (host) CheckForUpdates()   { updater.CheckForUpdates() }
+func (host) CheckForUpdates()           { updater.CheckForUpdates() }
+func (host) AutomaticChecks() bool      { return updater.AutomaticChecks() }
+func (host) SetAutomaticChecks(on bool) { updater.SetAutomaticChecks(on) }
+func (host) AutomaticDownloads() bool   { return updater.AutomaticDownloads() }
+func (host) SetAutomaticDownloads(on bool) {
+	updater.SetAutomaticDownloads(on)
+}
 func (host) Badge(n int)        { mygo.App.SetBadgeCount(n) }
 func (h host) SetAwake(on bool) { h.awake.Set(on) }
 
@@ -46,9 +52,6 @@ func (host) Appearance(theme string) {
 	}
 	mygo.Theme.SetSource(src)
 }
-
-// keepPreviousApp keeps the version an update has replaced, to go back to.
-var keepPreviousApp = func() {}
 
 const notePrefix = "session:"
 

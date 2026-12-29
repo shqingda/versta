@@ -34,3 +34,39 @@ func TestSettingsLoading(t *testing.T) {
 		t.Errorf("read: %v, %v", v.ModelsLoading, v.Models)
 	}
 }
+
+type fakeUpdateHost struct {
+	Host
+	checks    bool
+	downloads bool
+}
+
+func (h *fakeUpdateHost) AutomaticChecks() bool        { return h.checks }
+func (h *fakeUpdateHost) SetAutomaticChecks(on bool)   { h.checks = on }
+func (h *fakeUpdateHost) AutomaticDownloads() bool     { return h.downloads }
+func (h *fakeUpdateHost) SetAutomaticDownloads(on bool) { h.downloads = on }
+
+func TestSettingsUpdatePrefs(t *testing.T) {
+	s := composing(t)
+	s.prefs.open = true
+	if v := s.settingsView(); v.AutoCheckUpdates != nil || v.AutoDownloadUpdates != nil {
+		t.Fatalf("without updatePrefs host, want nil: %+v %+v", v.AutoCheckUpdates, v.AutoDownloadUpdates)
+	}
+	h := &fakeUpdateHost{checks: true, downloads: false}
+	s.host = h
+	v := s.settingsView()
+	if v.AutoCheckUpdates == nil || !*v.AutoCheckUpdates || v.AutoDownloadUpdates == nil || *v.AutoDownloadUpdates {
+		t.Fatalf("initial update prefs: checks=%v downloads=%v", v.AutoCheckUpdates, v.AutoDownloadUpdates)
+	}
+	off, on := false, true
+	if _, err := s.updateSettings(SettingsPatch{AutoCheckUpdates: &off, AutoDownloadUpdates: &on}); err != nil {
+		t.Fatalf("updateSettings: %v", err)
+	}
+	if h.checks || !h.downloads {
+		t.Fatalf("host not updated: checks=%v downloads=%v", h.checks, h.downloads)
+	}
+	v = s.settingsView()
+	if v.AutoCheckUpdates == nil || *v.AutoCheckUpdates || v.AutoDownloadUpdates == nil || !*v.AutoDownloadUpdates {
+		t.Fatalf("updated prefs not reflected: checks=%v downloads=%v", v.AutoCheckUpdates, v.AutoDownloadUpdates)
+	}
+}

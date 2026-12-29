@@ -16,9 +16,11 @@ type SettingsView struct {
 	BackgroundDaemon  bool `json:"backgroundDaemon,omitempty"`
 	DaemonIdleMinutes int  `json:"daemonIdleMinutes,omitempty"` // 0=default(5m), -1=immediate, 1..1440=custom
 	CurrentDaemonMode bool `json:"currentDaemonMode,omitempty"`
-	// PreviousVersion is the version kept to go back to, if any.
-	PreviousVersion string        `json:"previousVersion,omitempty"`
-	Detail          string        `json:"detail"`
+	// AutoCheckUpdates and AutoDownloadUpdates reflect the desktop updater's
+	// preferences; nil when this host does not manage updates.
+	AutoCheckUpdates    *bool         `json:"autoCheckUpdates,omitempty"`
+	AutoDownloadUpdates *bool         `json:"autoDownloadUpdates,omitempty"`
+	Detail              string        `json:"detail"`
 	Engines         []EngineRow   `json:"engines,omitempty"`
 	DefaultEngine   string        `json:"defaultEngine"`
 	EngineOptions   []AgentOption `json:"engineOptions"`
@@ -176,9 +178,11 @@ type SkillRow struct {
 // SettingsPatch changes the settings of new sessions: each field set is
 // changed.
 type SettingsPatch struct {
-	MaxConcurrent     *int                 `json:"maxConcurrent,omitempty"`
-	BackgroundDaemon  *bool                `json:"backgroundDaemon,omitempty"`
-	DaemonIdleMinutes *int                 `json:"daemonIdleMinutes,omitempty"`
+	MaxConcurrent       *int                 `json:"maxConcurrent,omitempty"`
+	BackgroundDaemon    *bool                `json:"backgroundDaemon,omitempty"`
+	DaemonIdleMinutes   *int                 `json:"daemonIdleMinutes,omitempty"`
+	AutoCheckUpdates    *bool                `json:"autoCheckUpdates,omitempty"`
+	AutoDownloadUpdates *bool                `json:"autoDownloadUpdates,omitempty"`
 	Detail            *string              `json:"detail,omitempty"`
 	DefaultEngine     *string              `json:"defaultEngine,omitempty"`
 	EngineModel       *string              `json:"engineModel,omitempty"`
@@ -259,8 +263,11 @@ func (s *Store) settingsView() *SettingsView {
 		Providers: s.providers(), SignIn: s.signInView(),
 		Shortcuts: shortcuts(s.c.Can), Downloads: downloadsDir(set.BrowserDownloads), Tabs: len(set.BrowserTabs),
 	}
-	if h, ok := s.host.(versionKeeper); ok {
-		v.PreviousVersion = h.PreviousVersion()
+	if h, ok := s.host.(updatePrefs); ok {
+		checks := h.AutomaticChecks()
+		downloads := h.AutomaticDownloads()
+		v.AutoCheckUpdates = &checks
+		v.AutoDownloadUpdates = &downloads
 	}
 	_, hasBrowser := s.host.(Browsing)
 	v.CanClear = hasBrowser && (len(set.BrowserTabs) > 0 || len(set.BrowserRecent) > 0 || len(s.web.titles) > 0)
@@ -518,6 +525,14 @@ func (s *Store) updateSettings(p SettingsPatch) ([]proto.Command, error) {
 			m = 1440
 		}
 		set.DaemonIdleMinutes = m
+	}
+	if h, ok := s.host.(updatePrefs); ok {
+		if p.AutoCheckUpdates != nil {
+			h.SetAutomaticChecks(*p.AutoCheckUpdates)
+		}
+		if p.AutoDownloadUpdates != nil {
+			h.SetAutomaticDownloads(*p.AutoDownloadUpdates)
+		}
 	}
 	if p.Detail != nil {
 		set.Detail = *p.Detail
