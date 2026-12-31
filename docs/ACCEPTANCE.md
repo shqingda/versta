@@ -25,8 +25,9 @@
 ### 安装、恢复和许可
 
 - 在临时目录挂载并复制本地 0.3.15 DMG。应用、嵌入程序、磁盘映像和 SHA-256 校验通过。应用为临时签名。禁用对外网络、使用空 HOME 和仅含系统命令的 PATH，核对 Versta 命令行入口、Ogma 离线启动和内置 ripgrep 的 PCRE2 搜索。五个可执行文件的系统版本要求均不高于 macOS 13，未发现依赖 Homebrew 的动态库。
-- 从[已发布的 v0.3.15](https://github.com/shqingda/versta/releases/tag/v0.3.15)取得完整包，核对下载摘要和签名。在隔离目录用旧包创建会话和草稿，模拟切换到开发包失败并恢复旧包，再切到开发包，确认能恢复原会话并继续一轮。两份应用版本号相同，二进制不同。测试直接启动两个包的后台进程，没有触发线上更新。
-- 用 `sh scripts/verify-a7.sh /path/to/Versta.app` 复测异常退出，用 `bash scripts/verify-a10.sh /old/Versta.app /new/Versta.app` 复测离线切换。均只用临时数据。测试的失败回退不代表应用提供任意版本降级。
+- 核对已发布的 [v0.3.14](https://github.com/shqingda/versta/releases/tag/v0.3.14) 和 [v0.3.15](https://github.com/shqingda/versta/releases/tag/v0.3.15) 完整包、清单和差分包的下载摘要。用 Versta 配置中的更新公钥和当前 MyGo 校验两份完整包与差分包的签名。离线应用 0.3.14 → 0.3.15 差分，结果与完整包逐文件一致，应用签名校验通过。未签发新更新。
+- 分别用两份发布包创建会话和草稿，在隔离目录中模拟切换到开发包失败并恢复旧包，再切到开发包，确认能恢复原会话并继续一轮。开发包与 0.3.15 发布包版本号相同，二进制不同。测试只运行临时副本的后台进程，没有触发线上更新。
+- 用 `sh scripts/verify-a7.sh /path/to/Versta.app` 复测异常退出，用 `bash scripts/verify-a10.sh /old/Versta.app /new/Versta.app` 复测离线切换。后者不带参数时用同一份 HEAD 构建两份测试包，仅检查切换流程。测试的失败回退不代表应用提供任意版本降级。
 - 本地依赖清单含 153 项、166 份许可原文，另列三个未安装的可选 peer 依赖。安装包内的 `NOTICES.txt` 与构建后生成的原文清单一致。核对了 macOS 帮助菜单的五个入口，未提交反馈。仍需人工复核打包裁剪结果及内嵌组件的许可，见[隐私与恢复](data-and-recovery.md)。
 
 ### 交互性能复测

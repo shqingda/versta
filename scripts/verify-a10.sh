@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise two trusted .app bundles, or build snapshots if none were supplied.
+# Exercise two trusted .app bundles, or build two previews of HEAD.
 # Only the copies run, in offline daemon mode with disposable data.
 set -euo pipefail
 here=$PWD
@@ -22,10 +22,9 @@ build() {
   cp -cR resources/darwin-arm64 "$dest/resources/"
   # Only staging copies receive test identifiers and synthetic version numbers.
   sed -i '' -e '/^  updates: {/,/^  },/d' \
-    -e "s/com.shqingda.versta/com.versta.preview.$slot/" \
-    -e "s/^  version: \"[^\"]*\"/  version: \"$version\"/" "$dest/mygo.config.ts"
+    -e "s/com.shqingda.versta/com.versta.preview.$slot/" "$dest/mygo.config.ts"
   local app="$dest/build/darwin-arm64/Versta.app"
-  (cd "$dest" && isolated go tool mygo build -platform darwin/arm64) > "$dest/build.log" 2>&1 || { tail -30 "$dest/build.log"; return 1; }
+  (cd "$dest" && isolated go tool mygo build -platform darwin/arm64 -skip-dmg -version "$version") > "$dest/build.log" 2>&1 || { tail -30 "$dest/build.log"; return 1; }
   codesign --verify --deep --strict "$app"
   test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "com.versta.preview.$slot"
   test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
@@ -46,11 +45,11 @@ stage() {
 }
 case $# in
   0)
-    old=$(git rev-parse --verify '04bd3b7^{commit}')
-    new=$(git rev-parse --verify HEAD)
-    test "$old" != "$new"
-    build baseline "$old" 0.1.0
-    build candidate "$new" 0.1.1
+    # Rehearse the switch with the installed dependencies, even in a shallow
+    # clone. Supply real bundles to exercise cross-version migrations.
+    rev=$(git rev-parse --verify HEAD)
+    build baseline "$rev" 0.1.0
+    build candidate "$rev" 0.1.1
     ;;
   2)
     stage baseline "$1"
