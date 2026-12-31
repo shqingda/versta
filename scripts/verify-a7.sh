@@ -1,8 +1,8 @@
 #!/bin/sh
 # Crash only a child launched by the test. No desktop, network or real profile.
 set -eu
+app=$(cd "${1:-$(dirname "$0")/../build/darwin-arm64/Versta.app}" && pwd -P)
 cd "$(dirname "$0")/.."
-app="$PWD/build/darwin-arm64/Versta.app"
 test -x "$app/Contents/MacOS/Versta"
 home=$(mktemp -d /tmp/v7.XXXXXX)
 trap 'rm -r "$home"' EXIT

@@ -3,6 +3,7 @@ both workspaces and, preferably, building the app. No package code is imported.
 OGMA_DIR and RG_BIN have the same meanings as in bundle-ogma.sh.
 """
 
+import argparse
 from collections import Counter, deque
 import hashlib
 import json
@@ -16,7 +17,7 @@ root = Path(__file__).resolve().parents[1]
 ogma = Path(os.environ.get("OGMA_DIR", root.parent / "ogma")).resolve()
 app = root / "build/darwin-arm64/Versta.app/Contents"
 out = root / "build/licenses"
-notice_name = re.compile(r"^(licen[sc]e|copying|copyright|notice|third[-_]?party)", re.I)
+notice_name = re.compile(r"^(licen[sc]e|unlicense|copying|copyright|notice|third[-_]?party)", re.I)
 external = {"playwright", "playwright-core", "node-pty"}  # bundle-ogma.sh
 rows, gaps, optional_peers = [], set(), set()
 
@@ -61,7 +62,7 @@ def record(scope, name, version, files, declared="", note=""):
                      basis="package.json" if declared else "text hint", note=note, files=files))
 
 
-def go_packages():
+def go_packages(bundle):
     # Include the update-enabled release build, excluding tools and tests.
     fmt = '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}\t{{.Module.Version}}\t{{.Module.Dir}}{{end}}{{end}}'
     modules = run("go", "list", "-mod=readonly", "-tags=mygo_updates", "-deps", "-f", fmt, "./cmd/versta")
@@ -73,6 +74,8 @@ def go_packages():
     goroot = Path(run("go", "env", "GOROOT"))
     files = texts(goroot) or (texts(goroot.parent) if goroot.name == "libexec" else [])
     record("Runtime", "Go", run("go", "env", "GOVERSION"), files)
+    if bundle:
+        return  # The desktop binary on disk may still be from a previous build.
     binary = app / "MacOS/Versta"
     if binary.exists():
         linked = {tuple(line.split()[1:3]) for line in run("go", "version", "-m", binary).splitlines()
@@ -155,9 +158,13 @@ def runtimes():
     rg = next((Path(p).resolve() for p in [os.getenv("RG_BIN"), app / "Resources/ogma/bin/rg",
                root / "resources/darwin-arm64/ogma/bin/rg", shutil.which("rg")] if p and Path(p).is_file()), None)
     if rg:
-        version = run(str(rg), "--version").split()[1]
+        info = run(str(rg), "--version")
+        version = info.split()[1]
         files = texts(rg.parent.parent) if rg.parent.name == "bin" else []
         note = str(rg)
+        if version == "16.0.0" and "rev 669cb4c755" in info:
+            files = texts(root / "scripts/licenses/ripgrep-16.0.0")
+            note = "[上游 arm64 压缩包](https://github.com/BurntSushi/ripgrep/releases/tag/16.0.0) 中的许可文本"
         if not files:
             for prefix in ("/opt/homebrew", "/usr/local"):
                 files = texts(Path(prefix) / "Cellar/ripgrep" / version)
@@ -165,6 +172,14 @@ def runtimes():
                     note += " (同版本 Homebrew 许可文本供参考，未确认二进制来源)"
                     break
         record("Runtime", "ripgrep", version, files, note=note)
+        if "+pcre2" in info:
+            pcre = run(str(rg), "--pcre2-version").split()[1]
+            if pcre == "10.45":
+                record("Runtime", "PCRE2", pcre, texts(root / "scripts/licenses/pcre2-10.45"),
+                       "BSD-3-Clause WITH PCRE2-exception",
+                       "[上游许可](https://github.com/PCRE2Project/pcre2/blob/pcre2-10.45/LICENCE.md)，由 ripgrep 使用")
+            else:
+                gaps.add(f"需核对 ripgrep 使用的 PCRE2 {pcre} 许可")
     else:
         gaps.add("未找到 rg 二进制")
     tui = ogma / "packages/tui/src"
@@ -177,7 +192,7 @@ def write():
     out.mkdir(parents=True, exist_ok=True)
     rows.sort(key=lambda row: (row["scope"], row["name"], row["version"]))
     gaps.add("按本地依赖图统计，未逐文件核对打包裁剪结果、内嵌代码、字体或所有子目录的声明")
-    gaps.add("未拆分 Bun、rg 和原生辅助程序内部链接的第三方组件")
+    gaps.add("已收录 Bun 链接说明和 ripgrep 的 PCRE2 许可，未逐项核对全部静态链接组件")
     pinned = (root / "scripts/ogma.ref").read_text().strip()
     current = run("git", "-C", str(ogma), "rev-parse", "HEAD") if (ogma / ".git").exists() else "unknown"
     if pinned != current:
@@ -214,8 +229,13 @@ def write():
 
 
 if __name__ == "__main__":
-    go_packages()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", action="store_true", help="generate notices before the desktop app is built")
+    args = parser.parse_args()
+    go_packages(args.bundle)
     packages("Versta Web", root)
     packages("Ogma", ogma)
     runtimes()
     write()
+    if args.bundle and any(not row["notices"] for row in rows):
+        raise SystemExit("Missing third-party notices. See build/licenses/README.md")

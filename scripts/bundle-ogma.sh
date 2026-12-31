@@ -3,20 +3,38 @@
 # next to its native helpers and a stripped ripgrep, so that Versta.app needs
 # nothing else on the Mac. The Bun it is compiled with is the one package.json
 # pins, whatever version is installed on the machine.
-set -e
+set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OGMA_DIR="${OGMA_DIR:-$(cd "$ROOT/../ogma" && pwd)}"
 OUT="$ROOT/resources/darwin-arm64/ogma"
-RG_BIN="${RG_BIN:-$(command -v rg)}"
 BUN="$ROOT/node_modules/@oven/bun-darwin-aarch64/bin/bun"
 
 if [ ! -d "$OGMA_DIR" ]; then
   echo "Ogma repo not found at $OGMA_DIR (set OGMA_DIR)" >&2
   exit 1
 fi
-if [ -z "$RG_BIN" ] || [ ! -x "$RG_BIN" ]; then
-  echo "rg not found in PATH (set RG_BIN)" >&2
+if [ -z "${RG_BIN:-}" ]; then
+  # PATH can resolve to another app's private copy, or to a Homebrew build
+  # that will look for libpcre2 under /opt/homebrew on the user's machine.
+  rg_dir=$(mktemp -d)
+  trap 'rm -r "$rg_dir"' EXIT
+  name=ripgrep-16.0.0-aarch64-apple-darwin
+  sha=5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1
+  (cd "$rg_dir" &&
+    curl -fsSL --proto '=https' --retry 2 --max-time 90 \
+      "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/$name.tar.gz" -o rg.tar.gz &&
+    echo "$sha  rg.tar.gz" | shasum -a 256 -c - &&
+    tar xzf rg.tar.gz "$name/rg")
+  RG_BIN="$rg_dir/$name/rg"
+fi
+if [ ! -x "$RG_BIN" ] || ! lipo "$RG_BIN" -verify_arch arm64; then
+  echo "RG_BIN must be an executable for macOS arm64" >&2
+  exit 1
+fi
+libs=$(otool -arch arm64 -L "$RG_BIN")
+if printf '%s\n' "$libs" | tail -n +2 | grep -Ev '^[[:space:]]+(/usr/lib/|/System/Library/)' >&2; then
+  echo "RG_BIN has non-system dependencies. Unset RG_BIN to bundle standalone ripgrep." >&2
   exit 1
 fi
 if [ ! -x "$BUN" ]; then
@@ -81,6 +99,11 @@ if [ "$("$OUT/ogma" --sandbox-runner 'echo ok')" != ok ]; then
   exit 1
 fi
 # Each built-in tool runs once: some load files that the compiler may miss.
-(cd "$ROOT" && VERSTA_BUNDLED=1 VERSTA_E2E_OGMA="$OUT/ogma" \
+(cd "$ROOT" && PATH="$OUT/bin:$PATH" VERSTA_BUNDLED=1 VERSTA_E2E_OGMA="$OUT/ogma" \
   go test -count=1 -run '^TestBuiltInTools$' ./ogma)
+# Resolve the release modules before running the offline inventory. Only the
+# notices go in the app. The inventory contains local build paths.
+(cd "$ROOT" && go list -mod=readonly -deps -tags mygo_updates ./cmd/versta >/dev/null &&
+  RG_BIN="$OUT/bin/rg" OGMA_DIR="$OGMA_DIR" python3 -B scripts/license-inventory.py --bundle)
+cp "$ROOT/build/licenses/NOTICES.txt" "$OUT/NOTICES.txt"
 du -sh "$OUT" "$OUT/ogma" "$OUT/bin/rg"

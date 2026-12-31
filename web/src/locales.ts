@@ -1124,6 +1124,26 @@ export interface Messages {
    */
   menuView(): string;
   /**
+   * `Versta 帮助`
+   */
+  verstaHelp(): string;
+  /**
+   * `隐私与恢复`
+   */
+  dataAndRecovery(): string;
+  /**
+   * `第三方许可`
+   */
+  thirdPartyNotices(): string;
+  /**
+   * `诊断摘要`
+   */
+  diagnosticSummary(): string;
+  /**
+   * `在 GitHub 反馈问题…`
+   */
+  reportIssue(): string;
+  /**
    * `放大`
    */
   zoomIn(): string;
@@ -4209,6 +4229,11 @@ const catalog = createCatalog<Messages>({
     "showSidebar": [],
     "menuSession": [],
     "menuView": [],
+    "verstaHelp": [],
+    "dataAndRecovery": [],
+    "thirdPartyNotices": [],
+    "diagnosticSummary": [],
+    "reportIssue": [],
     "zoomIn": [],
     "zoomOut": [],
     "actualSize": [],
@@ -5191,6 +5216,11 @@ const catalog = createCatalog<Messages>({
       "showSidebar": "显示边栏",
       "menuSession": "会话",
       "menuView": "显示",
+      "verstaHelp": "Versta 帮助",
+      "dataAndRecovery": "隐私与恢复",
+      "thirdPartyNotices": "第三方许可",
+      "diagnosticSummary": "诊断摘要",
+      "reportIssue": "在 GitHub 反馈问题…",
       "zoomIn": "放大",
       "zoomOut": "缩小",
       "actualSize": "实际大小",
@@ -6172,6 +6202,11 @@ const catalog = createCatalog<Messages>({
       "showSidebar": "Show Sidebar",
       "menuSession": "Session",
       "menuView": "View",
+      "verstaHelp": "Versta Help",
+      "dataAndRecovery": "Privacy and Recovery",
+      "thirdPartyNotices": "Third-Party Notices",
+      "diagnosticSummary": "Diagnostic Summary",
+      "reportIssue": "Report an Issue on GitHub…",
       "zoomIn": "Zoom In",
       "zoomOut": "Zoom Out",
       "actualSize": "Actual Size",

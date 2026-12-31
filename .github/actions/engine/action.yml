@@ -30,7 +30,7 @@ runs:
       if: steps.ogma.outputs.fixed == 'true'
       with:
         path: versta/resources/darwin-arm64/ogma
-        key: engine-macos-15-${{ steps.ogma.outputs.ref }}-${{ hashFiles('versta/.github/actions/engine/action.yml', 'versta/scripts/bundle-ogma.sh', 'versta/scripts/provider-catalog.ts', 'versta/bun.lock') }}
+        key: engine-macos-15-${{ steps.ogma.outputs.ref }}-${{ hashFiles('versta/.github/actions/engine/action.yml', 'versta/scripts/bundle-ogma.sh', 'versta/scripts/provider-catalog.ts', 'versta/scripts/license-inventory.py', 'versta/scripts/licenses/**', 'versta/go.mod', 'versta/go.sum', 'versta/bun.lock', 'versta/package.json', 'versta/packages/*/package.json') }}
     - uses: actions/checkout@v6
       if: steps.cache.outputs.cache-hit != 'true'
       with:
@@ -54,7 +54,6 @@ runs:
         OGMA_DIR: ${{ github.workspace }}/ogma
         HOMEBREW_NO_AUTO_UPDATE: "1"
       run: |
-        command -v rg || brew install ripgrep
         (cd ogma && pnpm install --frozen-lockfile)
         cd versta
         bun install --frozen-lockfile

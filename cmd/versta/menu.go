@@ -1,11 +1,69 @@
 package main
 
 import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/shqingda/versta/locales"
 )
+
+func helpMenu() *mygo.MenuItem {
+	const repo = "https://github.com/shqingda/versta"
+	link := func(label, url string) *mygo.MenuItem {
+		return &mygo.MenuItem{Label: label, Click: func(*mygo.MenuItem, *mygo.Window) {
+			if err := mygo.Shell.OpenExternal(url); err != nil {
+				mygo.Shell.Beep()
+			}
+		}}
+	}
+	items := []*mygo.MenuItem{
+		link(locales.VerstaHelp(), repo+"#readme"),
+		link(locales.DataAndRecovery(), repo+"/blob/main/docs/data-and-recovery.md"),
+	}
+	if exe, err := os.Executable(); err == nil {
+		notices := filepath.Join(filepath.Dir(exe), "..", "Resources", "ogma", "NOTICES.txt")
+		if f, err := os.Stat(notices); err == nil && f.Mode().IsRegular() {
+			items = append(items, &mygo.MenuItem{Label: locales.ThirdPartyNotices(), Click: func(*mygo.MenuItem, *mygo.Window) {
+				if err := mygo.Shell.OpenPath(notices); err != nil {
+					mygo.Shell.Beep()
+				}
+			}})
+		}
+	}
+	items = append(items, mygo.Separator(), &mygo.MenuItem{
+		Label: locales.DiagnosticSummary() + "…",
+		Click: func(_ *mygo.MenuItem, w *mygo.Window) { go showDiagnostics(w) },
+	}, link(locales.ReportIssue(), repo+"/issues/new"))
+	return &mygo.MenuItem{Role: mygo.RoleHelp, Submenu: items}
+}
+
+// Build the preview from version fields only. No logs, accounts, paths,
+// environment variables or user messages go to the clipboard or issue URL.
+func showDiagnostics(w *mygo.Window) {
+	osVersion, _ := exec.Command("/usr/bin/sw_vers", "-productVersion").Output()
+	text := fmt.Sprintf("Versta %s\nmacOS %s (%s)\n%s", mygo.App.Version(), strings.TrimSpace(string(osVersion)), runtime.GOARCH, runtime.Version())
+	if build, ok := debug.ReadBuildInfo(); ok {
+		for _, dep := range build.Deps {
+			if dep.Path == "github.com/egoist/mygo" && dep.Version != "" {
+				text += "\nMyGo " + dep.Version
+			}
+		}
+	}
+	result, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent: w, Message: locales.DiagnosticSummary(), Detail: text,
+		Buttons: []string{locales.Copy(), locales.Cancel()}, CancelButton: 1,
+	})
+	if err == nil && result.Button == 0 {
+		mygo.Clipboard.WriteText(text)
+	}
+}
 
 // Send the action to the focused page, which knows about open sheets,
 // text input and terminal focus. Actions use the same routing as key events.

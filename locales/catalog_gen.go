@@ -3394,6 +3394,66 @@ func (msgs Messages) MenuView() string {
 	return Catalog.Format(msgs.locale, "menuView", nil)
 }
 
+// VerstaHelp says "Versta 帮助"
+// in the language the app shows.
+func VerstaHelp() string {
+	return Catalog.Say("verstaHelp", nil)
+}
+
+// VerstaHelp says "Versta 帮助"
+// in the language of msgs.
+func (msgs Messages) VerstaHelp() string {
+	return Catalog.Format(msgs.locale, "verstaHelp", nil)
+}
+
+// DataAndRecovery says "隐私与恢复"
+// in the language the app shows.
+func DataAndRecovery() string {
+	return Catalog.Say("dataAndRecovery", nil)
+}
+
+// DataAndRecovery says "隐私与恢复"
+// in the language of msgs.
+func (msgs Messages) DataAndRecovery() string {
+	return Catalog.Format(msgs.locale, "dataAndRecovery", nil)
+}
+
+// ThirdPartyNotices says "第三方许可"
+// in the language the app shows.
+func ThirdPartyNotices() string {
+	return Catalog.Say("thirdPartyNotices", nil)
+}
+
+// ThirdPartyNotices says "第三方许可"
+// in the language of msgs.
+func (msgs Messages) ThirdPartyNotices() string {
+	return Catalog.Format(msgs.locale, "thirdPartyNotices", nil)
+}
+
+// DiagnosticSummary says "诊断摘要"
+// in the language the app shows.
+func DiagnosticSummary() string {
+	return Catalog.Say("diagnosticSummary", nil)
+}
+
+// DiagnosticSummary says "诊断摘要"
+// in the language of msgs.
+func (msgs Messages) DiagnosticSummary() string {
+	return Catalog.Format(msgs.locale, "diagnosticSummary", nil)
+}
+
+// ReportIssue says "在 GitHub 反馈问题…"
+// in the language the app shows.
+func ReportIssue() string {
+	return Catalog.Say("reportIssue", nil)
+}
+
+// ReportIssue says "在 GitHub 反馈问题…"
+// in the language of msgs.
+func (msgs Messages) ReportIssue() string {
+	return Catalog.Format(msgs.locale, "reportIssue", nil)
+}
+
 // ZoomIn says "放大"
 // in the language the app shows.
 func ZoomIn() string {

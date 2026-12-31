@@ -6,6 +6,8 @@ TypeScript, rendered in the system's web view.
 
 [产品](docs/PRODUCT.md) · [路线图](docs/ROADMAP.md) · [架构](docs/ARCHITECTURE.md) · [验收](docs/ACCEPTANCE.md)
 
+[隐私与恢复](docs/data-and-recovery.md) · [反馈问题](https://github.com/shqingda/versta/issues)
+
 ## Install
 
 - **Versta Desktop (macOS Apple Silicon)**: download `versta-*-arm64.dmg` from [GitHub Releases](https://github.com/shqingda/versta/releases), drag `Versta.app` to `Applications`. (Ad-hoc signed builds: allow once in *System Settings → Privacy & Security* on first open.)
@@ -36,7 +38,22 @@ If a run fails, inspect its logs and rerun the failed jobs on the same tag.
 
 Review the draft and the successful workflow before publishing. With release
 approval, run `gh release edit vX.Y.Z --repo shqingda/versta --draft=false --latest`
-using the actual tag. Local builds use `go tool mygo build -platform darwin/arm64`.
+using the actual tag.
+
+For a self-contained local build, install Versta's dependencies with `bun install --frozen-lockfile`.
+Check out the revision in `scripts/ogma.ref` in a sibling `../ogma` checkout and run
+`pnpm install --frozen-lockfile` there. Then run these in Versta.
+
+```sh
+./scripts/bundle-ogma.sh
+go tool mygo build -platform darwin/arm64
+```
+
+The first command bundles Ogma, a checksum-verified standalone ripgrep for
+Apple Silicon, and third-party notices. To build offline with the dependencies
+already cached, set `RG_BIN` to a standalone arm64 ripgrep. Rebuild the bundle
+when changing Go, web or engine dependencies. The installed app opens the
+notices from Help → Third-Party Notices.
 
 Updates are signed in CI with the `MYGO_UPDATER_PRIVATE_KEY` secret. Running,
 testing and building Versta need no key; without one a local build is not
@@ -125,3 +142,7 @@ Versta keeps its data in `~/.versta` (database `versta.db`, MCP servers,
 skills, agents) and a folder's own settings in `<folder>/.versta`.
 Sign-ins are files in `~/.versta/ogma` that only you can read; sandboxed
 commands cannot open that folder. Versta does not use the keychain.
+
+Help → Diagnostic Summary previews version information before you copy it.
+Reporting an issue opens GitHub without attaching logs or conversation data.
+See [data, backups and recovery](docs/data-and-recovery.md) before sharing a report.

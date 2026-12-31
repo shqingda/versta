@@ -522,6 +522,7 @@ func menu(v *view.Versta) *mygo.Menu {
 		{Role: mygo.RoleEditMenu},
 		sessionMenu(), displayMenu(),
 		{Role: mygo.RoleWindowMenu},
+		helpMenu(),
 	})
 }
 
