@@ -55,7 +55,9 @@ isolated go test -race -timeout 60s ./host ./host/mcp -run 'TestA0|TestRedactSec
 
 echo "=== S0 Gate 3: Full offline Go -race test suite & vet ==="
 isolated go vet ./...
-isolated go test -race -timeout 120s ./...
+# The timeout covers a whole package. The Ogma package starts a fresh
+# process for many cases and takes over two minutes with race detection.
+isolated go test -race -timeout 5m ./...
 
 echo "=== S0 Gate 4: Frontend typecheck, unit tests & production build ==="
 isolated bun run typecheck

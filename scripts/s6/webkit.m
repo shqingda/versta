@@ -40,7 +40,7 @@
         completionHandler:^(id result, NSError *error) {
             BOOL ok = !error && [result isEqual:@YES];
             if (!ok) self.failures++;
-            NSLog(@"%@ %@ %@", test[@"name"], ok ? @"PASS" : @"FAIL", error.userInfo ?: @"");
+            NSLog(@"%@ %@ %@ %@", test[@"language"], test[@"name"], ok ? @"PASS" : @"FAIL", error.userInfo ?: @"");
             self.index++;
             [self runNext];
         }];

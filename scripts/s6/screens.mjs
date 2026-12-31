@@ -70,9 +70,12 @@ export async function exercise({ name, pane, language, small, action }) {
       files: ".ftab .file-find input",
       font: ".fontpick input",
       "task-edit": ".task-sheet textarea",
-      pr: ".pfoot [role=menuitem]",
+      pr: ".pfoot [role=menuitemradio]",
       model: ".picker-search input",
-      commit: ".pmsg textarea",
+      // The inspector fixture has a disabled chat composer. Exercise IME on its commit field.
+      commit: ".pfoot-row textarea",
+      "changes-menu": ".pfoot-row textarea",
+      "pr-merge": ".pfoot-row textarea",
       "split-remark": ".idiff .tf",
       diff: ".fileblk input:not([type=checkbox])",
       queue: ".queue textarea",
@@ -80,8 +83,8 @@ export async function exercise({ name, pane, language, small, action }) {
       search: ".pal input",
       find: ".find input",
       terminal: ".ttab .file-find input",
-      browser: ".where input",
-    }[name] || (pane ? ".sb .search input" : null);
+      browser: ".btab input.address",
+    }[name] || (pane ? ".settings-nav .search input" : null);
   if (action === "prepare") {
     await wait(100);
     if (pane) {
@@ -89,6 +92,9 @@ export async function exercise({ name, pane, language, small, action }) {
         v.settings.pane = pane;
         v.settings.navigation = 123;
         v.settings.backgroundDaemon = true;
+        if (pane === "ext") v.settings.mcp.push({
+          name: "unavailable", scope: "fixture", target: "offline", failed: true, status: "offline",
+        });
       });
     }
     if (["chat", "child", "find"].includes(name))
@@ -103,7 +109,7 @@ export async function exercise({ name, pane, language, small, action }) {
             name: "task",
             title: "Agent",
             status: "in_progress",
-            steps: ["go test ./..."],
+            tasks: [{ id: "child", state: "run", description: "Test", steps: ["go test ./..."] }],
           });
         }
       });
@@ -147,7 +153,7 @@ export async function exercise({ name, pane, language, small, action }) {
       await wait();
     }
     if (name === "font") {
-      await wait(120);
+      for (let i = 0; i < 50 && !$(".fontpick button"); i++) await wait(20);
       await click(".fontpick button");
     }
     if (name === "task-edit") await click(".tb-end button");
@@ -156,10 +162,16 @@ export async function exercise({ name, pane, language, small, action }) {
     if (name === "history") await type(box, "@src/main.ts S6 测试 " + "long-message".repeat(85));
     if (name.startsWith("composer-")) {
       assert(!$(".composer-size"), "expand visible on empty draft");
+      const initial = get(".composer").offsetHeight;
       await type(box, "第一行");
-      const btn = get(".composer-size");
-      assert(get(".composer").offsetHeight <= 51, "single-line height");
-      assert(get(".composer .send").getBoundingClientRect().left - btn.getBoundingClientRect().right >= 7, "button gap");
+      const input = get(".composer-field");
+      const expand = get(".composer-size");
+      const send = get(".composer .send");
+      assert(get(".composer").offsetHeight === initial, "single line changed composer height");
+      assert(input.offsetTop + input.offsetHeight + 10 <= expand.offsetTop && expand.offsetTop === send.offsetTop,
+        "two-row composer");
+      assert(expand.offsetWidth === 30 && send.offsetWidth === 30 &&
+        send.offsetLeft - expand.offsetLeft - expand.offsetWidth === 2, "button spacing");
       if (name === "composer-expanded") {
         get(box).setSelectionRange(1, 2);
         await click(".composer-size");
@@ -168,8 +180,8 @@ export async function exercise({ name, pane, language, small, action }) {
       }
     }
     if (name === "split-remark") {
-      await click(".scope .more-menu > button");
-      await click(".scope-split-item");
+      await click(".pane-bar .more-menu > button");
+      await click(".pane-bar .more-menu [role=menuitemcheckbox]");
       await click(".beside .dl.a2 button.n");
       await type(field, "review");
       assert(get(field).previousElementSibling.matches(".srow"), "split editor position");
@@ -182,10 +194,10 @@ export async function exercise({ name, pane, language, small, action }) {
     if (name === "changes-menu") {
       updateView((v) => { v.inspector.revision = "aaace7ca"; });
       await wait();
-      await click(".scope .more-menu > button");
-      assert(get(".changes-actions .mono").textContent === "aaace7ca", "revision missing");
+      await click(".pane-bar .more-menu > button");
+      assert(get(".pane-bar .more-menu .mono").textContent === "aaace7ca", "revision missing");
     }
-    if (name === "pr") await click(".pfoot .popup[aria-haspopup]");
+    if (name === "pr") await click(".pfoot .split-btn button[aria-haspopup]");
     if (name === "pr-merge") {
       updateView((v) => Object.assign(v.inspector, {
         prLink: "https://fixture.invalid/pull/11", prLabel: "PR #11", prState: "open",
@@ -194,7 +206,7 @@ export async function exercise({ name, pane, language, small, action }) {
     }
     if (name === "terminal") {
       await wait(180);
-      await click(".ttab .tab-tools > button:last-child");
+      await click(".ttab .pane-bar [data-find]");
     }
     if (name === "browser" && !$(field)) await click(".btab [role=tab]");
     await wait(small ? 90 : 250);
@@ -222,7 +234,7 @@ export async function exercise({ name, pane, language, small, action }) {
     const describe = (el) => el.tagName + "." + el.className + " " + el.innerText.slice(0, 28);
     return {
       body: document.body.innerText.slice(0, 900),
-      overflow: [...document.querySelectorAll("button,label,.fr,.pcol,.cfoot,.tb,.sheet,.pop")]
+      overflow: [...document.querySelectorAll("button,label,.fr,.pcol,.thumbs,.cfoot,.tb,.sheet,.pop")]
         .filter((el) => visible(el) && el.scrollWidth > el.clientWidth + 3 && el.clientWidth > 0)
         .map(describe),
       unnamed: [...document.querySelectorAll("button,input,textarea,select")]
@@ -230,6 +242,9 @@ export async function exercise({ name, pane, language, small, action }) {
           (el) =>
             visible(el) &&
             !(
+              // The disclosure arrow duplicates its keyboard-accessible file button.
+              (el.matches('.tw[aria-hidden=true][tabindex="-1"]') &&
+                el.parentElement.querySelector("button.name[aria-expanded]:enabled:not([tabindex='-1'])")?.innerText.trim()) ||
               el.innerText.trim() ||
               el.title ||
               el.placeholder ||
@@ -316,6 +331,9 @@ export async function exercise({ name, pane, language, small, action }) {
     assert(document.querySelectorAll(buttons).length === 2, "missing merge choices");
     for (const [i, strategy] of ["merge", "squash"].entries()) {
       await click(buttons + ":nth-of-type(" + (i + 1) + ")");
+      assert(calls.filter(([k]) => k === "mergePR").length === i, "merge before confirmation");
+      await click('[role=alertdialog] .sbtns button:last-child');
+      await wait(350);
       const requests = calls.filter(([k]) => k === "mergePR");
       const [, url, head, method] = requests.at(-1) ?? [];
       assert(requests.length === i + 1 && url === "https://fixture.invalid/pull/11" &&
@@ -373,7 +391,7 @@ export async function exercise({ name, pane, language, small, action }) {
   if (name === "pr") {
     await key(target, "End");
     assert(
-      document.activeElement === document.querySelector(".pfoot [role=menuitem]:last-child"),
+      document.activeElement === document.querySelector(".pfoot [role=menuitemradio]:last-child"),
       "PR menu navigation",
     );
   }
@@ -395,8 +413,8 @@ export async function exercise({ name, pane, language, small, action }) {
   }
   if (name === "diff" || name === "split-remark") {
     if (name === "split-remark") {
-      await click(".scope .more-menu > button");
-      await click(".scope-split-item");
+      await click(".pane-bar .more-menu > button");
+      await click(".pane-bar .more-menu [role=menuitemcheckbox]");
       assert(get(field).value === "review" && get(field).previousElementSibling.matches(".dl.a2"), "draft after switching view");
     }
     await key(get(field), "Enter");
@@ -418,7 +436,7 @@ export async function exercise({ name, pane, language, small, action }) {
     await key(target, "Escape");
     assert(target.isConnected && !target.value, "Escape should clear first");
     await key(target, "Escape");
-    await wait();
+    for (let i = 0; i < 25 && $(field); i++) await wait(20);
     assert(!$(field), "Escape should close");
   }
   if (name === "mention" || name === "slash") {
@@ -431,7 +449,7 @@ export async function exercise({ name, pane, language, small, action }) {
   if (name === "settings-general") {
     for (const q of ["后台", "语言", "daemon", "language", "推理", "quota"]) {
       await type(field, q);
-      const rows = document.querySelectorAll(".sb button.row");
+      const rows = document.querySelectorAll(".settings-nav button.row");
       assert(rows.length === 1, "search " + q + " found " + rows.length);
       rows[0].click();
       await wait();
