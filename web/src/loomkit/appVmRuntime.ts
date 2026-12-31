@@ -6,21 +6,26 @@ import { appLimits, within, type AppRequest } from "./appVmLimits";
 
 // An inline Worker has a blob: URL. Always supply local bytes rather than
 // resolving an adjacent wasm file relative to that URL in the desktop shell.
-function moduleForRender() {
+function compile() {
   if (!wasmURL.startsWith("data:") || !wasmURL.includes(";base64,")) throw Error("Missing embedded runtime");
   const binary = atob(wasmURL.slice(wasmURL.indexOf(",") + 1));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return WebAssembly.compile(bytes);
+}
+
+// Keep only compiled instructions in a warm worker. Every event gets its own
+// WebAssembly instance, linear memory, QuickJS runtime and JS global object.
+let compiled: Promise<WebAssembly.Module> | undefined;
+async function moduleForRender() {
+  const wasmModule = await (compiled ??= compile());
   const variant = newVariant({
     type: "sync",
     importFFI: async () => QuickJSFFI,
     importModuleLoader: async () => loadModule,
   }, {
-    wasmBinary: bytes.buffer,
+    wasmModule,
     wasmMemory: new WebAssembly.Memory({ initial: 256, maximum: 256 }),
-    // Emscripten resolves a fallback URL even when wasmBinary is supplied.
-    // A blob: base cannot resolve relative or root-relative URLs.
-    locateFile: () => "about:blank",
   });
   return newQuickJSWASMModuleFromVariant(variant);
 }

@@ -44,7 +44,7 @@ func TestUINote(t *testing.T) {
 	if !strings.Contains(uiNote("请用可交互面板展示", false), `"type":"app"`) {
 		t.Fatal("missing interactive app instructions")
 	}
-	if size := len(panelInstructions()) + len(loomkitTools); size > 4000 {
+	if size := len(panelInstructions(true)); size > 4000 {
 		t.Errorf("the instructions grew to %d bytes", size)
 	}
 }

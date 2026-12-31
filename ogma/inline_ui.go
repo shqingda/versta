@@ -30,8 +30,12 @@ var loomkitTools string
 //go:embed loomkit-app.txt
 var loomkitApp string
 
-func panelInstructions() string {
-	return strings.TrimSpace(loomkitPrompt) + "\n" + strings.TrimSpace(loomkitApp)
+func panelInstructions(tools bool) string {
+	text := strings.TrimSpace(loomkitPrompt)
+	if tools {
+		text += "\n" + strings.TrimSpace(loomkitTools)
+	}
+	return text + "\n" + strings.TrimSpace(loomkitApp)
 }
 
 // wantsUI is a reply asked for as something to operate. Ordinary words such as
@@ -48,10 +52,7 @@ func (s *Server) uiSystemPrompt(ag *acp.AgentProcess) *acp.SystemPrompt {
 	s.agentMu.Lock()
 	tools := s.agent == ag && supportsUITools(s.agentInfo)
 	s.agentMu.Unlock()
-	text := panelInstructions()
-	if tools {
-		text += "\n" + strings.TrimSpace(loomkitTools)
-	}
+	text := panelInstructions(tools)
 	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(text + pageToolNote)}}
 }
 
@@ -70,7 +71,7 @@ func uiArgs(user []string) []string {
 	if slices.ContainsFunc(user, func(a string) bool { return strings.HasPrefix(a, flag) }) {
 		return nil
 	}
-	return []string{flag, panelInstructions()}
+	return []string{flag, panelInstructions(false)}
 }
 
 // uiNote is the instructions as a part of their own beside the prompt, which
@@ -80,7 +81,7 @@ func uiNote(text string, due bool) string {
 	if strings.TrimSpace(text) == "" || strings.HasPrefix(text, "/") || !due && !wantsUI.MatchString(text) {
 		return ""
 	}
-	return "[" + panelInstructions() + "]"
+	return "[" + panelInstructions(false) + "]"
 }
 
 // uiDue reports whether an external agent has yet to read the instructions.

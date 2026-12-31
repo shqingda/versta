@@ -10,7 +10,6 @@ import { PanelIdentity, PanelSelections } from "../loomkit/selectionContext";
 import { AppNodes } from "../loomkit/AppNodes";
 import { readFrame, type AppEvent } from "../loomkit/appTree";
 import { enqueue, previous, remember } from "../loomkit/appSession";
-import { runApp } from "../loomkit/appVm";
 import "../loomkit/app.css";
 
 export function GeneratedApp(props: AppProps) {
@@ -34,8 +33,8 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
   const [waiting, setWaiting] = useState<HostAction>();
   const request = useRef(0);
   const locked = useRef(false);
-  const lastInput = useRef(JSON.stringify(vars));
   const input = JSON.stringify(vars);
+  const lastInput = useRef(input);
   const event = queue[0];
   const busy = !!event || !!waiting;
   useLayoutEffect(() => () => { request.current++; }, []);
@@ -60,8 +59,12 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
       head: project.head, branch: project.branch, files: project.files, added: project.added,
       removed: project.removed, test: project.test, done: project.done, total: project.total,
     } : null;
+    // Just viewing a reply should not load the embedded interpreter. A reset
+    // or session switch can happen while the chunk is still loading.
+    let disposed = false;
     let cancel: (() => void) | undefined;
-    const timer = setTimeout(() => {
+    const run = () => import("../loomkit/appVm").then(({ runApp }) => {
+      if (disposed) return;
       cancel = runApp(app.source, {
         state: frame?.state ?? {}, event, inputs: JSON.parse(input), project: snapshot,
       }, raw => {
@@ -71,8 +74,11 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
         setFrame(next);
         setQueue(q => q[0] === event ? q.slice(1) : q);
       });
-    }, event.type === "change" || event.type === "inputs" ? 65 : 0);
-    return () => { clearTimeout(timer); cancel?.(); };
+    }).catch(() => { if (!disposed) setFailed(true); });
+    const continuous = event.type === "inputs" || event.type === "change" && typeof event.value !== "boolean";
+    const timer = continuous ? setTimeout(run, 35) : undefined;
+    if (!continuous) void run();
+    return () => { disposed = true; clearTimeout(timer); cancel?.(); };
   }, [event, failed, active, input, project, frame, identity, owner, app.source]);
 
   function emit(e: AppEvent) {

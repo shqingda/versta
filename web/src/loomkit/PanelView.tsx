@@ -30,11 +30,15 @@ export interface PanelOptions {
 }
 
 const prefixed = /^[¥￥$€£₩₹]$/;
+// A single plot formats every point again while streaming or moving its cursor.
+// Share the three precisions without constructing formatters at app startup.
+const formats: Intl.NumberFormat[] = [];
 /** say is a number for people, with its unit; a dash when it has no value. */
 export function say(n: number, unit = "") {
   if (!Number.isFinite(n)) return "–";
   const digits = Math.abs(n) >= 1000 || Number.isInteger(n) ? 0 : Math.abs(n) >= 1 ? 2 : 4;
-  const text = Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: digits });
+  const format = formats[digits] ??= new Intl.NumberFormat(undefined, { maximumFractionDigits: digits });
+  const text = format.format(Math.abs(n));
   const sign = n < 0 && /[1-9]/.test(text) ? "−" : "";
   if (prefixed.test(unit)) return sign + unit + text;
   return sign + text + (/^[A-Za-z]/.test(unit) ? "\u00a0" : "") + unit;

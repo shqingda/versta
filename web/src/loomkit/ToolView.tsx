@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import ToolWorker from "./tool.worker?worker&inline";
 import { displayBlocks, type Block, type Vars } from "./core";
 import { fits, limits, requestFor, type Tool } from "./tool";
@@ -51,14 +51,19 @@ export function ToolView({ tool, vars, draw, Button = "button", toolLabels = def
   // Activation is local to this mounted program. Restoring old choices or
   // scrolling a reply back into view must never execute model instructions.
   const [attempt, setAttempt] = useState(0);
+  const started = useRef(0);
   const [result, setResult] = useState<{ request: string; blocks: Block[] | null }>();
   const request = attempt > 0 && requestFor(tool, vars);
   useEffect(() => {
     if (!request) return;
+    // Run an explicit click immediately. Only drags need to settle.
+    const run = () => launch(request, blocks => setResult({ request, blocks }));
+    if (started.current !== attempt) {
+      started.current = attempt;
+      return run();
+    }
     let cancel: (() => void) | undefined;
-    const timer = setTimeout(() => {
-      cancel = launch(request, blocks => setResult({ request, blocks }));
-    }, 60);
+    const timer = setTimeout(() => { cancel = run(); }, 60);
     return () => { clearTimeout(timer); cancel?.(); };
   }, [request, attempt]);
   if (!attempt) return <Button type="button" onClick={() => setAttempt(1)}>{toolLabels.run}</Button>;

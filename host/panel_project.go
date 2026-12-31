@@ -32,7 +32,7 @@ func panelGit(ctx context.Context, dir string, args ...string) ([]byte, error) {
 
 // Count new lines while fingerprinting the changed files. Binary files use
 // their mode, size, mtime and prefix. Never resolve a link outside the repo.
-func panelFile(root *os.Root, path string, hash io.Writer, remaining *int64) (lines, error) {
+func panelFile(root *os.Root, path string, hash io.Writer, remaining *int64, counter *lineCounter) (lines, error) {
 	info, err := root.Lstat(path)
 	if os.IsNotExist(err) {
 		io.WriteString(hash, "\x00missing")
@@ -56,7 +56,7 @@ func panelFile(root *os.Root, path string, hash io.Writer, remaining *int64) (li
 	}
 	defer f.Close()
 	r := &io.LimitedReader{R: f, N: *remaining + 1}
-	n, err := readLineCounts(io.TeeReader(r, hash))
+	n, err := counter.read(io.TeeReader(r, hash))
 	if r.N == 0 {
 		return lines{}, io.ErrShortBuffer
 	}
@@ -92,6 +92,7 @@ func ReadPanelWorkspace(ctx context.Context, cwd string) (PanelWorkspace, error)
 	defer root.Close()
 	var remaining int64 = 64 << 20
 	var w PanelWorkspace
+	var counter lineCounter
 	h := sha256.New()
 	h.Write(raw)
 	for row := range strings.SplitSeq(string(raw), "\x00") {
@@ -127,7 +128,7 @@ func ReadPanelWorkspace(ctx context.Context, cwd string) (PanelWorkspace, error)
 		if w.Files >= 8192 {
 			return PanelWorkspace{}, io.ErrShortBuffer
 		}
-		n, err := panelFile(root, parts[fields-1], h, &remaining)
+		n, err := panelFile(root, parts[fields-1], h, &remaining, &counter)
 		if err != nil {
 			return PanelWorkspace{}, err
 		}

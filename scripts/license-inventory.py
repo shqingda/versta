@@ -18,7 +18,7 @@ app = root / "build/darwin-arm64/Versta.app/Contents"
 out = root / "build/licenses"
 notice_name = re.compile(r"^(licen[sc]e|copying|copyright|notice|third[-_]?party)", re.I)
 external = {"playwright", "playwright-core", "node-pty"}  # bundle-ogma.sh
-rows, gaps = [], set()
+rows, gaps, optional_peers = [], set(), set()
 
 
 def run(*args):
@@ -108,21 +108,37 @@ def packages(scope, base):
             if key not in found or not excluded:
                 found[key] = folder, data.get("license"), excluded
         for key in ("dependencies", "optionalDependencies", "peerDependencies"):
-            for dep in data.get(key, {}):
+            for dep, requested in data.get(key, {}).items():
                 if key == "peerDependencies" and dep.startswith("@types/"):
                     continue  # type declarations do not go into the runtime bundle
                 target = resolve(folder, base, dep)
                 if target:
                     pending.append((target, excluded or scope == "Ogma" and dep in external))
+                elif key == "peerDependencies" and data.get("peerDependenciesMeta", {}).get(dep, {}).get("optional") is True:
+                    optional_peers.add(f"{scope} / {data['name']}@{data['version']} → {dep}@{requested}")
                 else:
-                    optional = key == "optionalDependencies" or data.get("peerDependenciesMeta", {}).get(dep, {}).get("optional")
-                    label = "可选依赖未安装" if optional else "依赖未安装"
+                    label = "可选依赖未安装" if key == "optionalDependencies" else "依赖未安装"
                     gaps.add(f"{scope} / {data['name']} 的{label} {dep}")
     for (name, version), (folder, license_id, excluded) in sorted(found.items()):
         note = "打包时外置的模块或其依赖" if excluded else ""
         if name == "lucide-react":
             note = "LICENSE 另列源自 Feather 的图标与 MIT 声明"
         record(scope, name, version, texts(folder), license_id, note)
+
+
+def bun_notices(folder, version):
+    files = texts(folder)
+    if files or version != "1.5.0":
+        return files, ""
+    # The npm binary omits LICENSE.md. Match the exact upstream revision
+    # reported by the pinned bun --revision, without running it in this scan.
+    url = "https://github.com/oven-sh/bun/blob/9749a871ac9f4fec0bc51eea60116890314e5e37/LICENSE.md"
+    digest = "16f24303cf09bbea532339982d76693e126fc8baa86238279419fa86926eb1ff"
+    path = root / "scripts/licenses/bun-1.5.0/LICENSE.md"
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        gaps.add(f"Bun {version} 上游文件缺失或 SHA-256 不匹配，未收录 {path.name}")
+        return [], ""
+    return [path], f"[上游 LICENSE.md]({url}) 含 Bun 的 MIT 声明及链接组件说明"
 
 
 def runtimes():
@@ -132,7 +148,8 @@ def runtimes():
         expected = json.loads((root / "package.json").read_text())["devDependencies"][data["name"]]
         if data["version"] != expected or not (bun / "bin/bun").is_file():
             gaps.add("Bun 二进制缺失或安装版本与项目固定版本不同")
-        record("Runtime", data["name"], data["version"], texts(bun), data.get("license"))
+        files, note = bun_notices(bun, data["version"])
+        record("Runtime", data["name"], data["version"], files, data.get("license"), note)
     else:
         gaps.add("缺少打包用的 Bun 安装包")
     rg = next((Path(p).resolve() for p in [os.getenv("RG_BIN"), app / "Resources/ogma/bin/rg",
@@ -168,8 +185,10 @@ def write():
     report = ["# Versta 第三方依赖本地清单", "", f"darwin-arm64，Ogma {current}", "",
               "在 Versta 目录运行 `python3 -B scripts/license-inventory.py` 可重新生成。仅统计已安装的生产依赖，跳过开发工具和类型声明包。",
               "SPDX 来自包声明或许可文本特征，供人工核查。原文行号对应 NOTICES.txt，来源路径和摘要见 inventory.json。",
-              "", "## 待核对", "", *["- " + gap for gap in sorted(gaps)], "",
-              "| 范围 | 名称 | 版本 | SPDX | 原文行号 | 备注 |", "|---|---|---|---|---|---|"]
+              "", "## 待核对", "", *["- " + gap for gap in sorted(gaps)]]
+    if optional_peers:
+        report.extend(["", "## 未安装的可选 peer 依赖", "", *["- " + dep for dep in sorted(optional_peers)]])
+    report.extend(["", "## 依赖明细", "", "| 范围 | 名称 | 版本 | SPDX | 原文行号 | 备注 |", "|---|---|---|---|---|---|"])
     lines = []
     for row in rows:
         row["notices"] = []
@@ -183,7 +202,8 @@ def write():
             lines.append("")
         refs = ", ".join(f["lines"] for f in row["notices"]) or "缺失"
         report.append("| {scope} | {name} | {version} | {spdx} | ".format(**row) + refs + " | " + row["note"] + " |")
-    inventory = dict(ogma=current, pinned=pinned, gaps=sorted(gaps), packages=rows)
+    inventory = dict(ogma=current, pinned=pinned, gaps=sorted(gaps),
+                     uninstalled_optional_peers=sorted(optional_peers), packages=rows)
     (out / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
     (out / "NOTICES.txt").write_text("\n".join(lines))
     (out / "README.md").write_text("\n".join(report) + "\n")

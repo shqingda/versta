@@ -85,6 +85,7 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	}
 	counts := numstat(ctx, cwd, "HEAD")
 	fresh := map[string]lines{} // those not tracked
+	var counter lineCounter
 	status, err := gitCommand(ctx, cwd, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all").Output()
 	if err != nil {
 		if why := late(); why != nil {
@@ -99,7 +100,7 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 		rel := rec[3:]
 		f := proto.ChangeFile{Path: filepath.Join(top, rel), Staged: rec[0] != ' ' && rec[0] != '?'}
 		if rec[:2] == "??" {
-			fresh[rel] = countLines(f.Path)
+			fresh[rel] = counter.countLines(f.Path)
 			f.Added, f.Binary = fresh[rel].added, fresh[rel].binary
 		} else {
 			n := counts[rel]
@@ -232,9 +233,10 @@ func parseNumstat(stat string) map[string]lines {
 	return counts
 }
 
-// countLines counts a file's lines without keeping it in memory, and only
-// looks at the start of one that is binary.
-func countLines(path string) lines {
+// Reuse one read buffer per workspace scan. Clean trees need none.
+type lineCounter struct{ buf []byte }
+
+func (c *lineCounter) countLines(path string) lines {
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
 		return lines{}
 	}
@@ -243,14 +245,17 @@ func countLines(path string) lines {
 		return lines{}
 	}
 	defer f.Close()
-	n, _ := readLineCounts(f)
+	n, _ := c.read(f)
 	return n
 }
 
-func readLineCounts(r io.Reader) (lines, error) {
+func (c *lineCounter) read(r io.Reader) (lines, error) {
+	if c.buf == nil {
+		c.buf = make([]byte, 32<<10)
+	}
+	buf := c.buf
 	var n lines
 	last := byte('\n')
-	buf := make([]byte, 32<<10)
 	for first := true; ; first = false {
 		k, err := r.Read(buf)
 		if first && bytes.IndexByte(buf[:min(k, binaryHead)], 0) >= 0 {

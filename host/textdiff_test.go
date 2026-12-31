@@ -25,12 +25,13 @@ func TestTextDiffLeavesOutWhatIsNotText(t *testing.T) {
 }
 
 func TestCountLines(t *testing.T) {
+	var counter lineCounter
 	for text, want := range map[string]lines{"": {}, "a": {added: 1}, "a\nb\n": {added: 2}, "a\x00\n": {binary: true}, strings.Repeat("ab\n", 30000) + "c": {added: 30001}} {
 		p := filepath.Join(t.TempDir(), "f")
 		if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if got := countLines(p); got != want {
+		if got := counter.countLines(p); got != want {
 			t.Errorf("%.8q: %+v, want %+v", text, got, want)
 		}
 	}
