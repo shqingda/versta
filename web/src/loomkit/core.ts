@@ -10,14 +10,19 @@ export type Num = number | string;
 export type Tone = "info" | "good" | "warn" | "bad";
 export type Series = { name: string; values: Num[] } | { name: string; y: string };
 
-export type AppSpec = { type: "app"; v: 1; source: string; project?: boolean };
+// A project summary needs no generated program. Its data and actions come
+// from the host after the user chooses to read the current workspace.
+export type AppSpec = { type: "app"; v: 1 } & (
+  | { source: string; project?: boolean }
+  | { project: true; source?: never }
+);
 
 export type Block =
   | AppSpec
   | Tool
   | { type: "text"; text: string }
   | { type: "figure"; icon: string; text: string }
-  | { type: "callout"; tone?: Tone; text: string }
+  | { type: "callout"; tone?: Tone; text: string; when?: string }
   | { type: "flow"; labels: string[] }
   | { type: "steps"; items: { title: string; text?: string }[] }
   | { type: "table"; rows: string[][] }
@@ -56,6 +61,13 @@ function num(n: unknown, scope: Scope, x = false): n is Num {
   return !!e;
 }
 
+// Panel values can be formulas. A running app has already computed its
+// values, so a string there is a literal status, branch name, etc.
+export function validMetrics(items: unknown, scope?: Scope) {
+  return objects(items, 8) && items.every(i => short(i.label) && maybe(i.unit, 16) && maybe(i.note, 200) &&
+    (scope ? num(i.value, scope) : finite(i.value) || short(i.value)));
+}
+
 /** An id is a name of its own that arithmetic can use. */
 function named(id: unknown, scope: Scope) {
   if (typeof id !== "string" || !/^[A-Za-z_]\w{0,31}$/.test(id) || Object.hasOwn(Object.prototype, id) || reserved.has(id) || scope.ids.has(id)) return false;
@@ -74,9 +86,11 @@ function validBlock(b: unknown, scope: Scope, nested: boolean): b is Block {
   const x = b as Block;
   switch (x.type) {
     case "app": {
-      if (nested || scope.app || x.v !== 1 || typeof x.source !== "string" || !x.source.trim() ||
-          !fits(x.source, appLimits.source) || (x.project !== undefined && typeof x.project !== "boolean") ||
+      if (nested || scope.app || x.v !== 1 || (x.project !== undefined && typeof x.project !== "boolean") ||
           !Object.keys(x).every(k => ["type", "v", "source", "project"].includes(k))) return false;
+      if ("source" in x) {
+        if (typeof x.source !== "string" || !x.source.trim() || !fits(x.source, appLimits.source)) return false;
+      } else if (x.project !== true) return false;
       scope.app = true;
       return true;
     }
@@ -88,11 +102,12 @@ function validBlock(b: unknown, scope: Scope, nested: boolean): b is Block {
     }
     case "text": return short(x.text);
     case "figure": return short(x.icon) && x.icon.length <= 12 && short(x.text);
-    case "callout": return short(x.text) && (x.tone === undefined || ["info", "good", "warn", "bad"].includes(x.tone));
+    case "callout": return short(x.text) && (x.tone === undefined || ["info", "good", "warn", "bad"].includes(x.tone)) &&
+      (x.when === undefined || typeof x.when === "string" && num(x.when, scope));
     case "flow": return labels(x.labels);
     case "steps": return objects(x.items) && x.items.every(i => short(i.title) && maybe(i.text));
     case "table": return list(x.rows, 60) && x.rows.every(r => labels(r) && r.length === x.rows[0].length);
-    case "metrics": return objects(x.items, 8) && x.items.every(i => short(i.label) && num(i.value, scope) && maybe(i.unit, 16) && maybe(i.note, 200));
+    case "metrics": return validMetrics(x.items, scope);
     case "bars": return labels(x.labels) && list(x.values) && x.values.length === x.labels.length &&
       x.values.every(n => num(n, scope)) && maybe(x.unit, 16);
     case "line": {

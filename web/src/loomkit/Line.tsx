@@ -28,6 +28,10 @@ export function Line({ block, vars, say }: { block: LineBlock; vars: Vars; say: 
     }).join("");
   };
   const here = at === null ? null : Math.min(at, names.length - 1);
+  // Expose the position of the cursor, including every series at that point.
+  // A status inside role="img" is hidden from the accessibility tree.
+  const cursor = here ?? 0;
+  const reading = [x?.label, names[cursor], ...series.map(s => s.name + " " + say(s.values[cursor], block.unit))].filter(Boolean).join(", ");
   // The names there is room for: the ends, and what is between them evenly.
   const every = Math.max(1, Math.ceil((names.length - 1) / 4));
   const shown = names.map((_, i) => i).filter(i => i === names.length - 1 || i % every === 0 && names.length - 1 - i >= every * 0.6);
@@ -37,18 +41,26 @@ export function Line({ block, vars, say }: { block: LineBlock; vars: Vars; say: 
       <span key={i}><i data-series={i + 1} />{s.name}</span>)}</figcaption>}
     <div className="loom-plot">
       <div className="loom-y" aria-hidden="true">{marks.map(n => <span key={n} style={{ top: top(n) + "%" }}>{say(n, block.unit)}</span>)}</div>
-      <div className="loom-area" tabIndex={0} role="img" aria-label={series.map(s => s.name).join(", ")}
+      <div className="loom-area" tabIndex={0} role="slider" aria-label={series.map(s => s.name).join(", ")}
+        aria-valuemin={1} aria-valuemax={names.length} aria-valuenow={cursor + 1} aria-valuetext={reading}
+        onFocus={e => { if (e.currentTarget.matches(":focus-visible")) setAt(cursor); }}
         onPointerMove={e => {
           const r = e.currentTarget.getBoundingClientRect();
           setAt(Math.min(names.length - 1, Math.max(0, Math.round((e.clientX - r.left) / r.width * (names.length - 1)))));
         }}
         onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
         onKeyDown={e => {
-          const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
-          if (e.key === "Escape") return setAt(null);
-          if (!step) return;
+          let next = cursor;
+          switch (e.key) {
+            case "ArrowLeft": case "ArrowDown": next--; break;
+            case "ArrowRight": case "ArrowUp": next++; break;
+            case "Home": next = 0; break;
+            case "End": next = names.length - 1; break;
+            case "Escape": return setAt(null);
+            default: return;
+          }
           e.preventDefault();
-          setAt(Math.min(names.length - 1, Math.max(0, here === null ? (step > 0 ? 0 : names.length - 1) : here + step)));
+          setAt(Math.min(names.length - 1, Math.max(0, next)));
         }}>
         {marks.map(n => <hr key={n} className={n === 0 ? "zero" : undefined} style={{ top: top(n) + "%" }} />)}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -58,7 +70,7 @@ export function Line({ block, vars, say }: { block: LineBlock; vars: Vars; say: 
           <b className="loom-cross" style={{ left: left(here) + "%" }} />
           {series.map((s, i) => Number.isFinite(s.values[here]) &&
             <i key={i} className="loom-dot" data-series={i + 1} style={{ left: left(here) + "%", top: top(s.values[here]) + "%" }} />)}
-          <div className="loom-tip" role="status" data-side={left(here) > 50 ? "left" : "right"} style={{ left: left(here) + "%" }}>
+          <div className="loom-tip" aria-hidden="true" data-side={left(here) > 50 ? "left" : "right"} style={{ left: left(here) + "%" }}>
             <strong>{x?.label ? x.label + " " : ""}{names[here]}</strong>
             {series.map((s, i) => <span key={i}><i data-series={i + 1} />{s.name}<b>{say(s.values[here], block.unit)}</b></span>)}
           </div>

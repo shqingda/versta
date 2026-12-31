@@ -1,8 +1,22 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { LoomKit, PanelView, say, type Panel } from "./index";
+import { LoomKit, Metrics, PanelView, say, type Panel } from "./index";
+import { readFrame } from "./appTree";
 import { columnsFor, ems } from "./Fit";
 import { PanelSelections, type Selections } from "./selectionContext";
+
+test("computed app metrics mix numbers and literal statuses without re-evaluating text", () => {
+  const metric = readFrame(JSON.stringify({ view: [{ type: "metrics", items: [
+    { label: "Memory", value: 416, unit: "MB" },
+    { label: "Status", value: "Over budget" },
+    { label: "Branch", value: "release/2+1" },
+  ] }] }))?.view[0];
+  if (metric?.type !== "metrics") throw Error("missing app metrics");
+  const html = renderToStaticMarkup(<Metrics items={metric.items} />);
+  expect(html).toContain("416");
+  expect(html).toContain("Over budget");
+  expect(html).toContain("release/2+1");
+});
 
 test("remounts reuse only this message's valid selections, with independent panels", () => {
   const memory: Selections = new Map([["m1", new Map([
@@ -10,12 +24,15 @@ test("remounts reuse only this message's valid selections, with independent pane
   ])]]);
   const panel = (max: number) => "```loomkit\n" + JSON.stringify({
     title: "Estimate", blocks: [{ type: "range", id: "workers", label: "Workers", min: 1, max },
-      { type: "metrics", items: [{ label: "Memory", value: "workers*64" }] }],
+      { type: "metrics", items: [{ label: "Memory", value: "workers*64" }] },
+      { type: "callout", tone: "warn", when: "workers*64>256", text: "Over budget" }],
   }) + "\n```";
   const render = (id: string, max = 8) => renderToStaticMarkup(<PanelSelections.Provider value={memory}>
     <LoomKit messageId={id} content={panel(max) + "\n\n" + panel(max)} />
   </PanelSelections.Provider>);
   expect(render("m1")).toMatch(/<dd>256<\/dd>.*<dd>384<\/dd>/s);
+  expect(render("m1").match(/Over budget/g)).toHaveLength(1);
+  expect(render("m1", 5)).not.toContain("Over budget");
   expect(render("m1", 5)).toMatch(/<dd>256<\/dd>.*<dd>64<\/dd>/s);
   expect(render("m2").match(/<dd>64<\/dd>/g)).toHaveLength(2);
 });

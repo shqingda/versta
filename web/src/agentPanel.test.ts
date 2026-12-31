@@ -1,17 +1,21 @@
 import { expect, test } from "vitest";
-import { parts, parsePanel } from "./loomkit/core";
+import { parts } from "./loomkit/core";
 import embedded from "../../ogma/loomkit-prompt.txt?raw";
 import appInstructions from "../../ogma/loomkit-app.txt?raw";
 import { readFrame } from "./loomkit/appTree";
 import { evaluateApp } from "./loomkit/appVmRuntime";
 import { enqueue } from "./loomkit/appSession";
 
-test("the app example in the assistant prompt produces a working stateful interaction", async () => {
-  const example = appInstructions.split("\n")[1];
-  const app = parsePanel(example)?.blocks[0];
-  if (app?.type !== "app") throw Error("missing app block");
+test("the assistant examples work as individual replies for an app and a native summary", async () => {
+  const [example, summary] = [...appInstructions.matchAll(/^```loomkit\n[\s\S]*?^```$/gm)]
+    .map(([reply]) => parts(reply)[1]);
+  expect(summary).toMatchObject({ blocks: [{ type: "app", v: 1, project: true }] });
+  if (!example || typeof example === "string") throw Error("missing fenced app example");
+  const app = example.blocks[0];
+  if (app?.type !== "app" || !app.source) throw Error("missing app block");
+  const source = app.source;
   const render = async (state: unknown, event: unknown) => readFrame(await evaluateApp({
-    source: app.source, input: JSON.stringify({ state, event, inputs: {}, project: null }),
+    source, input: JSON.stringify({ state, event, inputs: {}, project: null }),
   }));
   const first = await render({}, { type: "init" });
   expect(first?.draft).toBe("Count 0");
@@ -27,11 +31,8 @@ test("typing is coalesced without losing edits across a click", () => {
 });
 
 test("the embedded agent instructions and renderer use the same protocol", () => {
-  const [intro, example] = embedded.split("\n");
-  const fence = intro.match(/```[\w-]+/)?.[0];
-  const panel = parsePanel(example);
-  expect(panel).toBeDefined();
-  expect(parts(fence + "\n" + example + "\n```")).toEqual(["", panel, ""]);
+  const panel = parts(embedded)[1];
+  expect(panel).toMatchObject({ blocks: [{ type: "range" }, { type: "metrics" }, { type: "callout" }] });
 });
 
 test("existing agent replies still hydrate", () => {

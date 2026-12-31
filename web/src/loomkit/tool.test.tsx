@@ -21,7 +21,9 @@ vi.mock("./tool.worker?worker&inline", () => ({
   },
 }));
 
-const example = JSON.parse(embedded.split("\n")[1]);
+const example = parts(embedded)[1];
+if (!example || typeof example === "string" || example.blocks[1]?.type !== "tool")
+  throw Error("missing fenced tool example");
 const tool: Tool = example.blocks[1];
 const request = requestFor(tool, { budget: 352 })!;
 const run = (tool: Tool) => displayBlocks(execute(requestFor(tool, {})!));

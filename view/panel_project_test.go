@@ -24,7 +24,8 @@ func panelService(t *testing.T, text string) (*Versta, string, string) {
 
 func TestPanelProjectReview(t *testing.T) {
 	ctx := t.Context()
-	v, dir, key := panelService(t, panelReply)
+	summary := strings.Replace(panelReply, `"source":"return {view: []}",`, "", 1)
+	v, dir, key := panelService(t, summary)
 	c := v.s.c
 	c.Plan = &proto.Plan{ID: "plan", Steps: []proto.PlanStep{{Status: "completed"}, {Status: "in_progress"}}}
 	s3Git(t, dir, "init", "-b", "main")

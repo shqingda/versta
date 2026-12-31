@@ -205,11 +205,19 @@ func panelApp(text string) (project, ok bool) {
 			if b["type"] != "app" {
 				continue
 			}
-			source, _ := b["source"].(string)
+			// Only a native project summary can omit the program entirely.
+			rawSource, scripted := b["source"]
+			source, _ := rawSource.(string)
 			_, declared := b["project"]
 			value, isBool := b["project"].(bool)
-			if ok || b["v"] != 1.0 || strings.TrimSpace(source) == "" || len(source) > 16*1024 ||
-				declared && !isBool || len(b) > 4 || !declared && len(b) > 3 {
+			if ok || b["v"] != 1.0 || declared && !isBool {
+				return false, false
+			}
+			if scripted {
+				if strings.TrimSpace(source) == "" || len(source) > 16*1024 || len(b) > 4 || !declared && len(b) > 3 {
+					return false, false
+				}
+			} else if !value || len(b) != 3 {
 				return false, false
 			}
 			project, ok = value, true

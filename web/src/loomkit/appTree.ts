@@ -1,4 +1,4 @@
-import { displayBlocks, type Block } from "./core";
+import { displayBlocks, validMetrics, type Block } from "./core";
 import { isDrawing, type Drawing } from "./appDrawing";
 import { within, appLimits } from "./appVmLimits";
 
@@ -41,7 +41,8 @@ export function readFrame(json: string | null): AppFrame | undefined {
       switch (n.type) {
         case "row": case "stack": case "grid": return valid(n.children, depth + 1);
         case "drawing": return isDrawing(n) && n.items.every(item => item.id === undefined || claim(item.id));
-        case "text": case "bars": case "line": case "metrics": case "table":
+        case "metrics": return validMetrics(n.items);
+        case "text": case "bars": case "line": case "table":
           return !!displayBlocks(JSON.stringify([n]));
         default:
           if (!claim(n.id) || !label(n.label) || (n.disabled !== undefined && typeof n.disabled !== "boolean")) return false;

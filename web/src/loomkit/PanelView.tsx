@@ -44,6 +44,22 @@ export function say(n: number, unit = "") {
   return sign + text + (/^[A-Za-z]/.test(unit) ? "\u00a0" : "") + unit;
 }
 
+type MetricsProps = { items: Extract<Block, { type: "metrics" }>["items"] };
+
+export function Metrics({ items, vars, initial }: MetricsProps & { vars?: Vars; initial?: Vars }) {
+  function format(item: MetricsProps["items"][number], scope?: Vars) {
+    if (typeof item.value === "number") return say(item.value, item.unit);
+    return scope ? say(value(item.value, scope), item.unit) : item.value;
+  }
+  // Size by the initial values so dragging a control doesn't move the rest.
+  return <Fit as="dl" className="loom-metrics" count={items.length} gap={8} least={110} px={24}
+    em={Math.max(...items.map(item => Math.max(ems(item.label) * 0.88, ems(format(item, initial)) * 1.5)))}>
+    {items.map((item, j) => <div key={j}>
+      <dt>{item.label}</dt><dd>{format(item, vars)}</dd>{item.note && <dd className="loom-note">{item.note}</dd>}
+    </div>)}
+  </Fit>;
+}
+
 /** A revised reply can reuse an id with different options or bounds. */
 function inputs(blocks: Block[], state: Vars, initial: Vars, vars: Vars) {
   for (const b of blocks) {
@@ -122,7 +138,9 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
           tool={b} vars={vars} Button={Button} toolLabels={toolLabels} draw={result => render(result, key + ".tool.")} />;
         case "text": return <p key={key}>{b.text}</p>;
         case "figure": return <div key={key} className="loom-figure"><span aria-hidden="true">{b.icon}</span>{b.text}</div>;
-        case "callout": return <p key={key} className="loom-callout" data-tone={b.tone ?? "info"}>{b.text}</p>;
+        case "callout":
+          if (b.when !== undefined && !value(b.when, vars)) return null;
+          return <p key={key} className="loom-callout" data-tone={b.tone ?? "info"}>{b.text}</p>;
         case "flow": return <ol key={key} className="loom-flow">{b.labels.map((label, j) => <li key={j}>{label}</li>)}</ol>;
         case "steps": return <ul key={key} className="loom-steps">{b.items.map((item, j) => {
           const done = !!state[key + "/" + j];
@@ -135,20 +153,17 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
           <thead><tr>{b.rows[0].map((cell, k) => <th key={k}>{cell}</th>)}</tr></thead>
           <tbody>{b.rows.slice(1).map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k}>{cell}</td>)}</tr>)}</tbody>
         </table></div>;
-        case "metrics": return <Fit as="dl" key={key} className="loom-metrics" count={b.items.length} gap={8} least={110} px={24}
-          // By the values it began with: what is dragged must not move the rest.
-          em={Math.max(...b.items.map(item => Math.max(ems(item.label) * 0.88, ems(say(value(item.value, initial), item.unit)) * 1.5)))}>{b.items.map((item, j) => <div key={j}>
-          <dt>{item.label}</dt><dd>{say(value(item.value, vars), item.unit)}</dd>{item.note && <dd className="loom-note">{item.note}</dd>}
-        </div>)}</Fit>;
+        case "metrics": return <Metrics key={key} items={b.items} vars={vars} initial={initial} />;
         case "range": {
           const own = b.id !== undefined;
           const at = own ? "#" + b.id : "range:" + key;
           const n = own ? vars[b.id!] : Math.min(state[at] ?? 1, b.max);
           const min = own ? b.min ?? 0 : 1;
           if (!own) factor = n;
-          choices.push(own ? `${b.label}: ${say(n, b.unit)}` : `${b.label} × ${n}`);
-          return <label key={key} className="loom-field"><span>{b.label}<b>{own ? say(n, b.unit) : "× " + n}</b></span>
-            <input type="range" min={min} max={b.max} step={own ? b.step ?? (Number.isInteger(min) && Number.isInteger(b.max) && b.max - min >= 5 ? 1 : (b.max - min) / 100) : 1} value={n}
+          const display = own ? say(n, b.unit) : "× " + n;
+          choices.push(own ? `${b.label}: ${display}` : `${b.label} ${display}`);
+          return <label key={key} className="loom-field"><span>{b.label}<b aria-hidden="true">{display}</b></span>
+            <input type="range" aria-valuetext={display} min={min} max={b.max} step={own ? b.step ?? (Number.isInteger(min) && Number.isInteger(b.max) && b.max - min >= 5 ? 1 : (b.max - min) / 100) : 1} value={n}
               style={{ "--loom-at": (n - min) / (b.max - min) * 100 + "%" } as React.CSSProperties}
               onChange={e => choose(at, e.target.valueAsNumber)} /></label>;
         }

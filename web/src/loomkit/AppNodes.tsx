@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { Button } from "@versta/ui";
 import { AppDrawing } from "./appDrawing";
-import type { AppProps } from "./PanelView";
+import { Metrics, type AppProps } from "./PanelView";
 import type { AppEvent, AppNode } from "./appTree";
 
 type InputNode = Extract<AppNode, { type: "input" }>;
@@ -30,7 +30,8 @@ export function AppNodes({ nodes, draw, emit, pending }: {
       case "stack": case "grid": case "row":
         return <div key={key} className={"loom-app-" + n.type}>{n.children.map(render)}</div>;
       case "drawing": return <AppDrawing key={key} drawing={n} onSelect={click} />;
-      case "text": case "table": case "metrics": case "line": case "bars":
+      case "metrics": return <Metrics key={key} items={n.items} />;
+      case "text": case "table": case "line": case "bars":
         return <div key={key}>{draw([n])}</div>;
       case "button":
         return <Button key={key} small type="button" aria-pressed={n.selected} disabled={n.disabled}
@@ -50,7 +51,7 @@ export function AppNodes({ nodes, draw, emit, pending }: {
         <input type="checkbox" role="switch" checked={!!value} disabled={n.disabled} onChange={e => edit(e.currentTarget.checked)} />
       </label>;
       case "range": return <label key={key} className="loom-field">
-        <span>{n.label}<b>{value}</b></span>
+        <span>{n.label}<b aria-hidden="true">{value}</b></span>
         <input type="range" min={n.min} max={n.max} step={n.step ?? 1} disabled={n.disabled}
           value={Number(value)} onChange={e => edit(e.currentTarget.valueAsNumber)}
           style={{ "--loom-at": 100 * (Number(value) - n.min) / (n.max - n.min) + "%" } as CSSProperties} />
