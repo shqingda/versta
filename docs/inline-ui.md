@@ -4,7 +4,7 @@
 
 LoomKit 从 `shqingda/loomkit` 0.3.0 的 `12821c55cc88a7879cd5a68e37ef4b84c30e6d8b` 并入 Versta。解析、计算、React 渲染、样式与测试在 [web/src/loomkit](../web/src/loomkit) 一起维护。安装、构建和发布无需单独获取 LoomKit。
 
-修改协议时，同步更新 [core.ts](../web/src/loomkit/core.ts)、渲染组件和 Go 嵌入的 [基础提示词](../ogma/loomkit-prompt.txt)和[试算工具提示词](../ogma/loomkit-tools.txt)。执行 `bun run test src/loomkit src/agentPanel.test.ts` 核对格式、示例和旧消息。修改提示词后重新编译 Go。
+修改协议时，同步更新 [core.ts](../web/src/loomkit/core.ts)、渲染组件和 Go 嵌入的[基础提示词](../ogma/loomkit-prompt.txt)、[试算工具提示词](../ogma/loomkit-tools.txt)及[交互工具提示词](../ogma/loomkit-app.txt)。执行 `bun run test src/loomkit src/agentPanel.test.ts` 核对格式、示例和旧消息。修改提示词后重新编译 Go。
 
 新消息使用 `loomkit` 围栏，历史 `versta-ui` 围栏仍可读取。Markdown、主题配色（`web/src/styles/loom.css`）和草稿操作由应用提供。
 
@@ -14,7 +14,7 @@ LoomKit 从 `shqingda/loomkit` 0.3.0 的 `12821c55cc88a7879cd5a68e37ef4b84c30e6d
 
 格式说明的提供方式见 `ogma/inline_ui.go`，记录里的用户消息保持不变：
 
-- Versta 在 ACP v2 初始化时通过 `capabilities._meta["dev.ogma/extensions"].intelligentUI` 提供版本列表 `[1]`。Ogma 确认版本 1 后，Versta 会在新建和恢复会话时追加试算工具说明。其他情况只给基础格式。回答沿用普通 Markdown 流，历史只存一份回答。
+- Versta 在 ACP v2 初始化时通过 `capabilities._meta["dev.ogma/extensions"].intelligentUI` 提供版本列表 `[1]`。Ogma 确认版本 1 后，Versta 会在新建和恢复会话时追加试算工具说明。基础组件和交互工具由 Versta 渲染，所有接入方式共用同一套格式。回答沿用普通 Markdown 流，历史只存一份回答。
 - Ogma 通过 ACP 的 `systemPrompt`，Claude 和 Pi 通过 `--append-system-prompt`，每次启动都带上，压缩上下文不影响。用户在设置里自己写了这个参数时不添加。
 - Codex 和其他 ACP agent 随首次提问单独附一段文字，Versta 发起的压缩之后再附一次。`/` 开头的命令和 Codex 目标不附。请求中写明 `loomkit` 或要求用交互图表时会再附一次。
 
@@ -36,7 +36,7 @@ LoomKit 从 `shqingda/loomkit` 0.3.0 的 `12821c55cc88a7879cd5a68e37ef4b84c30e6d
 ```
 
 - 仅识别 agent 消息顶层、独占一行的三反引号围栏。生成中写完一个组件显示一个，已调整的参数保持不变。结束后仍未完成、无效或不支持的结构沿用 Markdown。文件、用户输入、思考和工具输出不触发交互。
-- 单个面板 JSON 限 24,000 个 UTF-16 代码单元，每组最多 24 个组件。表达式最多 200 个字符，只认数字、输入的 id、四则运算、比较和少量函数。组件只呈现文本和本地控件，无脚本、网络请求或工具执行能力。
+- 单个面板 JSON 限 24,000 个 UTF-16 代码单元，每组最多 24 个组件。表达式最多 200 个字符，只认数字、输入的 id、四则运算、比较和少量函数。基础组件只呈现文本和本地控件。需要自定义逻辑时使用下方的 `app`。
 - HTML 静态预览使用不许脚本的 sandbox、CSP 和元素及属性过滤，仅保留内联样式和部分内嵌位图。依赖外部文件、脚本或内联 SVG 的页面可能不完整。SVG 文件单独用 img 加载。文件文本限 512 KiB，位图限 10 MiB，diff 每侧限 2 MiB。无完整快照的局部编辑沿用文本差异。
 - 整合时同时更新 Go 协议、视图和 web 绑定。用目标版本的生成器核对 web/src/mygo.ts。桌面验收时检查长回复中已选项保持、草稿追加与手动发送、恶意 HTML 无导航或联网，以及未提交、分支基线和轮次变更里的新增、修改和删除。
 
@@ -61,6 +61,25 @@ LoomKit 从 `shqingda/loomkit` 0.3.0 的 `12821c55cc88a7879cd5a68e37ef4b84c30e6d
 - 按顺序定义 `value` 标量、`map` 映射和 `reduce` 归约。`over` 为整数时从 1 取到指定值，也接受数值数组或先前生成的序列名。`x` 为当前项，`where` 在映射前筛选，`acc` 从 `initial` 起累积。输出按 `when` 条件选择文本、指标、表格、折线图或条形图。
 - 只将工具定义和公式引用的数值传给独立 Worker。解释器不执行 JavaScript，不提供网络、命令、文件和宿主接口。输出再次校验，只接受展示数据。试算不能生成按钮、授权或下一段程序。
 - 每次输入和输出各限 16 KiB，最多 32 个数值输入、24 步、每个序列 100 项、2,048 次公式求值、8 组输出。序列共享 1,024 个双精度数的固定工作区（8 KiB），浏览器自身的 Worker 开销另计。每个窗口最多同时跑 4 个 Worker，单次限 1 秒。出错或超限只终止当前工具，保留文本、参数和草稿。
+
+## 自定义交互工具
+
+需要记住多次操作、动态改布局或绘制专用图形时，助手可以在一条回复中给出一个顶层 `app`。例如，要求“给我一个能逐批处理 8 个模拟任务的交互面板，每批两个”。点「运行交互工具」后，每点一次「处理一批」，余量和草稿同步变化。点「加入草稿」才追加文字，重置工具不会撤销输入框里的编辑。
+
+```loomkit
+{"title":"分批处理模拟","blocks":[
+  {"type":"app","v":1,"source":"let n=state.n??8;if(event.id==='run')n=Math.max(0,n-2);return {state:{n},view:[{type:'metrics',items:[{label:'剩余任务',value:n}]},{type:'button',id:'run',label:'处理一批',disabled:n===0}],draft:'还剩 '+n+' 个任务'}"}
+]}
+```
+
+- `source` 是同步 JavaScript 函数体。每次运行都接收上次返回的 `state`、当前 `event`、外层数值 `inputs` 和可选的 `project`。返回 JSON 对象，包含 `view` 数组，可带 `state` 和纯文本 `draft`。初次状态是空对象。只有校验通过的结果才替换上一帧。
+- 事件类型有 `init`、`refresh`、`inputs`、`click` 和 `change`。点击附带 `id`，编辑附带 `id` 和 `value`。连续编辑同一个输入会合并，点击之前的编辑先结算。
+- [组件格式](../web/src/loomkit/appTree.ts)支持行、列、自适应网格、文本、指标、表格、条形图、折线图、文本输入、下拉、开关、滑块和按钮。[画布](../web/src/loomkit/appDrawing.tsx)接受矩形、圆、线、绝对坐标路径和文字，使用主题颜色。可点选图形需提供唯一的 `id` 和 `label`，方向键移动焦点，回车或空格选择。
+- 每次计算新建 QuickJS 虚拟机，不接入文件、命令、网络、DOM 或桌面接口。源代码限 16 KiB，输入 32 KiB，输出 64 KiB，状态 12 KiB，草稿 4 KiB。最多 96 个节点，每幅图最多 128 个图元。堆限 4 MiB，求值预算 150 毫秒，整个 Worker 超过 2 秒终止。每个窗口最多并行两个。离屏卸载时停止运行，在当前对话视图内保留最近 24 份结果，重新挂载需点击恢复。程序重启后不恢复自定义状态或授权。
+
+只有需要工作区数据时才在 `app` 上声明 `"project":true`。默认 `project` 为空。用户点击「读取项目摘要并运行」后，[宿主](../view/panel_project.go)提供提交和分支、变更文件数、增删行数、计划完成数和总数，以及最近提交测试状态（无记录、通过、失败、需复测）。文件名、文件内容、命令和凭据不传给工具。超出读取上限时拒绝返回不完整的统计。
+
+工具内部的按钮只产生局部事件。加入草稿、审查改动和查看提交测试由 Versta 提供，要求当前会话最新完成的回答。使用项目摘要前会再核对工作区版本，变化后需要刷新。审查与测试沿用右侧栏，运行测试仍需用户确认命令。
 
 ## 运行 HTML 页面
 

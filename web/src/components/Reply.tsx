@@ -11,6 +11,9 @@ import { act } from "../actions";
 import { bi } from "../prefs";
 import { ReplyBoundary } from "./ReplyBoundary";
 import { LoomKit } from "../loomkit";
+import { part } from "../part";
+
+const GeneratedApp = part(() => import("./GeneratedApp").then(m => m.GeneratedApp));
 
 function SmallButton(props: React.ComponentProps<"button">) {
   return <Button small {...props} />;
@@ -19,7 +22,7 @@ function SmallButton(props: React.ComponentProps<"button">) {
 export function Reply({ text, streaming, messageId }: { text: string; streaming: boolean; messageId?: string }) {
   const composer = useComposerActions(useView(s => s.current?.id));
   if (!messageId) return <MarkdownReply text={text} streaming={streaming} />;
-  return <ReplyBoundary text={text}><LoomKit messageId={messageId} content={text} streaming={streaming} className="loom-panel" Button={SmallButton}
+  return <ReplyBoundary text={text}><LoomKit App={GeneratedApp} messageId={messageId} content={text} streaming={streaming} className="loom-panel" Button={SmallButton}
     pending={<div role="status" className="l2">{bi("正在生成交互界面…", "Building interactive view…")}</div>}
     Markdown={ChatReply}
     toolLabels={{

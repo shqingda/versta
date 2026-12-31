@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -213,8 +214,12 @@ type lines struct {
 // numstat counts the lines each tracked file gained and lost since a
 // commit, on disk, by its path in the repository.
 func numstat(ctx context.Context, cwd, since string) map[string]lines {
-	counts := map[string]lines{}
 	stat := gitOut(ctx, cwd, "diff", since, "--numstat", "--no-renames", "-z")
+	return parseNumstat(stat)
+}
+
+func parseNumstat(stat string) map[string]lines {
+	counts := map[string]lines{}
 	for _, rec := range strings.Split(stat, "\x00") {
 		f := strings.SplitN(rec, "\t", 3)
 		if len(f) < 3 {
@@ -238,26 +243,34 @@ func countLines(path string) lines {
 		return lines{}
 	}
 	defer f.Close()
+	n, _ := readLineCounts(f)
+	return n
+}
+
+func readLineCounts(r io.Reader) (lines, error) {
 	var n lines
 	last := byte('\n')
 	buf := make([]byte, 32<<10)
 	for first := true; ; first = false {
-		k, err := f.Read(buf)
+		k, err := r.Read(buf)
 		if first && bytes.IndexByte(buf[:min(k, binaryHead)], 0) >= 0 {
-			return lines{binary: true}
+			return lines{binary: true}, nil
 		}
 		if k > 0 {
 			n.added += bytes.Count(buf[:k], []byte("\n"))
 			last = buf[k-1]
 		}
 		if err != nil {
+			if err != io.EOF {
+				return n, err
+			}
 			break
 		}
 	}
 	if last != '\n' {
 		n.added++
 	}
-	return n
+	return n, nil
 }
 
 const (

@@ -22,6 +22,6 @@ export function LoomKit({ content, streaming = false, pending = <span role="stat
     }
     if (segment === null) return <div key={i}>{pending}</div>;
     const key = i + ":" + segment.title;
-    return <PanelView key={key} panelKey={key} panel={segment} {...options} />;
+    return <PanelView key={key} panelKey={key} panel={segment} streamingApp={streaming} {...options} />;
   })}</>;
 }

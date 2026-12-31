@@ -418,5 +418,56 @@ async function panels() {
   await until(() => $(".loom-panel > button"), "reopened tool auto-ran");
   if ($(".loom-metrics")) throw Error("reopened tool restored a live worker");
   await report("METRIC interactive worker validated");
+
+  // A real fixture reply gives the host a panel identity for the draft check.
+  globalThis.testOwnsView = false;
+  const source = `
+    const n = event.id === "four" ? 4 : 2;
+    return {draft: "并发数设为 " + n, view: [
+      {type:"drawing", label:"并发数", width:160, height:72, items:[
+        {type:"rect", x:16, y:36, width:48, height:24, id:"two", label:"2", selected:n===2},
+        {type:"rect", x:96, y:12, width:48, height:48, id:"four", label:"4", selected:n===4},
+        {type:"text", x:40, y:53, text:"2", anchor:"middle", fill:"surface"},
+        {type:"text", x:120, y:41, text:"4", anchor:"middle", fill:"surface"}
+      ]}
+    ]}`;
+  const project = import.meta.env.VERSTA_TEST_PROJECT;
+  const app = fenced({ title: "选择并发数", blocks: [{ type: "app", v: 1, project, source }] });
+  await Versta.submit(getState().current.id, "script " + JSON.stringify([app]));
+  const launch = await until(() => !getState().composer.busy && $(".loom-app-actions button:enabled"), "no app action");
+  if ($(".loom-app-content, .loom-app-draft, .loom-app[aria-busy=true]")) throw Error("app ran before launch");
+  const draft = () => $(".composer textarea").value, before = draft();
+  launch.click();
+  await until(() => $(".loom-app-draft .sel")?.textContent === "并发数设为 2", "app did not render");
+  const [two, four] = document.querySelectorAll(".loom-drawing g[role=button]");
+  const press = key => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  two.focus();
+  press("ArrowRight");
+  if (document.activeElement !== four) throw Error("keyboard did not reach the second bar");
+  press("Enter");
+  await until(() => four.getAttribute("aria-pressed") === "true" && $(".loom-app-draft .sel")?.textContent === "并发数设为 4", "app did not update the selection");
+  if (draft() !== before) throw Error("app changed the composer before confirmation");
+  for (const theme of ["dark", "light"]) {
+    await driver("look-" + theme);
+    $(".loom-app").scrollIntoView({ block: "center" });
+    await wait(400);
+    await snap(0, "app-" + theme + ".png");
+  }
+  $(".loom-app-draft button").click();
+  const expected = [before, "并发数设为 4"].filter(Boolean).join("\n");
+  await until(() => draft() === expected, "app draft did not reach the composer");
+  if (project) {
+    const [, check] = document.querySelectorAll(".loom-app-actions button:not(.link)");
+    if (!check) throw Error("no revision check for the current project");
+    check.click();
+    await until(() => $(".ctab .revision-check input:enabled"), "missing test command in the inspector");
+    await wait(400);
+    await snap(0, "app-inspector.png");
+    await report("METRIC interactive project review opened");
+  }
+  $(".loom-app-actions .link").click();
+  await until(() => $(".loom-app-actions button:enabled") && !$(".loom-app-content, .loom-app-draft"), "app did not reset");
+  if (draft() !== expected || getState().composer.busy) throw Error("reset disturbed the draft");
+  await report("METRIC interactive app validated");
 }
 run().then(() => report("PASS"), e => report(String(e)));

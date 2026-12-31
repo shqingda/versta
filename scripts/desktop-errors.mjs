@@ -79,8 +79,12 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
   } }));
   execFileSync("go", ["build", "-overlay", overlay, "-o", bin, "./cmd/versta"], { stdio: "inherit", env: { ...process.env, PWD: process.cwd(), GOPROXY: "off" } });
   const restorePanel = process.argv.includes("--same-data") && ![motion, native, preview, bench, energy, marathon].some(Boolean);
+  const projectFixture = preview && !process.env.VERSTA_TEST_HOME;
   await build({
-    define: { "import.meta.env.VERSTA_TEST_PANEL": JSON.stringify(restorePanel ? randomUUID().replaceAll("-", "") : "") },
+    define: {
+      "import.meta.env.VERSTA_TEST_PANEL": JSON.stringify(restorePanel ? randomUUID().replaceAll("-", "") : ""),
+      "import.meta.env.VERSTA_TEST_PROJECT": JSON.stringify(projectFixture),
+    },
     logLevel: "error", build: { outDir: join(dir, "web"), emptyOutDir: true },
     plugins: [{ name: "desktop-test", enforce: "pre",
       transformIndexHtml(html) {
@@ -124,6 +128,12 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
   const home = process.env.VERSTA_TEST_HOME || join(dir, process.argv.includes("--same-data") ? "run" : "run" + n);
   mkdirSync(join(home, "calc"), { recursive: true });
   if (preview) {
+    if (projectFixture) {
+      // Provide a real HEAD for the review links, only in the throwaway home.
+      const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: join(home, "calc") });
+      git("init", "-q", "-b", "main");
+      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Base");
+    }
     // A page that needs its scripts and the files beside it.
     mkdirSync(join(home, "calc", "design"));
     writeFileSync(join(home, "calc", "design", "index.html"), `<!doctype html><meta charset="utf-8"><title>waiting</title><link rel="stylesheet" href="look.css">

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { PanelContent, useDismiss } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -41,6 +41,12 @@ export function Changes() {
   const navigation = useChangesNavigation();
   const list = useList(!!insp?.maximized);
   const { files, drawn, setDrawn, expandTarget, filesRef, jumpTo } = navigation;
+  const request = insp?.testRequest;
+  useLayoutEffect(() => {
+    if (!request) return;
+    setShowRevision(true);
+    if (filesRef.current) filesRef.current.scrollTop = 0;
+  }, [request, filesRef]);
   if (!insp) return null;
   const count = files.length;
   const uncommitted = insp.scope === "uncommitted";

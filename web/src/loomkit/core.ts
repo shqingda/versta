@@ -1,6 +1,7 @@
 import { marked } from "marked";
 import { compile, reserved } from "./expr";
 import { fits, limits, references, type Tool } from "./tool";
+import { appLimits } from "./appVmLimits";
 
 export { compile, value, type Vars } from "./expr";
 
@@ -9,7 +10,10 @@ export type Num = number | string;
 export type Tone = "info" | "good" | "warn" | "bad";
 export type Series = { name: string; values: Num[] } | { name: string; y: string };
 
+export type AppSpec = { type: "app"; v: 1; source: string; project?: boolean };
+
 export type Block =
+  | AppSpec
   | Tool
   | { type: "text"; text: string }
   | { type: "figure"; icon: string; text: string }
@@ -43,7 +47,7 @@ const maybeFinite = (n: unknown) => n === undefined || finite(n);
 const objects = (a: unknown, max?: number): a is Record<string, unknown>[] => list(a, max) && a.every(x => !!x && typeof x === "object" && !Array.isArray(x));
 
 /** Scope is what a panel names: its inputs, and what its arithmetic asks for. */
-type Scope = { ids: Set<string>; asked: Set<string> };
+type Scope = { ids: Set<string>; asked: Set<string>; app?: boolean };
 
 function num(n: unknown, scope: Scope, x = false): n is Num {
   if (typeof n !== "string") return finite(n);
@@ -69,6 +73,13 @@ function validBlock(b: unknown, scope: Scope, nested: boolean): b is Block {
   if (!b || typeof b !== "object" || !("type" in b)) return false;
   const x = b as Block;
   switch (x.type) {
+    case "app": {
+      if (nested || scope.app || x.v !== 1 || typeof x.source !== "string" || !x.source.trim() ||
+          !fits(x.source, appLimits.source) || (x.project !== undefined && typeof x.project !== "boolean") ||
+          !Object.keys(x).every(k => ["type", "v", "source", "project"].includes(k))) return false;
+      scope.app = true;
+      return true;
+    }
     case "tool": {
       const names = references(x);
       if (!names || !fits(JSON.stringify(x), limits.input)) return false;
@@ -186,6 +197,7 @@ export function parts(text: string, streaming = false): (string | Panel | null)[
   if (!/^```(?:loomkit|versta-ui)/m.test(text)) return [text];
   const result: (string | Panel)[] = [];
   let md = "";
+  let hasApp = false;
   const tokens = marked.lexer(text);
   for (const token of tokens) {
     if (token.type === "code" && (token.lang === "loomkit" || token.lang === "versta-ui") &&
@@ -198,6 +210,11 @@ export function parts(text: string, streaming = false): (string | Panel | null)[
       }
       const panel = parsePanel(token.text);
       if (panel) {
+        if (panel.blocks.some(b => b.type === "app")) {
+          // The host binds capabilities to the whole message, never to an arbitrary subpanel.
+          if (hasApp) return [text];
+          hasApp = true;
+        }
         result.push(md, panel);
         md = "";
         continue;

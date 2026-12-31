@@ -1,0 +1,31 @@
+.loom-drawing {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: min(50vh, 420px);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.loom-drawing g[role=button] {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.loom-drawing g[role=button]:hover { opacity: .8; }
+/* WebKit doesn't consistently paint outlines on SVG groups. */
+.loom-drawing g[aria-pressed=true] > :is(rect,circle,path,line) {
+  stroke: var(--tint);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.loom-drawing g[aria-pressed=true] > text { fill: var(--tint); font-weight: 600; }
+.loom-drawing g[role=button]:focus-visible > :not(title) {
+  outline: 2px solid var(--tint);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .loom-drawing g[aria-pressed=true] > :not(title) { stroke: CanvasText; }
+  .loom-drawing g[role=button]:focus-visible > :not(title) { outline-color: Highlight; }
+}

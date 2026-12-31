@@ -357,6 +357,40 @@ func (c *Client) Can(x proto.Capability) bool {
 // CanAct reports whether commands that change things may be sent now.
 func (c *Client) CanAct() bool { return c.Phase == Ready && c.Current != nil }
 
+// CurrentReply returns the final assistant message of the last successful
+// turn while it is still actionable. A prompt or rewind can be in flight
+// before the turn or transcript changes.
+func (c *Client) CurrentReply() *Entry {
+	last := len(c.Turns) - 1
+	if !c.CanAct() || c.Current.Archived || c.Busy || len(c.Approvals) != 0 || len(c.Queued) != 0 || last < 0 {
+		return nil
+	}
+	for _, p := range c.pending {
+		if p.method == proto.MethodRewind || p.method == proto.MethodPrompt && p.sessionID == c.Current.ID {
+			return nil
+		}
+	}
+	turn := c.Turns[last]
+	if !turn.Done || turn.MissingEnd || turn.Seq <= 0 || turn.StopReason == "max_tokens" || turn.StopReason == "refusal" {
+		return nil
+	}
+	for i := len(c.Entries) - 1; i >= 0; i-- {
+		e := c.Entries[i]
+		if e.Role == Notice {
+			switch e.Note {
+			case "stop", "limit", "turn_fail", "fail":
+				return nil
+			}
+			continue
+		}
+		if e.Role == Assistant && e.Turn == last && e.Seq > turn.Seq && e.Done && !e.Failed && !e.Skipped && !e.Stopped {
+			return e
+		}
+		break
+	}
+	return nil
+}
+
 func (c *Client) add(e *Entry) *Entry {
 	c.nextKey++
 	e.Key = c.nextKey

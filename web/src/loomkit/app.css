@@ -1,0 +1,25 @@
+.loom-app, .loom-app-stack, .loom-app-grid, .loom-app-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.loom-app-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.loom-app-row, .loom-app-summary, .loom-app-actions, .loom-app-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.loom-app-row > *, .loom-app-stack > *, .loom-app-grid > * { min-width: 0; max-width: 100%; }
+.loom-app-row > :is(.loom-app-input, .loom-field) { flex: 1 1 140px; }
+.loom-app-input { gap: 6px; }
+.loom-app-input :is(input,textarea,select) {
+  background: var(--_surface); color: var(--_fg); min-width: 0; max-width: 100%; width: 100%;
+  font: inherit; border: 1px solid var(--edge); border-radius: var(--radius-field); padding: 5px 8px;
+}
+.loom-app-input textarea { min-height: 64px; max-height: 200px; resize: vertical; }
+.loom-app-input :focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+.loom-app button[aria-pressed=true] { background: var(--fill2); font-weight: 600; }
+.loom-app button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.loom-app-summary { color: var(--_muted); font-variant-numeric: tabular-nums; }
+.loom-app-summary bdi { min-width: 0; max-width: 55%; }
+.loom-app-summary button, .loom-app-actions .link { margin-left: auto; }
+.loom-app-draft { border-top: 1px solid var(--_line); padding-top: 10px; }
+.loom-app-draft .sel { flex: 1 1 180px; min-width: 0; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.loom-app-content[inert] { opacity: .66; }

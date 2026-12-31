@@ -6,4 +6,4 @@ text {text}; callout {tone:info|good|warn|bad,text}; figure {icon:emoji,text}; f
 metrics {items:[{label,value,unit?,note?}]}; bars {labels,values,unit?}; line {labels,series:[{name,values}],unit?} or {x:{label?,from,to},series:[{name,y:"formula in x"}]}
 columns {columns:[[blocks],[blocks]]}; tabs {labels,panels:[[blocks]]}; neither nests.
 Metric, bar and line values are numbers or formulas over input ids: + - * / %, comparisons, min max round floor ceil abs sqrt pow if(test,yes,no). Lists up to 16, line labels 100, series 4.
-No scripts, URLs or HTML. Use known facts and the user's language.
+No URLs or HTML. Use known facts and the user's language.

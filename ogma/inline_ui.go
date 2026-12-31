@@ -24,9 +24,19 @@ var loomkitPrompt string
 //go:embed loomkit-tools.txt
 var loomkitTools string
 
+// App frames are interpreted by Versta itself. They do not require an agent
+// tool, a provider extension or permission to execute anything on the host.
+//
+//go:embed loomkit-app.txt
+var loomkitApp string
+
+func panelInstructions() string {
+	return strings.TrimSpace(loomkitPrompt) + "\n" + strings.TrimSpace(loomkitApp)
+}
+
 // wantsUI is a reply asked for as something to operate. Ordinary words such as
 // compare, chart or 交互 are not enough: work on code is full of them.
-var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面)|\b(with|as|using) an interactive (chart|panel|card)\b`)
+var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面|面板|工具)|\b(with|as|using) an interactive (chart|panel|card|tool)\b`)
 
 // Ogma keeps the tools of MCP servers back until it searches for them, so it
 // is told of the one it would not know to look for.
@@ -38,7 +48,7 @@ func (s *Server) uiSystemPrompt(ag *acp.AgentProcess) *acp.SystemPrompt {
 	s.agentMu.Lock()
 	tools := s.agent == ag && supportsUITools(s.agentInfo)
 	s.agentMu.Unlock()
-	text := strings.TrimSpace(loomkitPrompt)
+	text := panelInstructions()
 	if tools {
 		text += "\n" + strings.TrimSpace(loomkitTools)
 	}
@@ -60,7 +70,7 @@ func uiArgs(user []string) []string {
 	if slices.ContainsFunc(user, func(a string) bool { return strings.HasPrefix(a, flag) }) {
 		return nil
 	}
-	return []string{flag, strings.TrimSpace(loomkitPrompt)}
+	return []string{flag, panelInstructions()}
 }
 
 // uiNote is the instructions as a part of their own beside the prompt, which
@@ -70,7 +80,7 @@ func uiNote(text string, due bool) string {
 	if strings.TrimSpace(text) == "" || strings.HasPrefix(text, "/") || !due && !wantsUI.MatchString(text) {
 		return ""
 	}
-	return "[" + strings.TrimSpace(loomkitPrompt) + "]"
+	return "[" + panelInstructions() + "]"
 }
 
 // uiDue reports whether an external agent has yet to read the instructions.

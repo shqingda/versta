@@ -41,8 +41,11 @@ func TestUINote(t *testing.T) {
 			t.Errorf("%q is no longer a command", q)
 		}
 	}
-	if len(loomkitPrompt)+len(loomkitTools) > 2600 {
-		t.Errorf("the instructions grew to %d bytes", len(loomkitPrompt)+len(loomkitTools))
+	if !strings.Contains(uiNote("请用可交互面板展示", false), `"type":"app"`) {
+		t.Fatal("missing interactive app instructions")
+	}
+	if size := len(panelInstructions()) + len(loomkitTools); size > 4000 {
+		t.Errorf("the instructions grew to %d bytes", size)
 	}
 }
 

@@ -28,7 +28,11 @@ __attribute__((constructor)) static void darkSystem(void) {
 
 int nativeTest(void *handle, const char *command) {
     NSWindow *w = (__bridge NSWindow *)handle;
-    WKWebView *web = webView(w.contentView);
+    // Preview pages may reorder sibling views. Keep pointing at the app
+    // after the assistant has opened and hidden another browser page.
+    static __weak WKWebView *appView;
+    if (!appView || appView.window != w) appView = webView(w.contentView);
+    WKWebView *web = appView;
     NSString *action = @(command);
     static TISInputSourceRef previous;
     static id observer;

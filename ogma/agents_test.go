@@ -34,7 +34,7 @@ func TestClaudeHeadlessArgs(t *testing.T) {
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
-	if a := claudeArgs(nil, claudeTurnInfo{}); !slices.Contains(a, strings.TrimSpace(loomkitPrompt)) {
+	if a := claudeArgs(nil, claudeTurnInfo{}); !slices.Contains(a, panelInstructions()) {
 		t.Fatalf("no panel instructions: %v", a)
 	}
 	if a := claudeArgs(nil, claudeTurnInfo{mode: "full", agent: proto.AgentPlan}); !slices.Contains(a, "plan") {

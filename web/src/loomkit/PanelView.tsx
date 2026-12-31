@@ -1,5 +1,5 @@
 import { useId, useState, type ComponentType, type ComponentProps, type ReactNode } from "react";
-import { value, type Block, type Num, type Panel, type Vars } from "./core";
+import { value, type AppSpec, type Block, type Num, type Panel, type Vars } from "./core";
 import { ems, Fit } from "./Fit";
 import { Line } from "./Line";
 import { useSelections } from "./selections";
@@ -10,7 +10,15 @@ export interface Selection {
   choices: string[];
 }
 
+export interface AppProps {
+  app: AppSpec;
+  vars: Vars;
+  draw: (blocks: Block[]) => ReactNode;
+}
+
 export interface PanelOptions {
+  App?: ComponentType<AppProps>;
+  streamingApp?: boolean;
   messageId?: string;
   toolLabels?: { run: string; retry: string; busy: string; failed: string };
   onAction?: (selection: Selection) => void;
@@ -89,7 +97,7 @@ function NumberField({ block, value, label, onChange }: {
     onBlur={() => setDraft(null)} />;
 }
 
-export function PanelView({ panel, messageId, panelKey = panel.title, onAction, onAsk, actionLabel = "Use selection", className = "", Button = "button", toolLabels }:
+export function PanelView({ panel, messageId, panelKey = panel.title, onAction, onAsk, actionLabel = "Use selection", className = "", Button = "button", toolLabels, App, streamingApp }:
   PanelOptions & { panel: Panel; panelKey?: string }) {
   // What was chosen, by an input's id or by the place of a block without one:
   // a panel only grows at its end, so both stay while it streams.
@@ -104,6 +112,8 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
     const drawn = blocks.map((b, i) => {
       const key = path + i;
       switch (b.type) {
+        case "app": return !panel.partial && !streamingApp && App &&
+          <App key={key + JSON.stringify(b)} app={b} vars={vars} draw={result => render(result, key + ".app.")} />;
         case "tool": return !panel.partial && <ToolView key={key + JSON.stringify(b)}
           tool={b} vars={vars} Button={Button} toolLabels={toolLabels} draw={result => render(result, key + ".tool.")} />;
         case "text": return <p key={key}>{b.text}</p>;
@@ -198,7 +208,7 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
   return <section className={"loom " + className} aria-busy={panel.partial}>
     <strong className="loom-title">{panel.title}</strong>
     {content}
-    {choices.length > 0 && onAction && !panel.partial && <div className="loom-end">
+    {choices.length > 0 && onAction && !panel.partial && !panel.blocks.some(b => b.type === "app") && <div className="loom-end">
       <Button type="button" onClick={() => onAction({ title: panel.title, choices })}>{actionLabel}</Button>
     </div>}
   </section>;

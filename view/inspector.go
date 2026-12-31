@@ -84,6 +84,7 @@ type InspectorView struct {
 	Merging     bool              `json:"merging,omitempty"`
 	Revision    string            `json:"revision,omitempty"`
 	TestCommand string            `json:"testCommand,omitempty"`
+	TestRequest int               `json:"testRequest,omitempty"`
 	TestSummary string            `json:"testSummary,omitempty"`
 	TestStale   bool              `json:"testStale,omitempty"`
 	Testing     bool              `json:"testing,omitempty"`
@@ -175,6 +176,8 @@ func (f ChangedFile) split() (rest, big any) {
 
 // inspector is the inspector's state in the store.
 type inspector struct {
+	testSession           string
+	testRequest           int
 	jumpPath, jumpSession string
 	jumpTurn              int64
 	jumpRev               int
@@ -223,6 +226,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 	files := []ChangedFile{}
 	if s.insp.open && s.c.Current != nil {
 		s.panelRoot()
+	}
+	if !s.insp.open || s.page != PageSession || s.insp.tab != TabChanges || s.insp.testSession != s.currentID() {
+		s.insp.testSession = ""
 	}
 	if !s.insp.open || s.c.Current == nil || s.page != PageSession || s.insp.tab != TabFiles {
 		if s.preview.cancel != nil {
@@ -296,6 +302,9 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 			files = append(files, cf)
 		}
 	} else if s.insp.scope == ScopeUncommitted {
+		if s.insp.testSession != "" {
+			v.TestRequest = s.insp.testRequest
+		}
 		v.Loading = c.Workspace.Read == 0
 		for _, f := range c.Workspace.Files {
 			cf := ChangedFile{Staged: f.Staged, Excluded: f.Staged || c.Workspace.Excluded[f.Path], ID: "w:" + f.Path, Path: rel(f.Path), Abs: f.Path, Added: f.Added, Removed: f.Removed, Binary: f.Binary}
@@ -413,6 +422,7 @@ func (s *Store) follow() []proto.Command {
 
 // showInspector opens the inspector on scope, or shuts it.
 func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) {
+	s.insp.testSession = ""
 	if scope == "" {
 		// What the folder has not committed, as the design opens on, when
 		// the folder is in git.

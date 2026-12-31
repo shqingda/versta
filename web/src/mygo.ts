@@ -678,6 +678,7 @@ export interface InspectorView {
   merging?: boolean;
   revision?: string;
   testCommand?: string;
+  testRequest?: number;
   testSummary?: string;
   testStale?: boolean;
   testing?: boolean;
@@ -1031,6 +1032,22 @@ export interface PaletteView {
   agent?: string;
   query: string;
   rows: PaletteRow[];
+}
+
+/**
+ * PanelProject is the complete set of project data available on request.
+ * The page keeps Version outside the app and returns it to the host on use.
+ */
+export interface PanelProject {
+  head: string;
+  branch: string;
+  files: number;
+  added: number;
+  removed: number;
+  test: string;
+  done: number;
+  total: number;
+  version: string;
 }
 
 /**
@@ -1909,6 +1926,11 @@ export const Versta = {
   /** CancelLogin gives up the sign-in under way. */
   cancelLogin: bind<[], void>("Versta.CancelLogin", () => []),
   changeQueued: bind<[string, string], void>("Versta.ChangeQueued", (id: string, text: string) => [id, text]),
+  /**
+   * CheckPanelDraft authorizes a local edit to the composer. The host neither
+   * receives the text nor sends a prompt on behalf of an app.
+   */
+  checkPanelDraft: bind<[string, string, string], void>("Versta.CheckPanelDraft", (session: string, panelKey: string, version: string) => [session, panelKey, version]),
   /** Checkout switches the open session's folder to branch. */
   checkout: bind<[string], void>("Versta.Checkout", (branch: string) => [branch]),
   /** ChooseDownloads asks for the folder the browser saves files to. */
@@ -2120,6 +2142,11 @@ export const Versta = {
    * browser.
    */
   openPageOutside: bind<[string, string], void>("Versta.OpenPageOutside", (session: string, path: string) => [session, path]),
+  /**
+   * OpenPanelProject navigates to a built-in inspector. No generated arguments,
+   * test commands or approvals cross this boundary.
+   */
+  openPanelProject: bind<[string, string, string, string], void>("Versta.OpenPanelProject", (session: string, panelKey: string, version: string, target: string) => [session, panelKey, version, target]),
   /** OpenSession shows the session id. */
   openSession: bind<[string], void>("Versta.OpenSession", (id: string) => [id]),
   /** OpenSettings shows the settings over the window and reads what they show. */
@@ -2188,6 +2215,8 @@ export const Versta = {
   /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */
   readDiff: bind<[string], void>("Versta.ReadDiff", (id: string) => [id]),
   readMemory: bind<[string], string>("Versta.ReadMemory", (scope: string) => [scope]),
+  /** ReadPanelProject runs only on the user's explicit refresh. */
+  readPanelProject: bind<[string, string], PanelProject>("Versta.ReadPanelProject", (session: string, panelKey: string) => [session, panelKey]),
   /**
    * Reconnect starts a fresh pipe and handshake. Retire the old queue with
    * its writer; the client checks receipts for pending mutations on ready.

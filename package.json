@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@versta/ui": "workspace:*",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
@@ -22,6 +23,7 @@
     "lucide-react": "^1.98.0",
     "marked": "^18.4.5",
     "mygo-runtime": "1.0.0-beta.19",
+    "quickjs-emscripten-core": "0.32.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
