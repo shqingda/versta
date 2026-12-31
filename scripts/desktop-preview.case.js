@@ -181,13 +181,22 @@ async function run() {
   const doc = frame.contentDocument.documentElement;
   doc.scrollTop = 1e6;
   await wait(200);
-  const footer = frame.contentDocument.querySelector("footer").getBoundingClientRect();
+  const footer = frame.contentDocument.querySelector("footer");
   const after = frame.contentWindow.getComputedStyle(doc, "::after");
   if (after.backgroundColor !== "rgb(20, 40, 60)") throw Error("a blank strip under the page: " + after.backgroundColor);
-  const top = $(".tuck-ground").getBoundingClientRect().top - frame.getBoundingClientRect().top;
-  if (footer.bottom > top + 1) throw Error(`the page ends under the line of the composer: ${footer.bottom} > ${top}`);
+  const clear = () => footer.getBoundingClientRect().bottom + frame.getBoundingClientRect().top <= $(".tuck-ground").getBoundingClientRect().top + 1;
+  await until(clear, "the page ends under the line of the composer");
   if (frame.parentElement.scrollHeight > frame.parentElement.clientHeight) throw Error("two scrolls");
   await snap(0, "still.png");
+  $(".tuck").click();
+  await until(() => $(".win").dataset.tuck === "open", "the composer did not open over the file");
+  await wait(500);
+  await until(clear, "opening the composer covered the end of the page");
+  doc.scrollTop = 400;
+  area.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  await until(() => $(".win").dataset.tuck !== "open", "the composer stayed open over the file");
+  await wait(300);
+  if (Math.abs(doc.scrollTop - 400) > 1) throw Error("closing the composer moved the page");
 
   // A picture is whole and in the middle.
   await Versta.pickFile("wide.png");

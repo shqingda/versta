@@ -12,15 +12,18 @@ export function leavePageRoom(frame: HTMLIFrameElement) {
   const style = doc.head.appendChild(doc.createElement("style"));
   let last = "";
   const fit = () => {
-    const dock = win.classList.contains("expanded-files") ? parseFloat(getComputedStyle(win).getPropertyValue("--foot")) || 48 : 0;
+    // Read the resolved length on the frame. --foot itself is a calc()
+    // when the composer is open, and changes as a draft grows.
+    const dock = parseFloat(getComputedStyle(frame).scrollPaddingBottom) || 0;
     const key = [dock, frame.clientWidth, frame.clientHeight, doc.body.offsetHeight].join();
     if (key === last) return;
     last = key;
     const top = root.scrollTop;
+    const atEnd = top > 0 && root.scrollHeight - root.clientHeight - top <= 1;
     style.textContent = "";
     const end = root.scrollHeight;
     if (dock) style.textContent = `html::after{content:"";position:absolute;left:0;top:${end - 1}px;width:100%;height:${dock + 1}px;pointer-events:none;background:${endColor(doc, end)}}`;
-    root.scrollTop = top;
+    root.scrollTop = atEnd ? root.scrollHeight : top;
   };
   fit();
   const sizes = new ResizeObserver(fit);

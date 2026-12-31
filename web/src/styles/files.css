@@ -47,6 +47,7 @@
 .page-preview { display: block; width: 100%; border: 0; background: #fff; }
 .fview:has(> .page-preview) { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .fview > .page-preview { flex: 1; min-height: 0; }
+.win.expanded-files .fview > .page-preview { scroll-padding-bottom: var(--foot, 0px); }
 /* A page has any color: what floats on it needs a fill of its own to read. */
 .win.expanded-files:has(.fview > .page-preview) .dock .slash { background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .fnote { font-size: 12px; padding: 4px 12px 8px; }
