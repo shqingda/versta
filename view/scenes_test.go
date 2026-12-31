@@ -255,6 +255,23 @@ func TestScenes(t *testing.T) {
 	s.c.Plan.Pause = &proto.PlanPause{Kind: "error", StepIndex: 3, Reason: "xAI: 502 Bad Gateway"}
 	s.save(t, "failed")
 
+	// The turn ended with only some of the requested work complete.
+	s = scene(t)
+	s.turns(1, false)
+	s.opening(0)
+	s.add(client.Entry{Role: client.Assistant, Text: "下单和退款已迁移。旧签名头的兼容测试失败，暂时保留旧 SDK。", Turn: 0, Done: true})
+	s.c.Plan = scenePlan(1, "completed", "completed", "completed", "blocked", "skipped")
+	s.c.Plan.Validation = "新旧签名头的兼容测试均通过"
+	s.c.Plan.Steps[1].Evidence = proto.PlanEvidence{Recorded: 1, Completed: 2}
+	s.c.Plan.Steps[3].Evidence = proto.PlanEvidence{Failed: 1}
+	s.c.Plan.Steps[3].Note = "旧签名头返回 401"
+	s.enginesOf, s.engineRows = s.c.Settings, []EngineRow{{ID: "codex", Enabled: true, Found: true}}
+	s.c.Accounts = append(s.c.Accounts, proto.Account{ID: "local", Name: "本机模型"})
+	s.c.Settings.Theme = "light"
+	s.save(t, "plan-outcome")
+	s.c.Settings.Theme = "dark"
+	s.save(t, "plan-outcome-dark")
+
 	// Out of steps, no plan.
 	s = scene(t)
 	s.turns(1, false)

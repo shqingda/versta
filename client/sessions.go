@@ -162,7 +162,7 @@ func (c *Client) sessionUpdated(e proto.Event) {
 	c.upsertSession(s)
 	if c.Current != nil && c.Current.ID == s.ID {
 		if c.Current.Cwd != s.Cwd {
-			c.Workspace.BranchStale = true
+			c.Workspace = Workspace{BranchStale: true}
 		}
 		if s.Agent != c.Current.Agent {
 			c.planDirty = true

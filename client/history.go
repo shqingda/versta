@@ -94,6 +94,9 @@ func (c *Client) loadOlder(limit int) ([]proto.Command, error) {
 		}
 		c.Entries = append(tmp.Entries, c.Entries...)
 		c.Turns = append(tmp.Turns, c.Turns...)
+		if tmp.Changes.SummaryPending && c.Changes.Read == 0 {
+			c.Changes.SummaryPending = true
+		}
 		c.Usage = c.Usage.Add(tmp.Usage)
 		return nil
 	}

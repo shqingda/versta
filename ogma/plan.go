@@ -27,40 +27,66 @@ func (s *Server) readPlan(ctx context.Context, id string) (proto.Plan, error) {
 	return s.planSnapshot(ctx, ag, ls)
 }
 
-func (s *Server) planSnapshot(ctx context.Context, ag *acp.AgentProcess, ls *liveSession) (proto.Plan, error) {
-	var reply struct {
-		Active bool
-		Plan   *struct {
-			ID, Title, Validation string
-			Steps                 []string
+// Older kernels return full tool records even when asked for a summary.
+// Discard command text, paths, and previews at the ACP boundary.
+type planEvidence struct {
+	Reliable, Observed int
+	Tools              []struct{ Name, Status string }
+}
+
+func (e planEvidence) counts() proto.PlanEvidence {
+	v := proto.PlanEvidence{Recorded: e.Reliable, Observed: e.Observed}
+	for _, tool := range e.Tools {
+		switch tool.Name {
+		case "update_plan_step", "update_plan", "submit_plan":
+			continue
 		}
-		Progress, List *struct {
-			PlanID string
-			Steps  []proto.PlanStep
+		switch tool.Status {
+		case "completed":
+			v.Completed++
+		case "failed":
+			v.Failed++
+		case "cancelled":
+			v.Cancelled++
+		default:
+			v.Unknown++
 		}
 	}
+	return v
+}
+
+type planReply struct {
+	Budget *proto.TaskBudget
+	Active bool
+	Plan   *struct {
+		ID, Title, Validation string
+		Steps                 []string
+	}
+	List *struct {
+		PlanID string
+		Steps  []proto.PlanStep
+	}
+	Progress *struct {
+		PlanID string
+		Steps  []struct {
+			Text, Status, Note string
+			Evidence           planEvidence
+		}
+		Unassigned         planEvidence
+		EvidenceIncomplete bool
+	}
+}
+
+func (s *Server) planSnapshot(ctx context.Context, ag *acp.AgentProcess, ls *liveSession) (proto.Plan, error) {
+	var reply planReply
 	s.mu.Lock()
 	remote, running := ls.ogmaID, ls.running && !ls.held
 	s.mu.Unlock()
-	if err := ag.CallExtension(ctx, "_ogma/plan/get", map[string]any{"sessionId": remote}, &reply); err != nil {
+	if err := ag.CallExtension(ctx, "_ogma/plan/get", map[string]any{"sessionId": remote, "evidence": "summary"}, &reply); err != nil {
 		return proto.Plan{}, err
 	}
-	// A list was made after any plan there is: Ogma drops it for a new one.
-	if l := reply.List; l != nil && !reply.Active {
-		return proto.Plan{ID: l.PlanID, List: true, Approved: true, Steps: l.Steps}, nil
-	}
-	if reply.Plan == nil {
-		return proto.Plan{}, nil
-	}
-	v := proto.Plan{ID: reply.Plan.ID, Title: reply.Plan.Title, Validation: reply.Plan.Validation}
-	if p := reply.Progress; !reply.Active && p != nil && p.PlanID == v.ID {
-		v.Approved, v.Steps = true, p.Steps
-	} else {
-		for _, text := range reply.Plan.Steps {
-			v.Steps = append(v.Steps, proto.PlanStep{Text: text, Status: "pending"})
-		}
-	}
-	if v.Approved && !running && !v.Complete() {
+	v := reply.plan()
+	if v.Approved && !v.List && !running && !v.Complete() {
 		v.Pause = &proto.PlanPause{Kind: "unknown"}
 		if st, err := s.opts.Store.ReadPlanState(ctx, ls.verstaID); err == nil && st.PlanID == v.ID && st.Pause != nil {
 			v.Pause = st.Pause
@@ -68,6 +94,31 @@ func (s *Server) planSnapshot(ctx context.Context, ag *acp.AgentProcess, ls *liv
 		v.Pause.StepIndex, v.Pause.StepText = inferPauseStep(v.Steps)
 	}
 	return v, nil
+}
+
+func (reply planReply) plan() proto.Plan {
+	// A list was made after any plan there is: Ogma drops it for a new one.
+	if l := reply.List; l != nil && !reply.Active {
+		return proto.Plan{ID: l.PlanID, List: true, Approved: true, Steps: l.Steps, Budget: reply.Budget}
+	}
+	if reply.Plan == nil {
+		return proto.Plan{}
+	}
+	v := proto.Plan{ID: reply.Plan.ID, Title: reply.Plan.Title, Validation: reply.Plan.Validation}
+	if p := reply.Progress; !reply.Active && p != nil && p.PlanID == v.ID {
+		v.Approved, v.EvidenceIncomplete = true, p.EvidenceIncomplete
+		v.Budget = reply.Budget
+		v.Unassigned = p.Unassigned.counts()
+		v.Steps = make([]proto.PlanStep, len(p.Steps))
+		for i, step := range p.Steps {
+			v.Steps[i] = proto.PlanStep{Text: step.Text, Status: step.Status, Note: step.Note, Evidence: step.Evidence.counts()}
+		}
+	} else {
+		for _, text := range reply.Plan.Steps {
+			v.Steps = append(v.Steps, proto.PlanStep{Text: text, Status: "pending"})
+		}
+	}
+	return v
 }
 
 func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID string) error {
@@ -141,7 +192,7 @@ func (s *Server) planAction(ctx context.Context, p proto.PlanAction, cmdID strin
 		label = locales.TaskApprove()
 
 	case "resume":
-		if !plan.Approved || plan.Complete() {
+		if !plan.Approved || plan.List || plan.Complete() {
 			return proto.Errorf("conflict", "not an unfinished plan")
 		}
 		s.clearPlanPause(ctx, x.ID)
@@ -182,7 +233,7 @@ func inferPauseStep(steps []proto.PlanStep) (int, string) {
 		}
 	}
 	for i, st := range steps {
-		if st.Status != "completed" {
+		if st.Status == "pending" {
 			return i + 1, st.Text
 		}
 	}

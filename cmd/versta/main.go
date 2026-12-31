@@ -275,7 +275,7 @@ func main() {
 	})
 	mygo.App.SetMenu(mygo.NewMenu(nil)) // in place of the default one, until the page has painted
 	if err := mygo.App.Run(); err != nil {
-		log.Fatal(err)
+		log.Fatal(diagnosticError(err))
 	}
 }
 
@@ -305,7 +305,7 @@ func startKernel(demo string) (k openKernel) {
 	// Without the lock the app still works.
 	desktop, err := lockDesktop(demo, "window", 3*time.Second)
 	if err != nil {
-		log.Printf("desktop lock: %v", err)
+		log.Printf("desktop lock: %s", diagnosticError(err))
 	}
 	k.desktop = desktop
 	var running *daemon.SocketKernel

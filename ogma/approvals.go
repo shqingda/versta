@@ -18,6 +18,7 @@ import (
 // 谁从 s.approvals 里取走它，谁负责给出唯一的一次回答。
 
 type pendingApproval struct {
+	request   context.Context
 	external  chan proto.ApprovalAnswer
 	sessionID string
 	approval  proto.Approval
@@ -29,6 +30,9 @@ type pendingApproval struct {
 func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) error {
 	s.mu.Lock()
 	p, ok := s.approvals[ans.ApprovalID]
+	if ok && (p.sessionID != ans.SessionID || ctx.Err() != nil || (p.request != nil && p.request.Err() != nil)) {
+		ok = false
+	}
 	if ok {
 		delete(s.approvals, ans.ApprovalID)
 	}
@@ -39,6 +43,9 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 	// A command the user changed is allowed this once: the rule was for the
 	// one asked about.
 	if ans.Command != "" && ans.Command != p.approval.Command {
+		ans.Always, ans.Forever = false, false
+	}
+	if p.permCh != nil && p.approval.Rule == nil {
 		ans.Always, ans.Forever = false, false
 	}
 	if r := p.approval.Rule; r != nil && ans.Allow {
@@ -56,6 +63,9 @@ func (s *Server) answerApproval(ctx context.Context, ans proto.ApprovalAnswer) e
 		ans.Allow = ans.Allow && (ans.Command == "" || ans.Command == p.approval.Command)
 		p.external <- ans
 	} else if p.permCh != nil {
+		// Versta checks the project and exact arguments on every reuse. Do
+		// not create a second, less restrictive grant inside the kernel.
+		ans.Always, ans.Forever = false, false
 		p.permCh <- buildPermissionResponse(p.permOpts, ans)
 	} else if p.answerCh != nil {
 		p.answerCh <- ans
@@ -127,7 +137,9 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 	// each time, as it must outside the sandbox; rules cover nothing else.
 	if findOption(req.Options, acp.PermissionOptionKindAllowAlways) != "" {
 		call := ruleCall(approval)
-		if rule := host.RuleFor(call); !call.Exec || rule.Prefix != "" {
+		call.Project = cwd
+		call.Service = ls.mcp.service(call.Tool)
+		if rule := host.RuleFor(call); rule.Operation != "" {
 			approval.Rule = &rule
 		}
 		allowed := func(r proto.Rule) bool { return host.RuleAllows(r, call) }
@@ -148,6 +160,7 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 	}
 	ch := make(chan *acp.RequestPermissionResponse, 1)
 	s.approvals[id] = &pendingApproval{
+		request:   ctx,
 		sessionID: ls.verstaID,
 		approval:  approval,
 		permOpts:  req.Options,
@@ -160,7 +173,7 @@ func (s *Server) RequestPermission(ctx context.Context, req *acp.RequestPermissi
 
 // ruleCall is what rules look at in what an approval asks for.
 func ruleCall(a proto.Approval) host.Call {
-	c := host.Call{Tool: a.Tool, Exec: a.Command != "", Command: a.Command}
+	c := host.Call{Tool: a.Tool, Exec: a.Command != "", Command: a.Command, Args: a.Args}
 	var args struct {
 		Unrestricted bool `json:"unrestricted"`
 	}
@@ -188,7 +201,7 @@ func (s *Server) CreateElicitation(ctx context.Context, req *acp.CreateElicitati
 		approval.ID = host.NewID()
 		ch := make(chan proto.ApprovalAnswer, 1)
 		s.mu.Lock()
-		s.approvals[approval.ID] = &pendingApproval{sessionID: ls.verstaID, approval: approval, answerCh: ch}
+		s.approvals[approval.ID] = &pendingApproval{request: ctx, sessionID: ls.verstaID, approval: approval, answerCh: ch}
 		s.mu.Unlock()
 		ans, err := awaitAnswer(ctx, s, ls.verstaID, approval, ch, proto.ApprovalAnswer{})
 		switch {

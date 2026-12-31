@@ -1,3 +1,4 @@
+import { isMyGo } from "mygo-runtime";
 import { ComposerTarget, type ComposerActions } from "./composerActions";
 import { Button } from "@versta/ui";
 import { type CSSProperties, useRef, useEffect, useState } from "react";
@@ -38,6 +39,12 @@ export function App() {
   const login = useView((s) => s.app.loginEntry);
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (!login) setAdding(false); }, [login]);
+  useEffect(() => {
+    if (!isMyGo()) return;
+    const refresh = () => act(Versta.refreshTestStatus());
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
   useControl("add-account", () => setAdding(true));
   // Once the window shows, get what a click or a key opens next.
   useEffect(() => {

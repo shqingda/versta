@@ -7,6 +7,7 @@ import { part } from "../web/src/part";
 import { getState } from "../web/src/store";
 import { bind } from "mygo-runtime";
 import { Versta } from "../web/src/mygo";
+import { messages as t } from "../web/src/locales";
 const report = bind("Versta.ReportTest", value => [value]);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(read, label) {
@@ -236,7 +237,7 @@ async function run() {
   await until(() => area.value === "草稿 A" && saves.get("test-b") === "草稿 B", "rapid switch lost draft");
 
   const rows = Array.from({length: 120}, (_, i) => ({ id: "row" + i, kind: "notice", text: "row " + i }));
-  rows[119] = { id: "row119", kind: "agent_message", text: "\x60\x60\x60loomkit\n" +
+  rows[119] = { id: "row119", panelKey: import.meta.env.VERSTA_TEST_PANEL || undefined, kind: "agent_message", text: "\x60\x60\x60loomkit\n" +
     JSON.stringify({ title: "Guest count", blocks: [{type: "range", label: "Guests", max: 8}] }) + "\n\x60\x60\x60" };
   const items = { order: rows.map(r => r.id), byId: Object.fromEntries(rows.map(r => [r.id, r])), structureRev: 1 };
   globalThis.testView({ ...base, items });
@@ -244,6 +245,7 @@ async function run() {
   await until(() => scroll.scrollTop > 0 && scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 40, "not pinned");
   await report("METRIC pinned");
   const slider = await until(() => scroll.querySelector(".loom-panel input"), "missing panel");
+  if (import.meta.env.VERSTA_TEST_PANEL) await report("METRIC panel initial " + slider.value);
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "6");
   slider.dispatchEvent(new Event("input", { bubbles: true }));
   await until(() => scroll.innerText.includes("× 6"), "panel did not change");
@@ -251,7 +253,7 @@ async function run() {
   await until(() => scroll.querySelector("[data-jump]")?.innerText.includes("row 12"), "jump lost");
   await wait(150);
   if (scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 40) throw Error("jump snapped back");
-  if (slider.getClientRects().length) throw Error("offscreen panel still visible");
+  if (slider.isConnected) throw Error("offscreen panel still mounted");
   document.querySelector(".to-bottom button").click();
   await until(() => scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 40, "return to bottom failed");
   await until(() => scroll.innerText.includes("× 6"), "panel state lost");
@@ -298,28 +300,96 @@ async function run() {
   await report("METRIC prompts walked");
   // Repeat session teardown with the same IDs. A removed control must be
   // disconnected and its selection must not become another session's default.
+  const panelRun = crypto.randomUUID().replaceAll("-", "").slice(0, 28);
   for (let round = 0; round < 5; round++) {
     const panels = { ...items, byId: { ...items.byId } };
-    for (const id of items.order.slice(-12)) panels.byId[id] = { ...rows[119], id };
+    for (const [i, id] of items.order.slice(-12).entries()) {
+      panels.byId[id] = { ...rows[119], id, panelKey: panelRun + (round * 12 + i).toString(16).padStart(4, "0") };
+    }
     const current = { ...base.current, id: "panels-" + round };
     globalThis.testView({ ...base, current, items: panels });
-    const inputs = await until(() => {
+    const panelInputs = () => {
       const controls = [...document.querySelectorAll(".scroll .loom-panel input")];
       return controls.length === 12 && controls;
-    }, "panel mount");
+    };
+    const inputs = await until(panelInputs, "panel mount");
     if (inputs.some(input => input.value !== "1")) throw Error("selection leaked across sessions");
-    for (const input of inputs.slice(0, 6)) {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "4");
+    const expected = new Map();
+    for (const [i, input] of inputs.entries()) {
+      const value = i < 6 ? String(i + 2) : "1";
+      expected.set(input.closest("[data-row]").dataset.row, value);
+      if (i >= 6) {
+        input.closest("section").querySelector("strong").click();
+        continue;
+      }
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    for (const input of inputs.slice(6)) input.closest("section").querySelector("strong").click();
+    const matches = input => {
+      const value = expected.get(input.closest("[data-row]").dataset.row);
+      return input.value === value && input.closest("section").innerText.includes("× " + value);
+    };
+    await until(() => inputs.every(matches), "panel changes not rendered");
     globalThis.testView({ ...base, current: { ...current, jumpId: "row12", jumpRequest: 201 + round }, items: panels });
-    await until(() => inputs.slice(6).every(el => !el.isConnected), "unchanged panels retained");
-    if (inputs.slice(0, 6).some(el => !el.isConnected || el.value !== "4")) throw Error("edited panel lost");
+    await until(() => inputs.every(el => !el.isConnected) && !region().querySelector(".loom-panel"), "offscreen panels retained");
+    (await until(() => document.querySelector(".to-bottom button"), "no return to bottom")).click();
+    const restored = await until(panelInputs, "panels did not remount");
+    if (restored.some(el => inputs.includes(el) || !matches(el))) throw Error("panel selection lost after remount");
     globalThis.testView({ ...base, items });
-    await until(() => inputs.every(el => !el.isConnected), "session retained old controls");
+    await until(() => restored.every(el => !el.isConnected), "session retained old controls");
+    globalThis.testView({ ...base, current, items: panels });
+    const reopened = await until(panelInputs, "panels did not reopen");
+    if (!reopened.every(matches)) throw Error("panel selection lost across sessions");
+    const revised = { ...panels, byId: { ...panels.byId } };
+    const first = reopened[0].closest("[data-row]").dataset.row;
+    revised.byId[first] = { ...panels.byId[first], panelKey: panelRun + "ff" + round + "0" };
+    globalThis.testView({ ...base, current, items: revised });
+    await until(() => panelInputs()?.[0]?.value === "1", "old choice survived a revision");
+    globalThis.testView({ ...base, items });
+    await until(() => reopened.every(el => !el.isConnected), "reopened controls retained");
+
   }
   await report("METRIC 60 panel controls detached");
+  await report("METRIC panel history restored and invalidated");
+  {
+    const saved = { prepareAgentDraft: Versta.prepareAgentDraft, loadAgents: Versta.loadAgents, quotaOpened: Versta.quotaOpened };
+    const drafted = [], submitted = requests.length;
+    Versta.prepareAgentDraft = async (...args) => { drafted.push(args); };
+    Versta.loadAgents = Versta.quotaOpened = async () => {};
+    const engines = [{ id: "", name: "Ogma" }, { id: "pi", name: "Pi", providers: [{ id: "xai", name: "xAI" }] },
+      { id: "codex", name: "Codex", signIn: true }];
+    const excerpt = { id: "excerpt", kind: "user_message", text: "before selected after" };
+    globalThis.testView({ ...base, current: { ...base.current, engineId: "" }, app: { ...base.app, quota: undefined, engines },
+      items: { order: ["excerpt"], byId: { excerpt }, structureRev: 42 } });
+    const target = await until(() => document.querySelector('.scroll [data-message-text]')?.firstChild, "no excerpt");
+    const footer = await until(() => document.querySelector(".acct-info"), "no account footer");
+    const original = area.value;
+    for (const [action, label] of [["review", t.agentReviewSelection()], ["handoff", t.agentHandoffSelection()]]) {
+      const range = document.createRange(), selection = window.getSelection();
+      range.setStart(target, 7);
+      range.setEnd(target, 15);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      footer.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      selection.removeAllRanges();
+      footer.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      (await until(() => [...document.querySelectorAll(".quota-pop .pi")].find(el => el.innerText.includes(label)), "excerpt lost on menu focus")).click();
+      const choice = name => {
+        const rows = document.querySelectorAll(".agent-pop .agent-rows .pi");
+        return rows.length === 1 && rows[0].innerText.includes(name) && rows[0];
+      };
+      (await until(() => choice("Pi"), "unavailable or current agent offered")).click();
+      const index = drafted.length;
+      (await until(() => choice("xAI"), "provider missing")).click();
+      await until(() => drafted.length === index + 1, "no draft request");
+      if (JSON.stringify(drafted[index]) !== JSON.stringify([base.current.id, "pi", "xai", action, "selected"])) throw Error("incorrect excerpt");
+      await until(() => !document.querySelector(".agent-pop"), "draft menu still open");
+    }
+    if (requests.length !== submitted || area.value !== original) throw Error("draft sent or source changed");
+    Object.assign(Versta, saved);
+    globalThis.testView({ ...base, items });
+    await report("METRIC selected draft only");
+  }
   const row = { id: "fixture", group: "recent", state: "idle", cwd: "", title: "Sample" };
   const sessions = { order: [row.id], byId: { fixture: row }, structureRev: 1 };
   globalThis.testView({ ...getState(), sessions });

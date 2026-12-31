@@ -380,7 +380,10 @@ func TestRulesAnswerForTheUser(t *testing.T) {
 	if r := h.asked(sid).Rule; r == nil || r.Prefix != "echo" {
 		t.Fatalf("offered the rule %+v", r)
 	}
-	if run(sid, "echo two", proto.ApprovalAnswer{}) {
+	if !run(sid, "echo two", proto.ApprovalAnswer{}) {
+		t.Error("different arguments reused a session grant")
+	}
+	if run(sid, "echo one", proto.ApprovalAnswer{}) {
 		t.Error("asked again in the session")
 	}
 	if !run(sid, "echo two; ls", proto.ApprovalAnswer{}) {
@@ -390,7 +393,13 @@ func TestRulesAnswerForTheUser(t *testing.T) {
 	if !run(other, "echo three", proto.ApprovalAnswer{Allow: true, Always: true, Forever: true}) {
 		t.Error("a session's rule counted in another")
 	}
-	if run(h.session(work).ID, "echo four", proto.ApprovalAnswer{}) {
+	if !run(h.session(work).ID, "echo four", proto.ApprovalAnswer{}) {
+		t.Error("different arguments reused a project grant")
+	}
+	if !run(h.session(t.TempDir()).ID, "echo three", proto.ApprovalAnswer{}) {
+		t.Error("a project grant crossed workspaces")
+	}
+	if run(h.session(work).ID, "echo three", proto.ApprovalAnswer{}) {
 		t.Error("asked though allowed for good")
 	}
 	var set proto.Settings
@@ -582,6 +591,8 @@ func TestPlanReviewAndResume(t *testing.T) {
 	holds(t, filepath.Join(work, "demo.txt"), "done")
 	if got := read(); !got.Complete() || got.Pause != nil {
 		t.Fatalf("not over: %+v", got)
+	} else if got.Steps[0].Evidence.Recorded < 1 || got.Steps[0].Evidence.Completed < 1 {
+		t.Fatalf("missing write evidence after resume: %+v", got)
 	}
 }
 
@@ -779,5 +790,22 @@ func TestSpinE2E(t *testing.T) {
 	_ = json.Unmarshal(e.Data, &end)
 	if end.Error != "" {
 		t.Errorf("after it: %+v", end)
+	}
+}
+
+func TestInteractiveReplyV1(t *testing.T) {
+	work := t.TempDir()
+	h := startHarness(t, work)
+	id := h.session(work).ID
+	if got := h.answer(id, "knows tool v:1"); got != "yes" {
+		t.Fatalf("tool v1 not negotiated: %s", got)
+	}
+	const reply = "Estimated memory\n\n```loomkit\n" + `{"title":"Estimate","blocks":[{"type":"tool","v":1,"steps":[{"id":"w","value":"4"}],"outputs":[{"type":"metrics","items":[{"label":"Memory","value":"96+64*w"}]}]}]}` + "\n```"
+	script, _ := json.Marshal([]string{reply})
+	if got := h.answer(id, "script "+string(script)); got != reply {
+		t.Fatalf("reply changed in transit: %q", got)
+	}
+	if h.countEvents(id, proto.EventApprovalRequest) != 0 {
+		t.Fatal("reply requested permission")
 	}
 }

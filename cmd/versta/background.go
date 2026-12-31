@@ -54,7 +54,7 @@ func (k *backgroundKernel) Serve(ctx context.Context, r io.Reader, w io.Writer) 
 		}
 		k.mu.Unlock()
 		if err != nil {
-			log.Printf("background: %v", err)
+			log.Printf("background: %s", diagnosticError(err))
 			return err
 		}
 	}

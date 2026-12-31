@@ -16,7 +16,7 @@ await build({
   plugins: [{
     name: "versta-s7", enforce: "pre",
     transform(code, id) {
-      if (id.endsWith("/web/src/store.ts")) {
+      if (id.endsWith("/web/src/state/store.ts")) {
         const anchor = "export async function start(): Promise<void> {";
         if (!code.includes(anchor)) throw Error("store entry changed");
         return code.replace(anchor, anchor + `

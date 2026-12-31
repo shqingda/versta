@@ -117,7 +117,7 @@ type Settings struct {
 	// Safari's "Ask for each download" does.
 	BrowserDownloads   string `json:"browserDownloads,omitempty"`
 	BrowserAskDownload bool   `json:"browserAskDownload,omitempty"`
-	// Rules are the calls allowed unasked in every session.
+	// Rules are exact calls the user allowed in a particular project.
 	Rules []Rule `json:"rules,omitempty"`
 	// FavoriteModels and RecentModels keep model keys ("account/id") for
 	// pinning and quick selection in the model picker.

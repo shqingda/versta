@@ -13,6 +13,9 @@ import (
 const lastingACP = `#!/usr/bin/env node
 const fs=require("fs"), log=process.env.CODEX_HOME+"/log"
 const note=o=>fs.appendFileSync(log,JSON.stringify({pid:process.pid,...o})+"\n")
+note({method:"(start)",args:process.argv.slice(2)})
+if(process.argv[2]==="models"){console.log("lab/a\nlab/b\nlab/a\nignored output\n");process.exit(0)}
+const caps=process.env.TEST_LOAD_ONLY?{loadSession:true}:{sessionCapabilities:{resume:{},delete:{}}}
 const send=o=>console.log(JSON.stringify({jsonrpc:"2.0",...o})), up=update=>send({method:"session/update",params:{sessionId:"s",update}})
 const say=text=>up({sessionUpdate:"agent_message_chunk",content:{type:"text",text}})
 let model="lab/a",effort="default",mode="build",hang,asked
@@ -28,8 +31,9 @@ require("readline").createInterface({input:process.stdin}).on("line",async l=>{
  note({method:r.method,params:p})
  const ok=result=>send({id:r.id,result})
  switch(r.method){
- case "initialize": return ok({protocolVersion:1,agentCapabilities:{sessionCapabilities:{resume:{},delete:{}}}})
+ case "initialize": return ok({protocolVersion:1,agentCapabilities:caps})
  case "session/new": return ok({sessionId:"s",...state()})
+ case "session/load": say("historical replay");return ok(state())
  case "session/resume": case "session/delete": return ok(state())
  case "session/set_config_option":
   if(p.configId==="model")model=p.value
@@ -66,12 +70,13 @@ func lastingFake(t *testing.T, engine, script string) *codexFake {
 func (f *codexFake) ask(text string) {
 	f.t.Helper()
 	ended := f.countEvents(f.sid, proto.EventTurnEnd)
+	deltas := f.countEvents(f.sid, proto.EventTextDelta)
 	waitUntil(f.t, 10*time.Second, "the prompt to be taken", func() bool {
 		_, failed := f.try(proto.MethodPrompt, proto.Prompt{SessionID: f.sid, Text: text}, nil)
 		return failed == nil
 	})
 	if text == "hang" {
-		waitUntil(f.t, 10*time.Second, "the turn to run", func() bool { return f.countEvents(f.sid, proto.EventTextDelta) > 0 })
+		waitUntil(f.t, 10*time.Second, "the current turn to stream", func() bool { return f.countEvents(f.sid, proto.EventTextDelta) > deltas })
 		f.call(proto.MethodCancel, proto.SessionRef{SessionID: f.sid}, nil)
 	}
 	waitUntil(f.t, 20*time.Second, "the end of "+text, func() bool { return f.countEvents(f.sid, proto.EventTurnEnd) > ended })
@@ -128,6 +133,70 @@ func TestACPKeepsItsProcess(t *testing.T) {
 				t.Errorf("%d settings sent, want the 5 that changed", n)
 			}
 		})
+	}
+}
+
+// Changing launch arguments forces a new process. A load can replay a transcript
+// before the next prompt. That replay belongs neither on screen nor in the log.
+func TestACPResumeAfterRestart(t *testing.T) {
+	for _, tc := range []struct{ engine, method string }{
+		{"opencode", "session/resume"}, {"opencode", "session/load"}, {"grok", "session/resume"},
+	} {
+		t.Run(tc.engine+"/"+tc.method, func(t *testing.T) {
+			f := lastingFake(t, tc.engine, lastingACP)
+			f.ask("original")
+			var set proto.Settings
+			f.call(proto.MethodSettings, nil, &set)
+			set.External[0].Args = []string{"--offline", "acp"}
+			if tc.method == "session/load" {
+				set.External[0].Env = append(set.External[0].Env, "TEST_LOAD_ONLY=1")
+			}
+			f.call(proto.MethodSetSettings, set, nil)
+			f.set(proto.SessionUpdate{Model: ptr("lab/b"), Effort: ptr("tiny")})
+			f.ask("hang")
+			f.ask("continued")
+			resumes, cancels := f.calls(tc.method), f.calls("session/cancel")
+			if len(f.calls("session/new")) != 1 || len(resumes) != 1 || len(cancels) != 1 ||
+				resumes[0].Params["sessionId"] != "s" || cancels[0].Params["sessionId"] != "s" {
+				t.Fatalf("unexpected reconnect %+v or stop %+v", resumes, cancels)
+			}
+			ran := f.calls("ran")
+			if len(ran) != 3 || ran[0].PID == ran[1].PID || ran[1].PID != ran[2].PID ||
+				ran[1].PID != cancels[0].PID || ran[1].PID != resumes[0].PID ||
+				ran[2].Params["model"] != "lab/b" || ran[2].Params["text"] != "continued" {
+				t.Fatalf("unexpected prompts after reconnect: %+v", ran)
+			}
+			if log := logOf(t, f.rpcHarness, f.sid); strings.Contains(log, "historical replay") {
+				t.Fatalf("a resumed session replayed its history: %s", log)
+			}
+			if tc.engine == "opencode" {
+				starts := f.calls("(start)")
+				if len(starts) != 2 || !slices.Equal(starts[0].Args, []string{"acp"}) ||
+					!slices.Equal(starts[1].Args, []string{"--offline", "acp"}) {
+					t.Errorf("unexpected launch arguments: %+v", starts)
+				}
+			}
+		})
+	}
+}
+
+func TestOpenCodeCatalogFallback(t *testing.T) {
+	f := lastingFake(t, "opencode", lastingACP)
+	var set proto.Settings
+	f.call(proto.MethodSettings, nil, &set)
+	set.External[0].Env = append(set.External[0].Env, "TEST_LOAD_ONLY=1")
+	f.call(proto.MethodSetSettings, set, nil)
+	for range 2 {
+		var models []proto.Model
+		f.call(proto.MethodModels, proto.ModelsQuery{Account: "engine:opencode"}, &models)
+		if len(models) != 2 || models[0].ID != "lab/a" || models[1].ID != "lab/b" {
+			t.Fatalf("unexpected catalog: %+v", models)
+		}
+	}
+	starts := f.calls("(start)")
+	if len(starts) != 2 || !slices.Equal(starts[0].Args, []string{"acp"}) ||
+		!slices.Equal(starts[1].Args, []string{"models"}) || len(f.calls("session/new")) != 0 {
+		t.Errorf("catalog should be cached and never create an undeletable session: %+v", starts)
 	}
 }
 

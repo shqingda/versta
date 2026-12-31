@@ -25,6 +25,8 @@ type Changes struct {
 	Stale   bool
 	Loading bool
 	Err     string
+	// A completed edit needs a fresh summary even with the panel closed.
+	SummaryPending bool
 	// Read counts the lists read.
 	Read int
 
@@ -50,9 +52,11 @@ func (c *Client) changesEvent(e proto.Event) {
 	case proto.EventTurnEnd:
 		c.Changes.Stale = true
 	case proto.EventChangesPatched:
+		c.Changes.SummaryPending = true
 		c.Changes.Stale = true
 		clear(c.Changes.Diffs)
 	case proto.EventChangesReverted, proto.EventChangesRedone:
+		c.Changes.SummaryPending = true
 		var r proto.ChangeResult
 		if json.Unmarshal(e.Data, &r) == nil {
 			reverted := e.Type == proto.EventChangesReverted
@@ -116,6 +120,9 @@ func (c *Client) ListChanges() ([]proto.Command, error) {
 		return nil
 	}
 	c.Changes.listReq, c.Changes.Loading, c.Changes.Stale = cmd.ID, true, false
+	if !c.Busy {
+		c.Changes.SummaryPending = false
+	}
 	clear(c.Changes.Diffs)
 	return []proto.Command{cmd}, nil
 }
@@ -125,16 +132,16 @@ func (c *Client) DiffChange(turn int64, path string) ([]proto.Command, error) {
 	if !c.CanAct() {
 		return nil, ErrNotReady
 	}
-	session, key := c.Current.ID, DiffKey(turn, path)
+	session, key, list := c.Current.ID, DiffKey(turn, path), c.Changes.listReq
 	cmd := c.read(proto.MethodChangesDiff, proto.ChangeQuery{SessionID: session, TurnSeq: turn, Path: path}, func(r json.RawMessage) []proto.Command {
 		var d proto.ChangeDiff
-		if c.Current != nil && c.Current.ID == session && json.Unmarshal(r, &d) == nil {
+		if c.Current != nil && c.Current.ID == session && c.Changes.listReq == list && json.Unmarshal(r, &d) == nil {
 			c.Changes.Diffs[key] = d
 		}
 		return nil
 	})
 	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
-		if c.Current != nil && c.Current.ID == session {
+		if c.Current != nil && c.Current.ID == session && c.Changes.listReq == list {
 			c.Changes.Err = e.Message
 		}
 		return nil

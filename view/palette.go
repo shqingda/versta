@@ -88,7 +88,7 @@ var permissionModes = []permissionMode{
 
 var paletteCommands = append([]paletteCommand{
 	{id: "new", aliases: "chat 新建对话", icon: "new", shortcut: "⌘N", name: locales.Messages.NewSession, run: func(s *Store) ([]proto.Command, error) { return s.newChat("", nil) }},
-	{id: "agent", aliases: "switch agent engine 切换代理", icon: "cpu", name: locales.Messages.SwitchAgent,
+	{id: "agent", aliases: "switch agent engine provider 切换代理 切换助手 切换 Agent 服务商 供应商", icon: "cpu", name: locales.Messages.SwitchAgent,
 		when: func(s *Store) bool {
 			opts := s.agentOptions()
 			return len(opts) > 1 || len(opts) == 1 && len(opts[0].Providers) > 1
@@ -290,6 +290,8 @@ func (s *Store) paletteAgents(v *PaletteView, q string) {
 			}
 			if a.ID == engine && p.ID == provider {
 				r.Right = "✓"
+			} else {
+				r.Right = a.SwitchLabel
 			}
 			v.Rows = append(v.Rows, r)
 		}
@@ -303,13 +305,8 @@ func (s *Store) paletteAgents(v *PaletteView, q string) {
 			continue
 		}
 		if strings.Contains(strings.ToLower(a.Name+" "+a.ID), q) {
-			r := PaletteRow{ID: "agent:" + a.ID, Section: locales.SwitchAgent(), Icon: "cpu", Title: a.Name}
+			r := PaletteRow{ID: "agent:" + a.ID, Section: locales.SwitchAgent(), Icon: "cpu", Title: a.Name, Right: a.SwitchLabel}
 			switch {
-			case a.SignIn:
-				r.Right = locales.SignInAgent()
-				if a.ID == "" {
-					r.Right = locales.AddAccount()
-				}
 			case len(a.Providers) > 0:
 				r.ID, r.More = "agent-providers:"+a.ID, true
 				if a.ID == engine {
@@ -319,7 +316,7 @@ func (s *Store) paletteAgents(v *PaletteView, q string) {
 						}
 					}
 				}
-			case a.ID == engine:
+			case a.ID == engine && !a.SignIn:
 				r.Right = "✓"
 			}
 			v.Rows = append(v.Rows, r)

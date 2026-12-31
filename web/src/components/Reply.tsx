@@ -10,18 +10,22 @@ import { type Drawn, drawReply, lightUp } from "../replyDom";
 import { act } from "../actions";
 import { bi } from "../prefs";
 import { ReplyBoundary } from "./ReplyBoundary";
-import { LoomKit } from "loomkit";
+import { LoomKit } from "../loomkit";
 
 function SmallButton(props: React.ComponentProps<"button">) {
   return <Button small {...props} />;
 }
 
-export function Reply({ text, streaming, interactive = false }: { text: string; streaming: boolean; interactive?: boolean }) {
+export function Reply({ text, streaming, messageId }: { text: string; streaming: boolean; messageId?: string }) {
   const composer = useComposerActions(useView(s => s.current?.id));
-  if (!interactive) return <MarkdownReply text={text} streaming={streaming} />;
-  return <ReplyBoundary text={text}><LoomKit content={text} streaming={streaming} className="loom-panel" Button={SmallButton}
+  if (!messageId) return <MarkdownReply text={text} streaming={streaming} />;
+  return <ReplyBoundary text={text}><LoomKit messageId={messageId} content={text} streaming={streaming} className="loom-panel" Button={SmallButton}
     pending={<div role="status" className="l2">{bi("正在生成交互界面…", "Building interactive view…")}</div>}
     Markdown={ChatReply}
+    toolLabels={{
+      run: bi("运行试算", "Run estimate"), retry: bi("重试", "Retry"), busy: bi("正在试算…", "Calculating…"),
+      failed: bi("试算未完成，请检查参数或简化计算。", "Could not complete the estimate. Check the inputs or simplify the calculation."),
+    }}
     actionLabel={bi("将选择加入草稿", "Add selection to draft")}
     onAction={value => composer()?.appendSelection([value.title, ...value.choices].join("\n"))}
     onAsk={question => composer()?.appendSelection(question)}
@@ -85,7 +89,7 @@ function MarkdownReply({ text, streaming, files = false }: { text: string; strea
         }
       }}
     >
-      <div ref={root} />
+      <div ref={root} data-message-text={files || undefined} />
       {blocks.map((code, i) => createPortal(
         <CopyButton title={t.copyCode()} text={async () => code.textContent ?? ""} />, code.parentElement!, String(i)
       ))}

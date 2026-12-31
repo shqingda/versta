@@ -273,16 +273,17 @@ type ChangeSummary struct {
 
 // TaskView is the compact dock plan progress card.
 type TaskView struct {
+	Budget string `json:"budget,omitempty"`
 	ID     string `json:"id"`
 	Title  string `json:"title"`
 	Review bool   `json:"review,omitempty"` // proposed, not approved yet
 	// Open is the card being the only place that shows the plan in full.
 	Open    bool      `json:"open,omitempty"`
 	Check   string    `json:"check,omitempty"`   // how the plan is to be checked
-	Summary string    `json:"summary,omitempty"` // why it stopped
+	Summary string    `json:"summary,omitempty"` // pause reason or outstanding results
 	Paused  bool      `json:"paused,omitempty"`
 	Rows    []TaskRow `json:"rows"`
-	Done    int       `json:"done"` // rows that are over
+	Done    int       `json:"done"` // explicitly reported complete, not independently verified
 	Now     int       `json:"now"`  // the row it is at, -1 for none
 	Action  string    `json:"action,omitempty"`
 	Label   string    `json:"label,omitempty"`
@@ -296,6 +297,7 @@ type TaskRow struct {
 	State  string `json:"state"`
 	Status string `json:"status"` // State in words
 	Note   string `json:"note,omitempty"`
+	Detail string `json:"detail,omitempty"` // observed tool calls and changes, without raw output
 }
 
 // SendResolutionView reports the reconnect receipt outcome of an interrupted
@@ -443,6 +445,8 @@ type Item struct {
 	Parent string `json:"parent,omitempty"`
 	// Streaming is a message still arriving.
 	Streaming bool `json:"streaming,omitempty"`
+	// PanelKey identifies a saved interactive reply across history loads.
+	PanelKey string `json:"panelKey,omitempty"`
 	// Images counts the images of a user message.
 	Images    int          `json:"images,omitempty"`
 	SentFiles []Attachment `json:"sentFiles,omitempty"`

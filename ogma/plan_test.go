@@ -163,3 +163,39 @@ func TestStopReasonsDurablePauseAndLastActivity(t *testing.T) {
 		t.Fatalf("explicit metadata extraction failed: ec=%v pe=%v", ec, pe)
 	}
 }
+
+func TestPlanEvidenceSummaryAndLegacyDetails(t *testing.T) {
+	for _, tc := range []struct{ name, tools string }{
+		{"summary", `[{"status":"completed"},{"status":"failed"},{"status":"cancelled"},{"status":"unknown"}]`},
+		{"legacy", `[{"name":"submit_plan","status":"completed"},{"name":"update_plan","status":"completed"},{"name":"update_plan_step","status":"completed"},{"name":"read_file","status":"completed","preview":"private contents"},{"name":"shell","status":"failed","callId":"private id"},{"name":"edit","status":"cancelled"},{"name":"shell","status":"future"}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var reply planReply
+			if err := json.Unmarshal([]byte(`{
+				"plan":{"id":"p","title":"Fix","steps":["Read"]},
+				"progress":{"planId":"p","steps":[{"text":"Read","status":"completed","evidence":{"reliable":2,"observed":1,"tools":`+tc.tools+`}}],
+				"unassigned":{"tools":[{"status":"failed"}]},"evidenceIncomplete":true}}`), &reply); err != nil {
+				t.Fatal(err)
+			}
+			got := reply.plan()
+			want := proto.PlanEvidence{Recorded: 2, Observed: 1, Completed: 1, Failed: 1, Cancelled: 1, Unknown: 1}
+			if !got.EvidenceIncomplete || got.Unassigned.Failed != 1 || len(got.Steps) != 1 || got.Steps[0].Evidence != want {
+				t.Fatalf("lost or misattributed evidence: %+v", got)
+			}
+			if b, err := json.Marshal(got); err != nil || strings.Contains(string(b), "private") {
+				t.Fatalf("unexpected plan contents: %s %v", b, err)
+			}
+			reply.Progress.PlanID = "earlier"
+			if old := reply.plan(); old.Approved || old.EvidenceIncomplete || old.Steps[0].Evidence != (proto.PlanEvidence{}) {
+				t.Fatalf("inherited another plan's evidence: %+v", old)
+			}
+		})
+	}
+}
+
+func TestPauseSkipsClosedSteps(t *testing.T) {
+	steps := []proto.PlanStep{{Status: "blocked"}, {Status: "skipped"}, {Status: "pending", Text: "Verify"}}
+	if n, text := inferPauseStep(steps); n != 3 || text != "Verify" {
+		t.Fatalf("paused at %d %q", n, text)
+	}
+}

@@ -93,7 +93,14 @@ func carryOutPlan(t *testing.T, what string) {
 		p = read()
 		return p.Approved && p.Steps[0].Status == "completed" && p.Steps[1].Status == "in_progress" && p.Steps[1].Text == "Change it"
 	})
-	waitUntil(t, 5*time.Second, "the end", func() bool { p = read(); return p.Complete() && p.TurnSeq > 0 })
+	waitUntil(t, 5*time.Second, "the end", func() bool { p = read(); return p.TurnSeq > 0 })
+	if what == "all" {
+		if !p.Complete() || p.Pause != nil || p.Steps[1].Status != "completed" {
+			t.Fatalf("lost reported completion: %+v", p)
+		}
+	} else if p.Complete() || p.Pause == nil || p.Pause.StepIndex != 2 || p.Steps[1].Status != "in_progress" {
+		t.Fatalf("an unfinished step must survive the end of the turn: %+v", p)
+	}
 	var snap proto.Snapshot
 	h.call(proto.MethodSessionGet, proto.SessionRef{SessionID: sid}, &snap)
 	if snap.Session.Agent != "" {

@@ -16,9 +16,13 @@ TypeScript, rendered in the system's web view.
 
 ## Agent connections
 
-Ogma is the default. In Settings → Agents, enable Codex CLI or choose a local ACP v2 executable. Codex uses [app-server](https://developers.openai.com/codex/app-server/). Custom executables must speak ACP v2 on stdio without arguments and support session resume. The [ACP registry](https://agentclientprotocol.com/get-started/registry) is a directory, not a compatibility guarantee.
+Ogma is Versta's built-in coding agent and the default for new sessions. In Settings → Agents, enable Codex CLI or choose a local ACP v2 executable. Codex uses [app-server](https://developers.openai.com/codex/app-server/). Custom executables must speak ACP v2 on stdio without arguments and support session resume. The [ACP registry](https://agentclientprotocol.com/get-started/registry) lists available agents. Check compatibility before use.
 
-Click New Session in the sidebar to choose an enabled agent. ⌘N uses the default. Existing sessions retain their connection. External agents use their own login and configuration. Disabling an agent leaves history intact and blocks new prompts until it is enabled again.
+Click New Session in the sidebar to choose an enabled agent. ⌘N uses the default. In the account menu, changing providers within the same agent keeps the conversation. Choosing another agent opens a new session in the same folder. External agents use their own login and configuration. Disabling an agent leaves history intact and blocks new prompts until it is enabled again.
+
+Select part of one message and open the account menu to prepare a review or handoff draft for another agent. Review opens outside the project. Handoff keeps the project folder. Only the selected text and the instruction are placed in the new draft. Neither action sends a prompt or copies attachments, history or approvals. Review is a draft, not a read-only sandbox.
+
+The [interactive reply renderer](web/src/loomkit) and its tests are part of this repository. Numeric controls are local preferences. Generated tools run only after a click, with no filesystem, command or network interface. See [the reply format](docs/inline-ui.md).
 
 ## Release
 

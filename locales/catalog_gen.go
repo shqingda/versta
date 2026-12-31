@@ -274,25 +274,25 @@ func (msgs Messages) EngineRefresh() string {
 	return Catalog.Format(msgs.locale, "engineRefresh", nil)
 }
 
-// EngineSettings says "Agent"
+// EngineSettings says "助手"
 // in the language the app shows.
 func EngineSettings() string {
 	return Catalog.Say("engineSettings", nil)
 }
 
-// EngineSettings says "Agent"
+// EngineSettings says "助手"
 // in the language of msgs.
 func (msgs Messages) EngineSettings() string {
 	return Catalog.Format(msgs.locale, "engineSettings", nil)
 }
 
-// EngineExternal says "外部 Agent"
+// EngineExternal says "外部助手"
 // in the language the app shows.
 func EngineExternal() string {
 	return Catalog.Say("engineExternal", nil)
 }
 
-// EngineExternal says "外部 Agent"
+// EngineExternal says "外部助手"
 // in the language of msgs.
 func (msgs Messages) EngineExternal() string {
 	return Catalog.Format(msgs.locale, "engineExternal", nil)
@@ -562,13 +562,13 @@ func (msgs Messages) RegistrySource() string {
 	return Catalog.Format(msgs.locale, "registrySource", nil)
 }
 
-// RegistryEmpty says "没有匹配的 Agent"
+// RegistryEmpty says "没有匹配的助手"
 // in the language the app shows.
 func RegistryEmpty() string {
 	return Catalog.Say("registryEmpty", nil)
 }
 
-// RegistryEmpty says "没有匹配的 Agent"
+// RegistryEmpty says "没有匹配的助手"
 // in the language of msgs.
 func (msgs Messages) RegistryEmpty() string {
 	return Catalog.Format(msgs.locale, "registryEmpty", nil)
@@ -1306,40 +1306,52 @@ func (msgs Messages) RuleScope(what string) string {
 	return Catalog.Format(msgs.locale, "ruleScope", map[string]any{"what": what})
 }
 
-// RuleCommands says "以 {prefix} 开头的命令"
+// AllowInProject says "本项目内允许"
 // in the language the app shows.
-func RuleCommands(prefix string) string {
-	return Catalog.Say("ruleCommands", map[string]any{"prefix": prefix})
+func AllowInProject() string {
+	return Catalog.Say("allowInProject", nil)
 }
 
-// RuleCommands says "以 {prefix} 开头的命令"
+// AllowInProject says "本项目内允许"
 // in the language of msgs.
-func (msgs Messages) RuleCommands(prefix string) string {
-	return Catalog.Format(msgs.locale, "ruleCommands", map[string]any{"prefix": prefix})
+func (msgs Messages) AllowInProject() string {
+	return Catalog.Format(msgs.locale, "allowInProject", nil)
 }
 
-// RuleTool says "所有「{tool}」"
+// RuleProjectCommand says "仅限 {project} 中的这条命令"
 // in the language the app shows.
-func RuleTool(tool string) string {
-	return Catalog.Say("ruleTool", map[string]any{"tool": tool})
+func RuleProjectCommand(project string) string {
+	return Catalog.Say("ruleProjectCommand", map[string]any{"project": project})
 }
 
-// RuleTool says "所有「{tool}」"
+// RuleProjectCommand says "仅限 {project} 中的这条命令"
 // in the language of msgs.
-func (msgs Messages) RuleTool(tool string) string {
-	return Catalog.Format(msgs.locale, "ruleTool", map[string]any{"tool": tool})
+func (msgs Messages) RuleProjectCommand(project string) string {
+	return Catalog.Format(msgs.locale, "ruleProjectCommand", map[string]any{"project": project})
 }
 
-// RuleOutside says "（沙箱外）"
+// RuleProjectCall says "仅限 {project} 中的相同请求"
 // in the language the app shows.
-func RuleOutside() string {
-	return Catalog.Say("ruleOutside", nil)
+func RuleProjectCall(project string) string {
+	return Catalog.Say("ruleProjectCall", map[string]any{"project": project})
 }
 
-// RuleOutside says "（沙箱外）"
+// RuleProjectCall says "仅限 {project} 中的相同请求"
 // in the language of msgs.
-func (msgs Messages) RuleOutside() string {
-	return Catalog.Format(msgs.locale, "ruleOutside", nil)
+func (msgs Messages) RuleProjectCall(project string) string {
+	return Catalog.Format(msgs.locale, "ruleProjectCall", map[string]any{"project": project})
+}
+
+// InactiveRule says "旧规则（已停用）"
+// in the language the app shows.
+func InactiveRule() string {
+	return Catalog.Say("inactiveRule", nil)
+}
+
+// InactiveRule says "旧规则（已停用）"
+// in the language of msgs.
+func (msgs Messages) InactiveRule() string {
+	return Catalog.Format(msgs.locale, "inactiveRule", nil)
 }
 
 // ComposerDenyPlaceholder says "或者直接告诉它别的做法…"
@@ -2734,13 +2746,13 @@ func (msgs Messages) SignInTo(name string) string {
 	return Catalog.Format(msgs.locale, "signInTo", map[string]any{"name": name})
 }
 
-// SearchProviders says "搜索 {name} 的供应商"
+// SearchProviders says "搜索 {name} 的服务商"
 // in the language the app shows.
 func SearchProviders(name string) string {
 	return Catalog.Say("searchProviders", map[string]any{"name": name})
 }
 
-// SearchProviders says "搜索 {name} 的供应商"
+// SearchProviders says "搜索 {name} 的服务商"
 // in the language of msgs.
 func (msgs Messages) SearchProviders(name string) string {
 	return Catalog.Format(msgs.locale, "searchProviders", map[string]any{"name": name})
@@ -2758,13 +2770,13 @@ func (msgs Messages) NoMatches() string {
 	return Catalog.Format(msgs.locale, "noMatches", nil)
 }
 
-// EngineDefault says "默认 Agent"
+// EngineDefault says "默认助手"
 // in the language the app shows.
 func EngineDefault() string {
 	return Catalog.Say("engineDefault", nil)
 }
 
-// EngineDefault says "默认 Agent"
+// EngineDefault says "默认助手"
 // in the language of msgs.
 func (msgs Messages) EngineDefault() string {
 	return Catalog.Format(msgs.locale, "engineDefault", nil)
@@ -3742,16 +3754,148 @@ func (msgs Messages) OpenInEditor() string {
 	return Catalog.Format(msgs.locale, "openInEditor", nil)
 }
 
-// SwitchAgent says "切换 Agent…"
+// SwitchAgent says "助手与服务商…"
 // in the language the app shows.
 func SwitchAgent() string {
 	return Catalog.Say("switchAgent", nil)
 }
 
-// SwitchAgent says "切换 Agent…"
+// SwitchAgent says "助手与服务商…"
 // in the language of msgs.
 func (msgs Messages) SwitchAgent() string {
 	return Catalog.Format(msgs.locale, "switchAgent", nil)
+}
+
+// OgmaAgent says "Ogma（内置）"
+// in the language the app shows.
+func OgmaAgent() string {
+	return Catalog.Say("ogmaAgent", nil)
+}
+
+// OgmaAgent says "Ogma（内置）"
+// in the language of msgs.
+func (msgs Messages) OgmaAgent() string {
+	return Catalog.Format(msgs.locale, "ogmaAgent", nil)
+}
+
+// AgentThisSession says "本会话"
+// in the language the app shows.
+func AgentThisSession() string {
+	return Catalog.Say("agentThisSession", nil)
+}
+
+// AgentThisSession says "本会话"
+// in the language of msgs.
+func (msgs Messages) AgentThisSession() string {
+	return Catalog.Format(msgs.locale, "agentThisSession", nil)
+}
+
+// AgentReviewSelection says "复核选中文字…"
+// in the language the app shows.
+func AgentReviewSelection() string {
+	return Catalog.Say("agentReviewSelection", nil)
+}
+
+// AgentReviewSelection says "复核选中文字…"
+// in the language of msgs.
+func (msgs Messages) AgentReviewSelection() string {
+	return Catalog.Format(msgs.locale, "agentReviewSelection", nil)
+}
+
+// AgentHandoffSelection says "交接选中文字…"
+// in the language the app shows.
+func AgentHandoffSelection() string {
+	return Catalog.Say("agentHandoffSelection", nil)
+}
+
+// AgentHandoffSelection says "交接选中文字…"
+// in the language of msgs.
+func (msgs Messages) AgentHandoffSelection() string {
+	return Catalog.Format(msgs.locale, "agentHandoffSelection", nil)
+}
+
+// AgentReviewDraft says "新建复核草稿"
+// in the language the app shows.
+func AgentReviewDraft() string {
+	return Catalog.Say("agentReviewDraft", nil)
+}
+
+// AgentReviewDraft says "新建复核草稿"
+// in the language of msgs.
+func (msgs Messages) AgentReviewDraft() string {
+	return Catalog.Format(msgs.locale, "agentReviewDraft", nil)
+}
+
+// AgentHandoffDraft says "新建交接草稿"
+// in the language the app shows.
+func AgentHandoffDraft() string {
+	return Catalog.Say("agentHandoffDraft", nil)
+}
+
+// AgentHandoffDraft says "新建交接草稿"
+// in the language of msgs.
+func (msgs Messages) AgentHandoffDraft() string {
+	return Catalog.Format(msgs.locale, "agentHandoffDraft", nil)
+}
+
+// AgentReviewInstruction says "请仅复核以下选中文字，指出问题和建议。不要使用工具或修改文件。"
+// in the language the app shows.
+func AgentReviewInstruction() string {
+	return Catalog.Say("agentReviewInstruction", nil)
+}
+
+// AgentReviewInstruction says "请仅复核以下选中文字，指出问题和建议。不要使用工具或修改文件。"
+// in the language of msgs.
+func (msgs Messages) AgentReviewInstruction() string {
+	return Catalog.Format(msgs.locale, "agentReviewInstruction", nil)
+}
+
+// AgentHandoffInstruction says "请根据以下选中文字继续处理任务。如有必要，请先向我确认缺少的上下文。"
+// in the language the app shows.
+func AgentHandoffInstruction() string {
+	return Catalog.Say("agentHandoffInstruction", nil)
+}
+
+// AgentHandoffInstruction says "请根据以下选中文字继续处理任务。如有必要，请先向我确认缺少的上下文。"
+// in the language of msgs.
+func (msgs Messages) AgentHandoffInstruction() string {
+	return Catalog.Format(msgs.locale, "agentHandoffInstruction", nil)
+}
+
+// AgentSelectionTooLong says "选中文字超过 64 KiB，请缩小选区。"
+// in the language the app shows.
+func AgentSelectionTooLong() string {
+	return Catalog.Say("agentSelectionTooLong", nil)
+}
+
+// AgentSelectionTooLong says "选中文字超过 64 KiB，请缩小选区。"
+// in the language of msgs.
+func (msgs Messages) AgentSelectionTooLong() string {
+	return Catalog.Format(msgs.locale, "agentSelectionTooLong", nil)
+}
+
+// AgentDraftUnavailable says "无法创建目标草稿，请检查助手和账号。"
+// in the language the app shows.
+func AgentDraftUnavailable() string {
+	return Catalog.Say("agentDraftUnavailable", nil)
+}
+
+// AgentDraftUnavailable says "无法创建目标草稿，请检查助手和账号。"
+// in the language of msgs.
+func (msgs Messages) AgentDraftUnavailable() string {
+	return Catalog.Format(msgs.locale, "agentDraftUnavailable", nil)
+}
+
+// NewSessionWithAgent says "选助手新建会话"
+// in the language the app shows.
+func NewSessionWithAgent() string {
+	return Catalog.Say("newSessionWithAgent", nil)
+}
+
+// NewSessionWithAgent says "选助手新建会话"
+// in the language of msgs.
+func (msgs Messages) NewSessionWithAgent() string {
+	return Catalog.Format(msgs.locale, "newSessionWithAgent", nil)
 }
 
 // SwitchModel says "切换模型…"
@@ -4342,6 +4486,18 @@ func (msgs Messages) TaskBlocked() string {
 	return Catalog.Format(msgs.locale, "taskBlocked", nil)
 }
 
+// TaskBudget says "模型调用 {calls}，已记录费用 {cost}"
+// in the language the app shows.
+func TaskBudget(calls string, cost string) string {
+	return Catalog.Say("taskBudget", map[string]any{"calls": calls, "cost": cost})
+}
+
+// TaskBudget says "模型调用 {calls}，已记录费用 {cost}"
+// in the language of msgs.
+func (msgs Messages) TaskBudget(calls string, cost string) string {
+	return Catalog.Format(msgs.locale, "taskBudget", map[string]any{"calls": calls, "cost": cost})
+}
+
 // TaskUnknown says "结果未知"
 // in the language the app shows.
 func TaskUnknown() string {
@@ -4352,6 +4508,186 @@ func TaskUnknown() string {
 // in the language of msgs.
 func (msgs Messages) TaskUnknown() string {
 	return Catalog.Format(msgs.locale, "taskUnknown", nil)
+}
+
+// TaskUnreported says "未报告结果"
+// in the language the app shows.
+func TaskUnreported() string {
+	return Catalog.Say("taskUnreported", nil)
+}
+
+// TaskUnreported says "未报告结果"
+// in the language of msgs.
+func (msgs Messages) TaskUnreported() string {
+	return Catalog.Format(msgs.locale, "taskUnreported", nil)
+}
+
+// TaskReportedDone says "助手报告完成"
+// in the language the app shows.
+func TaskReportedDone() string {
+	return Catalog.Say("taskReportedDone", nil)
+}
+
+// TaskReportedDone says "助手报告完成"
+// in the language of msgs.
+func (msgs Messages) TaskReportedDone() string {
+	return Catalog.Format(msgs.locale, "taskReportedDone", nil)
+}
+
+// TaskCheckPending says "验收结果待核对"
+// in the language the app shows.
+func TaskCheckPending() string {
+	return Catalog.Say("taskCheckPending", nil)
+}
+
+// TaskCheckPending says "验收结果待核对"
+// in the language of msgs.
+func (msgs Messages) TaskCheckPending() string {
+	return Catalog.Format(msgs.locale, "taskCheckPending", nil)
+}
+
+// TaskIncompleteRecords says "执行记录不完整"
+// in the language the app shows.
+func TaskIncompleteRecords() string {
+	return Catalog.Say("taskIncompleteRecords", nil)
+}
+
+// TaskIncompleteRecords says "执行记录不完整"
+// in the language of msgs.
+func (msgs Messages) TaskIncompleteRecords() string {
+	return Catalog.Format(msgs.locale, "taskIncompleteRecords", nil)
+}
+
+// TaskToolFailures says "{count} 次工具调用失败"
+// in the language the app shows.
+func TaskToolFailures(count int) string {
+	return Catalog.Say("taskToolFailures", map[string]any{"count": count})
+}
+
+// TaskToolFailures says "{count} 次工具调用失败"
+// in the language of msgs.
+func (msgs Messages) TaskToolFailures(count int) string {
+	return Catalog.Format(msgs.locale, "taskToolFailures", map[string]any{"count": count})
+}
+
+// TaskToolCancelled says "{count} 次工具调用取消"
+// in the language the app shows.
+func TaskToolCancelled(count int) string {
+	return Catalog.Say("taskToolCancelled", map[string]any{"count": count})
+}
+
+// TaskToolCancelled says "{count} 次工具调用取消"
+// in the language of msgs.
+func (msgs Messages) TaskToolCancelled(count int) string {
+	return Catalog.Format(msgs.locale, "taskToolCancelled", map[string]any{"count": count})
+}
+
+// TaskToolUnknown says "{count} 次工具调用结果未知"
+// in the language the app shows.
+func TaskToolUnknown(count int) string {
+	return Catalog.Say("taskToolUnknown", map[string]any{"count": count})
+}
+
+// TaskToolUnknown says "{count} 次工具调用结果未知"
+// in the language of msgs.
+func (msgs Messages) TaskToolUnknown(count int) string {
+	return Catalog.Format(msgs.locale, "taskToolUnknown", map[string]any{"count": count})
+}
+
+// TaskToolCompleted says "{count} 次工具调用完成"
+// in the language the app shows.
+func TaskToolCompleted(count int) string {
+	return Catalog.Say("taskToolCompleted", map[string]any{"count": count})
+}
+
+// TaskToolCompleted says "{count} 次工具调用完成"
+// in the language of msgs.
+func (msgs Messages) TaskToolCompleted(count int) string {
+	return Catalog.Format(msgs.locale, "taskToolCompleted", map[string]any{"count": count})
+}
+
+// TaskRecordedEdits says "记录到 {count} 次修改"
+// in the language the app shows.
+func TaskRecordedEdits(count int) string {
+	return Catalog.Say("taskRecordedEdits", map[string]any{"count": count})
+}
+
+// TaskRecordedEdits says "记录到 {count} 次修改"
+// in the language of msgs.
+func (msgs Messages) TaskRecordedEdits(count int) string {
+	return Catalog.Format(msgs.locale, "taskRecordedEdits", map[string]any{"count": count})
+}
+
+// TaskObservedChanges says "观察到 {count} 处变动"
+// in the language the app shows.
+func TaskObservedChanges(count int) string {
+	return Catalog.Say("taskObservedChanges", map[string]any{"count": count})
+}
+
+// TaskObservedChanges says "观察到 {count} 处变动"
+// in the language of msgs.
+func (msgs Messages) TaskObservedChanges(count int) string {
+	return Catalog.Format(msgs.locale, "taskObservedChanges", map[string]any{"count": count})
+}
+
+// TaskStepsBlocked says "{count} 步受阻"
+// in the language the app shows.
+func TaskStepsBlocked(count int) string {
+	return Catalog.Say("taskStepsBlocked", map[string]any{"count": count})
+}
+
+// TaskStepsBlocked says "{count} 步受阻"
+// in the language of msgs.
+func (msgs Messages) TaskStepsBlocked(count int) string {
+	return Catalog.Format(msgs.locale, "taskStepsBlocked", map[string]any{"count": count})
+}
+
+// TaskStepsSkipped says "跳过 {count} 步"
+// in the language the app shows.
+func TaskStepsSkipped(count int) string {
+	return Catalog.Say("taskStepsSkipped", map[string]any{"count": count})
+}
+
+// TaskStepsSkipped says "跳过 {count} 步"
+// in the language of msgs.
+func (msgs Messages) TaskStepsSkipped(count int) string {
+	return Catalog.Format(msgs.locale, "taskStepsSkipped", map[string]any{"count": count})
+}
+
+// TaskStepsFailed says "{count} 步失败"
+// in the language the app shows.
+func TaskStepsFailed(count int) string {
+	return Catalog.Say("taskStepsFailed", map[string]any{"count": count})
+}
+
+// TaskStepsFailed says "{count} 步失败"
+// in the language of msgs.
+func (msgs Messages) TaskStepsFailed(count int) string {
+	return Catalog.Format(msgs.locale, "taskStepsFailed", map[string]any{"count": count})
+}
+
+// TaskStepsCancelled says "取消 {count} 步"
+// in the language the app shows.
+func TaskStepsCancelled(count int) string {
+	return Catalog.Say("taskStepsCancelled", map[string]any{"count": count})
+}
+
+// TaskStepsCancelled says "取消 {count} 步"
+// in the language of msgs.
+func (msgs Messages) TaskStepsCancelled(count int) string {
+	return Catalog.Format(msgs.locale, "taskStepsCancelled", map[string]any{"count": count})
+}
+
+// TaskStepsUnknown says "{count} 步结果未知"
+// in the language the app shows.
+func TaskStepsUnknown(count int) string {
+	return Catalog.Say("taskStepsUnknown", map[string]any{"count": count})
+}
+
+// TaskStepsUnknown says "{count} 步结果未知"
+// in the language of msgs.
+func (msgs Messages) TaskStepsUnknown(count int) string {
+	return Catalog.Format(msgs.locale, "taskStepsUnknown", map[string]any{"count": count})
 }
 
 // TaskApprove says "批准并执行"
@@ -5240,6 +5576,54 @@ func ChecksPending() string {
 // in the language of msgs.
 func (msgs Messages) ChecksPending() string {
 	return Catalog.Format(msgs.locale, "checksPending", nil)
+}
+
+// RevisionPassed says "{head} 测试通过"
+// in the language the app shows.
+func RevisionPassed(head string) string {
+	return Catalog.Say("revisionPassed", map[string]any{"head": head})
+}
+
+// RevisionPassed says "{head} 测试通过"
+// in the language of msgs.
+func (msgs Messages) RevisionPassed(head string) string {
+	return Catalog.Format(msgs.locale, "revisionPassed", map[string]any{"head": head})
+}
+
+// RevisionFailed says "{head} 测试失败"
+// in the language the app shows.
+func RevisionFailed(head string) string {
+	return Catalog.Say("revisionFailed", map[string]any{"head": head})
+}
+
+// RevisionFailed says "{head} 测试失败"
+// in the language of msgs.
+func (msgs Messages) RevisionFailed(head string) string {
+	return Catalog.Format(msgs.locale, "revisionFailed", map[string]any{"head": head})
+}
+
+// RevisionRetest says "待复测"
+// in the language the app shows.
+func RevisionRetest() string {
+	return Catalog.Say("revisionRetest", nil)
+}
+
+// RevisionRetest says "待复测"
+// in the language of msgs.
+func (msgs Messages) RevisionRetest() string {
+	return Catalog.Format(msgs.locale, "revisionRetest", nil)
+}
+
+// RevisionUnconfirmed says "未取得测试结果"
+// in the language the app shows.
+func RevisionUnconfirmed() string {
+	return Catalog.Say("revisionUnconfirmed", nil)
+}
+
+// RevisionUnconfirmed says "未取得测试结果"
+// in the language of msgs.
+func (msgs Messages) RevisionUnconfirmed() string {
+	return Catalog.Format(msgs.locale, "revisionUnconfirmed", nil)
 }
 
 // SwitchBranchFailed says "切换分支失败：{error}"
@@ -7474,13 +7858,13 @@ func (msgs Messages) PermissionsPane() string {
 	return Catalog.Format(msgs.locale, "permissionsPane", nil)
 }
 
-// AccountsHead says "账号"
+// AccountsHead says "内置助手 Ogma 的账号"
 // in the language the app shows.
 func AccountsHead() string {
 	return Catalog.Say("accountsHead", nil)
 }
 
-// AccountsHead says "账号"
+// AccountsHead says "内置助手 Ogma 的账号"
 // in the language of msgs.
 func (msgs Messages) AccountsHead() string {
 	return Catalog.Format(msgs.locale, "accountsHead", nil)
@@ -9298,13 +9682,13 @@ func (msgs Messages) SignInWith(name string) string {
 	return Catalog.Format(msgs.locale, "signInWith", map[string]any{"name": name})
 }
 
-// AddAccountTitle says "添加账号"
+// AddAccountTitle says "为内置助手 Ogma 添加账号"
 // in the language the app shows.
 func AddAccountTitle() string {
 	return Catalog.Say("addAccountTitle", nil)
 }
 
-// AddAccountTitle says "添加账号"
+// AddAccountTitle says "为内置助手 Ogma 添加账号"
 // in the language of msgs.
 func (msgs Messages) AddAccountTitle() string {
 	return Catalog.Format(msgs.locale, "addAccountTitle", nil)
@@ -10042,25 +10426,25 @@ func (msgs Messages) AgentDocs() string {
 	return Catalog.Format(msgs.locale, "agentDocs", nil)
 }
 
-// AgentRemove says "删除此 Agent"
+// AgentRemove says "删除此助手"
 // in the language the app shows.
 func AgentRemove() string {
 	return Catalog.Say("agentRemove", nil)
 }
 
-// AgentRemove says "删除此 Agent"
+// AgentRemove says "删除此助手"
 // in the language of msgs.
 func (msgs Messages) AgentRemove() string {
 	return Catalog.Format(msgs.locale, "agentRemove", nil)
 }
 
-// AgentAddCustom says "添加自定义 Agent"
+// AgentAddCustom says "添加自定义助手"
 // in the language the app shows.
 func AgentAddCustom() string {
 	return Catalog.Say("agentAddCustom", nil)
 }
 
-// AgentAddCustom says "添加自定义 Agent"
+// AgentAddCustom says "添加自定义助手"
 // in the language of msgs.
 func (msgs Messages) AgentAddCustom() string {
 	return Catalog.Format(msgs.locale, "agentAddCustom", nil)
@@ -10078,25 +10462,25 @@ func (msgs Messages) AgentName() string {
 	return Catalog.Format(msgs.locale, "agentName", nil)
 }
 
-// AgentAddTitle says "自定义 Agent"
+// AgentAddTitle says "自定义助手"
 // in the language the app shows.
 func AgentAddTitle() string {
 	return Catalog.Say("agentAddTitle", nil)
 }
 
-// AgentAddTitle says "自定义 Agent"
+// AgentAddTitle says "自定义助手"
 // in the language of msgs.
 func (msgs Messages) AgentAddTitle() string {
 	return Catalog.Format(msgs.locale, "agentAddTitle", nil)
 }
 
-// AgentAdd says "添加 Agent"
+// AgentAdd says "添加助手"
 // in the language the app shows.
 func AgentAdd() string {
 	return Catalog.Say("agentAdd", nil)
 }
 
-// AgentAdd says "添加 Agent"
+// AgentAdd says "添加助手"
 // in the language of msgs.
 func (msgs Messages) AgentAdd() string {
 	return Catalog.Format(msgs.locale, "agentAdd", nil)
@@ -10174,13 +10558,13 @@ func (msgs Messages) RegistryBinary() string {
 	return Catalog.Format(msgs.locale, "registryBinary", nil)
 }
 
-// RegistrySearch says "搜索 Agent…"
+// RegistrySearch says "搜索助手…"
 // in the language the app shows.
 func RegistrySearch() string {
 	return Catalog.Say("registrySearch", nil)
 }
 
-// RegistrySearch says "搜索 Agent…"
+// RegistrySearch says "搜索助手…"
 // in the language of msgs.
 func (msgs Messages) RegistrySearch() string {
 	return Catalog.Format(msgs.locale, "registrySearch", nil)
@@ -10330,13 +10714,13 @@ func (msgs Messages) AgentBuiltin() string {
 	return Catalog.Format(msgs.locale, "agentBuiltin", nil)
 }
 
-// AgentDecides says "由 Agent 决定"
+// AgentDecides says "由助手决定"
 // in the language the app shows.
 func AgentDecides() string {
 	return Catalog.Say("agentDecides", nil)
 }
 
-// AgentDecides says "由 Agent 决定"
+// AgentDecides says "由助手决定"
 // in the language of msgs.
 func (msgs Messages) AgentDecides() string {
 	return Catalog.Format(msgs.locale, "agentDecides", nil)

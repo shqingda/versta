@@ -106,11 +106,11 @@ func (s *Store) appView() AppView {
 	s.accountFooter(&a)
 	if c.Settings != nil {
 		set := c.Settings
+		setLanguage(set.Language)
 		if opts := s.agentOptions(); len(opts) > 1 || len(opts) == 1 && len(opts[0].Providers) > 1 {
 			a.Engines = opts
 			a.DefaultEngine = set.DefaultEngine
 		}
-		setLanguage(set.Language)
 		a.TextSize, a.ReduceMotion = set.TextSize, set.ReduceMotion
 		a.SidebarWidth, a.InspectorWidth, a.Overview = set.SidebarWidth, set.InspectorWidth, set.Overview
 		a.WindowTheme = or(set.Theme, "system")

@@ -29,7 +29,7 @@ export function Changes() {
   const [split, setSplit] = useState(false);
   const [discard, setDiscard] = useState({ path: "", open: false });
   const ask = useCallback((path: string) => setDiscard({ path, open: true }), []);
-  const [showRevision, setShowRevision] = useState(false);
+  const [showRevision, setShowRevision] = useState<boolean>();
   const [asksPR, askPR] = useState(false);
   const [ctx, setCtx] = useState<FileContextTarget | null>(null);
   useDismiss(!!ctx, () => setCtx(null));
@@ -47,7 +47,7 @@ export function Changes() {
   const missingJump = insp.jumpPath && !insp.loading && !files.some(f =>
     (!insp.jumpTurn || f.turnSeq === insp.jumpTurn) && (f.path === insp.jumpPath || f.abs === insp.jumpPath));
   const largeSet = count > largeSetThreshold;
-  const revisionOpen = !!insp.revision && (showRevision || !!insp.testing || !!insp.result);
+  const revisionOpen = !!(insp.revision || insp.testSummary) && (showRevision ?? !!(insp.testing || insp.testSummary));
   const commits = uncommitted && count > 0;
   // One dark button at a time: what is written first, then what is changed.
   const lead = insp.remarks?.length ? "remarks" : commits ? "commit" : "";
@@ -60,7 +60,7 @@ export function Changes() {
         bar={<ChangesBar insp={insp} count={count} list={list}
           collapsed={fold.all} toggleFold={() => setFold({ all: !fold.all, rev: fold.rev + 1 })}
           split={split} setSplit={setSplit}
-          toggleRevision={() => setShowRevision(v => !v)} undoAll={undoAll || undefined} />}
+          toggleRevision={() => setShowRevision(!revisionOpen)} undoAll={undoAll || undefined} />}
         list={count > 0 && list.on && <ChangesFileList navigation={{ ...navigation, jumpTo: (id, i) => { list.done(); jumpTo(id, i); } }} openMenu={openMenu} />}
         foot={<>
           <ChangesReview insp={insp} />

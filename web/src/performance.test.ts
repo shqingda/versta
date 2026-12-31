@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { itemAt } from "./state/stream";
-import { parts } from "loomkit/core";
+import { parts } from "./loomkit/core";
 import { computeWindow } from "./components/transcript/window";
 import { applyPatch, fromView } from "./store";
 import type { View } from "./mygo";

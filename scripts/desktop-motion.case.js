@@ -446,7 +446,9 @@ async function run() {
   // The terminal's columns follow its panel, with one resize per change.
   const originals = [Versta.terminalRead, Versta.terminalResize];
   const resizes = [];
-  Versta.terminalRead = () => new Promise(() => {});
+  // Complete history replay so the terminal becomes visible and focusable.
+  Versta.terminalRead = (_, offset) => offset ? new Promise(() => {}) :
+    Promise.resolve({ data: btoa("$ "), offset: 2, more: false });
   Versta.terminalResize = async (id, cols, rows) => { resizes.push([cols, rows]); };
   const shell = fromView(terminal);
   render(shell);
@@ -454,9 +456,28 @@ async function run() {
   // What takes the focus while its panel is still outside leaves the window be.
   render({ ...shell, inspector: null });
   await sample(() => 0, 900);
+  const win = $(".win"), sidebar = $(".sb");
+  const left = rect(".win").left, sideLeft = rect(".sb").left;
   render(shell);
-  const still = await sample(() => { $(".terminal-screen textarea")?.focus(); return $(".sb").getBoundingClientRect().left; }, 600);
-  check(still.every(x => x === still[0]), "the window went along with the focus " + still.map(Math.round));
+  // At minimum width the sidebar itself slides offscreen to make room.
+  // Check the viewport and its scroll origin on every frame, independently
+  // of the sidebar's intended transition.
+  let focused = false;
+  const still = await sample(() => {
+    const field = $(".terminal-screen textarea");
+    field?.focus();
+    if (field && document.activeElement === field) focused = true;
+    check(window.scrollX === 0 && win.scrollLeft === 0 && rect(".win").left === left,
+      "the window went along with the focus " + [window.scrollX, win.scrollLeft, rect(".win").left]);
+    return sidebar.getBoundingClientRect().left;
+  }, 600);
+  check(focused, "terminal did not receive focus");
+  if (win.classList.contains("nosb")) {
+    check(still.every((x, i) => x <= (i ? still[i - 1] : sideLeft) + 1) && Math.abs(rect(".sb").right - left) < 1,
+      "sidebar did not slide out cleanly " + still.map(Math.round));
+  } else {
+    check(still.every(x => x === sideLeft), "sidebar moved with terminal focus " + still.map(Math.round));
+  }
   check(places.at(-1)[2] === 0, "page left over the terminal");
   await sample(() => 0, 700);
   const narrow = resizes.at(-1)?.[0];
@@ -474,7 +495,9 @@ async function run() {
   const row = (id, cwd) => ({ id, title: id, cwd, project: cwd, group: "recent", ago: "1h" });
   const rows = fromView({ ...question, sessions: [row("s1", "/one"), row("s2", "/one"), row("s3", "/two")] }).sessions;
   render({ ...base, sessions: rows });
-  await until(() => $(".project-group .ses"), "no project rows");
+  // On a narrow window closing the terminal brings the sidebar back. Fold
+  // visible rows, not offscreen rows that WebKit has not rendered yet.
+  await until(() => $(".project-group .ses") && !sidebar.inert && rect(".sb").left === sideLeft, "sidebar did not return with project rows");
   const fold = $(".project-group .m-fold");
   const toggle = $(".project-toggle");
   toggle.click();

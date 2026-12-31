@@ -1,4 +1,5 @@
 // Run from the repository root on macOS. No production entry point or account is modified.
+import { randomUUID } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { build } from "vite";
 import { execFileSync, spawn } from "node:child_process";
@@ -77,7 +78,9 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     [resolve("cmd/versta/testwindow.go")]: resolve("scripts/desktop-window.go.txt"),
   } }));
   execFileSync("go", ["build", "-overlay", overlay, "-o", bin, "./cmd/versta"], { stdio: "inherit", env: { ...process.env, PWD: process.cwd(), GOPROXY: "off" } });
+  const restorePanel = process.argv.includes("--same-data") && ![motion, native, preview, bench, energy, marathon].some(Boolean);
   await build({
+    define: { "import.meta.env.VERSTA_TEST_PANEL": JSON.stringify(restorePanel ? randomUUID().replaceAll("-", "") : "") },
     logLevel: "error", build: { outDir: join(dir, "web"), emptyOutDir: true },
     plugins: [{ name: "desktop-test", enforce: "pre",
       transformIndexHtml(html) {
@@ -200,14 +203,14 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     }
     console.log(new Date().toISOString(), "MEMORY", JSON.stringify(sum, (_, v) => typeof v === "number" ? Math.round(v) : v));
   }, 15000);
-  const samples = [];
+  const samples = [], idle = [];
   const sample = setInterval(() => {
     try {
       const stats = execFileSync("ps", ["-o", "%cpu=,rss=", "-p", String(child.pid)], { encoding: "utf8" });
       samples.push(stats.trim().split(/\s+/).map(Number));
     } catch { /* exiting */ }
   }, 500);
-  let result;
+  let result, panelValue;
   const timeout = setTimeout(() => child.kill("SIGKILL"), (energy ? 240000 : 120000) + Number(process.env.VITE_VERSTA_SOAK_MS || 0));
   const exit = once(child, "exit");
   for await (const line of createInterface({ input: child.stderr })) {
@@ -215,6 +218,13 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     if (line.endsWith(" READY")) {
       console.log("composer ready ms", Math.round(performance.now() - started));
       continue;
+    }
+    if (line.includes(" METRIC panel initial ")) panelValue = line.split(" ").at(-1);
+    if (line.endsWith(" METRIC idle sample")) {
+      const batch = samples.slice(-6).map(([, rss]) => rss).sort((a, b) => a - b);
+      if (!batch.length) throw Error("no host memory samples");
+      idle.push(batch[Math.floor(batch.length / 2)]);
+      if (idle.length === 2) console.log("METRIC idle host RSS KiB", idle.join("/"), "growth %", (100 * (idle[1] / idle[0] - 1)).toFixed(2));
     }
     if (line.includes(" METRIC ENERGY ")) { spent(line.split(" ENERGY ")[1]); continue; }
     if (line.includes(" METRIC ")) { console.log(...(marathon ? [new Date().toISOString()] : []), line); continue; }
@@ -225,7 +235,9 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
   clearInterval(sample);
   clearInterval(all);
   clearTimeout(timeout);
-  if (!marathon) console.log("host CPU %, RSS KiB", JSON.stringify(samples));
+  if (!marathon) console.log("host CPU %, RSS KiB", JSON.stringify(samples.slice(-120)));
+  if (restorePanel && result === "PASS" && panelValue !== (n ? "6" : "1"))
+    result = "panel choice did not persist across launch " + n + ": " + panelValue;
   if (result !== "PASS") {
     const error = result || "Desktop test timed out or exited early (a locked or sleeping display stops the page)";
     if (runs === 1) throw new Error(error);

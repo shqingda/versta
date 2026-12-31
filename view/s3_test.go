@@ -14,6 +14,7 @@ import (
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/host"
+	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
@@ -78,7 +79,15 @@ esac
 	git("checkout", "-qb", "feature")
 	s3Write(t, path, "fixed")
 	s := v.s
-	h := &host.Host{}
+	db, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.CreateSession(t.Context(), store.Session{ID: s.currentID(), Cwd: dir}); err != nil {
+		t.Fatal(err)
+	}
+	h := &host.Host{Store: db}
 	step := func(err error, method string) {
 		t.Helper()
 		if err != nil {
@@ -122,8 +131,25 @@ esac
 		t.Fatal("published failed revision")
 	}
 	step(v.Commit("repair", false), proto.MethodCommit)
+	oldHead := head
 	head = git("rev-parse", "HEAD")
+	if check, stale := s.c.RevisionCheck(); !stale || check == nil || check.Head != oldHead || check.Passed {
+		t.Fatalf("lost the previous revision: %+v stale=%v", check, stale)
+	}
 	step(v.TestRevision(head, "test \"$(cat file)\" = fixed"), proto.MethodTestCommit)
+	if v.PublishChecked(head) == nil {
+		t.Fatal("published before rechecking the workspace")
+	}
+	s3Write(t, path, "edited in another app")
+	step(v.RefreshTestStatus(), proto.MethodWorkspace)
+	if pane, _ := s.inspectorView(); !pane.TestStale || !strings.Contains(pane.TestSummary, locales.RevisionRetest()) || pane.PRTitle != "" || v.PublishChecked(head) == nil {
+		t.Fatalf("passed with untested edits: %+v", pane)
+	}
+	s3Write(t, path, "fixed")
+	step(v.ShowInspector(true, ScopeUncommitted), proto.MethodWorkspace)
+	if pane, _ := s.inspectorView(); pane.TestStale || pane.TestSummary != locales.RevisionPassed(head[:8]) || pane.PRTitle == "" {
+		t.Fatalf("did not recognize the tested worktree: %+v", pane)
+	}
 	step(v.PublishChecked(head), proto.MethodCreatePR)
 	calls, err := os.ReadFile(os.Getenv("GH_CALLS"))
 	if err != nil || string(calls) != "pr create\npr view\n" {

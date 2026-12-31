@@ -1,11 +1,13 @@
 package view
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -22,6 +24,8 @@ type AgentOption struct {
 	Provider  string          `json:"provider,omitempty"`
 	// SignIn says that it can do nothing before a sign-in.
 	SignIn bool `json:"signIn,omitempty"`
+	// SwitchLabel applies to SwitchAgent only, not to new sessions or defaults.
+	SwitchLabel string `json:"switchLabel,omitempty"`
 }
 
 type AgentProvider struct {
@@ -36,6 +40,7 @@ func (s *Store) agentOptions() []AgentOption {
 	for _, o := range s.engineOptions() {
 		a := AgentOption{ID: o.ID, Name: o.Name, SignIn: s.signedOut(o.ID)}
 		if o.ID == "" {
+			a.Name = locales.OgmaAgent()
 			if len(s.c.Accounts) > 0 {
 				a.Provider = s.account()
 				for _, x := range s.c.Accounts {
@@ -49,9 +54,27 @@ func (s *Store) agentOptions() []AgentOption {
 				a.Provider = startProvider(models, "")
 			}
 		}
+		a.SwitchLabel = s.agentSwitchLabel(a)
 		out = append(out, a)
 	}
 	return out
+}
+
+func (s *Store) agentSwitchLabel(a AgentOption) string {
+	if a.SignIn {
+		login := locales.SignInAgent()
+		if a.ID == "" {
+			login = locales.AddAccount()
+		}
+		if !s.keepsAgentSession(a.ID) {
+			return locales.NewSession() + locales.ClauseSeparator() + login
+		}
+		return login
+	}
+	if s.keepsAgentSession(a.ID) {
+		return locales.AgentThisSession()
+	}
+	return locales.NewSession()
 }
 
 // signedOut tells whether the agent said that it needs a sign-in. One that
@@ -194,17 +217,62 @@ func (s *Store) agentPick(id, provider string) (proto.SessionCreate, error) {
 	return req, errNoRequest
 }
 
+func (s *Store) keepsAgentSession(id string) bool {
+	return s.c.Current != nil && s.c.Current.Engine == id
+}
+
 // SwitchAgent has the open conversation go on with the agent and provider: a
 // new one in its folder when the agent is another.
 func (v *Versta) SwitchAgent(id, provider string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.switchAgent(id, provider) })
 }
 
+// PrepareAgentDraft opens a new draft with the other assistant. It never
+// submits a prompt or carries over this session's attachments or permissions.
+func (v *Versta) PrepareAgentDraft(sessionID, agent, provider, action, text string) error {
+	return v.s.act(func() ([]proto.Command, error) {
+		return v.s.prepareAgentDraft(sessionID, agent, provider, action, text)
+	})
+}
+
+func (s *Store) prepareAgentDraft(sessionID, agent, provider, action, text string) ([]proto.Command, error) {
+	if err := s.isCurrent(sessionID); err != nil {
+		return nil, err
+	}
+	if len(text) > 64<<10 {
+		return nil, errors.New(locales.AgentSelectionTooLong())
+	}
+	if !s.c.CanAct() || strings.TrimSpace(text) == "" || agent == s.c.Current.Engine || s.signedOut(agent) ||
+		!slices.ContainsFunc(s.engineOptions(), func(o Option) bool { return o.ID == agent }) {
+		return nil, errors.New(locales.AgentDraftUnavailable())
+	}
+	req, err := s.agentPick(agent, provider)
+	if err != nil {
+		return nil, err
+	}
+	var instruction string
+	switch action {
+	case "review":
+		// A draft outside the project. An instruction is not a guarantee of
+		// read-only execution if the user later chooses to send it.
+		req.Cwd, err = noProjectDir()
+		if err != nil {
+			return nil, err
+		}
+		instruction = locales.AgentReviewInstruction()
+	case "handoff":
+		req.Cwd = s.c.Current.Cwd
+		instruction = locales.AgentHandoffInstruction()
+	default:
+		return nil, errNoRequest
+	}
+	return s.c.NewAgentDraft(req, instruction+"\n\n"+text)
+}
+
 func (s *Store) switchAgent(id, provider string) ([]proto.Command, error) {
-	cur := s.c.Current
 	var cmds []proto.Command
 	var err error
-	if cur == nil || cur.Engine != id {
+	if !s.keepsAgentSession(id) {
 		cmds, err = s.newWithEngine("", id, provider)
 	} else {
 		cmds, err = s.switchProvider(provider)

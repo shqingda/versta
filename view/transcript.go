@@ -2,6 +2,7 @@ package view
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -665,6 +666,19 @@ func (t *transcript) summary(turn client.Turn) *TurnSummary {
 	return nil
 }
 
+// Only completed, logged replies get a durable identity. Entry.Key is a row
+// number and changes on history paging. A rewind may reuse the event number.
+func panelKey(session string, e *client.Entry) string {
+	if !e.Done || e.Seq <= 0 || session == "" ||
+		(!strings.Contains(e.Text, "```loomkit") && !strings.Contains(e.Text, "```versta-ui")) {
+		return ""
+	}
+	h := sha256.New()
+	fmt.Fprintf(h, "%s\x00%d\x00", session, e.Seq)
+	h.Write([]byte(e.Text))
+	return fmt.Sprintf("%x", h.Sum(nil)[:16])
+}
+
 // entry is the item of an entry, shown in the fold parent.
 func (t *transcript) entry(e *client.Entry, parent string) Item {
 	it := Item{ID: "e" + strconv.Itoa(e.Key), Parent: parent}
@@ -698,6 +712,9 @@ func (t *transcript) entry(e *client.Entry, parent string) Item {
 		}
 	case client.Assistant:
 		it.Kind, it.Text, it.Streaming = ItemAgentMessage, e.Text, !e.Done
+		if t.c != nil && t.c.Current != nil {
+			it.PanelKey = panelKey(t.c.Current.ID, e)
+		}
 	case client.Thinking:
 		it.Kind, it.Text, it.Streaming = ItemAgentThought, e.Text, !e.Done
 		if e.Took > 0 {

@@ -207,6 +207,9 @@ func (c *Client) event(e proto.Event) []proto.Command {
 		var sh proto.Shell
 		if json.Unmarshal(e.Data, &sh) == nil {
 			c.Busy = false
+			if c.Workspace.LastCheck != nil {
+				c.Workspace.BranchStale = true
+			}
 			en := c.typedRunning(sh.Command)
 			if en == nil {
 				en = c.typed(sh.Command)
@@ -398,6 +401,9 @@ func (c *Client) toolResult(r proto.ToolResult) {
 		if en := c.Entries[i]; en.Role == Tool && en.CallID == r.CallID {
 			en.Stopped = false
 			en.Done, en.Failed, en.Skipped, en.Output = true, r.IsError && !r.Skipped, r.Skipped, r.Content
+			if !en.Failed && !en.Skipped && (en.Text == "write_file" || en.Text == "edit_file") {
+				c.Changes.SummaryPending = true
+			}
 			en.Tail = ""
 			en.settleTasks()
 			return

@@ -37,23 +37,50 @@ type Plan struct {
 	List  bool       `json:"list,omitempty"`
 	Pause *PlanPause `json:"pause,omitempty"`
 	// TurnSeq is the turn that last worked on it, 0 where that is not kept.
-	TurnSeq int64 `json:"turnSeq,omitempty"`
+	TurnSeq int64       `json:"turnSeq,omitempty"`
+	Budget  *TaskBudget `json:"budget,omitempty"`
+	// A tool record may lack a step, or the kernel may have truncated the
+	// history. Neither case can be attributed to a particular step.
+	Unassigned         PlanEvidence `json:"unassigned,omitzero"`
+	EvidenceIncomplete bool         `json:"evidenceIncomplete,omitempty"`
+}
+
+// TaskBudget is the active task's known spend, including its subtasks.
+type TaskBudget struct {
+	Calls    int     `json:"calls"`
+	MaxCalls int     `json:"maxCalls"`
+	Cost     float64 `json:"cost"`
+	MaxCost  float64 `json:"maxCost"`
 }
 
 type PlanStep struct {
-	Text   string `json:"text"`
-	Status string `json:"status"`
-	Note   string `json:"note,omitempty"`
+	Text     string       `json:"text"`
+	Status   string       `json:"status"`
+	Note     string       `json:"note,omitempty"`
+	Evidence PlanEvidence `json:"evidence,omitzero"`
 }
 
-// Complete reports whether the plan is over: no step is left to do, however
-// each one went.
+// PlanEvidence holds observations, not test results. In particular a successful
+// tool call can be a read, or just the launch of a command.
+type PlanEvidence struct {
+	Recorded  int `json:"recorded,omitempty"`
+	Observed  int `json:"observed,omitempty"`
+	Completed int `json:"completed,omitempty"`
+	Failed    int `json:"failed,omitempty"`
+	Cancelled int `json:"cancelled,omitempty"`
+	Unknown   int `json:"unknown,omitempty"`
+}
+
+// Complete reports whether execution is over, never whether the work passed.
+// Unreported is a finished external turn with no individual step outcomes.
 func (p Plan) Complete() bool {
 	if !p.Approved || len(p.Steps) == 0 {
 		return false
 	}
 	for _, step := range p.Steps {
-		if step.Status == "pending" || step.Status == "in_progress" {
+		switch step.Status {
+		case "completed", "blocked", "skipped", "failed", "cancelled", "unreported":
+		default:
 			return false
 		}
 	}

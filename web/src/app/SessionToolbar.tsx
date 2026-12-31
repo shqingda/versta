@@ -72,8 +72,8 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
         )}
         {current && (
           <>
-            {changes && !overview && (
-              <button className="popup tnum" title={t.showChanges()} onClick={() => act(Versta.showInspector(true, "session"))}>
+            {changes && (
+              <button className="popup tnum" title={t.showChanges()} aria-label={`${t.showChanges()} +${changes.added} −${changes.removed}`} onClick={() => act(Versta.showInspector(true, "session"))}>
                 <span className="add">+{changes.added}</span>
                 <span className="del">−{changes.removed}</span>
               </button>

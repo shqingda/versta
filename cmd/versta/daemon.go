@@ -146,7 +146,7 @@ func runDaemon(demo string) (failed error) {
 		// Nobody reads its stderr.
 		defer func() {
 			if failed != nil {
-				log.Printf("background: %v", failed)
+				log.Printf("background: %s", diagnosticError(failed))
 			}
 		}()
 	}

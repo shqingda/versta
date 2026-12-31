@@ -84,8 +84,14 @@ func workspace(ctx context.Context, cwd string) (proto.Workspace, error) {
 	}
 	counts := numstat(ctx, cwd, "HEAD")
 	fresh := map[string]lines{} // those not tracked
-	status := gitOut(ctx, cwd, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all")
-	for _, rec := range strings.Split(status, "\x00") {
+	status, err := gitCommand(ctx, cwd, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all").Output()
+	if err != nil {
+		if why := late(); why != nil {
+			return proto.Workspace{}, why
+		}
+		return proto.Workspace{}, proto.Errorf("internal", "git status: %v", err)
+	}
+	for _, rec := range strings.Split(string(status), "\x00") {
 		if len(rec) < 4 {
 			continue
 		}

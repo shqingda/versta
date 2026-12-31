@@ -385,8 +385,8 @@ func (s *Store) DeleteSession(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?,?,?,?)`,
-		"revision:"+DraftKey(id), DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id), PlanStateKey(id), HistorySeedKey(id)); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key IN (?,?,?,?,?,?,?)`,
+		"revision:"+DraftKey(id), DraftKey(id), DraftImagesKey(id), AcceptedPlanKey(id), PlanStateKey(id), HistorySeedKey(id), revisionCheckKey(id)); err != nil {
 		return err
 	}
 	return tx.Commit()

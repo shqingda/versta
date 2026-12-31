@@ -139,10 +139,29 @@ func (v *Versta) TestRevision(head, command string) error {
 	return v.s.act(func() ([]proto.Command, error) { return v.s.c.TestRevision(head, strings.TrimSpace(command)) })
 }
 
+// RefreshTestStatus rechecks the workspace when returning from an editor.
+// It never runs the test again.
+func (v *Versta) RefreshTestStatus() error {
+	// A focus notification must not clear errors from the last user action.
+	var err error
+	v.s.call(func() {
+		c := v.s.c
+		w := &c.Workspace
+		if !c.CanAct() || c.Busy || w.LastCheck == nil || w.Testing || w.Committing || w.Pushing || w.Refreshing {
+			return
+		}
+		var cmds []proto.Command
+		cmds, err = c.ReadWorkspace()
+		v.s.send(cmds)
+		v.s.dirty = true
+	})
+	return err
+}
+
 func (v *Versta) PublishChecked(head string) error {
 	return v.s.act(func() ([]proto.Command, error) {
 		w := &v.s.c.Workspace
-		if w.Test == nil || !w.Test.Passed || w.Test.Head != head || w.Head != head || w.Pushing || w.Committing || len(w.Commits) == 0 || w.PR != nil {
+		if !v.s.c.CanPublishChecked(head) || w.Pushing || w.Committing || len(w.Commits) == 0 || w.PR != nil {
 			return nil, errNoRequest
 		}
 		return v.s.c.CreatePR(w.Commits[0].Subject, "")
@@ -174,9 +193,6 @@ func (v *Versta) ShowEditDiff(session, path string, turn int64) error {
 		cmds, err := s.showInspector(true, ScopeSession)
 		s.insp.jumpSession, s.insp.jumpPath, s.insp.jumpTurn = session, filepath.Clean(path), turn
 		s.insp.jumpRev++
-		if err == nil && len(cmds) == 0 && !s.c.Changes.Loading {
-			return s.c.ListChanges()
-		}
 		return cmds, err
 	})
 }

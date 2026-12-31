@@ -5,9 +5,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shqingda/acp-go/acp"
 	"github.com/shqingda/versta/host/store"
 	"github.com/shqingda/versta/proto"
 )
+
+func TestUICapability(t *testing.T) {
+	for _, v := range []any{nil, "1", 1.0, 2.0, []int{1}, true} {
+		info := &acp.InitializeResponse{Capabilities: &acp.AgentCapabilities{Meta: acp.Meta{OgmaMetaKey: map[string]any{"intelligentUI": v}}}}
+		if supportsUITools(info) != (v == 1.0) {
+			t.Errorf("unexpected tool negotiation for %v", v)
+		}
+	}
+	if supportsUITools(nil) || supportsUITools(&acp.InitializeResponse{}) || strings.Contains(uiNote("hey", true), "tool v:1") {
+		t.Fatal("exposed tool instructions without a negotiated capability")
+	}
+}
 
 func TestUINote(t *testing.T) {
 	for _, q := range []string{"hello", "比较这两种方案", "对比两个分支", "修复图表组件的交互", "compare the two parsers", "fix the calculator", "build an interactive chart"} {
@@ -28,8 +41,8 @@ func TestUINote(t *testing.T) {
 			t.Errorf("%q is no longer a command", q)
 		}
 	}
-	if len(loomkitPrompt) > 2600 {
-		t.Errorf("the instructions grew to %d bytes", len(loomkitPrompt))
+	if len(loomkitPrompt)+len(loomkitTools) > 2600 {
+		t.Errorf("the instructions grew to %d bytes", len(loomkitPrompt)+len(loomkitTools))
 	}
 }
 

@@ -5,6 +5,7 @@ import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
 import { type Item, type ToolCall, Versta } from "../../mygo";
+import { PanelIdentity } from "../../loomkit/selectionContext";
 import { Reply } from "../LazyReply";
 import { Button } from "@versta/ui";
 import { Clock } from "../State";
@@ -80,7 +81,9 @@ const Entry = memo(function Entry({ item }: { item: Item }) {
     case "user_message":
       return <UserMessage item={item} />;
     case "agent_message":
-      return <Reply interactive text={item.text ?? ""} streaming={!!item.streaming} />;
+      return <PanelIdentity.Provider value={item.panelKey}>
+        <Reply messageId={item.id} text={item.text ?? ""} streaming={!!item.streaming} />
+      </PanelIdentity.Provider>;
     case "agent_thought":
       return <Thought item={item} />;
     case "tool_call":

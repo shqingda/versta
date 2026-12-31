@@ -1,5 +1,11 @@
 package proto
 
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+)
+
 // 工作区的 Git 操作。
 
 // MethodWorkspace reads what a session's folder is in git; MethodCommit
@@ -110,8 +116,9 @@ type PRReading struct {
 }
 
 type WorkspaceQuery struct {
-	Cwd  string `json:"cwd"`
-	Path string `json:"path,omitempty"`
+	Cwd       string `json:"cwd"`
+	SessionID string `json:"sessionId,omitempty"`
+	Path      string `json:"path,omitempty"`
 	// Base reads the file as the branch's base has it, not HEAD.
 	Base bool `json:"base,omitempty"`
 }
@@ -121,11 +128,13 @@ type WorkspaceQuery struct {
 // Added and Removed count the lines not yet committed, untracked files'
 // too; Dirty is set for any change.
 type Workspace struct {
-	Head    string `json:"head,omitempty"`
-	Branch  string `json:"branch,omitempty"`
-	Dirty   bool   `json:"dirty,omitempty"`
-	Added   int    `json:"added,omitempty"`
-	Removed int    `json:"removed,omitempty"`
+	// LastCheck is the last receipt for this session, not a claim about HEAD.
+	LastCheck *RevisionCheck `json:"lastCheck,omitempty"`
+	Head      string         `json:"head,omitempty"`
+	Branch    string         `json:"branch,omitempty"`
+	Dirty     bool           `json:"dirty,omitempty"`
+	Added     int            `json:"added,omitempty"`
+	Removed   int            `json:"removed,omitempty"`
 	// Files are the files not committed, by absolute path.
 	Files []ChangeFile `json:"files,omitempty"`
 	// Base names what the branch came from, "main" say, and BaseFiles
@@ -174,16 +183,51 @@ type Commit struct {
 const MethodTestCommit = "workspace.testCommit"
 
 type CommitTest struct {
-	Cwd     string `json:"cwd"`
-	Head    string `json:"head"`
-	Command string `json:"command"`
+	SessionID string `json:"sessionId,omitempty"`
+	PlanID    string `json:"planId,omitempty"`
+	Cwd       string `json:"cwd"`
+	Head      string `json:"head"`
+	Command   string `json:"command"`
 }
 
 type TestResult struct {
-	Head    string `json:"head"`
-	Command string `json:"command"`
-	Passed  bool   `json:"passed"`
-	Output  string `json:"output,omitempty"`
+	Head        string `json:"head"`
+	Command     string `json:"command"`
+	Passed      bool   `json:"passed"`
+	Output      string `json:"output,omitempty"`
+	Unconfirmed bool   `json:"unconfirmed,omitempty"`
+}
+
+// RevisionCheck is safe to retain across restarts. Neither test output nor
+// the original command (which may contain credentials) goes into the record.
+type RevisionCheck struct {
+	SessionID     string `json:"sessionId"`
+	Cwd           string `json:"cwd"`
+	PlanID        string `json:"planId,omitempty"`
+	Head          string `json:"head"`
+	CommandDigest string `json:"commandDigest"`
+	Passed        bool   `json:"passed"`
+}
+
+func checkDigest(command string) string {
+	sum := sha256.Sum256([]byte(strings.TrimSpace(command)))
+	return hex.EncodeToString(sum[:])
+}
+
+func (q CommitTest) Check(passed bool) RevisionCheck {
+	return RevisionCheck{SessionID: q.SessionID, Cwd: q.Cwd, PlanID: q.PlanID, Head: q.Head, CommandDigest: checkDigest(q.Command), Passed: passed}
+}
+
+func (r RevisionCheck) Matches(command string) bool {
+	return strings.TrimSpace(command) != "" && r.CommandDigest == checkDigest(command)
+}
+
+func (r RevisionCheck) ValidFor(session, cwd string) bool {
+	if session == "" || session != r.SessionID || cwd == "" || r.Cwd != cwd || r.Head == "" || len(r.CommandDigest) != sha256.Size*2 {
+		return false
+	}
+	_, err := hex.DecodeString(r.CommandDigest)
+	return err == nil && r.CommandDigest != checkDigest("")
 }
 
 const MethodMergePR = "workspace.mergePR"

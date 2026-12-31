@@ -261,7 +261,10 @@ async function composerOverPage(area) {
 // The agent opens a page of its own and uses it, with the window closed as
 // well, and the user's tab stays as it is.
 async function agentPage(area) {
-  const tabs = JSON.stringify(getState().inspector.browser.tabs);
+  // The browser pane is projected only in the session where it is frontmost.
+  // The tab strip still lists the project's pages while other sessions work.
+  const browserTabs = () => JSON.stringify(getState().inspector.tabs.filter(t => t.kind === "browser"));
+  const tabs = browserTabs(), original = JSON.stringify(getState().inspector.browser.tabs);
   const session = getState().current.id, cwd = getState().current.cwd;
   // Each in a session of its own, whose page is its own.
   const steps = async list => {
@@ -289,14 +292,15 @@ async function agentPage(area) {
   const said = await steps([open, { action: "click", ref: ref("Large") }, { action: "type", ref: ref("Name"), text: "Ann" }, { action: "type", ref: ref("Bean"), text: "Dark roast" }, { action: "click", ref: ref("Name") }, { action: "press", text: "Enter" }]);
   await report("METRIC agent says " + JSON.stringify(said.map(s => s.slice(0, 260))));
   has(said[1], 'radio "Large" (checked'); has(said[2], '= "Ann"'); has(said[5], "Ordered l, Ann, Dark roast", 'console.error: late {"code":7}');
-  if (JSON.stringify(getState().inspector.browser.tabs) !== tabs) throw Error("the user's tabs changed");
+  if (browserTabs() !== tabs) throw Error("the user's tabs changed");
   await wait(300); await snap(0, "agent-page.png");
   await driver("hide"); await wait(500);
   const narrow = await steps([open, { action: "screenshot", width: 390 }]), dark = await steps([{ ...open, dark: true }, { action: "screenshot" }]);
   await driver("show"); await wait(500);
   has(narrow[0], "ready"); has(narrow[1], "window 390×816", "wider than the window", "pictures"); has(dark[1], "window 1280×816", "pictures");
   await Versta.openSession(session);
-  await until(() => getState().current?.id === session, "not back");
+  await until(() => getState().current?.id === session && getState().inspector?.browser, "not back on the original page");
+  if (JSON.stringify(getState().inspector.browser.tabs) !== original) throw Error("the user's pages changed");
 }
 
 // An agent's panel, written bit by bit: what is there works at once, what was
@@ -385,5 +389,34 @@ async function panels() {
     await wait(150);
     await snap(0, "fit-" + width + ".png");
   }
+  // A complete reply, including one reopened from history, needs a click.
+  // Only subsequent edits to this live tool should cause a local recompute.
+  const memory = fenced({ title: "内存试算", blocks: [
+    { type: "range", id: "budget", label: "内存上限", min: 160, max: 608, step: 64, value: 352 },
+    { type: "tool", v: 1, steps: [
+      { id: "fits", over: 8, where: "96+64*x<=budget", map: "x" },
+      { id: "best", over: "fits", initial: 0, reduce: "max(acc,x)" },
+    ], outputs: [
+      { type: "metrics", items: [{ label: "并发数", value: "best" }] },
+      { type: "text", when: "best<2", text: "当前内存只能串行处理" },
+    ] },
+  ] });
+  show(memory, false);
+  const runTool = await until(() => $(".loom-panel")?.innerText.includes("内存试算") &&
+    $(".loom-panel > button"), "no local tool action");
+  if ($(".loom-metrics")) throw Error("history auto-ran a calculation");
+  runTool.click();
+  await until(() => $(".loom-metrics dd")?.innerText === "4", "local worker did not calculate");
+  const budget = $(".loom-panel input");
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(budget, "160");
+  budget.dispatchEvent(new Event("input", { bubbles: true }));
+  await until(() => $(".loom-metrics dd")?.innerText === "1" &&
+    $(".loom-panel").innerText.includes("只能串行"), "local tool did not respond to its inputs");
+  show("Plain text", false);
+  await until(() => !$(".loom-panel"), "tool not unmounted");
+  show(memory, false);
+  await until(() => $(".loom-panel > button"), "reopened tool auto-ran");
+  if ($(".loom-metrics")) throw Error("reopened tool restored a live worker");
+  await report("METRIC interactive worker validated");
 }
 run().then(() => report("PASS"), e => report(String(e)));

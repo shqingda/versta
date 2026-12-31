@@ -102,14 +102,18 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		return Run(cmd, func(p proto.PluginRemove) (any, error) { return h.RemovePlugin(ctx, p) })
 	case proto.MethodWorkspace:
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) {
-			return workspace(ctx, p.Cwd)
+			w, err := workspace(ctx, p.Cwd)
+			if err == nil && p.SessionID != "" && h.Store != nil {
+				w.LastCheck, err = h.Store.LastRevisionCheck(ctx, p.SessionID, p.Cwd)
+			}
+			return w, err
 		})
 	case proto.MethodReadPR:
 		return Run(cmd, func(p proto.PRQuery) (any, error) { return lookupPR(ctx, p) })
 	case proto.MethodWorkspaceDiff:
 		return Run(cmd, func(p proto.WorkspaceQuery) (any, error) { return workspaceDiff(ctx, p) })
 	case proto.MethodTestCommit:
-		return Run(cmd, func(p proto.CommitTest) (any, error) { return testCommit(ctx, p) })
+		return Run(cmd, func(p proto.CommitTest) (any, error) { return h.checkRevision(ctx, p) })
 	case proto.MethodCommit:
 		return Run(cmd, func(p proto.Commit) (any, error) { return commit(ctx, p) })
 	case proto.MethodPush:

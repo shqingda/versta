@@ -1,13 +1,13 @@
 module github.com/shqingda/versta
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/creack/pty v1.1.24
-	github.com/dlclark/regexp2/v2 v2.15.0
+	github.com/dlclark/regexp2/v2 v2.19.0
 	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v1.0.0-beta.16
+	github.com/egoist/mygo v1.0.0-beta.19
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/shqingda/acp-go v0.1.0
 	golang.org/x/oauth2 v0.38.0

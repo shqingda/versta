@@ -93,7 +93,7 @@ func showNote(id string, opts mygo.NotificationOptions) {
 		old.Close()
 	}
 	if err := n.Show(); err != nil {
-		log.Printf("notification: %v", err)
+		log.Printf("notification: %s", diagnosticError(err))
 	}
 }
 

@@ -39,7 +39,7 @@ export function UserMessage({ item }: { item: Item }) {
       ) : (item.images ?? 0) > 0 && <span className="img">🖼 × {item.images}</span>}
       {(item.text || !!item.files?.length) && (
         <div className="ubub">
-          {item.text}
+          {item.text && <span data-message-text>{item.text}</span>}
           {item.files?.map((f, i) => <AttachmentLine key={item.sentFiles?.[i]?.downloadKey || i} file={item.sentFiles?.[i] ?? { id: String(i), name: f }} />)}
         </div>
       )}

@@ -127,7 +127,13 @@ func TestFixPRHandsOverWhatIsOpen(t *testing.T) {
 
 // A pull request asked to be tested first is opened only when they pass.
 func TestPublishTestsFirst(t *testing.T) {
-	for _, passed := range []bool{false, true} {
+	for _, result := range []proto.TestResult{
+		{Head: "abc", Command: "make test"},
+		{Head: "abc", Command: "other", Passed: true},
+		{Head: "other", Command: "make test", Passed: true},
+		{Head: "abc", Command: "make test", Passed: true, Unconfirmed: true},
+		{Head: "abc", Command: "make test", Passed: true},
+	} {
 		v, next, answer := prService(t)
 		if err := v.CommitAndPR("Title", "Body", "make test"); err != nil {
 			t.Fatal(err)
@@ -136,10 +142,10 @@ func TestPublishTestsFirst(t *testing.T) {
 		if cmd.Method != proto.MethodTestCommit || v.CommitAndPR("Title", "", "") == nil {
 			t.Fatal(cmd)
 		}
-		answer(cmd, proto.TestResult{Head: "abc", Passed: passed})
+		answer(cmd, result)
 		cmd = next()
 		var p proto.CreatePR
-		if !passed {
+		if result.Head != "abc" || result.Command != "make test" || !result.Passed || result.Unconfirmed {
 			if cmd.Method == proto.MethodCreatePR {
 				t.Fatal("opened after failing")
 			}

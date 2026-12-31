@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
 
@@ -88,6 +89,46 @@ func TestSwitchToProvider(t *testing.T) {
 	s.pickers(&v, *s.c.Current)
 	if v.Provider != "kimi-coding" || len(v.Models) != 2 || v.Model != "K3.1" {
 		t.Errorf("picker: %+v", v)
+	}
+}
+
+func TestAgentMenuAndPaletteShowSessionTarget(t *testing.T) {
+	s := withPi(t)
+	s.c.Accounts = []proto.Account{{ID: "openai"}, {ID: "xai"}}
+	s.c.Current.Account = "openai"
+	defer setLanguage("")
+	for _, lang := range []string{"zh-Hans", "en"} {
+		s.c.Settings.Language = lang
+		m := locales.In(lang)
+		s.c.Current.Engine, s.c.Current.Model = "", ""
+		agents := map[string]AgentOption{}
+		for _, a := range s.appView().Engines {
+			agents[a.ID] = a
+		}
+		if agents[""].Name != m.OgmaAgent() || agents[""].SwitchLabel != m.AgentThisSession() || agents["pi"].SwitchLabel != m.NewSession() {
+			t.Fatalf("%s: %+v", lang, agents)
+		}
+		if got := agents["codex"].SwitchLabel; !strings.Contains(got, m.NewSession()) || !strings.Contains(got, m.SignInAgent()) {
+			t.Fatalf("signed out: %q", got)
+		}
+		check := func(id, want string) {
+			t.Helper()
+			for _, r := range s.paletteView().Rows {
+				if r.ID == id && r.Right == want {
+					return
+				}
+			}
+			t.Fatalf("%s: want %s %q in %+v", lang, id, want, s.paletteView().Rows)
+		}
+		s.pal = palette{open: true, list: "agents", query: "xai"}
+		check("agent:|xai", m.AgentThisSession())
+		check("agent:pi|xai", m.NewSession())
+		s.c.Current.Engine, s.c.Current.Model = "pi", "kimi-coding/k3"
+		s.pal = palette{open: true, list: "agent-providers", agent: "pi"}
+		check("agent:pi|kimi-coding", "✓")
+		check("agent:pi|xai", m.AgentThisSession())
+		s.pal.agent = ""
+		check("agent:|xai", m.NewSession())
 	}
 }
 

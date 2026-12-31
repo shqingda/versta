@@ -85,7 +85,7 @@ func TestMCPServersReachOgma(t *testing.T) {
 	}
 	connect()
 
-	// 先允许这个会话一直用，之后 Ogma 换了编号也不该再问。
+	// 同一会话里，工具及其服务配置、参数相同才可以复用授权。
 	// 页面工具也占编号：它先是 1，之后每次都排在后面。
 	first := "call mcp2_where_am_i_folder {}"
 	ended := h.countEvents(sess.ID, proto.EventTurnEnd)
@@ -105,9 +105,18 @@ func TestMCPServersReachOgma(t *testing.T) {
 		t.Fatalf("the tool answered %q, want %q", got, want)
 	}
 
+	if got := h.answer(sess.ID, first); got != want {
+		t.Fatalf("identical approved request: %q", got)
+	}
+	// A different launch command behind the same name needs a fresh decision.
 	h.call(proto.MethodMCPSave, proto.MCPSave{Cwd: work, Name: "where am i", Command: exe, Args: []string{"again"}, Project: true}, nil)
 	connect()
-	if got := h.answer(sess.ID, "call mcp3_where_am_i_folder {}"); got != want {
+	const changed = "call mcp3_where_am_i_folder {}"
+	ended = h.countEvents(sess.ID, proto.EventTurnEnd)
+	h.call(proto.MethodPrompt, proto.Prompt{SessionID: sess.ID, Text: changed}, nil)
+	waitUntil(t, 10*time.Second, "updated MCP approval", func() bool { return h.countEvents(sess.ID, proto.EventApprovalRequest) == 2 })
+	h.call(proto.MethodApprovalRespond, proto.ApprovalAnswer{SessionID: sess.ID, ApprovalID: h.asked(sess.ID).ID, Allow: true}, nil)
+	if got := h.reply(sess.ID, changed, ended); got != want {
 		t.Fatalf("after a change the tool answered %q, want %q", got, want)
 	}
 

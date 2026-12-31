@@ -219,7 +219,7 @@ func (t *externalTurn) decide(ctx context.Context, a proto.Approval) proto.Appro
 	s := t.s
 	ch := make(chan proto.ApprovalAnswer, 1)
 	s.mu.Lock()
-	s.approvals[a.ID] = &pendingApproval{sessionID: t.x.ID, approval: a, external: ch}
+	s.approvals[a.ID] = &pendingApproval{request: ctx, sessionID: t.x.ID, approval: a, external: ch}
 	s.mu.Unlock()
 	_ = s.host.Record(ctx, t.x.ID, proto.EventApprovalRequest, a)
 	select {

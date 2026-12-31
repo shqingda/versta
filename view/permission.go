@@ -108,7 +108,7 @@ func permission(ap proto.Approval, sessionID, cwd string, answering bool) Permis
 	if ap.Rule != nil {
 		p.Options = append(p.Options,
 			PermissionOption{OptionID: optSession, Name: locales.AllowForSession(), Kind: AllowAlways},
-			PermissionOption{OptionID: optAlways, Name: locales.AllowAlways(), Kind: AllowAlways, Description: locales.RuleScope(ruleText(*ap.Rule))},
+			PermissionOption{OptionID: optAlways, Name: locales.AllowInProject(), Kind: AllowAlways, Description: locales.RuleScope(ruleText(*ap.Rule))},
 		)
 	}
 	p.Options = append(p.Options, PermissionOption{OptionID: optReject, Name: locales.Deny(), Kind: RejectOnce})
@@ -163,18 +163,15 @@ func askedPath(ap proto.Approval) string {
 	return ""
 }
 
-// ruleText says what a rule lets run: "以 go test 开头的命令".
+// The approval itself shows the complete command or arguments.
 func ruleText(r proto.Rule) string {
-	var s string
+	if r.Project == "" || r.Operation == "" {
+		return locales.InactiveRule() + "  " + r.Tool + " " + r.Prefix
+	}
 	if r.Prefix != "" {
-		s = locales.RuleCommands(r.Prefix)
-	} else {
-		s = locales.RuleTool(toolVerb(r.Tool))
+		return r.Prefix + "  " + locales.RuleProjectCommand(tildePath(r.Project))
 	}
-	if r.Unrestricted {
-		s += locales.RuleOutside()
-	}
-	return s
+	return toolVerb(r.Tool) + "  " + locales.RuleProjectCall(tildePath(r.Project))
 }
 
 // answer is the answer to the approval id that the option optionID gives.

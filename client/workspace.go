@@ -13,11 +13,13 @@ import (
 // Workspace is what the current session's folder is in git, read on
 // request: the app asks while BranchStale is set.
 type Workspace struct {
-	Merging  bool
-	Test     *proto.TestResult
-	Testing  bool
-	Partial  map[string]proto.PartialFile
-	Excluded map[string]bool
+	Merging    bool
+	Test       *proto.TestResult
+	Testing    bool
+	testReq    string
+	Refreshing bool
+	Partial    map[string]proto.PartialFile
+	Excluded   map[string]bool
 	proto.Workspace
 	BranchStale bool
 	Failed      string // why the last reading failed
@@ -54,7 +56,7 @@ func (c *Client) ReadWorkspace() ([]proto.Command, error) {
 	if !c.CanAct() {
 		return nil, ErrNotReady
 	}
-	cmd := c.read(proto.MethodWorkspace, proto.WorkspaceQuery{Cwd: c.Current.Cwd}, nil)
+	cmd := c.read(proto.MethodWorkspace, proto.WorkspaceQuery{Cwd: c.Current.Cwd, SessionID: c.Current.ID}, nil)
 	c.keepWorkspace(cmd.ID)
 	return []proto.Command{cmd}, nil
 }
@@ -201,6 +203,7 @@ func (c *Client) workspaceAction(method string, params any, failMsg func(string)
 		// read again.
 		if c.Workspace.req == cmd.ID && c.Current != nil && c.Current.ID == session {
 			c.Workspace.BranchStale = true
+			c.Workspace.Refreshing = false
 			c.Workspace.Committing, c.Workspace.Pushing = false, false
 		}
 		return nil
@@ -264,7 +267,7 @@ func (c *Client) publish(p PublishPR, head, branch string) ([]proto.Command, err
 		return c.createPR(p.Title, p.Body, head, branch)
 	}
 	return c.testThen(head, p.Test, func(r proto.TestResult) []proto.Command {
-		if !r.Passed {
+		if !r.Passed || r.Unconfirmed || c.Workspace.Head != head || c.Workspace.Branch != branch {
 			c.notice("fail", "%s", locales.PrTestFailed())
 			return nil
 		}
@@ -409,10 +412,20 @@ func (c *Client) Checkout(branch string) ([]proto.Command, error) {
 // or another session has come since.
 func (c *Client) keepWorkspace(id string) {
 	session := c.Current.ID
+	p := c.pending[id]
+	startedWith, lastTest := c.Workspace.LastCheck, c.Workspace.Test
 	keep := func(w proto.Workspace) {
 		if c.Workspace.req == id && c.Current != nil && c.Current.ID == session {
-			c.Workspace.Failed = ""
-			if was := &c.Workspace; w.PR == nil && was.PR != nil && was.Branch == w.Branch {
+			was := &c.Workspace
+			was.Failed, was.Refreshing = "", false
+			// Mutations return only Git state. A read started before a new test
+			// must not bring the old receipt back over its result.
+			if p.method != proto.MethodWorkspace || was.Testing || was.LastCheck != startedWith || was.Test != lastTest || w.Head == "" {
+				w.LastCheck = was.LastCheck
+			} else if w.LastCheck != nil && !w.LastCheck.ValidFor(session, c.Current.Cwd) {
+				w.LastCheck = nil
+			}
+			if w.PR == nil && was.PR != nil && was.Branch == w.Branch {
 				w.PR = was.PR // read on its own
 			}
 			c.Workspace.Workspace, c.Workspace.Committing, c.Workspace.Pushing = w, false, false
@@ -421,10 +434,11 @@ func (c *Client) keepWorkspace(id string) {
 			c.Workspace.Read++
 		}
 	}
-	p := c.pending[id]
 	p.done = func(r json.RawMessage) []proto.Command {
 		var w proto.Workspace
-		_ = json.Unmarshal(r, &w)
+		if json.Unmarshal(r, &w) != nil {
+			w = proto.Workspace{}
+		}
 		keep(w)
 		return nil
 	}
@@ -434,7 +448,7 @@ func (c *Client) keepWorkspace(id string) {
 		}
 		return nil
 	}
-	c.Workspace.req, c.Workspace.BranchStale = id, false
+	c.Workspace.req, c.Workspace.BranchStale, c.Workspace.Refreshing = id, false, true
 }
 
 // DiffUncommitted reads an uncommitted file as HEAD has it and as it is
@@ -473,31 +487,71 @@ func (c *Client) TestRevision(head, command string) ([]proto.Command, error) {
 	return c.testThen(head, command, func(proto.TestResult) []proto.Command { return nil })
 }
 
+// RevisionCheck returns the tested commit and whether the current worktree
+// needs retesting. A commit test cannot cover partial or unstaged edits.
+func (c *Client) RevisionCheck() (check *proto.RevisionCheck, stale bool) {
+	w := &c.Workspace
+	r := w.LastCheck
+	if r == nil || w.Testing || c.Current == nil || !r.ValidFor(c.Current.ID, c.Current.Cwd) {
+		return nil, false
+	}
+	return r, !c.CanAct() || c.Busy || w.Refreshing || w.BranchStale || w.Failed != "" ||
+		w.Head != r.Head || w.Dirty || len(w.Files) > 0
+}
+
+// CanPublishChecked also requires the live command result. A restored
+// receipt is for display and cannot re-enable an old publish action.
+func (c *Client) CanPublishChecked(head string) bool {
+	r, stale := c.RevisionCheck()
+	t := c.Workspace.Test
+	return !stale && r != nil && r.Head == head && r.Passed && t != nil && t.Head == head &&
+		!t.Unconfirmed && t.Passed && r.Matches(t.Command)
+}
+
 func (c *Client) testThen(head, command string, then func(proto.TestResult) []proto.Command) ([]proto.Command, error) {
-	if !c.CanAct() || head == "" || head != c.Workspace.Head || c.Workspace.Testing || c.Workspace.Committing {
+	if !c.CanAct() || head == "" || head != c.Workspace.Head || strings.TrimSpace(command) == "" || c.Workspace.Testing || c.Workspace.Committing {
 		return nil, ErrNotReady
 	}
-	id := c.Current.ID
-	c.Workspace.Testing = true
-	c.Workspace.Test = nil
+	q := proto.CommitTest{Cwd: c.Current.Cwd, SessionID: c.Current.ID, Head: head, Command: command}
+	if p := c.Plan; p != nil && !p.List && !c.Busy && !c.PlanPending && p.Complete() {
+		q.PlanID = p.ID
+	}
+	cmd := c.read(proto.MethodTestCommit, q, nil)
+	w := &c.Workspace
+	w.Testing, w.testReq, w.Test, w.LastCheck = true, cmd.ID, nil, nil
 	finish := func(result proto.TestResult) []proto.Command {
-		if sessionID(c.Current) == id {
-			c.Workspace.Testing = false
-			c.Workspace.Test = &result
-			c.Workspace.BranchStale = true
-			return then(result)
+		if sessionID(c.Current) != q.SessionID || w.testReq != cmd.ID {
+			return nil
 		}
-		return nil
+		w.Testing, w.testReq, w.BranchStale = false, "", true
+		if c.Current.Cwd != q.Cwd {
+			return nil
+		}
+		if !result.Unconfirmed {
+			check := q.Check(result.Passed)
+			w.LastCheck = &check
+		}
+		w.Test = &result
+		return then(result)
 	}
-	q := proto.CommitTest{Cwd: c.Current.Cwd, Head: head, Command: command}
-	cmd := c.read(proto.MethodTestCommit, q, func(raw json.RawMessage) []proto.Command {
+	p := c.pending[cmd.ID]
+	p.done = func(raw json.RawMessage) []proto.Command {
 		var result proto.TestResult
-		_ = json.Unmarshal(raw, &result)
+		// A missing verdict is not the same as a test reporting a failure.
+		reply := struct {
+			*proto.TestResult
+			Passed *bool `json:"passed"`
+		}{TestResult: &result}
+		if json.Unmarshal(raw, &reply) != nil || reply.Passed == nil || result.Head != head || result.Command != command {
+			return finish(proto.TestResult{Head: head, Command: command, Unconfirmed: true})
+		}
+		result.Passed = *reply.Passed && !result.Unconfirmed
 		return finish(result)
-	})
-	c.pending[cmd.ID].failed = func(e *proto.Error) []proto.Command {
-		return finish(proto.TestResult{Head: head, Command: command, Output: e.Message})
 	}
+	p.failed = func(e *proto.Error) []proto.Command {
+		return finish(proto.TestResult{Head: head, Command: command, Output: e.Message, Unconfirmed: true})
+	}
+	p.interrupted = func(error) { finish(proto.TestResult{Head: head, Command: command, Unconfirmed: true}) }
 	return []proto.Command{cmd}, nil
 }
 

@@ -84,11 +84,11 @@ export interface Messages {
    */
   engineRefresh(): string;
   /**
-   * `Agent`
+   * `助手`
    */
   engineSettings(): string;
   /**
-   * `外部 Agent`
+   * `外部助手`
    */
   engineExternal(): string;
   /**
@@ -180,7 +180,7 @@ export interface Messages {
    */
   registrySource(): string;
   /**
-   * `没有匹配的 Agent`
+   * `没有匹配的助手`
    */
   registryEmpty(): string;
   /**
@@ -428,17 +428,21 @@ export interface Messages {
    */
   ruleScope(what: string): string;
   /**
-   * `以 {prefix} 开头的命令`
+   * `本项目内允许`
    */
-  ruleCommands(prefix: string): string;
+  allowInProject(): string;
   /**
-   * `所有「{tool}」`
+   * `仅限 {project} 中的这条命令`
    */
-  ruleTool(tool: string): string;
+  ruleProjectCommand(project: string): string;
   /**
-   * `（沙箱外）`
+   * `仅限 {project} 中的相同请求`
    */
-  ruleOutside(): string;
+  ruleProjectCall(project: string): string;
+  /**
+   * `旧规则（已停用）`
+   */
+  inactiveRule(): string;
   /**
    * `或者直接告诉它别的做法…`
    */
@@ -904,7 +908,7 @@ export interface Messages {
    */
   signInTo(name: string): string;
   /**
-   * `搜索 {name} 的供应商`
+   * `搜索 {name} 的服务商`
    */
   searchProviders(name: string): string;
   /**
@@ -912,7 +916,7 @@ export interface Messages {
    */
   noMatches(): string;
   /**
-   * `默认 Agent`
+   * `默认助手`
    */
   engineDefault(): string;
   /**
@@ -1240,9 +1244,53 @@ export interface Messages {
    */
   openInEditor(): string;
   /**
-   * `切换 Agent…`
+   * `助手与服务商…`
    */
   switchAgent(): string;
+  /**
+   * `Ogma（内置）`
+   */
+  ogmaAgent(): string;
+  /**
+   * `本会话`
+   */
+  agentThisSession(): string;
+  /**
+   * `复核选中文字…`
+   */
+  agentReviewSelection(): string;
+  /**
+   * `交接选中文字…`
+   */
+  agentHandoffSelection(): string;
+  /**
+   * `新建复核草稿`
+   */
+  agentReviewDraft(): string;
+  /**
+   * `新建交接草稿`
+   */
+  agentHandoffDraft(): string;
+  /**
+   * `请仅复核以下选中文字，指出问题和建议。不要使用工具或修改文件。`
+   */
+  agentReviewInstruction(): string;
+  /**
+   * `请根据以下选中文字继续处理任务。如有必要，请先向我确认缺少的上下文。`
+   */
+  agentHandoffInstruction(): string;
+  /**
+   * `选中文字超过 64 KiB，请缩小选区。`
+   */
+  agentSelectionTooLong(): string;
+  /**
+   * `无法创建目标草稿，请检查助手和账号。`
+   */
+  agentDraftUnavailable(): string;
+  /**
+   * `选助手新建会话`
+   */
+  newSessionWithAgent(): string;
   /**
    * `切换模型…`
    */
@@ -1440,9 +1488,73 @@ export interface Messages {
    */
   taskBlocked(): string;
   /**
+   * `模型调用 {calls}，已记录费用 {cost}`
+   */
+  taskBudget(calls: string, cost: string): string;
+  /**
    * `结果未知`
    */
   taskUnknown(): string;
+  /**
+   * `未报告结果`
+   */
+  taskUnreported(): string;
+  /**
+   * `助手报告完成`
+   */
+  taskReportedDone(): string;
+  /**
+   * `验收结果待核对`
+   */
+  taskCheckPending(): string;
+  /**
+   * `执行记录不完整`
+   */
+  taskIncompleteRecords(): string;
+  /**
+   * `{count} 次工具调用失败`
+   */
+  taskToolFailures(count: number): string;
+  /**
+   * `{count} 次工具调用取消`
+   */
+  taskToolCancelled(count: number): string;
+  /**
+   * `{count} 次工具调用结果未知`
+   */
+  taskToolUnknown(count: number): string;
+  /**
+   * `{count} 次工具调用完成`
+   */
+  taskToolCompleted(count: number): string;
+  /**
+   * `记录到 {count} 次修改`
+   */
+  taskRecordedEdits(count: number): string;
+  /**
+   * `观察到 {count} 处变动`
+   */
+  taskObservedChanges(count: number): string;
+  /**
+   * `{count} 步受阻`
+   */
+  taskStepsBlocked(count: number): string;
+  /**
+   * `跳过 {count} 步`
+   */
+  taskStepsSkipped(count: number): string;
+  /**
+   * `{count} 步失败`
+   */
+  taskStepsFailed(count: number): string;
+  /**
+   * `取消 {count} 步`
+   */
+  taskStepsCancelled(count: number): string;
+  /**
+   * `{count} 步结果未知`
+   */
+  taskStepsUnknown(count: number): string;
   /**
    * `批准并执行`
    */
@@ -1739,6 +1851,22 @@ export interface Messages {
    * `检查运行中`
    */
   checksPending(): string;
+  /**
+   * `{head} 测试通过`
+   */
+  revisionPassed(head: string): string;
+  /**
+   * `{head} 测试失败`
+   */
+  revisionFailed(head: string): string;
+  /**
+   * `待复测`
+   */
+  revisionRetest(): string;
+  /**
+   * `未取得测试结果`
+   */
+  revisionUnconfirmed(): string;
   /**
    * `切换分支失败：{error}`
    */
@@ -2484,7 +2612,7 @@ export interface Messages {
    */
   permissionsPane(): string;
   /**
-   * `账号`
+   * `内置助手 Ogma 的账号`
    */
   accountsHead(): string;
   /**
@@ -3092,7 +3220,7 @@ export interface Messages {
    */
   signInWith(name: string): string;
   /**
-   * `添加账号`
+   * `为内置助手 Ogma 添加账号`
    */
   addAccountTitle(): string;
   /**
@@ -3340,11 +3468,11 @@ export interface Messages {
    */
   agentDocs(): string;
   /**
-   * `删除此 Agent`
+   * `删除此助手`
    */
   agentRemove(): string;
   /**
-   * `添加自定义 Agent`
+   * `添加自定义助手`
    */
   agentAddCustom(): string;
   /**
@@ -3352,11 +3480,11 @@ export interface Messages {
    */
   agentName(): string;
   /**
-   * `自定义 Agent`
+   * `自定义助手`
    */
   agentAddTitle(): string;
   /**
-   * `添加 Agent`
+   * `添加助手`
    */
   agentAdd(): string;
   /**
@@ -3384,7 +3512,7 @@ export interface Messages {
    */
   registryBinary(): string;
   /**
-   * `搜索 Agent…`
+   * `搜索助手…`
    */
   registrySearch(): string;
   /**
@@ -3436,7 +3564,7 @@ export interface Messages {
    */
   agentBuiltin(): string;
   /**
-   * `由 Agent 决定`
+   * `由助手决定`
    */
   agentDecides(): string;
   /**
@@ -3907,9 +4035,10 @@ const catalog = createCatalog<Messages>({
     "editCommandHint": [],
     "runIt": [],
     "ruleScope": ["what"],
-    "ruleCommands": ["prefix"],
-    "ruleTool": ["tool"],
-    "ruleOutside": [],
+    "allowInProject": [],
+    "ruleProjectCommand": ["project"],
+    "ruleProjectCall": ["project"],
+    "inactiveRule": [],
     "composerDenyPlaceholder": [],
     "alwaysAllowed": [],
     "noRules": [],
@@ -4111,6 +4240,17 @@ const catalog = createCatalog<Messages>({
     "expandAll": [],
     "openInEditor": [],
     "switchAgent": [],
+    "ogmaAgent": [],
+    "agentThisSession": [],
+    "agentReviewSelection": [],
+    "agentHandoffSelection": [],
+    "agentReviewDraft": [],
+    "agentHandoffDraft": [],
+    "agentReviewInstruction": [],
+    "agentHandoffInstruction": [],
+    "agentSelectionTooLong": [],
+    "agentDraftUnavailable": [],
+    "newSessionWithAgent": [],
     "switchModel": [],
     "switchEffort": [],
     "themeTo": ["theme"],
@@ -4160,7 +4300,23 @@ const catalog = createCatalog<Messages>({
     "taskPaused": [],
     "taskPending": [],
     "taskBlocked": [],
+    "taskBudget": ["calls", "cost"],
     "taskUnknown": [],
+    "taskUnreported": [],
+    "taskReportedDone": [],
+    "taskCheckPending": [],
+    "taskIncompleteRecords": [],
+    "taskToolFailures": ["count"],
+    "taskToolCancelled": ["count"],
+    "taskToolUnknown": ["count"],
+    "taskToolCompleted": ["count"],
+    "taskRecordedEdits": ["count"],
+    "taskObservedChanges": ["count"],
+    "taskStepsBlocked": ["count"],
+    "taskStepsSkipped": ["count"],
+    "taskStepsFailed": ["count"],
+    "taskStepsCancelled": ["count"],
+    "taskStepsUnknown": ["count"],
     "taskApprove": [],
     "taskPause": [],
     "taskResume": [],
@@ -4235,6 +4391,10 @@ const catalog = createCatalog<Messages>({
     "checksPass": [],
     "checksFail": [],
     "checksPending": [],
+    "revisionPassed": ["head"],
+    "revisionFailed": ["head"],
+    "revisionRetest": [],
+    "revisionUnconfirmed": [],
     "switchBranchFailed": ["error"],
     "filesChangedSince": ["count", "files"],
     "restoreFailed": ["error"],
@@ -4771,8 +4931,8 @@ const catalog = createCatalog<Messages>({
       "findNext": "下一个",
       "closeFind": "关闭查找",
       "engineRefresh": "刷新",
-      "engineSettings": "Agent",
-      "engineExternal": "外部 Agent",
+      "engineSettings": "助手",
+      "engineExternal": "外部助手",
       "engineMissing": "未找到可执行文件",
       "engineChoose": "选择文件…",
       "taskAll": "全部",
@@ -4795,7 +4955,7 @@ const catalog = createCatalog<Messages>({
       "taskModel": "模型",
       "taskModelID": "模型 ID，留空使用默认值",
       "registrySource": "查看仓库",
-      "registryEmpty": "没有匹配的 Agent",
+      "registryEmpty": "没有匹配的助手",
       "registryOffline": "离线演示无法加载在线目录。",
       "engineRegistry": "浏览 ACP 目录",
       "backupSession": "备份当前会话…",
@@ -4857,9 +5017,10 @@ const catalog = createCatalog<Messages>({
       "editCommandHint": "改好后运行的是改过的命令",
       "runIt": "运行",
       "ruleScope": "放行：{what}",
-      "ruleCommands": "以 {prefix} 开头的命令",
-      "ruleTool": "所有「{tool}」",
-      "ruleOutside": "（沙箱外）",
+      "allowInProject": "本项目内允许",
+      "ruleProjectCommand": "仅限 {project} 中的这条命令",
+      "ruleProjectCall": "仅限 {project} 中的相同请求",
+      "inactiveRule": "旧规则（已停用）",
       "composerDenyPlaceholder": "或者直接告诉它别的做法…",
       "alwaysAllowed": "总是允许的",
       "noRules": "还没有。",
@@ -4976,9 +5137,9 @@ const catalog = createCatalog<Messages>({
       "dockBadge": "Dock 图标显示待处理数",
       "signInAgent": "登录…",
       "signInTo": "登录 {name}…",
-      "searchProviders": "搜索 {name} 的供应商",
+      "searchProviders": "搜索 {name} 的服务商",
       "noMatches": "没有匹配项",
-      "engineDefault": "默认 Agent",
+      "engineDefault": "默认助手",
       "addAccount": "添加账号…",
       "accountOptions": "{name} 选项",
       "signOut": "退出登录",
@@ -5060,7 +5221,18 @@ const catalog = createCatalog<Messages>({
       "collapseAll": "全部折叠",
       "expandAll": "全部展开",
       "openInEditor": "在编辑器里打开",
-      "switchAgent": "切换 Agent…",
+      "switchAgent": "助手与服务商…",
+      "ogmaAgent": "Ogma（内置）",
+      "agentThisSession": "本会话",
+      "agentReviewSelection": "复核选中文字…",
+      "agentHandoffSelection": "交接选中文字…",
+      "agentReviewDraft": "新建复核草稿",
+      "agentHandoffDraft": "新建交接草稿",
+      "agentReviewInstruction": "请仅复核以下选中文字，指出问题和建议。不要使用工具或修改文件。",
+      "agentHandoffInstruction": "请根据以下选中文字继续处理任务。如有必要，请先向我确认缺少的上下文。",
+      "agentSelectionTooLong": "选中文字超过 64 KiB，请缩小选区。",
+      "agentDraftUnavailable": "无法创建目标草稿，请检查助手和账号。",
+      "newSessionWithAgent": "选助手新建会话",
       "switchModel": "切换模型…",
       "switchEffort": "调整推理强度…",
       "themeTo": "外观：{theme}",
@@ -5110,7 +5282,23 @@ const catalog = createCatalog<Messages>({
       "taskPaused": "已暂停",
       "taskPending": "待执行",
       "taskBlocked": "受阻",
+      "taskBudget": "模型调用 {calls}，已记录费用 {cost}",
       "taskUnknown": "结果未知",
+      "taskUnreported": "未报告结果",
+      "taskReportedDone": "助手报告完成",
+      "taskCheckPending": "验收结果待核对",
+      "taskIncompleteRecords": "执行记录不完整",
+      "taskToolFailures": "{count} 次工具调用失败",
+      "taskToolCancelled": "{count} 次工具调用取消",
+      "taskToolUnknown": "{count} 次工具调用结果未知",
+      "taskToolCompleted": "{count} 次工具调用完成",
+      "taskRecordedEdits": "记录到 {count} 次修改",
+      "taskObservedChanges": "观察到 {count} 处变动",
+      "taskStepsBlocked": "{count} 步受阻",
+      "taskStepsSkipped": "跳过 {count} 步",
+      "taskStepsFailed": "{count} 步失败",
+      "taskStepsCancelled": "取消 {count} 步",
+      "taskStepsUnknown": "{count} 步结果未知",
       "taskApprove": "批准并执行",
       "taskPause": "暂停",
       "taskResume": "继续执行",
@@ -5185,6 +5373,10 @@ const catalog = createCatalog<Messages>({
       "checksPass": "检查通过",
       "checksFail": "检查失败",
       "checksPending": "检查运行中",
+      "revisionPassed": "{head} 测试通过",
+      "revisionFailed": "{head} 测试失败",
+      "revisionRetest": "待复测",
+      "revisionUnconfirmed": "未取得测试结果",
       "switchBranchFailed": "切换分支失败：{error}",
       "filesChangedSince": "{count} 个文件在这之后又被改过，没有动它们：{files}",
       "restoreFailed": "恢复文件失败：{error}",
@@ -5371,7 +5563,7 @@ const catalog = createCatalog<Messages>({
       "accountsAndModels": "账号与模型",
       "general": "通用",
       "permissionsPane": "权限",
-      "accountsHead": "账号",
+      "accountsHead": "内置助手 Ogma 的账号",
       "noAccounts": "还没有账号。",
       "inUse": "正在使用",
       "whileRunning": "运行中发送的消息",
@@ -5523,7 +5715,7 @@ const catalog = createCatalog<Messages>({
       "clearIt": "清除…",
       "openTabs": "{count} 个打开的标签页",
       "signInWith": "用 {name} 登录",
-      "addAccountTitle": "添加账号",
+      "addAccountTitle": "为内置助手 Ogma 添加账号",
       "withDeviceCode": "用设备码登录",
       "getKey": "获取密钥 ›",
       "signInBrowser": "在浏览器里完成登录。",
@@ -5585,18 +5777,18 @@ const catalog = createCatalog<Messages>({
       "agentInstallLogin": "安装与登录",
       "agentInstallCmd": "安装命令",
       "agentDocs": "打开官方文档",
-      "agentRemove": "删除此 Agent",
-      "agentAddCustom": "添加自定义 Agent",
+      "agentRemove": "删除此助手",
+      "agentAddCustom": "添加自定义助手",
       "agentName": "名称",
-      "agentAddTitle": "自定义 Agent",
-      "agentAdd": "添加 Agent",
+      "agentAddTitle": "自定义助手",
+      "agentAdd": "添加助手",
       "agentProtectedTitle": "开启 {name}？",
       "agentProtectedBody": "将使用官方 {name} 和你自己的登录。",
       "agentProtectedOn": "开启",
       "registryAll": "全部",
       "registryAdded": "已添加",
       "registryBinary": "二进制",
-      "registrySearch": "搜索 Agent…",
+      "registrySearch": "搜索助手…",
       "registryInstalled": "本机已装",
       "registryUse": "使用",
       "registryAdd": "添加",
@@ -5609,7 +5801,7 @@ const catalog = createCatalog<Messages>({
       "agentTestRun": "测试",
       "agentLoginCmd": "登录命令",
       "agentBuiltin": "内置",
-      "agentDecides": "由 Agent 决定",
+      "agentDecides": "由助手决定",
       "startFailed": "Versta 无法启动",
       "dataInUse": "Versta 已在使用该数据目录",
       "engineNoResponse": "Ogma 启动后没有响应",
@@ -5806,9 +5998,10 @@ const catalog = createCatalog<Messages>({
       "editCommandHint": "What runs is the command as changed",
       "runIt": "Run",
       "ruleScope": "Allows: {what}",
-      "ruleCommands": "commands that start with {prefix}",
-      "ruleTool": "every “{tool}”",
-      "ruleOutside": " (outside the sandbox)",
+      "allowInProject": "This project",
+      "ruleProjectCommand": "This command in {project}",
+      "ruleProjectCall": "Same request in {project}",
+      "inactiveRule": "Past rule (inactive)",
       "composerDenyPlaceholder": "Say why, and ⏎ declines this step with it",
       "alwaysAllowed": "Always allowed",
       "noRules": "None yet. Always Allow on an approval keeps one here.",
@@ -6009,7 +6202,18 @@ const catalog = createCatalog<Messages>({
       "collapseAll": "Collapse All",
       "expandAll": "Expand All",
       "openInEditor": "Open in Editor",
-      "switchAgent": "Switch Agent…",
+      "switchAgent": "Agent & Provider…",
+      "ogmaAgent": "Ogma (built-in)",
+      "agentThisSession": "This session",
+      "agentReviewSelection": "Review Selection…",
+      "agentHandoffSelection": "Hand Off Selection…",
+      "agentReviewDraft": "New Review Draft",
+      "agentHandoffDraft": "New Handoff Draft",
+      "agentReviewInstruction": "Review only the selected text below. Identify issues and suggest improvements. Do not use tools or change files.",
+      "agentHandoffInstruction": "Continue the task using the selected text below. Ask me for any missing context you need.",
+      "agentSelectionTooLong": "Select less text. The limit is 64 KiB.",
+      "agentDraftUnavailable": "Could not create this draft. Check the agent and account.",
+      "newSessionWithAgent": "New Session With…",
       "switchModel": "Switch Model…",
       "switchEffort": "Change Reasoning Effort…",
       "themeTo": "Appearance: {theme}",
@@ -6059,7 +6263,23 @@ const catalog = createCatalog<Messages>({
       "taskPaused": "Paused",
       "taskPending": "Pending",
       "taskBlocked": "Blocked",
+      "taskBudget": "Model calls {calls}, recorded spend {cost}",
       "taskUnknown": "Unknown",
+      "taskUnreported": "No result reported",
+      "taskReportedDone": "Reported complete by the assistant",
+      "taskCheckPending": "Verification pending",
+      "taskIncompleteRecords": "Execution records incomplete",
+      "taskToolFailures": "{count, plural, one {# tool call failed} other {# tool calls failed}}",
+      "taskToolCancelled": "{count, plural, one {# tool call cancelled} other {# tool calls cancelled}}",
+      "taskToolUnknown": "{count, plural, one {# unknown tool result} other {# unknown tool results}}",
+      "taskToolCompleted": "{count, plural, one {# tool call completed} other {# tool calls completed}}",
+      "taskRecordedEdits": "{count, plural, one {# recorded edit} other {# recorded edits}}",
+      "taskObservedChanges": "{count, plural, one {# observed change} other {# observed changes}}",
+      "taskStepsBlocked": "{count, plural, one {# step blocked} other {# steps blocked}}",
+      "taskStepsSkipped": "{count, plural, one {# step skipped} other {# steps skipped}}",
+      "taskStepsFailed": "{count, plural, one {# step failed} other {# steps failed}}",
+      "taskStepsCancelled": "{count, plural, one {# step cancelled} other {# steps cancelled}}",
+      "taskStepsUnknown": "{count, plural, one {# unknown step result} other {# unknown step results}}",
       "taskApprove": "Approve and run",
       "taskPause": "Pause",
       "taskResume": "Resume",
@@ -6134,6 +6354,10 @@ const catalog = createCatalog<Messages>({
       "checksPass": "Checks passed",
       "checksFail": "Checks failed",
       "checksPending": "Checks running",
+      "revisionPassed": "Tests passed on {head}",
+      "revisionFailed": "Tests failed on {head}",
+      "revisionRetest": "Retest needed",
+      "revisionUnconfirmed": "Test result unavailable",
       "switchBranchFailed": "Couldn’t switch branch: {error}",
       "filesChangedSince": "{count, plural, one {# file changed} other {# files changed}} since then and were left alone: {files}",
       "restoreFailed": "Couldn’t restore files: {error}",
@@ -6320,7 +6544,7 @@ const catalog = createCatalog<Messages>({
       "accountsAndModels": "Accounts & Models",
       "general": "General",
       "permissionsPane": "Permissions",
-      "accountsHead": "Accounts",
+      "accountsHead": "Accounts for Ogma (built-in agent)",
       "noAccounts": "No accounts yet.",
       "inUse": "In use",
       "whileRunning": "Messages sent while running",
@@ -6472,7 +6696,7 @@ const catalog = createCatalog<Messages>({
       "clearIt": "Clear…",
       "openTabs": "{count, plural, one {# open tab} other {# open tabs}}",
       "signInWith": "Sign in with {name}",
-      "addAccountTitle": "Add Account",
+      "addAccountTitle": "Add an account for Ogma (built-in agent)",
       "withDeviceCode": "Sign in with a code",
       "getKey": "Get a Key ›",
       "signInBrowser": "Finish signing in in your browser.",

@@ -1,6 +1,6 @@
-#!/bin/sh
+#!/bin/bash
 # Offline S7 performance measurement harness (no formal .app, DMG, signing or upload).
-set -eu
+set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-$(mktemp -d /tmp/versta-s7-report.XXXXXX)}

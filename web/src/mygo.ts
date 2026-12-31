@@ -50,6 +50,8 @@ export interface AgentOption {
   provider?: string;
   /** SignIn says that it can do nothing before a sign-in. */
   signIn?: boolean;
+  /** SwitchLabel applies to SwitchAgent only, not to new sessions or defaults. */
+  switchLabel?: string;
 }
 
 export interface AgentProvider {
@@ -676,6 +678,8 @@ export interface InspectorView {
   merging?: boolean;
   revision?: string;
   testCommand?: string;
+  testSummary?: string;
+  testStale?: boolean;
   testing?: boolean;
   result?: TestResult;
   prTitle?: string;
@@ -762,6 +766,8 @@ export interface Item {
   parent?: string;
   /** Streaming is a message still arriving. */
   streaming?: boolean;
+  /** PanelKey identifies a saved interactive reply across history loads. */
+  panelKey?: string;
   /** Images counts the images of a user message. */
   images?: number;
   sentFiles?: Attachment[];
@@ -1590,6 +1596,8 @@ export interface TaskRow {
   /** State in words */
   status: string;
   note?: string;
+  /** observed tool calls and changes, without raw output */
+  detail?: string;
 }
 
 /**
@@ -1606,6 +1614,7 @@ export interface TaskRun {
 
 /** TaskView is the compact dock plan progress card. */
 export interface TaskView {
+  budget?: string;
   id: string;
   title: string;
   /** proposed, not approved yet */
@@ -1614,11 +1623,11 @@ export interface TaskView {
   open?: boolean;
   /** how the plan is to be checked */
   check?: string;
-  /** why it stopped */
+  /** pause reason or outstanding results */
   summary?: string;
   paused?: boolean;
   rows: TaskRow[];
-  /** rows that are over */
+  /** explicitly reported complete, not independently verified */
   done: number;
   /** the row it is at, -1 for none */
   now: number;
@@ -1685,6 +1694,7 @@ export interface TestResult {
   command: string;
   passed: boolean;
   output?: string;
+  unconfirmed?: boolean;
 }
 
 /**
@@ -2156,6 +2166,11 @@ export const Versta = {
    */
   placeBrowser: bind<[number, number, number, number, number[]], void>("Versta.PlaceBrowser", (x: number, y: number, w: number, h: number, holes: number[]) => [x, y, w, h, holes]),
   /**
+   * PrepareAgentDraft opens a new draft with the other assistant. It never
+   * submits a prompt or carries over this session's attachments or permissions.
+   */
+  prepareAgentDraft: bind<[string, string, string, string, string], void>("Versta.PrepareAgentDraft", (sessionID: string, agent: string, provider: string, action: string, text: string) => [sessionID, agent, provider, action, text]),
+  /**
    * Prompt sends text to the open session. It returns once the kernel has
    * confirmed it: the turn runs on, and its progress arrives as patches.
    */
@@ -2182,6 +2197,11 @@ export const Versta = {
   redoChange: bind<[], void>("Versta.RedoChange", () => []),
   refreshEngines: bind<[], void>("Versta.RefreshEngines", () => []),
   refreshQuota: bind<[], void>("Versta.RefreshQuota", () => []),
+  /**
+   * RefreshTestStatus rechecks the workspace when returning from an editor.
+   * It never runs the test again.
+   */
+  refreshTestStatus: bind<[], void>("Versta.RefreshTestStatus", () => []),
   /** ReloadFiles reads the files tab again. */
   reloadFiles: bind<[], void>("Versta.ReloadFiles", () => []),
   /** RemoveAgent forgets a custom agent; its sessions keep their history. */

@@ -25,6 +25,34 @@ type sentMCP struct {
 	names   []string
 }
 
+// service binds a remembered MCP grant to the actual endpoint. Ogma's
+// connection-local numbering can change on reconnect. A changed executable,
+// arguments, credentials or URL must instead require another approval.
+func (c sentMCP) service(tool string) string {
+	if !strings.HasPrefix(tool, "mcp__") {
+		return ""
+	}
+	var endpoints []mcp.Endpoint
+	if json.Unmarshal([]byte(c.config), &endpoints) != nil {
+		return ""
+	}
+	var service string
+	for _, ep := range endpoints {
+		name := mcpUnclean.ReplaceAllString(ep.Name, "_")
+		if strings.HasPrefix(tool, "mcp__"+name+"__") {
+			if service != "" {
+				return ""
+			}
+			b, err := json.Marshal(ep)
+			if err != nil {
+				return ""
+			}
+			service = string(b)
+		}
+	}
+	return service
+}
+
 // sentSkills 记录各目录交出去的技能设置，换了 Ogma 进程就作废。
 type sentSkills struct {
 	agent *acp.AgentProcess

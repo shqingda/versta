@@ -84,6 +84,8 @@ type InspectorView struct {
 	Merging     bool              `json:"merging,omitempty"`
 	Revision    string            `json:"revision,omitempty"`
 	TestCommand string            `json:"testCommand,omitempty"`
+	TestSummary string            `json:"testSummary,omitempty"`
+	TestStale   bool              `json:"testStale,omitempty"`
 	Testing     bool              `json:"testing,omitempty"`
 	Result      *proto.TestResult `json:"result,omitempty"`
 	PRTitle     string            `json:"prTitle,omitempty"`
@@ -308,16 +310,26 @@ func (s *Store) inspectorView() (*InspectorView, []ChangedFile) {
 			files = append(files, cf)
 		}
 		w := &c.Workspace
+		check, stale := c.RevisionCheck()
+		if check != nil {
+			v.TestSummary, v.TestStale = revisionSummary(check, stale), stale
+		}
 		if w.Head != "" {
 			v.Revision = w.Head
 			v.Testing = w.Testing
 			v.TestCommand = testCommand(c.Current.Cwd)
-			if w.Test != nil && w.Test.Head == w.Head {
-				v.Result = w.Test
-				v.TestCommand = w.Test.Command
-				if w.Test.Passed && w.PR == nil && len(w.Commits) > 0 {
-					v.PRTitle = w.Commits[0].Subject
+			if t := w.Test; t != nil {
+				if check != nil && t.Head == check.Head && check.Matches(t.Command) && t.Passed == check.Passed {
+					v.Result = t
+				} else if check == nil && t.Unconfirmed && t.Head == w.Head {
+					v.Result, v.TestSummary = t, locales.RevisionUnconfirmed()
 				}
+				if v.Result != nil && t.Head == w.Head {
+					v.TestCommand = t.Command
+				}
+			}
+			if c.CanPublishChecked(w.Head) && w.PR == nil && len(w.Commits) > 0 {
+				v.PRTitle = w.Commits[0].Subject
 			}
 		}
 		v.CanCommit = len(c.Workspace.SelectedPaths()) > 0 && !c.Busy
@@ -390,7 +402,10 @@ func (s *Store) follow() []proto.Command {
 	}
 	// Opening or refreshing the inspector must not send the diff to a model.
 	shown := s.insp.open && s.insp.scope != ScopeBase && s.insp.scope != ScopeUncommitted
-	if (shown || c.Settings != nil && c.Settings.Overview) && c.Changes.Stale && !c.Changes.Loading {
+	// The title and turn receipt also use this list. Only Ogma has an
+	// edit log. Individual diffs are fetched on demand when in view.
+	summary := c.Current.Engine == "" && !c.Busy && c.Changes.SummaryPending
+	if (shown || summary || c.Settings != nil && c.Settings.Overview) && c.Changes.Stale && !c.Changes.Loading {
 		add(c.ListChanges())
 	}
 	return append(out, s.quotaEnded()...)
@@ -410,16 +425,22 @@ func (s *Store) showInspector(open bool, scope string) ([]proto.Command, error) 
 		scope = ScopeSession
 	}
 	s.insp.jumpSession = ""
-	reopen := open && (!s.insp.open || s.insp.scope != scope)
 	if !open || !s.insp.open {
 		s.insp.maximized = false
 	}
 	s.insp.open, s.insp.scope = open, scope
-	if !reopen {
+	if !open {
 		return nil, nil
 	}
+	// The Refresh command opens the same scope again.
 	if scope == ScopeUncommitted || scope == ScopeBase {
+		if w := &s.c.Workspace; w.Refreshing || w.Committing || w.Pushing {
+			return nil, nil
+		}
 		return s.c.ReadWorkspace()
+	}
+	if s.c.Changes.Loading {
+		return nil, nil
 	}
 	return s.c.ListChanges()
 }

@@ -1,25 +1,24 @@
 # Versta 内联界面与文件预览
 
-## 接入 LoomKit
+## 在 Versta 里维护 LoomKit
 
-LoomKit 是公开仓库 [shqingda/loomkit](https://github.com/shqingda/loomkit)，在 `package.json` 中固定到一个提交，`bun install` 会自动获取，CI 和发布流程不需要额外步骤或凭据。前端直接读取它的 TypeScript 源码。
+LoomKit 从 `shqingda/loomkit` 0.3.0 的 `12821c55cc88a7879cd5a68e37ef4b84c30e6d8b` 并入 Versta。解析、计算、React 渲染、样式与测试在 [web/src/loomkit](../web/src/loomkit) 一起维护。安装、构建和发布无需单独获取 LoomKit。
 
-升级时先推送 LoomKit，再修改 `package.json` 中的提交并执行 `bun install`，然后将 `node_modules/loomkit/prompt.txt` 复制到 `ogma/loomkit-prompt.txt`，供 Go 嵌入。
+修改协议时，同步更新 [core.ts](../web/src/loomkit/core.ts)、渲染组件和 Go 嵌入的 [基础提示词](../ogma/loomkit-prompt.txt)和[试算工具提示词](../ogma/loomkit-tools.txt)。执行 `bun run test src/loomkit src/agentPanel.test.ts` 核对格式、示例和旧消息。修改提示词后重新编译 Go。
 
-联调本地改动时执行 `./scripts/link-loomkit.sh`，默认使用 `~/Projects/loomkit`，也可以把仓库路径作为第一个参数。脚本用本地仓库替换已安装的版本并同步提示词。修改提示词后重新运行脚本并重编译 Go。用 `rm node_modules/loomkit && bun install` 恢复固定版本，提示词有变化时一并还原。
-
-新消息使用 `loomkit` 围栏，历史 `versta-ui` 围栏仍可读取。Versta 负责提供格式说明、渲染 Markdown、配色（`web/src/styles/loom.css`）和草稿操作，LoomKit 负责校验、逐步显示、计算与交互。运行前端测试会核对提示词和结构兼容性。
+新消息使用 `loomkit` 围栏，历史 `versta-ui` 围栏仍可读取。Markdown、主题配色（`web/src/styles/loom.css`）和草稿操作由应用提供。
 
 ## 使用示例
 
-在会话里试试“帮我估算三天两晚的预算，人数和车票等级可以调”。是否使用组件由 agent 决定，格式说明写明了适用场合，并要求写代码和改文件时不用。
+先问“每个导出任务占 64 MB，基础占用 96 MB，4 个并发用多少内存？”，再要求“让我调并发数和每个任务的内存，比较总占用”。提示词引导助手先直接回答，反复比较时再按需生成控件。文件变更、执行计划、审批和测试状态沿用 Versta 原有入口。
 
 格式说明的提供方式见 `ogma/inline_ui.go`，记录里的用户消息保持不变：
 
+- Versta 在 ACP v2 初始化时通过 `capabilities._meta["dev.ogma/extensions"].intelligentUI` 提供版本列表 `[1]`。Ogma 确认版本 1 后，Versta 会在新建和恢复会话时追加试算工具说明。其他情况只给基础格式。回答沿用普通 Markdown 流，历史只存一份回答。
 - Ogma 通过 ACP 的 `systemPrompt`，Claude 和 Pi 通过 `--append-system-prompt`，每次启动都带上，压缩上下文不影响。用户在设置里自己写了这个参数时不添加。
 - Codex 和其他 ACP agent 随首次提问单独附一段文字，Versta 发起的压缩之后再附一次。`/` 开头的命令和 Codex 目标不附。请求中写明 `loomkit` 或要求用交互图表时会再附一次。
 
-用户可调整参数、切换方案，再将选择追加到现有草稿。追问按钮同样只写入草稿，都由用户自行发送。选择只在组件挂载期间保留。
+生成过程中可先调整已显示的参数。围栏完整且校验通过后，选择和追问才能追加到草稿，由用户自行发送。长会话里，离屏回复可以卸载，返回时按消息和面板恢复选择。Go 为已完成且入库的回答生成基于会话、事件序号和原文的标识。页面按标识和面板位置在本机缓存最近修改的 256 个面板的数值选项，以便重启后恢复。缓存不含回复正文、计算结果、草稿或权限，内容修订后不复用，不可写时只在内存中保留。恢复选择不会触发试算或发送。
 
 以下结构可以出现在 agent 回复的普通 Markdown 段落之间。一个回复可含多个独立界面。
 
@@ -37,9 +36,31 @@ LoomKit 是公开仓库 [shqingda/loomkit](https://github.com/shqingda/loomkit)�
 ```
 
 - 仅识别 agent 消息顶层、独占一行的三反引号围栏。生成中写完一个组件显示一个，已调整的参数保持不变。结束后仍未完成、无效或不支持的结构沿用 Markdown。文件、用户输入、思考和工具输出不触发交互。
-- 组件和上限见 LoomKit 的 README。式子由自带的解析器计算，只认数字、输入的 id、四则运算、比较和少量函数，不执行代码。组件只呈现文本和本地控件，无脚本、网络请求或工具执行能力。
+- 单个面板 JSON 限 24,000 个 UTF-16 代码单元，每组最多 24 个组件。表达式最多 200 个字符，只认数字、输入的 id、四则运算、比较和少量函数。组件只呈现文本和本地控件，无脚本、网络请求或工具执行能力。
 - HTML 静态预览使用不许脚本的 sandbox、CSP 和元素及属性过滤，仅保留内联样式和部分内嵌位图。依赖外部文件、脚本或内联 SVG 的页面可能不完整。SVG 文件单独用 img 加载。文件文本限 512 KiB，位图限 10 MiB，diff 每侧限 2 MiB。无完整快照的局部编辑沿用文本差异。
 - 整合时同时更新 Go 协议、视图和 web 绑定。用目标版本的生成器核对 web/src/mygo.ts。桌面验收时检查长回复中已选项保持、草稿追加与手动发送、恶意 HTML 无导航或联网，以及未提交、分支基线和轮次变更里的新增、修改和删除。
+
+## 自定义试算工具
+
+助手能在同一个面板里组合原有输入、标签页、分栏和 `tool`。下面是一个按内存预算筛出可行并发数、再找最大值的工具。假设基础占用 96 MB，每份工作额外占用 64 MB，最高 8 份。352 MB 时可开 4 份，降到 160 MB 时改为 1 份并显示提示。结果是估算。
+
+```loomkit
+{"title":"内存试算","blocks":[
+  {"type":"range","id":"budget","label":"内存上限","unit":"MB","min":160,"max":608,"step":64,"value":352},
+  {"type":"tool","v":1,"steps":[
+    {"id":"fits","over":8,"where":"96+64*x<=budget","map":"x"},
+    {"id":"best","over":"fits","initial":0,"reduce":"max(acc,x)"}
+  ],"outputs":[
+    {"type":"metrics","items":[{"label":"并发数","value":"best"}]},
+    {"type":"text","when":"best<2","text":"当前内存只能串行处理"}
+  ]}
+]}
+```
+
+- 只有点击「运行试算」后，当前工具才开始计算。调参会取消旧计算，停止调整 60 毫秒后重算。离屏卸载、历史重开或程序变化后需要重新点击。
+- 按顺序定义 `value` 标量、`map` 映射和 `reduce` 归约。`over` 为整数时从 1 取到指定值，也接受数值数组或先前生成的序列名。`x` 为当前项，`where` 在映射前筛选，`acc` 从 `initial` 起累积。输出按 `when` 条件选择文本、指标、表格、折线图或条形图。
+- 只将工具定义和公式引用的数值传给独立 Worker。解释器不执行 JavaScript，不提供网络、命令、文件和宿主接口。输出再次校验，只接受展示数据。试算不能生成按钮、授权或下一段程序。
+- 每次输入和输出各限 16 KiB，最多 32 个数值输入、24 步、每个序列 100 项、2,048 次公式求值、8 组输出。序列共享 1,024 个双精度数的固定工作区（8 KiB），浏览器自身的 Worker 开销另计。每个窗口最多同时跑 4 个 Worker，单次限 1 秒。出错或超限只终止当前工具，保留文本、参数和草稿。
 
 ## 运行 HTML 页面
 

@@ -45,13 +45,13 @@ func runMenuBar(demo string, running []string) error {
 		mygo.App.Hide()
 		lock, err := lockDesktop(demo, menuBarArg, 5*time.Second)
 		if err != nil {
-			log.Printf("menu bar item: %v", err)
+			log.Printf("menu bar item: %s", diagnosticError(err))
 			mygo.App.Quit()
 			return
 		}
 		kernel, err := ensureDaemonRunning(demo)
 		if err != nil {
-			log.Printf("menu bar item: %v", err)
+			log.Printf("menu bar item: %s", diagnosticError(err))
 			mygo.App.Quit()
 			return
 		}

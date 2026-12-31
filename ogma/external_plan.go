@@ -15,7 +15,7 @@ import (
 )
 
 // 外部 Agent 的计划。它们各写各的，没有共同的格式：计划取自规划那一轮的回复，
-// 批准后的进度取自 Agent 自己的待办清单。不报进度的，做完那一轮就算完成。
+// 批准后的进度取自 Agent 自己的待办清单。结束一轮不能证明任何步骤已完成。
 
 // agentTodo is a row of the list an agent keeps of its work: ACP and Claude
 // Code call its text content, Codex step.
@@ -138,8 +138,10 @@ func (t *externalTurn) progress(todos []agentTodo) {
 			steps[i].Status = "in_progress"
 		case "completed":
 			steps[i].Status = "completed"
-		case "cancelled":
-			steps[i].Status = "skipped"
+		case "cancelled", "canceled":
+			steps[i].Status = "cancelled"
+		case "blocked", "skipped", "failed":
+			steps[i].Status = strings.ToLower(todo.Status)
 		}
 	}
 	if slices.Equal(steps, plan.Steps) {
@@ -150,7 +152,8 @@ func (t *externalTurn) progress(todos []agentTodo) {
 }
 
 // endExternalPlan keeps the plan that the turn made, or how the turn left the
-// one it worked on. A turn that ended by itself has done it.
+// one it worked on. Keep unfinished reported steps resumable. For agents
+// without a progress channel, end the turn with no invented step results.
 func (s *Server) endExternalPlan(ctx context.Context, t *externalTurn, end proto.TurnEnd) {
 	if t.x.Agent == proto.AgentPlan {
 		if end.Stopped || end.Error != "" {
@@ -178,10 +181,17 @@ func (s *Server) endExternalPlan(ctx context.Context, t *externalTurn, end proto
 		plan.Pause = &proto.PlanPause{Kind: "cancelled"}
 	case end.Error != "":
 		plan.Pause = &proto.PlanPause{Kind: "error", Reason: end.Error}
+	case end.Limit || end.StopReason == "max_turn_requests":
+		plan.Pause = &proto.PlanPause{Kind: "step_limit"}
+	case end.StopReason == "max_tokens" || end.StopReason == "refusal":
+		plan.Pause = &proto.PlanPause{Kind: end.StopReason}
+	case plan.Complete():
+	case t.listed:
+		plan.Pause = &proto.PlanPause{Kind: "turn_ended"}
 	default:
 		for i := range plan.Steps {
 			if st := &plan.Steps[i]; st.Status == "pending" || st.Status == "in_progress" {
-				st.Status = "completed"
+				st.Status = "unreported"
 			}
 		}
 	}

@@ -35,6 +35,64 @@ func (c *Client) ReplaceFreshEngine(engine, model string) ([]proto.Command, erro
 	return []proto.Command{c.createSession(req, true)}, nil
 }
 
+// NewAgentDraft stages only the selected text in a fresh session. Keep the
+// old one live until the new draft can be read back without a conflict.
+func (c *Client) NewAgentDraft(req proto.SessionCreate, text string) ([]proto.Command, error) {
+	if !c.CanAct() || text == "" || req.Cwd == "" || req.Engine == c.Current.Engine {
+		return nil, ErrNotReady
+	}
+	source := c.Current.ID
+	req.Mode = "ask"
+	active := func() bool { return c.CanAct() && c.Current.ID == source }
+	failed := func(e *proto.Error) []proto.Command {
+		if active() {
+			c.notice("fail", "%s", locales.RequestFailed(e.Message))
+		}
+		return nil
+	}
+	matches := func(target proto.Session) bool {
+		return target.ID != "" && target.ID != source && target.Empty && target.Engine == req.Engine &&
+			target.Cwd == req.Cwd && target.Mode == req.Mode
+	}
+	create := &pending{mutation: true, failed: failed}
+	create.done = func(raw json.RawMessage) []proto.Command {
+		if !active() {
+			return nil
+		}
+		var target proto.Session
+		if json.Unmarshal(raw, &target) != nil || !matches(target) {
+			c.notice("fail", "%s", locales.AgentDraftUnavailable())
+			return nil
+		}
+		c.upsertSession(target)
+		read := &pending{sessionID: target.ID, failed: failed}
+		read.done = func(raw json.RawMessage) []proto.Command {
+			if !active() {
+				return nil
+			}
+			var s proto.Snapshot
+			if json.Unmarshal(raw, &s) != nil || s.Session.ID != target.ID || !matches(s.Session) ||
+				s.Draft != text || len(s.DraftImages) != 0 || len(s.Queued) != 0 || s.Running || c.redraft != "" {
+				c.notice("fail", "%s", locales.AgentDraftUnavailable())
+				return nil
+			}
+			c.Cwd = target.Cwd
+			c.beginBind(target.ID)
+			return c.applySnapshot(&s)
+		}
+		write := &pending{mutation: true, sessionID: target.ID, failed: failed}
+		write.done = func(json.RawMessage) []proto.Command {
+			if !active() {
+				return nil
+			}
+			return []proto.Command{c.send(proto.MethodSessionGet, proto.SessionRef{SessionID: target.ID}, read)}
+		}
+		draft := proto.DraftSet{SessionID: target.ID, Text: text, Expected: proto.DraftRevision(nil)}
+		return []proto.Command{c.send(proto.MethodDraftSet, draft, write)}
+	}
+	return []proto.Command{c.send(proto.MethodSessionCreate, req, create)}, nil
+}
+
 func (c *Client) createSession(req proto.SessionCreate, carryDraft bool) proto.Command {
 	previous := sessionID(c.Current)
 	var draft string
@@ -90,8 +148,7 @@ func (c *Client) leave() {
 	}
 }
 
-// bind shows a session: it reads the session, then its whole log.
-func (c *Client) bind(id string) proto.Command {
+func (c *Client) beginBind(id string) {
 	if c.Current != nil && c.Current.ID != id {
 		c.leave()
 	}
@@ -102,6 +159,11 @@ func (c *Client) bind(id string) proto.Command {
 	}
 	c.resetTranscript()
 	c.want = id
+}
+
+// bind shows a session: it reads the session, then its whole log.
+func (c *Client) bind(id string) proto.Command {
+	c.beginBind(id)
 	p := &pending{}
 	p.done = func(r json.RawMessage) []proto.Command {
 		if c.want != id {
@@ -112,29 +174,7 @@ func (c *Client) bind(id string) proto.Command {
 			c.fail(locales.ReadSessionEmpty())
 			return nil
 		}
-		c.Current = &s.Session
-		c.upsertSession(s.Session)
-		c.Queued = s.Queued
-		c.Draft, c.DraftImages = s.Draft, s.DraftImages
-		c.snapshotSync = true
-		c.snapshotRunning = s.Running
-		c.snapshotActivity = s.LastActivityAt
-		c.snapshotRevision = s.Revision
-		if c.draftVersions == nil {
-			c.draftVersions = make(map[string]string)
-		}
-		c.draftVersions[id] = s.DraftBase
-		if s.DraftBase == "" {
-			c.draftVersions[id] = proto.DraftRevision([]byte(s.Draft))
-		}
-		if c.redraft != "" {
-			c.Draft, c.redraft = c.redraft, ""
-			c.Redrafts++
-		}
-		if s.Revision > tailSize {
-			c.cursor, c.trim = s.Revision-tailSize, true
-		}
-		return []proto.Command{c.catchUp()}
+		return c.applySnapshot(&s)
 	}
 	p.failed = func(e *proto.Error) []proto.Command {
 		if e.Code != "not_found" {
@@ -147,6 +187,33 @@ func (c *Client) bind(id string) proto.Command {
 		return []proto.Command{c.listSessions(true, false)}
 	}
 	return c.send(proto.MethodSessionGet, proto.SessionRef{SessionID: id}, p)
+}
+
+func (c *Client) applySnapshot(s *proto.Snapshot) []proto.Command {
+	id := s.Session.ID
+	c.Current = &s.Session
+	c.upsertSession(s.Session)
+	c.Queued = s.Queued
+	c.Draft, c.DraftImages = s.Draft, s.DraftImages
+	c.snapshotSync = true
+	c.snapshotRunning = s.Running
+	c.snapshotActivity = s.LastActivityAt
+	c.snapshotRevision = s.Revision
+	if c.draftVersions == nil {
+		c.draftVersions = make(map[string]string)
+	}
+	c.draftVersions[id] = s.DraftBase
+	if s.DraftBase == "" {
+		c.draftVersions[id] = proto.DraftRevision([]byte(s.Draft))
+	}
+	if c.redraft != "" {
+		c.Draft, c.redraft = c.redraft, ""
+		c.Redrafts++
+	}
+	if s.Revision > tailSize {
+		c.cursor, c.trim = s.Revision-tailSize, true
+	}
+	return []proto.Command{c.catchUp()}
 }
 
 // resetTranscript 清空跟着当前会话走的一切，再由 bind 重新读回来。

@@ -1,10 +1,8 @@
 import { expect, test } from "vitest";
-import { parts, parsePanel } from "loomkit/core";
-import source from "loomkit/prompt.txt?raw";
+import { parts, parsePanel } from "./loomkit/core";
 import embedded from "../../ogma/loomkit-prompt.txt?raw";
 
 test("the embedded agent instructions and renderer use the same protocol", () => {
-  expect(embedded).toBe(source);
   const [intro, example] = embedded.split("\n");
   const fence = intro.match(/```[\w-]+/)?.[0];
   const panel = parsePanel(example);

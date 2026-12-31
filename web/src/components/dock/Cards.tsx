@@ -57,7 +57,7 @@ export function RestBar() {
 }
 
 const MARKS: Record<string, Mark> = {
-  completed: "done", in_progress: "run", paused: "pause", blocked: "fail", failed: "fail", skipped: "skip", cancelled: "skip",
+  completed: "done", in_progress: "run", paused: "pause", blocked: "fail", failed: "fail", skipped: "skip", cancelled: "skip", unreported: "ask",
 };
 
 /**
@@ -88,11 +88,11 @@ export function TaskCard({ task, rail = false, onRail }: { task: TaskView; rail?
     <section className={`ask side task-card ${task.review ? "review" : ""}`} aria-label={t.plan()}>
       <div className="task-head">
         <button className="q" aria-expanded={open} onClick={onRail ?? (() => setOpen(!open))}>
-          {task.review ? <ListChecks /> : <Ring part={task.done / task.rows.length} paused={task.paused} />}
+          {task.review ? <ListChecks /> : <Ring part={task.rows.length ? task.done / task.rows.length : 0} paused={task.paused} />}
           <span className="ell grow" title={!open && now ? now.text : task.title}>
             {rail ? bi("执行计划", "Plan") : !open && now ? <>{task.paused && <span className="l2">{t.planStoppedAt()} </span>}{now.text}</> : task.title}
           </span>
-          {!task.review && <span className="l2 task-status tnum" role="status">{task.done}/{task.rows.length}</span>}
+          {!task.review && <span className="l2 task-status tnum" role="status" title={task.budget}>{task.done}/{task.rows.length}</span>}
           <ChevronDown className="l2" />
         </button>
         {task.action && (
@@ -103,14 +103,14 @@ export function TaskCard({ task, rail = false, onRail }: { task: TaskView; rail?
         )}
       </div>
       {rail && <div className="plan-title">{task.title}</div>}
-      {task.summary && <div className="task-summary ell" title={task.summary}>{task.summary}</div>}
+      {task.summary && <div className="task-summary ell" role="status" title={task.summary}>{task.summary}</div>}
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open}><div>
         <div className="said">
           <div className="plan-rows" ref={list}>
             <i className="plan-now" style={{ translate: `0 ${at.top}px`, height: at.height, opacity: now ? 1 : 0 }} />
             {task.rows.map((r, i) => (
-              <div className={`plan-row ${r.state}`} key={i} aria-current={i === task.now ? "step" : undefined}>
-                {task.review ? <span className="n">{i + 1}</span> : <State mark={MARKS[r.state] ?? "wait"} label={r.status} />}
+              <div className={`plan-row ${r.state}`} key={i} aria-current={i === task.now ? "step" : undefined} title={r.detail}>
+                {task.review ? <span className="n">{i + 1}</span> : <State mark={MARKS[r.state] ?? "wait"} label={r.detail ? r.status + t.clauseSeparator() + r.detail : r.status} />}
                 <span className="grow">{r.text}{r.note && <span className="l2">{r.note}</span>}</span>
               </div>
             ))}

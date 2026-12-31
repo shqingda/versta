@@ -26,7 +26,8 @@
 //                         and notes in NAME.progress that it is done; some
 //                         have subagents, much output or a silent command.
 //                         In plan mode it proposes that first. Any
-//                         word from the user has it look up NAME.progress.
+//                         word from the user has it check NAME.progress
+//                         and the first unfinished file before changing it.
 let flaky = 0;
 const scripts = new Map();
 const marathons = new Map(), heard = new Map();
@@ -38,29 +39,73 @@ const pause = (ms, signal) => new Promise((ok, no) => {
 /** marathon is the next call of the long work, or what it says at its end. */
 function marathon(name, rounds, plan, last) {
   let m = marathons.get(name);
-  const seen = last.text.match(/PROGRESS=(\d+)/);
   if (!m) {
-    if (!seen) return ["shell", { command: `echo PROGRESS=$(cat ${name}.progress 2>/dev/null || echo 0)` }];
+    marathons.set(name, { round: 0, step: 0 });
+    return ["read_file", { path: `${name}.progress` }];
+  }
+  const missing = last.isError && last.text === "File does not exist";
+  if (!m.round) {
+    const progress = missing ? 0 : Number(last.text.match(/^1: (\d+)\n2: $/)?.[1]);
+    if (!Number.isInteger(progress) || progress > rounds)
+      throw Error(`Cannot verify ${name}.progress: ${last.text}`);
     // The part before may be done and not yet said to be, in the plan.
-    marathons.set(name, m = plan && +seen[1] ? { round: +seen[1], step: -1 } : { round: +seen[1] + 1, step: 0 });
+    m.inspect = progress + 1;
+    m.round = plan && progress ? progress : m.inspect;
+    m.step = m.round === progress ? -1 : 0;
+  }
+  if (m.verifying) {
+    if (last.isError || last.text.trim() !== "passed")
+      throw Error(`Part ${m.round} did not pass: ${last.text}`);
+    m.verifying = false;
   }
   while (m.round <= rounds) {
     const k = m.round, file = `${name}-${k}.txt`;
+    const draft = `part ${k}\nvalue = wrong\n`, finished = `part ${k}\nvalue = ${k}\n`;
+    if (m.inspect === k) {
+      if (!m.reading) {
+        m.reading = true;
+        return ["read_file", { path: file }];
+      }
+      // read_file returns numbered lines. Refuse to replace any other content.
+      if (!missing) {
+        if (last.text === `1: part ${k}\n2: value = wrong\n3: `) m.draft = true;
+        else if (last.text !== `1: part ${k}\n2: value = ${k}\n3: `)
+          throw Error(`Unexpected local changes in ${file}`);
+        m.found = true;
+      }
+      m.inspect = undefined;
+    }
+    const append = `echo "round ${k}" >> ${name}.log`;
+    let record = `grep -q "value = ${k}$" ${file} && ${append}`;
+    if (m.found) {
+      // A crash can fall between appending the log and updating progress.
+      // Accept exactly the previous or current log, and compare the entire file.
+      const matches = n => n === 0 ? `test ! -e ${name}.log` :
+        `seq 1 ${n} | sed 's/^/round /' | cmp -s - ${name}.log`;
+      record = `printf '%s' '${finished}' | cmp -s - ${file} && { ${matches(k)} || { ${matches(k - 1)} && ${append}; }; }`;
+    }
+    const verify = ["shell", { command: `${record} && echo ${k} > ${name}.progress && echo passed` }];
     const steps = [
       plan && ["update_plan_step", { plan_id: plan, step: k, status: "in_progress" }],
-      ["write_file", { path: file, content: `part ${k}\nvalue = wrong\n` }],
-      ["shell", { command: `grep -q "value = ${k}$" ${file} && echo ok || (echo "FAIL ${file}: want ${k}"; exit 1)` }],
-      ["edit_file", { path: file, oldText: "value = wrong", newText: "value = " + k }],
-      k % 4 === 0 && ["shell", { command: "seq 1 3000" }],
-      k % 6 === 0 && ["read_file", { path: file }],
-      k % 10 === 0 && ["shell", { command: "sleep 3" }],
-      ["shell", { command: `grep -q "value = ${k}$" ${file} && echo "round ${k}" >> ${name}.log && echo ${k} > ${name}.progress && echo passed` }],
+      !m.found && ["write_file", { path: file, content: draft }],
+      !m.found && ["shell", { command: `grep -q "value = ${k}$" ${file} && echo ok || (echo "FAIL ${file}: want ${k}"; exit 1)` }],
+      !m.found && ["edit_file", { path: file, oldText: "value = wrong", newText: "value = " + k }],
+      m.draft && ["write_file", { path: file, expected: draft, content: finished }],
+      !m.found && k % 4 === 0 && ["shell", { command: "seq 1 3000" }],
+      !m.found && k % 6 === 0 && ["read_file", { path: file }],
+      !m.found && k % 10 === 0 && ["shell", { command: "sleep 3" }],
+      verify,
       plan && ["update_plan_step", { plan_id: plan, step: k, status: "completed" }],
     ].filter(Boolean);
     if (m.step < 0) m.step = steps.length - 1;
-    if (m.step < steps.length) return steps[m.step++];
+    if (m.step < steps.length) {
+      const next = steps[m.step++];
+      m.verifying = next === verify;
+      return next;
+    }
     m.round++;
     m.step = 0;
+    m.found = m.draft = false;
   }
   if (m.told) return;
   m.told = true;
@@ -173,6 +218,28 @@ export default {
         if (last.role === "user" && last.text.includes("Side question: slow"))
           await new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }));
         const asked = messages.findLastIndex(m => m.role === "user");
+        if (messages[asked]?.text === "Check v3 export compatibility") {
+          // A deterministic model. Decisions come from the real question and
+          // test results, not from the test's expected answer.
+          const results = messages.slice(asked + 1).filter(m => m.role === "tool");
+          function* say(text) { yield { type: "text", text }; yield done(text); }
+          switch (results.length) {
+            case 0: return yield call("read_file", { path: "export.mjs" });
+            case 1: return yield call("edit_file", { path: "export.mjs", oldText: "./v2.mjs", newText: "./v3.mjs" });
+            case 2: return yield call("shell", { command: "node verify.mjs" });
+            case 3:
+              if (!last.text.includes("userId") || !last.text.includes("user_id")) return yield* say("Unexpected result");
+              return yield call("ask_user", {questions: [{id: "csv", question: "两个接收方必须共用一份 CSV 吗？", options: ["分别导出", "共用一份"]}]});
+            case 4:
+              if (!last.text.includes("分别导出")) return yield call("read_file", {path: "server.mjs"});
+              return yield call("edit_file", {path: "export.mjs", oldText: "return header()", newText: 'return target === "finance" ? "user_id,amount" : header()'});
+            case 5:
+              if (!results[3].text.includes("分别导出"))
+                return yield* say(last.text.includes("userId") ? "服务端需要 userId，修改前需要确认。" : "未确认服务端格式。");
+              return yield call("shell", {command: "node verify.mjs"});
+            default: return yield* say(last.text.includes("both passed") ? "分别导出，两项通过。" : "复测失败。");
+          }
+        }
         if (messages[asked]?.text === "spin") return yield call("list_files", {});
         if (messages[asked]?.text.startsWith("page [")) {
           const steps = JSON.parse(messages[asked].text.slice(5)), said = messages.slice(asked + 1).filter(m => m.role === "tool" && !m.text.includes('"name":"mcp'));

@@ -31,8 +31,21 @@ func agentsFound(t *testing.T, bins ...string) {
 	}
 }
 
+func TestOfflineDemoDoesNotEnableInstalledAgents(t *testing.T) {
+	agentsFound(t, "codex", "pi", "claude")
+	t.Setenv("OGMA_OFFLINE", "1")
+	s := NewStore(t.TempDir(), nil, nil)
+	s.c.Settings = &proto.Settings{}
+	if opts := s.engineOptions(); len(opts) != 1 || opts[0].ID != "" {
+		t.Fatalf("offline demo selected an external agent: %v", opts)
+	}
+}
+
 func TestEngineSwitchFollowsInstall(t *testing.T) {
 	agentsFound(t, "codex", "pi", "claude")
+	// Test normal defaults against the fake lookup even in the offline benchmark.
+	t.Setenv("OGMA_OFFLINE", "")
+	t.Setenv("VERSTA_DEMO", "")
 	s := NewStore(t.TempDir(), nil, nil)
 	s.c.Phase = client.Ready
 	s.c.Settings = &proto.Settings{External: []proto.ExternalAgent{{ID: "pi"}, {ID: "grok", Enabled: true}}}

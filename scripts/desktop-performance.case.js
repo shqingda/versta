@@ -72,7 +72,7 @@ async function run() {
   const input = document.querySelector(".composer textarea");
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
   if (!el || !input) throw Error("10,000-row fixture was not mounted");
-  const metrics = { input: [], commit: [], layout: [], scrollFrame: [] };
+  const metrics = { input: [], inputFrame: [], commit: [], layout: [], scrollFrame: [] };
   await report("METRIC visibility " + document.visibilityState);
   let previous = await frame();
   for (let i = 0; i < 120; i++) {
@@ -93,13 +93,15 @@ async function run() {
     const now = await frame();
     if (i >= 20) {
       metrics.input.push(entered - start);
+      // Include the concurrent stream update and layout up to the next frame.
+      metrics.inputFrame.push(performance.now() - start);
       metrics.commit.push(committed - prepared);
       metrics.layout.push(laidOut - committed);
       metrics.scrollFrame.push(now - previous);
     }
     previous = now;
   }
-  if (suspended) { delete metrics.scrollFrame; await report("METRIC animation frames suspended"); }
+  if (suspended) { delete metrics.inputFrame; delete metrics.scrollFrame; await report("METRIC animation frames suspended"); }
   if (!suspended) {
     const periods = metrics.scrollFrame;
     const median = [...periods].sort((a, b) => a - b)[49];
@@ -112,12 +114,27 @@ async function run() {
   }
   await stream(base);
   await wait(3000);
-  const end = performance.now() + Number(import.meta.env.VITE_VERSTA_SOAK_MS || 0);
+  const ms = Number(import.meta.env.VITE_VERSTA_SOAK_MS || 0);
+  if (!ms) return;
+  // Restore exactly the same idle transcript at each end. Reuse the same
+  // 10,000 rows so increasing history size cannot mask a detached-view leak.
+  const idle = async () => {
+    flushSync(() => globalThis.testView({ ...base, items }));
+    el.scrollTop = el.scrollHeight;
+    await wait(5000);
+    await report("METRIC idle sample");
+  };
+  await idle();
+  const end = performance.now() + ms;
   let count = 0;
   while (performance.now() < end) {
-    el.scrollTop = (++count * 3919) % el.scrollHeight;
+    const tag = "m9999";
+    const live = { id: tag, kind: "agent_message", streaming: true, text: "Checking " + (++count) };
+    flushSync(() => globalThis.testView({ ...base, items: { ...items, byId: { ...byId, [tag]: live } } }));
+    el.scrollTop = count % 100 < 20 ? el.scrollHeight : count * 3919 % el.scrollHeight;
     await wait(50);
   }
+  await idle();
   await report("METRIC scroll cycles " + count);
 }
 run().then(() => report("PASS"), error => report(String(error)));

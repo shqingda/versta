@@ -260,6 +260,58 @@ func TestSearchMigrationRollback(t *testing.T) {
 	}
 }
 
+func TestUpgradeRetryPreservesDraftAndQueue(t *testing.T) {
+	ctx := t.Context()
+	path := legacySearchDB(t, false)
+	legacy, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A conflicting index table interrupts backfill. Only the injected
+	// collision is removed between launches.
+	if _, err := legacy.Exec(`CREATE TABLE message_search (blocked INTEGER);
+		UPDATE sessions SET title='original' WHERE id='legacy';
+		INSERT INTO settings(key,value) VALUES (?,?)`, DraftKey("legacy"), []byte("draft")); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&Store{db: legacy}).Enqueue(ctx, "legacy", PendingPrompt{ID: "q", CommandID: "once", Text: "next"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := legacy.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for attempt := range 3 {
+		db, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = db.WaitSearchReady(ctx)
+		if (err != nil) != (attempt == 0) {
+			t.Fatalf("attempt %d: migration returned %v", attempt, err)
+		}
+		if s, err := db.GetSession(ctx, "legacy"); err != nil || s.Title != "original" {
+			t.Fatalf("attempt %d: lost title: %v", attempt, err)
+		}
+		if draft, _, err := db.DraftSnapshot(ctx, "legacy"); err != nil || draft != "draft" {
+			t.Fatalf("attempt %d: lost draft: %v", attempt, err)
+		}
+		if q, err := db.PendingPrompts(ctx, "legacy"); err != nil || len(q) != 1 || q[0].CommandID != "once" || q[0].Text != "next" {
+			t.Fatalf("attempt %d: lost or duplicated queued prompt: %v", attempt, err)
+		}
+		if attempt == 0 {
+			if _, err := db.db.Exec("DROP TABLE message_search"); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			searchHits(t, db, "migratedmessage", "", 1)
+			searchHits(t, db, "migrationtoolsecret", "", 0)
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestOpenTurnSessions(t *testing.T) {
 	s := searchStore(t)
 	ctx := context.Background()

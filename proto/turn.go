@@ -175,10 +175,11 @@ type AppAccess struct {
 	Tier string `json:"tier"`
 }
 
-// Rule lets calls run unasked: those of a tool, and of a command tool
-// the command lines that start with Prefix's words. A rule for commands
-// outside the sandbox allows only those.
+// Rule binds a reusable grant to one project and one exact operation.
+// Prefix is a display hint, never a matching criterion on its own.
 type Rule struct {
+	Project      string `json:"project,omitempty"`
+	Operation    string `json:"operation,omitempty"`
 	Tool         string `json:"tool"`
 	Prefix       string `json:"prefix,omitempty"`
 	Unrestricted bool   `json:"unrestricted,omitempty"`

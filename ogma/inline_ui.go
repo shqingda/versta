@@ -21,6 +21,9 @@ import (
 //go:embed loomkit-prompt.txt
 var loomkitPrompt string
 
+//go:embed loomkit-tools.txt
+var loomkitTools string
+
 // wantsUI is a reply asked for as something to operate. Ordinary words such as
 // compare, chart or 交互 are not enough: work on code is full of them.
 var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面)|\b(with|as|using) an interactive (chart|panel|card)\b`)
@@ -29,8 +32,25 @@ var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(�
 // is told of the one it would not know to look for.
 const pageToolNote = "\n\nVersta has a browser for you. After you make or change a web page or a local web app, try it there before you say it is done: tool_search for \"versta_page\" shows the tool."
 
-func uiSystemPrompt() *acp.SystemPrompt {
-	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(strings.TrimSpace(loomkitPrompt) + pageToolNote)}}
+// Capabilities belong to the current ACP connection. After a restart the
+// replacement process may be a different version, even for a resumed chat.
+func (s *Server) uiSystemPrompt(ag *acp.AgentProcess) *acp.SystemPrompt {
+	s.agentMu.Lock()
+	tools := s.agent == ag && supportsUITools(s.agentInfo)
+	s.agentMu.Unlock()
+	text := strings.TrimSpace(loomkitPrompt)
+	if tools {
+		text += "\n" + strings.TrimSpace(loomkitTools)
+	}
+	return &acp.SystemPrompt{Mode: "append", Content: []acp.ContentBlock{acp.TextBlock(text + pageToolNote)}}
+}
+
+func supportsUITools(info *acp.InitializeResponse) bool {
+	if info == nil || info.Capabilities == nil {
+		return false
+	}
+	meta, _ := info.Capabilities.Meta[OgmaMetaKey].(map[string]any)
+	return meta["intelligentUI"] == float64(1)
 }
 
 // uiArgs are the arguments that give a CLI the instructions; none when the

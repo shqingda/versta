@@ -9,6 +9,7 @@ import { computeWindow, ESTIMATE_PX, VIRTUALIZE_THRESHOLD } from "./window";
 import { useMessageTree } from "./MessageTree";
 import { useAutoScroll } from "./useAutoScroll";
 import { useMessageMeasure } from "./useMessageMeasure";
+import { PanelSelections, type Selections } from "../../loomkit/selectionContext";
 
 /**
  * 会话记录，按 Go 给的顺序显示。带 parent 的条目放进对应的折叠组，
@@ -77,22 +78,15 @@ function MessageList({ currentId, firstSend }: { currentId?: string; firstSend: 
   }, [tree.top, virtualized]);
   const visible = tree.top.slice(win.start, win.end);
 
-  // LoomKit owns the selection. A click on the title or the submit button
-  // doesn't change it, so it must not keep that row alive.
-  const retained = useRef(new Set<string>());
-  const remember = (event: React.SyntheticEvent<HTMLDivElement>) => {
-    const target = event.target;
-    if (!(target instanceof Element) || !target.closest("section.loom-panel")) return;
-    if (event.type === "click" && !target.closest("button[aria-pressed]")) return;
-    const id = event.currentTarget.dataset.row;
-    if (id) retained.current.add(id);
-  };
-  const topIds = useMemo(() => new Set(tree.top), [tree.top]);
+  // 卸载离屏回复时只保留选项。MessageList 随会话重建，选项不会跨会话复用。
+  const [selections] = useState<Selections>(() => new Map());
   useLayoutEffect(() => {
-    for (const id of retained.current) if (!topIds.has(id)) retained.current.delete(id);
-    for (const id of heights.current.keys()) if (!topIds.has(id)) heights.current.delete(id);
-  }, [topIds, heights]);
-  const offscreen = [...retained.current].filter(id => !visible.includes(id) && topIds.has(id));
+    const ids = new Set(tree.top);
+    for (const id of heights.current.keys()) if (!ids.has(id)) heights.current.delete(id);
+    if (!selections.size) return;
+    for (const children of tree.kids.values()) for (const id of children) ids.add(id);
+    for (const id of selections.keys()) if (!ids.has(id)) selections.delete(id);
+  }, [tree, heights, selections]);
 
   // 打开会话时已有的内容直接显示，之后新增的才带入场动画。
   // 长会话滚动时会不断挂载旧条目，所以不加动画。
@@ -139,16 +133,17 @@ function MessageList({ currentId, firstSend }: { currentId?: string; firstSend: 
       <div ref={content} className={`col ${!virtualized && live === currentId ? "live" : ""}`}>
         {win.topPad > 0 && <div style={{ height: win.topPad }} aria-hidden />}
         <Jump.Provider value={jump}>
-        {[...visible, ...offscreen].map((id, index) =>
-          virtualized ? (
-            <div key={id} data-row={id} ref={measure} hidden={index >= visible.length}
-              onChangeCapture={remember} onClickCapture={remember}>
-              <Node id={id} kids={tree.kids} />
-            </div>
-          ) : (
-            <Node key={id} id={id} kids={tree.kids} />
-          ),
-        )}
+          <PanelSelections.Provider value={selections}>
+            {visible.map(id =>
+              virtualized ? (
+                <div key={id} data-row={id} ref={measure}>
+                  <Node id={id} kids={tree.kids} />
+                </div>
+              ) : (
+                <Node key={id} id={id} kids={tree.kids} />
+              ),
+            )}
+          </PanelSelections.Provider>
         </Jump.Provider>
         {win.bottomPad > 0 && <div style={{ height: win.bottomPad }} aria-hidden />}
       </div>

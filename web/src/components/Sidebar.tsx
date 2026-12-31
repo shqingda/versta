@@ -1,4 +1,4 @@
-import { AgentMenu } from "./AgentMenu";
+import { AgentMenu } from "./LazyAgentMenu";
 import { composing } from "../keys";
 import { Field, Fold, IconButton, Menu, MenuItem, ToolButton, ToolGroup, UndoNote } from "@versta/ui";
 import { DeleteSession } from "./DeleteSession";
@@ -188,7 +188,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
         {multiple && <MenuItem onClick={e => {
           e.stopPropagation();
           setMenu({ ...menu, engines: true });
-        }}><ArrowLeftRight />{bi("切换 Agent", "Switch Agent")}<ChevronRight className="r" /></MenuItem>}
+        }}><ArrowLeftRight />{t.newSessionWithAgent()}<ChevronRight className="r" /></MenuItem>}
         <MenuItem aria-keyshortcuts="O" title={t.revealInFinder() + " O"} onClick={() => revealProject(menu.cwd)}>
           <FolderOpen />{t.revealInFinder()}
         </MenuItem>

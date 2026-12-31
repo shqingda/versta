@@ -1,12 +1,17 @@
 """Compare a GitHub draft's assets, checksums and updater manifest before publishing."""
 
+import base64
+import binascii
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 repo = "shqingda/versta"
+if len(sys.argv) != 2 or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", sys.argv[1]):
+    raise SystemExit("Expected one vX.Y.Z release tag")
 tag = sys.argv[1]
 version = tag.removeprefix("v")
 manifest = "update-darwin-arm64.json"
@@ -26,11 +31,17 @@ release = json.loads(gh("view", tag, "--json", "tagName,isDraft,isPrerelease,bod
 require(release["isDraft"] and not release["isPrerelease"] and release["tagName"] == tag,
         f"Expected a draft for {tag}")
 assets = {a["name"]: a for a in release["assets"]}
+require(len(assets) == len(release["assets"]), "Duplicate release asset")
+for asset in assets.values():
+    require(asset["state"] == "uploaded" and type(asset["size"]) is int and asset["size"] > 0
+            and re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or ""),
+            "Incomplete upload or missing asset digest")
 
 
 def download(name):
+    require(name in assets, f"Missing release file {name}")
     data = gh("download", tag, "--pattern", name, "--output", "-")
-    require(assets[name]["digest"] == "sha256:" + hashlib.sha256(data).hexdigest(),
+    require(len(data) == assets[name]["size"] and assets[name]["digest"] == "sha256:" + hashlib.sha256(data).hexdigest(),
             f"Digest mismatch for {name}")
     return data
 
@@ -45,22 +56,33 @@ base = f"https://github.com/{repo}/releases/download/{tag}/"
 
 
 def check_update(item, name):
-    require(item["url"] == base + name and item["size"] == assets[name]["size"]
-            and item["signature"] and item["signature2"], f"Invalid update entry for {name}")
+    require(name in assets and item["url"] == base + name and type(item["size"]) is int
+            and item["size"] == assets[name]["size"], f"Invalid update entry for {name}")
+    # Only the shape here. MyGo verifies signatures when installing.
+    for field in ("signature", "signature2"):
+        try:
+            raw = base64.b64decode(item.get(field, ""), validate=True)
+        except (binascii.Error, TypeError, ValueError):
+            raw = b""
+        require(len(raw) == 64, f"Malformed {field} for {name}")
 
 
 check_update(update, archive)
 for delta in update.get("deltas", []):
+    previous = delta["from"]
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", previous)
+            and tuple(map(int, previous.split("."))) < tuple(map(int, version.split("."))),
+            "Invalid previous version")
     name = f"versta-{delta['from']}-to-{version}-darwin-arm64.delta"
+    require(name not in files, "Duplicate delta")
     check_update(delta, name)
     files.add(name)
 
 require(set(assets) == files | {manifest, "SHA256SUMS"}, "Unexpected or missing release files")
-for name, asset in assets.items():
-    require(asset["state"] == "uploaded" and asset["size"] > 0, f"Incomplete upload of {name}")
 checksums = {}
 for line in download("SHA256SUMS").decode().splitlines():
     digest, name = line.split()
+    require(name not in checksums, "Duplicate checksum")
     checksums[name] = "sha256:" + digest
 require(checksums == {name: assets[name]["digest"] for name in files},
         "GitHub asset digests do not match SHA256SUMS")

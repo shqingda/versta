@@ -11,6 +11,21 @@ import (
 	"github.com/shqingda/versta/proto"
 )
 
+func (h *Host) checkRevision(ctx context.Context, q proto.CommitTest) (proto.TestResult, error) {
+	if q.SessionID == "" || h.Store == nil {
+		return testCommit(ctx, q)
+	}
+	token, err := h.Store.BeginRevisionCheck(ctx, q.SessionID, q.Cwd)
+	if err != nil {
+		return proto.TestResult{}, err
+	}
+	result, err := testCommit(ctx, q)
+	if err != nil || result.Unconfirmed {
+		return result, err
+	}
+	return result, h.Store.FinishRevisionCheck(ctx, token, q.Check(result.Passed))
+}
+
 // testCommit runs only a user-requested command, against the exact revision
 // shown in the inspector. Uncommitted files stay outside the test checkout.
 func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, error) {
@@ -38,6 +53,7 @@ func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, erro
 		if install := installCommand(top, tree); install != "" {
 			if out, err := runInstall(run, tree, install); err != nil {
 				r.Output = strings.TrimSpace(install + "\n" + out + "\n" + err.Error())
+				r.Unconfirmed = true
 				return r, nil
 			}
 		}
@@ -48,7 +64,8 @@ func testCommit(ctx context.Context, q proto.CommitTest) (proto.TestResult, erro
 	var log testLog
 	cmd.Stdout, cmd.Stderr = &log, &log
 	err = cmd.Run()
-	r.Passed = err == nil
+	r.Unconfirmed = run.Err() != nil || cmd.ProcessState == nil || !cmd.ProcessState.Exited()
+	r.Passed = err == nil && !r.Unconfirmed
 	r.Output = strings.TrimSpace(string(log))
 	if err != nil {
 		r.Output = strings.TrimSpace(r.Output + "\n" + err.Error())
