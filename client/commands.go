@@ -632,3 +632,19 @@ func (c *Client) ReadModelOptions(q proto.ModelsQuery, done func(m proto.Model, 
 	c.pending[cmd.ID].failed = func(*proto.Error) []proto.Command { done(proto.Model{}, false); return nil }
 	return cmd
 }
+
+// PanelState is local UI data. It must never enter outgoing command recovery.
+func (c *Client) PanelState(p proto.PanelState, done func(string, error)) proto.Command {
+	var value string
+	var decodeErr error
+	cmd := c.send(proto.MethodPanelState, p, &pending{
+		done: func(raw json.RawMessage) []proto.Command {
+			decodeErr = json.Unmarshal(raw, &value)
+			return nil
+		},
+		// Surface cache failures in the tool itself, not as a failed turn.
+		failed: func(*proto.Error) []proto.Command { return nil },
+	})
+	c.OnResult(cmd.ID, func(err error) { done(value, errors.Join(err, decodeErr)) })
+	return cmd
+}

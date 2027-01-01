@@ -64,6 +64,14 @@ CREATE TABLE IF NOT EXISTS events (
 	PRIMARY KEY (session_id, seq)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS events_type ON events(session_id, type, seq);
+CREATE TABLE IF NOT EXISTS panel_states (
+ session_id TEXT NOT NULL,
+ seq INTEGER NOT NULL,
+ revision TEXT NOT NULL,
+ state TEXT NOT NULL,
+ PRIMARY KEY (session_id, seq),
+ FOREIGN KEY (session_id, seq) REFERENCES events(session_id, seq) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS queued_prompts (
 	id TEXT PRIMARY KEY,
 	session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,

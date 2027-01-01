@@ -379,7 +379,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		}
 		// A fast detach or session switch must observe the preceding draft.
 		switch cmd.Method {
-		case proto.MethodDraftSet:
+		case proto.MethodDraftSet, proto.MethodPanelState:
 			run()
 		case proto.MethodSessionUpdate:
 			var u proto.SessionUpdate

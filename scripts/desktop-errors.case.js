@@ -20,10 +20,46 @@ async function until(read, label) {
   throw Error([label, getState()?.items.order.length, region?.scrollTop, region?.clientHeight, region?.scrollHeight,
     document.querySelector(".loom-panel") != null, !!document.querySelector(".to-bottom")].join(" "));
 }
+// Use an actual recorded reply for the SQLite checkpoint, before replacing
+// the bridge with the failure fixtures below. Only in the throwaway profile.
+async function checkpoint() {
+  const $ = selector => document.querySelector(".loom-app " + selector);
+  const control = bind("Versta.NextTest", () => []);
+  const id = await control();
+  if (id) {
+    if (getState().current.id !== id) await Versta.openSession(id);
+  } else {
+    const source = "const n=event.id==='step' ? state.n-2 : state.n??8;return {state:{n},view:[{type:'button',label:'Step',id:'step',disabled:n<=0}],draft:'Left '+n}";
+    const reply = "\x60\x60\x60loomkit\n" + JSON.stringify({ title: "Queue", blocks: [{ type: "app", v: 1, source }] }) + "\n\x60\x60\x60";
+    await Versta.submit(getState().current.id, "script " + JSON.stringify([reply]));
+  }
+  const launch = await until(() => !getState().composer.busy && $(".loom-app-actions button:enabled"), "no checkpoint action");
+  if ($(".loom-app-content") || $(".loom-app-draft")) throw Error("checkpoint ran without a click");
+  const item = Object.values(getState().items.byId).find(it => it.panelKey);
+  const session = getState().current.id;
+  const stored = () => Versta.readPanelState(session, item.id, item.panelKey);
+  launch.focus();
+  launch.click();
+  await until(() => $(".loom-app-draft .sel")?.textContent === (id ? "Left 6" : "Left 8"), "wrong checkpoint");
+  if (document.activeElement !== $(".loom-app-content button")) throw Error("launch lost keyboard focus");
+  if (id) {
+    $(".loom-app-actions .link").focus();
+    $(".loom-app-actions .link").click();
+    await until(async () => (await stored()) === "", "reset left saved state");
+    if (document.activeElement !== $(".loom-app-actions button")) throw Error("reset lost keyboard focus");
+    await report("METRIC checkpoint resumed and reset with keyboard focus");
+  }
+  if (!id) {
+    $(".loom-app-content button").click();
+    await until(async () => (await stored()) === '{"n":6}', "progress was not saved");
+    await report("METRIC checkpoint saved " + session);
+  }
+}
 async function run() {
   const windowTest = bind("Versta.WindowTest", action => [action]);
   const area = await until(() => document.querySelector(".composer textarea:enabled"), "composer unavailable");
   await report("READY");
+  if (import.meta.env.VERSTA_TEST_CHECKPOINT) return checkpoint();
   function type(value) {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, value);
     area.dispatchEvent(new Event("input", { bubbles: true }));

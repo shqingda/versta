@@ -15,15 +15,16 @@ import { useNear } from "./useNear";
  * 一个改动过的文件。滚动到附近时才向 Go 要差异并绘制，离远了只留一块等高的空白，
  * 所以几千个文件也能顺畅滚动。
  */
-export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, expandRev, read, onDiscard, onContextMenu }: {
-  collapsed: boolean; expandRev?: number; file: FileChange; split: boolean; scope: string; read: number;
+export const ChangedFile = memo(function ChangedFile({ file, split, scope, collapsed, expandRev, first, read, onDiscard, onContextMenu }: {
+  first?: boolean; collapsed: boolean; expandRev?: number; file: FileChange; split: boolean; scope: string; read: number;
   onDiscard: (path: string) => void;
   onContextMenu?: (e: React.MouseEvent, path: string) => void;
 }) {
   const [name, dir] = splitPath(file.path);
+  const requested = useRef(false);
   const [open, setOpen] = useState(!collapsed);
   useEffect(() => {
-    if (expandRev) setOpen(true);
+    if (expandRev) { requested.current = true; setOpen(true); }
   }, [expandRev]);
   const [line, setLine] = useState<{ side: string; n: number; draft?: string }>();
   const block = useRef<HTMLDivElement>(null);
@@ -38,17 +39,21 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
   useEffect(() => {
     setFailure(undefined);
     if (!missing) return;
-    // 快速滚过的文件不用读。
+    // Show the first file and explicit selections immediately. Keep the
+    // scroll delay for files merely passing through the viewport.
     let active = true;
     const slow = setTimeout(() => setFailure("timeout"), 10000);
-    const ask = setTimeout(() => {
+    const ask = () => {
       Versta.readDiff(file.id).catch(() => {
         clearTimeout(slow);
         if (active) setFailure("failed");
       });
-    }, 80);
-    return () => { active = false; clearTimeout(ask); clearTimeout(slow); };
-  }, [missing, read, file.id, retry]);
+    };
+    const delay = first || requested.current ? 0 : 80;
+    requested.current = false;
+    const timer = setTimeout(ask, delay);
+    return () => { active = false; clearTimeout(timer); clearTimeout(slow); };
+  }, [missing, read, file.id, retry, first]);
   // 打开过的文件，收起动画播放时差异还要在。
   const opened = useRef(open);
   opened.current ||= open;
@@ -63,7 +68,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
             ref={el => { if (el) el.indeterminate = !!file.skipped?.length; }}
             onChange={(e) => act(Versta.selectCommitFile(file.abs, e.currentTarget.checked))} />
         )}
-        <button className="name" title={file.path} onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button className="name" title={file.path} onClick={() => { requested.current = !open; setOpen(!open); }} aria-expanded={open}>
           <b className="ell">{name}</b>
           {dir && <span className="ell l2">{dir}</span>}
         </button>
@@ -77,7 +82,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
           ) : null}
         </span>
         {!file.binary && <span className="pnum"><span className="add">+{file.added}</span><span className="del">−{file.removed}</span></span>}
-        <button className={`tw ${open ? "" : "shut"}`} tabIndex={-1} aria-hidden onClick={() => setOpen(!open)}><ChevronDown /></button>
+        <button className={`tw ${open ? "" : "shut"}`} tabIndex={-1} aria-hidden onClick={() => { requested.current = !open; setOpen(!open); }}><ChevronDown /></button>
       </div>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>
         <div>
@@ -90,7 +95,7 @@ export const ChangedFile = memo(function ChangedFile({ file, split, scope, colla
               close: () => setLine(undefined),
             }}>
               <DiffPreview diff={file.diff} title={file.path}>
-              {failure && missing && <button className="link" onClick={() => setRetry(n => n + 1)}>
+              {failure && missing && <button className="link" onClick={() => { requested.current = true; setRetry(n => n + 1); }}>
                 {failure === "timeout" ? bi("差异加载超时，重试", "Diff timed out. Retry")
                   : bi("无法读取差异，重试", "Could not load diff. Retry")}
               </button>}

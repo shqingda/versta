@@ -1,12 +1,12 @@
-State, drawings or forms: ONE top-level app. Strict JSON, single-line source:
+Custom logic: ONE top-level app. Strict JSON:
 ```loomkit
 {"title":"Counter","blocks":[{"type":"app","v":1,"source":"let n=state.n??0;if(event.id==='add')n=Math.min(5,n+1);return {state:{n},view:[{type:'button',id:'add',label:'Add',disabled:n>=5},{type:'metrics',items:[{label:'Count',value:n}]}],draft:'Count '+n}"}]}
 ```
-source runs on click as a synchronous JS function body. No I/O, DOM, imports or secrets. Return {state,view,draft?}. state starts as {}, inputs holds outer numeric controls. event={type:init|refresh|inputs}, {type:'click',id} or {type:'change',id,value}. draft is text the user can append.
+source: sync JS body. No I/O, DOM, imports or secrets. state={} then saved locally. Preserve on refresh. inputs: outer numbers. event={type:init|refresh|inputs}, {type:'click',id} or {type:'change',id,value}. draft is text the user can append.
 view array: text, table, metrics (numbers or literal text), bars, line (numbers), row/grid/stack {children:[nodes]}, controls {type,id,label} (button, input value:string, toggle value:boolean, select value:string options:string[], range min,max,value:number), or drawing {label,width,height,items:[{type:rect|circle|line|path|text,...SVG geometry,fill?,stroke?,id?,label?}]}. Colors: ink,muted,soft,accent,good,warn,bad,none. Unique letter-led ASCII ids. Clickable shapes need id and label.
-For project summary, review or draft use this app WITHOUT source. Versta handles consent, live counts, draft and review:
+Project summary or review: omit source. Versta handles data and consent:
 ```loomkit
 {"title":"Changes","blocks":[{"type":"app","v":1,"project":true}]}
 ```
 For custom apps only: project argument is null unless project:true, then branch,head,test strings and files,added,removed,done,total counts.
-Use requested values. Check init, click and limits. Sync state, view and draft. Always include the loomkit fence.
+Use requested values. Check init, click, limits. Sync state, view, draft.

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@versta/ui";
 import { useView } from "../hooks";
 import { useComposerActions } from "../composerActions";
@@ -9,7 +9,8 @@ import type { AppProps } from "../loomkit/PanelView";
 import { PanelIdentity, PanelSelections } from "../loomkit/selectionContext";
 import { AppNodes } from "../loomkit/AppNodes";
 import { readFrame, type AppEvent } from "../loomkit/appTree";
-import { enqueue, previous, remember } from "../loomkit/appSession";
+import { acceptsEvent, enqueue, previous, remember } from "../loomkit/appSession";
+import { usePanelCheckpoint } from "./panelCheckpoint";
 import "../loomkit/app.css";
 
 export function GeneratedApp(props: AppProps) {
@@ -20,11 +21,15 @@ export function GeneratedApp(props: AppProps) {
 
 type HostAction = "load" | "changes" | "test" | "draft";
 
-function SessionApp({ app, vars, draw, session, identity }: AppProps & { session: string; identity: string }) {
+function SessionApp({ app, vars, draw, session, identity, messageId }: AppProps & { session: string; identity: string }) {
   const owner = useContext(PanelSelections);
   const composer = useComposerActions(session);
   const source = app.source;
-  const [frame, setFrame] = useState(() => source ? previous(owner, identity, source) : undefined);
+  const [cached] = useState(() => source ? previous(owner, identity, source) : undefined);
+  const [frame, setFrame] = useState(cached);
+  const checkpoint = usePanelCheckpoint(session, messageId ?? "",
+    source && !app.project && messageId && session ? identity : "", !!cached);
+  const resume = frame ?? checkpoint.saved;
   const [active, setActive] = useState(false);
   const [queue, setQueue] = useState<AppEvent[]>([]);
   const [failed, setFailed] = useState(false);
@@ -32,6 +37,8 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
   const [added, setAdded] = useState("");
   const [project, setProject] = useState<PanelProject>();
   const [waiting, setWaiting] = useState<HostAction>();
+  const container = useRef<HTMLDivElement>(null);
+  const transfer = useRef(false);
   const request = useRef(0);
   const locked = useRef(false);
   const input = JSON.stringify(vars);
@@ -59,6 +66,10 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
   // Cancellation prevents a late render from an old reply or a superseded drag.
   useLayoutEffect(() => {
     if (!source || !event || failed || !active) return;
+    if (frame && !acceptsEvent(frame.view, event)) {
+      setQueue(q => q[0] === event ? q.slice(1) : q);
+      return;
+    }
     const snapshot = project ? {
       head: project.head, branch: project.branch, files: project.files, added: project.added,
       removed: project.removed, test: project.test, done: project.done, total: project.total,
@@ -70,11 +81,12 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
     const run = () => import("../loomkit/appVm").then(({ runApp }) => {
       if (disposed) return;
       cancel = runApp(source, {
-        state: frame?.state ?? {}, event, inputs: JSON.parse(input), project: snapshot,
+        state: resume?.state ?? {}, event, inputs: JSON.parse(input), project: snapshot,
       }, raw => {
         const next = readFrame(raw);
         if (!next) { setFailed(true); return; }
         remember(owner, identity, source, next);
+        if (event.type !== "init") checkpoint.commit(next.state);
         setFrame(next);
         setQueue(q => q[0] === event ? q.slice(1) : q);
       });
@@ -83,7 +95,7 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
     const timer = continuous ? setTimeout(run, 35) : undefined;
     if (!continuous) void run();
     return () => { disposed = true; clearTimeout(timer); cancel?.(); };
-  }, [event, failed, active, input, project, frame, identity, owner, source]);
+  }, [event, failed, active, input, project, resume, identity, owner, source]);
 
   function emit(e: AppEvent) {
     if (locked.current || !active || failed) return;
@@ -100,13 +112,14 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
     setFailed(false);
     setFrame(undefined);
     setAdded("");
+    checkpoint.clear();
     if (source) remember(owner, identity, source, undefined);
   }
   function start() {
     setActive(true);
     setFailed(false);
     setProblem("");
-    if (source) setQueue([{ type: frame ? "refresh" : "init" }]);
+    if (source) setQueue([{ type: resume ? "refresh" : "init" }]);
   }
   // The generated view can only emit local events. These host controls, their
   // labels, destinations, version and user confirmation all belong to Versta.
@@ -150,15 +163,31 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
       }
     }
   }
+  // A keyboard-activated launcher disappears while the worker loads. Do not
+  // take focus back if the user has since moved to the composer or another row.
+  function handoff(e: MouseEvent<HTMLButtonElement>, action: () => void) {
+    transfer.current = !e.detail && document.activeElement === e.currentTarget;
+    action();
+  }
+  useLayoutEffect(() => {
+    if (busy || !transfer.current) return;
+    transfer.current = false;
+    if (document.activeElement !== document.body) return;
+    container.current?.querySelector<HTMLElement>(
+      ".loom-app-content:not([inert]) :is(button:enabled,input:enabled,textarea:enabled,select:enabled,[tabindex='0'])"
+    )?.focus({ preventScroll: true });
+    if (document.activeElement === document.body)
+      container.current?.querySelector<HTMLButtonElement>("button:enabled:not([inert] *)")?.focus({ preventScroll: true });
+  });
   const launch = () => app.project ? void host("load") : start();
   const launchText = !source ? bi("读取项目摘要", "Read project summary") :
     app.project ? bi("读取项目摘要并运行", "Read project summary and run") :
-    frame ? bi("恢复交互", "Resume interaction") : bi("运行交互工具", "Run interactive tool");
+    resume ? bi("恢复交互", "Resume interaction") : bi("运行交互工具", "Run interactive tool");
   const ready = active && !failed && (!app.project || !!project);
   const addDraft = draft && identity && <Button small disabled={busy || added === draft} onClick={() => void host("draft")}>
     {added === draft ? bi("已加入草稿", "Added to draft") : bi("加入草稿", "Add to draft")}
   </Button>;
-  return <div className="loom-app" aria-busy={busy}>
+  return <div className="loom-app" ref={container} aria-busy={busy}>
     {project && <div className="loom-app-summary">
       <bdi className="ell" title={branch}>{branch}</bdi>
       <span>{t.changedFiles(project.files)}</span>
@@ -170,22 +199,23 @@ function SessionApp({ app, vars, draw, session, identity }: AppProps & { session
     </div>}
     {failed && <div className="loom-app-actions">
       <span role="alert">{bi("工具未能完成本次计算", "The tool could not finish this calculation")}</span>
-      <Button small disabled={busy} onClick={() => setFailed(false)}>{bi("重试", "Retry")}</Button>
+      <Button small disabled={busy} onClick={e => handoff(e, () => setFailed(false))}>{bi("重试", "Retry")}</Button>
     </div>}
+    {checkpoint.error && <div role="status" className="l2">{bi("无法同步本机进度", "Could not sync local progress")}</div>}
     {problem && <div role="alert" className="l2">{problem}</div>}
     {ready && !summary && addDraft && <div className="loom-app-draft">
       <div className="sel" dir="auto">{draft}</div>
       {addDraft}
     </div>}
     <div className="loom-app-actions">
-      {!ready && !failed && <Button small disabled={busy || !!app.project && !identity} onClick={launch}>{launchText}</Button>}
+      {!ready && !failed && <Button small disabled={busy || checkpoint.loading || !!app.project && !identity} onClick={e => handoff(e, launch)}>{launchText}</Button>}
       {project && <>
         <Button small disabled={busy} onClick={() => void host("changes")}>{bi("审查改动", "Review changes")}</Button>
         {project.head && <Button small disabled={busy} onClick={() => void host("test")}>{bi("查看提交测试", "Open revision check")}</Button>}
         {summary && addDraft}
       </>}
       {busy && !frame && !project && <span role="status">{bi("正在运行…", "Running…")}</span>}
-      {(active || frame || busy) && <button type="button" className="link l2" onClick={reset}>
+      {(active || resume || busy) && <button type="button" className="link l2" onClick={e => handoff(e, reset)}>
         {busy && !failed && !frame ? bi("取消", "Cancel") : bi("重置", "Reset")}
       </button>}
     </div>

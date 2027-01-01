@@ -11,6 +11,7 @@ export interface Selection {
 }
 
 export interface AppProps {
+  messageId?: string;
   app: AppSpec;
   vars: Vars;
   draw: (blocks: Block[]) => ReactNode;
@@ -25,6 +26,7 @@ export interface PanelOptions {
   /** onAsk takes the question of an "ask" block; without it they are not shown. */
   onAsk?: (text: string) => void;
   actionLabel?: string;
+  resetLabel?: string;
   className?: string;
   Button?: "button" | ComponentType<ComponentProps<"button">>;
 }
@@ -66,6 +68,7 @@ function inputs(blocks: Block[], state: Vars, initial: Vars, vars: Vars) {
     const saved = "id" in b && b.id !== undefined ? state["#" + b.id] : undefined;
     switch (b.type) {
       case "range":
+      case "stepper":
       case "number": {
         if (b.id === undefined) break;
         const min = b.min ?? (b.type === "range" ? 0 : -Infinity);
@@ -117,7 +120,7 @@ function NumberField({ block, value, label, onChange }: {
     onBlur={() => setDraft(null)} />;
 }
 
-export function PanelView({ panel, messageId, panelKey = panel.title, onAction, onAsk, actionLabel = "Use selection", className = "", Button = "button", toolLabels, App, streamingApp }:
+export function PanelView({ panel, messageId, panelKey = panel.title, onAction, onAsk, actionLabel = "Use selection", resetLabel = "Reset", className = "", Button = "button", toolLabels, App, streamingApp }:
   PanelOptions & { panel: Panel; panelKey?: string }) {
   // What was chosen, by an input's id or by the place of a block without one:
   // a panel only grows at its end, so both stay while it streams.
@@ -133,7 +136,7 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
       const key = path + i;
       switch (b.type) {
         case "app": return !panel.partial && !streamingApp && App &&
-          <App key={key + JSON.stringify(b)} app={b} vars={vars} draw={result => render(result, key + ".app.")} />;
+          <App key={key + JSON.stringify(b)} app={b} messageId={messageId} vars={vars} draw={result => render(result, key + ".app.")} />;
         case "tool": return !panel.partial && <ToolView key={key + JSON.stringify(b)}
           tool={b} vars={vars} Button={Button} toolLabels={toolLabels} draw={result => render(result, key + ".tool.")} />;
         case "text": return <p key={key}>{b.text}</p>;
@@ -166,6 +169,24 @@ export function PanelView({ panel, messageId, panelKey = panel.title, onAction, 
             <input type="range" aria-valuetext={display} min={min} max={b.max} step={own ? b.step ?? (Number.isInteger(min) && Number.isInteger(b.max) && b.max - min >= 5 ? 1 : (b.max - min) / 100) : 1} value={n}
               style={{ "--loom-at": (n - min) / (b.max - min) * 100 + "%" } as React.CSSProperties}
               onChange={e => choose(at, e.target.valueAsNumber)} /></label>;
+        }
+        case "stepper": {
+          const at = "#" + b.id;
+          const current = vars[b.id];
+          const display = say(current, b.unit);
+          choices.push(`${b.label}: ${display}`);
+          const next = (n: number) => Math.max(b.min, Math.min(b.max, Number((n + b.step).toPrecision(15))));
+          const advance = () => setState(prev => {
+            const n = prev[at];
+            return { ...prev, [at]: next(n >= b.min && n <= b.max ? n : b.value) };
+          });
+          return <div key={key} className="loom-row loom-stepper" role="group" aria-label={b.label}>
+            <output>{b.label} <b>{display}</b></output>
+            <div className="loom-asks">
+              <Button type="button" disabled={current === b.value} onClick={() => choose(at, b.value)}>{resetLabel}</Button>
+              <Button type="button" disabled={current === next(current)} onClick={advance}>{b.action ?? (b.step > 0 ? "+" : "−") + say(Math.abs(b.step), b.unit)}</Button>
+            </div>
+          </div>;
         }
         case "number":
           choices.push(`${b.label}: ${say(vars[b.id], b.unit)}`);

@@ -152,7 +152,7 @@ async function run() {
   // The tools are in the middle at the bottom: pick, pen, box, text | undo, close, done.
   const y = room.height - 37;
   await click(room.width / 2 - 48, y);
-  for (const [type, x, y] of [[1, 30, 300], [6, 90, 340], [6, 180, 380], [2, 180, 380]]) { await driver(`page ${type} ${x} ${y}`); await wait(60); }
+  for (const [type, x, y] of [[1, 30, 300], [6, 90, 340], [2, 180, 380]]) { await driver(`page ${type} ${x} ${y}`); await wait(60); }
   await wait(200);
   await snap(1, "marks.png");
   let picked = "";
@@ -427,6 +427,19 @@ async function panels() {
   await until(() => $(".loom-panel > button"), "reopened tool auto-ran");
   if ($(".loom-metrics")) throw Error("reopened tool restored a live worker");
   await report("METRIC interactive worker validated");
+
+  // An uneven last batch should stop at zero even on repeated clicks.
+  show(fenced({ title: "Queue", blocks: [
+    { type: "stepper", id: "left", label: "Left", action: "Next", min: 0, max: 5, step: -2, value: 5 },
+    { type: "metrics", items: [{label: "Processed", value: "5-left"}] },
+  ] }), false);
+  const advance = await until(() => $(".loom-stepper button:last-child"), "stepper not mounted");
+  for (let i = 0; i < 4; i++) advance.click();
+  await until(() => advance.disabled && $(".loom-stepper b").textContent === "0" &&
+    $(".loom-metrics dd").textContent === "5", "batch count exceeded the limit");
+  $(".loom-stepper button").click();
+  await until(() => !advance.disabled && $(".loom-stepper b").textContent === "5", "reset did not restore the count");
+  await report("METRIC stepper bounds, formula and reset validated");
 
   // A real fixture reply gives the host a panel identity for the draft check.
   globalThis.testOwnsView = false;

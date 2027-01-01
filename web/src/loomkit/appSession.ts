@@ -27,3 +27,19 @@ export function remember(owner: Selections | null, identity: string, source: str
   if (frame) entries.set(identity, { source, frame });
   if (entries.size > 24) entries.delete(entries.keys().next().value!);
 }
+
+// A double-click can arrive before the worker has disabled or replaced a
+// control. Check again against the last committed view at dispatch time.
+export function acceptsEvent(nodes: AppFrame["view"], event: AppEvent): boolean {
+  if (event.type !== "click" && event.type !== "change") return true;
+  return nodes.some(node => {
+    if (node.type === "row" || node.type === "stack" || node.type === "grid") return acceptsEvent(node.children, event);
+    if (node.type === "drawing") return event.type === "click" && node.items.some(i => i.id === event.id);
+    if (!("id" in node) || node.id !== event.id || node.disabled) return false;
+    if (node.type === "button") return event.type === "click";
+    if (event.type !== "change" || typeof node.value !== typeof event.value) return false;
+    if (node.type === "select") return node.options.includes(String(event.value));
+    if (node.type === "range") return Number(event.value) >= node.min && Number(event.value) <= node.max;
+    return true;
+  });
+}

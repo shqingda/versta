@@ -275,3 +275,14 @@ type Leftover struct {
 	Path   string `json:"path,omitempty"`
 	Safe   bool   `json:"safe,omitempty"`
 }
+
+// PanelState is a local checkpoint, separate from model history, drafts and receipts.
+// A nil State reads, an empty string forgets, otherwise State contains JSON.
+const MethodPanelState = "panel.state"
+
+type PanelState struct {
+	SessionID string  `json:"sessionId"`
+	Seq       int64   `json:"seq"`
+	Key       string  `json:"key"`
+	State     *string `json:"state,omitempty"`
+}

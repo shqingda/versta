@@ -54,6 +54,8 @@ func (h *Host) Handle(ctx context.Context, cmd proto.Command) (any, error) {
 		})
 	case proto.MethodSessionFlag:
 		return Run(cmd, func(p proto.SessionFlag) (any, error) { return h.Flag(ctx, p) })
+	case proto.MethodPanelState:
+		return Run(cmd, func(p proto.PanelState) (any, error) { return h.Store.PanelState(ctx, p) })
 	case proto.MethodDraftSet:
 		return Run(cmd, func(p proto.DraftSet) (any, error) { return nil, h.SetDraft(ctx, p) })
 	case proto.MethodEvents:

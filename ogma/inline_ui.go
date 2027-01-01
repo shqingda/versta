@@ -42,6 +42,19 @@ func panelInstructions(tools bool) string {
 // compare, chart or 交互 are not enough: work on code is full of them.
 var wantsUI = regexp.MustCompile(`(?i)\b(loomkit|versta-ui)\b|用(一个|个)?(可)?交互式?(的)?(图表|卡片|界面|面板|工具)|\b(with|as|using) an interactive (chart|panel|card|tool)\b`)
 
+// Small models sometimes copy example numbers or generate buttons with no
+// handler. Supply a value-free shape only for explicit interactive counters.
+var countControl = regexp.MustCompile(`(?i)计数器|每(次|点|按|批).{0,16}(加|减|处理|剩余)|\b(counter|countdown|each click|per click|per batch)\b`)
+
+func counterHint(text string) string {
+	if strings.HasPrefix(text, "/") || !wantsUI.MatchString(text) || !countControl.MatchString(text) {
+		return ""
+	}
+	return "\n\n[Versta: Use this single block for a counter. Replace the placeholders from the user request. For countdowns MIN is 0, STEP negative. No extra controls: Versta stops at the limit and supplies draft and reset.\n```loomkit\n" +
+		`{"title":"…","blocks":[{"type":"stepper","id":"n","label":"…","action":"…","min":MIN,"max":MAX,"value":START,"step":STEP}]}` +
+		"\n```\n]"
+}
+
 // Ogma keeps the tools of MCP servers back until it searches for them, so it
 // is told of the one it would not know to look for.
 const pageToolNote = "\n\nVersta has a browser for you. After you make or change a web page or a local web app, try it there before you say it is done: tool_search for \"versta_page\" shows the tool."

@@ -89,3 +89,16 @@ func TestUIDue(t *testing.T) {
 	record(proto.EventMessage, proto.Message{Role: proto.User})
 	due("cx", false, "after that")
 }
+
+func TestCounterHint(t *testing.T) {
+	for _, text := range []string{"请用一个可交互面板，每点一次处理三个", "Show a countdown with an interactive panel"} {
+		if !strings.Contains(counterHint(text), "stepper") {
+			t.Fatalf("no counter guidance for %q", text)
+		}
+	}
+	for _, text := range []string{"修复计数器，每次减一", "/review loomkit counter", "用交互面板比较两条曲线"} {
+		if counterHint(text) != "" {
+			t.Fatalf("unrelated request %q", text)
+		}
+	}
+}

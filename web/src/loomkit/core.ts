@@ -32,6 +32,7 @@ export type Block =
   /** Without an id a range multiplies the bars after it by 1 to max. */
   | { type: "range"; label: string; max: number; id?: undefined }
   | { type: "range"; id: string; label: string; min?: number; max: number; step?: number; value?: number; unit?: string }
+  | { type: "stepper"; id: string; label: string; action?: string; value: number; min: number; max: number; step: number; unit?: string }
   | { type: "number"; id: string; label: string; min?: number; max?: number; step?: number; value?: number; unit?: string }
   | { type: "choice"; id: string; label: string; options: { label: string; value: number }[]; value?: number }
   | { type: "toggle"; id: string; label: string; value?: boolean }
@@ -123,6 +124,9 @@ function validBlock(b: unknown, scope: Scope, nested: boolean): b is Block {
     case "range":
       if (x.id === undefined) return short(x.label) && Number.isInteger(x.max) && x.max >= 2 && x.max <= 1000;
       return named(x.id, scope) && short(x.label) && finite(x.max) && bounded({ ...x, min: x.min ?? 0 });
+    case "stepper": return named(x.id, scope) && short(x.label) && maybe(x.action, 80) &&
+      finite(x.value) && finite(x.min) && finite(x.max) && finite(x.step) && x.step !== 0 &&
+      bounded({ ...x, step: Math.abs(x.step) }) && x.value + x.step !== x.value;
     case "number": return named(x.id, scope) && short(x.label) && bounded(x);
     case "choice": return named(x.id, scope) && short(x.label) && objects(x.options) &&
       x.options.every(o => short(o.label) && finite(o.value)) && (x.value === undefined || x.options.some(o => o.value === x.value));

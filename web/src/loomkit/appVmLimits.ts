@@ -1,6 +1,7 @@
 export const appLimits = {
   source: 16 * 1024,
   input: 32 * 1024,
+  state: 12 * 1024,
   output: 64 * 1024,
   workers: 2,
   idle: 1500,

@@ -93,6 +93,7 @@ export function Changes() {
           {files.slice(0, drawn).map((f, idx) => (
             <ChangedFile
               key={insp.scope + ":" + f.id + ":" + fold.rev}
+              first={idx === 0}
               collapsed={fold.rev > 0 ? fold.all : largeSet && idx > 0}
               expandRev={expandTarget.id === f.id ? expandTarget.rev : 0}
               file={f}

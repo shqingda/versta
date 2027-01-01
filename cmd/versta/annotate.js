@@ -124,11 +124,19 @@
     draw();
   }
 
+  function extend(m, e) {
+    const x = e.clientX + X(), y = e.clientY + Y();
+    if (m.kind === "pen") {
+      const last = m.points.at(-1);
+      if (x !== last[0] || y !== last[1]) m.points.push([x, y]);
+    } else {
+      const [x0, y0] = m.from;
+      Object.assign(m, { x: Math.min(x, x0), y: Math.min(y, y0), w: Math.abs(x - x0), h: Math.abs(y - y0) });
+    }
+  }
   sheet.addEventListener("pointermove", (e) => {
     if (drawing) {
-      const x = e.clientX + X(), y = e.clientY + Y();
-      if (drawing.kind === "pen") drawing.points.push([x, y]);
-      else Object.assign(drawing, { x: Math.min(x, drawing.from[0]), y: Math.min(y, drawing.from[1]), w: Math.abs(x - drawing.from[0]), h: Math.abs(y - drawing.from[1]) });
+      extend(drawing, e);
       return draw();
     }
     hover.hidden = tool !== "pick";
@@ -159,10 +167,13 @@
     sheet.setPointerCapture(e.pointerId);
     drawing = { kind: tool, x, y, w: 0, h: 0, from: [x, y], points: [[x, y]] };
   });
-  const lift = () => {
+  const lift = (e) => {
     const m = drawing;
     drawing = undefined;
     if (!m) return;
+    // WebKit can coalesce the last move of a quick drag. The release
+    // position still belongs to the stroke, even if no move arrived.
+    extend(m, e);
     if (m.kind === "pen") {
       const xs = m.points.map((p) => p[0]), ys = m.points.map((p) => p[1]);
       Object.assign(m, { x: Math.min(...xs), y: Math.min(...ys) });

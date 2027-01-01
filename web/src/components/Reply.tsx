@@ -29,6 +29,7 @@ export function Reply({ text, streaming, messageId }: { text: string; streaming:
       run: bi("运行试算", "Run estimate"), retry: bi("重试", "Retry"), busy: bi("正在试算…", "Calculating…"),
       failed: bi("试算未完成，请检查参数或简化计算。", "Could not complete the estimate. Check the inputs or simplify the calculation."),
     }}
+    resetLabel={bi("重置", "Reset")}
     actionLabel={bi("将选择加入草稿", "Add selection to draft")}
     onAction={value => composer()?.appendSelection([value.title, ...value.choices].join("\n"))}
     onAsk={question => composer()?.appendSelection(question)}

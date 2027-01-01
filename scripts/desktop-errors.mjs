@@ -22,6 +22,15 @@ const control = process.env.VERSTA_TEST_CONTROL;
 if (marathon && !control) throw Error("set VERSTA_TEST_CONTROL to a folder for its commands");
 const driven = native || energy || preview || marathon || !!process.env.VERSTA_TEST_DARK;
 const bench = process.argv.includes("--bench");
+const journey = process.argv.includes("--journey");
+const checkpoint = process.argv.includes("--checkpoint");
+if ((journey || checkpoint) && (process.env.VERSTA_TEST_HOME || process.env.VERSTA_TEST_REAL ||
+    driven || motion || bench || journey && checkpoint))
+  throw Error("Journey and checkpoint tests each require an isolated offline profile");
+const sameData = !journey && process.argv.includes("--same-data");
+const scenario = journey ? "journey" : native ? "native" : energy ? "energy" : marathon ? "marathon" :
+  preview ? "preview" : bench ? "performance" : "errors";
+const soak = bench && Number(process.env.VITE_VERSTA_SOAK_MS) > 0;
 const dir = mkdtempSync(join(tmpdir(), "versta-errors-"));
 const bin = join(dir, "VerstaErrorTest");
 try {
@@ -78,11 +87,13 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
     [resolve("cmd/versta/testwindow.go")]: resolve("scripts/desktop-window.go.txt"),
   } }));
   execFileSync("go", ["build", "-overlay", overlay, "-o", bin, "./cmd/versta"], { stdio: "inherit", env: { ...process.env, PWD: process.cwd(), GOPROXY: "off" } });
-  const restorePanel = process.argv.includes("--same-data") && ![motion, native, preview, bench, energy, marathon].some(Boolean);
+  const restorePanel = sameData && scenario === "errors" && !motion && !checkpoint;
+  let resumeSession;
   const projectFixture = preview && !process.env.VERSTA_TEST_HOME;
   await build({
     define: {
       "import.meta.env.VERSTA_TEST_PANEL": JSON.stringify(restorePanel ? randomUUID().replaceAll("-", "") : ""),
+      "import.meta.env.VERSTA_TEST_CHECKPOINT": JSON.stringify(checkpoint),
       "import.meta.env.VERSTA_TEST_PROJECT": JSON.stringify(projectFixture),
     },
     logLevel: "error", build: { outDir: join(dir, "web"), emptyOutDir: true },
@@ -118,22 +129,26 @@ func (*Versta) ReportTest(s string) { println("VERSTA_TEST", s) }
       if (id === resolve("web/src/state/store.ts") || (id === resolve("web/src/store.ts") && code.includes("function set(")))
         // While a case draws its own views, a real patch must not replace them.
         return code.replace("synchronize(set)", motion || native || preview ? "synchronize(next => { if (!globalThis.testOwnsView) set(next); })" : "synchronize(set)") + "\nglobalThis.testView = set;";
-      if (id === resolve("web/src/main.tsx")) return code + (native ? '\nimport "../../scripts/desktop-native.case.js";' : energy ? '\nimport "../../scripts/desktop-energy.case.js";' : marathon ? '\nimport "../../scripts/desktop-marathon.case.js";' : preview ? '\nimport "../../scripts/desktop-preview.case.js";' : bench ? '\nimport "../../scripts/desktop-performance.case.js";' : '\nimport "../../scripts/desktop-errors.case.js";');
+      if (id === resolve("web/src/main.tsx")) return code + `\nimport "../../scripts/desktop-${scenario}.case.js";`;
     } }],
   });
   // --repeat=n runs the one build n times, each with its own data unless --same-data, for checks that depend on timing.
-  const runs = Number(process.argv.find(arg => arg.startsWith("--repeat="))?.slice(9) || 1);
+  const runs = checkpoint ? 2 : Number(process.argv.find(arg => arg.startsWith("--repeat="))?.slice(9) || 1);
   let failures = 0;
   for (let n = 0; n < runs; n++) {
-  const home = process.env.VERSTA_TEST_HOME || join(dir, process.argv.includes("--same-data") ? "run" : "run" + n);
+  const home = process.env.VERSTA_TEST_HOME || join(dir, checkpoint || sameData ? "run" : "run" + n);
   mkdirSync(join(home, "calc"), { recursive: true });
-  if (preview) {
-    if (projectFixture) {
-      // Provide a real HEAD for the review links, only in the throwaway home.
-      const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: join(home, "calc") });
-      git("init", "-q", "-b", "main");
-      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Base");
+  if (journey || projectFixture) {
+    // Provide a real HEAD for the review links, only in the throwaway home.
+    const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: join(home, "calc") });
+    git("init", "-q", "-b", "main");
+    if (journey) {
+      writeFileSync(join(home, "calc", "queue.ts"), "export const status = 'pending'\n");
+      git("add", "queue.ts");
     }
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Base");
+  }
+  if (preview) {
     // A page that needs its scripts and the files beside it.
     mkdirSync(join(home, "calc", "design"));
     writeFileSync(join(home, "calc", "design", "index.html"), `<!doctype html><meta charset="utf-8"><title>waiting</title><link rel="stylesheet" href="look.css">
@@ -169,14 +184,19 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     writeFileSync(join(home, "fixture.mjs"), keep + readFileSync(fixture, "utf8").replace("contextWindow: 32000", "contextWindow: 200000"));
     fixture = join(home, "fixture.mjs");
   }
+  if (checkpoint && n === 1) {
+    if (!resumeSession) throw Error("No saved interactive reply");
+    writeFileSync(join(home, "next"), resumeSession);
+  }
+  const known = new Set(marathon || energy || soak ? execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" })
+    .split("\n").filter(line => line.includes("com.apple.WebKit")).map(line => line.trim().split(/\s+/)[0]) : []);
   const started = performance.now();
   const child = spawn(bin, [], { cwd: join(home, "calc"), env: {
-    ...process.env, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: process.env.VERSTA_TEST_REAL ? "real" : "offline", VERSTA_FRONTEND: join(dir, "web"),
+    ...process.env, VERSTA_TEST_CONTROL: checkpoint ? home : control, VERSTA_TEST_DRIVER: driven ? driver : "", VERSTA_DEMO: home, VERSTA_DEMO_MODE: process.env.VERSTA_TEST_REAL ? "real" : "offline", VERSTA_FRONTEND: join(dir, "web"),
     VERSTA_DEMO_FIXTURE: process.env.VERSTA_TEST_REAL ? "" : fixture,
   } });
   // All that runs for the window: its own processes, the agents', and the
   // web processes that came with it.
-  const known = new Set(marathon || energy ? execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8" }).split("\n") : []);
   const family = () => {
     const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,%cpu=,comm="], { encoding: "utf8" }).trim().split("\n").map(l => l.trim().split(/\s+/));
     const ours = new Set([String(child.pid)]);
@@ -184,6 +204,22 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
     for (let n = 0; n !== ours.size;) { n = ours.size; for (const [pid, parent] of rows) if (ours.has(parent)) ours.add(pid); }
     return { rows, ours };
   };
+  // Pin the WebKit processes at startup so later windows don't enter this run.
+  const webPids = new Set();
+  const snapshot = phase => {
+    const { rows, ours } = family();
+    const rssKiB = { host: 0, children: 0 };
+    for (const [pid, , rss, , ...name] of rows) {
+      const role = name.join(" ").match(/com\.apple\.WebKit\.(\w+)$/)?.[1];
+      if (phase === "ready" && role && !known.has(pid)) webPids.add(pid);
+      const key = pid === String(child.pid) ? "host" : ours.has(pid) ? "children" : webPids.has(pid) ? role : null;
+      if (key) rssKiB[key] = (rssKiB[key] || 0) + Number(rss);
+    }
+    console.log(new Date().toISOString(), "RSS", JSON.stringify({
+      phase, elapsedMs: Math.round(performance.now() - started), rssKiB,
+    }));
+  };
+  const monitor = soak && setInterval(() => snapshot("active"), 30000);
   const spent = what => {
     const { rows, ours } = family();
     const web = rows.filter(([pid, , , , ...name]) => name.join(" ").includes("com.apple.WebKit") && !known.has(pid)).map(r => r[0]);
@@ -226,11 +262,14 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
   for await (const line of createInterface({ input: child.stderr })) {
     if (!line.startsWith("VERSTA_TEST ")) continue;
     if (line.endsWith(" READY")) {
+      if (soak) snapshot("ready");
       console.log("composer ready ms", Math.round(performance.now() - started));
       continue;
     }
+    if (line.includes(" METRIC checkpoint saved ")) resumeSession = line.split(" ").at(-1);
     if (line.includes(" METRIC panel initial ")) panelValue = line.split(" ").at(-1);
     if (line.endsWith(" METRIC idle sample")) {
+      if (soak) snapshot(idle.length ? "end" : "start");
       const batch = samples.slice(-6).map(([, rss]) => rss).sort((a, b) => a - b);
       if (!batch.length) throw Error("no host memory samples");
       idle.push(batch[Math.floor(batch.length / 2)]);
@@ -244,18 +283,19 @@ globalThis.pictured = (said, images) => { for (const i of images) writeFileSync(
   await exit;
   clearInterval(sample);
   clearInterval(all);
+  clearInterval(monitor);
   clearTimeout(timeout);
   if (!marathon) console.log("host CPU %, RSS KiB", JSON.stringify(samples.slice(-120)));
   if (restorePanel && result === "PASS" && panelValue !== (n ? "6" : "1"))
     result = "panel choice did not persist across launch " + n + ": " + panelValue;
   if (result !== "PASS") {
     const error = result || "Desktop test timed out or exited early (a locked or sleeping display stops the page)";
-    if (runs === 1) throw new Error(error);
+    if (runs === 1 || checkpoint) throw new Error(error);
     failures++;
     console.log("run " + n + " failed: " + error);
     continue;
   }
-  console.log(motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : energy ? "Desktop energy PASS" : marathon ? "Desktop marathon PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
+  console.log(journey ? "Desktop journey PASS" : checkpoint ? "Desktop checkpoint PASS" : motion ? "Desktop motion PASS" : native ? "Native desktop PASS" : energy ? "Desktop energy PASS" : marathon ? "Desktop marathon PASS" : preview ? "Desktop preview PASS" : bench ? "Desktop benchmark PASS" : "Desktop error recovery PASS");
   }
   if (failures) throw new Error(failures + " of " + runs + " runs failed");
 } finally {

@@ -2217,6 +2217,7 @@ export const Versta = {
   readMemory: bind<[string], string>("Versta.ReadMemory", (scope: string) => [scope]),
   /** ReadPanelProject runs only on the user's explicit refresh. */
   readPanelProject: bind<[string, string], PanelProject>("Versta.ReadPanelProject", (session: string, panelKey: string) => [session, panelKey]),
+  readPanelState: bind<[string, string, string], string>("Versta.ReadPanelState", (session: string, message: string, key: string) => [session, message, key]),
   /**
    * Reconnect starts a fresh pipe and handshake. Retire the old queue with
    * its writer; the client checks receipts for pending mutations on ready.
@@ -2331,6 +2332,7 @@ export const Versta = {
   saveHook: bind<[string, string, string, string, boolean], void>("Versta.SaveHook", (id: string, event: string, matcher: string, command: string, project: boolean) => [id, event, matcher, command, project]),
   /** SaveMarkdown exports the open session's Markdown into a user-chosen folder. */
   saveMarkdown: bind<[], string>("Versta.SaveMarkdown", () => []),
+  savePanelState: bind<[string, string, string, string], void>("Versta.SavePanelState", (session: string, message: string, key: string, state: string) => [session, message, key, state]),
   /**
    * SearchFiles returns up to 20 relative file paths in the open session's
    * folder matching query (case-insensitive substring) for @ mentions.

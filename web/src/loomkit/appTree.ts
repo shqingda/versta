@@ -64,7 +64,7 @@ export function readFrame(json: string | null): AppFrame | undefined {
     const result = JSON.parse(json);
     if (!result || !valid(result.view) || Object.keys(result).some(k => !["view", "state", "draft"].includes(k))) return;
     const state = result.state ?? {};
-    if (!within(JSON.stringify(state), 12 * 1024)) return;
+    if (!within(JSON.stringify(state), appLimits.state)) return;
     if (result.draft !== undefined && !within(result.draft, 4096)) return;
     return { state, view: result.view, draft: result.draft?.trim() || undefined };
   } catch { return; }
