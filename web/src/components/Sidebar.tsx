@@ -11,7 +11,7 @@ import { Versta, type SessionRow, type SnoozeChoice } from "../mygo";
 import { useView, useDismiss } from "../hooks";
 import { act } from "../actions";
 import { RowBones } from "./Bones";
-import { State } from "./State";
+import { State, VerstaMark } from "./State";
 import { ProjectFilter } from "./sidebar/ProjectFilter";
 import { AccountFooter } from "./sidebar/AccountFooter";
 import { Session } from "./sidebar/SessionRow";
@@ -85,6 +85,7 @@ export function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => voi
     <>
     <aside className={`sb ${open ? "" : "m-off"}`} aria-hidden={!open || undefined} inert={!open || undefined}>
       <div className="sb-top">
+        <VerstaMark />
         <ToolGroup>
           <ToolButton title={t.hideSidebar() + " ⌘B"} onClick={onToggle}>
             <PanelLeft />

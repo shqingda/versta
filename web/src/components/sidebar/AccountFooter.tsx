@@ -1,6 +1,6 @@
 import { isMyGo } from "mygo-runtime";
 import { IconButton, DialogPopover, Menu } from "@versta/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeftRight, ChartNoAxesColumn, ChevronRight, ChevronUp, ExternalLink, FileSearch, Forward, RefreshCw, Settings } from "lucide-react";
 import { messages as t } from "../../locales";
 import { type AgentOption, type AgentProvider, Versta } from "../../mygo";
@@ -13,6 +13,9 @@ export function AccountFooter() {
   const app = useView(s => s.app);
   const [open, setOpen] = useState(false);
   const q = app?.quota;
+  const hintId = useId();
+  const [dismissed, dismissHint] = useState(false);
+  const hint = q?.summary && [q.summary, q.updated, q.loading && q.updated && t.quotaLoading()].filter(Boolean).join(t.clauseSeparator());
   const current = useView(s => s.current);
   const engines = app?.engines ?? [];
   const canPick = engines.length > 0 && !!current;
@@ -33,14 +36,6 @@ export function AccountFooter() {
     if (e || !inMenu.current) setOpen(false);
     setPicking(undefined);
   });
-  // Read once when the footer becomes ready or its quota source changes.
-  // The store restores the disk cache and skips fresh or in-flight reads.
-  const quotaSource = app?.connection === "ready" && q
-    ? current?.engineId ? `engine:${current.engineId}/${current.provider ?? ""}` : app.accountId
-    : undefined;
-  useEffect(() => {
-    if (quotaSource && isMyGo()) act(Versta.quotaOpened());
-  }, [quotaSource]);
   // Nothing is left to show once the switch is to one without a quota.
   useEffect(() => {
     if (!open) setExcerpt(undefined);
@@ -62,9 +57,13 @@ export function AccountFooter() {
   const title = t.openSettings() + " ⌘,";
   return (
     <div className="acct">
-      {q?.percent != null && <i className="acct-gauge" style={{ width: q.percent + "%" }} aria-hidden />}
+      {q?.percent != null && <i key={app?.accountId ?? JSON.stringify([current?.engineId, current?.provider])} className="acct-gauge" style={{ width: q.percent + "%" }} aria-hidden />}
       <button className="acct-info" aria-expanded={canOpen ? open : undefined}
-        title={canOpen ? [app?.plan ? `${name} · ${app.plan}` : name, q?.summary].filter(Boolean).join("\n") : title}
+        title={canOpen ? hint ? undefined : name : title}
+        aria-describedby={!open && hint ? hintId : undefined}
+        onPointerEnter={() => dismissHint(false)}
+        onFocus={() => dismissHint(false)}
+        onKeyDown={e => { if (!open && e.key === "Escape") dismissHint(true); }}
         onPointerDown={e => {
           e.stopPropagation();
           pressed.current = !open && current ? messageExcerpt(current.id, window.getSelection()) : undefined;
@@ -90,6 +89,7 @@ export function AccountFooter() {
         {q?.percent != null && <span className="acct-left">{q.percent}%</span>}
         {canOpen && q?.percent == null && <ChevronUp aria-hidden />}
       </button>
+      {!open && hint && <div id={hintId} role="tooltip" className="acct-hint raised" data-dismissed={dismissed || undefined}>{hint}</div>}
       <IconButton title={title} onClick={settings}><Settings /></IconButton>
       {open && canPick && (direct || picking) && <Menu className="menu agent-pop" onPointerDown={e => e.stopPropagation()}>
         <AgentMenu switching={!drafting} agents={drafting ? targets : engines}
@@ -111,7 +111,7 @@ export function AccountFooter() {
             {q.percent != null && <div className="meter"><i style={{ width: q.percent + "%" }} /></div>}
             {(q.detail || q.updated) && <div className="cnote">
               {q.detail && <span>{q.detail}</span>}
-              {q.updated && <span>{t.quotaUpdated()} {q.updated}</span>}
+              {q.updated && <span>{q.updated}</span>}
             </div>}
           </div>}
           {canPick && <button className="pi" onClick={() => setPicking("switch")}>

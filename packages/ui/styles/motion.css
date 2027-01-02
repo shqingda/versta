@@ -14,10 +14,10 @@
 /* Hover and press change the color, never the size. Rows light up at once, as in macOS lists; in the lists that stay (.ses,
    .row, .opt, .st) what the pointer leaves fades. */
 .ib, .popup, .lrow, .disc {
-  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+  transition: background-color var(--dur-press) var(--ease-standard), color var(--dur-press) var(--ease-standard);
 }
 .cbtn, .send, .composer .plus, .gcap > button {
-  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+  transition: background-color var(--dur-press) var(--ease-standard), color var(--dur-press) var(--ease-standard);
 }
 :is(.ses, .row, .opt, .st, .acct-info) { transition: background-color var(--dur-short) var(--ease-out); }
 :is(.ses, .row, .opt, .st, .acct-info):is(:hover, .on, .menued) { transition-duration: 0s; }

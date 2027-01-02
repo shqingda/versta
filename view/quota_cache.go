@@ -127,13 +127,18 @@ func (s *Store) InitQuotaCache(path string) {
 		s.quotaSaved[key] = cloneQuota(q)
 		s.persistQuota()
 	}
-	s.c.QuotaInvalidated = func(id string) {
-		delete(s.quotaAt, id)
-		key := s.quotaKey(id)
-		if _, ok := s.quotaSaved[key]; key != "" && ok {
-			delete(s.quotaSaved, key)
-			s.persistQuota()
-		}
+}
+
+func (s *Store) forgetQuota(id string) {
+	delete(s.quotaAt, id)
+	delete(s.quotaDue, id)
+	if s.quotaSource == id {
+		s.quotaSource = ""
+	}
+	key := s.quotaKey(id)
+	if _, ok := s.quotaSaved[key]; key != "" && ok {
+		delete(s.quotaSaved, key)
+		s.persistQuota()
 	}
 }
 

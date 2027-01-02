@@ -43,7 +43,7 @@ export function Dock({ tall = false, centered = false, rail = null, onRail }: {
           <SideCard />
           <AnswerCard away={away} />
           <WorkTray side={rail}>
-            {task && (!tuck || task.review) && <TaskCard task={task} rail={!!rail} onRail={onRail} key={task.id} />}
+            {task && (!tuck || task.review) && <TaskCard task={task} rail={!!rail} onRail={onRail} key={JSON.stringify([session, task.id])} />}
             {!tuck && <Queue rail={!!rail} key={session} />}
           </WorkTray>
           {!tuck && <RestBar key={`rest-${session}`} />}

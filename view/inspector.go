@@ -417,7 +417,7 @@ func (s *Store) follow() []proto.Command {
 	if (shown || summary || c.Settings != nil && c.Settings.Overview) && c.Changes.Stale && !c.Changes.Loading {
 		add(c.ListChanges())
 	}
-	return append(out, s.quotaEnded()...)
+	return out
 }
 
 // showInspector opens the inspector on scope, or shuts it.

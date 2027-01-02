@@ -1,6 +1,6 @@
 import { composing } from "../../keys";
 import { ArrowUp, ChevronDown, ListChecks, Pencil, Play, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { useView } from "../../hooks";
 import { messages as t } from "../../locales";
@@ -8,7 +8,8 @@ import { Button, IconButton, usePresence, useLeaving } from "@versta/ui";
 import { type TaskView, Versta } from "../../mygo";
 import { bi } from "../../prefs";
 import { Reply } from "../LazyReply";
-import { Ring, State, type Mark } from "../State";
+import { usePlanPosition } from "./usePlanPosition";
+import { Clock, Ring, State, type Mark } from "../State";
 
 /** 顺便问一句（/btw）的问题和回答，关掉就没了，不进会话记录。 */
 export function SideCard() {
@@ -57,7 +58,7 @@ export function RestBar() {
 }
 
 const MARKS: Record<string, Mark> = {
-  completed: "done", in_progress: "run", paused: "pause", blocked: "fail", failed: "fail", skipped: "skip", cancelled: "skip", unreported: "ask",
+  completed: "done", in_progress: "run", asking: "ask", paused: "pause", blocked: "fail", failed: "fail", skipped: "skip", cancelled: "skip", unreported: "ask",
 };
 
 /**
@@ -67,30 +68,19 @@ const MARKS: Record<string, Mark> = {
 export function TaskCard({ task, rail = false, onRail }: { task: TaskView; rail?: boolean; onRail?: () => void }) {
   const [listed, setOpen] = useState(!!task.open);
   const open = onRail ? rail : listed;
-  const list = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState({ top: 0, height: 0 });
+  const list = usePlanPosition(task, open, rail);
   const now = task.rows[task.now];
-  useLayoutEffect(() => setOpen(!!task.open), [task.open]); // 批准以后全文在对话里
-  useLayoutEffect(() => {
-    const rows = list.current;
-    const row = rows?.children[task.now + 1] as HTMLElement | undefined;
-    const box = rows?.parentElement;
-    if (!row || !box || task.now < 0) return;
-    const measure = () => setAt((was) => was.top === row.offsetTop && was.height === row.offsetHeight ? was : { top: row.offsetTop, height: row.offsetHeight });
-    measure();
-    if (open && !rail) box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
-    // 搬了地方或换了宽度，折行会变。
-    const observer = new ResizeObserver(measure);
-    observer.observe(rows!);
-    return () => observer.disconnect();
-  }, [open, rail, task.now, now?.text]);
+  const title = open ? task.title : now?.text || task.next || task.title;
+  useLayoutEffect(() => setOpen(!!task.open), [task.open]);
   return (
     <section className={`ask side task-card ${task.review ? "review" : ""}`} aria-label={t.plan()}>
       <div className="task-head">
         <button className="q" aria-expanded={open} onClick={onRail ?? (() => setOpen(!open))}>
-          {task.review ? <ListChecks /> : <Ring part={task.rows.length ? task.done / task.rows.length : 0} paused={task.paused} />}
-          <span className="ell grow" title={!open && now ? now.text : task.title}>
-            {rail ? bi("执行计划", "Plan") : !open && now ? <>{task.paused && <span className="l2">{t.planStoppedAt()} </span>}{now.text}</> : task.title}
+          {task.review ? <ListChecks /> : !rail && (now?.state === "asking"
+            ? <State mark="ask" label={now.status} />
+            : <Ring part={task.rows.length ? task.done / task.rows.length : 0} paused={task.paused} />)}
+          <span className="ell grow" title={title}>
+            {rail ? bi("执行计划", "Plan") : !open && now ? <>{task.paused && <span className="l2">{t.planStoppedAt()} </span>}{now.text}</> : title}
           </span>
           {!task.review && <span className="l2 task-status tnum" role="status" title={task.budget}>{task.done}/{task.rows.length}</span>}
           <ChevronDown className="l2" />
@@ -102,16 +92,20 @@ export function TaskCard({ task, rail = false, onRail }: { task: TaskView; rail?
           </Button>
         )}
       </div>
-      {rail && <div className="plan-title">{task.title}</div>}
+      {!task.review && open && task.rows.length > 0 && <div className="plan-splits" style={{ "--steps": task.rows.length } as CSSProperties} aria-hidden="true">
+        {task.rows.map((row, i) => <i key={i} className={row.state} />)}
+      </div>}
+      {rail && task.title && <div className="plan-title">{task.title}</div>}
       {task.summary && <div className="task-summary ell" role="status" title={task.summary}>{task.summary}</div>}
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open}><div>
         <div className="said">
           <div className="plan-rows" ref={list}>
-            <i className="plan-now" style={{ translate: `0 ${at.top}px`, height: at.height, opacity: now ? 1 : 0 }} />
+            <i className="plan-now" hidden={!now} aria-hidden />
             {task.rows.map((r, i) => (
               <div className={`plan-row ${r.state}`} key={i} aria-current={i === task.now ? "step" : undefined} title={r.detail}>
                 {task.review ? <span className="n">{i + 1}</span> : <State mark={MARKS[r.state] ?? "wait"} label={r.detail ? r.status + t.clauseSeparator() + r.detail : r.status} />}
                 <span className="grow">{r.text}{r.note && <span className="l2">{r.note}</span>}</span>
+                {r.since ? <Clock since={r.since} className="split-time tnum" /> : r.took && <span className="split-time tnum">{r.took}</span>}
               </div>
             ))}
           </div>
@@ -126,10 +120,29 @@ export function TaskCard({ task, rail = false, onRail }: { task: TaskView; rail?
 export function Queue({ rail = false }: { rail?: boolean }) {
   const composer = useView((s) => s.composer);
   const queued = composer?.queued;
-  const [editing, setEditing] = useState("");
+  const [editing, setEditing] = useState<{ id: string; index: number }>();
+  const restore = useRef<typeof editing>(undefined);
+  const send = composer?.busy ? t.steerIt() : t.sendNow();
   const list = useRef<HTMLDivElement>(null);
   const rows = useLeaving(queued ?? [], list, true);
+  useLayoutEffect(() => {
+    if (editing && queued?.some(q => q.id === editing.id && q.editable)) {
+      restore.current = editing;
+      return;
+    }
+    const previous = restore.current;
+    if (!previous) return;
+    restore.current = undefined;
+    if (editing) setEditing(undefined);
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest(".queue-edit")) return;
+    const items = list.current?.querySelectorAll<HTMLElement>(".m-fold:not([inert]) .qi");
+    const index = queued?.findIndex(q => q.id === previous.id) ?? -1;
+    const item = items?.[index >= 0 ? index : Math.min(previous.index, items.length - 1)];
+    (item?.querySelector("button") ?? document.querySelector<HTMLTextAreaElement>(".composer textarea"))?.focus();
+  }, [editing, queued]);
   if (!rows.length) return null;
+  const positions = new Map(queued?.map((q, index) => [q.id, index]));
   return (<>
     {rail && <h3 className="queue-title">{bi("排队消息", "Queued")}<span>{queued?.length ?? 0}</span></h3>}
     <div className="queue" ref={list}>
@@ -138,42 +151,46 @@ export function Queue({ rail = false }: { rail?: boolean }) {
           <Play size={13} /> {t.resumeQueue()}
         </Button>
       )}
-      {rows.map(({ row: q, leaving }) => (
-        <div key={q.id} className={`m-fold ${leaving ? "shut" : ""}`} inert={leaving}><div>
-        <div className="qi m-in">
-          {editing === q.id && q.editable ? (
-            <form className="queue-edit grow" onSubmit={(e) => {
-              e.preventDefault();
-              act(Versta.changeQueued(q.id, String(new FormData(e.currentTarget).get("message"))).then(() => setEditing("")));
-            }}>
-              <textarea autoFocus className="grow" rows={1} aria-label={t.edit()} name="message" defaultValue={q.original}
-                onKeyDown={(e) => {
-                  if (composing(e.nativeEvent)) return;
-                  if (e.key === "Escape") setEditing("");
-                  else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
-                  else return;
-                  e.stopPropagation();
-                }} />
-              <Button small type="button" onClick={() => setEditing("")}>{t.cancel()}</Button>
-              <Button small primary type="submit">{t.save()}</Button>
-            </form>
-          ) : (
-            <>
-              <span className="grow ell">{q.text}</span>
-              {q.editable && <IconButton title={t.edit()} onClick={() => setEditing(q.id)}><Pencil />{rail && <span>{t.edit()}</span>}</IconButton>}
-              {q.sendable && (
-                <IconButton title={t.send()} onClick={() => act(Versta.sendNow(q.id))}>
-                  <ArrowUp />
+      {rows.map(({ row: q, leaving }) => {
+        const index = positions.get(q.id) ?? 0;
+        const label = (action: string) => t.queueAction(action, String(index + 1));
+        return (
+          <div key={q.id} className={`m-fold ${leaving ? "shut" : ""}`} inert={leaving}><div>
+          <div className="qi m-in">
+            {editing?.id === q.id && q.editable ? (
+              <form className="queue-edit grow" onSubmit={(e) => {
+                e.preventDefault();
+                act(Versta.changeQueued(q.id, String(new FormData(e.currentTarget).get("message"))).then(() => setEditing(current => current === editing ? undefined : current)));
+              }}>
+                <textarea autoFocus className="grow" rows={1} aria-label={label(t.edit())} name="message" defaultValue={q.original}
+                  onKeyDown={(e) => {
+                    if (composing(e.nativeEvent)) return;
+                    if (e.key === "Escape") setEditing(undefined);
+                    else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+                    else return;
+                    e.stopPropagation();
+                  }} />
+                <Button small aria-label={label(t.cancel())} type="button" onClick={() => setEditing(undefined)}>{t.cancel()}</Button>
+                <Button small primary aria-label={label(t.save())} type="submit">{t.save()}</Button>
+              </form>
+            ) : (
+              <>
+                <span className="grow ell">{q.text}</span>
+                {q.editable && <IconButton title={t.edit()} aria-label={label(t.edit())} onClick={() => setEditing({ id: q.id, index })}><Pencil /></IconButton>}
+                {q.sendable && (
+                  <IconButton title={send} aria-label={label(send)} onClick={() => act(Versta.sendNow(q.id))}>
+                    <ArrowUp />{rail && <span>{send}</span>}
+                  </IconButton>
+                )}
+                <IconButton title={t.delete()} aria-label={label(t.delete())} onClick={() => act(Versta.unqueue(q.id))}>
+                  <X />
                 </IconButton>
-              )}
-              <IconButton title={t.delete()} onClick={() => act(Versta.unqueue(q.id))}>
-                <X />
-              </IconButton>
-            </>
-          )}
-        </div>
-        </div></div>
-      ))}
+              </>
+            )}
+          </div>
+          </div></div>
+        );
+      })}
     </div>
   </>);
 }

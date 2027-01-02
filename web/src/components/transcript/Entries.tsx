@@ -8,7 +8,7 @@ import { type Item, type ToolCall, Versta } from "../../mygo";
 import { PanelIdentity } from "../../loomkit/selectionContext";
 import { Reply } from "../LazyReply";
 import { Button } from "@versta/ui";
-import { Clock } from "../State";
+import { Clock, RunningIndicator } from "../State";
 import { Tail } from "./Tail";
 import { ToolEntry } from "./ToolEntry";
 import { Jump } from "./jump";
@@ -68,7 +68,7 @@ function Fold({ item, kids, reveal }: { reveal: boolean; item: Item; kids: Map<s
 function Now({ tool }: { tool?: ToolCall }) {
   return (
     <>
-      <span className="spin" />
+      <RunningIndicator />
       {tool ? tool.title : t.thinkingNow()}
       {tool?.target && <span className="o ell">{tool.target}</span>}
       {tool?.status === "in_progress" && tool.since ? <Clock since={tool.since} className="r tnum l2" /> : null}

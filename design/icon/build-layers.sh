@@ -1,10 +1,12 @@
 #!/bin/sh
-# Renders the Versta app icon (option P, "layers"): resources/icon.png (1024),
+# Renders the Versta app icon: resources/icon.png (1024),
 # design/icon/Versta.icns, and the menu bar template cmd/versta/tray_icon.png.
 set -e
 cd "$(dirname "$0")"
 python3 layers.py
-set_dir=$(mktemp -d)/Versta.iconset
+temp=$(mktemp -d)
+set_dir=$temp/Versta.iconset
+trap 'rm -r "$temp"' EXIT
 mkdir -p "$set_dir"
 render() { sips -s format png "$1" -z "$2" "$2" --out "$3" >/dev/null; }
 render layers-icon-16.svg 16 "$set_dir/icon_16x16.png"

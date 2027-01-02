@@ -171,11 +171,13 @@ const (
 	SizeSidebarPadding = 10
 	SizeSidebarMax     = 480
 	SizeSidebarMin     = 206
+	SizeSplit          = 5
 	SizeToolButton     = 30
 	SizeToolPadding    = 12
 	SizeToolbar        = 52
 	SizeTranscript     = 720
 	SizeTreeIndent     = 12
+	SizeWordmark       = 82
 )
 
 // Text tokens, in px.
@@ -203,8 +205,9 @@ const (
 const (
 	DurationLong   = 360
 	DurationMedium = 260
+	DurationPress  = 80
 	DurationQuick  = 120
-	DurationSettle = 450
+	DurationSettle = 230
 	DurationShort  = 180
 )
 
@@ -212,7 +215,7 @@ const (
 const (
 	EaseIn       = "cubic-bezier(.4,0,1,1)"
 	EaseOut      = "cubic-bezier(.2,.8,.2,1)"
-	EaseSettle   = "linear(0, .063, .195, .343, .481, .601, .699, .776, .835, .88, .914, .939, .957, .97, .979, .986, .991, .995, .997, .999, 1)"
+	EaseSettle   = "cubic-bezier(.2,.78,.24,1)"
 	EaseStandard = "cubic-bezier(.25,.1,.25,1)"
 )
 

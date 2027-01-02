@@ -71,21 +71,6 @@ func (s *Store) activeQuota() *proto.AccountQuota {
 	return nil
 }
 
-// quotaEnded reads the plan's usage once after a turn that failed for it, to
-// tell when it resets.
-func (s *Store) quotaEnded() []proto.Command {
-	c := s.c
-	if c.Busy || len(c.Entries) == 0 || len(c.Turns) == 0 {
-		return nil
-	}
-	e, seq := c.Entries[len(c.Entries)-1], c.Turns[len(c.Turns)-1].Seq
-	if e.Note != "turn_fail" || s.quotaTurn == seq || proto.ClassifyError("", e.Text).Category != proto.ErrQuota {
-		return nil
-	}
-	s.quotaTurn = seq
-	return s.readQuota(true)
-}
-
 // laterClock is a time to come: "14:11", or with its day when not today.
 func laterClock(now, at time.Time) string {
 	now, at = now.Local(), at.Local()

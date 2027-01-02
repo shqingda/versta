@@ -441,6 +441,8 @@ export interface CurrentView {
    * when none runs: the toolbar counts up from it.
    */
   since?: number;
+  /** short, localized name of the current operation */
+  activity?: string;
   /** TurnStatus is "", "running", "stalled", or "missing_end". */
   turnStatus?: string;
   /** LastActivity is the Unix milliseconds timestamp of the latest turn activity. */
@@ -1604,10 +1606,13 @@ export interface TaskNode {
 }
 
 /**
- * TaskRow is one step of a plan. State is as proto.PlanStep's, "paused" for
- * the step it stopped at.
+ * TaskRow is one step of a plan. State also distinguishes a paused step
+ * from one waiting for user input ("asking").
  */
 export interface TaskRow {
+  /** live step clock, including earlier active intervals */
+  since?: number;
+  took?: string;
   text: string;
   state: string;
   /** State in words */
@@ -1646,8 +1651,10 @@ export interface TaskView {
   rows: TaskRow[];
   /** explicitly reported complete, not independently verified */
   done: number;
-  /** the row it is at, -1 for none */
+  /** a reported step only, -1 between steps */
   now: number;
+  /** collapsed label while waiting for a step to start */
+  next?: string;
   action?: string;
   label?: string;
   pending?: boolean;
@@ -2210,6 +2217,8 @@ export const Versta = {
    * subprocesses cleanly (reporting residue on timeout, never faking success).
    */
   quitDaemon: bind<[], void>("Versta.QuitDaemon", () => []),
+  /** QuotaFocused refreshes a stale reading after switching back to the app. */
+  quotaFocused: bind<[], void>("Versta.QuotaFocused", () => []),
   /** QuotaOpened loads the active quota for the sidebar or popover, reusing fresh readings. */
   quotaOpened: bind<[], void>("Versta.QuotaOpened", () => []),
   /** ReadDiff reads the change of the inspector's file id, as it comes into sight. */

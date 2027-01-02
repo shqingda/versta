@@ -753,7 +753,7 @@
 .plan-row .grow { min-width: 0; }
 .plan-row .l2 { display: block; font-size: var(--text-sm); font-weight: 400; line-height: 17px; }
 .plan-row:is(.completed, .skipped, .cancelled) { color: var(--label2); }
-.plan-row:is(.in_progress, .paused) { font-weight: 500; }
+.plan-row:is(.in_progress, .paused, .asking) { font-weight: 500; }
 .plan-check { display: grid; margin: 6px 8px 4px; padding: 10px 0 0 26px; box-shadow: inset 0 .5px var(--sep); line-height: 20px; }
 .plan-check .l2 { font-size: var(--text-sm); }
 

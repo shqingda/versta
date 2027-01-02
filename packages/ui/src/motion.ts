@@ -58,13 +58,12 @@ export function usePresence<T, E extends Element = HTMLDivElement>(value: T | nu
  * transition runs update inside a view transition, where the page supports
  * them and is visible; the DOM changes synchronously within it.
  */
-export function transition(update: () => void) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (!doc.startViewTransition || document.visibilityState !== "visible") {
+export function transition(update: (finished?: Promise<void>) => void) {
+  if (!document.startViewTransition || document.visibilityState !== "visible" || reducedMotion()) {
     update();
     return;
   }
-  doc.startViewTransition(() => flushSync(update));
+  const view = document.startViewTransition(() => flushSync(() => update(view.finished)));
 }
 
 /** vtName is a view-transition-name for an ID that may not be a CSS identifier. */

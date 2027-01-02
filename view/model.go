@@ -226,7 +226,8 @@ type CurrentView struct {
 	Overview *OverviewView `json:"overview,omitempty"`
 	// Since is when the running turn started, in Unix milliseconds, 0
 	// when none runs: the toolbar counts up from it.
-	Since int64 `json:"since,omitempty"`
+	Since    int64  `json:"since,omitempty"`
+	Activity string `json:"activity,omitempty"` // short, localized name of the current operation
 	// TurnStatus is "", "running", "stalled", or "missing_end".
 	TurnStatus string `json:"turnStatus,omitempty"`
 	// LastActivity is the Unix milliseconds timestamp of the latest turn activity.
@@ -283,16 +284,19 @@ type TaskView struct {
 	Summary string    `json:"summary,omitempty"` // pause reason or outstanding results
 	Paused  bool      `json:"paused,omitempty"`
 	Rows    []TaskRow `json:"rows"`
-	Done    int       `json:"done"` // explicitly reported complete, not independently verified
-	Now     int       `json:"now"`  // the row it is at, -1 for none
+	Done    int       `json:"done"`           // explicitly reported complete, not independently verified
+	Now     int       `json:"now"`            // a reported step only, -1 between steps
+	Next    string    `json:"next,omitempty"` // collapsed label while waiting for a step to start
 	Action  string    `json:"action,omitempty"`
 	Label   string    `json:"label,omitempty"`
 	Pending bool      `json:"pending,omitempty"`
 }
 
-// TaskRow is one step of a plan. State is as proto.PlanStep's, "paused" for
-// the step it stopped at.
+// TaskRow is one step of a plan. State also distinguishes a paused step
+// from one waiting for user input ("asking").
 type TaskRow struct {
+	Since  int64  `json:"since,omitempty"` // live step clock, including earlier active intervals
+	Took   string `json:"took,omitempty"`
 	Text   string `json:"text"`
 	State  string `json:"state"`
 	Status string `json:"status"` // State in words

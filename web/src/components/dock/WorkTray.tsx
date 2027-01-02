@@ -11,9 +11,24 @@ export function WorkTray({ side, children }: { side: HTMLElement | null; childre
   useLayoutEffect(() => {
     const at = side ?? home.current;
     if (!at || box.parentElement === at) return;
-    const active = document.activeElement;
-    at.append(box);
-    if (active instanceof HTMLElement && box.contains(active)) active.focus({ preventScroll: true });
+    if (box.isConnected && at.isConnected && at.moveBefore) {
+      at.moveBefore(box, null);
+    } else {
+      const active = document.activeElement;
+      const field = active instanceof HTMLTextAreaElement && box.contains(active) ? active : null;
+      const selection = field && { start: field.selectionStart, end: field.selectionEnd, dir: field.selectionDirection, top: field.scrollTop };
+      at.append(box);
+      if (active instanceof HTMLElement && box.contains(active)) active.focus({ preventScroll: true });
+      if (field && selection) {
+        field.setSelectionRange(selection.start, selection.end, selection.dir);
+        field.scrollTop = selection.top;
+      }
+    }
+    // 面板本身已经在动，换位置时不再展开或收起一遍清单。
+    box.querySelector(".task-card > .m-fold")?.getAnimations().forEach(a => a.cancel());
+    if (box.contains(document.activeElement) && document.activeElement?.closest(".queue-edit")) {
+      document.activeElement.scrollIntoView({ block: "nearest" });
+    }
   }, [side, box]);
   return <div ref={home}>{createPortal(children, box)}</div>;
 }

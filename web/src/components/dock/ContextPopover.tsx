@@ -68,7 +68,7 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
               )}
             </div>
           )}
-          {q?.summary && !q.loading && (
+          {q?.summary && (!q.loading || q.updated || q.percent != null) && (
             <div className="cquota">
               <div className="chead">
                 <b>{q.label}</b>
@@ -78,7 +78,10 @@ export function ContextPopover({ current, pct }: { current: CurrentView; pct: nu
               {q.percent != null && <div className="cbar">
                 <i className="seg-messages" style={{ width: q.percent + "%" }} />
               </div>}
-              {q.detail && <div className="cnote">{q.detail}</div>}
+              {(q.detail || q.updated) && <div className="cnote">
+                {q.detail && <span>{q.detail}</span>}
+                {q.updated && <span>{q.updated}</span>}
+              </div>}
             </div>
           )}
         </DialogPopover>

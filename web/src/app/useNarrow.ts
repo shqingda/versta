@@ -16,14 +16,32 @@ export function useNarrow() {
     const size = (name: string) => parseFloat(css.getPropertyValue("--size-" + name));
     const least = size("transcript") + 80 + size("overview");
     const beside = BESIDE_RAIL + size("rail");
+    // 输入法还没提交时不搬动队列编辑框，旧版 WebKit 重新挂载会中断组词。
+    let composing = false;
     const fit = (width: number) => setRoom((was) => {
-      const now = { narrow: width < least, roomy: width >= beside };
+      const now = { narrow: width < least, roomy: composing ? was.roomy : width >= beside };
       return was.narrow === now.narrow && was.roomy === now.roomy ? was : now;
     });
+    const start = (event: CompositionEvent) => {
+      composing = event.target instanceof HTMLTextAreaElement && !!event.target.closest(".queue-edit");
+    };
+    const end = () => {
+      if (!composing) return;
+      composing = false;
+      fit(el.clientWidth);
+    };
+    el.addEventListener("compositionstart", start, true);
+    el.addEventListener("compositionend", end, true);
+    el.addEventListener("focusout", end, true);
     fit(el.clientWidth); // 第一帧就放对地方
     const observer = new ResizeObserver(([entry]) => fit(entry!.contentRect.width));
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("compositionstart", start, true);
+      el.removeEventListener("compositionend", end, true);
+      el.removeEventListener("focusout", end, true);
+    };
   }, [el]);
   return [stage, narrow, roomy] as const;
 }

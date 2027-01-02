@@ -57,3 +57,20 @@ test("what a command says is marked, not changed", () => {
   expect(got).toContain('<b class="del">✗</b>');
   expect(got).toContain("<i>(41 ms)</i>");
 });
+
+test("the next pending step has no running highlight", () => {
+  const got = html({ now: -1, done: 0, next: "Next: First", rows: [{ text: "First", state: "pending", status: "Waiting" }] });
+  expect(got).toContain("Next: First");
+  expect(got).not.toContain("aria-current");
+  expect(got).not.toContain("is-run");
+});
+
+test("approval keeps the current step with a stationary timer and a question mark", () => {
+  const task = { now: 0, done: 0, rows: [{ text: "First", state: "asking", status: "Approve", took: "0:12" }] };
+  const got = html({ ...task, open: true });
+  expect(got).toContain('class="asking"');
+  expect(got).toContain('aria-current="step"');
+  expect(got).toContain('0:12');
+  expect(got).not.toContain('role="timer"');
+  expect(html(task).split('class="m-fold')[0]).toContain("is-ask");
+});

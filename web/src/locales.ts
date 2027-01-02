@@ -760,6 +760,18 @@ export interface Messages {
    */
   quotaLeft(): string;
   /**
+   * `刷新失败，上次更新 {time}`
+   */
+  quotaLastSuccess(time: string): string;
+  /**
+   * `下一步：{step}`
+   */
+  nextStep(step: string): string;
+  /**
+   * `{action}第 {position} 条排队消息`
+   */
+  queueAction(action: string, position: string): string;
+  /**
    * `更新于`
    */
   quotaUpdated(): string;
@@ -2407,6 +2419,26 @@ export interface Messages {
    * `正在运行`
    */
   runningNow(): string;
+  /**
+   * `生成回复`
+   */
+  activityReply(): string;
+  /**
+   * `运行命令`
+   */
+  activityCommand(): string;
+  /**
+   * `运行测试`
+   */
+  activityTest(): string;
+  /**
+   * `搜索代码`
+   */
+  activitySearch(): string;
+  /**
+   * `调用工具`
+   */
+  activityTool(): string;
   /**
    * `加载更早的消息`
    */
@@ -4138,6 +4170,9 @@ const catalog = createCatalog<Messages>({
     "quotaBalance": [],
     "quotaKeyLimit": [],
     "quotaLeft": [],
+    "quotaLastSuccess": ["time"],
+    "nextStep": ["step"],
+    "queueAction": ["action", "position"],
     "quotaUpdated": [],
     "usageQuota": [],
     "newFile": [],
@@ -4550,6 +4585,11 @@ const catalog = createCatalog<Messages>({
     "inspector": [],
     "sessionMenu": [],
     "runningNow": [],
+    "activityReply": [],
+    "activityCommand": [],
+    "activityTest": [],
+    "activitySearch": [],
+    "activityTool": [],
     "loadEarlier": [],
     "askInProject": ["project"],
     "composerFollowUp": [],
@@ -5125,6 +5165,9 @@ const catalog = createCatalog<Messages>({
       "quotaBalance": "可用余额",
       "quotaKeyLimit": "密钥限额",
       "quotaLeft": "剩余",
+      "quotaLastSuccess": "刷新失败，上次更新 {time}",
+      "nextStep": "下一步：{step}",
+      "queueAction": "{action}第 {position} 条排队消息",
       "quotaUpdated": "更新于",
       "usageQuota": "账号额度",
       "newFile": "新写入",
@@ -5537,6 +5580,11 @@ const catalog = createCatalog<Messages>({
       "inspector": "检查器",
       "sessionMenu": "重命名、置顶、归档、删除",
       "runningNow": "正在运行",
+      "activityReply": "生成回复",
+      "activityCommand": "运行命令",
+      "activityTest": "运行测试",
+      "activitySearch": "搜索代码",
+      "activityTool": "调用工具",
       "loadEarlier": "加载更早的消息",
       "askInProject": "在 {project} 里要做什么？",
       "composerFollowUp": "继续追问",
@@ -6111,6 +6159,9 @@ const catalog = createCatalog<Messages>({
       "quotaBalance": "Available balance",
       "quotaKeyLimit": "Key budget",
       "quotaLeft": "Remaining",
+      "quotaLastSuccess": "Refresh failed, last updated {time}",
+      "nextStep": "Next: {step}",
+      "queueAction": "{action} queued message {position}",
       "quotaUpdated": "Updated",
       "usageQuota": "Account Quota",
       "newFile": "New file",
@@ -6523,6 +6574,11 @@ const catalog = createCatalog<Messages>({
       "inspector": "Inspector",
       "sessionMenu": "Rename, pin, archive, delete",
       "runningNow": "Running",
+      "activityReply": "Writing reply",
+      "activityCommand": "Running command",
+      "activityTest": "Running tests",
+      "activitySearch": "Searching code",
+      "activityTool": "Using tool",
       "loadEarlier": "Load earlier messages",
       "askInProject": "What should we do in {project}?",
       "composerFollowUp": "Ask a follow-up",

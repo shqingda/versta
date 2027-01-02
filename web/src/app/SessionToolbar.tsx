@@ -56,9 +56,10 @@ export function SessionToolbar({ title, overview, onOverview }: { title: string;
           </div>
         )}
         {running && (
-          <span>
-            {t.runningNow()}
-            {current.since ? <Clock since={current.since} /> : null}
+          <span className="turn-activity" title={current.activity || t.runningNow()}>
+            <State mark="run" label={current.activity || t.runningNow()} />
+            {current.since ? <Clock since={current.since} className="turn-clock tnum" pad /> : null}
+            <span className="ell" aria-hidden="true">{current.activity || t.runningNow()}</span>
           </span>
         )}
         {current?.asking && <span className="asking"><State mark="ask" />{current.asking}</span>}

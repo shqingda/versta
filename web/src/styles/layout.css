@@ -44,12 +44,21 @@
 [data-mygo-window-inactive] .sb :is(.ses:not(.away), .project-sec) { color: var(--label); }
 .sb-top {
   height: var(--bar);
+  padding-left: calc(var(--mygo-titlebar-inset-left, 83px) / var(--zoom, 1));
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
   flex: none;
   --app-region: drag;
+}
+.versta-mark {
+  flex: 0 1 var(--size-wordmark);
+  min-width: 0;
+  max-width: var(--size-wordmark);
+  margin-inline: auto;
+  color: var(--label);
+  pointer-events: none;
 }
 .sb-top button { --app-region: no-drag; }
 .row {
@@ -113,10 +122,12 @@
 .ses > .more, .sec > .ib { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
 .sec > .project-more { right: 30px; }
 /* A folded project tells that a session in it waits, where the sessions do. */
-.project-sec > .mark { position: absolute; right: 8px; pointer-events: none; }
-.project-sec:is(:hover, :has(:focus-visible), [data-menu-open]) > .mark { visibility: hidden; }
+.project-sec > .mark { position: absolute; right: 58px; pointer-events: none; }
+.project-sec:has(> .mark) .project-toggle { padding-right: 74px; }
 .ses:is(:hover, .menued) > .more { visibility: visible; }
-.ses:is(:hover, .menued) .tr { visibility: hidden; }
+.ses .tr:has(.mark) { margin-right: var(--size-button-sm); }
+.ses .tr .ago { min-width: 20px; text-align: right; }
+.ses:is(:hover, .menued) .tr .ago { visibility: hidden; }
 .ses .ud { width: 6px; height: 6px; border-radius: 3px; background: var(--tint); flex: none; }
 .sbempty { padding: 6px 8px; font-size: 12.5px; color: var(--label2); }
 .sb-rename { display: block; width: calc(100% - 8px) !important; margin: 3px 4px; box-sizing: border-box; }
@@ -131,7 +142,7 @@
 }
 /* The line over the footer is the gauge too: what is left of the quota. */
 .acct::before, .acct-gauge { content: ""; position: absolute; left: 0; top: 0; height: 1px; width: 100%; background: var(--edge); }
-.acct-gauge { height: 2px; border-radius: 1px; background: var(--tint); transition: width var(--dur-settle) var(--ease-settle), opacity var(--dur-quick) var(--ease-standard); }
+.acct-gauge { height: 2px; clip-path: polygon(0 0, 100% 0, calc(100% - 1px) 100%, 0 100%); background: var(--label); transition: width var(--dur-settle) var(--ease-settle), opacity var(--dur-quick) var(--ease-standard); }
 /* Open, the menu tells it. */
 .acct:has(> .acct-info[aria-expanded=true]) > .acct-gauge { opacity: 0; }
 /* Under the button at the sidebar's top, which is 36 wide. */
@@ -152,9 +163,25 @@
 .acct-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; height: 20px; line-height: 20px; overflow: hidden; }
 .acct-text .nm { flex: 0 1 auto; max-width: 100%; }
 .acct-text .pl { flex: none; white-space: nowrap; }
-.acct-left { flex: none; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+.acct-left { min-width: 4ch; text-align: right; flex: none; font: 600 var(--text-sm) var(--font-mono); font-variant-numeric: tabular-nums; }
 .acct-info svg { flex: none; width: 13px; height: 13px; color: var(--label2); transition: rotate var(--dur-short) var(--ease-out); }
 .acct-info[aria-expanded=true] svg { rotate: 180deg; }
+.acct .acct-hint {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 3;
+  max-width: 100%;
+  padding: 6px 9px;
+  font-size: var(--text-sm);
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-field);
+  pointer-events: none;
+  visibility: hidden;
+}
+.acct-info:hover + .acct-hint:not([data-dismissed]) { visibility: visible; transition: visibility 0s var(--dur-medium); }
+.acct-info:focus-visible + .acct-hint:not([data-dismissed]) { visibility: visible; transition: none; }
 .acct .quota-pop { right: auto; left: 0; bottom: calc(100% + 6px); width: max(100%, 226px); padding: 5px; border-radius: var(--radius-menu); transform-origin: 24px 100%; }
 .quota-now { padding: 5px 5px 9px 9px; }
 .quota-who { padding: 2px 0 6px; line-height: 20px; overflow-wrap: anywhere; }
@@ -162,7 +189,7 @@
 .quota-sum { font-size: var(--text-title); line-height: 24px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .quota-sum.msg { padding-right: 4px; font-size: var(--text-md); line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--label2); }
 .quota-now .meter { width: auto; margin: 8px 4px 0 0; }
-.quota-now .meter i { background: var(--tint); transition: width var(--dur-settle) var(--ease-settle); }
+.quota-now .meter i { background: var(--label); transition: width var(--dur-settle) var(--ease-settle); }
 .quota-now .cnote { flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 8px 4px 0 0; }
 .quota-now + .pi { margin-top: 5px; }
 .quota-now:not(:last-child) { padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--edge); }
@@ -245,6 +272,19 @@
 .tb .tt > span { flex: none; font-size: var(--text-md); color: var(--label2); line-height: 20px; display: inline-flex; align-items: center; gap: 6px; }
 .tb .tt > .asking { color: var(--tint); }
 .tb .tt .mark { width: 14px; height: 14px; }
+.tb .tt:has(.turn-activity) .session-name { flex: 0 0 auto; max-width: calc(100% - 9ch - 32px); }
+.tb .tt > .turn-activity { flex: 1 1 0; min-width: 0; gap: 8px; color: var(--label); font-size: var(--text-sm); font-weight: 500; overflow: hidden; }
+.turn-activity .ell { min-width: 0; max-width: 18ch; }
+.turn-clock { flex: none; font: 600 var(--text-md) var(--font-mono); }
+.tb .tt:has(.turn-activity) { container-type: inline-size; flex: 1 1 auto; }
+.tb .tt:has(.turn-activity) + .tb-end { flex-grow: 0; }
+@container (width < 355px) {
+  .turn-activity .ell { display: none; }
+}
+@container (width < 176px) {
+  .turn-activity .turn-clock { display: none; }
+  .tb .tt:has(.turn-activity) .session-name { max-width: calc(100% - 25px); }
+}
 .conn { font-size: var(--text-sm); color: var(--label2); display: inline-flex; align-items: center; gap: 6px; }
 .err { font-size: var(--text-sm); color: var(--red); max-width: 40%; }
 .tb .err { max-width: 25vw; }

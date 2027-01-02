@@ -2302,6 +2302,42 @@ func (msgs Messages) QuotaLeft() string {
 	return Catalog.Format(msgs.locale, "quotaLeft", nil)
 }
 
+// QuotaLastSuccess says "刷新失败，上次更新 {time}"
+// in the language the app shows.
+func QuotaLastSuccess(time_ string) string {
+	return Catalog.Say("quotaLastSuccess", map[string]any{"time": time_})
+}
+
+// QuotaLastSuccess says "刷新失败，上次更新 {time}"
+// in the language of msgs.
+func (msgs Messages) QuotaLastSuccess(time_ string) string {
+	return Catalog.Format(msgs.locale, "quotaLastSuccess", map[string]any{"time": time_})
+}
+
+// NextStep says "下一步：{step}"
+// in the language the app shows.
+func NextStep(step string) string {
+	return Catalog.Say("nextStep", map[string]any{"step": step})
+}
+
+// NextStep says "下一步：{step}"
+// in the language of msgs.
+func (msgs Messages) NextStep(step string) string {
+	return Catalog.Format(msgs.locale, "nextStep", map[string]any{"step": step})
+}
+
+// QueueAction says "{action}第 {position} 条排队消息"
+// in the language the app shows.
+func QueueAction(action string, position string) string {
+	return Catalog.Say("queueAction", map[string]any{"action": action, "position": position})
+}
+
+// QueueAction says "{action}第 {position} 条排队消息"
+// in the language of msgs.
+func (msgs Messages) QueueAction(action string, position string) string {
+	return Catalog.Format(msgs.locale, "queueAction", map[string]any{"action": action, "position": position})
+}
+
 // QuotaUpdated says "更新于"
 // in the language the app shows.
 func QuotaUpdated() string {
@@ -7244,6 +7280,66 @@ func RunningNow() string {
 // in the language of msgs.
 func (msgs Messages) RunningNow() string {
 	return Catalog.Format(msgs.locale, "runningNow", nil)
+}
+
+// ActivityReply says "生成回复"
+// in the language the app shows.
+func ActivityReply() string {
+	return Catalog.Say("activityReply", nil)
+}
+
+// ActivityReply says "生成回复"
+// in the language of msgs.
+func (msgs Messages) ActivityReply() string {
+	return Catalog.Format(msgs.locale, "activityReply", nil)
+}
+
+// ActivityCommand says "运行命令"
+// in the language the app shows.
+func ActivityCommand() string {
+	return Catalog.Say("activityCommand", nil)
+}
+
+// ActivityCommand says "运行命令"
+// in the language of msgs.
+func (msgs Messages) ActivityCommand() string {
+	return Catalog.Format(msgs.locale, "activityCommand", nil)
+}
+
+// ActivityTest says "运行测试"
+// in the language the app shows.
+func ActivityTest() string {
+	return Catalog.Say("activityTest", nil)
+}
+
+// ActivityTest says "运行测试"
+// in the language of msgs.
+func (msgs Messages) ActivityTest() string {
+	return Catalog.Format(msgs.locale, "activityTest", nil)
+}
+
+// ActivitySearch says "搜索代码"
+// in the language the app shows.
+func ActivitySearch() string {
+	return Catalog.Say("activitySearch", nil)
+}
+
+// ActivitySearch says "搜索代码"
+// in the language of msgs.
+func (msgs Messages) ActivitySearch() string {
+	return Catalog.Format(msgs.locale, "activitySearch", nil)
+}
+
+// ActivityTool says "调用工具"
+// in the language the app shows.
+func ActivityTool() string {
+	return Catalog.Say("activityTool", nil)
+}
+
+// ActivityTool says "调用工具"
+// in the language of msgs.
+func (msgs Messages) ActivityTool() string {
+	return Catalog.Format(msgs.locale, "activityTool", nil)
 }
 
 // LoadEarlier says "加载更早的消息"

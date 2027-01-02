@@ -73,10 +73,17 @@
   :root:not([data-motion="full"])::view-transition-new(*) { animation: none !important; }
 }
 
-/* Spinners slow down in reduced motion but keep turning. */
 .spin { animation: spin .9s linear infinite; }
-:root[data-motion="reduce"] .spin { animation-duration: 2.4s; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .spin { animation-duration: 2.4s; } }
+.running-indicator { display: contents; }
+.running-indicator .mark { display: none; width: 12px; height: 12px; }
+:root[data-motion="reduce"] :is(.spin, .spin-icon) { animation: none; }
+:root[data-motion="reduce"] .running-indicator .spin { display: none; }
+:root[data-motion="reduce"] .running-indicator .mark { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.spin, .spin-icon) { animation: none; }
+  :root:not([data-motion="full"]) .running-indicator .spin { display: none; }
+  :root:not([data-motion="full"]) .running-indicator .mark { display: block; }
+}
 .win:has(.divider:active) :is(.main, .m-side),
 :root:is([data-resizing="true"], [data-dragging]) *,
 :root:is([data-resizing="true"], [data-dragging]) *::before,
@@ -90,7 +97,7 @@
 .link:active { opacity: .55; }
 
 /* The step a plan is at: its place slides on, without a bounce. */
-.plan-now { transition: translate var(--dur-settle) var(--ease-settle), height var(--dur-settle) var(--ease-settle), opacity var(--dur-short) var(--ease-standard); }
+.plan-now.advance { transition: translate var(--dur-short) var(--ease-settle), height var(--dur-short) var(--ease-settle); }
 .ring .fill { transition: stroke-dashoffset var(--dur-settle) var(--ease-settle); }
 :root[data-motion="reduce"] :is(.plan-now, .ring .fill) { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) :is(.plan-now, .ring .fill) { transition: none; } }

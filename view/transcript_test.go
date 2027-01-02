@@ -6,8 +6,36 @@ import (
 	"time"
 
 	"github.com/shqingda/versta/client"
+	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
+
+func TestTurnActivity(t *testing.T) {
+	s := composing(t)
+	s.c.Turns = []client.Turn{{}, {}}
+	s.c.Entries = []*client.Entry{{Role: client.Tool, Text: "search", Turn: 0}}
+	if got := s.turnActivity(); got != locales.RunningNow() {
+		t.Fatal(got)
+	}
+	for _, tc := range []struct {
+		tool, detail, want string
+	}{
+		{"shell", "go test ./...", locales.ActivityTest()},
+		{"shell", "pnpm test --filter payments", locales.ActivityTest()},
+		{"shell", "export PRIVATE=value", locales.ActivityCommand()},
+		{"edit_file", "private prompt", locales.ToolEdit()},
+		{"unknown", "private prompt", locales.ActivityTool()},
+	} {
+		s.c.Entries = []*client.Entry{{Role: client.Tool, Turn: 1, Text: tc.tool, Detail: tc.detail}}
+		if got := s.turnActivity(); got != tc.want {
+			t.Errorf("%q: got %q, want %q", tc.tool, got, tc.want)
+		}
+	}
+	s.c.Entries = []*client.Entry{{Role: client.Tool, Turn: 1, Text: "edit_file", Args: js(map[string]string{"path": "/private/project/app.go"})}}
+	if got := s.turnActivity(); got != locales.ToolEdit()+" app.go" {
+		t.Fatal(got)
+	}
+}
 
 // A running step says when it began, for its seconds; a finished one not.
 func TestRunningSince(t *testing.T) {

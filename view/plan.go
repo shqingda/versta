@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
@@ -142,12 +143,52 @@ func taskOutcome(p *proto.Plan, check *proto.RevisionCheck, stale bool) string {
 	return strings.Join(parts, locales.ClauseSeparator())
 }
 
+// Step reports do not include timestamps. Time only intervals we observe
+// while this plan is open, never infer elapsed time from a completion count.
+type planTiming struct {
+	session, plan string
+	rows          []stepTiming
+}
+
+type stepTiming struct {
+	text    string
+	start   time.Time
+	elapsed time.Duration
+}
+
+func (p *planTiming) measure(session string, task *TaskView, now time.Time, running bool) {
+	if p.session != session || p.plan != task.ID || len(p.rows) != len(task.Rows) {
+		*p = planTiming{session: session, plan: task.ID, rows: make([]stepTiming, len(task.Rows))}
+	}
+	for i := range task.Rows {
+		row, timer := &task.Rows[i], &p.rows[i]
+		if row.Text != timer.text || row.State == "pending" {
+			*timer = stepTiming{text: row.Text}
+		}
+		if running && row.State == "in_progress" {
+			if timer.start.IsZero() {
+				timer.start = now
+			}
+			row.Since = timer.start.Add(-timer.elapsed).UnixMilli()
+			continue
+		}
+		if !timer.start.IsZero() {
+			timer.elapsed += max(0, now.Sub(timer.start))
+			timer.start = time.Time{}
+		}
+		if timer.elapsed > 0 {
+			row.Took = clock(timer.elapsed)
+		}
+	}
+}
+
 // taskView distinguishes a step the assistant reports complete from a
 // terminal step and from independent verification of the plan.
 func (s *Store) taskView() *TaskView {
 	c := s.c
 	p := c.Plan
 	if p == nil || c.Current == nil || !s.planShown() {
+		s.stepTimes = planTiming{}
 		return nil
 	}
 	v := &TaskView{ID: p.ID, Title: p.Title, Pending: c.PlanPending, Now: -1, Review: !p.Approved,
@@ -162,6 +203,7 @@ func (s *Store) taskView() *TaskView {
 		"pending":     locales.TaskPending(),
 		"in_progress": locales.Running(),
 		"paused":      locales.TaskPaused(),
+		"asking":      waitingFor(c.Approvals),
 		"completed":   locales.TaskReportedDone(),
 		"unreported":  locales.TaskUnreported(),
 		"blocked":     locales.TaskBlocked(),
@@ -174,9 +216,14 @@ func (s *Store) taskView() *TaskView {
 		row := TaskRow{Text: step.Text, State: step.Status, Note: step.Note, Detail: taskDetail(step.Evidence)}
 		switch step.Status {
 		case "in_progress":
-			v.Now = i
-			if !c.Busy {
-				row.State = "paused"
+			if p.Approved {
+				v.Now = i
+				switch {
+				case len(c.Approvals) > 0:
+					row.State = "asking"
+				case !c.Busy || c.Phase != client.Ready:
+					row.State = "paused"
+				}
 			}
 		case "pending":
 			if next < 0 {
@@ -188,8 +235,11 @@ func (s *Store) taskView() *TaskView {
 		row.Status = or(statuses[row.State], locales.TaskUnknown())
 		v.Rows = append(v.Rows, row)
 	}
-	if v.Now < 0 && p.Approved {
-		v.Now = next
+	if v.Now < 0 && p.Approved && next >= 0 {
+		v.Next = locales.NextStep(v.Rows[next].Text)
+	}
+	if p.Approved {
+		s.stepTimes.measure(c.Current.ID, v, s.now(), c.Phase == client.Ready && c.Busy && len(c.Approvals) == 0)
 	}
 	switch {
 	case v.Review:

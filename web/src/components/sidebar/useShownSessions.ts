@@ -18,23 +18,30 @@ export function useShownSessions() {
   const sessions = useView((s) => s.sessions);
   const [shown, setShown] = useState(sessions);
   const key = useRef(groupKey(sessions));
-  const before = useRef<Map<string, number>>(undefined);
+  const before = useRef<{ tops: Map<string, number>; finished: Promise<void> }>(undefined);
+  const latest = useRef(sessions);
+  const pending = useRef<symbol>(undefined);
   useEffect(() => {
+    latest.current = sessions;
     const next = groupKey(sessions);
     if (next === key.current) {
-      setShown(sessions);
+      if (!pending.current) setShown(sessions);
       return;
     }
     const first = key.current === "";
     key.current = next;
-    if (first) setShown(sessions);
-    else transition(() => {
-      before.current = rowTops();
-      setShown(sessions);
-    });
+    const token = pending.current = Symbol();
+    const commit = (finished?: Promise<void>) => {
+      if (pending.current !== token) return;
+      pending.current = undefined;
+      if (finished) before.current = { tops: rowTops(), finished };
+      setShown(latest.current);
+    };
+    if (first) commit();
+    else transition(commit);
   }, [sessions]);
   useLayoutEffect(() => {
-    if (before.current) rowsMoved(before.current, rowTops());
+    if (before.current) rowsMoved(before.current.tops, rowTops(), before.current.finished);
     before.current = undefined;
   }, [shown]);
   return shown;

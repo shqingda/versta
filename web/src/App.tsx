@@ -41,7 +41,10 @@ export function App() {
   useEffect(() => { if (!login) setAdding(false); }, [login]);
   useEffect(() => {
     if (!isMyGo()) return;
-    const refresh = () => act(Versta.refreshTestStatus());
+    const refresh = () => {
+      act(Versta.refreshTestStatus());
+      act(Versta.quotaFocused());
+    };
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);

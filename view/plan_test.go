@@ -3,11 +3,53 @@ package view
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shqingda/versta/client"
 	"github.com/shqingda/versta/locales"
 	"github.com/shqingda/versta/proto"
 )
+
+func TestPlanStepTiming(t *testing.T) {
+	s := composing(t)
+	now := time.Unix(1700000000, 0)
+	s.now = func() time.Time { return now }
+	s.c.Busy = true
+	s.c.Plan = &proto.Plan{ID: "p", Approved: true, Steps: []proto.PlanStep{
+		{Text: "read", Status: "completed"}, {Text: "edit", Status: "in_progress"}, {Text: "test", Status: "pending"},
+	}}
+	check := func(since int64, took string) {
+		t.Helper()
+		rows := s.taskView().Rows
+		if rows[1].Since != since || rows[1].Took != took || rows[0].Took != "" || rows[0].Since != 0 || rows[2].Since != 0 {
+			t.Fatalf("wanted %d, %q for edit, got %+v", since, took, rows)
+		}
+	}
+	check(now.UnixMilli(), "")
+	now = now.Add(12 * time.Second)
+	s.c.Approvals = []proto.Approval{{ID: "approve"}}
+	check(0, "0:12")
+	if v := s.taskView(); v.Now != 1 || v.Done != 1 || v.Rows[1].State != "asking" || v.Rows[1].Status != waitingFor(s.c.Approvals) {
+		t.Fatalf("waiting for approval: %+v", v)
+	}
+	now = now.Add(time.Minute)
+	s.c.Approvals = nil
+	check(now.Add(-12*time.Second).UnixMilli(), "")
+	now = now.Add(5 * time.Second)
+	s.c.Busy = false
+	check(0, "0:17")
+	now = now.Add(time.Minute)
+	s.c.Busy = true
+	check(now.Add(-17*time.Second).UnixMilli(), "")
+	now = now.Add(44 * time.Second)
+	s.c.Plan.Steps[1].Status = "completed"
+	check(0, "1:01")
+	if v := s.taskView(); v.Now != -1 || v.Next != locales.NextStep("test") || v.Done != 2 {
+		t.Fatalf("between steps: %+v", v)
+	}
+	s.c.Current.ID = "other"
+	check(0, "")
+}
 
 func TestPlanRevisionCheck(t *testing.T) {
 	s := composing(t)
@@ -62,6 +104,9 @@ func TestPlanCard(t *testing.T) {
 	}
 	if v := task(proto.Plan{Steps: steps("pending")}, false); !v.Review || v.Action != "approve" {
 		t.Fatalf("proposed: %+v", v)
+	}
+	if v := task(proto.Plan{Approved: true, Steps: steps("pending")}, true); v.Now != -1 || v.Next != locales.NextStep("pending") || v.Done != 0 {
+		t.Fatalf("not started: %+v", v)
 	}
 	if v := task(proto.Plan{Approved: true, Steps: steps("in_progress", "pending")}, true); v.Action != "pause" || v.Rows[0].Status != locales.Running() {
 		t.Fatalf("under way: %+v", v)

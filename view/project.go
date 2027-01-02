@@ -164,6 +164,9 @@ func (s *Store) current(cur proto.Session) *CurrentView {
 	}
 	turnStatus, lastAct, _ := s.turnStatus()
 	v.TurnStatus = turnStatus
+	if v.State == StateRunning {
+		v.Activity = s.turnActivity()
+	}
 	if !lastAct.IsZero() {
 		v.LastActivity = lastAct.UnixMilli()
 	}

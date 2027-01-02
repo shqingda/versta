@@ -7,7 +7,7 @@ import { messages as t } from "../../locales";
 import { type ToolCall, Versta } from "../../mygo";
 import { Diff } from "../Code";
 import { CopyButton } from "@versta/ui";
-import { Clock } from "../State";
+import { Clock, RunningIndicator } from "../State";
 import { Subtasks } from "./Subtasks";
 import { Tail } from "./Tail";
 
@@ -70,7 +70,7 @@ export function ToolEntry({ tool, turn }: { tool: ToolCall; turn: number }) {
       <div className="tool-line">
         <div className={`lrow ${live ? "live" : ""}`}>
           {!!body.length && <button className="tool-toggle" aria-label={[tool.title, tool.target].join(" ")} onClick={toggle} aria-expanded={open} />}
-          {live && <span className="spin" />}
+          {live && <RunningIndicator />}
           <span className="v">{tool.title}</span>
           {path && session && !external ? (
             <button className="o ell tool-path" title={t.labeled(bi("查看改动", "Show diff"), path)}

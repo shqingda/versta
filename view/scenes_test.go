@@ -164,6 +164,14 @@ func TestScenes(t *testing.T) {
 		{ID: "j3", Command: "pnpm e2e --project webkit", Started: sceneNow.Add(-15 * time.Minute), Ended: sceneNow.Add(-11 * time.Minute), ExitCode: &code},
 	}
 	s.c.Plan = scenePlan(1, "completed", "completed", "in_progress", "pending", "pending", "pending", "pending", "pending", "pending")
+	s.c.Accounts[0].Provider = "xai"
+	s.c.Accounts[0].Subscription = true
+	s.c.Accounts[0].Quota = &proto.AccountQuota{Plan: "Premium", RemainingPct: 72, UpdatedAt: sceneNow, Window: "7d"}
+	s.stepTimes = planTiming{session: "s1", plan: s.c.Plan.ID, rows: make([]stepTiming, len(s.c.Plan.Steps))}
+	for i, d := range []time.Duration{36 * time.Second, 2*time.Minute + 12*time.Second} {
+		s.stepTimes.rows[i] = stepTiming{text: s.c.Plan.Steps[i].Text, elapsed: d}
+	}
+	s.stepTimes.rows[2] = stepTiming{text: s.c.Plan.Steps[2].Text, start: sceneNow.Add(-192 * time.Second)}
 	s.c.Queued = []proto.Queued{{ID: "q1", Text: "顺便把超时时间从 5 秒改成 10 秒"}, {ID: "q2", Text: "完成后写一段给运营看的说明"}}
 	s.save(t, "busy")
 	s.c.Settings.Overview = true

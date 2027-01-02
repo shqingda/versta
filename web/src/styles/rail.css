@@ -16,8 +16,8 @@
   box-shadow: inset 1px 0 0 var(--edge);
   transition: translate var(--panel-motion), opacity var(--panel-motion);
 }
-.work-rail[data-leaving] { translate: 10px 0; opacity: 0; }
-@starting-style { .work-rail { translate: 10px 0; opacity: 0; } }
+.work-rail[data-leaving] { translate: var(--m-rise) 0; opacity: 0; }
+@starting-style { .work-rail { translate: var(--m-rise) 0; opacity: 0; } }
 :root[data-motion="reduce"] :is(.work-rail, .acct-gauge) { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) :is(.work-rail, .acct-gauge) { transition: none; } }
 
@@ -25,21 +25,31 @@
 .work-rail .task-head { gap: 6px; }
 .work-rail .task-card .q { flex: 1; gap: 8px; height: var(--size-button); padding: 0 5px; border-radius: var(--radius-field-sm); }
 .work-rail .task-card .q:hover { background: var(--hover); }
-.work-rail .task-card .q > .ell { flex: none; }
+.work-rail .task-card .q > .ell { flex: none; font-weight: 600; }
 .work-rail .task-card .q > svg:last-child { margin-left: auto; transform: rotate(-90deg); }
 .plan-title { margin: 10px 6px 4px; line-height: 20px; font-size: var(--text-md); color: var(--label2); overflow-wrap: anywhere; }
 .work-rail .task-summary { margin: 2px 6px 4px; white-space: normal; overflow-wrap: anywhere; }
 .work-rail .ask.side.task-card .said { max-height: none; padding: 5px 0 3px; overflow: visible; }
 
-/* The steps hang on one line, from mark to mark. */
+/* Keep the marks and split times aligned as step names wrap. */
 .work-rail .plan-row { gap: 9px; padding: 8px 6px; font-size: var(--text-md); }
-.work-rail .plan-row:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 28px; bottom: -8px; width: 1px; background: var(--edge); }
 .work-rail .plan-row.pending { color: color-mix(in srgb, var(--label) 75%, var(--label2)); }
 .work-rail .plan-row.in_progress { color: var(--label); font-weight: 500; }
 .work-rail .plan-row.in_progress .mark { color: inherit; }
 .work-rail .plan-row .mark:is(.is-wait, .is-skip) { color: color-mix(in srgb, var(--label2) 60%, transparent); }
 .work-rail .plan-now { background: var(--sidesel); border-radius: 7px; }
 .work-rail .plan-check { margin-inline: 6px; padding-left: 25px; }
+
+.task-status, .split-time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.split-time { flex: none; min-width: 5ch; text-align: right; white-space: nowrap; font-size: var(--text-sm); color: var(--label2); }
+.plan-row.in_progress .split-time { color: var(--label); font-weight: 600; }
+.plan-splits { display: flex; gap: min(3px, 25% / var(--steps)); height: var(--size-split); margin: 10px 7px 6px; transform: skewX(-18deg); overflow: hidden; }
+.plan-splits i { flex: 1; background: var(--edge); }
+.plan-splits .completed { background: var(--label); }
+.plan-splits .in_progress { background: repeating-linear-gradient(90deg,var(--label2) 0 2px,transparent 2px 4px); }
+.plan-splits :is(.blocked, .failed) { background: var(--red); }
+.plan-splits .asking { background: var(--tint); }
+.plan-splits .paused { background: var(--orange); }
 
 .queue-title { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 18px 20px 6px; font-size: var(--text-md); line-height: 20px; font-weight: 600; box-shadow: inset 0 1px 0 var(--edge); }
 .queue-title > span { font-size: var(--text-sm); font-weight: 500; color: var(--label2); font-variant-numeric: tabular-nums; }
@@ -50,7 +60,7 @@
 .work-rail .queue .qi > .ib { align-self: center; }
 .work-rail .queue .qi > .ib:hover { color: var(--label); background: var(--hover); }
 .work-rail .queue .qi > .ib:has(> span) { width: auto; padding: 0 6px; gap: 4px; font-size: var(--text-sm); }
-.work-rail .queue .qi:has(.queue-edit) { display: block; margin-block: 2px; padding: 8px; }
+.work-rail .queue .qi:has(.queue-edit) { display: block; padding: 10px 8px; }
 .work-rail .queue .qi:has(.queue-edit)::before { display: none; }
 .work-rail .queue-edit { flex-wrap: wrap; justify-content: flex-end; }
 .work-rail .queue-edit textarea { flex-basis: 100%; }

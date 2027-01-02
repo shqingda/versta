@@ -1,3 +1,4 @@
+import { RunningIndicator } from "../State";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { messages as t } from "../../locales";
@@ -10,7 +11,7 @@ export function Thought({ item }: { item: Item }) {
     <div className="m-in">
       <button className={`disc ${open ? "" : "shut"}`} onClick={() => { setMounted(true); setOpen(!open); }} aria-expanded={open}>
         <ChevronDown />
-        {item.streaming ? <span className="spin" /> : null}
+        {item.streaming ? <RunningIndicator /> : null}
         {item.streaming ? t.thinkingNow() : item.detail ? t.thoughtFor(item.detail) : t.thinking()}
       </button>
       <div className={`m-fold ${open ? "" : "shut"}`} inert={!open || undefined}>

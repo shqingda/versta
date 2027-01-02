@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -78,6 +79,49 @@ func toolVerb(name string) string {
 		return server + "/" + tool
 	}
 	return name
+}
+
+var testInvocation = regexp.MustCompile(`^((go|cargo|bun|npm|pnpm|yarn|deno) (run )?test|pytest|vitest|jest|node --test)(\s|$)`)
+
+// The title bar shows a verb and at most a filename, never raw tool arguments.
+func (s *Store) turnActivity() string {
+	last := len(s.c.Turns) - 1
+	for _, e := range slices.Backward(s.c.Entries) {
+		if e.Turn < last && !e.Typed {
+			break
+		}
+		if e.Done {
+			continue
+		}
+		switch e.Role {
+		case client.Thinking:
+			return locales.ThinkingNow()
+		case client.Assistant:
+			return locales.ActivityReply()
+		case client.Tool:
+			switch e.Text {
+			case "read_file", "write_file", "edit_file":
+				var args struct{ Path string }
+				if json.Unmarshal(e.Args, &args) == nil && args.Path != "" && !strings.ContainsAny(args.Path, "\r\n") {
+					if name := filepath.Base(args.Path); name != "." && name != "/" {
+						return toolVerb(e.Text) + " " + name
+					}
+				}
+			case "search", "semantic_search":
+				return locales.ActivitySearch()
+			case "shell", "exec_command", "bash", "run_command", "terminal_start":
+				if testInvocation.MatchString(e.Detail) {
+					return locales.ActivityTest()
+				}
+				return locales.ActivityCommand()
+			}
+			if t, ok := tools[e.Text]; ok {
+				return t.verb()
+			}
+			return locales.ActivityTool()
+		}
+	}
+	return locales.RunningNow()
 }
 
 func mcpTool(name string) (server, tool string, ok bool) {

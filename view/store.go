@@ -97,7 +97,8 @@ type Store struct {
 	remarks       map[string][]Remark
 	pr            prWatch
 	calls         map[*client.Entry]madeCall // 上次投影用到的工具行，见 transcript.call
-	lost          func()                     // see OnLost
+	stepTimes     planTiming
+	lost          func() // see OnLost
 	// notice is what OpenNotice waits to open.
 	notice  string
 	prefs   prefs
@@ -133,7 +134,8 @@ type fetched struct {
 	instr          instructions
 	enginesOf      *proto.Settings // what engineRows was read for
 	quotaAt        map[string]time.Time
-	quotaTurn      int64 // the failed turn the quota was read for
+	quotaSource    string
+	quotaDue       map[string]time.Time // live turn ends, coalesced by account
 	quotaSaved     map[string]proto.AccountQuota
 	quotaPath      string
 	protocolLogDir string
@@ -161,7 +163,7 @@ type fetched struct {
 func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 	s := &Store{
 		c:       client.New(cwd),
-		fetched: fetched{quotaAt: make(map[string]time.Time)},
+		fetched: fetched{quotaAt: make(map[string]time.Time), quotaDue: make(map[string]time.Time)},
 		host:    host,
 		emit:    emit,
 		jobs:    make(chan func(), 64),
@@ -169,6 +171,7 @@ func NewStore(cwd string, host Host, emit func(Patch)) *Store {
 		diff:    newDiffer(),
 		now:     time.Now,
 	}
+	s.c.QuotaInvalidated = s.forgetQuota
 	if host != nil {
 		s.version = host.Version()
 	}
@@ -405,6 +408,7 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 					s.outgoing.load(s.c)
 				}
 				s.send(s.c.Receive(f))
+				s.trackQuota(f)
 				s.outgoing.forget(s.c.TakeTold())
 				if f.Type == proto.FrameEvent && f.Event != nil && f.Event.Type == proto.EventLogin {
 					s.openSignIn(openLink)
@@ -420,6 +424,8 @@ func (s *Store) connect(parent, ctx context.Context, w io.WriteCloser, r io.Read
 		s.post(parent, func() {
 			if closed == s.outClosed {
 				clear(s.composerWrites)
+				clear(s.quotaDue)
+				s.quotaSource = ""
 				s.c.Disconnected(err)
 				if s.lost != nil {
 					go s.lost()
@@ -476,6 +482,7 @@ func (s *Store) loop(ctx context.Context) {
 			}
 		case <-frame.C:
 			awaited, drawn = time.Time{}, time.Now()
+			s.refreshDueQuotas()
 			if (s.undoArchive != "" || s.undoProject != "") && !s.now().Before(s.undoUntil) {
 				s.undoArchive, s.undoProject = "", ""
 				s.dirty = true
@@ -502,13 +509,14 @@ const undoCheck = 250 * time.Millisecond
 // nextFrame is how long to wait before the loop has a frame to draw, since
 // after the last one, and whether there is one to wait for.
 func (s *Store) nextFrame(since time.Duration) (time.Duration, bool) {
-	switch {
-	case s.dirty:
+	if s.dirty {
 		return max(0, frameInterval-since), true
-	case s.undoArchive != "" || s.undoProject != "" || s.undoHunk != nil || s.signInDue():
+	}
+	wait, due := s.nextQuota()
+	if (s.undoArchive != "" || s.undoProject != "" || s.undoHunk != nil || s.signInDue()) && (!due || wait > undoCheck) {
 		return undoCheck, true
 	}
-	return 0, false
+	return wait, due
 }
 
 func (s *Store) post(ctx context.Context, fn func()) {
